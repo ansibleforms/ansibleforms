@@ -159,6 +159,8 @@ watch(isJobPage, (now, before) => {
   // re-read that job, so the list still showed what it had when the job was opened (a job
   // relaunched there read as running after it ended)
   if (!now && before) refreshLive();
+  // a job's page left : a paused job opened again opens at its end again
+  if (!now) openedAtEnd = null;
 });
 
 // where a multistep job's caret goes : before the form, or after the checkbox when the form is
