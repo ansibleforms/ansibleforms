@@ -590,6 +590,8 @@ export default {
       job_create: 'Job gestartet',
       job_delete: 'Job gelöscht',
       job_abort_create: 'Job abgebrochen',
+      job_pause_create: 'Job pausiert',
+      job_resume_create: 'Job fortgesetzt',
       job_approve: 'Job genehmigt',
       job_approve_create: 'Job-Genehmigung übermittelt',
       job_reject: 'Job abgelehnt',

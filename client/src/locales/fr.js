@@ -591,6 +591,8 @@ export default {
       job_create: 'Tâche lancée',
       job_delete: 'Tâche supprimée',
       job_abort_create: 'Tâche interrompue',
+      job_pause_create: 'Tâche mise en pause',
+      job_resume_create: 'Tâche reprise',
       job_approve: 'Tâche approuvée',
       job_approve_create: 'Approbation de tâche envoyée',
       job_reject: 'Tâche rejetée',

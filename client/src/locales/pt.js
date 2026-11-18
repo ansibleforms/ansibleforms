@@ -588,6 +588,8 @@ export default {
       job_create: 'Tarefa iniciada',
       job_delete: 'Tarefa eliminada',
       job_abort_create: 'Tarefa interrompida',
+      job_pause_create: 'Tarefa pausada',
+      job_resume_create: 'Tarefa retomada',
       job_approve: 'Tarefa aprovada',
       job_approve_create: 'Aprovação de tarefa submetida',
       job_reject: 'Tarefa rejeitada',

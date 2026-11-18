@@ -274,6 +274,11 @@ export default {
     mustProvideJobId: "Musisz podać jobid",
     abortRequested: "Zażądano przerwania zadania",
     failedAbort: "Nie udało się przerwać zadania",
+    pauseRequested: "Zażądano pauzy: zadanie zatrzyma się po bieżącym kroku",
+    pauseWithdrawn: "Pauza wycofana: zadanie działa dalej",
+    resumed: "Zadanie wznowione",
+    failedPause: "Nie udało się wstrzymać zadania",
+    failedResume: "Nie udało się wznowić zadania",
     failedRetrieve: "Nie udało się pobrać zadania",
     failedRetrieveJobs: "Nie udało się pobrać zadań",
     failedRetrieveApprovals:

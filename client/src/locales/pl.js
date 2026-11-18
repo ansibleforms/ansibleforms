@@ -586,6 +586,8 @@ export default {
       job_create: 'Uruchomiono zadanie',
       job_delete: 'Usunięto zadanie',
       job_abort_create: 'Przerwano zadanie',
+      job_pause_create: 'Wstrzymano zadanie',
+      job_resume_create: 'Wznowiono zadanie',
       job_approve: 'Zatwierdzono zadanie',
       job_approve_create: 'Przesłano zatwierdzenie zadania',
       job_reject: 'Odrzucono zadanie',

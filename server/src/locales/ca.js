@@ -274,6 +274,11 @@ export default {
     mustProvideJobId: "Has d'indicar un jobid",
     abortRequested: "S'ha sol·licitat l'avortament de la tasca",
     failedAbort: "No s'ha pogut avortar la tasca",
+    pauseRequested: "Pausa sol·licitada: la tasca s'atura després del pas actual",
+    pauseWithdrawn: "Pausa retirada: la tasca continua",
+    resumed: "Tasca represa",
+    failedPause: "No s'ha pogut pausar la tasca",
+    failedResume: "No s'ha pogut reprendre la tasca",
     failedRetrieve: "No s'ha pogut obtenir la tasca",
     failedRetrieveJobs: "No s'han pogut obtenir les tasques",
     failedRetrieveApprovals:

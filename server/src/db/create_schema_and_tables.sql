@@ -459,6 +459,15 @@ CREATE TABLE `jobs` (
   -- the schedule that started it (models/schedule.model.js launch) ; NULL when none. No foreign
   -- key : a schedule removed later leaves its id
   `schedule_id` int(11) DEFAULT NULL,
+  -- a pause asked of a running workflow or playbook job, not answered yet (Job.pause) : it stops
+  -- after its current node or task, and who asked it (models/job.model.js)
+  `pause_requested` tinyint(4) DEFAULT 0,
+  `paused_by` varchar(250) DEFAULT NULL,
+  -- when it stopped, paused : the pause time limit counts from here (JOB_PAUSE_MAX_HOURS)
+  `paused_at` datetime DEFAULT NULL,
+  -- a paused workflow job : who launched it and what of its form its run reads, so a resume on
+  -- any node runs it on (models/workflowRun.js) : JSON
+  `pause_state` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   -- the retention sweep selects on (parent_id, status, end) ; without this it full
   -- scans the largest table in the schema on every batch. Keep in sync with the

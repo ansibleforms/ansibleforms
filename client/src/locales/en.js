@@ -581,6 +581,8 @@ export default {
       job_create: 'Job launched',
       job_delete: 'Job deleted',
       job_abort_create: 'Job aborted',
+      job_pause_create: 'Job paused',
+      job_resume_create: 'Job resumed',
       job_approve: 'Job approved',
       job_approve_create: 'Job approval submitted',
       job_reject: 'Job rejected',

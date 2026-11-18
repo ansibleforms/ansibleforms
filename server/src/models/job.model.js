@@ -31,7 +31,7 @@ import { stripTrailingSlashes } from "../lib/url.js";
 import { nodeId } from "../lib/role.js";
 import { NODE_DEAD_SECONDS } from "../lib/nodes.js";
 import { SOCKET_MODES, queueMinutes } from "../rte/socket/protocol.js";
-import { runWorkflow, findWorkflow } from "./workflowRun.js";
+import { runWorkflow, findWorkflow, canceledGraph } from "./workflowRun.js";
 import { workflowHash, fromFailedNodeCheck } from "../lib/workflowRelaunch.js";
 import { jobTypeOf } from "../lib/jobTypes.js";
 import { hostsFromEvents, hostsFromRecap, ranHostsFromRecap, rerunDiffers, rerunLimit, fallbackLimit } from "../lib/failedHosts.js";
@@ -586,6 +586,11 @@ Job.transitionStatus = async function (id, from, fields) {
   if (TERMINAL_STATUS.includes(write.status) && !("abort_requested" in write)) {
     write.abort_requested = write.status === "rejected" ? KEEP_WORKFLOW_ABORT : 0;
   }
+  // and its pause : an ended job has none to answer (a rejected workflow job's loop runs on, its
+  // pause with it)
+  if (TERMINAL_STATUS.includes(write.status) && write.status !== "rejected" && !("pause_requested" in write)) {
+    write.pause_requested = 0;
+  }
   const res = await mysql.do("UPDATE AnsibleForms.`jobs` SET ? WHERE id=? AND status IN (?)", [write, id, from]);
   return (res?.affectedRows || 0) > 0;
 };
@@ -595,8 +600,9 @@ Job.transitionStatus = async function (id, from, fields) {
 const KEEP_WORKFLOW_ABORT = { toSqlString: () => "IF(job_type='workflow', abort_requested, 0)" };
 
 // the statuses a job ends from : running, and abandoned - a job the app gave up on (its node
-// stopped answering) that its runner finished after all ends with what really happened
-const ENDS_FROM = ["running", "abandoned"];
+// stopped answering) that its runner finished after all ends with what really happened - and
+// paused : a paused job aborted (paused -> aborted), or a paused playbook whose process ended
+const ENDS_FROM = ["running", "abandoned", "paused"];
 
 // opts.rethrow : a failure is thrown to the caller, not only logged - the RTE hub then does not
 // ack the end, and the RTE sends it again (runners/rteHub.js onItem)
@@ -639,6 +645,7 @@ Job.endJobStatus = async (
       // masked as the output is : a message that echoes a credential does not store it
       status_message: status === "warning" && statusMessage ? maskOutput(jobid, String(statusMessage).slice(0, MESSAGE_MAX)) : null,
       status_detail: status === "warning" && statusDetail != null ? maskOutput(jobid, JSON.stringify(statusDetail)) : null,
+      pause_requested: 0,
     });
     if (!moved) {
       logger.debug(`Job ${jobid} has ended already: not ending it again as ${status}`);
@@ -755,20 +762,7 @@ export function seesAllJobs(user) {
  */
 Job.abort = async function (user, id) {
   logger.notice(`Aborting job ${id}`);
-  await Job.checkExists(id);
-  if (!user || !user.username) {
-    throw new Errors.AccessDeniedError(`You do not have access to job ${id}`);
-  }
-  // the owner, an admin, or a role with manageAllJobs
-  if (!managesAllJobs(user)) {
-    const owned = await mysql.do(
-      "SELECT id FROM AnsibleForms.`jobs` WHERE id=? AND user=? AND user_type=?",
-      [id, user.username, user.type]
-    );
-    if (owned.length !== 1) {
-      throw new Errors.AccessDeniedError(`You do not have access to job ${id}`);
-    }
-  }
+  await assertManages(user, id);
   const abort_requested = await Job.isAbortRequested(id);
   if (abort_requested) {
     throw new Errors.ConflictError("Abort already requested for this job");
@@ -778,6 +772,9 @@ Job.abort = async function (user, id) {
   if (res.changedRows != 1) {
     throw new Errors.ConflictError("This job was not running");
   }
+  // a paused job that nothing runs any more : a workflow (its loop stopped when it paused), a
+  // playbook whose process is gone (no runner holds it) - ended here, paused -> aborted
+  if (await endPausedAbort(id, user)) return res;
 
   // A multistep runs each step as a job of its own (jobs.parent_id = the multistep), and
   // that step's runner - Exec.executeCommand for a playbook, Awx.trackJob(Workflow
@@ -802,6 +799,317 @@ Job.abort = async function (user, id) {
   return res;
 };
 /**
+ * Whether a user may act on a job (abort, pause, resume it) : its owner, an admin, or a role with
+ * manageAllJobs. Aborting, pausing and resuming change somebody else's run, so they follow the
+ * owner rule rather than the read rule : showAllJobLogs lets one watch a job, not stop it.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   id (number|string): the job.
+ *
+ * Returns:
+ *   Promise<void>: once the access is checked.
+ *
+ * Raises:
+ *   NotFoundError: no such job.
+ *   AccessDeniedError: the user may not act on it.
+ */
+async function assertManages(user, id) {
+  await Job.checkExists(id);
+  if (!user || !user.username) {
+    throw new Errors.AccessDeniedError(`You do not have access to job ${id}`);
+  }
+  // the owner, an admin, or a role with manageAllJobs
+  if (!managesAllJobs(user)) {
+    const owned = await mysql.do(
+      "SELECT id FROM AnsibleForms.`jobs` WHERE id=? AND user=? AND user_type=?",
+      [id, user.username, user.type]
+    );
+    if (owned.length !== 1) {
+      throw new Errors.AccessDeniedError(`You do not have access to job ${id}`);
+    }
+  }
+}
+
+// ─── pause and resume ─────────────────────────────────────────────────────────
+//
+// A pause means "do not start the next step" : the running one finishes, never stopped half way
+// (no SIGSTOP : ssh and remote commands would time out underneath). A workflow job pauses after
+// its running nodes, before its next one (models/workflowRun.js) ; a playbook on an RTE before its
+// next task (the af_events callback plugin holds it there, the process alive). A template job of
+// AWX, AAP, Ascender, Semaphore, Rundeck or Jenkins has no pause : Abort only. A multistep neither
+// (deprecated, removed in 8.0.0).
+//
+//   running --pause asked--> running, pause_requested --its step ended--> paused
+//   paused --resume--> running ; paused --abort--> aborted
+//
+// A paused job is not ended : no end notification, and the sweeps of jobs nobody follows leave it
+// (they match status 'running'). The pause time limit (JOB_PAUSE_MAX_HOURS, the Paused jobs
+// system task) aborts a job paused too long.
+
+// the jobs that can pause : a workflow job of its own (a nested one runs as its parent's node, which
+// waits on it), and a playbook on an RTE (the app's own runner)
+const PAUSABLE_SQL = "((job_type='workflow' AND parent_id IS NULL) OR (job_type='ansible' AND runner_kind='rte'))";
+
+/**
+ * Whether a job can be paused, by its type : a workflow job of its own, or a playbook on an RTE.
+ *
+ * Args:
+ *   job (object): { job_type, parent_id, runner_kind }.
+ *
+ * Returns:
+ *   boolean: true when it can.
+ */
+export function pausable(job) {
+  if (job?.job_type === "workflow") return !job.parent_id;
+  return job?.job_type === "ansible" && job?.runner_kind === "rte";
+}
+
+/**
+ * Whether a pause was asked of a job and not answered yet : its loop (a workflow) reads it before
+ * it starts the next node.
+ *
+ * Args:
+ *   id (number): the job.
+ *
+ * Returns:
+ *   Promise<boolean>: true when a pause is asked.
+ */
+Job.isPauseRequested = async function (id) {
+  const res = await mysql.do("SELECT pause_requested FROM AnsibleForms.`jobs` WHERE id=?;", [id]);
+  return !!Number(res?.[0]?.pause_requested);
+};
+
+/**
+ * Tells a job's runner that its pause is wanted or no longer wanted : an RTE holds the playbook
+ * before its next task, or lets it go on. Only an RTE has a pause ; a socket-mode one hears it from
+ * the node holding its socket (within seconds from any other node), a database-mode one reads it
+ * from the database.
+ *
+ * Args:
+ *   id (number): the job.
+ *   paused (boolean): true to hold it, false to let it go on.
+ *
+ * Returns:
+ *   Promise<void>
+ */
+async function pauseOnRunner(id, paused) {
+  const rows = await mysql.do("SELECT runner, job_type FROM AnsibleForms.`jobs` WHERE id=?", [id]);
+  if (!rows?.[0]?.runner || rows[0].job_type !== "ansible") return;
+  const row = await Runner.findByName(rows[0].runner);
+  if (!row) return;
+  const impl = getRunner(row.type);
+  if (impl.pause) await impl.pause({ jobId: id, runner: row, paused });
+}
+
+/**
+ * Asks a running workflow or playbook job to pause after its current step : a workflow after the
+ * nodes running now, a playbook after the task running now. The job runs on until then, and says
+ * "Paused after ..." once it stopped there. Same rights as Abort : the owner, an admin, or a role
+ * with manageAllJobs.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   id (number|string): the job.
+ *
+ * Returns:
+ *   Promise<object>: { id }.
+ *
+ * Raises:
+ *   NotFoundError, AccessDeniedError: as Abort.
+ *   ConflictError: the job cannot pause (its type), is not running, or a pause or an abort is
+ *     asked already.
+ */
+Job.pause = async function (user, id) {
+  logger.notice(`Pausing job ${id}`);
+  await assertManages(user, id);
+  const rows = await mysql.do(
+    "SELECT status, job_type, parent_id, runner_kind, pause_requested, abort_requested FROM AnsibleForms.`jobs` WHERE id=?",
+    [id]
+  );
+  const job = rows?.[0] || {};
+  // step 1 : what can pause, and when
+  if (!pausable(job)) throw new Errors.ConflictError(`Job ${id} cannot pause: only a workflow job or a playbook on an AnsibleForms runner can`);
+  if (job.status !== "running") throw new Errors.ConflictError(`Job ${id} is not running (status=${job.status})`);
+  if (Number(job.abort_requested)) throw new Errors.ConflictError("Abort already requested for this job");
+  if (Number(job.pause_requested)) throw new Errors.ConflictError("Pause already requested for this job");
+  // step 2 : asked, in one statement that matches a running job only
+  const res = await mysql.do(
+    `UPDATE AnsibleForms.\`jobs\` SET pause_requested=1, paused_by=? WHERE id=? AND status='running' AND COALESCE(pause_requested,0)=0 AND COALESCE(abort_requested,0)=0 AND ${PAUSABLE_SQL}`,
+    [user.username, id]
+  );
+  if ((res?.affectedRows || 0) !== 1) throw new Errors.ConflictError(`Job ${id} is no longer running`);
+  await Job.printJobOutput(
+    `changed: [pause requested by ${user.username}: it stops after the current ${job.job_type === "workflow" ? "step" : "task"}]`,
+    "stdout",
+    id,
+    (await Job.lastOrder(id)) + 1
+  );
+  // step 3 : a playbook's runner told at once (a workflow's loop reads the flag itself)
+  await pauseOnRunner(id, true).catch((e) => logger.debug(`[Job ${id}] the pause did not reach the runner: ${e.message}`));
+  return { id };
+};
+
+/**
+ * Stops a workflow job's run where it is : status paused, with what its run needs to go on later
+ * on any node (models/workflowRun.js), and the line that says after which node(s) and who asked.
+ * Called by the workflow's own loop once nothing of it runs any more.
+ *
+ * Args:
+ *   id (number): the workflow job.
+ *   after (string[]): the nodes it paused after (the ones that ended last).
+ *   state (object): { user, formObj } : who launched it and what of its form the run reads.
+ *
+ * Returns:
+ *   Promise<boolean>: true when it paused ; false when it was no longer running (aborted,
+ *     abandoned, ended) or the pause was taken back meanwhile.
+ */
+Job.pauseWorkflow = async function (id, { after = [], state = {} } = {}) {
+  const rows = await mysql.do("SELECT paused_by FROM AnsibleForms.`jobs` WHERE id=?", [id]);
+  const by = rows?.[0]?.paused_by || "?";
+  const res = await mysql.do(
+    "UPDATE AnsibleForms.`jobs` SET status='paused', pause_requested=0, paused_at=?, pause_state=? WHERE id=? AND status='running' AND pause_requested=1 AND COALESCE(abort_requested,0)=0",
+    [getTimestamp(), JSON.stringify(state), id]
+  );
+  if ((res?.affectedRows || 0) !== 1) return false;
+  const nodes = after.length ? ` after node${after.length > 1 ? "s" : ""} ${after.join(", ")}` : "";
+  await Job.printJobOutput(`changed: [Paused${nodes} by ${by}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
+  return true;
+};
+
+/**
+ * Ends a paused job that is aborted when nothing runs it any more : a workflow job (its loop
+ * stopped when it paused), or a playbook whose process is gone (no RTE holds it, jobs.host NULL).
+ * A playbook held by its RTE ends when the RTE stopped it, as a running one.
+ *
+ * Args:
+ *   id (number): the job.
+ *   user (object|null): who aborted it (null : the pause time limit).
+ *   reason (string): the job's last line.
+ *
+ * Returns:
+ *   Promise<boolean>: true when it ended here.
+ */
+async function endPausedAbort(id, user, reason = "") {
+  const rows = await mysql.do("SELECT status, job_type, host, awx_workflow FROM AnsibleForms.`jobs` WHERE id=?", [id]);
+  const job = rows?.[0];
+  if (!job || job.status !== "paused") return false;
+  if (job.job_type === "ansible" && job.host) return false;
+  // a workflow's graph : what never ran, never will
+  if (job.job_type === "workflow" && job.awx_workflow) {
+    await Job.update({ awx_workflow: canceledGraph(job.awx_workflow) }, id);
+  }
+  const what = job.job_type === "workflow" ? "workflow" : "playbook";
+  const message = reason || `[ERROR]: ${what} aborted while paused${user?.username ? ` by ${user.username}` : ""}`;
+  await Job.endJobStatus(id, (await Job.lastOrder(id)) + 1, "stderr", "aborted", message);
+  return true;
+}
+
+/**
+ * Resumes a paused job : a workflow runs on from its next node(s), on this node (it follows it
+ * from now on) ; a playbook goes on with its next task. A pause asked of a job that is still
+ * running (not reached yet) is taken back. Same rights as Abort.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   id (number|string): the job.
+ *
+ * Returns:
+ *   Promise<object>: { id, withdrawn } : withdrawn when a pause not reached yet was taken back.
+ *
+ * Raises:
+ *   NotFoundError, AccessDeniedError: as Abort.
+ *   ConflictError: the job is not paused, or cannot go on (said why : only Abort is left).
+ */
+Job.resume = async function (user, id) {
+  logger.notice(`Resuming job ${id}`);
+  await assertManages(user, id);
+  const rows = await mysql.do(
+    "SELECT id, form, status, job_type, parent_id, runner, runner_kind, host, extravars, credentials, pause_requested, pause_state, workflow_hash FROM AnsibleForms.`jobs` WHERE id=?",
+    [id]
+  );
+  const job = rows?.[0];
+  if (!job) throw new Errors.NotFoundError(`Job ${id} does not exist`);
+  // a pause asked and not reached yet : taken back, the job runs on
+  if (job.status === "running" && Number(job.pause_requested)) {
+    const res = await mysql.do("UPDATE AnsibleForms.`jobs` SET pause_requested=0, paused_by=NULL WHERE id=? AND status='running' AND pause_requested=1", [id]);
+    if ((res?.affectedRows || 0) === 1) {
+      await Job.printJobOutput(`changed: [pause taken back by ${user.username}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
+      await pauseOnRunner(id, false).catch(() => {});
+      return { id, withdrawn: true };
+    }
+  }
+  if (job.status !== "paused") throw new Errors.ConflictError(`Job ${id} is not paused (status=${job.status})`);
+  if (job.job_type === "workflow") return resumeWorkflow(user, job);
+  if (job.job_type === "ansible") return resumePlaybook(user, job);
+  throw new Errors.ConflictError(`Job ${id} cannot resume: abort it`);
+};
+
+/**
+ * Resumes a paused workflow job : its run starts again on this node (the tracker from now on),
+ * from the nodes kept as they ended (workflow_node_runs), with who launched it and its form as
+ * they were when it paused - while the workflow is the one it ran.
+ *
+ * Args:
+ *   user (object): who resumes it.
+ *   job (object): the job's row.
+ *
+ * Returns:
+ *   Promise<object>: { id }.
+ *
+ * Raises:
+ *   ConflictError: no state to resume from, or the workflow changed since.
+ */
+async function resumeWorkflow(user, job) {
+  const id = job.id;
+  const state = safeParse(job.pause_state, null, `job.pause_state id=${id}`);
+  if (!state?.formObj?.workflow) throw new Errors.ConflictError(`Job ${id} kept nothing to resume from: abort it`);
+  // step 1 : the workflow it ran, unchanged
+  let found;
+  try {
+    found = await findWorkflow(state.formObj.workflow);
+  } catch (e) {
+    throw new Errors.ConflictError(`Job ${id} cannot resume: ${e.message}`);
+  }
+  if (job.workflow_hash && workflowHash(found.workflow) !== job.workflow_hash) {
+    throw new Errors.ConflictError(`Job ${id} cannot resume: its workflow changed since it paused. Abort it and launch it again`);
+  }
+  // step 2 : running again, followed by this node
+  const moved = await Job.transitionStatus(id, ["paused"], { status: "running", tracker: nodeId, paused_at: null, pause_requested: 0, paused_by: null });
+  if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer paused`);
+  await Job.printJobOutput(`changed: [resumed by ${user.username}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
+  // step 3 : its run, in the background, from its next node(s)
+  const extravars = safeParse(job.extravars, {}, `job.extravars id=${id}`);
+  const credentials = safeParse(job.credentials, {}, `job.credentials id=${id}`);
+  runWorkflow({ Job, form: job.form, formObj: state.formObj, user: state.user || user, extravars, credentials, jobid: id, resume: true })
+    .catch((err) => failJobOnError(id, err, "Resumed workflow job"));
+  return { id };
+}
+
+/**
+ * Resumes a paused playbook : its RTE lets it go on with its next task (its process lives).
+ *
+ * Args:
+ *   user (object): who resumes it.
+ *   job (object): the job's row.
+ *
+ * Returns:
+ *   Promise<object>: { id }.
+ *
+ * Raises:
+ *   ConflictError: no runner holds its process any more.
+ */
+async function resumePlaybook(user, job) {
+  const id = job.id;
+  if (!job.host) throw new Errors.ConflictError(`Job ${id} cannot resume: its runner no longer runs it. Abort it`);
+  const moved = await Job.transitionStatus(id, ["paused"], { status: "running", paused_at: null, pause_requested: 0, paused_by: null });
+  if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer paused`);
+  await Job.printJobOutput(`changed: [resumed by ${user.username}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
+  await pauseOnRunner(id, false).catch((e) => logger.debug(`[Job ${id}] the resume did not reach the runner: ${e.message}`));
+  return { id };
+}
+
+/**
  * Flags one running job for abort and asks its runner to cancel it right away (an RTE stops
  * the playbook, AWX cancels its job). The flag is what actually counts : the runner polls it
  * and stops the job itself if the direct cancel did not reach it.
@@ -816,7 +1124,8 @@ Job.requestAbort = async function (id) {
   // Set the abort_requested flag first (database as source of truth)
   const res = await mysql.do(
     // a workflow job waiting for an approval node is still under way : its run ends it
-    "UPDATE AnsibleForms.`jobs` set abort_requested=1 WHERE id=? AND (status='running' OR (status='approve' AND job_type='workflow'))",
+    // and a paused job : its process lives on (a playbook) or its run ends it (Job.abort)
+    "UPDATE AnsibleForms.`jobs` set abort_requested=1 WHERE id=? AND (status IN ('running','paused') OR (status='approve' AND job_type='workflow'))",
     [id]
   );
   
@@ -1251,13 +1560,13 @@ Job.findById = async function (user, id, asText, logSafe = false) {
   
   if (seesAllJobs(user)) {
     query =
-      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=?;";
+      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=?;";
     params = [id, id];
   } else {
     // the owner, or an approver of the job's approval while it waits for it (approverCondition)
     const approver = approverCondition(user, "j.");
     query =
-      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs WHERE user=? AND user_type=?)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=? AND ((j.user=? AND j.user_type=?) OR " + approver.sql + ");";
+      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs WHERE user=? AND user_type=?)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=? AND ((j.user=? AND j.user_type=?) OR " + approver.sql + ");";
     params = [user.username, user.type, id, id, user.username, user.type, ...approver.params];
   }
   try {
@@ -2019,7 +2328,7 @@ Job.relaunchWithValues = async function ({ user, id, values = {}, verbose = fals
       warnings: result.warnings,
     };
   }
-  if (job.status == "running" || job.abort_requested) {
+  if (job.status == "running" || job.status == "paused" || job.abort_requested) {
     throw new Errors.ConflictError(`Job ${id} is not in a status to be relaunched (status=${job.status})`);
   }
   if (verbose) extravars.__verbose__ = true;
@@ -2118,7 +2427,7 @@ async function replayJob(user, job, verbose, serverExtravars = {}) {
     rawFormData = safeParse(job.raw_form_data, {}, `job.raw_form_data id=${id}`);
     logger.debug(`Retrieved raw form data for relaunch with ${Object.keys(rawFormData).length} fields`);
   }
-  if (job.status != "running" && !job.abort_requested) {
+  if (job.status != "running" && job.status != "paused" && !job.abort_requested) {
     logger.notice(`Relaunching job ${id} with form ${job.form}`);
     const result = await Job.launch({
       form: job.form,
@@ -2247,7 +2556,7 @@ const FAILED_HOSTS_KINDS = new Set(["awx", "aap", "ascender"]);
  */
 Job.failedHostsOf = async function (job) {
   if (!job || job.parent_id) return null;
-  if (job.status === "running" || job.status === "approve" || job.abort_requested) return null;
+  if (job.status === "running" || job.status === "approve" || job.status === "paused" || job.abort_requested) return null;
   const isPlaybook = job.job_type === "ansible";
   const awxWorkflow = job.awx_workflow && (typeof job.awx_workflow === "object" || String(job.awx_workflow) !== "null");
   const isTemplate = job.job_type === "awx" && FAILED_HOSTS_KINDS.has(job.runner_kind) && !!job.awx_id && !awxWorkflow;
@@ -2365,7 +2674,7 @@ Job.relaunchOptions = async function (user, id) {
   // choice of its own : none offered
   const all = hosts?.length ? await Job.ranHostsOf(job) : null;
   // a workflow job : whether it can be relaunched from its failed node (an ended one only)
-  const ended = job.status !== "running" && job.status !== "approve" && !job.abort_requested;
+  const ended = job.status !== "running" && job.status !== "approve" && job.status !== "paused" && !job.abort_requested;
   const fromNode = ended ? await Job.fromFailedNodeOf(job, formObj) : null;
   return { failedHosts: rerunDiffers(hosts, all) ? hosts : null, fromFailedNode: !!fromNode?.ok };
 };
@@ -3319,6 +3628,8 @@ const CHANGES_A_JOB = [
   "abandonOwn", "abandonDeadNodes", "removeOlderThan", "approve", "reject", "continue",
   // the conditional writes : a status moved (an approval gate, a step's approval), a step begun
   "transitionStatus", "claimNextStep",
+  // a pause asked, reached, taken back ; a resume
+  "pause", "pauseWorkflow", "resume",
 ];
 for (const fn of CHANGES_A_JOB) {
   const original = Job[fn];

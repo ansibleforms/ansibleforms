@@ -144,6 +144,7 @@ describe("a workflow loop follows its job only while it is under way", () => {
       printJobOutput: async () => false,
       update: async () => {},
       isAbortRequested: async () => false,
+      isPauseRequested: async () => false,
       // the job is no longer running : nothing moves it to 'approve'
       transitionStatus: vi.fn(async () => false),
       sendApprovalNotification: vi.fn(async () => {}),
@@ -181,6 +182,7 @@ describe("a workflow loop follows its job only while it is under way", () => {
       update: async () => {},
       // the abort was asked while it waited ; the rejection came in first
       isAbortRequested: async () => aborting,
+      isPauseRequested: async () => false,
       transitionStatus: vi.fn(async (id, from, to) => {
         if (!from.includes(status)) return false;
         status = to.status;

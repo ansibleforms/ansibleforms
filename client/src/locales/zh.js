@@ -572,6 +572,8 @@ export default {
       job_create: '已运行作业',
       job_delete: '已删除作业',
       job_abort_create: '已中止作业',
+      job_pause_create: '已暂停作业',
+      job_resume_create: '已恢复作业',
       job_approve: '已批准作业',
       job_approve_create: '已提交作业批准',
       job_reject: '已拒绝作业',

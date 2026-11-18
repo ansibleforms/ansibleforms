@@ -588,6 +588,8 @@ export default {
       job_create: 'Taak gestart',
       job_delete: 'Taak verwijderd',
       job_abort_create: 'Taak afgebroken',
+      job_pause_create: 'Taak gepauzeerd',
+      job_resume_create: 'Taak hervat',
       job_approve: 'Taak goedgekeurd',
       job_approve_create: 'Goedkeuring van taak verzonden',
       job_reject: 'Taak afgewezen',

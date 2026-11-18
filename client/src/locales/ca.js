@@ -588,6 +588,8 @@ export default {
       job_create: 'Tasca llançada',
       job_delete: 'Tasca suprimida',
       job_abort_create: 'Tasca avortada',
+      job_pause_create: 'Tasca en pausa',
+      job_resume_create: 'Tasca represa',
       job_approve: 'Tasca aprovada',
       job_approve_create: 'Aprovació de tasca enviada',
       job_reject: 'Tasca rebutjada',

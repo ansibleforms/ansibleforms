@@ -588,6 +588,8 @@ export default {
       job_create: 'Processo avviato',
       job_delete: 'Processo eliminato',
       job_abort_create: 'Processo interrotto',
+      job_pause_create: 'Processo in pausa',
+      job_resume_create: 'Processo ripreso',
       job_approve: 'Processo approvato',
       job_approve_create: 'Approvazione del processo inviata',
       job_reject: 'Processo rifiutato',

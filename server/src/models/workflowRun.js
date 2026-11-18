@@ -26,6 +26,10 @@
 //     on), with the hash of the workflow (jobs.workflow_hash) : a relaunch from the failed node
 //     (lib/workflowRelaunch.js) carries the nodes that succeeded over - they run nothing and pass on
 //     what they passed on then - and starts at the failed one(s), while the workflow is the same.
+//   - A pause (Job.pause) starts nothing more : once the nodes running then ended, the job is
+//     paused, its run stops, and what it needs to go on is kept on the job. A resume (Job.resume),
+//     on any node, runs it again from the nodes kept as they ended (resume), while the workflow is
+//     the same. A pause asked while the last nodes run lets it end as usual.
 import fs from "fs";
 import path from "path";
 import logger from "../lib/logger.js";
@@ -507,6 +511,89 @@ export function stillUnderWay(status, waiting = false) {
   return status === "rejected" && waiting;
 }
 
+// the statuses a node kept in workflow_node_runs ended with : a resume takes them as they are
+const ENDED_NODE = new Set(["successful", "failed", "skipped", "canceled"]);
+
+/**
+ * The nodes of a paused workflow job, as they ended before it paused (workflow_node_runs), once
+ * the workflow is known to be the one it ran : a resume starts from them.
+ *
+ * Args:
+ *   jobId (number): the job resumed.
+ *   hash (string): the workflow's hash now (workflowHash).
+ *
+ * Returns:
+ *   Promise<Map>: identifier -> { status, elapsed, artifacts, job, carried }.
+ *
+ * Raises:
+ *   Error: the workflow changed since the job paused.
+ */
+export async function pausedRun(jobId, hash) {
+  const then = (await mysql.do("SELECT workflow_hash FROM AnsibleForms.`jobs` WHERE id=?", [jobId]))?.[0]?.workflow_hash;
+  if (then && then !== hash) throw new Error(`the workflow changed since job ${jobId} paused: abort it and launch it again`);
+  const rows = await mysql.do("SELECT node, status, elapsed, node_job_id, carried, artifacts FROM AnsibleForms.`workflow_node_runs` WHERE job_id=?", [jobId]);
+  const out = new Map();
+  for (const r of rows || []) {
+    if (!r?.node || !ENDED_NODE.has(r.status)) continue;
+    let artifacts = {};
+    try {
+      const parsed = typeof r.artifacts === "string" ? JSON.parse(r.artifacts) : r.artifacts;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) artifacts = parsed;
+    } catch {
+      // none
+    }
+    out.set(String(r.node), {
+      status: r.status,
+      elapsed: Number(r.elapsed) || 0,
+      artifacts,
+      job: r.node_job_id ? Number(r.node_job_id) : null,
+      carried: !!Number(r.carried),
+    });
+  }
+  return out;
+}
+
+/**
+ * A paused workflow job's graph once it is aborted : the workflow canceled, and the nodes that
+ * never ran will not.
+ *
+ * Args:
+ *   graph (string|object): the job's graph (jobs.awx_workflow).
+ *
+ * Returns:
+ *   string: the graph, as JSON ; the one given when it cannot be read.
+ */
+export function canceledGraph(graph) {
+  try {
+    const g = typeof graph === "string" ? JSON.parse(graph) : { ...graph };
+    g.status = "canceled";
+    g.nodes = (g.nodes || []).map((n) => (n.status === "pending" && !n.do_not_run ? { ...n, do_not_run: true } : n));
+    return JSON.stringify(g);
+  } catch {
+    return typeof graph === "string" ? graph : JSON.stringify(graph);
+  }
+}
+
+/**
+ * What a paused workflow job keeps to run on later, on any node (jobs.pause_state) : who launched
+ * it (its nodes' jobs run as them) and what of its form the run reads.
+ *
+ * Args:
+ *   user (object): who launched it.
+ *   formObj (object): the workflow form.
+ *
+ * Returns:
+ *   object: { user, formObj }.
+ */
+export function pauseState(user, formObj) {
+  const u = user || {};
+  const keepUser = { username: u.username, type: u.type, roles: u.roles || [], groups: u.groups || [], options: u.options || {} };
+  if (u.email) keepUser.email = u.email;
+  const keepForm = { name: formObj?.name, type: formObj?.type || "workflow", workflow: formObj?.workflow };
+  for (const k of ["approval", "credentials", "__workflowDepth"]) if (formObj?.[k] !== undefined) keepForm[k] = formObj[k];
+  return { user: keepUser, formObj: keepForm };
+}
+
 /**
  * Runs a workflow job : its nodes by AWX's rules, until none is left to run.
  *
@@ -519,11 +606,13 @@ export function stillUnderWay(status, waiting = false) {
  *     extravars (object): the job's extravars.
  *     credentials (object): the form's credential fields.
  *     jobid (number): the workflow job.
+ *     resume (boolean): a paused job resumed : its nodes as they ended before it paused, the
+ *       others run.
  *
  * Returns:
- *   Promise<void>: when the workflow job ended.
+ *   Promise<void>: when the workflow job ended, or paused.
  */
-export async function runWorkflow({ Job, form, formObj, user, extravars, credentials, jobid }) {
+export async function runWorkflow({ Job, form, formObj, user, extravars, credentials, jobid, resume = false }) {
   let counter = await Job.lastOrder(jobid);
   const print = (line, stream = "stdout") => Job.printJobOutput(line, stream, jobid, ++counter);
   // the workflow job's artifacts : all its nodes' (allArtifacts), as a nested workflow passes them on.
@@ -547,11 +636,22 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
   const nodes = workflow.nodes;
   // the workflow it runs, as a hash : a relaunch from its failed node compares it (lib/workflowRelaunch.js)
   const hash = workflowHash(workflow);
+  // resumed : its nodes as they ended before it paused, while the workflow is the one it ran
+  let resumed = new Map();
+  if (resume) {
+    try {
+      resumed = await pausedRun(jobid, hash);
+    } catch (e) {
+      await end("failed", `[ERROR]: ${e.message}`);
+      return;
+    }
+  }
   await Job.update({ workflow_hash: hash }, jobid).catch((e) => logger.warning(`Workflow job ${jobid}: its workflow's hash was not kept (${e.message})`));
   // a relaunch from the failed node of another job : the nodes that succeeded there, carried over
+  // (a resumed one has them among its own already)
   let carried = new Map();
   const origin = extravars?.__relaunchOf__;
-  if (origin && typeof origin === "object" && origin.scope === "failedNode") {
+  if (!resume && origin && typeof origin === "object" && origin.scope === "failedNode") {
     try {
       carried = await previousRun(Number(origin.id), hash);
     } catch (e) {
@@ -560,7 +660,8 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
     }
   }
   const types = await credentialTypes(workflow).catch(() => new Map());
-  await print(`ok: [Running workflow ${workflow.name} from ${path.basename(file)}]`);
+  if (resume) await print(`ok: [Resuming workflow ${workflow.name} from ${path.basename(file)}: ${resumed.size} node(s) done]`);
+  else await print(`ok: [Running workflow ${workflow.name} from ${path.basename(file)}]`);
   if (carried.size) {
     await print(`ok: [Relaunch of job ${origin.id} from its failed node: ${carried.size} node(s) carried over]`);
   }
@@ -571,6 +672,9 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
   // artifacts are that run's)
   const state = new Map(
     nodes.map((n) => {
+      // resumed : as it ended before the pause
+      const r = resumed.get(n.identifier);
+      if (r) return [n.identifier, { status: r.status, doNotRun: false, job: r.job, started: 0, elapsed: r.elapsed, artifacts: { ...r.artifacts }, carried: r.carried }];
       const c = carried.get(n.identifier);
       if (c) return [n.identifier, { status: "successful", doNotRun: false, job: null, started: 0, elapsed: c.elapsed, artifacts: { ...c.artifacts }, carried: true }];
       return [n.identifier, { status: "pending", doNotRun: false, job: null, started: 0, elapsed: 0, artifacts: {}, carried: false }];
@@ -636,7 +740,7 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
   // the carried nodes : kept as such, and said once each under a banner of their own (the graph
   // opens nothing for them : they ran no job here)
   for (const n of nodes) {
-    if (!state.get(n.identifier).carried) continue;
+    if (resume || !state.get(n.identifier).carried) continue;
     await keepNode(n.identifier);
     const head = `WORKFLOW NODE [${n.identifier}] (successful) #${ids.get(n.identifier)} carried over`;
     await print(`${head} ${"*".repeat(Math.max(5, 79 - head.length))}\nok: [carried over from job ${origin.id}]`);
@@ -705,9 +809,12 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
   };
 
   // ─── a node finished : its status, its output under its banner ───
+  // the nodes that ended, in order : a pause says after which one(s) it stopped
+  const endedNodes = [];
   const finish = async (node, status, lines = []) => {
     const s = state.get(node.identifier);
     s.status = status;
+    endedNodes.push(node.identifier);
     s.elapsed = s.started ? (Date.now() - s.started) / 1000 : 0;
     const head = `WORKFLOW NODE [${node.identifier}] (${status}) #${ids.get(node.identifier)}`;
     await print(`${head} ${"*".repeat(Math.max(5, 79 - head.length))}`);
@@ -808,6 +915,33 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
     }
   };
 
+  // ─── a pause : nothing more starts ; once nothing runs, the job is paused and the run stops ───
+  // pausing : a pause is asked (read on each tick : one taken back lets the run go on) ;
+  // pausedFrom : how many nodes had ended when it was asked, so the line names the ones after
+  let pausing = false;
+  let pausedFrom = 0;
+  /**
+   * Pauses the job here : the approvals still queued go back to waiting for their turn (asked on
+   * the resume), the graph says so, and the job keeps what its run needs to go on.
+   *
+   * Returns:
+   *   Promise<boolean>: true when it paused ; false when the job no longer runs or the pause was
+   *     taken back (the loop goes on, and reads which on its next tick).
+   */
+  const pauseHere = async () => {
+    for (const node of approvals) state.get(node.identifier).status = "pending";
+    const after = endedNodes.slice(pausedFrom);
+    const paused = await Job.pauseWorkflow(jobid, { after: after.length ? after : endedNodes.slice(-1), state: pauseState(user, formObj) });
+    if (!paused) {
+      for (const node of approvals) state.get(node.identifier).status = "running";
+      return false;
+    }
+    wfStatus = "paused";
+    await saveGraph();
+    logger.notice(`Workflow job ${jobid} paused`);
+    return true;
+  };
+
   // ─── the loop : what may start, what may never run, what finished ───
   let aborted = false;
   for (;;) {
@@ -841,9 +975,20 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
       approvals.length = 0;
       waiting = null;
     }
-    // an approval : asked, then answered
+    // a pause asked (or taken back) : read before anything starts
     if (!aborted) {
-      if (!waiting && approvals.length) {
+      const asked = await Job.isPauseRequested(jobid);
+      if (asked && !pausing) {
+        pausedFrom = endedNodes.length;
+        await print("changed: [pausing the workflow: nothing more starts]");
+      } else if (!asked && pausing) {
+        await print("changed: [pause taken back: the workflow runs on]");
+      }
+      pausing = asked;
+    }
+    // an approval : asked, then answered (a queued one waits while the workflow pauses)
+    if (!aborted) {
+      if (!waiting && approvals.length && !pausing) {
         // asked now : answered on a later tick, from the status as it is then (the one read
         // above is from before the asking, running - it would read as approved)
         await askApproval(approvals[0]);
@@ -858,7 +1003,8 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
         }
       }
     }
-    // what will never run, then what starts
+    // what will never run, then what starts (nothing while it pauses)
+    let toStart = [];
     if (!aborted) {
       let step = nextStep(nodes, state);
       while (step.skip.length) {
@@ -866,7 +1012,8 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
         step = nextStep(nodes, state);
       }
       await saveGraph();
-      for (const id of step.start) {
+      toStart = pausing ? step.start : [];
+      for (const id of pausing ? [] : step.start) {
         const node = nodes.find((n) => n.identifier === id);
         if (node.type === "workflow_approval_template") {
           running.set(id, null);
@@ -875,6 +1022,16 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
           running.set(id, run(node).finally(() => running.delete(id)));
         }
       }
+    }
+    // pausing, and nothing of it runs any more (no node's job, no approval waited on) : paused
+    // when something is left to run ; with nothing left, it ends as it would have
+    if (pausing && !waiting && ![...running.values()].some(Boolean)) {
+      if (toStart.length || approvals.length) {
+        if (await pauseHere()) return;
+        await sleep(TICK_MS);
+        continue;
+      }
+      if (!running.size) break;
     }
     if (!running.size) break;
     await Promise.race([...[...running.values()].filter(Boolean), sleep(TICK_MS)]);

@@ -82,6 +82,7 @@ function fakeJob(outcome, stats = {}) {
       if (rec.awx_workflow) graphs.push(JSON.parse(rec.awx_workflow));
     },
     isAbortRequested: async () => false,
+    isPauseRequested: async () => false,
     requestAbort: async () => {},
     transitionStatus: async () => true,
     endJobStatus: async (...args) => ended.push(args),

@@ -589,6 +589,8 @@ export default {
       job_create: 'Trabajo iniciado',
       job_delete: 'Trabajo eliminado',
       job_abort_create: 'Trabajo cancelado',
+      job_pause_create: 'Trabajo pausado',
+      job_resume_create: 'Trabajo reanudado',
       job_approve: 'Trabajo aprobado',
       job_approve_create: 'Aprobación de trabajo enviada',
       job_reject: 'Trabajo rechazado',

@@ -583,6 +583,8 @@ export default {
       job_create: 'ジョブを起動',
       job_delete: 'ジョブを削除',
       job_abort_create: 'ジョブを中止',
+      job_pause_create: 'ジョブを一時停止',
+      job_resume_create: 'ジョブを再開',
       job_approve: 'ジョブを承認',
       job_approve_create: 'ジョブの承認を送信',
       job_reject: 'ジョブを却下',
