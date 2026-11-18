@@ -3427,6 +3427,7 @@ export default {
     status: 'Stato',
     startTime: 'Ora di inizio',
     endTime: 'Ora di fine',
+    pauseTime: 'Ora di pausa',
     jobTitle: 'Job {id}',
     output: 'Output',
     launchedBy: 'Avviato da',

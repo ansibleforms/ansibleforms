@@ -3279,6 +3279,7 @@ export default {
     status: '状态',
     startTime: '开始时间',
     endTime: '结束时间',
+    pauseTime: '暂停时间',
     jobTitle: '作业 {id}',
     output: '输出',
     launchedBy: '启动者',

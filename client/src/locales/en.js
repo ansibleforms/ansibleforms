@@ -3370,6 +3370,7 @@ export default {
     status: 'Status',
     startTime: 'Start Time',
     endTime: 'End Time',
+    pauseTime: 'Pause Time',
     jobTitle: 'Job {id}',
     output: 'Output',
     launchedBy: 'Launched By',

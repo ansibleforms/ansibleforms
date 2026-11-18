@@ -3437,6 +3437,7 @@ export default {
     status: 'Estado',
     startTime: 'Hora de inicio',
     endTime: 'Hora de finalización',
+    pauseTime: 'Hora de pausa',
     jobTitle: 'Trabajo {id}',
     output: 'Salida',
     launchedBy: 'Lanzado por',

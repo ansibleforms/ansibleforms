@@ -3501,6 +3501,7 @@ export default {
     status: 'Estat',
     startTime: "Hora d'inici",
     endTime: 'Hora de finalització',
+    pauseTime: 'Hora de pausa',
     jobTitle: 'Tasca {id}',
     output: 'Sortida',
     launchedBy: 'Llançat per',

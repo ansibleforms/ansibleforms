@@ -3455,6 +3455,7 @@ export default {
     status: 'Status',
     startTime: 'Startzeit',
     endTime: 'Endzeit',
+    pauseTime: 'Pausenzeit',
     jobTitle: 'Job {id}',
     output: 'Ausgabe',
     launchedBy: 'Gestartet von',

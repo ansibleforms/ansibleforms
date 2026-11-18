@@ -3366,6 +3366,7 @@ export default {
     status: 'ステータス',
     startTime: '開始時刻',
     endTime: '終了時刻',
+    pauseTime: '一時停止時刻',
     jobTitle: 'ジョブ {id}',
     output: '出力',
     launchedBy: '実行者',

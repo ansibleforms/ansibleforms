@@ -2119,7 +2119,11 @@ onMounted(async () => {
                   <dd>{{ job.start ? formatTime(job.start) : '–' }}</dd>
                 </div>
                 <div class="af-job-fact">
-                  <dt><FaIcon icon="flag-checkered" />{{ t('jobs.endTime') }}</dt>
+                  <!-- a paused job : the moment it paused, named so -->
+                  <dt v-if="job.status === 'paused' && job.paused_at">
+                    <FaIcon icon="pause" />{{ t('jobs.pauseTime') }}
+                  </dt>
+                  <dt v-else><FaIcon icon="flag-checkered" />{{ t('jobs.endTime') }}</dt>
                   <!-- a paused job : where it stopped, its pause's time -->
                   <dd>{{ shownEnd(job) ? formatTime(shownEnd(job)) : '–' }}</dd>
                 </div>

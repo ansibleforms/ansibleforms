@@ -3426,6 +3426,7 @@ export default {
     status: 'Status',
     startTime: 'Starttijd',
     endTime: 'Eindtijd',
+    pauseTime: 'Pauzetijd',
     jobTitle: 'Job {id}',
     output: 'Uitvoer',
     launchedBy: 'Gestart door',

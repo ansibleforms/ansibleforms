@@ -3481,6 +3481,7 @@ export default {
     status: 'Stan',
     startTime: 'Czas rozpoczęcia',
     endTime: 'Czas zakończenia',
+    pauseTime: 'Czas wstrzymania',
     jobTitle: 'Zadanie {id}',
     output: 'Wynik',
     launchedBy: 'Uruchomione przez',
