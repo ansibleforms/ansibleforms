@@ -2,8 +2,9 @@
 // show it (the type's badge, a node's link to the product it ran on, Show artifacts).
 
 /**
- * The type a job shows : a template job by the product it ran on (aap, semaphore, jenkins ...),
- * any other by its own type.
+ * The type a job shows : a template job by the product it ran on (aap, semaphore, jenkins ...), a
+ * playbook job as playbook (its job_type is ansible, the form type's name), any other by its own
+ * type.
  *
  * Args:
  *   j (object): the job (job_type, runner_kind).
@@ -13,12 +14,13 @@
  */
 export function jobTypeLabel(j) {
   if (j?.job_type === 'awx') return j.runner_kind || 'awx';
-  return j?.job_type || 'ansible';
+  const type = j?.job_type || 'ansible';
+  return type === 'ansible' ? 'playbook' : type;
 }
 
 // a job type as its badge says it : the product's own spelling, as the other badges capitalized
 export const JOB_TYPE_NAMES = {
-  ansible: 'Ansible',
+  playbook: 'Playbook',
   workflow: 'Workflow',
   multistep: 'Multistep',
   awx: 'AWX',
