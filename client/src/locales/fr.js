@@ -3649,6 +3649,10 @@ export default {
           name: 'Sauvegarder la base de données',
           description: 'Sauvegarde la base de données en ne gardant que les plus récentes.',
         },
+        pausedJobs: {
+          name: 'Tâches en pause',
+          description: 'Interrompt les tâches en pause au-delà de la durée maximale.',
+        },
         storedJobsCleanup: {
           name: 'Purger les jobs enregistrés',
           description: 'Supprime les jobs enregistrés expirés ou inutilisés et les vieux nœuds.',

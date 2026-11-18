@@ -653,6 +653,20 @@
       whose connection dropped: their playbooks run on and the runner keeps their output, so they
       stay running for this many minutes and go on when it reconnects, or end as abandoned
       after that (or at once when the runner comes back without them). 0 waits for ever.
+  - name: JOB_PAUSE_MAX_HOURS
+    version: 7.10.0
+    type: number
+    allowed: 0 or a positive integer
+    default: 24
+    short: Pause time limit (hours)
+    hint: A job paused this long is aborted (0 never).
+    description: |
+      A paused job (Pause on a running workflow job, or on a playbook on an AnsibleForms runner)
+      is aborted once it stayed paused for this many hours, by the Paused jobs system task
+      (PAUSED_JOBS_CRON, every 5 minutes by default). A paused playbook still holds a slot of its
+      runner (RTE_MAX_JOBS), its memory and its connections, and long pauses can let its tokens
+      expire ; a paused workflow job holds nothing, but waits for nobody. 0 never aborts one.
+      Applies at once, without a restart.
   - name: LISTEN_HOST
     version: 7.3.0
     type: string
@@ -806,6 +820,18 @@
     description: |
       When the Stored jobs cleanup system task runs: it removes the stored jobs past their expiry date or unused for STORED_JOB_UNUSED_DAYS, and forgets the nodes gone for a day.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every day at 4:00 AM.
+      Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
+      managed settings file and applies it at once on every node, without a restart. Set in the
+      real environment (or with ALLOW_ENV_EDIT=0), the page shows it read only.
+  - name: PAUSED_JOBS_CRON
+    version: 7.10.0
+    type: string
+    allowed: a cron of 5 fields (minute hour day month weekday) that runs again
+    short: Paused jobs check schedule (cron)
+    default: "*/5 * * * *"
+    description: |
+      When the Paused jobs system task runs: it aborts the jobs paused for longer than JOB_PAUSE_MAX_HOURS.
+      A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every 5 minutes.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
       real environment (or with ALLOW_ENV_EDIT=0), the page shows it read only.

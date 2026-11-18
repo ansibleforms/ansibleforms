@@ -3601,6 +3601,10 @@ export default {
           name: 'Datenbank sichern',
           description: 'Sichert die Datenbank und behält nur die neuesten nächtlichen Sicherungen.',
         },
+        pausedJobs: {
+          name: 'Pausierte Jobs',
+          description: 'Bricht die Jobs ab, die länger als das Pausenlimit pausiert sind.',
+        },
         storedJobsCleanup: {
           name: 'Gespeicherte Jobs bereinigen',
           description: 'Löscht abgelaufene oder ungenutzte gespeicherte Jobs und alte Knoten.',

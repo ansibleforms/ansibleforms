@@ -606,6 +606,23 @@ class CronService {
     });
     logger.info(`Initialized abandoned jobs cleanup (${taskCron('abandonedJobs')})`);
 
+    // 1a. The jobs paused longer than the pause time limit (JOB_PAUSE_MAX_HOURS, read at each run) -
+    // every 5 minutes by default (PAUSED_JOBS_CRON). A paused playbook holds an RTE slot, its memory
+    // and its connections ; a paused workflow waits for nobody
+    register('pausedJobs', async () => {
+      const hours = Number(appConfig.jobPauseMaxHours);
+      if (!(hours > 0)) return { result: 'The pause time limit is off (JOB_PAUSE_MAX_HOURS=0), no job aborted' };
+      try {
+        const aborted = (await Job.abortPausedTooLong(hours)) || 0;
+        if (aborted > 0) logger.warning(`Aborted ${aborted} jobs paused for more than ${hours} hours`);
+        return { result: aborted > 0 ? `Aborted ${counted(aborted, 'job')} paused for more than ${hours} hours` : 'No job paused too long', changed: aborted };
+      } catch (err) {
+        logger.error('Failed to abort the jobs paused too long:', err);
+        return { failed: true, result: `Failed to abort the jobs paused too long: ${err.message || err}` };
+      }
+    });
+    logger.info(`Initialized paused jobs time limit (${taskCron('pausedJobs')})`);
+
     // 1b. The jobs of an app node that stopped answering - every minute by default (DEAD_NODES_CRON). The node that follows
     // a job (jobs.tracker) ends it itself when it restarts, but a replaced container comes back
     // under another name, or not at all.

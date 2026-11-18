@@ -3647,6 +3647,10 @@ export default {
           name: 'Copiar la base de dades',
           description: 'Copia la base de dades i conserva només les còpies nocturnes més recents.',
         },
+        pausedJobs: {
+          name: 'Tasques en pausa',
+          description: 'Avorta les tasques en pausa més enllà del límit de pausa.',
+        },
         storedJobsCleanup: {
           name: 'Netejar tasques desades',
           description: 'Elimina tasques desades caducades o sense ús i oblida nodes antics.',

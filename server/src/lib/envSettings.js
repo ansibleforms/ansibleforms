@@ -86,7 +86,7 @@ export const REFUSED = {
 // So are the runner hub's loops' seconds (RUNNER_DISPATCH_SECONDS and the like), and the switches
 // of the tasks that may be turned off (NIGHTLY_BACKUP_ENABLED and the like), beside their cron.
 export const OWNED_ELSEWHERE =
-  /^(VAULT|MCP|LOG_COLOR|LOG_SYSLOG)_|^RTE_(?!(QUEUE_MINUTES|FILES_MAX_MB)$)|^(ENABLE_(MCP|CHAT)|BASE_URL|AF_ROLE|CONTROLLER_URL|CONTROLLER_TLS_VERIFY|APP_URL|APP_TLS_VERIFY|ANSIBLE_PATH|PROCESS_MAX_BUFFER|LISTEN_HOST|DEFAULT_LANGUAGE|SHOW_DESIGNER|ADMIN_USERNAME|ADMIN_PASSWORD|REINIT_ADMIN|NODE_ENV|ALLOW_ENV_EDIT|YTT_LIB_DATA_\{dynamic\}|(TOKEN|AUDIT|JOB|STORED_JOB)_CLEANUP_(CRON|ENABLED)|NIGHTLY_BACKUP_(CRON|ENABLED)|ABANDONED_JOBS_CRON|DEAD_NODES_CRON|SCHEDULE_ENDS_CRON|SCHEDULE_RESYNC_CRON|CONFIG_SEED_RELOAD_(CRON|SECONDS|ENABLED)|RUNNER_(DISPATCH|DIAL|PRUNE)_SECONDS)$/;
+  /^(VAULT|MCP|LOG_COLOR|LOG_SYSLOG)_|^RTE_(?!(QUEUE_MINUTES|FILES_MAX_MB)$)|^(ENABLE_(MCP|CHAT)|BASE_URL|AF_ROLE|CONTROLLER_URL|CONTROLLER_TLS_VERIFY|APP_URL|APP_TLS_VERIFY|ANSIBLE_PATH|PROCESS_MAX_BUFFER|LISTEN_HOST|DEFAULT_LANGUAGE|SHOW_DESIGNER|ADMIN_USERNAME|ADMIN_PASSWORD|REINIT_ADMIN|NODE_ENV|ALLOW_ENV_EDIT|YTT_LIB_DATA_\{dynamic\}|(TOKEN|AUDIT|JOB|STORED_JOB)_CLEANUP_(CRON|ENABLED)|NIGHTLY_BACKUP_(CRON|ENABLED)|ABANDONED_JOBS_CRON|DEAD_NODES_CRON|PAUSED_JOBS_CRON|SCHEDULE_ENDS_CRON|SCHEDULE_RESYNC_CRON|CONFIG_SEED_RELOAD_(CRON|SECONDS|ENABLED)|RUNNER_(DISPATCH|DIAL|PRUNE)_SECONDS)$/;
 
 // Names whose VALUE must never be sent to the client. A bare 'TOKEN' would be too broad -
 // ACCESS_TOKEN_EXPIRATION and ACCESS_TOKEN_ISSUER are not secrets and are worth seeing -
@@ -135,6 +135,8 @@ const LIVE = {
   JOB_RETENTION_DAYS: { key: 'jobRetentionDays', parse: v => parseInt(v, 10) || 0 },
   // the stored jobs cleanup and the stored jobs routes read it on each run and each save
   STORED_JOB_UNUSED_DAYS: { key: 'storedJobUnusedDays', parse: v => parseInt(v, 10) || 0 },
+  // the Paused jobs task reads it on each run ; the same fallback as app.config (empty : 24)
+  JOB_PAUSE_MAX_HOURS: { key: 'jobPauseMaxHours', parse: v => (Number.isNaN(parseInt(v, 10)) ? 24 : Math.max(0, parseInt(v, 10))) },
   AUDIT_RETENTION_DAYS: { key: 'auditRetentionDays', parse: v => parseInt(v, 10) || 0 },
   NIGHTLY_BACKUP_RETENTION: { key: 'nightlyBackupRetention', parse: v => parseInt(v, 10) || 0 },
   // upload.controller builds its multer limits on each upload ; the same fallback as app.config

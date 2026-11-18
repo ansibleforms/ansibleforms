@@ -37,6 +37,9 @@ vi.mock("../src/models/db.model.js", () => ({
         const j = row(params[0]);
         return j && (j.user ?? "alice") === params[1] && (j.user_type ?? "local") === params[2] ? [{ id: params[0] }] : [];
       }
+      if (/^SELECT id FROM AnsibleForms.`jobs` WHERE status='paused' AND paused_at IS NOT NULL AND paused_at < \(UTC_TIMESTAMP\(\) - INTERVAL \? HOUR\)/.test(sql)) {
+        return Object.entries(db.jobs).filter(([, j]) => j.status === "paused" && j.pausedHours > params[0]).map(([id]) => ({ id: Number(id) }));
+      }
       if (/^SELECT abort_requested FROM/.test(sql)) return [{ abort_requested: row(params[0])?.abort_requested || 0 }];
       if (/^SELECT pause_requested FROM/.test(sql)) return [{ pause_requested: row(params[0])?.pause_requested || 0 }];
       if (/^SELECT status, job_type, parent_id, runner_kind, pause_requested, abort_requested FROM/.test(sql)) return [row(params[0])];
@@ -295,5 +298,19 @@ describe("pause and resume, the API's rules", () => {
     } finally {
       expect(before).toBeTruthy();
     }
+  });
+});
+
+describe("the pause time limit (JOB_PAUSE_MAX_HOURS)", () => {
+  test("a job paused longer is aborted ; one paused less, and a running one, are left", async () => {
+    for (const id of Object.keys(db.jobs)) if (db.jobs[id].status === "paused") db.jobs[id].status = "aborted";
+    db.jobs[30] = { status: "paused", job_type: "workflow", parent_id: null, host: null, pausedHours: 30 };
+    db.jobs[31] = { status: "paused", job_type: "workflow", parent_id: null, host: null, pausedHours: 2 };
+    db.jobs[32] = { status: "running", job_type: "workflow", parent_id: null, pausedHours: 99 };
+    expect(await Job.abortPausedTooLong(24)).toBe(1);
+    expect(row(30).status).toBe("aborted");
+    expect(row(31).status).toBe("paused");
+    expect(row(32).status).toBe("running");
+    expect(db.output.map((o) => o.output).join("\n")).toMatch(/aborted after 24 hours paused \(JOB_PAUSE_MAX_HOURS\)/);
   });
 });

@@ -117,6 +117,7 @@ const envGroupOrder = [
       'FORMS_FOLDER_PATH',
       'FORMS_STAGING_PATH',
       'JOBS_LIST_SIZE',
+      'JOB_PAUSE_MAX_HOURS',
       'RTE_QUEUE_MINUTES',
       'RTE_FILES_MAX_MB',
       'REGEX_FILTER_JOB_OUTPUT',

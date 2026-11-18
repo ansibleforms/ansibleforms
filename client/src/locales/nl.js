@@ -3572,6 +3572,10 @@ export default {
           name: 'Database back-uppen',
           description: 'Maakt een back-up van de database en houdt alleen de nieuwste over.',
         },
+        pausedJobs: {
+          name: 'Gepauzeerde jobs',
+          description: 'Breekt de jobs af die langer dan de pauzelimiet gepauzeerd zijn.',
+        },
         storedJobsCleanup: {
           name: 'Opgeslagen jobs opruimen',
           description: 'Verwijdert verlopen of ongebruikte opgeslagen jobs en oude nodes.',

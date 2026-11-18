@@ -1056,6 +1056,32 @@ async function endPausedAbort(id, user, reason = "") {
 }
 
 /**
+ * Aborts the jobs paused longer than the pause time limit (JOB_PAUSE_MAX_HOURS, the Paused jobs
+ * system task) : a workflow job, or a playbook whose process is gone, ends at once ; a playbook its
+ * RTE holds ends once the RTE stopped it, as any abort.
+ *
+ * Args:
+ *   hours (number): the limit, in hours (above 0).
+ *
+ * Returns:
+ *   Promise<number>: the jobs aborted.
+ */
+Job.abortPausedTooLong = async function (hours) {
+  const rows = await mysql.do(
+    "SELECT id FROM AnsibleForms.`jobs` WHERE status='paused' AND paused_at IS NOT NULL AND paused_at < (UTC_TIMESTAMP() - INTERVAL ? HOUR)",
+    [Number(hours)]
+  );
+  let aborted = 0;
+  for (const { id } of rows || []) {
+    const res = await Job.requestAbort(id);
+    if (res?.changedRows !== 1) continue;
+    await endPausedAbort(id, null, `[ERROR]: aborted after ${hours} hours paused (JOB_PAUSE_MAX_HOURS)`);
+    aborted++;
+  }
+  return aborted;
+};
+
+/**
  * Resumes a paused job : a workflow runs on from its next node(s), on this node (it follows it
  * from now on) ; a playbook goes on with its next task. A pause asked of a job that is still
  * running (not reached yet) is taken back. Same rights as Abort.
@@ -3678,7 +3704,7 @@ const CHANGES_A_JOB = [
   // the conditional writes : a status moved (an approval gate, a step's approval), a step begun
   "transitionStatus", "claimNextStep",
   // a pause asked, reached, taken back ; a resume
-  "pause", "pauseWorkflow", "resume", "markPaused", "markResumed",
+  "pause", "pauseWorkflow", "resume", "markPaused", "markResumed", "abortPausedTooLong",
 ];
 for (const fn of CHANGES_A_JOB) {
   const original = Job[fn];

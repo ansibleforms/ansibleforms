@@ -122,6 +122,10 @@ var app_config = {
   // removes it. DEFAULT 0 : never, so nothing changes on an upgrade. A stored job may ask for
   // fewer days of its own, never more (lib/storedJobExpiry.js).
   storedJobUnusedDays: parseInt(process.env.STORED_JOB_UNUSED_DAYS || "0", 10),
+  // How long a job may stay paused (a workflow or a playbook, Job.pause) before the Paused jobs
+  // system task aborts it, in hours. DEFAULT 24 : a paused playbook holds an RTE slot, its memory
+  // and its connections, and its tokens may expire. 0 : never aborted.
+  jobPauseMaxHours: parseInt(process.env.JOB_PAUSE_MAX_HOURS ?? "24", 10),
   // When the system tasks run, each a 5-field cron in LOG_TZ (changed on the task's page,
   // Jobs > System). Empty : the task's own default (server/src/lib/systemTasks.js SYSTEM_TASKS),
   // so the defaults are declared in one place only.
@@ -149,6 +153,7 @@ var app_config = {
   runnerDispatchSeconds: (process.env.RUNNER_DISPATCH_SECONDS || "").trim(),
   runnerDialSeconds: (process.env.RUNNER_DIAL_SECONDS || "").trim(),
   runnerPruneSeconds: (process.env.RUNNER_PRUNE_SECONDS || "").trim(),
+  pausedJobsCron: (process.env.PAUSED_JOBS_CRON || "").trim(),
   // Serve the MCP server for AI agents on /api/v2/mcp. Off by default : it is a new way
   // in, and an operator should opt in to it.
   enableMcp: (process.env.ENABLE_MCP ?? 0) == 1,

@@ -39,6 +39,8 @@ import { secondsToCron } from './seedReloadCron.js';
 
 // the retention settings' tab of Settings > System > General (pages/admin/settings.vue)
 const RETENTION_TAB = 'retention';
+// the jobs settings' tab
+const JOBS_TAB = 'jobs';
 
 /**
  * A task's schedule setting : the environment variable of its cron (changed on the task's own
@@ -99,6 +101,14 @@ export const SYSTEM_TASKS = [
     description: 'Releases what nodes and runners that stopped answering still held.',
     setting: null,
     schedule: scheduleSetting('DEAD_NODES_CRON', 'deadNodesCron'),
+  },
+  {
+    key: 'pausedJobs',
+    cron: '*/5 * * * *',
+    name: 'Paused jobs',
+    description: 'Aborts the jobs paused longer than the pause time limit.',
+    setting: { env: 'JOB_PAUSE_MAX_HOURS', config: 'jobPauseMaxHours', tab: JOBS_TAB },
+    schedule: scheduleSetting('PAUSED_JOBS_CRON', 'pausedJobsCron'),
   },
   {
     key: 'scheduleEnds',

@@ -3583,6 +3583,10 @@ export default {
           name: 'Copiar la base de datos',
           description: 'Copia la base de datos y conserva solo las copias nocturnas más recientes.',
         },
+        pausedJobs: {
+          name: 'Trabajos en pausa',
+          description: 'Cancela los trabajos en pausa más allá del límite de pausa.',
+        },
         storedJobsCleanup: {
           name: 'Eliminar jobs guardados sin uso',
           description: 'Elimina jobs guardados caducados o sin uso y olvida nodos antiguos.',
