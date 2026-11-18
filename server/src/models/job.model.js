@@ -1002,7 +1002,7 @@ Job.markResumed = async function (id) {
 
 /**
  * Stops a workflow job's run where it is : status paused, with what its run needs to go on later
- * on any node (models/workflowRun.js), and the line "paused" in its output.
+ * on any node (models/workflowRun.js), and the line "Paused by <user>" in its output.
  * Called by the workflow's own loop once nothing of it runs any more.
  *
  * Args:
@@ -1014,13 +1014,15 @@ Job.markResumed = async function (id) {
  *     abandoned, ended) or the pause was taken back meanwhile.
  */
 Job.pauseWorkflow = async function (id, { state = {} } = {}) {
+  const rows = await mysql.do("SELECT paused_by FROM AnsibleForms.`jobs` WHERE id=?", [id]);
+  const by = rows?.[0]?.paused_by || "";
   const res = await mysql.do(
     "UPDATE AnsibleForms.`jobs` SET status='paused', pause_requested=0, paused_at=?, pause_state=? WHERE id=? AND status='running' AND pause_requested=1 AND COALESCE(abort_requested,0)=0",
     [getTimestamp(), JSON.stringify(state), id]
   );
   if ((res?.affectedRows || 0) !== 1) return false;
-  // one word in the output, as a task's result ; where and by whom are on the job's page
-  await Job.printJobOutput("changed: [paused]", "stdout", id, (await Job.lastOrder(id)) + 1);
+  // who paused it, as Resumed by says who resumed it
+  await Job.printJobOutput(`changed: [Paused${by ? ` by ${by}` : ""}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
   return true;
 };
 
@@ -1149,7 +1151,7 @@ async function resumeWorkflow(user, job) {
   // step 2 : running again, followed by this node
   const moved = await Job.transitionStatus(id, ["paused"], { status: "running", tracker: nodeId, paused_at: null, pause_requested: 0, paused_by: null });
   if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer paused`);
-  await Job.printJobOutput(`changed: [resumed by ${user.username}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
+  await Job.printJobOutput(`changed: [Resumed by ${user.username}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
   // step 3 : its run, in the background, from its next node(s)
   const extravars = safeParse(job.extravars, {}, `job.extravars id=${id}`);
   const credentials = safeParse(job.credentials, {}, `job.credentials id=${id}`);
