@@ -175,6 +175,11 @@ h3 {
 .af-bare-content {
   padding-bottom: 1rem;
 }
+/* a bar held at the window's bottom ends the content (a running job's status and actions) : it
+   keeps its own space, so at the end of the page it sits on the window's bottom as while held */
+.af-bare-content:has([data-af-bottom-bar]) {
+  padding-bottom: 0;
+}
 /* 16px under the card, instead of it touching the bottom of the window */
 .af-page-end {
   margin-bottom: 1rem;
