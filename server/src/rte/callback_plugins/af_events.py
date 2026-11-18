@@ -18,8 +18,19 @@
 # running then finishes ; before the next one starts, the playbook waits here, its process alive (never
 # a SIGSTOP : ssh and remote commands would time out underneath), says so in the output and in a
 # "paused" event, and goes on once the file is gone. An abort stops it while it waits, as any time.
+#
+# A resumable playbook (a form with resumable: true) gets more : when AF_CHECKPOINT_FILE is set, it
+# writes there, as JSON lines, per host the variables a resume needs (registered results, set_fact,
+# include_vars) and, before each task, the playbook's progress : that task is its first unfinished
+# one, and what would keep a resume from starting there (a pending handler, an add_host, a dynamic
+# include before it, a duplicate or unnamed task, a block with rescue, serial batches, run_once,
+# vars_prompt). The RTE sends them to the controller, which keeps them encrypted. When the playbook
+# starts again after its runner restarted (--start-at-task, AF_RESUME_FILE), it sets the variables
+# back at the first play's start, at the precedence they had (set_fact, register) ; the facts come
+# back through the af_facts cache plugin.
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import re
@@ -53,6 +64,11 @@ DROPPED_KEYS = ("invocation",)
 PAUSE_POLL = 0.5
 # the task ansible adds to a play to gather its facts : a pause holds before the task after it
 GATHER_ACTIONS = ("gather_facts", "ansible.builtin.gather_facts")
+# what a resume cannot restore once it ran before the resume point (a resumable playbook)
+DYNAMIC_INCLUDES = ("include_tasks", "include_role", "include", "ansible.builtin.include_tasks", "ansible.builtin.include_role", "ansible.builtin.include")
+INVENTORY_CHANGES = ("add_host", "group_by", "ansible.builtin.add_host", "ansible.builtin.group_by")
+SET_FACT_ACTIONS = ("set_fact", "ansible.builtin.set_fact", "ansible.legacy.set_fact")
+INCLUDE_VARS_ACTIONS = ("include_vars", "ansible.builtin.include_vars", "ansible.legacy.include_vars")
 # the keys whose values are masked, at any depth : those that look like a secret, as the controller's
 # MASK_EXTRAVARS_REGEX (password|secret|token by default), with a request's own (authorization,
 # cookie) and keys ; the controller's own pattern added when the RTE passes it (AF_EVENTS_MASK_REGEX)
@@ -182,6 +198,24 @@ class CallbackModule(CallbackBase):
         # task that started : the one it paused after
         self._pause_path = os.environ.get("AF_PAUSE_FILE")
         self._last_task = ""
+        # a resumable playbook : its checkpoints, and the variables a resume restores
+        self._ck = None
+        self._ck_path = os.environ.get("AF_CHECKPOINT_FILE")
+        self._resume_path = os.environ.get("AF_RESUME_FILE")
+        self._restored = False
+        # the task names started so far (a resume point's name must be its own), what keeps a resume
+        # from any later point (blocked), what keeps it within the current play (play_blockers), the
+        # handlers notified and not run, the hosts failed (a resume leaves them out)
+        self._names = []
+        self._blocked = []
+        self._play_blockers = []
+        self._pending_handlers = set()
+        self._failed_hosts = set()
+        if self._ck_path:
+            try:
+                self._ck = open(self._ck_path, "a", encoding="utf-8")
+            except OSError as error:
+                self._display.warning(f"AnsibleForms could not write the playbook's checkpoints : {error}")
         if self._path:
             try:
                 self._handle = open(self._path, "a", encoding="utf-8")
@@ -214,7 +248,8 @@ class CallbackModule(CallbackBase):
             self._handle = None
 
     def v2_playbook_on_play_start(self, play):
-        """A play starts.
+        """A play starts : a resumed playbook gets its variables back at the first one ; a resumable
+        one notes what of this play a resume could not restore.
 
         Args:
             play: the play.
@@ -222,6 +257,202 @@ class CallbackModule(CallbackBase):
         self._play = play.get_name().strip()
         self._task = ""
         self._emit("play")
+        if self._resume_path and not self._restored:
+            self._restored = True
+            self._restore(play)
+        if self._ck:
+            self._play_blockers = self._blockers_of_play(play)
+            self._pending_handlers = set()
+
+    # ─── a resumable playbook's checkpoints ──────────────────────────────────
+
+    def _ck_write(self, kind, **fields):
+        """Writes one checkpoint as a JSON line, at once (the RTE reads the file as it grows).
+
+        Args:
+            kind: facts, vars or progress.
+            fields: its fields (host, value).
+        """
+        if not self._ck:
+            return
+        try:
+            self._ck.write(json.dumps({"type": kind, **fields}, default=str, ensure_ascii=False) + "\n")
+            self._ck.flush()
+        except (OSError, TypeError, ValueError):
+            pass
+
+    @staticmethod
+    def _blockers_of_play(play):
+        """What of a play a resume cannot restore : its serial batches, its vars_prompt, a strategy
+        other than linear (its tasks do not end together).
+
+        Args:
+            play: the play.
+
+        Returns:
+            The reasons, as texts.
+        """
+        out = []
+        serial = getattr(play, "serial", None) or []
+        if serial and [str(s) for s in serial] not in (["0"], ["100%"]):
+            out.append("its play runs in serial batches")
+        if getattr(play, "vars_prompt", None):
+            out.append("its play has vars_prompt")
+        strategy = getattr(play, "strategy", None)
+        if strategy and strategy not in ("linear", "ansible.builtin.linear"):
+            out.append(f"its play's strategy is {strategy}")
+        return out
+
+    @staticmethod
+    def _in_rescue_block(task):
+        """Whether a task is in a block with rescue or always : its state cannot be restored.
+
+        Args:
+            task: the task.
+
+        Returns:
+            True when one of its blocks has a rescue or an always.
+        """
+        parent = getattr(task, "_parent", None)
+        seen = 0
+        while parent is not None and seen < 50:
+            if getattr(parent, "rescue", None) or getattr(parent, "always", None):
+                return True
+            parent = getattr(parent, "_parent", None)
+            seen += 1
+        return False
+
+    def _progress(self, task):
+        """Writes the playbook's progress before a task : it is the first unfinished one, a resume
+        starts there (--start-at-task) unless something before it cannot be restored.
+
+        Args:
+            task: the task about to start.
+        """
+        name = getattr(task, "name", "") or ""
+        reasons = list(self._blocked) + list(self._play_blockers)
+        restart = False
+        if self._pending_handlers:
+            reasons.append("a handler was notified and has not run yet")
+        if getattr(task, "action", "") in GATHER_ACTIONS and name == "Gathering Facts":
+            # a play gathers its facts : a resume can only start the playbook again from its start
+            if self._names:
+                reasons.append("it stopped while a play gathered its facts")
+            else:
+                restart = True
+            name = ""
+        elif not name:
+            reasons.append(f"its next task ({task.get_name()}) has no name")
+        elif "{{" in name or "{%" in name:
+            reasons.append(f"the name of its next task ({name}) is templated")
+        elif any(n == name or fnmatch.fnmatch(n, name) for n in self._names):
+            reasons.append(f"the name of its next task ({name}) is used twice")
+        if name and self._in_rescue_block(task):
+            reasons.append(f"its next task ({name}) is in a block with rescue or always")
+        self._ck_write(
+            "progress",
+            value={"next": name, "play": self._play, "blockers": reasons, "failed": sorted(self._failed_hosts), "restart": restart},
+        )
+
+    def _note_task(self, task):
+        """Notes what a task that starts means for a later resume point : its name, and what of it
+        could not be restored (an add_host or group_by, a dynamic include, a run_once).
+
+        Args:
+            task: the task.
+        """
+        name = getattr(task, "name", "") or ""
+        if name:
+            self._names.append(name)
+        action = getattr(task, "action", "")
+        label = name or task.get_name()
+        if action in INVENTORY_CHANGES:
+            self._blocked.append(f"task {label} changes the inventory ({action})")
+        elif action in DYNAMIC_INCLUDES:
+            self._blocked.append(f"task {label} includes tasks dynamically ({action})")
+        if getattr(task, "run_once", False):
+            self._blocked.append(f"task {label} runs once (run_once)")
+
+    @staticmethod
+    def _layers(result):
+        """The variables a result sets on its host, as ansible applies them : registered values,
+        set_fact and include_vars (not the cacheable facts : the af_facts cache plugin keeps those).
+
+        Args:
+            result: a host's result.
+
+        Returns:
+            A dictionary of the variables, empty when it sets none.
+        """
+        out = {}
+        utr = getattr(result, "_CallbackTaskResult__utr", None)
+        if utr is not None:
+            # ansible-core 2.19 and later : what the task registers, layer by layer
+            pending = getattr(getattr(utr, "pending_changes", None), "register_host_variables", None) or {}
+            for layer, values in sorted(pending.items()):
+                if getattr(layer, "name", "") in ("INCLUDE_VARS", "EPHEMERAL_FACT", "REGISTER_VARS") and values:
+                    out.update(dict(values))
+            out.update(dict(getattr(utr, "registered_values", None) or {}))
+            return out
+        # before : the result's own facts for set_fact and include_vars, and its register
+        task = getattr(result, "_task", None)
+        data = getattr(result, "_result", None) or {}
+        if getattr(task, "action", "") in SET_FACT_ACTIONS + INCLUDE_VARS_ACTIONS and isinstance(data.get("ansible_facts"), dict):
+            out.update(data["ansible_facts"])
+        register = getattr(task, "register", None)
+        if isinstance(register, str) and register:
+            out[register] = {k: v for k, v in data.items() if not str(k).startswith("_ansible")}
+        return out
+
+    def _record(self, result, failed=False):
+        """Records what a host's result sets on it (a resumable playbook), and a host that failed.
+
+        Args:
+            result: the host's result.
+            failed: it failed, and the play goes on without it.
+        """
+        if not self._ck:
+            return
+        host = result._host.get_name()
+        if failed:
+            self._failed_hosts.add(host)
+            return
+        # a host that goes on (a rescue, a retry) is no longer one a resume leaves out
+        self._failed_hosts.discard(host)
+        # a change notifies its handlers : pending until they ran (ansible says nothing of it to a
+        # callback outside the handlers' own run)
+        task = getattr(result, "_task", None)
+        if (getattr(result, "_result", None) or {}).get("changed") and getattr(task, "notify", None):
+            notify = task.notify if isinstance(task.notify, list) else [task.notify]
+            self._pending_handlers.update(str(n) for n in notify if n)
+        try:
+            values = self._layers(result)
+        except Exception:  # noqa: BLE001 - a checkpoint is never a reason to stop the playbook
+            values = {}
+        if values:
+            self._ck_write("vars", host=host, value=values)
+
+    def _restore(self, play):
+        """Sets back the variables of a resumed playbook (AF_RESUME_FILE), per host, at the precedence
+        they had : what set_fact and register set.
+
+        Args:
+            play: the first play.
+        """
+        try:
+            with open(self._resume_path, "r", encoding="utf-8") as handle:
+                saved = (json.load(handle) or {}).get("vars") or {}
+        except (OSError, ValueError):
+            return
+        manager = play.get_variable_manager() if hasattr(play, "get_variable_manager") else None
+        if manager is None or not isinstance(saved, dict):
+            return
+        restored = 0
+        for host, values in saved.items():
+            if isinstance(values, dict) and values:
+                manager.set_nonpersistent_facts(str(host), values)
+                restored += 1
+        self._display.display(f"changed: [Restored the variables of {restored} host(s) from the checkpoints]")
 
     def _pause_wanted(self):
         """Whether the job is paused : the RTE created the pause file.
@@ -303,7 +534,11 @@ class CallbackModule(CallbackBase):
             task: the task.
             is_conditional: whether it runs only on some hosts.
         """
+        if self._ck:
+            self._progress(task)
         self._hold(task)
+        if self._ck:
+            self._note_task(task)
         self._last_task = task.get_name().strip()
         self._task = task.get_name().strip()
         self._task_uuid = task._uuid
@@ -311,12 +546,42 @@ class CallbackModule(CallbackBase):
         self._emit("task", action=task.action)
 
     def v2_playbook_on_handler_task_start(self, task):
-        """A handler starts : a task like the others.
+        """A handler starts : a task like the others ; no resume point while it runs.
 
         Args:
             task: the handler.
         """
-        self.v2_playbook_on_task_start(task, False)
+        self._hold(task)
+        if self._ck:
+            # the handler, by its name or a topic it listens to
+            listen = getattr(task, "listen", None) or []
+            for name in [task.get_name(), getattr(task, "name", ""), *(listen if isinstance(listen, list) else [listen])]:
+                self._pending_handlers.discard(str(name))
+            self._ck_write("progress", value={"next": "", "play": self._play, "blockers": ["it stopped while a handler ran"], "failed": sorted(self._failed_hosts), "restart": False})
+        self._last_task = task.get_name().strip()
+        self._task = task.get_name().strip()
+        self._task_uuid = task._uuid
+        self._started = {}
+        self._emit("task", action=task.action)
+
+    def v2_playbook_on_notify(self, handler, host):
+        """A handler is notified : a resume point before it runs would lose it.
+
+        Args:
+            handler: the handler.
+            host: the host that notified it.
+        """
+        if self._ck:
+            self._pending_handlers.add(handler.get_name())
+
+    def v2_playbook_on_include(self, included_file):
+        """Tasks included dynamically : a resume point after them cannot find them.
+
+        Args:
+            included_file: the included file.
+        """
+        if self._ck:
+            self._blocked.append(f"tasks were included dynamically ({os.path.basename(str(getattr(included_file, '_filename', '')))})")
 
     def v2_runner_on_start(self, host, task):
         """A host starts the task : its duration counts from here.
@@ -405,6 +670,7 @@ class CallbackModule(CallbackBase):
             result: the result.
         """
         self._result("changed" if (result._result or {}).get("changed") else "ok", result)
+        self._record(result)
 
     def v2_runner_on_failed(self, result, ignore_errors=False):
         """A host's task failed.
@@ -416,6 +682,7 @@ class CallbackModule(CallbackBase):
         self._result("failed", result)
         if ignore_errors:
             self._emit("ignored", host=result._host.get_name())
+        self._record(result, failed=not ignore_errors)
 
     def v2_runner_on_skipped(self, result):
         """A host skipped the task.
@@ -424,6 +691,7 @@ class CallbackModule(CallbackBase):
             result: the result.
         """
         self._result("skipped", result)
+        self._record(result)
 
     def v2_runner_on_unreachable(self, result):
         """A host could not be reached.
@@ -432,6 +700,7 @@ class CallbackModule(CallbackBase):
             result: the result.
         """
         self._result("unreachable", result)
+        self._record(result, failed=True)
 
     def v2_playbook_on_stats(self, stats):
         """The recap : per host, how many tasks were ok, changed, failed...

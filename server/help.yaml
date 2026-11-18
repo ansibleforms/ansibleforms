@@ -3735,6 +3735,42 @@
           Set this to `true` only when the form deliberately passes Jinja for the playbook to evaluate. Values without Jinja are never affected.
 
           **Note**: You can also dynamically set this property by using a field called `__allowJinjaInExtravars__`. The field must result in a boolean `true`.
+      - name: resumable
+        type: boolean
+        with_types: ansible
+        short: Resume the playbook from its checkpoints when its runner restarted
+        group: workflow
+        version: 7.10.0
+        description: |
+          A playbook on an AnsibleForms runner can be paused between two tasks (Pause after the
+          current task on the job's page) and resumed while its process lives. With `resumable: true`
+          it also survives a restart of its runner : the runner records checkpoints as the playbook
+          runs - each host's facts (gathered, and `set_fact` or `include_vars` with `cacheable`), the
+          results it registered, its other `set_fact` and `include_vars` values, and its first
+          unfinished task. They are stored in the database, encrypted, never shown, and removed when
+          the job ends. When the runner restarted, the job stays paused (it does not end as
+          abandoned) ; Resume starts the playbook again with `--start-at-task` at its first unfinished
+          task, with those facts and variables set back, without the hosts that had failed.
+
+          Write a resumable playbook so that this works :
+
+          - **Unique task names.** Every task has a `name`, without Jinja, used by no other task of
+            the playbook (a role's included). `--start-at-task` finds the resume point by its name.
+          - **No dynamic includes before a resume point.** `include_tasks` and `include_role` are only
+            known once they ran ; use `import_tasks` and `import_role`. No `add_host` or `group_by`
+            either : the inventory they change is not restored.
+          - **Idempotent tasks.** A task that was running when the runner stopped runs again from its
+            start, on every host.
+          - The play runs with the `linear` strategy, without `serial` batches or `vars_prompt`.
+
+          A resume is refused (only Abort is left, the job's output says why) when it would start
+          inside a block with `rescue` or `always`, while a notified handler has not run yet, during a
+          handler or a play's fact gathering, or after a dynamic include, an `add_host`, a `group_by`
+          or a `run_once` task. A restored variable has the precedence it had (a registered result,
+          a `set_fact`) ; a fact cache named in the playbook's `ansible.cfg` is not used for a
+          resumable playbook (the runner's own keeps its facts). Checkpoints need a runner in a socket
+          mode (outbound or inbound) ; a runner in the deprecated database mode pauses the playbook,
+          but ends it as abandoned when it restarts.
       - name: userExtravars
         type: string
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow

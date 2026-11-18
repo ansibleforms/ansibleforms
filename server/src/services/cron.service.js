@@ -611,9 +611,14 @@ class CronService {
     // and its connections ; a paused workflow waits for nobody
     register('pausedJobs', async () => {
       const hours = Number(appConfig.jobPauseMaxHours);
-      if (!(hours > 0)) return { result: 'The pause time limit is off (JOB_PAUSE_MAX_HOURS=0), no job aborted' };
+      if (!(hours > 0)) {
+        await Job.removeEndedCheckpoints?.().catch((e) => logger.debug(`Checkpoints of ended jobs: ${e.message}`));
+        return { result: 'The pause time limit is off (JOB_PAUSE_MAX_HOURS=0), no job aborted' };
+      }
       try {
         const aborted = (await Job.abortPausedTooLong(hours)) || 0;
+        // and the checkpoints of the playbooks that ended without their end (abandoned)
+        await Job.removeEndedCheckpoints?.().catch((e) => logger.debug(`Checkpoints of ended jobs: ${e.message}`));
         if (aborted > 0) logger.warning(`Aborted ${aborted} jobs paused for more than ${hours} hours`);
         return { result: aborted > 0 ? `Aborted ${counted(aborted, 'job')} paused for more than ${hours} hours` : 'No job paused too long', changed: aborted };
       } catch (err) {

@@ -1168,6 +1168,7 @@ function findVariableDependencies() {
     '__verbose__',
     '__keepExtravars__',
     '__allowJinjaInExtravars__',
+    '__resumable__',
     '__credentials__',
     '__inventory__',
     '__awxCredentials__',

@@ -471,6 +471,9 @@
             "allowJinjaInExtravars": {
               "not": {}
             },
+            "resumable": {
+              "not": {}
+            },
             "userExtravars": {
               "not": {}
             },
@@ -1381,6 +1384,9 @@
           "type": "boolean"
         },
         "allowJinjaInExtravars": {
+          "type": "boolean"
+        },
+        "resumable": {
           "type": "boolean"
         },
         "userExtravars": {
@@ -5282,6 +5288,9 @@
               "allowJinjaInExtravars": {
                 "not": {}
               },
+              "resumable": {
+                "not": {}
+              },
               "userExtravars": {
                 "not": {}
               },
@@ -6192,6 +6201,9 @@
             "type": "boolean"
           },
           "allowJinjaInExtravars": {
+            "type": "boolean"
+          },
+          "resumable": {
             "type": "boolean"
           },
           "userExtravars": {
