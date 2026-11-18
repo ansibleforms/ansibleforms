@@ -1104,7 +1104,7 @@ async function endPausedAbort(id, user, reason = "") {
  */
 Job.resumeRefusal = async function (job) {
   if (job?.status !== "paused" || job.job_type !== "ansible" || job.host) return null;
-  if (!Number(job.resumable)) return "its runner no longer runs it, and its form is not resumable (resumable: true)";
+  if (!Number(job.resumable)) return "its runner no longer runs it, and it kept no checkpoint (it started before 7.10.0)";
   return resumeRefusal(await checkpointProgress(job.id));
 };
 
@@ -2089,8 +2089,8 @@ Job.launch = async function ({
         stored_job_id: fromStoredJob,
         // the schedule that started it ; none for a step, nor a launch of another kind
         schedule_id: isStep ? null : scheduleId,
-        // a playbook of a form with resumable: true : its RTE records checkpoints to resume from
-        resumable: jobtype === "ansible" && formObj.resumable === true,
+        // every playbook : its RTE records checkpoints, to resume from after a restart
+        resumable: jobtype === "ansible",
       })
     );
   } catch (err) {

@@ -183,7 +183,6 @@
         "verbose": {"not":{}},
         "keepExtravars": {"not":{}},
         "allowJinjaInExtravars": {"not":{}},
-        "resumable": {"not":{}},
         "userExtravars": {"not":{}},
         "image": {"not":{}},
         "icon": {"not":{}},
@@ -359,9 +358,6 @@
       "type": "boolean"
     },
     "allowJinjaInExtravars":{
-      "type": "boolean"
-    },
-    "resumable":{
       "type": "boolean"
     },
     "userExtravars":{

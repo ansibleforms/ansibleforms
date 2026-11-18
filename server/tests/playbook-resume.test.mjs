@@ -1,4 +1,4 @@
-// A resumable playbook (resumable: true, 7.10.0, part 2) : its RTE records checkpoints as it runs
+// A resumable playbook (every playbook, 7.10.0, part 2) : its RTE records checkpoints as it runs
 // (facts through the af_facts cache plugin, registered results and set_fact through af_events, and
 // its first unfinished task), the controller stores them encrypted ; a playbook whose runner
 // restarted is parked, paused, and a Resume starts it again at its first unfinished task with them,
@@ -251,7 +251,7 @@ describe("Resume of a playbook its runner lost", () => {
   test("refused, with the reason, when it is not resumable or stopped where nothing can be restored", async () => {
     const { default: Job } = await import("../src/models/job.model.js");
     setup({ id: 41, status: "paused", job_type: "ansible", host: null, resumable: 0 }, null);
-    await expect(Job.resume(admin, 41)).rejects.toThrow(/not resumable \(resumable: true\)\. Abort it/);
+    await expect(Job.resume(admin, 41)).rejects.toThrow(/kept no checkpoint \(it started before 7\.10\.0\)\. Abort it/);
     setup({ id: 42, status: "paused", job_type: "ansible", host: null, resumable: 1 }, { next: "x", blockers: ["a handler was notified and has not run yet"] });
     await expect(Job.resume(admin, 42)).rejects.toThrow(/a handler was notified/);
     expect(await Job.resumeRefusal({ id: 42, status: "paused", job_type: "ansible", host: null, resumable: 1 })).toMatch(/handler/);

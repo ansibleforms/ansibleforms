@@ -107,7 +107,7 @@ function configCallbackPaths(directory, env) {
 }
 
 /**
- * The environment of a resumable playbook (a form with resumable: true) : the af_facts fact cache
+ * The environment of a playbook that records checkpoints (every one, in a socket mode) : the af_facts fact cache
  * (its folder first in the cache plugins path, then the ones named before, else ansible's own), the
  * file the plugins write its checkpoints to, and, when it resumes, the file they restore from.
  *
@@ -793,8 +793,8 @@ async function launchPlaybook(ev, secrets, jobid, counter, resume = null) {
     const limitFileName = rerun ? `limit_${jobid}.txt` : "";
     const built = buildAnsibleArgs(extravars, { extravarsFileName, hiddenExtravarsFileName, vaultPassword, limitFileName });
     const inventory = built.inventory;
-    // a resumable playbook (resumable: true) records checkpoints, where its job's I/O can store them
-    const resumable = extravars.__resumable__ === true && typeof currentIO().writeCheckpoints === "function";
+    // every playbook records checkpoints, where its job's I/O can store them (a socket mode)
+    const resumable = typeof currentIO().writeCheckpoints === "function";
     // started again from its checkpoints : at its first unfinished task, without its failed hosts
     const args = resumable && resume ? resumeArgs(built.args, resume) : built.args;
     if (resumable && resume) logger.notice(`[Job ${jobid}] Resuming from its checkpoints${resume.startAt ? ` at task ${resume.startAt}` : ""}`);
