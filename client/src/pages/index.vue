@@ -370,7 +370,12 @@ onMounted(async () => {
                     :aria-pressed="isFavourite(form) ? 'true' : 'false'"
                     @click.stop.prevent="toggleStar(form)"
                   >
-                    <FaIcon :icon="isFavourite(form) ? 'star' : 'far,star'" />
+                    <FaIcon v-if="isFavourite(form)" icon="star" />
+                    <!-- not starred : outlined, filled while hovered (what a click does) -->
+                    <template v-else>
+                      <FaIcon icon="far,star" class="af-star-idle" />
+                      <FaIcon icon="star" class="af-star-hover" />
+                    </template>
                   </button>
                   <router-link
                     :to="formPath(form.name)"
@@ -437,7 +442,12 @@ onMounted(async () => {
                           :aria-pressed="isFavourite(form) ? 'true' : 'false'"
                           @click.stop="toggleStar(form)"
                         >
-                          <FaIcon :icon="isFavourite(form) ? 'star' : 'far,star'" :fixedwidth="true" />
+                          <FaIcon v-if="isFavourite(form)" icon="star" :fixedwidth="true" />
+                          <!-- not starred : outlined, filled while hovered (what a click does) -->
+                          <template v-else>
+                            <FaIcon icon="far,star" :fixedwidth="true" class="af-star-idle" />
+                            <FaIcon icon="star" :fixedwidth="true" class="af-star-hover" />
+                          </template>
                         </button>
                       </td>
                       <td v-if="listHasIcons" class="af-icon-cell text-center" :class="getFormClass(form)">
@@ -559,15 +569,36 @@ onMounted(async () => {
   color: var(--bs-secondary-color);
   line-height: 1;
 }
+.af-star {
+  --bs-btn-hover-color: var(--bs-emphasis-color);
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-active-color: var(--bs-emphasis-color);
+  --bs-btn-active-bg: transparent;
+}
+// hovered : the star in the text's own colour (black), no background
 .af-star:hover,
 .af-star:focus-visible {
-  color: var(--bs-body-color);
-  background-color: var(--bs-secondary-bg);
+  color: var(--bs-emphasis-color);
+  background-color: transparent;
 }
 .af-star-on,
 .af-star-on:hover,
 .af-star-on:focus-visible {
   color: #f5b301;
+}
+// not starred : the outlined star, filled in the text's colour (black) while hovered, as a click
+// would make it
+.af-star-hover {
+  display: none;
+}
+.af-star:hover,
+.af-star:focus-visible {
+  .af-star-idle {
+    display: none;
+  }
+  .af-star-hover {
+    display: inline-block;
+  }
 }
 // on a tile : its top right corner, over the card (0.75rem of it the column's padding, half
 // the g-4 gutter), the star itself 0.7rem from the card's top and 0.5rem from its right edge
