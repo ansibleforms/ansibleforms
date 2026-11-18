@@ -477,9 +477,20 @@ onMounted(async () => {
 <style scoped lang="scss">
 // the list view's frame : the outer border is drawn by the wrapper, so its bottom corners
 // can be rounded (a collapsed table border cannot) ; the cells keep only their inner lines
+/* the page's column beside the categories : as wide as the row leaves it, never wider. A flex
+   column will not shrink under its content's least width, and the list's fitted columns add up to
+   a fraction of a pixel more : the column then sticks out half a pixel, the list's right border
+   drawn across two pixels, as if double */
+.col.h-100.bg-body {
+  min-width: 0;
+}
 .af-list-frame {
   border: 1px solid var(--bs-border-color);
-  border-radius: 0 0 var(--bs-border-radius-lg) var(--bs-border-radius-lg);
+  /* rounded at its four corners, as the tiles' cards ; the table clipped to them, a list wider
+     than the window still scrolling sideways (as tables.scss .af-table-frame) */
+  border-radius: var(--bs-border-radius-lg);
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 .af-list-frame > .table > :not(caption) > tr > :first-child {
   border-left-width: 0;
