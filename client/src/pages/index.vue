@@ -28,6 +28,11 @@ const loading = ref(true);
 const loadError = ref('');
 const search = ref('');
 const viewMode = ref('tiles'); // 'tiles' or 'list'
+// the views the view button's caret offers, in its order, the one shown ticked
+const viewActions = computed(() => [
+  { key: 'tiles', icon: 'th', label: t('forms.tiles'), active: viewMode.value === 'tiles' },
+  { key: 'list', icon: 'th-list', label: t('forms.list'), active: viewMode.value === 'list' },
+]);
 // the signed-in user (Profile.load) : whose stars and toggle these are
 const user = ref(null);
 // the names of the forms the user starred (lib/favouriteForms.js), kept on the server
@@ -353,15 +358,19 @@ onMounted(async () => {
                     <span class="me-1 af-favourites-star"><FaIcon :icon="favouritesOn ? 'star' : 'far,star'" /></span>
                     {{ t('forms.favourites') }}
                   </button>
-                  <button
-                    class="btn btn-outline-primary text-nowrap"
-                    @click="viewMode === 'tiles' ? setView('list') : setView('tiles')"
-                    :title="t('common.actions')"
-                  >
-                    <span class="me-1"><FaIcon :icon="viewMode === 'tiles' ? 'th-list' : 'th'" /></span>
-                    <span v-if="viewMode === 'tiles'">{{ t('forms.list') }}</span>
-                    <span v-else>{{ t('forms.tiles') }}</span>
-                  </button>
+                  <!-- the view : the one shown, a label ; its separate caret opening both, the one shown
+                       ticked (as a job's Relaunch) -->
+                  <BsDropdownButton
+                    colorClass="outline-primary"
+                    cssClass="text-nowrap"
+                    :icon="viewMode === 'tiles' ? 'th' : 'th-list'"
+                    :label="viewMode === 'tiles' ? t('forms.tiles') : t('forms.list')"
+                    :actions="viewActions"
+                    :fullWidth="false"
+                    :menuEnd="true"
+                    :labelOnly="true"
+                    @action="setView"
+                  />
                 </div>
               </template>
               <!-- the toggle on, nothing starred : how to star a form -->
