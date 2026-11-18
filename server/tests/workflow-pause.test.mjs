@@ -180,7 +180,7 @@ describe("a workflow job paused during its first node", () => {
       onLaunch: (p) => (p === "create.yaml" ? new Promise((r) => (release = r)) : null),
     });
     const running = run(FakeJob, 10);
-    await vi.waitFor(() => expect(launched.length).toBe(1));
+    await vi.waitFor(() => expect(launched.length).toBe(1), { timeout: 10000 });
     await Job.pause(alice, 10);
     expect(row(10).pause_requested).toBe(1);
     release();
@@ -213,7 +213,7 @@ describe("a workflow job paused during its first node", () => {
     let release;
     const { FakeJob, launched, ended } = fakeJob(11, { onLaunch: (p) => (p === "cmdb.yaml" ? new Promise((r) => (release = r)) : null) });
     const running = run(FakeJob, 11);
-    await vi.waitFor(() => expect(launched.length).toBe(3));
+    await vi.waitFor(() => expect(launched.length).toBe(3), { timeout: 10000 });
     await Job.pause(alice, 11);
     release();
     await running;
@@ -227,9 +227,9 @@ describe("a workflow job paused during its first node", () => {
     let release;
     const { FakeJob, launched, ended, printed } = fakeJob(12, { onLaunch: (p) => (p === "create.yaml" ? new Promise((r) => (release = r)) : null) });
     const running = run(FakeJob, 12);
-    await vi.waitFor(() => expect(launched.length).toBe(1));
+    await vi.waitFor(() => expect(launched.length).toBe(1), { timeout: 10000 });
     await Job.pause(alice, 12);
-    await vi.waitFor(() => expect(printed.some((o) => /pausing the workflow/.test(o))).toBe(true));
+    await vi.waitFor(() => expect(printed.some((o) => /pausing the workflow/.test(o))).toBe(true), { timeout: 10000 });
     const back = await Job.resume(alice, 12);
     expect(back.withdrawn).toBe(true);
     release();

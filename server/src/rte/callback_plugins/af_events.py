@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import time
 
 from ansible.plugins.callback import CallbackBase
@@ -251,6 +252,16 @@ class CallbackModule(CallbackBase):
         except (ValueError, AttributeError):
             return ""
 
+    @staticmethod
+    def _flush_output():
+        """Flushes the playbook's stdout and stderr : a pipe holds what was written until a block
+        is full, and a paused playbook writes nothing more for a while."""
+        for stream in (sys.stdout, sys.stderr):
+            try:
+                stream.flush()
+            except (OSError, ValueError):
+                pass
+
     def _hold(self, task):
         """Waits before a task while the job is paused : says it once, in the output and as a paused
         event, then looks every PAUSE_POLL seconds whether the pause file is gone, and says it goes on.
@@ -268,6 +279,9 @@ class CallbackModule(CallbackBase):
         after = self._last_task or "the start of the playbook"
         self._display.display(f"changed: [Paused after task {after}{' by ' + by if by else ''}]")
         self._emit("paused", data={"after": self._last_task, "next": (task.get_name() or "").strip(), "by": by or None})
+        # what the playbook wrote so far reaches the job's output now, not when it goes on (its
+        # stdout is a pipe, written in blocks)
+        self._flush_output()
         while self._pause_wanted() is not None:
             time.sleep(PAUSE_POLL)
         # who resumed it, when the RTE said (a file beside the pause file)
@@ -279,6 +293,7 @@ class CallbackModule(CallbackBase):
         except OSError:
             pass
         self._display.display(f"changed: [Resumed{' by ' + resumed if resumed else ''}]")
+        self._flush_output()
         self._emit("resumed", data={"by": resumed or None})
 
     def v2_playbook_on_task_start(self, task, is_conditional):
