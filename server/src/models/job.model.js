@@ -500,7 +500,9 @@ Job.abandonDeadNodes = async function (self = nodeId) {
   // step 3 : the dead-node rule, but for the jobs of a socket-mode RTE still in its window
   const res = await mysql.do(
     "UPDATE AnsibleForms.`jobs` j set j.status='abandoned',j.abort_requested=0 " +
-    `where (j.status='running' or (j.status='approve' and j.job_type='workflow')) and ${owner} IS NOT NULL and ${owner}<>? ` +
+    // and a playbook paused on that RTE : its process is gone with it (a paused workflow job is
+    // nobody's : any node resumes it)
+    `where (j.status='running' or (j.status='approve' and j.job_type='workflow') or (j.status='paused' and j.job_type='ansible' and j.host IS NOT NULL)) and ${owner} IS NOT NULL and ${owner}<>? ` +
     `and NOT EXISTS (SELECT 1 FROM AnsibleForms.\`nodes\` n WHERE n.id=${owner} AND n.last_seen > (NOW() - INTERVAL ? SECOND)) ` +
     `and NOT (${onSocketRte}${rteRecent})`,
     [self, NODE_DEAD_SECONDS, SOCKET_MODES, ...(minutes ? [minutes * 60] : [])], true);
@@ -889,17 +891,18 @@ Job.isPauseRequested = async function (id) {
  * Args:
  *   id (number): the job.
  *   paused (boolean): true to hold it, false to let it go on.
+ *   by (string): who asked the pause, or resumes it (the plugin's line says it).
  *
  * Returns:
  *   Promise<void>
  */
-async function pauseOnRunner(id, paused) {
+async function pauseOnRunner(id, paused, by = "") {
   const rows = await mysql.do("SELECT runner, job_type FROM AnsibleForms.`jobs` WHERE id=?", [id]);
   if (!rows?.[0]?.runner || rows[0].job_type !== "ansible") return;
   const row = await Runner.findByName(rows[0].runner);
   if (!row) return;
   const impl = getRunner(row.type);
-  if (impl.pause) await impl.pause({ jobId: id, runner: row, paused });
+  if (impl.pause) await impl.pause({ jobId: id, runner: row, paused, by });
 }
 
 /**
@@ -939,15 +942,62 @@ Job.pause = async function (user, id) {
     [user.username, id]
   );
   if ((res?.affectedRows || 0) !== 1) throw new Errors.ConflictError(`Job ${id} is no longer running`);
-  await Job.printJobOutput(
-    `changed: [pause requested by ${user.username}: it stops after the current ${job.job_type === "workflow" ? "step" : "task"}]`,
-    "stdout",
-    id,
-    (await Job.lastOrder(id)) + 1
-  );
-  // step 3 : a playbook's runner told at once (a workflow's loop reads the flag itself)
-  await pauseOnRunner(id, true).catch((e) => logger.debug(`[Job ${id}] the pause did not reach the runner: ${e.message}`));
+  // step 3 : a playbook's runner told at once (a workflow's loop reads the flag itself). No line
+  // here : the job's output is the run's to write, in its own order (the workflow's loop says it
+  // pauses, the RTE's plugin says after which task)
+  await pauseOnRunner(id, true, user.username).catch((e) => logger.debug(`[Job ${id}] the pause did not reach the runner: ${e.message}`));
   return { id };
+};
+
+/**
+ * Whether a playbook's pause is wanted now : asked and not reached yet, or reached and not
+ * resumed. Its RTE holds the playbook before its next task while it is (a database-mode RTE polls
+ * this ; the hub sends the socket-mode ones a message).
+ *
+ * Args:
+ *   id (number): the job.
+ *
+ * Returns:
+ *   Promise<object>: { paused, by } : by, who asked it.
+ */
+Job.pauseWanted = async function (id) {
+  const rows = await mysql.do("SELECT status, pause_requested, paused_by FROM AnsibleForms.`jobs` WHERE id=?", [id]);
+  const row = rows?.[0];
+  if (!row) return { paused: false, by: "" };
+  return { paused: row.status === "paused" || (row.status === "running" && !!Number(row.pause_requested)), by: row.paused_by || "" };
+};
+
+/**
+ * A playbook's RTE says it holds before its next task : the job is paused (running -> paused),
+ * when the pause is still asked - one taken back meanwhile leaves it running (the RTE was told).
+ *
+ * Args:
+ *   id (number): the job.
+ *
+ * Returns:
+ *   Promise<boolean>: true when it moved to paused.
+ */
+Job.markPaused = async function (id) {
+  const res = await mysql.do(
+    "UPDATE AnsibleForms.`jobs` SET status='paused', pause_requested=0, paused_at=? WHERE id=? AND status='running' AND pause_requested=1 AND COALESCE(abort_requested,0)=0",
+    [getTimestamp(), id]
+  );
+  return (res?.affectedRows || 0) > 0;
+};
+
+/**
+ * A playbook's RTE says it goes on with its next task : the job runs again (paused -> running),
+ * when a resume did not move it already.
+ *
+ * Args:
+ *   id (number): the job.
+ *
+ * Returns:
+ *   Promise<boolean>: true when it moved to running here.
+ */
+Job.markResumed = async function (id) {
+  const res = await mysql.do("UPDATE AnsibleForms.`jobs` SET status='running', paused_at=NULL WHERE id=? AND status='paused'", [id]);
+  return (res?.affectedRows || 0) > 0;
 };
 
 /**
@@ -1034,8 +1084,7 @@ Job.resume = async function (user, id) {
   if (job.status === "running" && Number(job.pause_requested)) {
     const res = await mysql.do("UPDATE AnsibleForms.`jobs` SET pause_requested=0, paused_by=NULL WHERE id=? AND status='running' AND pause_requested=1", [id]);
     if ((res?.affectedRows || 0) === 1) {
-      await Job.printJobOutput(`changed: [pause taken back by ${user.username}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
-      await pauseOnRunner(id, false).catch(() => {});
+      await pauseOnRunner(id, false, user.username).catch(() => {});
       return { id, withdrawn: true };
     }
   }
@@ -1104,8 +1153,8 @@ async function resumePlaybook(user, job) {
   if (!job.host) throw new Errors.ConflictError(`Job ${id} cannot resume: its runner no longer runs it. Abort it`);
   const moved = await Job.transitionStatus(id, ["paused"], { status: "running", paused_at: null, pause_requested: 0, paused_by: null });
   if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer paused`);
-  await Job.printJobOutput(`changed: [resumed by ${user.username}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
-  await pauseOnRunner(id, false).catch((e) => logger.debug(`[Job ${id}] the resume did not reach the runner: ${e.message}`));
+  // the RTE's plugin says it goes on, in the playbook's output
+  await pauseOnRunner(id, false, user.username).catch((e) => logger.debug(`[Job ${id}] the resume did not reach the runner: ${e.message}`));
   return { id };
 }
 
@@ -3629,7 +3678,7 @@ const CHANGES_A_JOB = [
   // the conditional writes : a status moved (an approval gate, a step's approval), a step begun
   "transitionStatus", "claimNextStep",
   // a pause asked, reached, taken back ; a resume
-  "pause", "pauseWorkflow", "resume",
+  "pause", "pauseWorkflow", "resume", "markPaused", "markResumed",
 ];
 for (const fn of CHANGES_A_JOB) {
   const original = Job[fn];

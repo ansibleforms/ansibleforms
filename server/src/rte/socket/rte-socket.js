@@ -34,7 +34,7 @@ import { httpMetrics, metricsHandler, addScrapeGauge } from "../../lib/metrics.j
 import { onShutdown, stopWithin, isStopping } from "../../lib/shutdown.js";
 import { httpServerOptions } from "../../lib/httpServerOptions.js";
 import Repo from "../../models/repo.model.js";
-import { runAnsibleJob, useJobIO } from "../ansible-core.js";
+import { runAnsibleJob, useJobIO, setJobPaused, pausedJobs } from "../ansible-core.js";
 import { Session } from "./session.js";
 import { DialReport, describeDialFailure, failureLine, safeUrl, scrub, ago } from "./dialReport.js";
 import { JobSpool } from "./spool.js";
@@ -352,6 +352,14 @@ const socketJobIO = {
   async end(jobId, order, stream, status, message, artifacts = {}) {
     emit(jobId, { kind: "end", order, stream, status, message: maskOutput(jobId, message), artifacts });
   },
+  // the playbook holds before its next task (a pause reached), or goes on : the controller moves the
+  // job's status (after : the task it paused after, next : the one it waits to start)
+  async paused(jobId, data = {}) {
+    emit(jobId, { kind: "paused", after: data.after || "", next: data.next || "" });
+  },
+  async resumed(jobId) {
+    emit(jobId, { kind: "resumed" });
+  },
 };
 
 // ─── messages from the controller ────────────────────────────────────────────────────
@@ -503,6 +511,21 @@ function onCancel(msg) {
 }
 
 /**
+ * Holds a job's playbook before its next task, or lets it go on (pause) : { jobId, paused, by }. A
+ * job this RTE does not run yet keeps it, and holds from its first task.
+ *
+ * Args:
+ *   msg (object): { jobId, paused, by }.
+ */
+function onPause(msg) {
+  const jobId = parseInt(msg.jobId, 10);
+  if (!Number.isInteger(jobId) || jobId <= 0) return;
+  if (setJobPaused(jobId, !!msg.paused, String(msg.by || "").slice(0, 250))) {
+    logger.notice(`Runner: job ${jobId} ${msg.paused ? "pauses before its next task" : "goes on"}`);
+  }
+}
+
+/**
  * The controller stored a job's items (ack) : the spool goes once its end is stored.
  *
  * Args:
@@ -542,6 +565,7 @@ function attach(sess) {
   });
   sess.on("m:run", (msg) => onRun(msg).catch((e) => logger.error(`Runner: run: ${e.message}`)));
   sess.on("m:cancel", onCancel);
+  sess.on("m:pause", onPause);
   sess.on("m:ack", onAck);
   sess.on("m:file", (msg) => cache.deliver(msg));
   sess.on("m:settings", onSettings);
@@ -567,6 +591,8 @@ function attach(sess) {
     capacity: capacity(),
     running: [...jobs.entries()].filter(([, e]) => e.running).map(([id]) => id),
     spooled: [...jobs.keys()],
+    // the jobs it holds paused : the controller resumes the ones it no longer wants paused
+    paused: pausedJobs(),
     ...settingsReport(),
   });
 }
@@ -905,4 +931,4 @@ export async function startSocketRte(rteMode) {
 }
 
 // for the tests
-export { socketJobIO, jobs, capacity, onRun, onAck, onCancel, onSettings, settings, attach, maskDeep, earlyCancels, rememberCancel, takeEarlyCancel };
+export { socketJobIO, jobs, capacity, onRun, onAck, onCancel, onPause, onSettings, settings, attach, maskDeep, earlyCancels, rememberCancel, takeEarlyCancel };

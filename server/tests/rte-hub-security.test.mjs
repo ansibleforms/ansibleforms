@@ -239,7 +239,7 @@ describe("an RTE's hello", () => {
     await settle();
     assert.equal(session.sent[0].pending, true);
     assert.ok(!queries.some((q) => q.sql.includes("`nodes`") && !q.sql.startsWith("SELECT")));
-    assert.ok(!queries.some((q) => q.sql.includes("status='running' AND host=?")));
+    assert.ok(!queries.some((q) => q.sql.includes("status IN ('running','paused') AND host=?")));
   });
 
   test("a hello on a socket closed meanwhile goes no further", async () => {
@@ -288,7 +288,7 @@ describe("a job handed over", () => {
 
   test("the jobs an RTE came back without : only its own runner's", async () => {
     await hub.abandonLost(entryOf(runners["dmz-1"]), { running: [], spooled: [] });
-    const select = queries.find((q) => q.sql.includes("status='running' AND host=?"));
+    const select = queries.find((q) => q.sql.includes("status IN ('running','paused') AND host=?"));
     assert.match(select.sql, /AND runner=\?/);
     assert.deepEqual(select.params, ["rte-host-a-8000", "dmz-1"]);
   });
@@ -426,7 +426,7 @@ describe("what a node keeps of the jobs", () => {
     const doBefore = mysql.do;
     // jobs 71 and 74 still run ; 72 and 73 ended on another node
     mysql.do = async (sql, params) => {
-      if (sql.includes("WHERE id IN (?) AND status='running'")) return params[0].filter((id) => [71, 74].includes(id)).map((id) => ({ id }));
+      if (sql.includes("WHERE id IN (?) AND status IN ('running','paused')")) return params[0].filter((id) => [71, 74].includes(id)).map((id) => ({ id }));
       return doBefore(sql, params);
     };
     try {

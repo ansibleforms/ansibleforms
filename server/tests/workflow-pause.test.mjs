@@ -222,16 +222,17 @@ describe("a workflow job paused during its first node", () => {
   test("a pause taken back before it was reached : the workflow runs on", async () => {
     db.jobs[12] = { status: "running", job_type: "workflow", parent_id: null };
     let release;
-    const { FakeJob, launched, ended } = fakeJob(12, { onLaunch: (p) => (p === "create.yaml" ? new Promise((r) => (release = r)) : null) });
+    const { FakeJob, launched, ended, printed } = fakeJob(12, { onLaunch: (p) => (p === "create.yaml" ? new Promise((r) => (release = r)) : null) });
     const running = run(FakeJob, 12);
     await vi.waitFor(() => expect(launched.length).toBe(1));
     await Job.pause(alice, 12);
-    await vi.waitFor(() => expect(db.output.some((o) => /pause requested/.test(o.output))).toBe(true));
+    await vi.waitFor(() => expect(printed.some((o) => /pausing the workflow/.test(o))).toBe(true));
     const back = await Job.resume(alice, 12);
     expect(back.withdrawn).toBe(true);
     release();
     await running;
     expect(launched.map((l) => l.playbook)).toEqual(["create.yaml", "configure.yaml", "cmdb.yaml"]);
+    expect(printed.join("\n")).toMatch(/pause taken back: the workflow runs on/);
     expect(ended[0][3]).toBe("success");
   }, 20000);
 });

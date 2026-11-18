@@ -99,8 +99,9 @@ async function track(jobId, rte) {
   for (;;) {
     await new Promise((r) => setTimeout(r, POLL_MS));
     const status = await dbStatus(jobId).catch(() => "running");
-    if (status !== "running") return status === "success";
-    if (++polls % ASK_RTE_EVERY) continue;
+    // a paused playbook is still under way : its RTE holds it before its next task
+    if (status !== "running" && status !== "paused") return status === "success";
+    if (status === "paused" || ++polls % ASK_RTE_EVERY) continue;
     try {
       const { data } = await rte.http.get(`/jobs/${jobId}`);
       // the RTE answers but does not run it, and the row still says running : it is lost -
@@ -196,7 +197,9 @@ async function trackSocket(jobId, runner) {
   for (;;) {
     await new Promise((r) => setTimeout(r, POLL_MS));
     const status = await dbStatus(jobId).catch(() => "running");
-    if (status !== "running") return status === "success";
+    // a paused playbook is still under way : its RTE holds it before its next task
+    if (status !== "running" && status !== "paused") return status === "success";
+    if (status === "paused") continue;
     if (!queueMinutes() || Date.now() - since < queueMinutes() * 60000 + 60000) continue;
     // never claimed : no connected RTE took it (the holder fails a busy one itself)
     if (!(await claimedBy(jobId).catch(() => "?"))) {
@@ -288,6 +291,11 @@ export default {
       logger.warning(`Job ${jobId}: no answer from the runner at ${rte.url}, but it claimed the job: following it`);
     }
     return track(jobId, rte);
+  },
+  // a pause or a resume : a socket-mode RTE hears it from the node holding its socket (this one at
+  // once, another within seconds), a database-mode one reads it from the database with its abort flag
+  async pause(ctx) {
+    if (isSocket(ctx.runner)) (await hub()).pause(ctx.jobId, ctx.runner, ctx.paused, ctx.by || "");
   },
   // the fast path ; the abort flag in the database reaches the RTE too, within seconds
   async cancel(ctx) {

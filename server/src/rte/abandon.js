@@ -7,7 +7,8 @@
 import mysql from "../models/db.model.js";
 
 /**
- * Ends running jobs as abandoned : one job (id), or every job an RTE holds (host), or both.
+ * Ends running jobs as abandoned : one job (id), or every job an RTE holds (host), or both. A
+ * playbook paused on that RTE too : its process is gone, nothing can resume it.
  *
  * Args:
  *   where (object): { id : the job, host : the RTE's node id (jobs.host), runner : the runner
@@ -21,8 +22,9 @@ import mysql from "../models/db.model.js";
  */
 export async function abandonJobs({ id, host, runner } = {}) {
   if (id == null && !host) throw new Error("abandonJobs needs a job id or a runner's host");
-  // step 1 : only running jobs, narrowed by what was given
-  const where = ["status='running'"];
+  // step 1 : only jobs under way on an RTE (running, or a playbook paused there : its process is
+  // gone with it), narrowed by what was given
+  const where = ["status IN ('running','paused')"];
   const params = [];
   if (id != null) {
     where.push("id=?");
@@ -38,7 +40,7 @@ export async function abandonJobs({ id, host, runner } = {}) {
   }
   // step 2 : abandoned, the abort flag answered, the process and the RTE let go
   const res = await mysql.do(
-    "UPDATE AnsibleForms.`jobs` SET status='abandoned', abort_requested=0, host=NULL, pid=NULL WHERE " + where.join(" AND "),
+    "UPDATE AnsibleForms.`jobs` SET status='abandoned', abort_requested=0, pause_requested=0, host=NULL, pid=NULL WHERE " + where.join(" AND "),
     params
   );
   return res?.changedRows || 0;
