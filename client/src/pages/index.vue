@@ -334,13 +334,13 @@ onMounted(async () => {
                   </button>
                   <!-- the Favourites toggle : only the starred forms -->
                   <button
-                    class="btn text-nowrap"
-                    :class="favouritesOn ? 'btn-primary' : 'btn-outline-primary'"
+                    class="btn btn-outline-primary text-nowrap"
+                    :class="{ 'af-favourites-on': favouritesOn }"
                     type="button"
                     :aria-pressed="favouritesOn ? 'true' : 'false'"
                     @click="toggleFavourites"
                   >
-                    <span class="me-1"><FaIcon :icon="favouritesOn ? 'star' : 'far,star'" /></span>
+                    <span class="me-1 af-favourites-star"><FaIcon :icon="favouritesOn ? 'star' : 'far,star'" /></span>
                     {{ t('forms.favourites') }}
                   </button>
                   <button
@@ -577,6 +577,24 @@ onMounted(async () => {
   white-space: nowrap;
   padding-left: 0.5rem !important;
   padding-right: 0.25rem !important;
+}
+// the Favourites toggle while on : the outline button as it is, filled with its own border's colour,
+// its words in white and its star in the stars' yellow
+.af-favourites-on {
+  --bs-btn-bg: var(--bs-btn-border-color);
+  --bs-btn-color: #fff;
+  --bs-btn-hover-bg: var(--bs-btn-border-color);
+  --bs-btn-hover-border-color: var(--bs-btn-border-color);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--bs-btn-border-color);
+  --bs-btn-active-border-color: var(--bs-btn-border-color);
+  --bs-btn-active-color: #fff;
+  background-color: var(--bs-btn-border-color);
+  /* the theme writes an outline button's words in its colour with !important (textColors.scss) */
+  color: #fff !important;
+}
+.af-favourites-on .af-favourites-star {
+  color: #f5b301;
 }
 .af-no-favourites {
   margin-top: 0.5rem;
