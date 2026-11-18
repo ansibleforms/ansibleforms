@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed, provide, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, reactive, computed, provide, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { jobTypeName, hasArtifacts } from '@/lib/jobTypes';
 import { useNodeOutput } from '@/composables/useNodeOutput';
 import { useJobEvents } from '@/composables/useJobEvents';
@@ -1308,6 +1308,28 @@ function resetResult() {
   job.value = {};
 }
 
+// a run that ended (not running, not paused, not waiting for an approval) : its status button
+// takes the caret of Submit's menu
+const runEnded = computed(() => !formStatus.value.disabled && !['running', 'paused', 'approve'].includes(status.value));
+
+/**
+ * Schedule, Run later or Store from an ended run's status button : back to the form, which still
+ * holds the values the run had, then the action as Submit's caret does it (validated first).
+ *
+ * Args:
+ *   action (string): schedule, run-later or store.
+ */
+async function actOnEndedRun(action) {
+  resetResult();
+  await nextTick();
+  if (wizardActive.value) {
+    handleWizardSubmitAction(action);
+    return;
+  }
+  if (mainForm.value?.validateForm && !mainForm.value.validateForm()) return;
+  await handleSubmitAction({ action, visibility: mainForm.value?.visibility ?? visibility.value });
+}
+
 // Handle submit action from AppForm component
 async function handleSubmitAction({ action, visibility: formVisibility }) {
   // Refuse while a run is already under way (the same guard the wizard path has) : a
@@ -2527,7 +2549,22 @@ onBeforeUnmount(() => {
           <!-- the run's status and its actions : under the output, held at the window's bottom while
                the output scrolls under it - Abort while it runs, Close output once it ended -->
           <div class="af-form-actions" data-af-bottom-bar>
+            <!-- an ended run : its status, back to the form on a click, and the caret of Submit's
+                 own menu (schedule it, run it later, store it) with the values it ran with -->
+            <div v-if="runEnded" class="flex-fill">
+              <BsDropdownButton
+                :icon="formStatus.icon"
+                :label="formStatus.label"
+                :colorClass="formStatus.color"
+                cssClass="text-white"
+                :actions="wizardSubmitActions"
+                :menuEnd="true"
+                @click="resetResult()"
+                @action="actOnEndedRun"
+              />
+            </div>
             <button
+              v-else
               type="button"
               class="btn text-white flex-fill"
               :class="'btn-' + formStatus.color"
