@@ -986,6 +986,24 @@ Job.markPaused = async function (id) {
 };
 
 /**
+ * Adds the time a paused job has been paused so far to its paused_seconds : called as it runs
+ * again, so its duration counts only the time it ran (a job ended while paused keeps its
+ * paused_at, which the duration stops at).
+ *
+ * Args:
+ *   id (number): the job.
+ *
+ * Returns:
+ *   Promise<void>: once written.
+ */
+Job.countPausedTime = async function (id) {
+  await mysql.do(
+    "UPDATE AnsibleForms.`jobs` SET paused_seconds=COALESCE(paused_seconds,0)+GREATEST(0,TIMESTAMPDIFF(SECOND,paused_at,UTC_TIMESTAMP())) WHERE id=? AND status='paused' AND paused_at IS NOT NULL",
+    [id]
+  );
+};
+
+/**
  * A playbook's RTE says it goes on with its next task : the job runs again (paused -> running),
  * when a resume did not move it already.
  *
@@ -996,6 +1014,8 @@ Job.markPaused = async function (id) {
  *   Promise<boolean>: true when it moved to running here.
  */
 Job.markResumed = async function (id) {
+  // the time it was paused, left out of its duration (the jobs page counts it from paused_seconds)
+  await Job.countPausedTime(id);
   const res = await mysql.do("UPDATE AnsibleForms.`jobs` SET status='running', paused_at=NULL WHERE id=? AND status='paused'", [id]);
   return (res?.affectedRows || 0) > 0;
 };
@@ -1149,6 +1169,8 @@ async function resumeWorkflow(user, job) {
     throw new Errors.ConflictError(`Job ${id} cannot resume: its workflow changed since it paused. Abort it and launch it again`);
   }
   // step 2 : running again, followed by this node
+  // the time it was paused, left out of its duration (the jobs page counts it from paused_seconds)
+  await Job.countPausedTime(id);
   const moved = await Job.transitionStatus(id, ["paused"], { status: "running", tracker: nodeId, paused_at: null, pause_requested: 0, paused_by: null });
   if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer paused`);
   await Job.printJobOutput(`changed: [Resumed by ${user.username}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
@@ -1176,6 +1198,8 @@ async function resumeWorkflow(user, job) {
 async function resumePlaybook(user, job) {
   const id = job.id;
   if (!job.host) throw new Errors.ConflictError(`Job ${id} cannot resume: its runner no longer runs it. Abort it`);
+  // the time it was paused, left out of its duration (the jobs page counts it from paused_seconds)
+  await Job.countPausedTime(id);
   const moved = await Job.transitionStatus(id, ["paused"], { status: "running", paused_at: null, pause_requested: 0, paused_by: null });
   if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer paused`);
   // the RTE's plugin says it goes on, in the playbook's output
@@ -1463,13 +1487,13 @@ Job.findAll = async function (user, records, filter = {}) {
   var query;
   if (seesAllJobs(user)) {
     query =
-      "SELECT id,form,target,status,start,end,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
+      "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
     return await mysql.do(query, [...vars, records], true);
   } else {
     // their own jobs, and the ones waiting for an approval one of their roles may give
     const approver = approverCondition(user);
     query =
-      "SELECT id,form,target,status,start,end,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
+      "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
     return await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true);
   }
 };
@@ -1634,13 +1658,13 @@ Job.findById = async function (user, id, asText, logSafe = false) {
   
   if (seesAllJobs(user)) {
     query =
-      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=?;";
+      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=?;";
     params = [id, id];
   } else {
     // the owner, or an approver of the job's approval while it waits for it (approverCondition)
     const approver = approverCondition(user, "j.");
     query =
-      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs WHERE user=? AND user_type=?)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=? AND ((j.user=? AND j.user_type=?) OR " + approver.sql + ");";
+      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs WHERE user=? AND user_type=?)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=? AND ((j.user=? AND j.user_type=?) OR " + approver.sql + ");";
     params = [user.username, user.type, id, id, user.username, user.type, ...approver.params];
   }
   try {

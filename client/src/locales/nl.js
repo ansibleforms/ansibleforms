@@ -3379,6 +3379,7 @@ export default {
     deleteSelectedConfirm: '{count} geselecteerde job verwijderen? | {count} geselecteerde jobs verwijderen?',
     deletedSelected: '{count} job verwijderd | {count} jobs verwijderd',
     resume: 'Hervatten',
+    pauseJob: 'Job pauzeren',
     resumeJob: 'Job hervatten',
     resumeSelected: 'Hervatten ({count})',
     abortSelected: 'Afbreken ({count})',

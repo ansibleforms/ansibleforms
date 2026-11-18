@@ -126,7 +126,9 @@ describe("the controller moves the status as the RTE says", () => {
     expect(await Job.markPaused(9)).toBe(true);
     expect(queries[0].sql).toMatch(/SET status='paused', pause_requested=0, paused_at=\? WHERE id=\? AND status='running' AND pause_requested=1/);
     expect(await Job.markResumed(9)).toBe(true);
-    expect(queries[1].sql).toMatch(/SET status='running', paused_at=NULL WHERE id=\? AND status='paused'/);
+    // the time it was paused counted first, then it runs again
+    expect(queries[1].sql).toMatch(/SET paused_seconds=COALESCE\(paused_seconds,0\)\+GREATEST\(0,TIMESTAMPDIFF\(SECOND,paused_at,UTC_TIMESTAMP\(\)\)\)/);
+    expect(queries[2].sql).toMatch(/SET status='running', paused_at=NULL WHERE id=\? AND status='paused'/);
   });
 
   test("a pause is wanted while asked, or reached ; with who asked it", async () => {

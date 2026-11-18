@@ -3385,6 +3385,7 @@ export default {
     deleteSelectedConfirm: 'Eliminar {count} tarefa selecionada? | Eliminar {count} tarefas selecionadas?',
     deletedSelected: '{count} tarefa eliminada | {count} tarefas eliminadas',
     resume: 'Retomar',
+    pauseJob: 'Pausar tarefa',
     resumeJob: 'Retomar tarefa',
     resumeSelected: 'Retomar ({count})',
     abortSelected: 'Interromper ({count})',

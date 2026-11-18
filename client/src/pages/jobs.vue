@@ -169,6 +169,8 @@ const caretBefore = computed(() => (visibleColumns.value.some((c) => c.key === '
 
 // how long a job ran (lib/jobTime.js), a running one counted up with the page's clock
 const durationSeconds = (j) => runSeconds(j, now.value);
+// the end a job shows : its end, or while it is paused the moment it paused (it stopped there)
+const shownEnd = (j) => (j?.status === 'paused' && j.paused_at ? j.paused_at : j?.end);
 
 /**
  * The status column's width : its widest pill, in the language shown, with the cell's padding
@@ -214,7 +216,8 @@ const columnDefs = computed(() => [
     filterable: true,
     sortable: true,
     keep: true,
-    render: (j) => formatTime(j.end),
+    // a paused job : where it stopped, its pause's time
+    render: (j) => formatTime(shownEnd(j)),
   },
   {
     // how long it ran : sorted by its seconds, not its text
@@ -663,8 +666,12 @@ onBeforeUnmount(() => clearInterval(clock));
 const jobDuration = computed(() => {
   const j = job.value;
   if (!j?.start) return '–';
-  if (j.end) return formatDuration(durationSeconds(j));
-  return formatDuration(Math.max(0, Math.round((now.value - new Date(j.start)) / 1000)));
+  // ended, or paused (standing still at its pause) : as the list says it
+  if (j.end || j.ran_before_pause != null) return formatDuration(durationSeconds(j));
+  // running : to now, without the time it was paused before
+  return formatDuration(
+    Math.max(0, Math.round((now.value - new Date(j.start)) / 1000) - (Number(j.paused_seconds) || 0)),
+  );
 });
 
 // the output's lines, beside its title
@@ -1595,6 +1602,14 @@ onMounted(async () => {
                   t('jobs.relaunchJob')
                 }}</BsButton>
               </template>
+              <!-- Pause : a running workflow or playbook that can pause, left of Abort, as in its bar -->
+              <BsButton
+                v-if="pauseOffered(job) && canManage(job)"
+                icon="pause"
+                cssClass="text-nowrap"
+                @click="pauseJob(job.id)"
+                >{{ t('jobs.pauseJob') }}</BsButton
+              >
               <BsButton
                 v-if="job.status == 'paused' && !job.resume_refused && canManage(job)"
                 icon="play"
@@ -2105,7 +2120,8 @@ onMounted(async () => {
                 </div>
                 <div class="af-job-fact">
                   <dt><FaIcon icon="flag-checkered" />{{ t('jobs.endTime') }}</dt>
-                  <dd>{{ job.end ? formatTime(job.end) : '–' }}</dd>
+                  <!-- a paused job : where it stopped, its pause's time -->
+                  <dd>{{ shownEnd(job) ? formatTime(shownEnd(job)) : '–' }}</dd>
                 </div>
                 <div class="af-job-fact">
                   <dt><FaIcon icon="stopwatch" />{{ t('jobs.duration') }}</dt>

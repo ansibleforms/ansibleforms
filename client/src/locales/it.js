@@ -3380,6 +3380,7 @@ export default {
     deleteSelectedConfirm: 'Eliminare {count} job selezionato? | Eliminare {count} job selezionati?',
     deletedSelected: '{count} job eliminato | {count} job eliminati',
     resume: 'Riprendi',
+    pauseJob: 'Metti in pausa il job',
     resumeJob: 'Riprendi job',
     resumeSelected: 'Riprendi ({count})',
     abortSelected: 'Interrompi ({count})',

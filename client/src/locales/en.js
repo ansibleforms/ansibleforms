@@ -3324,6 +3324,7 @@ export default {
     deleteSelectedConfirm: 'Delete {count} selected job? | Delete {count} selected jobs?',
     deletedSelected: '{count} job deleted | {count} jobs deleted',
     resume: 'Resume',
+    pauseJob: 'Pause job',
     resumeJob: 'Resume job',
     resumeSelected: 'Resume ({count})',
     abortSelected: 'Abort ({count})',

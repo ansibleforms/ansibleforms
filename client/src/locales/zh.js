@@ -3233,6 +3233,7 @@ export default {
     deleteSelectedConfirm: '删除选中的 {count} 个作业？',
     deletedSelected: '已删除 {count} 个作业',
     resume: '恢复',
+    pauseJob: '暂停作业',
     resumeJob: '恢复作业',
     resumeSelected: '恢复 ({count})',
     abortSelected: '中止 ({count})',

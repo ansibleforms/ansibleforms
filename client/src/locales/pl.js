@@ -3434,6 +3434,7 @@ export default {
       'Usunąć {count} zaznaczone zadanie? | Usunąć {count} zaznaczone zadania? | Usunąć {count} zaznaczonych zadań?',
     deletedSelected: 'Usunięto {count} zadanie | Usunięto {count} zadania | Usunięto {count} zadań',
     resume: 'Wznów',
+    pauseJob: 'Wstrzymaj zadanie',
     resumeJob: 'Wznów zadanie',
     resumeSelected: 'Wznów ({count})',
     abortSelected: 'Przerwij ({count})',

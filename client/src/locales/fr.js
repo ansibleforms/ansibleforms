@@ -3456,6 +3456,7 @@ export default {
     deleteSelectedConfirm: 'Supprimer {count} job sélectionné ? | Supprimer {count} jobs sélectionnés ?',
     deletedSelected: '{count} job supprimé | {count} jobs supprimés',
     resume: 'Reprendre',
+    pauseJob: 'Mettre la tâche en pause',
     resumeJob: 'Reprendre la tâche',
     resumeSelected: 'Reprendre ({count})',
     abortSelected: 'Interrompre ({count})',

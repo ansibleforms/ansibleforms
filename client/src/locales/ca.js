@@ -3454,6 +3454,7 @@ export default {
     deleteSelectedConfirm: 'Suprimir {count} tasca seleccionada? | Suprimir {count} tasques seleccionades?',
     deletedSelected: '{count} tasca suprimida | {count} tasques suprimides',
     resume: 'Reprèn',
+    pauseJob: 'Posa la tasca en pausa',
     resumeJob: 'Reprèn la tasca',
     resumeSelected: 'Reprèn ({count})',
     abortSelected: 'Avorta ({count})',

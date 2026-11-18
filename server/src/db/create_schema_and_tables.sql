@@ -465,6 +465,8 @@ CREATE TABLE `jobs` (
   `paused_by` varchar(250) DEFAULT NULL,
   -- when it stopped, paused : the pause time limit counts from here (JOB_PAUSE_MAX_HOURS)
   `paused_at` datetime DEFAULT NULL,
+  -- the seconds it was paused before it ran again : left out of its duration
+  `paused_seconds` int(11) NOT NULL DEFAULT 0,
   -- a paused workflow job : who launched it and what of its form its run reads, so a resume on
   -- any node runs it on (models/workflowRun.js) : JSON
   `pause_state` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,

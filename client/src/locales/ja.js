@@ -3320,6 +3320,7 @@ export default {
     deleteSelectedConfirm: '選択した {count} 件のジョブを削除しますか？',
     deletedSelected: '{count} 件のジョブを削除しました',
     resume: '再開',
+    pauseJob: 'ジョブを一時停止',
     resumeJob: 'ジョブを再開',
     resumeSelected: '再開 ({count})',
     abortSelected: '中止 ({count})',
