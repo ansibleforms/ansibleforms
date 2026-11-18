@@ -577,6 +577,8 @@ watch(filteredJobOutput, () => {
   if (outputSearch.value.trim()) nextTick(() => findInOutput(true));
 });
 onBeforeUnmount(clearRanges);
+// the paused job last opened at the end of its output : once, not at each live reload of it
+let openedAtEnd = null;
 // the run's bar held over the output : it then closes the output with its bottom line
 const barSentinel = ref(null);
 const barStuck = useStuckBar(barSentinel);
@@ -584,6 +586,7 @@ const {
   paused: outputPaused,
   newLines: outputNewLines,
   jumpToEnd: jumpToOutputEnd,
+  endWhenDrawn: openOutputAtEnd,
 } = useFollowOutput(
   outputPanel,
   () => steps.value.reduce((n, step) => n + step.shown.length, filteredJobOutput.value?.length || 0),
@@ -798,6 +801,11 @@ async function loadOutput(id, sub = false) {
     const data = result.data;
     if (!sub) {
       job.value = data;
+      // a paused job opened : at the end of its output, where it stopped (once per job opened)
+      if (data?.status === 'paused' && openedAtEnd !== String(id)) {
+        openedAtEnd = String(id);
+        openOutputAtEnd();
+      }
       loadEvents(id, data?.job_type);
       // every step, not only the last : a multistep job reads as its steps one after the other
       await Promise.all(subjobs.value.map((stepId) => loadOutput(stepId, true)));
