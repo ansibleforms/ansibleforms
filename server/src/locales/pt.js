@@ -94,6 +94,8 @@ export default {
     failedSaveForms: "Falha ao guardar os formulários",
     failedValidateForms: "Falha ao validar a nova configuração dos formulários",
     failedGetLock: "Falha ao obter o bloqueio",
+    favouriteFormNotFound: "Nenhum formulário chamado '{name}'",
+    favouriteFormRefused: "Não pode ver o formulário '{name}'",
   },
   resources: {
     storedJobNameInUse:

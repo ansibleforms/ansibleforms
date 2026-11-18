@@ -102,6 +102,8 @@ export default {
     failedSaveForms: "Echec de l'enregistrement des formulaires",
     failedValidateForms: "Echec de la validation de la nouvelle configuration",
     failedGetLock: "Echec de la recuperation du verrou",
+    favouriteFormNotFound: "Aucun formulaire nommé '{name}'",
+    favouriteFormRefused: "Vous ne pouvez pas voir le formulaire '{name}'",
   },
   resources: {
     storedJobNameInUse:

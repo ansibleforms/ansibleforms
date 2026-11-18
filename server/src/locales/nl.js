@@ -95,6 +95,8 @@ export default {
     failedSaveForms: "Kan formulieren niet opslaan",
     failedValidateForms: "Kan nieuwe formulierconfiguratie niet valideren",
     failedGetLock: "Kan vergrendeling niet ophalen",
+    favouriteFormNotFound: "Geen formulier met de naam '{name}'",
+    favouriteFormRefused: "U mag het formulier '{name}' niet zien",
   },
   resources: {
     storedJobNameInUse:

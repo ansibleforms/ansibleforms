@@ -63,6 +63,7 @@ import { registerHandler } from "./runners/rteHub.js";
 import notificationChannelRoutesv2 from "./routes/v2/notificationChannel.routes.js";
 import syslogServerRoutesv2 from "./routes/v2/syslogServer.routes.js";
 import announcementRoutesv2 from "./routes/v2/announcement.routes.js";
+import favouriteRoutesv2 from "./routes/v2/favourite.routes.js";
 import labelRoutesv2 from "./routes/v2/label.routes.js";
 import disclaimerRoutesv2, { disclaimerSettingsRouter, disclaimerVersionRouter, disclaimerAcceptanceRouter } from "./routes/v2/disclaimer.routes.js";
 import eventsRoutesv2 from "./routes/v2/events.routes.js";
@@ -305,6 +306,8 @@ const load = async (app) => {
   // allowScheduledJobs for everything ; allowPlannedJobs only for creating a one-time run
   app.use(`/api/v2/schedule`, cors(), authobj, Middleware.checkScheduleOrPlannedJobsMiddleware, Middleware.resourceScope, scheduleRoutes);
   app.use(`/api/v2/stored-jobs`, cors(), authobj, Middleware.checkStoredJobsMiddleware, storedJobsRoutes);
+  // the forms the signed-in user starred (the forms page's Favourites) : their own only
+  app.use(`/api/v2/favourite`, cors(), authobj, favouriteRoutesv2);
 
   // backup/restore/list routes
   app.use(`/api/v2/backup`, cors(), authobj, backupRoutes);

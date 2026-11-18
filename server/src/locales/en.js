@@ -92,6 +92,8 @@ export default {
     failedSaveForms: "Failed to save forms",
     failedValidateForms: "Failed to validate new forms config",
     failedGetLock: "Failed to get lock",
+    favouriteFormNotFound: "No form named '{name}'",
+    favouriteFormRefused: "You may not see the form '{name}'",
   },
   resources: {
     storedJobNameInUse:

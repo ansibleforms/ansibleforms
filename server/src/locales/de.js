@@ -99,6 +99,8 @@ export default {
     failedValidateForms:
       "Validierung der neuen Formularkonfiguration fehlgeschlagen",
     failedGetLock: "Abrufen der Sperre fehlgeschlagen",
+    favouriteFormNotFound: "Kein Formular namens '{name}'",
+    favouriteFormRefused: "Sie dürfen das Formular '{name}' nicht sehen",
   },
   resources: {
     storedJobNameInUse:

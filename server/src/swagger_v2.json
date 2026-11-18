@@ -3,7 +3,7 @@
   "info": {
     "title": "AnsibleForms API v2",
     "version": "0.0.0",
-    "description": "API documentation for AnsibleForms v2 endpoints: authentication, system and health, users, groups and roles, settings, runners, credentials, secret stores, SSO providers, repositories, SSH and known hosts, notification channels, syslog servers, queries and expressions, jobs, stored jobs, schedules and planned runs, the forms designer, announcements, the disclaimer, backups, logs and the audit log."
+    "description": "API documentation for AnsibleForms v2 endpoints: authentication, system and health, users, groups and roles, settings, runners, credentials, secret stores, SSO providers, repositories, SSH and known hosts, notification channels, syslog servers, queries and expressions, jobs, stored jobs, favourite forms, schedules and planned runs, the forms designer, announcements, the disclaimer, backups, logs and the audit log."
   },
   "tags": [
     { "name": "authentication", "description": "Authentication and refresh tokens" },
@@ -37,7 +37,8 @@
     { "name": "designer", "description": "Designer lock, forms repositories and the designer's playbooks, vars files, inventories and workflows" },
     { "name": "announcement", "description": "The announcements under the header (Settings > Appearance > Announcements)" },
     { "name": "schedule", "description": "Scheduled and planned (Run later) jobs: kept in the app or in a schedules repository (controller_schedules: entries of its YAML files), each timed by exactly one of a cron, an iCal rrule or one_time_run (the moment of its one run): its kind is the field that is set" },
-    { "name": "storedjob", "description": "Stored jobs: saved form values per user" }
+    { "name": "storedjob", "description": "Stored jobs: saved form values per user" },
+    { "name": "favourite", "description": "Favourite forms: the forms the signed-in user starred on the forms page" }
   ],
   "servers": [
     { "url": "/api/v2" }
@@ -9514,6 +9515,89 @@
           },
           "429": {
             "description": "Too many attempts from this address"
+          }
+        }
+      }
+    },
+    "/favourite": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "favourite"
+        ],
+        "summary": "The forms the signed-in user starred",
+        "description": "Any signed-in user, their own favourites only. Only the forms they see now are listed: a form renamed, deleted or no longer open to their roles drops out.",
+        "responses": {
+          "200": {
+            "description": "{ count, records: [form name, ...] } in the order they were starred"
+          }
+        }
+      }
+    },
+    "/favourite/{form}": {
+      "put": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "favourite"
+        ],
+        "summary": "Star a form",
+        "description": "Any signed-in user, for themselves. Starring a starred form again changes nothing.",
+        "parameters": [
+          {
+            "name": "form",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The form's name, URL-encoded"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ form, favourite: true }"
+          },
+          "403": {
+            "description": "The form exists, but the user's roles do not open it"
+          },
+          "404": {
+            "description": "There is no form of that name on the forms page"
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "favourite"
+        ],
+        "summary": "Unstar a form",
+        "description": "Any signed-in user, for themselves. Any name may be unstarred, also one of a form renamed or deleted since; one not starred changes nothing.",
+        "parameters": [
+          {
+            "name": "form",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The form's name, URL-encoded"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ form, favourite: false }"
           }
         }
       }

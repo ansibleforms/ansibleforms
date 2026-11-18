@@ -93,6 +93,8 @@ export default {
     failedValidateForms:
       "Impossibile validare la nuova configurazione dei moduli",
     failedGetLock: "Impossibile ottenere il lock",
+    favouriteFormNotFound: "Nessun modulo chiamato '{name}'",
+    favouriteFormRefused: "Non puoi vedere il modulo '{name}'",
   },
   resources: {
     storedJobNameInUse:
