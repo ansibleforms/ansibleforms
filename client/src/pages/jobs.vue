@@ -2309,12 +2309,12 @@ onMounted(async () => {
               <button v-else type="button" class="btn btn-secondary text-white flex-fill" disabled>
                 <FaIcon icon="pause" /><span class="ms-3">{{ t('form.paused') }}</span>
               </button>
-              <!-- Pause : between Running and Abort, for a workflow or a playbook on an RTE ; once
+              <!-- Pause : between Running and Abort, orange as Resume, for a workflow or a playbook on an RTE ; once
                    asked, it says so until the job stopped there -->
               <button
                 v-if="pauseOffered(job) && canManage(job)"
                 type="button"
-                class="btn btn-secondary text-white flex-fill"
+                class="btn btn-warning text-white flex-fill"
                 @click="pauseJob(job.id)"
               >
                 <FaIcon icon="pause" /><span class="ms-3">{{ t(pauseLabelKey(job)) }}</span>

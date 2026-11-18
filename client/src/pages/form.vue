@@ -2609,12 +2609,12 @@ onBeforeUnmount(() => {
             >
               <FaIcon :icon="formStatus.icon"></FaIcon><span class="ms-3">{{ formStatus.label }}</span>
             </button>
-            <!-- Pause : between Running and Abort, for a workflow or a playbook on an RTE ; once asked,
+            <!-- Pause : between Running and Abort, orange as Resume, for a workflow or a playbook on an RTE ; once asked,
                  it says so until the job stopped there -->
             <button
               v-if="jobId && !abortTriggered && pauseOffered(job)"
               type="button"
-              class="btn btn-secondary text-white flex-fill"
+              class="btn btn-warning text-white flex-fill"
               @click="pauseOrResume(jobId, 'pause')"
             >
               <FaIcon icon="pause"></FaIcon><span class="ms-3">{{ t(pauseLabelKey(job)) }}</span>
