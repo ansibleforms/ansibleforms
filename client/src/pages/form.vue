@@ -2526,7 +2526,7 @@ onBeforeUnmount(() => {
 
           <!-- the run's status and its actions : under the output, held at the window's bottom while
                the output scrolls under it - Abort while it runs, Close output once it ended -->
-          <div class="af-form-actions">
+          <div class="af-form-actions" data-af-bottom-bar>
             <button
               type="button"
               class="btn text-white flex-fill"
