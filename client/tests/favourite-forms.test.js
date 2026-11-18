@@ -147,12 +147,15 @@ describe('the view menu', () => {
   const page = readFileSync(path.join(here, '..', 'src/pages/index.vue'), 'utf8');
   it('shows the view shown, a separate caret opening both, the one shown ticked', () => {
     expect(page).toMatch(/<BsDropdownButton\s+colorClass="outline-primary"[\s\S]*?:actions="viewActions"/);
-    expect(page).toMatch(/:label="viewMode === 'tiles' \? t\('forms\.tiles'\) : t\('forms\.list'\)"/);
+    expect(page).toMatch(/:label="shownView === 'tiles' \? t\('forms\.tiles'\) : t\('forms\.list'\)"/);
     expect(page).toMatch(
-      /\{ key: 'tiles', icon: 'th', label: t\('forms\.tiles'\), active: viewMode\.value === 'tiles' \}/,
+      /\{ key: 'tiles', icon: 'th', label: t\('forms\.tiles'\), active: shownView\.value === 'tiles' \}/,
     );
     expect(page).toMatch(
-      /\{ key: 'list', icon: 'th-list', label: t\('forms\.list'\), active: viewMode\.value === 'list' \}/,
+      /\{ key: 'list', icon: 'th-list', label: t\('forms\.list'\), active: shownView\.value === 'list' \}/,
     );
+    // the view picked shown at once, the forms drawn in it after
+    expect(page).toMatch(/@action="pickView"/);
+    expect(page).toMatch(/requestAnimationFrame\(\(\) =>\s*requestAnimationFrame/);
   });
 });
