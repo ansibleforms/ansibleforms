@@ -11,8 +11,9 @@ import { join } from 'node:path';
 const page = readFileSync(join(import.meta.dirname, '../src/pages/jobs.vue'), 'utf8');
 
 describe('the jobs list selection', () => {
-  it('selects every job of the list that can be deleted, on all pages', () => {
-    expect(page).toMatch(/const allSelectable = computed\(\(\) => parentJobs\.value\.filter\(canDelete\)\)/);
+  it('selects every job of the list that can be deleted, or a paused one resumed, on all pages', () => {
+    expect(page).toMatch(/const allSelectable = computed\(\(\) => parentJobs\.value\.filter\(canSelect\)\)/);
+    expect(page).toMatch(/function canSelect\(j\) \{\s*return canDelete\(j\) \|\| \(j\.status === 'paused' && canManage\(j\)\);/);
     expect(page).toMatch(
       /function selectAll\(\) \{\s*selected\.value = new Set\(allSelectable\.value\.map\(\(j\) => j\.id\)\);/,
     );

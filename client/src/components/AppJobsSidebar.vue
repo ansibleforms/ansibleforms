@@ -99,10 +99,11 @@ const MENU_STATUSES = {
     { status: 'rejected', icon: 'thumbs-down', label: () => t('jobs.menu.rejected') },
     { status: 'abandoned', icon: 'plug-circle-xmark', label: () => t('jobs.menu.abandoned') },
   ],
-  // what is going on now : running, or waiting for someone's approval
+  // what is going on now : running, waiting for someone's approval, or paused after a step
   present: [
     { status: 'running', icon: 'play', label: () => t('jobs.menu.running') },
     { status: 'approve', icon: 'hourglass-half', label: () => t('jobs.menu.approve') },
+    { status: 'paused', icon: 'pause', label: () => t('jobs.menu.paused') },
   ],
 };
 
