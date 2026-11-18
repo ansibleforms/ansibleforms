@@ -170,7 +170,7 @@ const durationSeconds = (j) => runSeconds(j, now.value);
  *   string: a CSS width in px.
  */
 function statusWidth() {
-  const labels = ['running', 'approve', 'paused', 'success', 'warning', 'failed', 'aborted'].map((s) => t(`jobs.menu.${s}`));
+  const labels = ['running', 'paused', 'approve', 'success', 'warning', 'failed', 'aborted'].map((s) => t(`jobs.menu.${s}`));
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize || '16');
   return `${Math.max(pxOf(pillWidth(labels, 1.8 * rem)), pxOf(headerWidth(t('jobs.status'))))}px`;
 }
