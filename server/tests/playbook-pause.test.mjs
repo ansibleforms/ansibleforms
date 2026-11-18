@@ -86,7 +86,7 @@ describe.skipIf(!hasAnsible)("a playbook paused at task 3", () => {
     const all = read();
     expect(all.filter((e) => e.type === "task").map((e) => e.task)).toEqual(["one", "two", "three", "four"]);
     expect(all.find((e) => e.type === "resumed").data).toEqual({ by: "bob" });
-    expect(out).toMatch(/changed: \[Paused after task three by alice\]/);
+    expect(out).toMatch(/changed: \[paused\]/);
     expect(out).toMatch(/changed: \[Resumed by bob\]/);
     expect(fs.existsSync(`${pause}.resumed`)).toBe(false);
   }, 120000);

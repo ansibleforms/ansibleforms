@@ -276,8 +276,8 @@ class CallbackModule(CallbackBase):
         if getattr(task, "action", "") in GATHER_ACTIONS and getattr(task, "name", "") == "Gathering Facts":
             return
         by = self._who(text)
-        after = self._last_task or "the start of the playbook"
-        self._display.display(f"changed: [Paused after task {after}{' by ' + by if by else ''}]")
+        # one word in the output, as a task's result ; the event below carries where and by whom
+        self._display.display("changed: [paused]")
         self._emit("paused", data={"after": self._last_task, "next": (task.get_name() or "").strip(), "by": by or None})
         # what the playbook wrote so far reaches the job's output now, not when it goes on (its
         # stdout is a pipe, written in blocks)

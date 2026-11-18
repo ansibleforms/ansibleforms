@@ -1002,28 +1002,25 @@ Job.markResumed = async function (id) {
 
 /**
  * Stops a workflow job's run where it is : status paused, with what its run needs to go on later
- * on any node (models/workflowRun.js), and the line that says after which node(s) and who asked.
+ * on any node (models/workflowRun.js), and the line "paused" in its output.
  * Called by the workflow's own loop once nothing of it runs any more.
  *
  * Args:
  *   id (number): the workflow job.
- *   after (string[]): the nodes it paused after (the ones that ended last).
  *   state (object): { user, formObj } : who launched it and what of its form the run reads.
  *
  * Returns:
  *   Promise<boolean>: true when it paused ; false when it was no longer running (aborted,
  *     abandoned, ended) or the pause was taken back meanwhile.
  */
-Job.pauseWorkflow = async function (id, { after = [], state = {} } = {}) {
-  const rows = await mysql.do("SELECT paused_by FROM AnsibleForms.`jobs` WHERE id=?", [id]);
-  const by = rows?.[0]?.paused_by || "?";
+Job.pauseWorkflow = async function (id, { state = {} } = {}) {
   const res = await mysql.do(
     "UPDATE AnsibleForms.`jobs` SET status='paused', pause_requested=0, paused_at=?, pause_state=? WHERE id=? AND status='running' AND pause_requested=1 AND COALESCE(abort_requested,0)=0",
     [getTimestamp(), JSON.stringify(state), id]
   );
   if ((res?.affectedRows || 0) !== 1) return false;
-  const nodes = after.length ? ` after node${after.length > 1 ? "s" : ""} ${after.join(", ")}` : "";
-  await Job.printJobOutput(`changed: [Paused${nodes} by ${by}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
+  // one word in the output, as a task's result ; where and by whom are on the job's page
+  await Job.printJobOutput("changed: [paused]", "stdout", id, (await Job.lastOrder(id)) + 1);
   return true;
 };
 

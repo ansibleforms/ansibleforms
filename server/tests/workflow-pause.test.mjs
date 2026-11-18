@@ -189,7 +189,7 @@ describe("a workflow job paused during its first node", () => {
     expect(ended).toEqual([]);
     expect(row(10).status).toBe("paused");
     expect(row(10).pause_requested).toBe(0);
-    expect(printed.join("\n")).toMatch(/changed: \[Paused after node create by alice\]/);
+    expect(printed.join("\n")).toMatch(/changed: \[paused\]/);
     // what a resume needs : who launched it and its workflow
     expect(JSON.parse(row(10).pause_state)).toMatchObject({ user: { username: "alice" }, formObj: { workflow: "new-vm.yml" } });
     // the graph says so ; create kept as it ended
