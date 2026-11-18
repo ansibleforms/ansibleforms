@@ -813,8 +813,22 @@ async function refreshLive() {
   }
   if (isJobPage.value) {
     if (jobId.value) await loadOutput(jobId.value);
-    return;
+    // the menu beside it counts the list : the job opened kept current in it at once, the rest
+    // re-read now and then (a running playbook changes many times a second)
+    const idx = getJobIndex(job.value?.id);
+    if (idx >= 0 && jobs.value[idx].status !== job.value.status) jobs.value[idx] = { ...jobs.value[idx], ...job.value };
+    if (Date.now() - listReadAt < LIST_REREAD_MS) return;
   }
+  await rereadList();
+}
+// on a job's page, the list behind the menu's counts : read again at most this often
+const LIST_REREAD_MS = 5000;
+let listReadAt = 0;
+/**
+ * The jobs list read again, quietly (no loading state) : the list's rows and the menu's counts.
+ */
+async function rereadList() {
+  listReadAt = Date.now();
   try {
     const result =
       await // as many of the newest jobs as Settings > Jobs says (JOBS_LIST_SIZE)
