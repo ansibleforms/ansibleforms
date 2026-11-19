@@ -1781,7 +1781,7 @@ export function kick(jobId, runner) {
 
 /**
  * Holds a job's playbook before its next task, or lets it go on, when this node holds its RTE's
- * socket (else the holder hears it from the database within DISPATCH_MS).
+ * socket (else the holder hears it from the database within a dispatch pass, RUNNER_DISPATCH_SECONDS).
  *
  * Args:
  *   jobId (number): the job.
