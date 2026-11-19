@@ -514,6 +514,8 @@ export default {
       backup_create: 'Copia de seguridad creada',
       backup_delete: 'Copia de seguridad eliminada',
       backup_download: 'Copia de seguridad descargada',
+      backup_import: 'Copia de seguridad importada',
+      backup_import_create: 'Importación de copia solicitada',
       backup_restore: 'Copia de seguridad restaurada',
       backup_restore_create: 'Restauración de copia solicitada',
       config_create: 'Configuración guardada',
@@ -2384,6 +2386,8 @@ export default {
       smtpServer: 'Servidor SMTP',
     },
     backups: {
+      create: 'Crear copia de seguridad',
+      import: 'Importar copia de seguridad',
       label: 'Copia de seguridad',
       labelPlural: 'Copias de seguridad',
       description: 'Copias de seguridad de base de datos para recuperación ante desastres.',
@@ -2568,6 +2572,12 @@ export default {
   },
   admin: {
     backups: {
+      importFile: 'Archivo de copia',
+      importFileHelp: 'Un .tar.gz de la descarga de una copia, hecha en este host o en otro',
+      importDescriptionPlaceholder: 'Déjelo vacío para mantener la descripción del archivo',
+      importAction: 'Importar',
+      imported: 'Copia de seguridad importada',
+      importFailed: 'La importación falló',
       restoreTitle: 'Restaurar',
       pageNotFound: 'No se encontró la copia de seguridad {folder}.',
       folder: 'Carpeta',

@@ -116,6 +116,7 @@ export default {
     storedKeyOtherProvider:
       "La chiave salvata viene inviata solo al provider e all'URL di base salvati: digita la chiave per verificarne un altro",
     backupCreated: "Backup creato",
+    backupImported: "Backup importato",
     lockAdded: "Lock aggiunto",
     lockDeleted: "Lock rimosso",
     scheduleAdded: "Pianificazione aggiunta",

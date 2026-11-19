@@ -120,6 +120,7 @@ export default {
     storedKeyOtherProvider:
       "La clau desada només s'envia al proveïdor i a l'URL base desats: escriu la clau per comprovar-ne un altre",
     backupCreated: "Còpia de seguretat creada",
+    backupImported: "Còpia de seguretat importada",
     lockAdded: "Bloqueig afegit",
     lockDeleted: "Bloqueig suprimit",
     scheduleAdded: "Programació afegida",

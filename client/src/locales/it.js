@@ -513,6 +513,8 @@ export default {
       backup_create: 'Backup creato',
       backup_delete: 'Backup eliminato',
       backup_download: 'Backup scaricato',
+      backup_import: 'Backup importato',
+      backup_import_create: 'Importazione del backup richiesta',
       backup_restore: 'Backup ripristinato',
       backup_restore_create: 'Ripristino del backup richiesto',
       config_create: 'Configurazione salvata',
@@ -2377,6 +2379,8 @@ export default {
       smtpServer: 'Server SMTP',
     },
     backups: {
+      create: 'Crea backup',
+      import: 'Importa backup',
       label: 'Backup',
       labelPlural: 'Backup',
       description: 'Backup del database per il ripristino di emergenza.',
@@ -2559,6 +2563,12 @@ export default {
   },
   admin: {
     backups: {
+      importFile: 'File di backup',
+      importFileHelp: 'Un .tar.gz dal download di un backup, fatto su questo host o su un altro',
+      importDescriptionPlaceholder: "Lascia vuoto per mantenere la descrizione dell'archivio",
+      importAction: 'Importa',
+      imported: 'Backup importato',
+      importFailed: 'Importazione non riuscita',
       restoreTitle: 'Ripristina',
       pageNotFound: 'Backup {folder} non trovato.',
       folder: 'Cartella',

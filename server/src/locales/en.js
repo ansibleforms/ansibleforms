@@ -115,6 +115,7 @@ export default {
     storedKeyOtherProvider:
       "The stored key is only sent to the saved provider and base URL: type the key to check another one",
     backupCreated: "Backup created",
+    backupImported: "Backup imported",
     lockAdded: "Lock added",
     lockDeleted: "Lock deleted",
     scheduleAdded: "Schedule added",

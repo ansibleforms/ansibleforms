@@ -515,6 +515,8 @@ export default {
       backup_create: 'Backup erstellt',
       backup_delete: 'Backup gelöscht',
       backup_download: 'Backup heruntergeladen',
+      backup_import: 'Backup importiert',
+      backup_import_create: 'Backup-Import angefordert',
       backup_restore: 'Backup wiederhergestellt',
       backup_restore_create: 'Backup-Wiederherstellung angefordert',
       config_create: 'Konfiguration gespeichert',
@@ -2394,6 +2396,8 @@ export default {
       smtpServer: 'SMTP-Server',
     },
     backups: {
+      create: 'Backup erstellen',
+      import: 'Backup importieren',
       label: 'Backup',
       labelPlural: 'Backups',
       description: 'Datenbank-Backups für Notfallwiederherstellung.',
@@ -2579,6 +2583,12 @@ export default {
   },
   admin: {
     backups: {
+      importFile: 'Backup-Datei',
+      importFileHelp: 'Eine .tar.gz aus dem Download eines Backups, von diesem oder einem anderen Host',
+      importDescriptionPlaceholder: 'Leer lassen, um die Beschreibung des Archivs zu behalten',
+      importAction: 'Importieren',
+      imported: 'Backup importiert',
+      importFailed: 'Import fehlgeschlagen',
       restoreTitle: 'Wiederherstellen',
       pageNotFound: 'Backup {folder} wurde nicht gefunden.',
       folder: 'Ordner',

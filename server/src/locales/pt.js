@@ -117,6 +117,7 @@ export default {
     storedKeyOtherProvider:
       "A chave guardada só é enviada ao fornecedor e ao URL base guardados: escreva a chave para verificar outro",
     backupCreated: "Cópia de segurança criada",
+    backupImported: "Cópia de segurança importada",
     lockAdded: "Bloqueio adicionado",
     lockDeleted: "Bloqueio eliminado",
     scheduleAdded: "Agendamento adicionado",

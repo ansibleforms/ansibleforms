@@ -506,6 +506,8 @@ export default {
       backup_create: 'Backup created',
       backup_delete: 'Backup deleted',
       backup_download: 'Backup downloaded',
+      backup_import: 'Backup imported',
+      backup_import_create: 'Backup import requested',
       backup_restore: 'Backup restored',
       backup_restore_create: 'Backup restore requested',
       config_create: 'Configuration saved',
@@ -2332,6 +2334,8 @@ export default {
       smtpServer: 'SMTP server',
     },
     backups: {
+      create: 'Create backup',
+      import: 'Import backup',
       label: 'Backup',
       labelPlural: 'Backups',
       description: 'Database backups for disaster recovery and restore.',
@@ -2512,6 +2516,12 @@ export default {
   },
   admin: {
     backups: {
+      importFile: 'Backup file',
+      importFileHelp: "A .tar.gz from a backup's Download, made on this host or another",
+      importDescriptionPlaceholder: "Leave empty to keep the archive's description",
+      importAction: 'Import',
+      imported: 'Backup imported',
+      importFailed: 'Import failed',
       restoreTitle: 'Restore',
       pageNotFound: 'Backup {folder} was not found.',
       folder: 'Folder',

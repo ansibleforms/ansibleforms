@@ -137,6 +137,8 @@
 /*  settings.openPage: (item) => path - a record has its own page */
 /*      (a user's) : its row and its Edit open that page instead  */
 /*      of the record dialog ; New still opens the dialog         */
+/*  settings.createLabel: 'Create backup' - the Add button's     */
+/*      text, in place of "Add <item>", and its dialog's title    */
 /*  settings.dialogSize: 'xl' - the record dialog's width (lg     */
 /*      by default, BsOffCanvas's sizes) ; a step's dialogSize    */
 /*      widens it while that step is shown                        */
@@ -948,7 +950,13 @@ const title = computed(() => {
     return t('settings.common.changePassword');
   }
   if (action.value == 'new') {
-    return ownWords('newTitle') || t('settings.common.newItem', { item: objectLabelInSentence.value });
+    // the Add button's own text, when the page gives one (Create backup), titles its dialog too ; else
+    // the list's own words in its language, else the template
+    return (
+      props.settings.createLabel ||
+      ownWords('newTitle') ||
+      t('settings.common.newItem', { item: objectLabelInSentence.value })
+    );
   } else if (action.value == 'edit') {
     return ownWords('editTitle') || `${t('settings.common.edit')} ${objectLabelInSentence.value}`;
   } else {
@@ -1940,7 +1948,7 @@ defineExpose({
         defaultPicker.editLabel
       }}</BsButton>
       <!-- Add : the page's main action, last on the right -->
-      <BsButton v-if="!noCreate" icon="plus" @click="newItem()">{{ addLabel }}</BsButton>
+      <BsButton v-if="!noCreate" icon="plus" @click="newItem()">{{ settings.createLabel || addLabel }}</BsButton>
     </template>
   </AppSettings>
   <!-- the defaults (settings.defaultPicker) : a choice per group, Save sets them -->
