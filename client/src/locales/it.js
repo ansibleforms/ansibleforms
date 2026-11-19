@@ -2564,9 +2564,8 @@ export default {
   admin: {
     backups: {
       importFile: 'File di backup',
-      importFileHelp: 'Un .tar.gz dal download di un backup, fatto su questo host o su un altro',
-      importDescriptionPlaceholder: "Lascia vuoto per mantenere la descrizione dell'archivio",
-      importAction: 'Importa',
+      importFileHelp: 'Un .tar.gz dal download di un backup, fatto su questo host o su un altro host.',
+      importDescriptionHelp: "Lascia vuoto per mantenere la descrizione dell'archivio.",
       imported: 'Backup importato',
       importFailed: 'Importazione non riuscita',
       restoreTitle: 'Ripristina',

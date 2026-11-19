@@ -2446,9 +2446,8 @@ export default {
   admin: {
     backups: {
       importFile: '备份文件',
-      importFileHelp: '在本主机或其他主机上通过备份下载得到的 .tar.gz',
-      importDescriptionPlaceholder: '留空则保留归档中的描述',
-      importAction: '导入',
+      importFileHelp: '在本主机或其他主机上通过备份下载得到的 .tar.gz。',
+      importDescriptionHelp: '留空则保留归档中的描述。',
       imported: '备份已导入',
       importFailed: '导入失败',
       restoreTitle: '恢复',

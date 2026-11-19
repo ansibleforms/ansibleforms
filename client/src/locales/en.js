@@ -2517,9 +2517,8 @@ export default {
   admin: {
     backups: {
       importFile: 'Backup file',
-      importFileHelp: "A .tar.gz from a backup's Download, made on this host or another",
-      importDescriptionPlaceholder: "Leave empty to keep the archive's description",
-      importAction: 'Import',
+      importFileHelp: "A .tar.gz from a backup's Download, made on this host or another host.",
+      importDescriptionHelp: "Leave empty to keep the archive's description.",
       imported: 'Backup imported',
       importFailed: 'Import failed',
       restoreTitle: 'Restore',

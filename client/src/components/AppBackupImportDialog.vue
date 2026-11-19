@@ -86,18 +86,22 @@ async function importBackup() {
       <label class="form-label fw-bold mt-3" for="af-backup-import-description">{{
         t('settings.fields.description')
       }}</label>
-      <input
-        id="af-backup-import-description"
-        v-model="description"
-        class="form-control"
-        type="text"
-        :disabled="busy"
-        :placeholder="t('admin.backups.importDescriptionPlaceholder')"
-      />
+      <!-- its left icon, as every typed input of a dialog (BsInput's markup) -->
+      <div class="input-group">
+        <span class="input-group-text text-gray-500"><FaIcon icon="info-circle" :fixedwidth="true" /></span>
+        <input
+          id="af-backup-import-description"
+          v-model="description"
+          class="form-control"
+          type="text"
+          :disabled="busy"
+        />
+      </div>
+      <div class="form-text">{{ t('admin.backups.importDescriptionHelp') }}</div>
     </template>
     <template #footer>
       <BsButton :icon="busy ? 'spinner' : 'file-import'" :spin="busy" :disabled="!canImport" @click="importBackup()">{{
-        t('admin.backups.importAction')
+        t('settings.backups.import')
       }}</BsButton>
     </template>
   </BsModal>

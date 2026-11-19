@@ -2638,9 +2638,8 @@ export default {
   admin: {
     backups: {
       importFile: 'Fitxer de còpia',
-      importFileHelp: "Un .tar.gz de la baixada d'una còpia, feta en aquest host o en un altre",
-      importDescriptionPlaceholder: "Deixeu-ho buit per mantenir la descripció de l'arxiu",
-      importAction: 'Importa',
+      importFileHelp: "Un .tar.gz de la baixada d'una còpia, feta en aquest host o en un altre host.",
+      importDescriptionHelp: "Deixeu-ho buit per mantenir la descripció de l'arxiu.",
       imported: 'Còpia de seguretat importada',
       importFailed: 'La importació ha fallat',
       restoreTitle: 'Restaura',

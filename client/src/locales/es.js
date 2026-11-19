@@ -2573,9 +2573,8 @@ export default {
   admin: {
     backups: {
       importFile: 'Archivo de copia',
-      importFileHelp: 'Un .tar.gz de la descarga de una copia, hecha en este host o en otro',
-      importDescriptionPlaceholder: 'Déjelo vacío para mantener la descripción del archivo',
-      importAction: 'Importar',
+      importFileHelp: 'Un .tar.gz de la descarga de una copia, hecha en este host o en otro host.',
+      importDescriptionHelp: 'Déjelo vacío para mantener la descripción del archivo.',
       imported: 'Copia de seguridad importada',
       importFailed: 'La importación falló',
       restoreTitle: 'Restaurar',

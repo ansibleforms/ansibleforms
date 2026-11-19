@@ -2511,9 +2511,8 @@ export default {
   admin: {
     backups: {
       importFile: 'バックアップファイル',
-      importFileHelp: 'このホストまたは別のホストでバックアップのダウンロードから得た .tar.gz',
-      importDescriptionPlaceholder: '空欄ならアーカイブの説明を使います',
-      importAction: 'インポート',
+      importFileHelp: 'このホストまたは別のホストでバックアップのダウンロードから得た .tar.gz。',
+      importDescriptionHelp: '空欄ならアーカイブの説明を使います。',
       imported: 'バックアップをインポートしました',
       importFailed: 'インポートに失敗しました',
       restoreTitle: '復元',

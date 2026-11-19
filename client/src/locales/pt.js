@@ -2569,9 +2569,8 @@ export default {
   admin: {
     backups: {
       importFile: 'Ficheiro da cópia',
-      importFileHelp: 'Um .tar.gz da transferência de uma cópia, feita neste anfitrião ou noutro',
-      importDescriptionPlaceholder: 'Deixe vazio para manter a descrição do arquivo',
-      importAction: 'Importar',
+      importFileHelp: 'Um .tar.gz da transferência de uma cópia, feita neste anfitrião ou noutro anfitrião.',
+      importDescriptionHelp: 'Deixe vazio para manter a descrição do arquivo.',
       imported: 'Cópia de segurança importada',
       importFailed: 'A importação falhou',
       restoreTitle: 'Restaurar',

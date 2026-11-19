@@ -2640,9 +2640,8 @@ export default {
   admin: {
     backups: {
       importFile: 'Fichier de sauvegarde',
-      importFileHelp: "Un .tar.gz issu du téléchargement d'une sauvegarde, de cet hôte ou d'un autre",
-      importDescriptionPlaceholder: "Laisser vide pour garder la description de l'archive",
-      importAction: 'Importer',
+      importFileHelp: "Un .tar.gz issu du téléchargement d'une sauvegarde, de cet hôte ou d'un autre hôte.",
+      importDescriptionHelp: "Laisser vide pour garder la description de l'archive.",
       imported: 'Sauvegarde importée',
       importFailed: "Échec de l'import",
       restoreTitle: 'Restaurer',

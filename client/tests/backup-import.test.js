@@ -47,8 +47,12 @@ describe('Create backup', () => {
 describe('Import backup', () => {
   it('is a button of its own, before Create backup, opening its dialog', () => {
     const before = page.slice(page.indexOf('<template #actionsBefore>'), page.indexOf('</AppAdminMulti>'));
-    expect(before).toMatch(/<BsButton icon="file-import" @click="importing = true">\{\{ t\('settings\.backups\.import'\) \}\}/);
-    expect(page).toMatch(/<AppBackupImportDialog v-if="importing" @close="importing = false" @imported="adminMulti\?\.loadItems\(\)" \/>/);
+    expect(before).toMatch(
+      /<BsButton icon="file-import" @click="importing = true">\{\{ t\('settings\.backups\.import'\) \}\}/,
+    );
+    expect(page).toMatch(
+      /<AppBackupImportDialog v-if="importing" @close="importing = false" @imported="adminMulti\?\.loadItems\(\)" \/>/,
+    );
   });
 
   it('opens a medium dialog with a bold file field and an optional description', () => {
@@ -69,7 +73,9 @@ describe('Import backup', () => {
     expect(dialog).toMatch(/form\.append\('file', file\.value\)/);
     expect(dialog).toMatch(/toast\.success\(/);
     expect(dialog).toMatch(/emit\('imported', result\.data\)/);
-    expect(dialog).toMatch(/toast\.error\(Helpers\.parseAxiosResponseError\(err, t\('admin\.backups\.importFailed'\)\)\)/);
+    expect(dialog).toMatch(
+      /toast\.error\(Helpers\.parseAxiosResponseError\(err, t\('admin\.backups\.importFailed'\)\)\)/,
+    );
   });
 });
 
@@ -79,8 +85,7 @@ describe('the texts', () => {
     'settings.backups.import',
     'admin.backups.importFile',
     'admin.backups.importFileHelp',
-    'admin.backups.importDescriptionPlaceholder',
-    'admin.backups.importAction',
+    'admin.backups.importDescriptionHelp',
     'admin.backups.imported',
     'admin.backups.importFailed',
     'audit.actionLabels.backup_import',
@@ -91,7 +96,9 @@ describe('the texts', () => {
     const en = (await import('@/locales/en.js')).default;
     expect(message(en, 'settings.backups.create')).toBe('Create backup');
     expect(message(en, 'settings.backups.import')).toBe('Import backup');
-    expect(message(en, 'admin.backups.importAction')).toBe('Import');
+    // the dialog's button says what the page's says, as Create backup's
+    expect(dialog).toMatch(/t\('settings\.backups\.import'\)/);
+    expect(dialog).not.toMatch(/importAction/);
   });
 
   it('are in every language, each on one line', async () => {
@@ -104,5 +111,28 @@ describe('the texts', () => {
         expect(text.length, `${lang} ${key}`).toBeLessThanOrEqual(90);
       }
     }
+  });
+});
+
+describe('Create backup, in its dialog', () => {
+  const multi = withoutComments(read('src/components/AppAdminMulti.vue'));
+
+  it('is blue with the backup icon, not an orange Save, greyed out until a description is given', () => {
+    expect(all.backups.createNeeds).toEqual(['description']);
+    expect(multi).toMatch(
+      /v-if="action == 'new' && \(!wizardActive \|\| isLastStep\) && settings\.createLabel"\s*:icon="settings\.createIcon \|\| objectIcon"\s*:disabled="!createReady"/,
+    );
+    expect(multi).toMatch(
+      /\(props\.settings\.createNeeds \|\| \[\]\)\.every\(\(key\) => String\(item\.value\?\.\[key\] \?\? ''\)\.trim\(\) !== ''\)/,
+    );
+    // every other page keeps its orange Save
+    expect(multi).toMatch(/<BsButton v-else-if="action == 'new' && \(!wizardActive \|\| isLastStep\)" icon="save"/);
+  });
+
+  it('on the page, has the backup icon too', () => {
+    expect(multi).toMatch(/:icon="settings\.createLabel \? settings\.createIcon \|\| objectIcon : 'plus'"/);
+    // the mirror of Import backup's
+    expect(all.backups.createIcon).toBe('file-export');
+    expect(page).toMatch(/icon="file-import"/);
   });
 });

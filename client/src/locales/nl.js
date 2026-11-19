@@ -2562,9 +2562,8 @@ export default {
   admin: {
     backups: {
       importFile: 'Back-upbestand',
-      importFileHelp: 'Een .tar.gz uit de download van een back-up, van deze of een andere host',
-      importDescriptionPlaceholder: 'Leeg laten om de beschrijving van het archief te houden',
-      importAction: 'Importeren',
+      importFileHelp: 'Een .tar.gz uit de download van een back-up, van deze of een andere host.',
+      importDescriptionHelp: 'Leeg laten om de beschrijving van het archief te houden.',
       imported: 'Back-up geïmporteerd',
       importFailed: 'Importeren mislukt',
       restoreTitle: 'Herstellen',

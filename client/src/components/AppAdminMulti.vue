@@ -138,7 +138,12 @@
 /*      (a user's) : its row and its Edit open that page instead  */
 /*      of the record dialog ; New still opens the dialog         */
 /*  settings.createLabel: 'Create backup' - the Add button's     */
-/*      text, in place of "Add <item>", and its dialog's title    */
+/*      text, in place of "Add <item>", its dialog's title and    */
+/*      the dialog's Save (blue)                                  */
+/*  settings.createIcon: 'file-export' - with createLabel, the    */
+/*      icon of its buttons (the page's icon by default)          */
+/*  settings.createNeeds: ['description'] - with createLabel,     */
+/*      the fields its button waits for, greyed out until filled  */
 /*  settings.dialogSize: 'xl' - the record dialog's width (lg     */
 /*      by default, BsOffCanvas's sizes) ; a step's dialogSize    */
 /*      widens it while that step is shown                        */
@@ -395,6 +400,11 @@ function getRules() {
   return ruleObj;
 }
 const item = ref({});
+// a page's own create action (settings.createLabel) : ready once the fields it needs are filled
+// (settings.createNeeds, the backups' description)
+const createReady = computed(() =>
+  (props.settings.createNeeds || []).every((key) => String(item.value?.[key] ?? '').trim() !== ''),
+);
 const rules = computed(() => getRules());
 const $v = useVuelidate(rules, { item });
 
@@ -1948,7 +1958,12 @@ defineExpose({
         defaultPicker.editLabel
       }}</BsButton>
       <!-- Add : the page's main action, last on the right -->
-      <BsButton v-if="!noCreate" icon="plus" @click="newItem()">{{ settings.createLabel || addLabel }}</BsButton>
+      <BsButton
+        v-if="!noCreate"
+        :icon="settings.createLabel ? settings.createIcon || objectIcon : 'plus'"
+        @click="newItem()"
+        >{{ settings.createLabel || addLabel }}</BsButton
+      >
     </template>
   </AppSettings>
   <!-- the defaults (settings.defaultPicker) : a choice per group, Save sets them -->
@@ -2027,7 +2042,16 @@ defineExpose({
           t('common.nextStep')
         }}</BsButton>
       </template>
-      <BsButton v-if="action == 'new' && (!wizardActive || isLastStep)" icon="save" @click="createItem()">{{
+      <!-- creating : Save, or the page's own action (settings.createLabel, Create backup) : blue,
+           its own icon, greyed out until the fields it needs are filled (createNeeds) -->
+      <BsButton
+        v-if="action == 'new' && (!wizardActive || isLastStep) && settings.createLabel"
+        :icon="settings.createIcon || objectIcon"
+        :disabled="!createReady"
+        @click="createItem()"
+        >{{ settings.createLabel }}</BsButton
+      >
+      <BsButton v-else-if="action == 'new' && (!wizardActive || isLastStep)" icon="save" @click="createItem()">{{
         t('settings.common.save')
       }}</BsButton>
       <BsButton v-if="action == 'edit'" icon="save" @click="updateItem()">{{ t('settings.common.save') }}</BsButton>

@@ -2616,9 +2616,8 @@ export default {
   admin: {
     backups: {
       importFile: 'Plik kopii',
-      importFileHelp: 'Plik .tar.gz z pobrania kopii zapasowej, z tego lub innego hosta',
-      importDescriptionPlaceholder: 'Zostaw puste, by zachować opis z archiwum',
-      importAction: 'Importuj',
+      importFileHelp: 'Plik .tar.gz z pobrania kopii zapasowej, z tego lub innego hosta.',
+      importDescriptionHelp: 'Zostaw puste, by zachować opis z archiwum.',
       imported: 'Zaimportowano kopię zapasową',
       importFailed: 'Import nie powiódł się',
       restoreTitle: 'Przywracanie',
