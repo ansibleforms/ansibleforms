@@ -135,6 +135,6 @@ describe('the texts', () => {
     expect(en.forms.favourites).toBe('Favourites');
     expect(en.forms.addFavourite).toBe('Add to favourites');
     expect(en.forms.removeFavourite).toBe('Remove from favourites');
-    expect(en.forms.noFavourites).toBe('No favourite forms yet: star a form to find it here');
+    expect(en.forms.noFavourites).toBe('No favourite forms yet: star a form to find it here.');
   });
 });
