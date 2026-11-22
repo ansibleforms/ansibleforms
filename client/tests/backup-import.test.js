@@ -34,10 +34,10 @@ describe('Create backup', () => {
   });
 
   it('says its own text on the Add button and the dialog title ; other lists keep Add <item>', () => {
+    expect(multi).toMatch(/settings\.createLabel \|\| addLabel/);
     expect(multi).toMatch(
-      /settings\.createLabel \|\| t\('settings\.common\.addItem', \{ item: objectLabelInSentence \}\)/,
+      /props\.settings\.createLabel \|\|\s*ownWords\('newTitle'\) \|\|\s*t\('settings\.common\.newItem'/,
     );
-    expect(multi).toMatch(/props\.settings\.createLabel \|\| t\('settings\.common\.newItem'/);
     // no other list gives one
     const others = Object.entries(all).filter(([k, s]) => k !== 'backups' && s && s.createLabel);
     expect(others.map(([k]) => k)).toEqual([]);
