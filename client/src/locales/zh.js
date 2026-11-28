@@ -3416,7 +3416,7 @@ export default {
         auditCleanup: { name: '删除旧的审计条目', description: '删除超过审计保留期的审计日志条目。' },
         jobCleanup: { name: '删除旧作业', description: '删除超过保留期的已结束作业及其输出。' },
         nightlyBackup: { name: '备份数据库', description: '备份数据库，只保留最新的夜间备份。' },
-        pausedJobs: { name: '已暂停的作业', description: '中止暂停时间超过上限的作业。' },
+        pausedJobs: { name: '中止过期的暂停作业', description: '中止暂停时间超过上限的作业。' },
         storedJobsCleanup: {
           name: '删除未使用的已保存作业',
           description: '删除过期或未使用的已保存作业，并清除旧节点。',
