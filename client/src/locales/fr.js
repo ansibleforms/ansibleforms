@@ -3662,8 +3662,8 @@ export default {
           description: 'Sauvegarde la base de données en ne gardant que les plus récentes.',
         },
         pausedJobs: {
-          name: 'Tâches en pause',
-          description: 'Interrompt les tâches en pause au-delà de la durée maximale.',
+          name: 'Abandonner les pauses expirées',
+          description: 'Abandonne les jobs en pause au-delà de la durée de pause maximale.',
         },
         storedJobsCleanup: {
           name: 'Purger les jobs enregistrés',

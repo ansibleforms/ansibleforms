@@ -3519,8 +3519,8 @@ export default {
           description: 'データベースをバックアップし、新しいものだけ残します。',
         },
         pausedJobs: {
-          name: '一時停止中のジョブ',
-          description: '一時停止の上限を超えたジョブを中止します。',
+          name: '期限切れの一時停止ジョブを中止',
+          description: '一時停止の制限時間を超えたジョブを中止します。',
         },
         storedJobsCleanup: {
           name: '未使用の保存済みジョブを削除',

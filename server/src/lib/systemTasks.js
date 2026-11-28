@@ -105,8 +105,8 @@ export const SYSTEM_TASKS = [
   {
     key: 'pausedJobs',
     cron: '*/5 * * * *',
-    name: 'Paused jobs',
-    description: 'Aborts the jobs paused longer than the pause time limit.',
+    name: 'Abort expired paused jobs',
+    description: 'Aborts the jobs left paused longer than the pause time limit.',
     setting: { env: 'JOB_PAUSE_MAX_HOURS', config: 'jobPauseMaxHours', tab: JOBS_TAB },
     schedule: scheduleSetting('PAUSED_JOBS_CRON', 'pausedJobsCron'),
   },

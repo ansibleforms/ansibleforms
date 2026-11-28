@@ -3586,8 +3586,8 @@ export default {
           description: 'Esegue il backup del database, tenendo solo i backup notturni più recenti.',
         },
         pausedJobs: {
-          name: 'Job in pausa',
-          description: 'Interrompe i job in pausa oltre il limite di pausa.',
+          name: 'Interrompi i job in pausa scaduti',
+          description: 'Interrompe i job in pausa oltre il limite di tempo della pausa.',
         },
         storedJobsCleanup: {
           name: 'Rimuovi i job salvati inutilizzati',

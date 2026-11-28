@@ -3660,8 +3660,8 @@ export default {
           description: 'Copia la base de dades i conserva només les còpies nocturnes més recents.',
         },
         pausedJobs: {
-          name: 'Tasques en pausa',
-          description: 'Avorta les tasques en pausa més enllà del límit de pausa.',
+          name: 'Avortar tasques en pausa vençudes',
+          description: 'Avorta les tasques en pausa més enllà del límit de temps de pausa.',
         },
         storedJobsCleanup: {
           name: 'Netejar tasques desades',

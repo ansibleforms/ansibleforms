@@ -3591,8 +3591,8 @@ export default {
           description: 'Faz cópia da base de dados e guarda só as cópias noturnas mais recentes.',
         },
         pausedJobs: {
-          name: 'Tarefas em pausa',
-          description: 'Interrompe as tarefas em pausa além do limite de pausa.',
+          name: 'Abortar tarefas em pausa vencidas',
+          description: 'Aborta as tarefas em pausa além do limite de tempo da pausa.',
         },
         storedJobsCleanup: {
           name: 'Remover tarefas guardadas sem uso',

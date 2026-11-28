@@ -3639,7 +3639,6 @@ export default {
           name: 'Utwórz kopię bazy danych',
           description: 'Tworzy kopię bazy danych, zachowując tylko najnowsze kopie nocne.',
         },
-        pausedJobs: { name: 'Wstrzymane zadania', description: 'Przerywa zadania wstrzymane dłużej niż limit pauzy.' },
         storedJobsCleanup: {
           name: 'Usuń nieużywane zapisane zadania',
           description: 'Usuwa wygasłe lub nieużywane zapisane zadania i zapomina stare węzły.',

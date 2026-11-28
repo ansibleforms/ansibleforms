@@ -3596,8 +3596,8 @@ export default {
           description: 'Copia la base de datos y conserva solo las copias nocturnas más recientes.',
         },
         pausedJobs: {
-          name: 'Trabajos en pausa',
-          description: 'Cancela los trabajos en pausa más allá del límite de pausa.',
+          name: 'Abortar jobs en pausa vencidos',
+          description: 'Aborta los jobs en pausa más allá del límite de tiempo de pausa.',
         },
         storedJobsCleanup: {
           name: 'Eliminar jobs guardados sin uso',

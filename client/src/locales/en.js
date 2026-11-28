@@ -3529,8 +3529,8 @@ export default {
           description: 'Backs up the database, keeping only the newest nightly backups.',
         },
         pausedJobs: {
-          name: 'Paused jobs',
-          description: 'Aborts the jobs paused longer than the pause time limit.',
+          name: 'Abort expired paused jobs',
+          description: 'Aborts the jobs left paused longer than the pause time limit.',
         },
         storedJobsCleanup: {
           name: 'Remove unused stored jobs',
