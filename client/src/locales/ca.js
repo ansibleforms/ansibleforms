@@ -1054,7 +1054,7 @@ export default {
     },
     common: {
       // a connection's Enabled : its list's column and its page's switch
-      enabled: 'Habilitat',
+      enabled: 'Activat',
       enable: 'Activa',
       disable: 'Desactiva',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1109,6 +1109,28 @@ export default {
         ldapDirectories: 'Nou directori LDAP',
         databases: 'Nova base de dades',
         registries: 'Nou registre',
+      },
+      // a list's own Add button, with the article the template above cannot give its noun
+      addLabel: {
+        users: 'Afegeix un usuari',
+        groups: 'Afegeix un grup',
+        repositories: 'Afegeix un repositori',
+        sso: 'Afegeix un proveïdor SSO',
+        schedules: 'Afegeix una programació',
+        storedJobs: 'Afegeix una tasca desada',
+        knownHosts: 'Afegeix un amfitrió conegut',
+        credentials: 'Afegeix una credencial',
+        ldap: 'Afegeix un LDAP',
+        runners: 'Afegeix un runner',
+        notificationChannels: 'Afegeix un canal de notificació',
+        syslogServers: 'Afegeix un servidor syslog',
+        announcements: 'Afegeix un anunci',
+        labels: 'Afegeix una etiqueta',
+        disclaimer: 'Afegeix un avís',
+        secretStores: 'Afegeix un magatzem de secrets',
+        ldapDirectories: 'Afegeix un directori LDAP',
+        databases: 'Afegeix una base de dades',
+        registries: 'Afegeix un registre',
       },
       addItem: 'Afegeix {item}',
       edit: 'Edita',

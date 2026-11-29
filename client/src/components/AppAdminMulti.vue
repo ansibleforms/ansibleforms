@@ -270,9 +270,12 @@ function ownWords(name) {
   const key = props.settings.titleKey && `settings.common.${name}.${props.settings.titleKey}`;
   return key && te(key, locale.value) ? t(key) : null;
 }
-const addLabel = computed(
-  () => ownWords('addLabel') || t('settings.common.addItem', { item: objectLabelInSentence.value }),
-);
+// the Add button : a button's text starts with a capital, also where the language puts the noun
+// first ("{item} toevoegen" : Registry toevoegen, not registry toevoegen)
+const addLabel = computed(() => {
+  const words = ownWords('addLabel') || t('settings.common.addItem', { item: objectLabelInSentence.value });
+  return words.charAt(0).toLocaleUpperCase(locale.value) + words.slice(1);
+});
 const objectLabelPlural = computed(() => props.settings.labelPlural || `${objectLabel.value}s`);
 const objectIcon = computed(() => props.settings.icon);
 const objectDescription = computed(() => props.settings.description || '');
