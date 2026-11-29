@@ -2951,6 +2951,22 @@ export default {
     visualNotAMap: 'pas une table',
     menuPreviewHint:
       "Le menu de la page Formulaires, à partir des catégories telles qu'elles sont. Une catégorie sans formulaire n'y figure pas.",
+    // Restore : an earlier version of the file or the runtime environment open
+    versions: {
+      button: 'Restaurer une version antérieure',
+      title: 'Restaurer une version antérieure',
+      label: 'Version',
+      helpGit: 'Les commits du fichier, du plus récent : Restaurer en met un dans l’éditeur, non enregistré.',
+      helpLocal: 'Un instantané par enregistrement, les dix derniers : Restaurer en met un dans l’éditeur.',
+      changes: 'Ce que Restaurer change',
+      localSnapshot: 'Instantané local',
+      saved: 'tel qu’enregistré',
+      none: 'Aucune version antérieure',
+      same: 'Cette version est identique au texte ouvert.',
+      wholeFile: 'Cette version n’a pas d’entrée de ce nom : tout son fichier est montré, non restauré.',
+      loadFailed: 'La version n’a pas pu être lue : {error}',
+      restored: 'Version restaurée dans l’éditeur : enregistrez-la pour la garder.',
+    },
     restoreBackup: 'Restaurer une sauvegarde',
     backup: 'Sauvegarde',
     backupBeforeRestore: 'Faire une sauvegarde avant la restauration ?',

@@ -2949,6 +2949,22 @@ export default {
     visualNotAMap: 'no es un mapa',
     menuPreviewHint:
       'El menú de la página Formularios, a partir de las categorías tal como están. Una categoría sin formularios no se muestra.',
+    // Restore : an earlier version of the file or the runtime environment open
+    versions: {
+      button: 'Restaurar una versión anterior',
+      title: 'Restaurar una versión anterior',
+      label: 'Versión',
+      helpGit: 'Los commits del archivo, el más reciente primero: Restaurar pone uno en el editor, sin guardar.',
+      helpLocal: 'Una instantánea por guardado, las diez últimas: Restaurar pone una en el editor.',
+      changes: 'Lo que cambia Restaurar',
+      localSnapshot: 'Instantánea local',
+      saved: 'como guardado',
+      none: 'Ninguna versión anterior',
+      same: 'Esta versión es igual al texto abierto.',
+      wholeFile: 'Esta versión no tiene una entrada con este nombre: se muestra todo su archivo, sin restaurar.',
+      loadFailed: 'No se pudo leer la versión: {error}',
+      restored: 'Versión restaurada en el editor: guárdala para conservarla.',
+    },
     restoreBackup: 'Restaurar copia de seguridad',
     backup: 'Copia de seguridad',
     backupBeforeRestore: '¿Hacer una copia de seguridad antes de restaurar?',

@@ -2944,6 +2944,22 @@ export default {
     visualNotAMap: 'to nie mapa',
     menuPreviewHint:
       'Menu strony Formularze, z kategorii w obecnej postaci. Kategoria bez formularzy nie jest tam pokazywana.',
+    // Restore : an earlier version of the file or the runtime environment open
+    versions: {
+      button: 'Przywróć wcześniejszą wersję',
+      title: 'Przywróć wcześniejszą wersję',
+      label: 'Wersja',
+      helpGit: 'Commity pliku, od najnowszego: Przywróć wstawia jeden do edytora, niezapisany.',
+      helpLocal: 'Migawka każdego zapisu, ostatnie dziesięć: Przywróć wstawia jedną do edytora.',
+      changes: 'Co zmienia Przywróć',
+      localSnapshot: 'Migawka lokalna',
+      saved: 'jak zapisano',
+      none: 'Brak wcześniejszej wersji',
+      same: 'Ta wersja jest taka sama jak otwarty tekst.',
+      wholeFile: 'Ta wersja nie ma wpisu o tej nazwie: pokazano cały plik, bez przywracania.',
+      loadFailed: 'Nie udało się odczytać wersji: {error}',
+      restored: 'Wersja przywrócona w edytorze: zapisz ją, aby ją zachować.',
+    },
     restoreBackup: 'Przywróć kopię zapasową',
     backup: 'Kopia zapasowa',
     backupBeforeRestore: 'Utworzyć kopię zapasową przed przywróceniem?',

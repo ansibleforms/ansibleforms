@@ -2886,6 +2886,22 @@ export default {
     visualNotAMap: 'not a map',
     menuPreviewHint:
       "The Forms page's menu, from the categories as they are now. A category without forms is not shown, as there.",
+    // Restore : an earlier version of the file or the runtime environment open
+    versions: {
+      button: 'Restore an earlier version',
+      title: 'Restore an earlier version',
+      label: 'Version',
+      helpGit: "The file's commits, newest first: Restore puts one in the editor, unsaved.",
+      helpLocal: 'A snapshot of each save, the latest ten: Restore puts one in the editor, unsaved.',
+      changes: 'What Restore changes',
+      localSnapshot: 'Local snapshot',
+      saved: 'as saved',
+      none: 'No earlier version',
+      same: 'This version is the same as the text open.',
+      wholeFile: 'This version has no entry of this name: its whole file is shown, not restored.',
+      loadFailed: 'The version could not be read: {error}',
+      restored: 'Version restored in the editor: save it to keep it.',
+    },
     restoreBackup: 'Restore backup',
     backup: 'Backup',
     backupBeforeRestore: 'Make a backup before restore ?',

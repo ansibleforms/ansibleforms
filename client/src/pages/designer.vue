@@ -2166,25 +2166,6 @@ function editorDiff() {
   showDiffModal.value = true;
 }
 
-const diffLines = computed(() => {
-  if (!showDiffModal.value) return [];
-  const oldLines = diffSaved.value.split('\n');
-  const newLines = diffCurrent.value.split('\n');
-  const result = [];
-  const max = Math.max(oldLines.length, newLines.length);
-  for (let i = 0; i < max; i++) {
-    const o = i < oldLines.length ? oldLines[i] : undefined;
-    const n = i < newLines.length ? newLines[i] : undefined;
-    if (o === n) {
-      result.push({ type: 'same', text: o });
-    } else {
-      if (o !== undefined) result.push({ type: 'removed', text: o });
-      if (n !== undefined) result.push({ type: 'added', text: n });
-    }
-  }
-  return result;
-});
-
 const formTemplate = {
   name: 'New Form',
   type: 'ansible',
@@ -4353,6 +4334,153 @@ function askToLeaveForms() {
   return askToLeave(canSaveForms.value ? () => saveForms() : null, () => isDirty.value);
 }
 
+// ─── Restore : an earlier version of what is open (AppRestoreVersionDialog) ─────
+// The file sections and the runtime environments : the versions of the file open (its git history
+// in a repository, its snapshots in a local folder), read again when another one opens and after a
+// save or a push ; one picked goes into the editor, unsaved. The configuration's sections keep
+// their own Restore (the configuration backups : restore()).
+
+/**
+ * What Restore works on in the section shown : the file or the runtime environment open, with the
+ * addresses its versions are read from.
+ *
+ * Returns:
+ *   object|null: { key (what is open, as a watch compares it), versionsUrl, versionUrl (one
+ *     version, its id added), params (the file's path), rte (a runtime environment's) }, or null
+ *     with nothing open (a new runtime environment not saved yet included).
+ */
+const restoreTarget = computed(() => {
+  const kind = FILE_SECTIONS[currentTab.value];
+  if (kind) {
+    const f = projectFiles.value;
+    if (!f?.selected) return null;
+    const api = `/api/v2/files/${kind}`;
+    return {
+      key: `${kind}:${f.selected}`,
+      versionsUrl: `${api}/versions`,
+      versionUrl: `${api}/version`,
+      params: { path: f.selected },
+      rte: false,
+    };
+  }
+  if (RTE_SECTIONS.includes(currentTab.value)) {
+    const name = rteSection.value?.savedName;
+    if (!name) return null;
+    const api = `/api/v2/rte-images/${encodeURIComponent(name)}`;
+    return { key: `rte:${name}`, versionsUrl: `${api}/versions`, versionUrl: `${api}/version`, params: {}, rte: true };
+  }
+  return null;
+});
+
+// the versions of what is open ({ key, source, versions }), and the dialog shown
+const restoreVersions = ref({ key: '', source: 'git', versions: [] });
+const showRestoreVersion = ref(false);
+
+/**
+ * Reads the versions of what is open (none : an empty list). A failure leaves Restore greyed out,
+ * logged, never a toast : the toolbar asks on every file opened.
+ */
+async function loadRestoreVersions() {
+  const target = restoreTarget.value;
+  if (!target) {
+    restoreVersions.value = { key: '', source: 'git', versions: [] };
+    return;
+  }
+  try {
+    const out = (await axios.get(target.versionsUrl, { params: target.params })).data || {};
+    // another one opened meanwhile : this answer is not its
+    if (restoreTarget.value?.key !== target.key) return;
+    restoreVersions.value = { key: target.key, source: out.source || 'git', versions: out.versions || [] };
+  } catch (e) {
+    console.warn(`The versions of ${target.key} could not be read`, e);
+    if (restoreTarget.value?.key === target.key)
+      restoreVersions.value = { key: target.key, source: 'git', versions: [] };
+  }
+}
+
+// read again when another one opens, and once a save or a push is done (not while it is edited) :
+// what is open, whether it is changed and whether it waits for a push, as one key
+watch(
+  () => {
+    const section = FILE_SECTIONS[currentTab.value]
+      ? projectFiles.value
+      : RTE_SECTIONS.includes(currentTab.value)
+        ? rteSection.value
+        : null;
+    return `${restoreTarget.value?.key || ''}|${section?.dirty ? 'dirty' : ''}|${section?.unpushed ? 'unpushed' : ''}`;
+  },
+  (key) => {
+    if (key.split('|')[1] === 'dirty') return;
+    loadRestoreVersions();
+  },
+  { immediate: true },
+);
+
+// Restore : on, with something open, nothing under way, the editor writable, and a version whose
+// text is not the one saved now
+const canRestoreVersion = computed(() => {
+  const kind = FILE_SECTIONS[currentTab.value];
+  const section = kind ? projectFiles.value : rteSection.value;
+  if (!restoreTarget.value || !section || section.busy) return false;
+  const writable = kind ? !!lock.value?.match && canDesignFiles(kind) : !section.readOnly;
+  return (
+    writable &&
+    restoreVersions.value.key === restoreTarget.value.key &&
+    restoreVersions.value.versions.some((v) => !v.current)
+  );
+});
+
+/** Restore : the versions read again (a push elsewhere may have added one), then the dialog. */
+async function openRestoreVersion() {
+  if (!canRestoreVersion.value) return;
+  await loadRestoreVersions();
+  showRestoreVersion.value = true;
+}
+
+/**
+ * One version's text, as the dialog shows it : a runtime environment's entry written as its
+ * YAML tab writes it ; a whole file (its entry not in that version) said so.
+ *
+ * Args:
+ *   id (string): the version.
+ *
+ * Returns:
+ *   Promise<object>: { content, whole }.
+ */
+async function loadRestoreVersion(id) {
+  const target = restoreTarget.value;
+  if (!target) return { content: '', whole: false };
+  const out = (await axios.get(target.versionUrl, { params: { ...target.params, id } })).data || {};
+  if (!target.rte) return { content: out.content || '', whole: false };
+  if (!out.entry) return { content: out.content || '', whole: true };
+  return { content: rteSection.value?.shapeText(out.content || '') ?? out.content, whole: false };
+}
+
+// the text open, as the dialog compares a version with it
+const restoreCurrentText = computed(() => {
+  if (!showRestoreVersion.value) return '';
+  const section = FILE_SECTIONS[currentTab.value] ? projectFiles.value : rteSection.value;
+  return section?.getText() || '';
+});
+
+/**
+ * Puts the version picked in the editor, unsaved : the user then saves it (and pushes it in a
+ * repository).
+ *
+ * Args:
+ *   text (string): the version's text.
+ */
+function restoreVersion(text) {
+  try {
+    if (FILE_SECTIONS[currentTab.value]) projectFiles.value?.setText(text);
+    else rteSection.value?.restoreText(text);
+    showRestoreVersion.value = false;
+    toast.success(t('designer.versions.restored'));
+  } catch (e) {
+    toast.error(t('designer.versions.loadFailed', { error: e.message }));
+  }
+}
+
 // ─── the toolbar ──────────────────────────────────────────────────────────────
 // What the section shown offers : the actions of config/designerActions.js (their icons, titles
 // and order are its, the same in every section), each with what it does and when it is off.
@@ -4380,6 +4508,13 @@ const toolbarActions = computed(() => {
     // actions, validate and download, as every section with YAML has
     return [
       ...(r.actions || []),
+      // an earlier version of the one open (the shared Restore dialog)
+      {
+        key: 'restore',
+        run: openRestoreVersion,
+        disabled: !canRestoreVersion.value,
+        title: t('designer.versions.button'),
+      },
       { key: 'validate', run: () => validateYaml(r.getText()), disabled: none },
       ...textActions(none || r.readOnly, none || !r.dirty),
       { key: 'download', run: downloadYaml, disabled: none },
@@ -4435,6 +4570,13 @@ const toolbarActions = computed(() => {
             disabled: !f.repository || f.dirty || f.busy || !f.unpushed || readOnly,
             color: f.unpushed && !f.dirty ? 'orange' : undefined,
           },
+      // an earlier version of the file open (the shared Restore dialog)
+      {
+        key: 'restore',
+        run: openRestoreVersion,
+        disabled: !canRestoreVersion.value,
+        title: t('designer.versions.button'),
+      },
       ...textActions(none, none || !f.dirty),
       // a variable added to the vars file open (its Visual tab) : the same Add as the other sections'
       {
@@ -4877,17 +5019,24 @@ onBeforeUnmount(() => {
         </template>
       </BsModal>
 
+      <!-- Modal - an earlier version of the file or the runtime environment open (the shared dialog) -->
+      <AppRestoreVersionDialog
+        v-if="showRestoreVersion"
+        :versions="restoreVersions.versions"
+        :source="restoreVersions.source"
+        :current="restoreCurrentText"
+        :load="loadRestoreVersion"
+        :busy="busy"
+        @restore="restoreVersion"
+        @close="showRestoreVersion = false"
+      />
+
       <!-- Modal - diff -->
       <BsModal v-if="showDiffModal" @close="showDiffModal = false" icon="code-compare">
         <template #title> {{ t('designer.diff') }} </template>
         <template #default>
-          <div class="diff-view">
-            <div v-for="(line, i) in diffLines" :key="'diff-' + i" class="diff-line" :class="'diff-' + line.type">
-              <span class="diff-marker">{{ line.type === 'added' ? '+' : line.type === 'removed' ? '-' : ' ' }}</span>
-              <span>{{ line.text }}</span>
-            </div>
-            <div v-if="diffLines.length === 0" class="text-muted p-3">{{ t('designer.noChanges') }}</div>
-          </div>
+          <!-- the shared line diff (AppTextDiff), as the Restore dialog's -->
+          <AppTextDiff :before="diffSaved" :after="diffCurrent" :emptyText="t('designer.noChanges')" />
         </template>
       </BsModal>
 
@@ -6328,37 +6477,6 @@ onBeforeUnmount(() => {
   .designer-tree {
     display: none;
   }
-}
-.diff-view {
-  max-height: 60vh;
-  overflow: auto;
-  font-family: monospace;
-  font-size: 0.85rem;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 0.375rem;
-}
-.diff-line {
-  white-space: pre;
-  padding: 0 0.5rem;
-  line-height: 1.5;
-}
-.diff-marker {
-  display: inline-block;
-  width: 1rem;
-  user-select: none;
-  color: var(--bs-secondary-color);
-}
-.diff-added {
-  background-color: rgba(40, 167, 69, 0.15);
-}
-.diff-added .diff-marker {
-  color: var(--bs-success);
-}
-.diff-removed {
-  background-color: rgba(220, 53, 69, 0.15);
-}
-.diff-removed .diff-marker {
-  color: var(--bs-danger);
 }
 .icon-section-header {
   display: flex;

@@ -2939,6 +2939,22 @@ export default {
     visualNotAMap: 'non è una mappa',
     menuPreviewHint:
       'Il menu della pagina Moduli, dalle categorie come sono ora. Una categoria senza moduli non vi è mostrata.',
+    // Restore : an earlier version of the file or the runtime environment open
+    versions: {
+      button: 'Ripristina una versione precedente',
+      title: 'Ripristina una versione precedente',
+      label: 'Versione',
+      helpGit: 'I commit del file, dal più recente: Ripristina ne mette uno nell’editor, non salvato.',
+      helpLocal: 'Uno snapshot per salvataggio, gli ultimi dieci: Ripristina ne mette uno nell’editor.',
+      changes: 'Cosa cambia Ripristina',
+      localSnapshot: 'Snapshot locale',
+      saved: 'come salvato',
+      none: 'Nessuna versione precedente',
+      same: 'Questa versione è uguale al testo aperto.',
+      wholeFile: 'Questa versione non ha una voce con questo nome: è mostrato tutto il file, non ripristinato.',
+      loadFailed: 'Impossibile leggere la versione: {error}',
+      restored: 'Versione ripristinata nell’editor: salvala per conservarla.',
+    },
     restoreBackup: 'Ripristina backup',
     backup: 'Backup',
     backupBeforeRestore: 'Creare un backup prima del ripristino?',
