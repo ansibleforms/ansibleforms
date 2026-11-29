@@ -814,10 +814,6 @@ describe("the categories and the constants of the base configuration, split into
   afterEach(() => {
     appConfig.formsFolderPath = before;
   });
-  const writeLocal = (file, obj) => {
-    fs.mkdirSync(path.dirname(path.join(forms, file)), { recursive: true });
-    fs.writeFileSync(path.join(forms, file), YAML.stringify(obj));
-  };
 
   test("no file gives them : the base configuration's, splittable into the forms folder ('' for the base)", async () => {
     assert.equal((await keys.keySources()).some((s) => s.key === "categories"), false);

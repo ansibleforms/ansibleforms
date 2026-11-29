@@ -546,7 +546,7 @@ function spreadDocument(source, render) {
     try {
       doc = keyDocument(source, render(f.path));
     } catch (e) {
-      throw new Error(`${f.file}: ${e.message}`);
+      throw new Error(`${f.file}: ${e.message}`, { cause: e });
     }
     for (const [name, entry] of entriesOf((doc.toJS() || {})[key], list)) {
       if (name && seen.has(name)) throw new Error(`'${name}' is given by ${seen.get(name)} and by ${f.file}: each of the ${source.key} is given once`);
