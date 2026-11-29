@@ -5,7 +5,7 @@
 //
 // What is pinned here : its place in the menu (right after Repositories) and in the header search,
 // the same role options as Credentials on its routes, its columns, its dialog and credential
-// picker, its Skip TLS check switch (tls_verify the other way round), its page (Test connection,
+// picker, its TLS check switch (tls_verify), its page (Test connection,
 // Used by, Delete, Save), the Designer's Registry picker and its texts in every language.
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'fs';
@@ -20,7 +20,6 @@ import { recordButtons, rememberRows } from '@/lib/recordButtons';
 import { forgetMenus } from '@/lib/menuMemory';
 import getSettings, { isRegistryCredential, REGISTRIES_PATH } from '@/config/settings';
 import { registryImageRows } from '@/lib/formUseRows';
-import { toForm, toApi, shownValue } from '@/lib/invertedFields';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(path.join(here, '..', p), 'utf8');
@@ -139,7 +138,7 @@ describe("a registry's dialog", () => {
   const inputs = registries.fields.filter((f) => !f.noInput);
   const credential = registries.fields.find((f) => f.key === 'credential');
 
-  it('asks its name, its description, its address, Skip TLS check and its credential', () => {
+  it('asks its name, its description, its address, TLS check and its credential', () => {
     expect(inputs.map((f) => f.key)).toEqual(['name', 'description', 'url', 'tls_verify', 'credential']);
     expect(registries.fields.find((f) => f.key === 'url').required).toBe(true);
     // a public registry needs none
@@ -157,7 +156,7 @@ describe("a registry's dialog", () => {
     expect(credential.step).toBe('credentials');
   });
 
-  it('puts Name, Description, Address and Skip TLS check on Details, its credential on a tab of its own', () => {
+  it('puts Name, Description, Address and TLS check on Details, its credential on a tab of its own', () => {
     const details = inputs.filter((f) => f.tab === 'details').sort((a, b) => a.line - b.line);
     expect(details.map((f) => f.key)).toEqual(['name', 'description', 'url', 'tls_verify']);
     expect(credential.tab).toBe('credential');
@@ -182,35 +181,17 @@ describe("a registry's dialog", () => {
 });
 
 // ------------------------------------------------------------------
-// Skip TLS check : tls_verify the other way round
+// TLS check : tls_verify as it is stored, on for a new registry
 // ------------------------------------------------------------------
-describe('Skip TLS check', () => {
+describe('TLS check', () => {
   const fields = registries.fields;
 
-  it('is a switch shown the other way round from tls_verify', () => {
+  it('is a switch of tls_verify, on for a new registry', () => {
     const field = fields.find((f) => f.key === 'tls_verify');
-    expect(field).toMatchObject({ type: 'checkbox', inverted: true, label: 'settings.registries.skipTls' });
-  });
-
-  it('is off for a registry whose certificate is checked, and for a new one', () => {
-    expect(shownValue(1)).toBe(false);
-    expect(shownValue(0)).toBe(true);
-    expect(shownValue(undefined)).toBe(false);
-    expect(toForm(fields, { name: 'r', tls_verify: 0 })).toEqual({ name: 'r', tls_verify: true });
-  });
-
-  it('is sent back as tls_verify, the form left as it is', () => {
-    const values = { name: 'r', tls_verify: true };
-    expect(toApi(fields, values)).toEqual({ name: 'r', tls_verify: 0 });
-    expect(toApi(fields, { name: 'r', tls_verify: false })).toEqual({ name: 'r', tls_verify: 1 });
-    // a new one : the switch never touched, the certificate checked
-    expect(toApi(fields, { name: 'r' })).toEqual({ name: 'r', tls_verify: 1 });
-    expect(values.tls_verify).toBe(true);
-  });
-
-  it('is turned by the record page and by the dialog', () => {
-    expect(read('src/components/AppAdminSingle.vue')).toMatch(/toApi\(fields\.value, item\.value\)/);
-    expect(read('src/components/AppAdminMulti.vue')).toMatch(/toApi\(fields\.value, item\.value\)/);
+    expect(field).toMatchObject({ type: 'checkbox', label: 'settings.registries.tlsCheck' });
+    expect(field.inverted).toBeUndefined();
+    expect(field.initial({})).toBe(true);
+    expect(field.initial({ tls_verify: false })).toBe(false);
   });
 });
 
@@ -294,8 +275,8 @@ describe('the Registries texts', () => {
         'nameHelp',
         'url',
         'urlHelp',
-        'skipTls',
-        'skipTlsHelp',
+        'tlsCheck',
+        'tlsCheckHelp',
         'credential',
         'credentialHelp',
         'runtimeEnvironment',

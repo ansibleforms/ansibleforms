@@ -5725,15 +5725,15 @@ function registrySettings(t) {
         render: (v) => esc(v || ''),
       },
       {
-        // its certificate not checked : the switch is on when tls_verify is off (inverted)
+        // its certificate checked (on by default) ; off for a self-signed one
         key: 'tls_verify',
         tab: 'details',
         step: 'connection',
         line: 3,
-        label: t('settings.registries.skipTls'),
-        help: t('settings.registries.skipTlsHelp'),
+        label: t('settings.registries.tlsCheck'),
+        help: t('settings.registries.tlsCheckHelp'),
         type: 'checkbox',
-        inverted: true,
+        initial: (item) => item.tls_verify ?? true,
         noTable: true,
         hidden: true,
         required: false,

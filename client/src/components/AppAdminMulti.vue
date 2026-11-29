@@ -81,8 +81,6 @@
 /*  field.shortLabel / shortHint: a checkbox at the dialog's left */
 /*      edge, its short label and a few grey words on one line ;  */
 /*      a step's short checkboxes are alphabetical                */
-/*  field.inverted: a switch shown the other way round from what  */
-/*      it stores (lib/invertedFields.js : Skip TLS check)        */
 /*  field.oneOnly: a checkbox the app uses on one record only -    */
 /*      greyed out, with who has it, when another record has it   */
 /*  dialogOnly (prop): no list, only the record dialogs : another */
@@ -155,7 +153,6 @@ import { rememberRows } from '@/lib/recordButtons';
 import { tableControls } from '@/lib/listControls';
 import { askConfirm } from '@/lib/confirmPrompt';
 import BsSwitch from './BsSwitch.vue';
-import { toForm, toApi } from '@/lib/invertedFields';
 
 // INIT
 
@@ -535,7 +532,7 @@ async function loadItem() {
         result = await axios.get(`/api/v${props.apiVersion}/${objectType}/${itemId.value}`);
         item.value = result.data;
         for (const field of fields.value) {
-          if (field.type == 'checkbox' && !field.inverted) {
+          if (field.type == 'checkbox') {
             item.value[field.key] = !!item.value[field.key];
           }
           if (field.type == 'editor' && item.value[field.key] === null) {
@@ -545,8 +542,6 @@ async function loadItem() {
           //     itemPassword.value[field.key] = item.value[field.key]
           // }
         }
-        // the switches shown the other way round (Skip TLS check for tls_verify)
-        toForm(fields.value, item.value);
         // the dialog-only fields (a radio of what the record is) : their value from the record
         setInitialValues();
         delete item.value.password; // remove password ; updates don't need password
@@ -671,8 +666,7 @@ function setInitialValues() {
  *   object: the request body.
  */
 function savePayload() {
-  // the inverted switches turned back to what is stored (tls_verify for Skip TLS check)
-  const values = toApi(fields.value, item.value);
+  const values = { ...item.value };
   const body = typeof props.settings.beforeSave === 'function' ? props.settings.beforeSave(values) : values;
   // a password shown when editing (onEdit) and left empty : the stored one stays
   for (const field of fields.value) {

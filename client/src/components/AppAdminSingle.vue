@@ -44,8 +44,6 @@
 /*      saveExtra: Save was pressed with extraDirty               */
 /*      delete: the record's Delete action (its page deletes it)  */
 /*                                                                */
-/*  field.inverted: a switch shown the other way round from what  */
-/*      it stores (lib/invertedFields.js : Skip TLS check)        */
 /*  field.valuesFrom: { url, filter?(record) } - a dropdown whose  */
 /*      choices are records of the api (a credential), by name,    */
 /*      an empty choice first                                     */
@@ -64,7 +62,6 @@ import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { textsMatch } from '@/lib/recordSearch';
 import { useRoute } from 'vue-router';
 import BsSwitch from './BsSwitch.vue';
-import { toForm, toApi } from '@/lib/invertedFields';
 
 const { t } = useI18n();
 
@@ -214,12 +211,10 @@ async function loadItem() {
     const result = await axios.get(`/api/v${props.apiVersion}/${objectType.value}/`);
     item.value = result.data;
     for (const field of fields.value) {
-      if (field.type == 'checkbox' && !field.inverted) {
+      if (field.type == 'checkbox') {
         item.value[field.key] = !!item.value[field.key]; // convert to boolean
       }
     }
-    // the switches shown the other way round (Skip TLS check for tls_verify)
-    toForm(fields.value, item.value);
     originalItem.value = JSON.parse(JSON.stringify(item.value));
     emit('loaded', originalItem.value);
   } catch (err) {
@@ -239,8 +234,7 @@ function doEmit(action) {
 async function updateItem() {
   if (!isInvalid.value) {
     try {
-      // the inverted switches turned back to what is stored
-      await axios.put(`/api/v${props.apiVersion}/${objectType.value}/`, toApi(fields.value, item.value));
+      await axios.put(`/api/v${props.apiVersion}/${objectType.value}/`, item.value);
       toast.success(t('settings.common.nameUpdated', { name: objectTitle('') }));
       emit('saved', item.value);
       loadItem();
