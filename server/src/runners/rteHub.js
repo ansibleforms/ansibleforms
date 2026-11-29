@@ -1304,11 +1304,8 @@ export async function jobImageOf(jobId, extravars, entry) {
   const ref = found?.image || (capable ? entry.hello?.image || null : null);
   if (ref) await mysql.do("UPDATE AnsibleForms.`jobs` SET image=? WHERE id=?", [ref, jobId]);
   if (!found) return null;
-  let registry = null;
-  if (found.registry) {
-    const login = await Credential.resolveCredential(found.registry);
-    registry = { url: login.url || "", user: login.user || "", password: login.password || "" };
-  }
+  // the registry it was pushed to (lib/jobImages.js : its last build's), its login resolved
+  const registry = found.registry ? await registryLoginOf(found.registry) : null;
   return { ref: found.image, registry };
 }
 
@@ -1343,7 +1340,29 @@ async function buildMessage(jobId, entry) {
 }
 
 /**
- * A build's secrets : its registry's login and its signing key, resolved from their credentials.
+ * The login a builder pushes with and a runner pulls with, from a registry of Connections >
+ * Registries by its name (models/registry.model.js loginOf) : its address, and its credential's
+ * user and password. A registry without a credential is used anonymously : null, no login.
+ *
+ * Args:
+ *   name (string): the registry's name.
+ *
+ * Returns:
+ *   Promise<object|null>: { url, user, password } ; null for an anonymous one.
+ *
+ * Raises:
+ *   BadRequestError: no registry of that name.
+ */
+export async function registryLoginOf(name) {
+  const { default: Registry } = await import("../models/registry.model.js");
+  const login = await Registry.loginOf(name);
+  if (!login.user && !login.password) return null;
+  return { url: login.url || "", user: login.user || "", password: login.password || "" };
+}
+
+/**
+ * A build's secrets : its registry's login (its credential's, none for a registry used
+ * anonymously) and its signing key, resolved from their credentials.
  *
  * Args:
  *   build (object): the build (the job's __build__).
@@ -1352,10 +1371,10 @@ async function buildMessage(jobId, entry) {
  *   Promise<object>: { registry: { url, user, password } | null, signing: { key, password } | null }.
  */
 async function buildSecrets(build) {
-  const registry = build.registry ? await Credential.resolveCredential(build.registry) : null;
+  const registry = build.registry ? await registryLoginOf(build.registry) : null;
   const signing = build.signing ? await Credential.resolveCredential(build.signing) : null;
   return {
-    registry: registry ? { url: registry.url || "", user: registry.user || "", password: registry.password || "" } : null,
+    registry,
     signing: signing?.private_key ? { key: signing.private_key, password: signing.private_key_passphrase || "" } : null,
   };
 }

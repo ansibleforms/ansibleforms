@@ -114,27 +114,28 @@ describe("in the repositories", () => {
 });
 
 describe("its registry", () => {
-  test("its credential first, then its path and tag : a name and a repository of before read as them, saved the same way", async () => {
-    const image = images.normalizeImage({ name: "a", registry: { path: "af/a", credential: "c" } });
-    assert.deepEqual(Object.keys(image.registry), ["credential", "path", "tag"]);
-    assert.deepEqual(image.registry, { credential: "c", path: "af/a", tag: "app" });
-    assert.deepEqual(images.normalizeImage({ name: "a", registry: { name: "c", path: "af/a" } }), image);
+  test("its name first (a registry of Connections > Registries), then its path and tag : a repository of before read as the path, saved the same way", async () => {
+    const image = images.normalizeImage({ name: "a", registry: { path: "af/a", name: "c" } });
+    assert.deepEqual(Object.keys(image.registry), ["name", "path", "tag"]);
+    assert.deepEqual(image.registry, { name: "c", path: "af/a", tag: "app" });
+    // the registry credential of before is no key of it any more : 7.9.0 names the registry
+    assert.deepEqual(images.normalizeImage({ name: "a", registry: { credential: "c", path: "af/a" } }).registry, { path: "af/a", tag: "app" });
     // a tag beside the registry, as before : its tag
     assert.equal(images.normalizeImage({ name: "a", tag: "stable" }).registry.tag, "stable");
     assert.equal(images.normalizeImage({ name: "a", registry: { tag: "v1" } }).registry.tag, "v1");
-    assert.deepEqual(images.normalizeImage({ name: "a", registry: { credential: "c", repository: "af/a" } }), image);
+    assert.deepEqual(images.normalizeImage({ name: "a", registry: { name: "c", repository: "af/a" } }), image);
     assert.throws(() => images.normalizeImage({ name: "a", registry: { path: "Af/A" } }), /no registry path/);
-    write("images", "r.yaml", "runner_rte:\n  - name: a\n    registry:\n      credential: c\n      repository: af/a\n    tag: stable\n");
+    write("images", "r.yaml", "runner_rte:\n  - name: a\n    registry:\n      name: c\n      repository: af/a\n    tag: stable\n");
     forgetScans();
-    await images.saveImage({ name: "a", description: "x", registry: { credential: "c", path: "af/a", tag: "stable" } }, { original: "a" });
-    assert.match(read("images", "r.yaml"), /registry:\n\s+credential: c\n\s+path: af\/a\n\s+tag: stable/);
+    await images.saveImage({ name: "a", description: "x", registry: { name: "c", path: "af/a", tag: "stable" } }, { original: "a" });
+    assert.match(read("images", "r.yaml"), /registry:\n\s+name: c\n\s+path: af\/a\n\s+tag: stable/);
     assert.doesNotMatch(read("images", "r.yaml"), /^\s{4}tag:/m);
-    assert.doesNotMatch(read("images", "r.yaml"), /repository:|name: c/);
+    assert.doesNotMatch(read("images", "r.yaml"), /repository:|credential:/);
   });
 });
 
 describe("whether it needs a build", () => {
-  const image = images.normalizeImage({ name: "a", python: "3.14", registry: { credential: "c", path: "af/a" } });
+  const image = images.normalizeImage({ name: "a", python: "3.14", registry: { name: "c", path: "af/a" } });
   const found = { name: "a", image, error: "" };
   test("never built well : yes ; built from the same definition, its keys in any order or of before : no", () => {
     assert.equal(images.needsBuild(found, [{ image: "a", status: "failed", definition: image }], "7.8.0"), true);

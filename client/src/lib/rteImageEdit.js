@@ -48,7 +48,8 @@ export function withLines(text, added, split) {
  *   draft (object): the draft (AppRteImages draftOf).
  *   key (string): the dialog (rteArch, rtePython, rteCore, rteCollection, rtePythonPackages, rteOsPackages,
  *     rteRegistry, rteSigning).
- *   v (object): what it holds ({ arch, python, core, name, version, packages, path, credential, signing }).
+ *   v (object): what it holds ({ arch, python, core, name, version, packages, path, registry (a
+ *     Registry's name), signing }).
  *   fit (object): { fits(version, python) : whether an ansible-core runs on a python,
  *     newestFor(python) : the newest release that does }.
  *
@@ -85,7 +86,8 @@ export function applyRteInsert(draft, key, v, fit) {
       draft.os_packages = withLines(draft.os_packages, v.packages, /[\s,]+/);
       break;
     case 'rteRegistry':
-      draft.registry_credential = v.credential || '';
+      // the Registry by its name (Connections > Registries)
+      draft.registry_name = v.registry || '';
       draft.registry_path = String(v.path || '').trim();
       break;
     case 'rteSigning':

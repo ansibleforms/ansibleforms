@@ -44,7 +44,7 @@ export const state = {
  *   tables (object): the rows to start with, by table (repositories, credentials, runners).
  */
 export function reset(tables = {}) {
-  const empty = ["repositories", "credentials", "runners", "secret_stores", "databases", "groups", "users", "user_groups", "directory_users", "notification_channels", "ldap", "oauth2_providers", "chat_settings", "syslog_servers", "labels", "settings", "announcements"];
+  const empty = ["repositories", "credentials", "runners", "secret_stores", "registries", "databases", "groups", "users", "user_groups", "directory_users", "notification_channels", "ldap", "oauth2_providers", "chat_settings", "syslog_servers", "labels", "settings", "announcements"];
   state.tables = { ...Object.fromEntries(empty.map((t) => [t, []])), ...structuredClone(tables) };
   state.nextId = 100;
   state.calls.length = 0;

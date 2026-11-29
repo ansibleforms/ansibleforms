@@ -201,6 +201,16 @@ export const USAGE_TYPES = [
     objects: true,
     oneOnly: true,
   },
+  // the container registries the runtime environments are pushed to, each naming its credential of
+  // type registry if any, named as its menu item names it (Registries)
+  {
+    key: 'registries',
+    flag: 'use_for_registries',
+    category: 'connections',
+    labelKey: 'sidebar.registries',
+    objects: true,
+    oneOnly: true,
+  },
   // the databases forms query, named as its menu item names it (Databases)
   {
     key: 'databases',
@@ -278,6 +288,8 @@ export const APPLY_ORDER = [
   // the SSH key and known hosts right after : the repositories are cloned once the pass is done
   'ssh',
   'secret_stores',
+  // the registries after the credentials they sign in with
+  'registries',
   'databases',
   'runners',
   'sso',

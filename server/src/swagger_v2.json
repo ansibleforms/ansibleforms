@@ -18,6 +18,7 @@
     { "name": "syslogserver", "description": "Syslog servers the server log and the audit entries are sent to" },
     { "name": "notificationchannel", "description": "Notification channels: SMTP servers, Slack, Microsoft Teams, Telegram and webhooks" },
     { "name": "database", "description": "Databases forms query (a field's dbConfig names one), each with the credential of type database it connects with" },
+    { "name": "registry", "description": "Container registries the RTE images are pushed to and pulled from (a runtime environment definition names one), each with the credential of type registry it logs in with, or none" },
     { "name": "runner", "description": "Runners : where a job runs (AnsibleForms, AWX, AAP, Ascender, Semaphore, Rundeck or Jenkins)" },
     { "name": "config", "description": "Form configuration (config.yaml) and designer support" },
     { "name": "ssh", "description": "SSH key management" },
@@ -128,7 +129,7 @@
           "designer"
         ],
         "summary": "Build a runtime environment",
-        "description": "Starts a build: a job of type build handed to the least busy builder online, which pushes the image to the registry of its registry credential. Requires designer access.",
+        "description": "Starts a build: a job of type build handed to the least busy builder online, which pushes the image to the registry its definition names (Connections > Registries), with that registry's credential. Requires designer access.",
         "responses": {
           "200": {
             "description": "OK"
@@ -201,7 +202,7 @@
                 "properties": {
                   "image": {
                     "type": "object",
-                    "description": "A runtime environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {credential (a registry credential), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
+                    "description": "A runtime environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
                   },
                   "repository": {
                     "type": "string"
@@ -270,7 +271,7 @@
                 "properties": {
                   "image": {
                     "type": "object",
-                    "description": "A runtime environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {credential (a registry credential), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
+                    "description": "A runtime environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
                   }
                 }
               }
@@ -457,7 +458,7 @@
                 "properties": {
                   "image": {
                     "type": "object",
-                    "description": "A runtime environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {credential (a registry credential), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
+                    "description": "A runtime environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
                   }
                 }
               }
@@ -1212,6 +1213,7 @@
                   "use_for_repositories": { "type": "boolean", "description": "The controller_repositories: entries of its YAML files (any name, any folder) hold the other repositories, in the config seed format (never itself, never one holding repositories). One repository at most" },
                   "use_for_credentials": { "type": "boolean", "description": "The controller_credentials: entries of its YAML files (any name, any folder) hold the credentials, in the config seed format, secrets as ${ENV} references only. One repository at most : turning it on takes the app's credentials (written without their secrets), turning it off keeps them in the app, unlinked" },
                   "use_for_secret_stores": { "type": "boolean", "description": "The controller_secret_stores: entries of its YAML files (any name, any folder) hold the secret stores, in the config seed format, naming their credential, secrets as ${ENV} references only. One repository at most" },
+                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the RTE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
                   "use_for_databases": { "type": "boolean", "description": "The controller_databases: entries of its YAML files (any name, any folder) hold the databases forms query, in the config seed format, each naming its credential of type database. One repository at most : turning it on takes the app's databases, turning it off keeps them in the app, unlinked" },
                   "use_for_runners": { "type": "boolean", "description": "The controller_runners: entries of its YAML files (any name, any folder) hold the runners, in the config seed format, naming their credential. One repository at most : turning it on takes the app's runners, turning it off keeps them in the app, unlinked" },
                   "use_for_notifications": { "type": "boolean", "description": "The controller_notifications: entries of its YAML files (any name, any folder) hold the notification channels, in the config seed format, naming their credentials, a webhook address as an ${ENV} reference only. One repository at most" },
@@ -1282,6 +1284,7 @@
                   "use_for_repositories": { "type": "boolean", "description": "The controller_repositories: entries of its YAML files (any name, any folder) hold the other repositories, in the config seed format (never itself, never one holding repositories). One repository at most" },
                   "use_for_credentials": { "type": "boolean", "description": "The controller_credentials: entries of its YAML files (any name, any folder) hold the credentials, in the config seed format, secrets as ${ENV} references only. One repository at most : turning it on takes the app's credentials (written without their secrets), turning it off keeps them in the app, unlinked" },
                   "use_for_secret_stores": { "type": "boolean", "description": "The controller_secret_stores: entries of its YAML files (any name, any folder) hold the secret stores, in the config seed format, naming their credential, secrets as ${ENV} references only. One repository at most" },
+                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the RTE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
                   "use_for_databases": { "type": "boolean", "description": "The controller_databases: entries of its YAML files (any name, any folder) hold the databases forms query, in the config seed format, each naming its credential of type database. One repository at most : turning it on takes the app's databases, turning it off keeps them in the app, unlinked" },
                   "use_for_runners": { "type": "boolean", "description": "The controller_runners: entries of its YAML files (any name, any folder) hold the runners, in the config seed format, naming their credential. One repository at most : turning it on takes the app's runners, turning it off keeps them in the app, unlinked" },
                   "use_for_notifications": { "type": "boolean", "description": "The controller_notifications: entries of its YAML files (any name, any folder) hold the notification channels, in the config seed format, naming their credentials, a webhook address as an ${ENV} reference only. One repository at most" },
@@ -1415,6 +1418,7 @@
                   "use_for_repositories": { "type": "boolean", "description": "The controller_repositories: entries of its YAML files (any name, any folder) hold the other repositories, in the config seed format (never itself, never one holding repositories). One repository at most" },
                   "use_for_credentials": { "type": "boolean", "description": "The controller_credentials: entries of its YAML files (any name, any folder) hold the credentials, in the config seed format, secrets as ${ENV} references only. One repository at most : turning it on takes the app's credentials (written without their secrets), turning it off keeps them in the app, unlinked" },
                   "use_for_secret_stores": { "type": "boolean", "description": "The controller_secret_stores: entries of its YAML files (any name, any folder) hold the secret stores, in the config seed format, naming their credential, secrets as ${ENV} references only. One repository at most" },
+                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the RTE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
                   "use_for_databases": { "type": "boolean", "description": "The controller_databases: entries of its YAML files (any name, any folder) hold the databases forms query, in the config seed format, each naming its credential of type database. One repository at most : turning it on takes the app's databases, turning it off keeps them in the app, unlinked" },
                   "use_for_runners": { "type": "boolean", "description": "The controller_runners: entries of its YAML files (any name, any folder) hold the runners, in the config seed format, naming their credential. One repository at most : turning it on takes the app's runners, turning it off keeps them in the app, unlinked" },
                   "use_for_notifications": { "type": "boolean", "description": "The controller_notifications: entries of its YAML files (any name, any folder) hold the notification channels, in the config seed format, naming their credentials, a webhook address as an ${ENV} reference only. One repository at most" },
@@ -1488,6 +1492,7 @@
                   "use_for_repositories": { "type": "boolean", "description": "The controller_repositories: entries of its YAML files (any name, any folder) hold the other repositories, in the config seed format (never itself, never one holding repositories). One repository at most" },
                   "use_for_credentials": { "type": "boolean", "description": "The controller_credentials: entries of its YAML files (any name, any folder) hold the credentials, in the config seed format, secrets as ${ENV} references only. One repository at most : turning it on takes the app's credentials (written without their secrets), turning it off keeps them in the app, unlinked" },
                   "use_for_secret_stores": { "type": "boolean", "description": "The controller_secret_stores: entries of its YAML files (any name, any folder) hold the secret stores, in the config seed format, naming their credential, secrets as ${ENV} references only. One repository at most" },
+                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the RTE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
                   "use_for_databases": { "type": "boolean", "description": "The controller_databases: entries of its YAML files (any name, any folder) hold the databases forms query, in the config seed format, each naming its credential of type database. One repository at most : turning it on takes the app's databases, turning it off keeps them in the app, unlinked" },
                   "use_for_runners": { "type": "boolean", "description": "The controller_runners: entries of its YAML files (any name, any folder) hold the runners, in the config seed format, naming their credential. One repository at most : turning it on takes the app's runners, turning it off keeps them in the app, unlinked" },
                   "use_for_notifications": { "type": "boolean", "description": "The controller_notifications: entries of its YAML files (any name, any folder) hold the notification channels, in the config seed format, naming their credentials, a webhook address as an ${ENV} reference only. One repository at most" },
@@ -2546,6 +2551,61 @@
         "description": "Runs the least query its engine can run (select 1) with the credential it names.",
         "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
         "responses": { "200": { "description": "Connection OK" }, "400": { "description": "Its credential has no database type" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/registry": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["registry"],
+        "summary": "List registries, or one by name",
+        "description": "The registries of Connections > Registries: name, description, url (host, port and path, no scheme), credential (of type registry, empty for a public registry) and tls_verify. The list adds used_by_count, the runtime environment definitions naming the registry. Requires the settings or connections settings permission.",
+        "parameters": [ { "name": "name", "in": "query", "required": false, "schema": { "type": "string" } } ],
+        "responses": { "200": { "description": "Registry list or single registry" }, "403": { "description": "No access (missing role option)" } }
+      },
+      "post": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["registry"],
+        "summary": "Create a registry",
+        "description": "Its url is a host with its port and path if any (registry.example.com, ghcr.io/myorg); an https:// typed is taken off. Its credential, when given, must be of type registry. A user who is not an admin cannot name a credential only an admin may (a registry credential is one).",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Registry" } } } },
+        "responses": { "201": { "description": "Registry created ({ message, id })" }, "400": { "description": "Missing name or url, an url that is not valid, or a credential that is not of type registry" }, "403": { "description": "No access, or a credential only an admin may name" }, "409": { "description": "A registry with this name already exists" } }
+      }
+    },
+    "/registry/{id}": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["registry"],
+        "summary": "Get a registry by ID",
+        "description": "The registry, with used_by: the runtime environment definitions naming it ({ name, repository, file }).",
+        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "responses": { "200": { "description": "Registry" }, "404": { "description": "Not found" } }
+      },
+      "put": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["registry"],
+        "summary": "Update a registry by ID",
+        "description": "A registry of the config seed is read only. A user who is not an admin cannot change the url of a registry naming a credential only an admin may name.",
+        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Registry" } } } },
+        "responses": { "200": { "description": "Registry updated" }, "400": { "description": "An url that is not valid, or a credential that is not of type registry" }, "403": { "description": "Read only (config seed), or a credential only an admin may name" }, "404": { "description": "Not found" } }
+      },
+      "delete": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["registry"],
+        "summary": "Delete a registry by ID (its credential stays)",
+        "description": "Refused while a runtime environment definition names it: the answer says which.",
+        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "responses": { "200": { "description": "Registry deleted" }, "403": { "description": "Read only (config seed)" }, "404": { "description": "Not found" }, "409": { "description": "A runtime environment names it" } }
+      }
+    },
+    "/registry/{id}/check": {
+      "post": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["registry"],
+        "summary": "Test the login of a registry",
+        "description": "GET https://<host>/v2/ with its credential's login as basic authentication; a Bearer challenge is followed (a token asked at its realm, then /v2/ again with it). Without a credential, the registry answering its v2 API is enough. Its TLS certificate is checked unless tls_verify is off; each answer is awaited 10 seconds at most.",
+        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "responses": { "200": { "description": "Login OK" }, "400": { "description": "The registry cannot be reached, is no registry, or refused the login" }, "404": { "description": "Not found" } }
       }
     },
     "/syslogserver": {
@@ -12496,6 +12556,22 @@
           "ca_bundle": { "type": "string" },
           "cache_ttl_seconds": { "type": "integer", "minimum": 0, "default": 60, "description": "0 reads the secret on every use" },
           "extra": { "type": "string", "description": "JSON object with options of the store type" }
+        }
+      },
+      "Registry": {
+        "type": "object",
+        "required": ["name", "url"],
+        "properties": {
+          "id": { "type": "integer", "readOnly": true },
+          "repository": { "type": "string", "nullable": true, "readOnly": true, "description": "The registries repository it comes from (Settings > Connections > Repositories) ; empty for one kept in the app only. Written by the repository's pull, never by a request" },
+          "repo_file": { "type": "string", "nullable": true, "readOnly": true, "description": "The file its entry is in, in that repository (any name, any folder : registries.yaml)" },
+          "name": { "type": "string", "description": "The name a runtime environment definition gives (registry: name)", "example": "ghcr" },
+          "description": { "type": "string", "example": "The team's images" },
+          "url": { "type": "string", "description": "Its host, with its port and path if any; an https:// typed is taken off", "example": "ghcr.io/myorg" },
+          "credential": { "type": "string", "nullable": true, "description": "The credential of type registry it logs in with (a user and a password or token); empty for a public registry", "example": "ghcr-login" },
+          "tls_verify": { "type": "boolean", "description": "Its TLS certificate checked (the default); off skips the TLS check", "default": true },
+          "managed": { "type": "boolean", "readOnly": true, "description": "Managed by the config seed: read only" },
+          "used_by_count": { "type": "integer", "readOnly": true, "description": "The runtime environment definitions naming it (the list only)" }
         }
       },
       "Database": {

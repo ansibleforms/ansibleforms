@@ -487,6 +487,7 @@ export default {
     oauth2: 'SSO',
     credentials: 'Poświadczenia',
     databases: 'Bazy danych',
+    registries: 'Rejestry',
     ssh: 'SSH',
     knownHosts: 'Znane hosty',
     runners: 'Runnery',
@@ -518,6 +519,10 @@ export default {
       database_update: 'Zaktualizowano bazę danych',
       database_delete: 'Usunięto bazę danych',
       database_check_create: 'Przetestowano połączenie z bazą danych',
+      registry_create: 'Rejestr utworzony',
+      registry_update: 'Rejestr zaktualizowany',
+      registry_delete: 'Rejestr usunięty',
+      registry_check_create: 'Połączenie z rejestrem przetestowane',
       announcement_create: 'Utworzono ogłoszenie',
       announcement_update: 'Zaktualizowano ogłoszenie',
       announcement_delete: 'Usunięto ogłoszenie',
@@ -995,6 +1000,21 @@ export default {
       credentialHelp: 'Poświadczenie typu Baza danych: typ bazy danych, serwer, baza danych i login.',
       noUse: 'Żaden formularz nie odpytuje tej bazy danych',
     },
+    // Connections > Registries : the container registries the runtime environments are pushed to
+    registries: {
+      label: 'Rejestr',
+      description: 'Rejestry kontenerów, do których wypychane i z których pobierane są środowiska uruchomieniowe.',
+      nameHelp: 'Nazwa, którą registry środowiska uruchomieniowego podaje, aby do niego wypychać.',
+      url: 'Adres',
+      urlHelp: 'Host rejestru, z portem i ścieżką w razie potrzeby, np. ghcr.io/myorg.',
+      skipTls: 'Pomiń sprawdzanie TLS',
+      skipTlsHelp: 'Jego certyfikat nie jest sprawdzany, dla samopodpisanego.',
+      credential: 'Poświadczenie',
+      credentialHelp: 'Poświadczenie typu Rejestr kontenerów. Brak dla rejestru publicznego.',
+      runtimeEnvironment: 'Środowisko uruchomieniowe',
+      file: 'Plik',
+      noUse: 'Żadne środowisko uruchomieniowe nie jest wypychane do tego rejestru',
+    },
     cron: {
       second: 'Sekunda',
       minute: 'Minuta',
@@ -1080,6 +1100,7 @@ export default {
         secretStores: 'Nowy magazyn sekretów',
         ldapDirectories: 'Nowy katalog LDAP',
         databases: 'Nowa baza danych',
+        registries: 'Nowy rejestr',
       },
       // a list's own Add button where the template would not put its noun in the accusative
       addLabel: {
@@ -1101,6 +1122,7 @@ export default {
         secretStores: 'Dodaj magazyn sekretów',
         ldapDirectories: 'Dodaj katalog LDAP',
         databases: 'Dodaj bazę danych',
+        registries: 'Dodaj rejestr',
       },
       addItem: 'Dodaj {item}',
       edit: 'Edytuj',
@@ -1237,6 +1259,7 @@ export default {
       ldapDirectory: 'Katalog LDAP',
       ssoProvider: 'Dostawca SSO',
       database: 'Baza danych',
+      registry: 'Rejestr',
       chat: 'Asystent czatu',
       noFormRole: 'Żaden formularz nie wskazuje tej roli',
       noFormGroup: 'Żadna rola grupy nie otwiera formularza',
@@ -1438,6 +1461,8 @@ export default {
           'Magazyny sekretów, wpisy listy controller_secret_stores: w dowolnym z jego plików YAML, wskazujące swoje poświadczenie',
         databases:
           'Bazy danych, o które pytają formularze, wpisy listy controller_databases: w dowolnym z jego plików YAML, wskazujące swoje poświadczenie',
+        registries:
+          'Rejestry kontenerów, wpisy listy controller_registries: w dowolnym z jego plików YAML, wskazujące swoje poświadczenie',
         runners:
           'Runnery, wpisy listy controller_runners: w dowolnym z jego plików YAML, wskazujące swoje poświadczenie',
         notifications: 'Powiadomienia, wpisy listy controller_notifications: w dowolnym z jego plików YAML',

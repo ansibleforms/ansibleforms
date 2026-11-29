@@ -18,10 +18,22 @@ let builds;
 vi.mock("../src/lib/rteImages.js", () => ({ listImages: async () => defined }));
 vi.mock("../src/lib/rteBuilds.js", () => ({ listBuilds: async () => builds }));
 vi.mock("../src/lib/version.js", () => ({ appVersion: "7.9.0" }));
-// the registry logins
-const logins = { "team-registry": { url: "https://registry.example.com", user: "puller", password: "s3cret" } };
+// the registries of Connections > Registries, each with its credential's login resolved
+// (models/registry.model.js loginOf) ; a public one has none
+const logins = {
+  "team-registry": { name: "team-registry", url: "registry.example.com", tls_verify: 1, user: "puller", password: "s3cret" },
+  "public-registry": { name: "public-registry", url: "quay.io/team", tls_verify: 1, user: "", password: "" },
+};
+vi.mock("../src/models/registry.model.js", () => ({
+  default: {
+    loginOf: async (name) => {
+      if (!logins[name]) throw new Error(`There is no registry named '${name}'`);
+      return { ...logins[name] };
+    },
+  },
+}));
 vi.mock("../src/models/credential.model.v2.js", () => ({
-  default: { resolveCredential: async (name) => ({ ...logins[name] }), findByName: async () => undefined },
+  default: { resolveCredential: async () => ({}), findByName: async () => undefined },
 }));
 vi.mock("../src/models/job.model.js", () => ({ default: { registerOutputSecrets: async () => {}, lastOrder: async () => 0 } }));
 
@@ -41,6 +53,7 @@ beforeEach(() => {
   defined = [
     { name: "rte-netapp", image: {}, error: "" },
     { name: "rte-broken", image: {}, error: "not valid" },
+    { name: "rte-public", image: {}, error: "" },
     { name: "rte-never-built", image: {}, error: "" },
   ];
   // newest first
@@ -48,6 +61,7 @@ beforeEach(() => {
     { image: "rte-netapp", status: "success", ref: "registry.example.com/rte-netapp:7.9.0", registry: "team-registry" },
     { image: "rte-netapp", status: "success", ref: "registry.example.com/rte-netapp:7.8.0", registry: "team-registry" },
     { image: "rte-broken", status: "success", ref: "registry.example.com/rte-broken:7", registry: "" },
+    { image: "rte-public", status: "success", ref: "quay.io/team/rte-public:7.9.0", registry: "public-registry" },
     { image: "rte-never-built", status: "failed", ref: "registry.example.com/rte-never-built:7", registry: "" },
   ];
 });
@@ -64,6 +78,7 @@ describe("the images a job may run in", () => {
         ["rte-full", "ghcr.io/ansibleforms/ansibleforms-rte-full:7", ""],
         ["rte-core", "ghcr.io/ansibleforms/ansibleforms-rte-core:7", ""],
         ["rte-netapp", "registry.example.com/rte-netapp:7.9.0", "team-registry"],
+        ["rte-public", "quay.io/team/rte-public:7.9.0", "public-registry"],
       ],
     );
   });
@@ -85,8 +100,13 @@ describe("the images a job may run in", () => {
 describe("the image of a job handed to a runner", () => {
   test("the form's, with its registry login, kept on the job", async () => {
     const got = await jobImageOf(5, { __executionEnvironment__: "rte-netapp" }, entry(GO));
-    assert.deepEqual(got, { ref: "registry.example.com/rte-netapp:7.9.0", registry: { url: "https://registry.example.com", user: "puller", password: "s3cret" } });
+    assert.deepEqual(got, { ref: "registry.example.com/rte-netapp:7.9.0", registry: { url: "registry.example.com", user: "puller", password: "s3cret" } });
     assert.deepEqual(updates[0].params, ["registry.example.com/rte-netapp:7.9.0", 5]);
+  });
+
+  test("one pushed to a registry without a credential is pulled anonymously : no login sent", async () => {
+    const got = await jobImageOf(5, { __executionEnvironment__: "rte-public" }, entry(GO));
+    assert.deepEqual(got, { ref: "quay.io/team/rte-public:7.9.0", registry: null });
   });
 
   test("a published one needs no login", async () => {

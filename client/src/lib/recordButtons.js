@@ -37,6 +37,7 @@ const W = {
 const ROW_TYPES = {
   credentials: 'credential',
   databases: 'database',
+  registries: 'registry',
   runners: 'runner',
   repositories: 'repository',
   'secret-stores': 'secretstore',
@@ -96,8 +97,9 @@ export function recordButtons(kind, id, isAdmin = true) {
       // its password in its Login tab ; a database one can be tested
       return [...(row?.is_database ? [W.testConnection] : []), ...editable()];
     }
+    case 'registries':
     case 'databases':
-      // its credential's connection : always tested
+      // a registry's login against its API, a database's credential's connection : always tested
       return [W.testConnection, ...editable()];
     case 'runners':
       return [W.testConnection, ...(isAdmin ? editable() : [])];

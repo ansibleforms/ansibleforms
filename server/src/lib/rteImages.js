@@ -128,14 +128,15 @@ export function normalizeImage(input) {
   const os = list("os_packages").map((p) => String(p ?? "").trim()).filter(Boolean);
   for (const p of os) if (!OS_PACKAGE.test(p)) bad(`'${p}' is no OS package name`);
   if (os.length) image.os_packages = os;
-  // the registry it is pushed to : its credential (a registry credential's name, which holds its
-  // address and its login), the image's path in it and its tag (app : the app's release) ; a name:
-  // or a repository: of before read as them, a tag: beside the registry too
+  // the registry it is pushed to and pulled from : its name (a registry of Connections >
+  // Registries, which holds its address and names its login), the image's path in it and its tag
+  // (app : the app's release) ; a repository: of before read as the path, a tag: beside the
+  // registry too
   const reg = input.registry ?? {};
-  if (typeof reg !== "object" || Array.isArray(reg)) bad("registry is a map: its credential, the image's path in it and its tag");
+  if (typeof reg !== "object" || Array.isArray(reg)) bad("registry is a map: its name, the image's path in it and its tag");
   const registry = {};
-  const credential = String(reg.credential ?? reg.name ?? "").trim();
-  if (credential) registry.credential = credential;
+  const registryName = String(reg.name ?? "").trim();
+  if (registryName) registry.name = registryName;
   const p = String(reg.path ?? reg.repository ?? "").trim();
   if (p) {
     if (!REPOSITORY.test(p)) bad(`'${p}' is no registry path (lower case, parts separated by /)`);

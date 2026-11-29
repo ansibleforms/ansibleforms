@@ -491,6 +491,7 @@ export default {
     oauth2: 'SSO',
     credentials: 'Anmeldedaten',
     databases: 'Datenbanken',
+    registries: 'Registries',
     ssh: 'SSH',
     knownHosts: 'Bekannte Hosts',
     secretStores: 'Secret Stores',
@@ -539,6 +540,10 @@ export default {
       database_update: 'Datenbank aktualisiert',
       database_delete: 'Datenbank gelöscht',
       database_check_create: 'Datenbankverbindung getestet',
+      registry_create: 'Registry erstellt',
+      registry_update: 'Registry aktualisiert',
+      registry_delete: 'Registry gelöscht',
+      registry_check_create: 'Registry-Verbindung getestet',
       announcement_create: 'Ankündigung erstellt',
       announcement_update: 'Ankündigung aktualisiert',
       announcement_delete: 'Ankündigung gelöscht',
@@ -999,6 +1004,21 @@ export default {
       credentialHelp: 'Anmeldedaten vom Typ Datenbank: ihr Datenbanktyp, Server, Datenbank und Anmeldung.',
       noUse: 'Kein Formular fragt diese Datenbank ab',
     },
+    // Connections > Registries : the container registries the runtime environments are pushed to
+    registries: {
+      label: 'Registry',
+      description: 'Die Container-Registries, in die Laufzeitumgebungen gepusht und aus denen sie gezogen werden.',
+      nameHelp: 'Der Name, den die Registry einer Laufzeitumgebung angibt, um dorthin zu pushen.',
+      url: 'Adresse',
+      urlHelp: 'Der Host der Registry, mit Port und Pfad falls nötig, z.B. ghcr.io/myorg.',
+      skipTls: 'TLS-Prüfung überspringen',
+      skipTlsHelp: 'Ihr Zertifikat wird nicht geprüft, für ein selbstsigniertes.',
+      credential: 'Anmeldedaten',
+      credentialHelp: 'Anmeldedaten vom Typ Container-Registry. Keine für eine öffentliche Registry.',
+      runtimeEnvironment: 'Laufzeitumgebung',
+      file: 'Datei',
+      noUse: 'Keine Laufzeitumgebung wird in diese Registry gepusht',
+    },
     cron: {
       second: 'Sekunde',
       minute: 'Minute',
@@ -1087,6 +1107,7 @@ export default {
         secretStores: 'Neuer Secret Store',
         ldapDirectories: 'Neues LDAP-Verzeichnis',
         databases: 'Neue Datenbank',
+        registries: 'Neue Registry',
       },
       addItem: '{item} hinzufügen',
       edit: 'Bearbeiten',
@@ -1223,6 +1244,7 @@ export default {
       ldapDirectory: 'LDAP-Verzeichnis',
       ssoProvider: 'SSO-Anbieter',
       database: 'Datenbank',
+      registry: 'Registry',
       chat: 'Chat-Assistent',
       noFormRole: 'Kein Formular nennt diese Rolle',
       noFormGroup: 'Keine Rolle der Gruppe öffnet ein Formular',
@@ -1428,6 +1450,8 @@ export default {
           'Secret Stores, Einträge einer Liste controller_secret_stores: in einer seiner YAML-Dateien, die ihre Anmeldedaten benennen',
         databases:
           'Datenbanken, die die Formulare abfragen, Einträge einer Liste controller_databases: in einer seiner YAML-Dateien, die ihre Anmeldedaten benennen',
+        registries:
+          'Container-Registries, Einträge einer Liste controller_registries: in einer seiner YAML-Dateien, die ihre Anmeldedaten benennen',
         runners:
           'Runner, Einträge einer Liste controller_runners: in einer seiner YAML-Dateien, die ihre Anmeldedaten benennen',
         notifications:

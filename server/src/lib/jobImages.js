@@ -6,7 +6,7 @@
 /*  this list. It holds the published rte-full and rte-core of    */
 /*  this release's major, and every runtime environment of the    */
 /*  Designer that has a successful build, its image as that build */
-/*  pushed it (with the registry credential it pulls with). One   */
+/*  pushed it (with the registry it is pulled from). One          */
 /*  never built is not listed : there is no image to run yet.     */
 /*                                                                */
 /*  A runner of the AnsibleForms runner written in Go says it can */
@@ -31,7 +31,8 @@ export const PUBLISHED_KINDS = ["full", "core"];
  *
  * Returns:
  *   Promise<object[]>: { name, image (the full reference), label, published, registry (the
- *   registry credential it is pulled with, by name ; '' for none) }, the published first.
+ *   registry of Connections > Registries it is pulled from, by name ; '' for none) }, the
+ *   published first.
  */
 export async function allowedImages() {
   const major = String(appVersion || "").split(".")[0] || "7";

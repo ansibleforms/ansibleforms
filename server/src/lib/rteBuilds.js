@@ -8,7 +8,7 @@
 /*  runners/rteHub.js), the least busy one ; what it builds is    */
 /*  in the job's extravars (__build__ : the definition, its       */
 /*  Dockerfile and files, the reference it is pushed to, the      */
-/*  registry and signing credentials by name - resolved and       */
+/*  registry and the signing credential by name - resolved and   */
 /*  sealed for the builder when it is handed over, never stored). */
 /*                                                                */
 /******************************************************************/
@@ -16,6 +16,7 @@ import mysql from "../models/db.model.js";
 import Job from "../models/job.model.js";
 import Runner from "../models/runner.model.js";
 import Credential from "../models/credential.model.v2.js";
+import Registry from "../models/registry.model.js";
 import Errors from "./errors.js";
 import logger from "./logger.js";
 import { appVersion } from "./version.js";
@@ -71,18 +72,20 @@ export async function pickBuilder() {
  *
  * Raises:
  *   NotFoundError: no such image.
- *   BadRequestError: the image is not valid, or names no registry credential (or one of another
- *     type), or its signing credential is no signing key.
+ *   BadRequestError: the image is not valid, or names no registry (or one that is not there), or
+ *     its signing credential is no signing key.
  *   ConflictError: no builder is online.
  */
 export async function startBuild(name, user) {
   const found = await getImage(name);
   if (found.error) throw new Errors.BadRequestError(`Runtime environment '${name}' cannot be built: ${found.error}`);
   const image = found.image;
-  const registryName = image.registry?.credential;
+  // the registry it is pushed to, by its name (Connections > Registries) : its address here, its
+  // login resolved when the build is handed to the builder (runners/rteHub.js buildSecrets)
+  const registryName = image.registry?.name;
   if (!registryName) throw new Errors.BadRequestError(`Runtime environment '${name}' names no registry to push to`);
-  const registry = await Credential.findByName(registryName).catch(() => null);
-  if (!registry || registry.credential_type !== "registry") throw new Errors.BadRequestError(`'${registryName}' is no container registry credential`);
+  const registry = await Registry.findByName(registryName).catch(() => null);
+  if (!registry) throw new Errors.BadRequestError(`Runtime environment '${name}' names the registry '${registryName}', which is not there: add it under Connections > Registries`);
   const signingName = image.sign?.credential || null;
   if (signingName) {
     const signing = await Credential.findByName(signingName).catch(() => null);
@@ -152,7 +155,7 @@ export async function listBuilds(limit = 200) {
       sbom: !!result.sbom,
       // the definition it was built from, as it was then (to tell a definition changed since)
       definition: build.image || null,
-      // the registry credential it was pushed with, by name : the one a job pulls it with
+      // the registry it was pushed to, by name : the one a job pulls it from, with its login
       registry: build.registry || "",
     };
   });

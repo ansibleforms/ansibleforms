@@ -9,6 +9,7 @@ const LOADERS = {
   repositories: () => import("./repositories.js"),
   runners: () => import("./runners.js"),
   secret_stores: () => import("./secretStores.js"),
+  registries: () => import("./registries.js"),
   databases: () => import("./databases.js"),
   groups: () => import("./groups.js"),
   users: () => import("./users.js"),

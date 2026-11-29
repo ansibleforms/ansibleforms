@@ -701,7 +701,7 @@ class CredentialModel extends CrudModel {
   /**
    * How many records use each credential, as its page's Used by tab lists them : the secret
    * stores (the credential they read with, and a CyberArk store's PVWA API user), notification channels (a login or a token), repositories, LDAP directories, SSO
-   * providers, runners, databases and the chat assistant that name it. The forms and the
+   * providers, runners, databases, registries and the chat assistant that name it. The forms and the
    * designer's workflows are counted by the caller (lib/formLinks.js formCredentials, models/workflowRun.js
    * workflowCredentials), as they live in files, not in a table.
    *
@@ -729,6 +729,7 @@ class CredentialModel extends CrudModel {
     { table: 'oauth2_providers', column: 'credential', label: 'SSO provider', name: 'name' },
     { table: 'runners', column: 'credential', label: 'runner', name: 'name' },
     { table: 'databases', column: 'credential', label: 'database', name: 'name' },
+    { table: 'registries', column: 'credential', label: 'registry', name: 'name' },
     { table: 'chat_settings', column: 'credential', label: 'chat assistant', name: null },
   ];
 

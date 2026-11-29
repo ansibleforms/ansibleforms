@@ -40,7 +40,7 @@ async function holdsLock(req, res) {
 
 /**
  * What a definition builds : its Dockerfile, the files it copies, and where it is pushed to (the
- * registry's address left out : it is its credential's, read at the build).
+ * registry's address left out : it is the Registry's it names, read at the build).
  *
  * Args:
  *   image (object): the definition (normalized).

@@ -140,6 +140,8 @@ export default {
     runnerNotFound: "Runner non trovato",
     databaseAdded: "Database aggiunto",
     databaseNotFound: "Database non trovato",
+    registryAdded: "Registro aggiunto",
+    registryNotFound: "Registro non trovato",
     systemTaskNotFound: "Attività di sistema non trovata",
     systemTaskScheduleFailed: "Non è stato possibile salvare la pianificazione dell'attività",
     systemTaskRunFailed: "Non è stato possibile eseguire l'attività",

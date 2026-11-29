@@ -489,6 +489,7 @@ export default {
     oauth2: 'SSO',
     credentials: 'Credencials',
     databases: 'Bases de dades',
+    registries: 'Registres',
     ssh: 'SSH',
     knownHosts: 'Amfitrions coneguts',
     runners: 'Runners',
@@ -520,6 +521,10 @@ export default {
       database_update: 'Base de dades actualitzada',
       database_delete: 'Base de dades suprimida',
       database_check_create: 'Connexió amb la base de dades provada',
+      registry_create: 'Registre creat',
+      registry_update: 'Registre actualitzat',
+      registry_delete: 'Registre suprimit',
+      registry_check_create: 'Connexió al registre provada',
       announcement_create: 'Anunci creat',
       announcement_update: 'Anunci actualitzat',
       announcement_delete: 'Anunci suprimit',
@@ -996,6 +1001,21 @@ export default {
       credentialHelp: 'Una credencial de tipus Base de dades: tipus, servidor, base de dades i accés.',
       noUse: 'Cap formulari no consulta aquesta base de dades',
     },
+    // Connections > Registries : the container registries the runtime environments are pushed to
+    registries: {
+      label: 'Registre',
+      description: "Els registres de contenidors on es pugen i d'on es baixen els entorns d'execució.",
+      nameHelp: "El nom que dona el registry d'un entorn d'execució per pujar-hi.",
+      url: 'Adreça',
+      urlHelp: "L'amfitrió del registre, amb el port i el camí si cal, p. ex. ghcr.io/myorg.",
+      skipTls: 'Omet la comprovació TLS',
+      skipTlsHelp: "El seu certificat no es comprova, per a un d'autosignat.",
+      credential: 'Credencial',
+      credentialHelp: 'Una credencial de tipus Registre de contenidors. Cap per a un registre públic.',
+      runtimeEnvironment: "Entorn d'execució",
+      file: 'Fitxer',
+      noUse: "Cap entorn d'execució es puja a aquest registre",
+    },
     cron: {
       second: 'Segon',
       minute: 'Minut',
@@ -1081,6 +1101,7 @@ export default {
         secretStores: 'Nou magatzem de secrets',
         ldapDirectories: 'Nou directori LDAP',
         databases: 'Nova base de dades',
+        registries: 'Nou registre',
       },
       addItem: 'Afegeix {item}',
       edit: 'Edita',
@@ -1217,6 +1238,7 @@ export default {
       ldapDirectory: 'Directori LDAP',
       ssoProvider: 'Proveïdor SSO',
       database: 'Base de dades',
+      registry: 'Registre',
       chat: 'Assistent de xat',
       noFormRole: 'Cap formulari nomena aquest rol',
       noFormGroup: 'Cap rol del grup obre un formulari',
@@ -1425,6 +1447,8 @@ export default {
           "Magatzems de secrets, entrades d'una llista controller_secret_stores: en qualsevol dels seus fitxers YAML, que nomenen la seva credencial",
         databases:
           "Bases de dades que consulten els formularis, entrades d'una llista controller_databases: en qualsevol dels seus fitxers YAML, que nomenen la seva credencial",
+        registries:
+          "Registres de contenidors, entrades d'una llista controller_registries: en qualsevol dels seus fitxers YAML, que anomenen la seva credencial",
         runners:
           "Runners, entrades d'una llista controller_runners: en qualsevol dels seus fitxers YAML, que nomenen la seva credencial",
         notifications:

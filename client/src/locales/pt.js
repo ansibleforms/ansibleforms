@@ -489,6 +489,7 @@ export default {
     oauth2: 'SSO',
     credentials: 'Credenciais',
     databases: 'Bases de dados',
+    registries: 'Registos',
     ssh: 'SSH',
     knownHosts: 'Hosts conhecidos',
     runners: 'Runners',
@@ -520,6 +521,10 @@ export default {
       database_update: 'Base de dados atualizada',
       database_delete: 'Base de dados eliminada',
       database_check_create: 'Ligação à base de dados testada',
+      registry_create: 'Registo criado',
+      registry_update: 'Registo atualizado',
+      registry_delete: 'Registo eliminado',
+      registry_check_create: 'Ligação ao registo testada',
       announcement_create: 'Anúncio criado',
       announcement_update: 'Anúncio atualizado',
       announcement_delete: 'Anúncio eliminado',
@@ -996,6 +1001,21 @@ export default {
       credentialHelp: 'Uma credencial do tipo Base de dados: tipo, servidor, base de dados e início de sessão.',
       noUse: 'Nenhum formulário consulta esta base de dados',
     },
+    // Connections > Registries : the container registries the runtime environments are pushed to
+    registries: {
+      label: 'Registo',
+      description: 'Os registos de contentores para onde os ambientes de execução são enviados e de onde são obtidos.',
+      nameHelp: 'O nome que o registry de um ambiente de execução indica para enviar para ele.',
+      url: 'Endereço',
+      urlHelp: 'O anfitrião do registo, com porta e caminho se houver, p. ex. ghcr.io/myorg.',
+      skipTls: 'Ignorar a verificação TLS',
+      skipTlsHelp: 'O seu certificado não é verificado, para um autoassinado.',
+      credential: 'Credencial',
+      credentialHelp: 'Uma credencial do tipo Registo de contentores. Nenhuma para um registo público.',
+      runtimeEnvironment: 'Ambiente de execução',
+      file: 'Ficheiro',
+      noUse: 'Nenhum ambiente de execução é enviado para este registo',
+    },
     cron: {
       second: 'Segundo',
       minute: 'Minuto',
@@ -1082,6 +1102,7 @@ export default {
         secretStores: 'Novo cofre de segredos',
         ldapDirectories: 'Novo diretório LDAP',
         databases: 'Nova base de dados',
+        registries: 'Novo registo',
       },
       addItem: 'Adicionar {item}',
       edit: 'Editar',
@@ -1218,6 +1239,7 @@ export default {
       ldapDirectory: 'Diretório LDAP',
       ssoProvider: 'Fornecedor SSO',
       database: 'Base de dados',
+      registry: 'Registo',
       chat: 'Assistente de chat',
       noFormRole: 'Nenhum formulário nomeia este papel',
       noFormGroup: 'Nenhum papel do grupo abre um formulário',
@@ -1424,6 +1446,8 @@ export default {
           'Cofres de segredos, entradas de uma lista controller_secret_stores: em qualquer um dos seus ficheiros YAML, que nomeiam a sua credencial',
         databases:
           'Bases de dados que os formulários consultam, entradas de uma lista controller_databases: em qualquer um dos seus ficheiros YAML, que nomeiam a sua credencial',
+        registries:
+          'Registos de contentores, entradas de uma lista controller_registries: em qualquer dos seus ficheiros YAML, que indicam a sua credencial',
         runners:
           'Runners, entradas de uma lista controller_runners: em qualquer um dos seus ficheiros YAML, que nomeiam a sua credencial',
         notifications:

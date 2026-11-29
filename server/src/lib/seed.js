@@ -2,7 +2,7 @@
 // Declarative config seed : config as code for the admin objects.
 //
 // When CONFIG_SEED_PATH is set, that file is read at startup and the objects it
-// declares (awx, credentials, databases, oauth2 providers, repositories, ldap, url) are
+// declares (awx, credentials, registries, databases, oauth2 providers, repositories, ldap, url) are
 // upserted into the database. This is the piece that lets a whole instance be
 // rebuilt from git on an empty database - see https://ansibleforms.com/seed.
 //
@@ -35,6 +35,7 @@ import Credential from "../models/credential.model.v2.js";
 import SecretStore from "../models/secretStore.model.js";
 import Runner from "../models/runner.model.js";
 import Database from "../models/database.model.js";
+import Registry from "../models/registry.model.js";
 import Repository from "../models/repository.model.js";
 import SyslogServer from "../models/syslogServer.model.js";
 import Label from "../models/label.model.js";
@@ -80,6 +81,17 @@ const listSections = [
     create: (d) => Credential.create(d, seedOpts),
     update: (d, row) => Credential.update(d, row.id, seedOpts),
     remove: (row) => Credential.delete(row.id, seedOpts),
+  },
+  {
+    // the container registries the RTE images are pushed to and pulled from (Connections >
+    // Registries) : after the credentials they name, which they check (one of type registry)
+    key: "registries",
+    modelName: "registry",
+    label: "registry",
+    defaults: { description: "" },
+    create: (d) => Registry.create(d, seedOpts),
+    update: (d, row) => Registry.update(d, row.id, seedOpts),
+    remove: (row) => Registry.delete(row.id, seedOpts),
   },
   {
     // the databases forms query (Connections > Databases) : after the credentials they name, which

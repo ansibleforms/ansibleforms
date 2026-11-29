@@ -138,6 +138,8 @@ export default {
     runnerNotFound: "ランナーが見つかりません",
     databaseAdded: "データベースを追加しました",
     databaseNotFound: "データベースが見つかりません",
+    registryAdded: "レジストリを追加しました",
+    registryNotFound: "レジストリが見つかりません",
     systemTaskNotFound: "システムタスクが見つかりません",
     systemTaskScheduleFailed: "タスクのスケジュールを保存できませんでした",
     systemTaskRunFailed: "タスクを実行できませんでした",

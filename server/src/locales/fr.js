@@ -149,6 +149,8 @@ export default {
     runnerNotFound: "Runner introuvable",
     databaseAdded: "Base de données ajoutée",
     databaseNotFound: "Base de données introuvable",
+    registryAdded: "Registre ajouté",
+    registryNotFound: "Registre introuvable",
     systemTaskNotFound: "Tâche système introuvable",
     systemTaskScheduleFailed: "Le planning de la tâche n'a pas pu être enregistré",
     systemTaskRunFailed: "La tâche n'a pas pu être exécutée",
