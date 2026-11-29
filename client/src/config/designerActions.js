@@ -14,7 +14,6 @@ export const DESIGNER_ACTIONS = {
   // the file
   newFile: { icon: 'file-circle-plus', title: 'designer.newFile' },
   import: { icon: 'file-import', title: 'designer.import' },
-  loadRepository: { icon: 'cloud-arrow-down', title: 'designer.loadRepository' },
   // saving it : checked, written locally, pushed to its repository, or an earlier one restored
   validate: { icon: 'check', title: 'designer.validate' },
   save: { icon: 'save', title: 'designer.save' },
@@ -31,9 +30,6 @@ export const DESIGNER_ACTIONS = {
   diff: { icon: 'right-left', title: 'designer.diff' },
   // its content : a row added, the rows edited ; a form's own
   add: { icon: 'plus', title: 'designer.add' },
-  // a variable added to the vars file open (its Visual tab) : apart from add, which in the
-  // inventories is a new inventory
-  addVar: { icon: 'square-plus', title: 'designer.files.addKey' },
   edit: { icon: 'pencil', title: 'designer.edit' },
   formSettings: { icon: 'pencil', title: 'designer.formSettings' },
   icon: { icon: 'icons', title: 'designer.chooseIcon' },
