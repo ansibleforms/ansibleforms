@@ -5984,7 +5984,7 @@ onBeforeUnmount(() => {
                       <div
                         class="d-flex justify-content-between align-items-center py-1 tree-node"
                         :class="{
-                          'tree-active': keySplit(keyTab) && keySelected[keyTab] === row.file,
+                          'tree-active': !keySplit(keyTab) || keySelected[keyTab] === row.file,
                           'tree-drop-target': keyDrag && keyDrag.file !== row.file,
                         }"
                         role="button"
