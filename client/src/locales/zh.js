@@ -993,7 +993,6 @@ export default {
       credential: '凭据',
       credentialHelp: '类型为容器镜像仓库的凭据。公共镜像仓库无需凭据。',
       runtimeEnvironment: '运行时环境',
-      file: '文件',
       noUse: '没有运行时环境推送到此镜像仓库',
     },
     cron: {

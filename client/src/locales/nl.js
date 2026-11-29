@@ -1013,7 +1013,6 @@ export default {
       credential: 'Inloggegevens',
       credentialHelp: 'Inloggegevens van het type Container-registry. Geen voor een publieke registry.',
       runtimeEnvironment: 'Runtime-omgeving',
-      file: 'Bestand',
       noUse: 'Geen runtime-omgeving wordt naar deze registry gepusht',
     },
     cron: {

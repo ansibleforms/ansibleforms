@@ -1012,7 +1012,6 @@ export default {
       credential: 'Poświadczenie',
       credentialHelp: 'Poświadczenie typu Rejestr kontenerów. Brak dla rejestru publicznego.',
       runtimeEnvironment: 'Środowisko uruchomieniowe',
-      file: 'Plik',
       noUse: 'Żadne środowisko uruchomieniowe nie jest wypychane do tego rejestru',
     },
     cron: {

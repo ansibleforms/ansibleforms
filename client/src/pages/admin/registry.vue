@@ -74,9 +74,6 @@ const usedBy = computed(() => registryImageRows(registry.value));
 const usedByColumns = computed(() => [
   // the runtime environment pushed to it
   { key: 'name', label: t('settings.registries.runtimeEnvironment') },
-  // where it is defined : the repository and its file
-  { key: 'repository', label: t('settings.linked.repository') },
-  { key: 'file', label: t('settings.registries.file') },
 ]);
 
 // ─── search ───────────────────────────────────────────────────────────────────

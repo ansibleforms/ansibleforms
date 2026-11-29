@@ -1016,7 +1016,6 @@ export default {
       credential: 'Identifiant',
       credentialHelp: 'Un identifiant de type Registre de conteneurs. Aucun pour un registre public.',
       runtimeEnvironment: "Environnement d'exécution",
-      file: 'Fichier',
       noUse: "Aucun environnement d'exécution n'est poussé vers ce registre",
     },
     cron: {

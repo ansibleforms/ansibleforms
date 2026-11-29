@@ -1005,7 +1005,6 @@ export default {
       credential: 'Credential',
       credentialHelp: 'A credential of type Container registry. None for a public registry.',
       runtimeEnvironment: 'Runtime environment',
-      file: 'File',
       noUse: 'No runtime environment is pushed to this registry',
     },
     cron: {

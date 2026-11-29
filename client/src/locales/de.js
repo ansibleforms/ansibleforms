@@ -1016,7 +1016,6 @@ export default {
       credential: 'Anmeldedaten',
       credentialHelp: 'Anmeldedaten vom Typ Container-Registry. Keine für eine öffentliche Registry.',
       runtimeEnvironment: 'Laufzeitumgebung',
-      file: 'Datei',
       noUse: 'Keine Laufzeitumgebung wird in diese Registry gepusht',
     },
     cron: {

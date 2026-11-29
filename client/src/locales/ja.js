@@ -1008,7 +1008,6 @@ export default {
       credential: '認証情報',
       credentialHelp: '種類がコンテナーレジストリの認証情報。公開レジストリには不要です。',
       runtimeEnvironment: 'ランタイム環境',
-      file: 'ファイル',
       noUse: 'このレジストリにプッシュするランタイム環境はありません',
     },
     cron: {

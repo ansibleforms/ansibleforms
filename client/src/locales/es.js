@@ -1014,7 +1014,6 @@ export default {
       credential: 'Credencial',
       credentialHelp: 'Una credencial de tipo Registro de contenedores. Ninguna para un registro público.',
       runtimeEnvironment: 'Entorno de ejecución',
-      file: 'Archivo',
       noUse: 'Ningún entorno de ejecución se sube a este registro',
     },
     cron: {

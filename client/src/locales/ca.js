@@ -1013,7 +1013,6 @@ export default {
       credential: 'Credencial',
       credentialHelp: 'Una credencial de tipus Registre de contenidors. Cap per a un registre públic.',
       runtimeEnvironment: "Entorn d'execució",
-      file: 'Fitxer',
       noUse: "Cap entorn d'execució es puja a aquest registre",
     },
     cron: {

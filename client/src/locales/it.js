@@ -1013,7 +1013,6 @@ export default {
       credential: 'Credenziale',
       credentialHelp: 'Una credenziale di tipo Registro di container. Nessuna per un registro pubblico.',
       runtimeEnvironment: 'Ambiente di esecuzione',
-      file: 'File',
       noUse: 'Nessun ambiente di esecuzione è inviato a questo registro',
     },
     cron: {

@@ -279,7 +279,6 @@ describe('the Registries texts', () => {
         'credential',
         'credentialHelp',
         'runtimeEnvironment',
-        'file',
         'noUse',
       ]) {
         expect(messages.settings.registries[key], `${code} ${key}`).toBeTruthy();
