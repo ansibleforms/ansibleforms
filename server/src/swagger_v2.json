@@ -5148,6 +5148,25 @@
         }
       }
     },
+    "/config/keyfiles": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "summary": "Where the categories and the constants are",
+        "description": "For categories and constants: the repository holding them (null: the base configuration), the files giving them, the file a new one goes to (first), the file of each by its name (entries), whether they may be put in files of their own (splittable) and why their files are not read (problem). Designer access is enough.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/config/templated": {
       "get": {
         "tags": [
@@ -12352,7 +12371,7 @@
       },
       "FormsConfigDocument": {
         "type": "object",
-        "description": "The forms configuration (categories, roles, constants, forms) as an object; a non-admin may not change the roles.",
+        "description": "The forms configuration (categories, roles, constants, forms) as an object; a non-admin may not change the roles. homes (optional): { categories, constants: { name: file } }, the file of its repository each category and constant is saved in (a new file is made, one left empty removed).",
         "additionalProperties": true
       },
       "Announcement": {

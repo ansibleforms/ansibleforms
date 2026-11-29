@@ -1932,7 +1932,8 @@ function assertUniqueFormNames(forms){
 }
 
 // options.conceal : a refused name is said taken, never where it is (a designer without
-// designAllForms, lib/designerForms.js)
+// designAllForms, lib/designerForms.js) ; options.homes : { categories, constants : { name: file } },
+// the file of its repository the designer puts each in (lib/configKeys.js writeItemsAcross)
 Form.save = async function(data, options = {}){
   // The checks of what the user sent come first, and each answers as the user's mistake
   // (lib/errors.js) : the controller turns them into a 400 or a 409 with their message,
@@ -1953,7 +1954,7 @@ Form.save = async function(data, options = {}){
   const served = keySourcesHeld.length ? await getBaseConfig().catch(() => undefined) : undefined
   // a key changed that cannot be written (its repository not cloned, its file a ytt template) :
   // refused before anything is written
-  assertKeysWritable(formsConfig, keySourcesHeld, served)
+  assertKeysWritable(formsConfig, keySourcesHeld, served, options.homes)
   logger.info(`Saving forms to ${formsDirs.map(d => d.path).join(", ")}`)
   var groups={}  // key "<repository>\0<source>" -> { repository, source, forms:[] }
 
@@ -2187,7 +2188,7 @@ Form.save = async function(data, options = {}){
       // the base's text first : a change it refuses (a ytt template) refused before a file is
       // written ; null : none of its keys changed, nothing to write
       configYaml = mergeIntoBase(baseText, withoutHeldKeys(formsConfig, keySourcesHeld), served)
-      await writeConfigKeys(formsConfig, keySourcesHeld, { claim: false, served })
+      await writeConfigKeys(formsConfig, keySourcesHeld, { claim: false, served, homes: options.homes })
     }
 
     if (configYaml === null) {

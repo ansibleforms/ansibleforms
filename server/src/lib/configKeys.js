@@ -4,8 +4,8 @@
 // use_for_constants, Designer), one repository at most each. Each key is read on its own from its
 // type's repository : from the file that gives it at its top level (controller_roles:,
 // controller_categories:, controller_constants:), any name, any folder
-// (lib/repoObjects/repoFiles.js) - two files giving it are not
-// read, both named ; its own file at the root (roles.yaml) without the key is read and refused,
+// (lib/repoObjects/repoFiles.js), or from every file giving it, joined (each role, category or
+// constant given once, a name given twice refusing them : spreadDocument) ; its own file at the root (roles.yaml) without the key is read and refused,
 // never the base's served in its place - else from the config.yaml of before at its root, which
 // may leave it out, its keys plain there (roles:, categories:, constants:)
 // (deprecated since 7.8.0, no longer read in 8.0.0 : said in the server log once per load, in the
@@ -23,7 +23,7 @@ import Errors from "./errors.js";
 import mysql from "../models/db.model.js";
 import Repo from "../models/repo.model.js";
 import _ from "lodash";
-import { updateMapFile, newMapFile, editedText, parseDocument, keptAsParsed, writtenText, editListEntry, appendListEntries, removeListEntry } from "./repoObjects/yamlFile.js";
+import { updateMapFile, newMapFile, editedText, parseDocument, keptAsParsed, writtenText, editListEntry, appendListEntries, removeListEntry, editMapEntry } from "./repoObjects/yamlFile.js";
 import { servedRoles, missingReferences } from "./configRoles.js";
 import { scanRepository } from "./repoObjects/repoFiles.js";
 import { fileKeyOf, typeKeyOf } from "./repoObjects/types.js";
@@ -45,11 +45,12 @@ export const CLOSED_ROLES = Object.freeze([
   Object.freeze({ name: "default", groups: Object.freeze([]) }),
 ]);
 export const CONFIG_KEYS = [
-  // the roles : each checked on its own, and spread over as many files as the repository likes
-  // (multi : lib/configRoles.js) ; the categories and the constants : one file each
-  { key: "roles", flag: "use_for_roles", file: "roles.yaml", list: true, closed: CLOSED_ROLES, multi: true },
-  { key: "categories", flag: "use_for_categories", file: "categories.yaml", list: true },
-  { key: "constants", flag: "use_for_constants", file: "constants.yaml", list: false },
+  // each spread over as many files as the repository likes (multi) : the roles each checked on its
+  // own (checked : lib/configRoles.js) ; the categories and the constants joined, each given once
+  // (spreadDocument), and saved each to the file the designer puts it in (writeItemsAcross)
+  { key: "roles", flag: "use_for_roles", file: "roles.yaml", list: true, closed: CLOSED_ROLES, multi: true, checked: true },
+  { key: "categories", flag: "use_for_categories", file: "categories.yaml", list: true, multi: true },
+  { key: "constants", flag: "use_for_constants", file: "constants.yaml", list: false, multi: true },
 ];
 
 // the one file the three keys were in before (use_for_config) : still read, deprecated
@@ -122,7 +123,7 @@ export async function keySources() {
     const named = path.join(dir, k.file);
     const legacy = path.join(dir, LEGACY_FILE);
     if (own.length) {
-      // the roles from each file giving them (files) ; another key from one file at most
+      // the key from each file giving it (files)
       const spread = own.length > 1 ? (k.multi ? { files: own } : { several: own }) : {};
       out.push({ ...k, file: own[0], repository: repo.name, path: path.join(dir, own[0]), deprecated: false, exists: true, ...spread });
     } else if (fs.existsSync(named)) {
@@ -404,7 +405,7 @@ export function composeConfig(baseText, sources, render) {
     try {
       const absent = absentProblem(s);
       if (absent) throw new Error(absent);
-      from = s.multi ? rolesDocument(s, render) : { doc: keyDocument(s, render(s.path)), key: fileKeyIn(s) };
+      from = s.checked ? rolesDocument(s, render) : s.files ? spreadDocument(s, render) : { doc: keyDocument(s, render(s.path)), key: fileKeyIn(s) };
       lastRead.set(readKey(s), from);
       lastHeld.set(heldKey(s), from);
       reported.delete(readKey(s));
@@ -446,6 +447,59 @@ const rolesOf = (source) => {
  */
 const filesOf = (source) =>
   source.files ? source.files.map((file) => ({ file, path: path.join(Repo.folderOf(source.repository), file) })) : [{ file: source.file || path.basename(source.path), path: source.path }];
+
+/**
+ * A key's entries by name : a list's (the categories) by each entry's name, a dictionary's (the
+ * constants) by its keys.
+ *
+ * Args:
+ *   value (any): the key's value.
+ *   list (boolean): true for a list.
+ *
+ * Returns:
+ *   Array<[string, any]>: [name, entry] in their order ; none for a value of no such shape.
+ */
+export const entriesOf = (value, list) => {
+  if (list) return Array.isArray(value) ? value.map((item) => [String(item?.name ?? ""), item]) : [];
+  return value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : [];
+};
+
+/**
+ * The categories or the constants a repository spreads over several files, joined in the files'
+ * order : each file checked as the key's one file is (keyDocument), each entry given once.
+ *
+ * Args:
+ *   source (object): the key's source (keySources, with its files).
+ *   render (function): (file) => its text (the file read, or rendered with ytt).
+ *
+ * Returns:
+ *   object: { doc (the entries joined, as YAML writes them), key (as the document writes it) }.
+ *
+ * Raises:
+ *   Error: a file not read, or a name two files give, both named : the caller serves the key as
+ *     last read.
+ */
+function spreadDocument(source, render) {
+  const key = fileKeyIn(source);
+  const list = CONFIG_KEYS.find((k) => k.key === source.key)?.list;
+  const joined = list ? [] : {};
+  const seen = new Map();
+  for (const f of filesOf(source)) {
+    let doc;
+    try {
+      doc = keyDocument(source, render(f.path));
+    } catch (e) {
+      throw new Error(`${f.file}: ${e.message}`);
+    }
+    for (const [name, entry] of entriesOf((doc.toJS() || {})[key], list)) {
+      if (name && seen.has(name)) throw new Error(`'${name}' is given by ${seen.get(name)} and by ${f.file}: each of the ${source.key} is given once`);
+      if (name) seen.set(name, f.file);
+      if (list) joined.push(entry);
+      else joined[name] = entry;
+    }
+  }
+  return { doc: mapDocument(YAML.stringify({ [key]: joined }, { lineWidth: 0 })), key };
+}
 
 /**
  * The roles of a repository read from each of its files, each role checked on its own
@@ -565,7 +619,17 @@ export function keyFileProblem(source) {
         unread.push(`${f.file}: ${e.message || e}`);
       }
     }
-    return unread.length ? unread.join("; ") : null;
+    if (unread.length) return unread.join("; ");
+    // the categories and the constants : a name two files give
+    if (!source.checked) {
+      try {
+        const texts = new Map(filesOf(source).map((f) => [f.path, fs.readFileSync(f.path, "utf8")]));
+        if (![...texts.values()].some(isTemplate)) spreadDocument(source, (p) => texts.get(p));
+      } catch (e) {
+        return e.message || String(e);
+      }
+    }
+    return null;
   }
   try {
     const text = fs.readFileSync(source.path, "utf8");
@@ -609,7 +673,7 @@ export async function repositoryKeyProblems(name) {
  *     repositoryKeyProblems says it).
  */
 export async function repositoryKeyNotices(name) {
-  const s = (await keySources()).find((x) => x.multi && x.repository === name);
+  const s = (await keySources()).find((x) => x.checked && x.repository === name);
   if (!s || !s.exists || absentProblem(s) || keyFileProblem(s)) return [];
   try {
     const read = rolesDocument(s, (p) => fs.readFileSync(p, "utf8"), new Map(rolesOf(s)));
@@ -637,18 +701,20 @@ export async function repositoryKeyNotices(name) {
  *   doc (object): the configuration saved (categories, roles, constants ...).
  *   sources (object[]): the keys' sources (keySources).
  *   served (object): the configuration served now ; none : every key the save gives is a change.
+ *   homes (object): { categories, constants : { name: file } } : the file the designer puts each
+ *     in (writeItemsAcross) ; a key whose entries it moves is a change.
  *
  * Raises:
  *   Errors.ConflictError: a key the save changes cannot be written, named with why.
  */
-export function assertKeysWritable(doc, sources, served) {
-  const changed = (sources || []).filter((s) => doc?.[s.key] !== undefined && !unchanged(doc, s.key, served));
+export function assertKeysWritable(doc, sources, served, homes = {}) {
+  const changed = (sources || []).filter((s) => doc?.[s.key] !== undefined && (!unchanged(doc, s.key, served) || moves(s, doc[s.key], homes?.[s.key])));
   const refused = [];
   for (const s of changed) {
     if (s.missing) refused.push(`The ${s.key} are held by repository '${s.repository}', which is not cloned: pull it (or fix its clone) before saving them`);
-    else if (s.exists && isTemplate(fs.readFileSync(s.path, "utf8"))) refused.push(`The ${s.key} are in ${s.repository}/${s.file}, a ytt template: change them in git`);
+    else if (s.exists && filesOf(s).some((f) => fs.existsSync(f.path) && isTemplate(fs.readFileSync(f.path, "utf8")))) refused.push(`The ${s.key} are in ${s.repository}/${s.file}, a ytt template: change them in git`);
     else if (keyFileProblem(s)) refused.push(`The ${s.key} are in ${s.repository}/${s.file}, which is not read (${keyFileProblem(s)}): fix it in git`);
-    else if (s.multi && s.exists) {
+    else if (s.checked && s.exists) {
       // a role refused in git : a save would overwrite it with what the app serves meanwhile
       let blocking;
       try {
@@ -685,7 +751,9 @@ export const withoutHeldKeys = (doc, sources) => _.omit(doc, sources.map((s) => 
  *   opts (object): { claim (true : each repository's write claim taken here ; false : the caller
  *     holds them, as a designer save does), served (the configuration served now : a key the same
  *     is not written ; none : every key given is), text (the text the configuration was saved as :
- *     each key written as it has it, its comments with it ; none : as YAML writes its value) }.
+ *     each key written as it has it, its comments with it ; none : as YAML writes its value), homes
+ *     ({ categories, constants : { name: file } } : the file the designer puts each in, relative to
+ *     the repository ; none : each stays where it is, a new one goes to the first file) }.
  *
  * Returns:
  *   Promise<object>: { rest (the configuration without the keys the repositories hold : the
@@ -695,12 +763,12 @@ export const withoutHeldKeys = (doc, sources) => _.omit(doc, sources.map((s) => 
  *   Errors.ConflictError: a key that cannot be written (assertKeysWritable).
  */
 export async function writeConfigKeys(doc, sources, opts = {}) {
-  assertKeysWritable(doc, sources, opts.served);
+  assertKeysWritable(doc, sources, opts.served, opts.homes);
   const saved = opts.text !== undefined ? mapDocument(opts.text) : null;
   const byRepo = new Map();
   for (const s of sources) {
     if (doc[s.key] === undefined) continue;
-    if (unchanged(doc, s.key, opts.served)) continue;
+    if (unchanged(doc, s.key, opts.served) && !moves(s, doc[s.key], opts.homes?.[s.key])) continue;
     if (!byRepo.has(s.repository)) byRepo.set(s.repository, []);
     byRepo.get(s.repository).push(s);
   }
@@ -710,8 +778,14 @@ export async function writeConfigKeys(doc, sources, opts = {}) {
     try {
       for (const s of list) {
         // the roles spread over several files : each role written where it is, only those changed
-        if (s.files) {
+        if (s.checked && s.files) {
           writeRolesAcross(s, doc[s.key]);
+          continue;
+        }
+        // the categories and the constants : each entry to the file the designer puts it in, else
+        // where it is (config.yaml of before, and its own file giving no key, keep the one file)
+        if (!s.checked && splittable(s) && (s.files || opts.homes?.[s.key])) {
+          writeItemsAcross(s, doc[s.key], opts.homes?.[s.key]);
           continue;
         }
         const text = fs.existsSync(s.path) ? fs.readFileSync(s.path, "utf8") : "";
@@ -777,6 +851,223 @@ function writeRolesAcross(source, roles) {
       logger.info(`Saved the roles into ${source.repository}/${f.file}`);
     }
   }
+}
+
+/**
+ * Whether a key may be spread over files of its repository : a file of its own giving it (or none
+ * yet), never config.yaml of before nor its own file giving no key.
+ *
+ * Args:
+ *   source (object): the key's source (keySources).
+ *
+ * Returns:
+ *   boolean: true when its entries may go to files of their own.
+ */
+export const splittable = (source) => !source.deprecated && !source.notGiving && !source.missing;
+
+/**
+ * Where each entry of a key is now, by its name : the file of the repository giving it.
+ *
+ * Args:
+ *   source (object): the key's source (keySources).
+ *
+ * Returns:
+ *   Map: name => { file (relative to the repository), entry } ; the first file giving a name.
+ */
+function entriesWhere(source) {
+  const where = new Map();
+  if (!source.exists) return where;
+  const key = fileKeyIn(source);
+  const list = CONFIG_KEYS.find((k) => k.key === source.key)?.list;
+  for (const f of filesOf(source)) {
+    let value;
+    try {
+      value = (YAML.parse(fs.readFileSync(f.path, "utf8")) || {})[key];
+    } catch {
+      continue;
+    }
+    for (const [name, entry] of entriesOf(value, list)) if (name && !where.has(name)) where.set(name, { file: f.file, entry });
+  }
+  return where;
+}
+
+/**
+ * The file an entry goes to when it is new : the first file giving the key, else its own file.
+ *
+ * Args:
+ *   source (object): the key's source (keySources).
+ *
+ * Returns:
+ *   string: the file, relative to the repository.
+ */
+const firstFileOf = (source) => (source.exists ? filesOf(source)[0].file : CONFIG_KEYS.find((k) => k.key === source.key)?.file);
+
+/**
+ * Whether a save puts an entry of a key in another file than the one it is in.
+ *
+ * Args:
+ *   source (object): the key's source (keySources).
+ *   value (any): the key's value saved.
+ *   homes (object|undefined): { name: file } (writeConfigKeys).
+ *
+ * Returns:
+ *   boolean: true when one moves.
+ */
+function moves(source, value, homes) {
+  if (!homes || source.checked || !splittable(source)) return false;
+  const where = entriesWhere(source);
+  const list = CONFIG_KEYS.find((k) => k.key === source.key)?.list;
+  return entriesOf(value, list).some(([name]) => homes[name] && homes[name] !== (where.get(name)?.file ?? firstFileOf(source)));
+}
+
+/**
+ * A file the designer puts entries in, checked : a YAML file inside the repository, outside .git,
+ * one giving the key already or one not there yet.
+ *
+ * Args:
+ *   source (object): the key's source (keySources).
+ *   file (string): the file, relative to the repository.
+ *   giving (Set<string>): the files giving the key.
+ *
+ * Returns:
+ *   string: the file, normalized.
+ *
+ * Raises:
+ *   Errors.BadRequestError: a file it may not go to, named with why.
+ */
+function homeFile(source, file, giving) {
+  const rel = path.posix.normalize(String(file ?? "").replace(/\\/g, "/")).replace(/^\.\//, "");
+  if (!rel || rel.startsWith("../") || rel === ".." || path.posix.isAbsolute(rel) || rel.split("/").includes(".git")) throw new Errors.BadRequestError(`'${file}' is no file of repository '${source.repository}'`);
+  if (!/\.ya?ml$/i.test(rel)) throw new Errors.BadRequestError(`'${file}' is no YAML file (.yaml or .yml)`);
+  if (giving.has(rel)) return rel;
+  if (fs.existsSync(path.join(Repo.folderOf(source.repository), rel))) throw new Errors.BadRequestError(`${source.repository}/${rel} is there and does not give the ${source.key}: put them in a file of their own`);
+  return rel;
+}
+
+/**
+ * Writes the categories or the constants of a repository each to the file the designer puts it in,
+ * else where it is (a new one to the first file) : an entry changed rewritten in its place, one gone
+ * or moved taken out of its file (the file removed when nothing is left in it), one added at the end
+ * of its file, a new file made with its own. An entry as it is in its file is not touched.
+ *
+ * Args:
+ *   source (object): the key's source (keySources).
+ *   value (any): the key's value saved (a list of categories, a dictionary of constants).
+ *   homes (object|undefined): { name: file } (writeConfigKeys).
+ *
+ * Returns:
+ *   void
+ *
+ * Raises:
+ *   Errors.BadRequestError: a file it may not go to (homeFile).
+ */
+function writeItemsAcross(source, value, homes = {}) {
+  const key = fileKeyIn(source);
+  const list = CONFIG_KEYS.find((k) => k.key === source.key)?.list;
+  const dir = Repo.folderOf(source.repository);
+  const files = source.exists ? filesOf(source).map((f) => ({ ...f, text: fs.readFileSync(f.path, "utf8") })) : [];
+  for (const f of files) f.was = f.text;
+  const byFile = new Map(files.map((f) => [f.file, f]));
+  const giving = new Set(byFile.keys());
+  const where = entriesWhere(source);
+  const first = firstFileOf(source);
+  // each entry's file
+  const wanted = new Map();
+  for (const [name, entry] of entriesOf(value, list)) {
+    const file = homes?.[name] ? homeFile(source, homes[name], giving) : (where.get(name)?.file ?? first);
+    if (!wanted.has(file)) wanted.set(file, []);
+    wanted.get(file).push([name, entry]);
+  }
+  // the files to make
+  for (const file of wanted.keys()) {
+    if (byFile.has(file)) continue;
+    const f = { file, path: path.join(dir, file), text: "", was: null };
+    files.push(f);
+    byFile.set(file, f);
+  }
+  for (const f of files) {
+    const mine = wanted.get(f.file) || [];
+    if (f.was === null) {
+      f.text = newMapFile({ [key]: list ? mine.map(([, e]) => e) : Object.fromEntries(mine) });
+      continue;
+    }
+    const names = new Set(mine.map(([n]) => n));
+    // gone, or moved to another file
+    for (const [name, at] of where) {
+      if (at.file !== f.file || names.has(name)) continue;
+      if (list) f.text = removeListEntry(f.text, key, name).text;
+      else f.text = editMapEntry(f.text, key, (d, map) => map.delete(name));
+    }
+    // changed in its place ; added (new, or moved here) at the end
+    const added = [];
+    for (const [name, entry] of mine) {
+      const at = where.get(name);
+      if (!at || at.file !== f.file) {
+        added.push([name, entry]);
+        continue;
+      }
+      if (_.isEqual(at.entry, entry)) continue;
+      if (list) {
+        f.text = editListEntry(f.text, key, name, (d, map) => {
+          map.items = d.createNode(entry).items;
+        });
+      } else f.text = editMapEntry(f.text, key, (d, map) => map.set(name, d.createNode(entry)));
+    }
+    if (added.length) {
+      if (list) f.text = appendListEntries(f.text, key, added.map(([, e]) => e));
+      else f.text = editMapEntry(f.text, key, (d, map) => added.forEach(([n, e]) => map.set(n, d.createNode(e))));
+    }
+  }
+  for (const f of files) {
+    if (f.text === f.was) continue;
+    // a file left with nothing but the key, and none of it : gone
+    const read = f.text.trim() ? YAML.parse(f.text) || {} : {};
+    const left = Object.keys(read).filter((k) => !(k === key && entriesOf(read[k], list).length === 0));
+    if (!left.length && f.was !== null) {
+      fs.rmSync(f.path, { force: true });
+      logger.info(`Removed ${source.repository}/${f.file}: none of the ${source.key} is left in it`);
+      continue;
+    }
+    if (!left.length) continue;
+    fs.mkdirSync(path.dirname(f.path), { recursive: true });
+    fs.writeFileSync(f.path, f.text, "utf8");
+    logger.info(`Saved the ${source.key} into ${source.repository}/${f.file}`);
+  }
+}
+
+/**
+ * Where the designer finds the categories and the constants : for each, the repository holding it
+ * (none : the base configuration), the files giving it, the file each entry is in, and whether its
+ * entries may go to files of their own (a file of its own giving it, none a ytt template, every one
+ * read).
+ *
+ * Returns:
+ *   Promise<object>: { categories, constants : { repository (null : the base configuration),
+ *     files (relative to the repository), first (where a new one goes), entries ({ name: file }),
+ *     splittable, problem (why its files are not read, or null) } }.
+ */
+export async function keyEntryFiles() {
+  const sources = await keySources();
+  const out = {};
+  for (const k of CONFIG_KEYS.filter((x) => !x.checked)) {
+    const s = sources.find((x) => x.key === k.key);
+    if (!s) {
+      out[k.key] = { repository: null, files: [], first: null, entries: {}, splittable: false, problem: null };
+      continue;
+    }
+    const problem = absentProblem(s) || keyFileProblem(s);
+    const files = s.exists ? filesOf(s).map((f) => f.file) : [];
+    const template = files.some((f) => {
+      try {
+        return isTemplate(fs.readFileSync(path.join(Repo.folderOf(s.repository), f), "utf8"));
+      } catch {
+        return false;
+      }
+    });
+    const entries = Object.fromEntries([...entriesWhere(s)].map(([name, at]) => [name, at.file]));
+    out[k.key] = { repository: s.repository, files, first: firstFileOf(s), entries, splittable: splittable(s) && !problem && !template, problem: problem || null };
+  }
+  return out;
 }
 
 /**

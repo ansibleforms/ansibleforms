@@ -600,13 +600,15 @@ describe("the roles, the categories and the constants, by their key", () => {
     assert.ok(notices.some((n) => /the name 'ops' is given twice: a\.yaml, entry 3 and b\/c\.yaml, entry 1/.test(n)), notices.join("\n"));
   });
 
-  test("two files giving the constants : neither read, both named", async () => {
+  test("two files giving the constants : both read ; a constant both give refused, both named", async () => {
     fx.rowNamed("repositories", "access").use_for_roles = 0;
     write("access", "a.yaml", { controller_constants: { a: 1 } });
     write("access", "b/c.yaml", { controller_constants: { b: 2 } });
+    assert.deepEqual(await keys.repositoryKeyProblems("access"), []);
+    write("access", "b/c.yaml", { controller_constants: { a: 2 } });
     const problems = await keys.repositoryKeyProblems("access");
     assert.equal(problems.length, 1);
-    assert.equal(problems[0].reason, "2 files give its constants (a.yaml, b/c.yaml): one file at most gives them");
+    assert.equal(problems[0].reason, "'a' is given by a.yaml and by b/c.yaml: each of the constants is given once");
   });
 
   test("a scan reads each file once : unchanged files are not parsed again", () => {

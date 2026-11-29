@@ -709,3 +709,93 @@ describe("the roles, categories and constants the app writes : block style, neve
     assert.equal(base, "# ours\nextra:\n  hosts:\n    - a\n");
   });
 });
+
+describe("the categories and the constants spread over files of their own", () => {
+  const spread = () => {
+    writeRaw("design", "categories.yaml", "# the team's\ncontroller_categories:\n  - name: Ops\n    icon: cog\n");
+    writeRaw("design", "teams/net.yaml", { controller_categories: [{ name: "Network" }] });
+    writeRaw("design", "constants.yaml", { controller_constants: { env: "prod" } });
+    writeRaw("design", "teams/net-constants.yml", { controller_constants: { vlan: 12 } });
+  };
+
+  test("every file giving them : read and joined, in the files' order", async () => {
+    spread();
+    const sources = await keys.keySources();
+    const doc = YAML.parse(keys.composeConfig(read(BASE), sources, read));
+    assert.deepEqual(doc.categories, [{ name: "Ops", icon: "cog" }, { name: "Network" }]);
+    assert.deepEqual(doc.constants, { env: "prod", vlan: 12 });
+  });
+
+  test("a name two files give : not read, both files named ; the base's served meanwhile", async () => {
+    spread();
+    writeRaw("design", "more.yaml", { controller_categories: [{ name: "Ops" }] });
+    const sources = await keys.keySources();
+    const doc = YAML.parse(keys.composeConfig(read(BASE), sources, read));
+    assert.deepEqual(doc.categories, [{ name: "Base" }]);
+    const problems = await keys.repositoryKeyProblems("design");
+    assert.match(problems.find((p) => p.key === "categories").reason, /'Ops' is given by categories\.yaml and by more\.yaml/);
+  });
+
+  test("where each one is : the designer's explorer", async () => {
+    spread();
+    const files = await keys.keyEntryFiles();
+    assert.deepEqual(files.categories, {
+      repository: "design",
+      files: ["categories.yaml", "teams/net.yaml"],
+      first: "categories.yaml",
+      entries: { Ops: "categories.yaml", Network: "teams/net.yaml" },
+      splittable: true,
+      problem: null,
+    });
+    assert.deepEqual(files.constants.entries, { env: "constants.yaml", vlan: "teams/net-constants.yml" });
+  });
+
+  test("saved each to its file : changed in place, moved, added to a new file ; a file left empty removed", async () => {
+    spread();
+    const sources = await keys.keySources();
+    await keys.writeConfigKeys(
+      {
+        categories: [{ name: "Ops", icon: "server" }, { name: "Network" }, { name: "Storage" }],
+        constants: { env: "prod", vlan: 12 },
+      },
+      sources,
+      {
+        claim: false,
+        served: { categories: [{ name: "Ops", icon: "cog" }, { name: "Network" }], constants: { env: "prod", vlan: 12 } },
+        homes: { categories: { Network: "categories.yaml", Storage: "teams/storage.yaml" }, constants: { vlan: "constants.yaml" } },
+      },
+    );
+    // Ops changed in place, its comment kept ; Network moved here
+    const cats = read(path.join(fx.ROOT, "design", "categories.yaml"));
+    assert.ok(cats.startsWith("# the team's\ncontroller_categories:\n"), cats);
+    assert.deepEqual(YAML.parse(cats), { controller_categories: [{ name: "Ops", icon: "server" }, { name: "Network" }] });
+    assert.deepEqual(readObj("design", "teams/storage.yaml"), { controller_categories: [{ name: "Storage" }] });
+    // left with none : gone
+    assert.equal(fs.existsSync(path.join(fx.ROOT, "design", "teams/net.yaml")), false);
+    // only a move : still written
+    assert.deepEqual(readObj("design", "constants.yaml"), { controller_constants: { env: "prod", vlan: 12 } });
+    assert.equal(fs.existsSync(path.join(fx.ROOT, "design", "teams/net-constants.yml")), false);
+  });
+
+  test("a file it may not go to : outside the repository, not YAML, or one giving something else", async () => {
+    spread();
+    writeRaw("design", "other.yaml", { something: true });
+    const sources = await keys.keySources();
+    const save = (file) =>
+      keys.writeConfigKeys({ categories: [{ name: "Ops", icon: "cog" }, { name: "Network" }] }, sources, {
+        claim: false,
+        homes: { categories: { Ops: file } },
+      });
+    await assert.rejects(save("../out.yaml"), /is no file of repository 'design'/);
+    await assert.rejects(save("ops.txt"), /is no YAML file/);
+    await assert.rejects(save("other.yaml"), /does not give the categories/);
+  });
+
+  test("config.yaml of before keeps its one file : no file of their own for its entries", async () => {
+    fx.cloneEmpty("design");
+    writeRaw("design", "config.yaml", { categories: [{ name: "Old" }] });
+    const files = await keys.keyEntryFiles();
+    assert.equal(files.categories.splittable, false);
+    assert.equal(files.categories.files[0], "config.yaml");
+  });
+});
