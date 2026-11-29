@@ -14,10 +14,6 @@
 /*         (inventory.yaml, group_vars/, host_vars/)              */
 /*      readOnly: Boolean - the designer lock is not ours, or a   */
 /*         playbook without the role's allowPlaybookDesign        */
-/*      canCreateInventories: Boolean - a repository may be made  */
-/*         for an inventory (its Push, in pages/designer.vue) :   */
-/*         off without the connections settings ; a local one     */
-/*         is made by every designer of inventories               */
 /*      theme: String - the editor's theme                        */
 /*      editorStyle: String|Object - the editor's size            */
 /*      view: String - 'yaml' (the text) or 'visual' (a           */
@@ -47,18 +43,17 @@ import {
 } from '@/config/fileExplorer';
 import { inventoryOf, inventoryFileRole } from '@/config/inventoryTree';
 import { treeRows } from '@/lib/fileTree';
+import { repositoryOfFile } from '@/lib/pushTarget';
 import { useExplorer } from '@/composables/useExplorer';
 
 const { t } = useI18n();
 const router = useRouter();
-const emit = defineEmits(['init', 'reveal', 'newInventory']);
+const emit = defineEmits(['init', 'reveal']);
 const props = defineProps({
   kind: { type: String, required: true },
   // the tab shown : 'yaml' (the text) or 'visual' (a vars file's variables)
   view: { type: String, default: 'yaml' },
   readOnly: { type: Boolean, default: false },
-  // a new inventory is a new repository : off for a user without the connections settings
-  canCreateInventories: { type: Boolean, default: true },
   theme: { type: String, default: null },
   editorStyle: { type: [String, Object], default: 'width: 100%;height: 75vh;font-size:1rem' },
   // the designer's forms ({ name, text }) : a vars file's Preview says which load it
@@ -285,7 +280,7 @@ function startCreate(kind, folder = '') {
   if (props.readOnly) return;
   if (kind === 'inventory') {
     // a new inventory : a folder of the local inventories folder, its name asked first ; its Push
-    // makes it a repository (the designer's pushLocalInventory, adoptInto)
+    // moves it into a new repository (the designer's pushLocalFiles, adoptInto)
     creating.value = { kind, name: '' };
   } else if (kind === 'group_vars' || kind === 'host_vars') {
     creating.value = { kind, name: '', inventory: folder };
@@ -319,6 +314,11 @@ const localInventory = computed(() => {
   const top = selected.value.split('/')[0];
   return repositoryInventories.value.includes(top) ? '' : top;
 });
+// the local file open, in no repository ('' : none, one in a repository, or an inventory's - those
+// move as a whole, localInventory) : its Push moves it into one (the designer's pushLocalFiles)
+const localFile = computed(() =>
+  isInventories.value ? '' : repositoryOfFile(selected.value, listing.value.repositories) ? '' : selected.value,
+);
 const createValue = computed(() => String((asksName.value ? creating.value?.name : creating.value?.path) || '').trim());
 const CREATE_LOOK = {
   // a new playbook or vars file : its file name as the placeholder
@@ -344,46 +344,67 @@ const CREATE_LOOK = {
 const createLook = computed(() => CREATE_LOOK[creating.value?.kind] || CREATE_LOOK.file);
 
 /**
- * A new inventory's repository, once cloned : its inventory.yaml and group_vars/all.yaml when it
- * has none yet, then opened - ready to save and push.
- *
- * Args:
- *   name (string): the repository (the inventory's name).
- */
-async function seedInventory(name) {
-  await loadList();
-  const has = (p) => listing.value.files.some((f) => f.path === p);
-  try {
-    if (!has(`${name}/inventory.yaml`)) await postFile(`${name}/inventory.yaml`, INVENTORY_SKELETON);
-    if (!has(`${name}/group_vars/all.yaml`)) await postFile(`${name}/group_vars/all.yaml`, '---\n');
-  } catch (err) {
-    toast.error(Helpers.parseAxiosResponseError(err, 'Failed to start the inventory'));
-  }
-  await loadList();
-  await open(`${name}/inventory.yaml`, true);
-}
-
-/**
  * A local inventory moved into a repository just made for it, then pushed and opened : the
- * designer's Push of a local inventory (pages/designer.vue pushLocalInventory).
+ * designer's Push of a local inventory (pages/designer.vue pushLocalFiles).
  *
  * Args:
  *   inventory (string): the local inventory.
  *   repository (string): the repository, cloned.
+ *
+ * Returns:
+ *   Promise<boolean>: false when the move or the push failed (the inventory may stay local).
  */
 async function adoptInto(inventory, repository) {
+  const done = await moveAndPush({ inventory, repository });
+  await loadList();
+  if (done) await open(`${repository}/inventory.yaml`, true);
+  return done;
+}
+
+/**
+ * A local playbook, vars file or workflow file moved into a repository of the section's usage (the
+ * playbooks and the vars files all with it : the repository takes the local folder's place), then
+ * pushed and opened again where it is now : the designer's Push of a local file (pushLocalFiles).
+ *
+ * Args:
+ *   path (string): the local file open.
+ *   repository (string): the repository, cloned.
+ *
+ * Returns:
+ *   Promise<boolean>: false when the move or the push failed (the file stays local).
+ */
+async function adoptFile(path, repository) {
+  const moved = await moveAndPush({ path, repository });
+  selected.value = '';
+  content.value = loadedContent.value = '';
+  await loadList();
+  await open(moved?.path || path, true);
+  return !!moved;
+}
+
+/**
+ * Moves local content into a repository (POST /api/v2/files/:kind/adopt), then pushes the kind's
+ * repositories.
+ *
+ * Args:
+ *   body (object): { inventory | path, repository }.
+ *
+ * Returns:
+ *   Promise<object|null>: what moved ({ repository, path, files }) ; null when it failed (said).
+ */
+async function moveAndPush(body) {
   working.value = true;
   try {
-    await axios.post(`${api.value}/adopt`, { inventory, repository });
+    const moved = (await axios.post(`${api.value}/adopt`, body)).data || {};
     await axios.post(`${api.value}/push`);
-    toast.success(t('designer.files.pushed', { repository }));
+    toast.success(t('designer.files.pushed', { repository: body.repository }));
+    return moved;
   } catch (err) {
     toast.error(Helpers.parseAxiosResponseError(err, 'Failed to push'));
+    return null;
   } finally {
     working.value = false;
   }
-  await loadList();
-  await open(`${repository}/inventory.yaml`, true);
 }
 
 /** Posts a new file (its folders made by the server) ; its path as the server stored it. */
@@ -589,7 +610,6 @@ defineExpose({
   reload,
   revert,
   newFile: () => startCreate(isInventories.value ? 'inventory' : isWorkflows.value ? 'workflow' : 'file'),
-  seedInventory,
   // the file open's text, as the toolbar's format, compare and download need it
   getText: () => content.value,
   setText: (text) => {
@@ -607,7 +627,11 @@ defineExpose({
   repository: computed(() => listing.value.repository),
   unpushed: computed(() => listing.value.dirty),
   localInventory,
+  localFile,
+  // the section's repositories ([{ name, prefix }]) : where a local file may go
+  repositories: computed(() => listing.value.repositories || []),
   adoptInto,
+  adoptFile,
 });
 </script>
 <template>

@@ -55,6 +55,7 @@ import { formPath } from '@/lib/formsPath';
 import { skippedPulls } from '@/lib/pullResults';
 import { EVERYONE_ROLES } from '@/composables/useRoleSupport';
 import { mayOpen } from '@/lib/routePermission';
+import { SECTION_USAGE, keyIsLocal, pushTargetChoices } from '@/lib/pushTarget';
 import { askToLeave } from '@/lib/unsavedPrompt';
 import { treeRows, treeFolders } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
@@ -231,71 +232,170 @@ function canDesignFiles(kind) {
   return !option || store.profile?.options?.[option] !== false;
 }
 
-// a new inventory is a new repository : the repositories' New dialog (Settings > Repositories),
-// used for inventories - ticked, and its usage not to change here
-const inventoryRepoDialog = ref(null);
-// a new inventory needs the inventories' role option AND the repositories (the connections
-// settings, the route's own option) : without them the dialog's lists answer 403, so it is
-// neither mounted nor offered ; the existing inventories stay open to edit
+// ─── the Push of local content : the shared dialog (AppPushTargetDialog) ────────
+// A section's Push on content still local (in no repository yet) asks where : the repositories of
+// the section's usage, a New repository with it preset, and Push, which moves the content into the
+// one chosen and pushes it (lib/pushTarget.js). The forms with several repositories choose theirs
+// in the same dialog.
+//
+// a new repository needs the repositories (the connections settings, the route's own option) :
+// without them the dialog's lists answer 403, so it is neither mounted nor offered ; the user then
+// chooses among the repositories there are
+const canCreateRepositories = computed(() => mayOpen('/settings/repositories', store.profile?.options));
+// a local inventory goes only into a new repository (each IS one inventory) : with the inventories'
+// role option and the repositories ; the existing inventories stay open to edit
 const canCreateInventories = computed(
   () => canDesignFiles('inventories') && mayOpen('/settings/repositories', store.profile?.options),
 );
-const inventoryRepoSettings = computed(() => {
+// the dialog open : { section, title, help, repositories, selected, canCreate, pushAll, usage,
+// name (a new repository's name preset), autoPush (pushed once its new repository is cloned),
+// push (name) => Promise, pushEvery () => Promise } ; null : closed
+const pushTarget = ref(null);
+// a new repository's clone, or a push, under way : the dialog waits
+const pushTargetBusy = ref(false);
+// the repositories' New dialog (Settings > Repositories), its usage preset and not to change here
+const repoDialog = ref(null);
+const repoDialogSettings = computed(() => {
   const repositories = getSettings(t).repositories;
+  const inventories = pushTarget.value?.section === 'Inventories';
   return {
     ...repositories,
-    // the dialog says what it makes here : a new inventory (a repository, but named as the section)
-    label: t('designer.formInventory'),
-    labelPlural: t('designer.inventories'),
+    // the inventories' says what it makes : a new inventory (a repository, named as the section)
+    ...(inventories ? { label: t('designer.formInventory'), labelPlural: t('designer.inventories') } : {}),
     fields: repositories.fields.map((f) => (f.step === 'usage' ? { ...f, readonly: true } : f)),
   };
 });
-function newInventory() {
-  inventoryRepoDialog.value?.newItem({ use_for_inventories: true });
-}
-// the local inventory a Push puts in the repository being made for it (onInventoryRepoCreated)
-const pendingInventory = ref('');
+
 /**
- * Saves a local inventory in git : the repositories' New dialog, used for inventories and named
- * after it ; once cloned, the inventory moves into it and is pushed (onInventoryRepoCreated).
+ * Opens the push dialog.
  *
  * Args:
- *   name (string): the local inventory.
+ *   target (object): what it pushes (pushTarget's shape, without the defaults).
  */
-function pushLocalInventory(name) {
-  pendingInventory.value = name;
-  inventoryRepoDialog.value?.newItem({ use_for_inventories: true, name });
+function openPushTarget(target) {
+  pushTarget.value = {
+    title: t('designer.pushTarget.title'),
+    help: '',
+    repositories: [],
+    selected: '',
+    canCreate: false,
+    pushAll: false,
+    autoPush: false,
+    name: '',
+    ...target,
+  };
 }
+
 /**
- * The new inventory's repository is created : once cloned, its first files are added and it opens
- * (seedInventory) ; a clone that failed is said.
+ * Pushes into the repository chosen in the dialog : the section's own push, the dialog closed once
+ * it is done (it stays open, its choice kept, when it failed).
+ *
+ * Args:
+ *   name (string): the repository.
+ */
+async function onPushTarget(name) {
+  const target = pushTarget.value;
+  if (!target || !name) return;
+  pushTargetBusy.value = true;
+  try {
+    const done = await target.push(name);
+    if (done !== false && pushTarget.value === target) pushTarget.value = null;
+  } finally {
+    pushTargetBusy.value = false;
+  }
+}
+
+/** The forms' Push all, from the dialog. */
+async function onPushTargetAll() {
+  const target = pushTarget.value;
+  if (!target?.pushEvery) return;
+  pushTarget.value = null;
+  await target.pushEvery();
+}
+
+/** The dialog's New repository : the repositories' New dialog, the section's usage preset. */
+function onPushTargetNew() {
+  const target = pushTarget.value;
+  if (!target || !canCreateRepositories.value) return;
+  repoDialog.value?.newItem({ [target.usage]: true, ...(target.name ? { name: target.name } : {}) });
+}
+
+/**
+ * The new repository is created : once cloned, it is chosen in the dialog (a local inventory is
+ * pushed into it at once : the repository is that inventory) ; a clone that failed is said.
  *
  * Args:
  *   name (string): the repository's name.
  */
-async function onInventoryRepoCreated(name) {
-  for (let i = 0; i < 60; i++) {
-    let status;
-    try {
-      status = (await axios.get(`/api/v2/repository/${encodeURIComponent(name)}`)).data?.status;
-    } catch {
-      status = null;
+async function onRepoCreated(name) {
+  const target = pushTarget.value;
+  pushTargetBusy.value = true;
+  try {
+    for (let i = 0; i < 60; i++) {
+      let status;
+      try {
+        status = (await axios.get(`/api/v2/repository/${encodeURIComponent(name)}`)).data?.status;
+      } catch {
+        status = null;
+      }
+      if (status === 'success') {
+        // the dialog closed meanwhile : nothing more to do
+        if (!target || pushTarget.value !== target) return;
+        target.repositories = [...new Set([...target.repositories, name])];
+        target.selected = name;
+        if (target.autoPush) {
+          pushTargetBusy.value = false;
+          await onPushTarget(name);
+        }
+        return;
+      }
+      if (status === 'failed') {
+        // the content stays local
+        toast.error(t('designer.pushTarget.cloneFailed', { name }));
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 1000));
     }
-    if (status === 'success') {
-      // a local inventory pushed : moved into it ; else a new inventory's first files
-      const local = pendingInventory.value;
-      pendingInventory.value = '';
-      return local ? projectFiles.value?.adoptInto(local, name) : projectFiles.value?.seedInventory(name);
-    }
-    if (status === 'failed') {
-      // the local inventory stays local
-      pendingInventory.value = '';
-      toast.error(t('designer.files.inventoryCloneFailed', { name }));
-      return projectFiles.value?.reload();
-    }
-    await new Promise((r) => setTimeout(r, 1000));
+  } finally {
+    pushTargetBusy.value = false;
   }
-  pendingInventory.value = '';
+}
+
+/**
+ * The Push of a files section's local content : a local inventory (into a new repository, named
+ * after it), a local playbook, vars file or workflow file (into a repository of the section's
+ * usage, the playbooks and the vars files all with it).
+ */
+function pushLocalFiles() {
+  const f = projectFiles.value;
+  const section = currentTab.value;
+  if (!f) return;
+  if (f.dirty) {
+    toast.warning(t('designer.syncSaveFirst'));
+    return;
+  }
+  const inventory = f.localInventory;
+  const helps = {
+    Inventories: 'designer.pushTarget.helpInventory',
+    Playbooks: 'designer.pushTarget.helpFolder',
+    VarsFiles: 'designer.pushTarget.helpFolder',
+    Workflows: 'designer.pushTarget.helpFile',
+  };
+  const repositories = pushTargetChoices(section, {
+    formsRepos: formsRepos.value,
+    listingRepositories: f.repositories,
+  });
+  openPushTarget({
+    section,
+    usage: SECTION_USAGE[section],
+    help: t(helps[section]),
+    repositories,
+    selected: repositories[0] || '',
+    canCreate: section === 'Inventories' ? canCreateInventories.value : canCreateRepositories.value,
+    name: inventory || '',
+    autoPush: !!inventory,
+    push: (name) => (inventory ? f.adoptInto(inventory, name) : f.adoptFile(f.localFile, name)),
+  });
 }
 
 const activeEditor = ref(null);
@@ -3589,6 +3689,8 @@ async function deleteLock(proceed = true) {
 // forms repositories (issue #414) : the forms live in git, the designer
 // saves into the working trees and 'Push to repo' commits & pushes them
 const formsRepos = ref([]);
+// the forms repositories read at least once : until then, none does not mean the local mode
+const formsReposKnown = ref(false);
 // the repository the form shown is in (its playbookRepository: __self__) : the one it was read
 // from, or the only forms repository ; none : the local forms folder
 const currentFormRepository = computed(
@@ -3618,8 +3720,6 @@ const repoConfigMode = computed(() => configInDatabase.value && formsRepos.value
 const canRestore = computed(() => formsRepos.value.length === 0 || configInDatabase.value);
 const syncing = ref(false);
 const loadingRepos = ref(false);
-const showPushModal = ref(false);
-const pushRepo = ref(''); // "" means all repositories
 const showLoadModal = ref(false);
 const loadRepo = ref('');
 
@@ -3646,6 +3746,7 @@ async function loadFormsRepos() {
     formsRepos.value = result.data?.repositories || [];
     configRepo.value = result.data?.configRepo || '';
     stagedForms.value = !!result.data?.staged;
+    formsReposKnown.value = true;
   } catch (err) {
     // a transient failure must not wipe the repo list (it would hide the push
     // button and the unpushed indicator for work that is still unpushed)
@@ -3761,30 +3862,132 @@ function pullAndReload(name) {
   });
 }
 
-// the dropdown options : one entry per forms repository
-const pushRepoOptions = computed(() => formsRepos.value.map((r) => ({ value: r.name, label: r.name })));
-
 function pushToRepo() {
   if (isDirty.value) {
     toast.warning(t('designer.syncSaveFirst'));
     return;
   }
   if (formsRepos.value.length > 1) {
-    // several forms repositories : choose one (default to the config-origin repo)
-    pushRepo.value = defaultRepo();
-    showPushModal.value = true;
+    // several forms repositories : choose one (default to the config-origin repo), or push all
+    openPushTarget({
+      section: currentTab.value,
+      title: t('designer.pushChooseTitle'),
+      help: t('designer.pushTarget.helpChoose'),
+      repositories: formsRepos.value.map((r) => r.name),
+      selected: defaultRepo(),
+      pushAll: true,
+      push: (name) => syncRepos(name),
+      pushEvery: () => syncRepos(),
+    });
   } else {
     syncRepos();
   }
 }
 
+// the tab shown holds local content : the forms in local mode (no forms repository), or the
+// categories or the constants no repository holds (lib/pushTarget.js keyIsLocal) ; its Push asks
+// where (pushLocalConfig)
+const localConfigTab = computed(() => {
+  const tab = currentTab.value;
+  if (tab === 'Forms') return formsReposKnown.value && !formsRepos.value.some((r) => r.forms);
+  const key = KEY_SECTIONS[tab];
+  return (
+    !!key &&
+    keyIsLocal(keyInfo.value[key], {
+      baseRepository: keyInfo.value.baseRepository,
+      configInDatabase: configInDatabase.value,
+    })
+  );
+});
+
+/**
+ * The Push of the local forms, categories or constants : the dialog, with the repositories of the
+ * tab's usage and New repository ; a new forms repository takes the local forms on its first clone
+ * (the server seeds it), the categories and the constants move into theirs (pushLocalKey).
+ */
+function pushLocalConfig() {
+  if (isDirty.value) {
+    toast.warning(t('designer.syncSaveFirst'));
+    return;
+  }
+  const tab = currentTab.value;
+  const key = KEY_SECTIONS[tab];
+  const repositories = pushTargetChoices(tab, { formsRepos: formsRepos.value });
+  openPushTarget({
+    section: tab,
+    usage: SECTION_USAGE[tab],
+    help: t(key ? 'designer.pushTarget.helpKey' : 'designer.pushTarget.helpForms'),
+    repositories,
+    selected: repositories[0] || '',
+    canCreate: canCreateRepositories.value,
+    push: (name) => (key ? pushLocalKey(key, name) : pushLocalForms(name)),
+  });
+}
+
+/**
+ * The local forms pushed : the forms repository chosen (a new one seeded with them on its first
+ * clone) committed and pushed, then the designer reads the forms from it.
+ *
+ * Args:
+ *   name (string): the forms repository.
+ *
+ * Returns:
+ *   Promise<boolean>: false when the push failed.
+ */
+async function pushLocalForms(name) {
+  const done = await syncRepos(name);
+  if (done) await reloadFromDisk();
+  return done;
+}
+
+/**
+ * The local categories or constants pushed : their local files moved into the repository now used
+ * for them (POST /api/v2/config/keyfiles/adopt), which is then committed and pushed ; the designer
+ * reads them from there.
+ *
+ * Args:
+ *   key (string): 'categories' or 'constants'.
+ *   name (string): the repository.
+ *
+ * Returns:
+ *   Promise<boolean>: false when the move or the push failed.
+ */
+async function pushLocalKey(key, name) {
+  syncing.value = true;
+  let done = false;
+  try {
+    await axios.post('/api/v2/config/keyfiles/adopt', { key, repository: name });
+    await axios.post(`/api/v2/forms-repos/sync/${encodeURIComponent(name)}`, {});
+    toast.success(t('designer.files.pushed', { repository: name }));
+    done = true;
+  } catch (err) {
+    toast.error(Helpers.parseAxiosResponseError(err));
+  } finally {
+    syncing.value = false;
+    await loadFormsRepos();
+    await loadLock();
+  }
+  await reloadFromDisk();
+  return done;
+}
+
+/**
+ * Commits and pushes a forms repository, or every one.
+ *
+ * Args:
+ *   name (string|undefined): the repository ; none : all of them.
+ *
+ * Returns:
+ *   Promise<boolean>: false when the push failed.
+ */
 async function syncRepos(name) {
-  showPushModal.value = false;
+  let done = false;
   syncing.value = true;
   try {
     const url = name ? `/api/v2/forms-repos/sync/${encodeURIComponent(name)}` : `/api/v2/forms-repos/sync`;
     await axios.post(url, {});
     toast.success(t('designer.syncDone'));
+    done = true;
   } catch (err) {
     const error = err.response?.data?.error || err.message;
     const details = err.response?.data?.details;
@@ -3794,6 +3997,7 @@ async function syncRepos(name) {
     await loadFormsRepos(); // refresh the unpushed indicator
     await loadLock(); // the lock poll was suppressed while busy : re-verify now
   }
+  return done;
 }
 
 // create a new forms file : a file only exists through a form pointing at it,
@@ -4034,14 +4238,15 @@ const toolbarActions = computed(() => {
         disabled: !f.dirty || f.busy || readOnly,
         title: f.repository ? t('designer.saveLocal') : undefined,
       },
-      // a local inventory open : its Push makes it a repository (pushLocalInventory)
-      f.localInventory
+      // a local file open (a local inventory's, a playbook, a vars file, a workflow in no repository) :
+      // its Push asks where (pushLocalFiles) ; a local inventory only goes into a new repository
+      f.localInventory || f.localFile
         ? {
             key: 'push',
-            run: () => pushLocalInventory(f.localInventory),
-            disabled: f.dirty || f.busy || readOnly || !canCreateInventories.value,
-            color: !f.dirty && canCreateInventories.value ? 'orange' : undefined,
-            title: t('designer.files.pushLocalInventory'),
+            run: pushLocalFiles,
+            disabled: f.dirty || f.busy || readOnly || (inventories && !canCreateInventories.value),
+            color: !f.dirty && !(inventories && !canCreateInventories.value) ? 'orange' : undefined,
+            title: t('designer.pushTarget.title'),
           }
         : {
             key: 'push',
@@ -4087,14 +4292,24 @@ const toolbarActions = computed(() => {
       disabled: !isValid.value || !isDirty.value || busyOrTemplated.value,
       title: repos ? t('designer.saveLocal') : undefined,
     },
-    {
-      key: 'push',
-      run: pushToRepo,
-      show: repos,
-      disabled: isDirty.value || busyOrTemplated.value || !hasUnpushed.value,
-      color: !isDirty.value && !busyOrTemplated.value && hasUnpushed.value ? 'orange' : undefined,
-      title: syncing.value ? t('designer.syncing') : undefined,
-    },
+    // local content (the forms in local mode, the categories or the constants in no repository) :
+    // its Push asks where (pushLocalConfig)
+    localConfigTab.value
+      ? {
+          key: 'push',
+          run: pushLocalConfig,
+          disabled: isDirty.value || busyOrTemplated.value,
+          color: !isDirty.value && !busyOrTemplated.value ? 'orange' : undefined,
+          title: syncing.value ? t('designer.syncing') : t('designer.pushTarget.title'),
+        }
+      : {
+          key: 'push',
+          run: pushToRepo,
+          show: repos,
+          disabled: isDirty.value || busyOrTemplated.value || !hasUnpushed.value,
+          color: !isDirty.value && !busyOrTemplated.value && hasUnpushed.value ? 'orange' : undefined,
+          title: syncing.value ? t('designer.syncing') : undefined,
+        },
     { key: 'restore', run: restore, show: canRestore.value, disabled: busyOrTemplated.value },
     ...textActions(busy.value || !editorTarget.value, busy.value || !isDirty.value || !editorTarget.value),
     // the visual tab : a row added to its outline (a category, a constant, a field)
@@ -4318,27 +4533,34 @@ onBeforeUnmount(() => {
         </template>
       </BsModal>
 
-      <!-- Modal - choose repository to push -->
-      <BsModal v-if="showPushModal" @close="showPushModal = false" icon="code-branch">
-        <template #title> {{ t('designer.pushChooseTitle') }} </template>
-        <template #default>
-          <BsInput
-            :isFloating="false"
-            type="select"
-            icon="code-branch"
-            v-model="pushRepo"
-            :values="pushRepoOptions"
-            name="pushRepo"
-            :label="t('designer.pushRepoLabel')"
-          />
-        </template>
-        <template #footer>
-          <!-- symmetric with the load modal : syncRepos() without a name pushes
-               every repository in one call -->
-          <BsButton icon="code-branch" @click="syncRepos(pushRepo)">{{ t('designer.commitSync') }}</BsButton>
-          <BsButton icon="code-branch" @click="syncRepos()">{{ t('designer.pushAll') }}</BsButton>
-        </template>
-      </BsModal>
+      <!-- Modal - where a Push goes : local content into a repository of its section's usage, or the
+           forms' repository among several (AppPushTargetDialog) -->
+      <AppPushTargetDialog
+        v-if="pushTarget"
+        :title="pushTarget.title"
+        :help="pushTarget.help"
+        :repositories="pushTarget.repositories"
+        :selected="pushTarget.selected"
+        :canCreate="pushTarget.canCreate"
+        :busy="pushTargetBusy || busy"
+        :pushAll="pushTarget.pushAll"
+        @push="onPushTarget"
+        @pushAll="onPushTargetAll"
+        @newRepository="onPushTargetNew"
+        @close="pushTarget = null"
+      />
+      <!-- a new repository for it : the repositories' New dialog, over the push dialog (only for a user
+           who may create a repository) -->
+      <div v-if="canCreateRepositories && pushTarget" class="af-nested-dialogs">
+        <AppAdminMulti
+          ref="repoDialog"
+          :apiVersion="2"
+          :settings="repoDialogSettings"
+          dialogOnly
+          canCreateChoices
+          @created="onRepoCreated"
+        />
+      </div>
 
       <!-- Modal - choose repository to load -->
       <BsModal v-if="showLoadModal" @close="showLoadModal = false" icon="cloud-arrow-down">
@@ -5500,19 +5722,6 @@ onBeforeUnmount(() => {
                     :editorStyle="editorStyle('100%')"
                     @init="onEditorInit"
                     @reveal="showView('yaml')"
-                    :canCreateInventories="canCreateInventories"
-                    @newInventory="newInventory"
-                  />
-                  <!-- a new inventory : the repositories' New dialog, used for inventories (only for a user
-                       who may create a repository) -->
-                  <AppAdminMulti
-                    v-if="currentTab === 'Inventories' && canCreateInventories"
-                    ref="inventoryRepoDialog"
-                    :apiVersion="2"
-                    :settings="inventoryRepoSettings"
-                    dialogOnly
-                    canCreateChoices
-                    @created="onInventoryRepoCreated"
                   />
                 </div>
                 <!-- the RTE images, their builds and the builders -->
