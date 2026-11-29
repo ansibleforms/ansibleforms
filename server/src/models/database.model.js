@@ -6,6 +6,7 @@ import CrudModel from './crud.model.js';
 import Errors from '../lib/errors.js';
 import mysql from './db.model.js';
 import Credential from './credential.model.v2.js';
+import { assertEnabled } from "../lib/enabledRecords.js";
 
 // what a database shows of its credential (the list's columns, its page) : where it connects,
 // never its login
@@ -135,6 +136,8 @@ class Database extends CrudModel {
    */
   static async credentialFor(name) {
     const database = name ? await super.findByName(this.modelName, String(name)) : null;
+    // one turned off is queried by no form : the field says it is disabled
+    assertEnabled("database", database);
     return database?.credential ? Credential.exactPattern(database.credential) : name;
   }
 

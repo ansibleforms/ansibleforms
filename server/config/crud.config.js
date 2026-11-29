@@ -70,6 +70,8 @@ const crudConfigs = {
       // only (Credential.update strips it from any other write), read freely
       { name: 'rte_cert_sha256' },
       { name: 'description' },
+      // turned off, it is not used (lib/enabledRecords.js) ; on by default
+      { name: 'enabled', isBoolean: true },
       { name: 'db_type' },
       { name: 'vault_path' },
       { name: 'secret_store' },
@@ -154,6 +156,8 @@ const crudConfigs = {
       { name: 'id', isKey: true },
       { name: 'name', isNaturalKey: true, required: true },
       { name: 'description' },
+      // turned off, it is not used (lib/enabledRecords.js) ; on by default
+      { name: 'enabled', isBoolean: true },
       // a credential of Connections > Credentials, of type database
       { name: 'credential', required: true },
       { name: 'managed', isBoolean: true },
@@ -176,6 +180,8 @@ const crudConfigs = {
       { name: 'id', isKey: true },
       { name: 'name', isNaturalKey: true, required: true },
       { name: 'description' },
+      // turned off, it is not used (lib/enabledRecords.js) ; on by default
+      { name: 'enabled', isBoolean: true },
       // registry.example.com, ghcr.io/myorg : no scheme (https:// is taken off)
       { name: 'url', required: true },
       // a credential of Connections > Credentials, of type registry ; none : used anonymously
@@ -281,6 +287,8 @@ const crudConfigs = {
       { name: 'name', isNaturalKey: true, required: true },
       { name: 'type', required: true },
       { name: 'description' },
+      // turned off, it is not used (lib/enabledRecords.js) ; on by default
+      { name: 'enabled', isBoolean: true },
       // its own address : empty once its credential carries one (setDefault : the column is NOT NULL)
       { name: 'url', setDefault: true },
       { name: 'token', isEncrypted: true },
@@ -363,6 +371,8 @@ const crudConfigs = {
       { name: 'user' },
       { name: 'password', isEncrypted: true, setDefault: true },
       { name: 'description' },
+      // turned off, it is not used (lib/enabledRecords.js) ; on by default
+      { name: 'enabled', isBoolean: true },
       // the roles, the categories and the constants, each from its own file (lib/configKeys.js) ;
       // the Config usage of before (use_for_config) is split into them
       { name: 'use_for_roles', isBoolean: true },

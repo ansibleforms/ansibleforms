@@ -1206,6 +1206,7 @@
                           "use_for_categories": { "type": "boolean", "description": "The file of it giving controller_categories: (any name, any folder) holds the categories (config.yaml still read, deprecated). One repository at most" },
                           "use_for_constants": { "type": "boolean", "description": "The file of it giving controller_constants: (any name, any folder) holds the constants (config.yaml still read, deprecated). One repository at most" },
                           "use_for_forms": { "type": "boolean" },
+                          "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
                           "use_for_playbooks": { "type": "boolean" },
                           "use_for_workflows": { "type": "boolean" },
                   "use_for_inventories": { "type": "boolean" },
@@ -1277,6 +1278,7 @@
                   "use_for_constants": { "type": "boolean", "description": "The file of it giving controller_constants: (any name, any folder) holds the constants (config.yaml still read, deprecated). One repository at most" },
                   "use_for_config": { "type": "boolean", "deprecated": true, "description": "Deprecated since 7.8.0, removed in 8: applied as use_for_roles, use_for_categories and use_for_constants" },
                   "use_for_forms": { "type": "boolean" },
+                  "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
                   "use_for_playbooks": { "type": "boolean" },
                   "use_for_workflows": { "type": "boolean" },
                   "use_for_inventories": { "type": "boolean" },
@@ -1411,6 +1413,7 @@
                     "use_for_categories": { "type": "boolean", "description": "The file of it giving controller_categories: (any name, any folder) holds the categories (config.yaml still read, deprecated). One repository at most" },
                     "use_for_constants": { "type": "boolean", "description": "The file of it giving controller_constants: (any name, any folder) holds the constants (config.yaml still read, deprecated). One repository at most" },
                     "use_for_forms": { "type": "boolean" },
+                    "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
                     "use_for_playbooks": { "type": "boolean" },
                     "use_for_workflows": { "type": "boolean" },
                   "use_for_inventories": { "type": "boolean" },
@@ -1485,6 +1488,7 @@
                   "use_for_constants": { "type": "boolean", "description": "The file of it giving controller_constants: (any name, any folder) holds the constants (config.yaml still read, deprecated). One repository at most" },
                   "use_for_config": { "type": "boolean", "deprecated": true, "description": "Deprecated since 7.8.0, removed in 8: applied as use_for_roles, use_for_categories and use_for_constants" },
                   "use_for_forms": { "type": "boolean" },
+                  "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
                   "use_for_playbooks": { "type": "boolean" },
                   "use_for_workflows": { "type": "boolean" },
                   "use_for_inventories": { "type": "boolean" },
@@ -1559,6 +1563,7 @@
         ],
         "responses": {
           "200": { "description": "Repository clone started" },
+          "409": { "description": "The repository is disabled, or busy" },
           "500": { "description": "Failed to clone repository" }
         }
       }
@@ -1579,6 +1584,7 @@
         ],
         "responses": {
           "200": { "description": "Repository reset started" },
+          "409": { "description": "The repository is disabled, or busy" },
           "500": { "description": "Failed to reset repository" }
         }
       }
@@ -1599,6 +1605,7 @@
         ],
         "responses": {
           "200": { "description": "Repository pull started" },
+          "409": { "description": "The repository is disabled, or busy" },
           "500": { "description": "Failed to pull repository" }
         }
       }
@@ -6612,6 +6619,9 @@
           },
           "403": {
             "description": "No access (missing role option)"
+          },
+          "409": {
+            "description": "The repository is disabled, or busy"
           },
           "500": {
             "description": "Failed to sync repository"
@@ -12544,6 +12554,7 @@
           "name": { "type": "string", "example": "vault" },
           "type": { "type": "string", "enum": ["vault", "cyberark_ccp"] },
           "description": { "type": "string" },
+          "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
           "url": { "type": "string", "example": "https://vault.example.com:8200" },
           "token": { "type": "string", "description": "HashiCorp Vault token" },
           "namespace": { "type": "string", "description": "Vault Enterprise namespace" },
@@ -12567,6 +12578,7 @@
           "repo_file": { "type": "string", "nullable": true, "readOnly": true, "description": "The file its entry is in, in that repository (any name, any folder : registries.yaml)" },
           "name": { "type": "string", "description": "The name a runtime environment definition gives (registry: name)", "example": "ghcr" },
           "description": { "type": "string", "example": "The team's images" },
+          "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
           "url": { "type": "string", "description": "Its host, with its port and path if any; an https:// typed is taken off", "example": "ghcr.io/myorg" },
           "credential": { "type": "string", "nullable": true, "description": "The credential of type registry it logs in with (a user and a password or token); empty for a public registry", "example": "ghcr-login" },
           "tls_verify": { "type": "boolean", "description": "Its TLS certificate checked (the default); off skips the TLS check", "default": true },
@@ -12583,6 +12595,7 @@
           "repo_file": { "type": "string", "nullable": true, "readOnly": true, "description": "The file its entry is in, in that repository (any name, any folder : databases.yaml)" },
           "name": { "type": "string", "description": "The name a field's dbConfig gives", "example": "cmdb" },
           "description": { "type": "string", "example": "The CMDB" },
+          "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
           "credential": { "type": "string", "description": "The credential of type database it connects with: its engine, server, database and login", "example": "cmdb-login" },
           "db_type": { "type": "string", "readOnly": true, "description": "Its credential's database type", "example": "mysql" },
           "db_name": { "type": "string", "readOnly": true, "description": "Its credential's database" },
@@ -12616,6 +12629,7 @@
           "issuer": { "type": "string", "description": "An oidc credential's issuer, the provider's address (its user is the client ID, its password the client secret)", "example": "https://accounts.google.com" },
           "redirect_uri": { "type": "string", "description": "An entraid or oidc credential's redirect URL, as registered with its client. Empty : the app's URL setting and the type's callback path (/api/v2/auth/entraid/callback, /api/v2/auth/oidc/callback)", "example": "https://forms.example.com/api/v2/auth/entraid/callback" },
           "description": { "type": "string", "description": "Description of the credential.", "example": "Main DB credential" },
+          "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
           "db_type": { "type": "string", "description": "Type of database (mysql, postgres, etc).", "example": "mysql" },
           "secret_store": { "type": "string", "description": "Name of the secret store user and password are read from.", "example": "vault" },
           "secret_ref": { "type": "string", "description": "Where the secret lives in the store, e.g. a Vault path.", "example": "secret/myapp/prod" },

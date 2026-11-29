@@ -4,6 +4,8 @@ CREATE TABLE `secret_stores` (
   `name` varchar(250) NOT NULL,
   `type` varchar(20) NOT NULL,
   `description` text DEFAULT NULL,
+  -- turned off, it is not used : refused where it would be (lib/enabledRecords.js)
+  `enabled` tinyint(4) DEFAULT 1,
   `url` varchar(500) NOT NULL,
   `token` text DEFAULT NULL,
   -- a credential whose password is the token (a Vault), or that holds the AppID and client

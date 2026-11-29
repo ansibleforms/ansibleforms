@@ -28,6 +28,7 @@ import { servedRoles, missingReferences } from "./configRoles.js";
 import { scanRepository } from "./repoObjects/repoFiles.js";
 import { fileKeyOf, typeKeyOf } from "./repoObjects/types.js";
 import appConfig from "../../config/app.config.js";
+import { ENABLED } from "./enabledRecords.js";
 
 // ===========================================================================
 // THE KEYS
@@ -154,7 +155,7 @@ export const isTemplate = (text) => YTT_DIRECTIVE.test(String(text ?? ""));
  *     (its own file there, giving no key : refused) }].
  */
 export async function keySources() {
-  const rows = await mysql.do(`SELECT name, ${CONFIG_KEYS.map((k) => k.flag).join(", ")} FROM AnsibleForms.\`repositories\` ORDER BY name`);
+  const rows = await mysql.do(`SELECT name, ${CONFIG_KEYS.map((k) => k.flag).join(", ")} FROM AnsibleForms.\`repositories\` WHERE ${ENABLED} ORDER BY name`);
   const out = [];
   const scans = new Map();
   for (const k of CONFIG_KEYS) {
@@ -1155,7 +1156,7 @@ export async function adoptKeyFiles(key, repository, opts = {}) {
   if (!k) throw new Errors.BadRequestError(`'${key}' is neither the categories nor the constants`);
   const name = String(repository ?? "");
   // the same read as keySources : the repository's usage of the key, from its record
-  const rows = await mysql.do(`SELECT name, ${CONFIG_KEYS.map((x) => x.flag).join(", ")} FROM AnsibleForms.\`repositories\` ORDER BY name`);
+  const rows = await mysql.do(`SELECT name, ${CONFIG_KEYS.map((x) => x.flag).join(", ")} FROM AnsibleForms.\`repositories\` WHERE ${ENABLED} ORDER BY name`);
   const row = (rows || []).find((r) => r.name === name);
   if (!row || !Number(row[k.flag]) || !Repo.isValidName(name)) throw new Errors.BadRequestError(`'${name}' is no repository used for the ${key}`);
   const dir = Repo.folderOf(name);

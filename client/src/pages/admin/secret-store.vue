@@ -31,6 +31,7 @@ import { recordButtons } from '@/lib/recordButtons';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useAppStore } from '@/stores/app';
 import { repositorySourceFields } from '@/lib/repositoryUsage';
+import { isEnabled } from '@/lib/enabledRecords';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -60,6 +61,8 @@ const EDITED = [
   'pvwa_credential',
   'pvwa_auth',
   'platform_id',
+  // on or off : at the end of its Details, written by Save
+  'enabled',
 ];
 // the types, Vault last, as the dialog's : a short name beside the radio, the rest in its hint
 const TYPES = [...SECRET_STORE_TYPES].reverse();
@@ -93,6 +96,8 @@ function editable(record) {
     pvwa_credential: record.pvwa_credential ?? '',
     pvwa_auth: record.pvwa_auth || 'cyberark',
     platform_id: record.platform_id ?? '',
+    // on for one from before the flag
+    enabled: isEnabled(record),
   };
 }
 
@@ -232,6 +237,7 @@ const tabFields = computed(() => {
       ...repositorySourceFields(t, store.value),
       ['name', t('settings.fields.name'), t('settings.secretStores.nameHelp')],
       ['description', t('settings.fields.description')],
+      ['enabled', t('settings.common.enabled'), t('settings.secretStores.enabledHelp')],
     ],
     type: [
       ...TYPES.map((type) => [
@@ -320,6 +326,7 @@ async function save() {
   const data = {
     name: e.name.trim(),
     description: e.description.trim(),
+    enabled: e.enabled ? 1 : 0,
     type: e.type,
     namespace: isVault.value && e.vault_enterprise ? e.namespace.trim() : '',
     cache_ttl_seconds: e.cache_ttl_seconds,
@@ -501,6 +508,14 @@ onMounted(async () => {
                 icon="info-circle"
                 :isFloating="false"
                 :label="t('settings.fields.description')"
+              />
+              <!-- on or off, last : turned off, it is asked nothing ; written by Save -->
+              <AppEnabledSwitch
+                v-show="fieldShown('enabled')"
+                id="af-store-enabled"
+                v-model="edit.enabled"
+                :help="t('settings.secretStores.enabledHelp')"
+                :disabled="readOnly"
               />
             </template>
             <!-- Type : CyberArk CCP or HashiCorp Vault, set when it was made (the credentials that read

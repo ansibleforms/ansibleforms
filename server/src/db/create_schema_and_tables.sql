@@ -68,6 +68,8 @@ CREATE TABLE `credentials` (
   `host` varchar(250) DEFAULT NULL,
   `port` int(11) DEFAULT NULL,
   `description` text DEFAULT NULL,
+  -- turned off, it is not used : refused where it would be (lib/enabledRecords.js)
+  `enabled` tinyint(4) DEFAULT 1,
   `secure` tinyint(4) DEFAULT NULL,
   `db_type` varchar(10) DEFAULT NULL,
   `db_name` varchar(255) DEFAULT NULL,  
@@ -210,6 +212,8 @@ CREATE TABLE `secret_stores` (
   `name` varchar(250) NOT NULL,
   `type` varchar(20) NOT NULL,
   `description` text DEFAULT NULL,
+  -- turned off, it is not used : refused where it would be (lib/enabledRecords.js)
+  `enabled` tinyint(4) DEFAULT 1,
   `url` varchar(500) NOT NULL,
   `token` text DEFAULT NULL,
   -- a credential whose password is the token (a Vault), or that holds the AppID and client
@@ -253,6 +257,8 @@ CREATE TABLE `registries` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(250) NOT NULL,
   `description` text DEFAULT NULL,
+  -- turned off, it is not used : refused where it would be (lib/enabledRecords.js)
+  `enabled` tinyint(4) DEFAULT 1,
   `url` varchar(500) NOT NULL,
   `credential` varchar(250) DEFAULT NULL,
   `tls_verify` tinyint(4) DEFAULT 1,
@@ -273,6 +279,8 @@ CREATE TABLE `databases` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(250) NOT NULL,
   `description` text DEFAULT NULL,
+  -- turned off, it is not used : refused where it would be (lib/enabledRecords.js)
+  `enabled` tinyint(4) DEFAULT 1,
   `credential` varchar(250) NOT NULL,
   `managed` tinyint(4) DEFAULT 0,
   -- the repository and the file it comes from ; NULL for one kept in the app only
@@ -551,6 +559,8 @@ CREATE TABLE `repositories` (
   `password` text DEFAULT NULL,
   `uri` varchar(250) DEFAULT NULL,
   `description` text DEFAULT NULL,
+  -- turned off, it is not used : refused where it would be (lib/enabledRecords.js)
+  `enabled` tinyint(4) DEFAULT 1,
   `use_for_forms` tinyint(4) DEFAULT NULL,
   `use_for_playbooks` tinyint(4) DEFAULT NULL,
   -- added by a patch on an existing install ; keep both paths in sync (schema.model.js)

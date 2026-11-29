@@ -988,6 +988,8 @@ export default {
     },
     // Connections > Databases : the databases forms query, each with its database credential
     databases: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: '無効にすると、どのフォームもクエリしません。',
       field: 'フィールド',
       label: 'データベース',
       // the list's column of the database type (its credential's)
@@ -1000,6 +1002,8 @@ export default {
     },
     // Connections > Registries : the container registries the runtime environments are pushed to
     registries: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: '無効にすると、ここへのビルドもここからのプルもされません。',
       label: 'レジストリ',
       description: 'ランタイム環境をプッシュし、プルするコンテナーレジストリ。',
       nameHelp: 'ランタイム環境の registry がプッシュ先として指定する名前です。',
@@ -1045,6 +1049,8 @@ export default {
       presetMonthly: '毎月',
     },
     common: {
+      // a connection's Enabled : its list's column and its page's switch
+      enabled: '有効',
       enable: '有効にする',
       disable: '無効にする',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1351,6 +1357,8 @@ export default {
       rolesNotGiven: 'グループは作成されましたが、次のロールは付与されませんでした: {names}。',
     },
     repositories: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: '無効にすると、プルも読み込みもされず、保存もできません。',
       label: 'リポジトリ',
       labelPlural: 'リポジトリ',
       description: 'フォーム、playbook、設定、変数ファイルを保存する Git リポジトリです。',
@@ -1784,6 +1792,8 @@ export default {
       fieldsRequiredSocket: '名前とソケットパスは必須です。',
     },
     secretStores: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: '無効にすると、ここに保管された認証情報は解決されません。',
       label: 'シークレットストア',
       description: '認証情報が読み取る外部シークレットマネージャー (HashiCorp Vault など)。',
       nameHelp: "認証情報はこの名前を使います。Vault パスを使うには HashiCorp Vault を 'vault' と名付けます。",
@@ -1883,6 +1893,8 @@ export default {
       hostEntry: 'ホストエントリ',
     },
     credentials: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: '無効にすると、何もこれでサインインや接続をしません。',
       label: '認証情報',
       description: 'フォームからデータベースや外部サービスに接続するための、再利用可能な認証情報です。',
       adminOnlyNotice:

@@ -15,6 +15,7 @@ import { isAdminRequest } from "../../lib/adminGrants.js";
 import { publicError } from "./publicError.js";
 import { testDatabase } from "./credential.controller.js";
 import RepoObjects from "../../lib/repoObjects/index.js";
+import { assertEnabled } from "../../lib/enabledRecords.js";
 
 /**
  * Keeps a user who is not an admin from naming a credential only an admin may name
@@ -142,6 +143,8 @@ const check = async (req, res) => {
   try {
     const database = await Database.findById(req.params.id);
     if (!database) throw new Errors.NotFoundError(i18n.t(req, "resources.databaseNotFound"));
+    // one turned off is not tested : it is used by nothing until it is turned on
+    assertEnabled("database", database);
     await testDatabase(req, database.credential, database.db_type);
     return res.json(RestResult.single({ message: i18n.t(req, "success.connectionOk", { resource: database.name }) }));
   } catch (err) {

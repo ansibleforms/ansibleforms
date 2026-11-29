@@ -17,6 +17,7 @@ import axios from 'axios';
 import { toast } from 'vue-sonner';
 import { askConfirm } from '@/lib/confirmPrompt';
 import { esc } from '@/lib/tableCells';
+import { isEnabled } from '@/lib/enabledRecords';
 
 // ===========================================================================
 // THE TYPES
@@ -497,7 +498,7 @@ export function pullOrder(repos) {
 
 /**
  * The repositories Push all pushes : the ones the app writes to (a usage on) with changes not
- * pushed yet, as a row's own Push is enabled for. None : the button stays greyed.
+ * pushed yet, turned on, as a row's own Push is enabled for. None : the button stays greyed.
  *
  * Args:
  *   repos (object[]): the repositories, as the list shows them.
@@ -506,7 +507,7 @@ export function pullOrder(repos) {
  *   object[]: the repositories to push.
  */
 export const toPush = (repos) =>
-  (Array.isArray(repos) ? repos : []).filter((r) => !!r?.unpushed && usedFor(r).length > 0);
+  (Array.isArray(repos) ? repos : []).filter((r) => !!r?.unpushed && usedFor(r).length > 0 && isEnabled(r));
 
 // ===========================================================================
 // THE QUESTION BEFORE A SAVE

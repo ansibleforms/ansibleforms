@@ -28,6 +28,7 @@ import { cleanupQuery } from '../lib/storedJobExpiry.js';
 import { endReached } from '../lib/scheduleEnd.js';
 // the maintenance tasks' crons, and the record of their runs (Jobs > System)
 import { taskCron, taskEnabled, taskRunnable, taskSwitchedOn, deprecatedSchedule, recorded, counted, sentence, systemTask, scheduleValue, launchNext } from '../lib/systemTasks.js';
+import { ENABLED } from "../lib/enabledRecords.js";
 
 // the cron registry is re-read from the database even without a change notice (lib/epochs.js),
 // in case one was missed : the system task scheduleResync (SCHEDULE_RESYNC_CRON)
@@ -168,7 +169,7 @@ class CronService {
         try {
           // Check if repository is already running
           const repos = await mysql.do(
-            "SELECT status FROM AnsibleForms.`repositories` WHERE name=? AND COALESCE(status,'')<>'running'",
+            `SELECT status FROM AnsibleForms.\`repositories\` WHERE name=? AND COALESCE(status,'')<>'running' AND ${ENABLED}`,
             [name],
             true
           );
@@ -489,7 +490,8 @@ class CronService {
     const done = { added: 0, updated: 0, removed: 0, schedules: 0, repositories: 0, failed: [] };
     try {
       const repositories = await mysql.do(
-        "SELECT name, cron FROM AnsibleForms.`repositories` WHERE cron<>''",
+        // a repository turned off is not pulled on its schedule (lib/enabledRecords.js)
+        `SELECT name, cron FROM AnsibleForms.\`repositories\` WHERE cron<>'' AND ${ENABLED}`,
         undefined,
         true
       );

@@ -7,6 +7,8 @@ CREATE TABLE `repositories` (
   `password` text DEFAULT NULL,
   `uri` varchar(250) DEFAULT NULL,
   `description` text NOT NULL,
+  -- turned off, it is not used : refused where it would be (lib/enabledRecords.js)
+  `enabled` tinyint(4) DEFAULT 1,
   `use_for_forms` tinyint(4) DEFAULT NULL,
   `use_for_playbooks` tinyint(4) DEFAULT NULL,  
   `cron` varchar(50) DEFAULT NULL,  

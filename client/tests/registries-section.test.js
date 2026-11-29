@@ -117,11 +117,12 @@ describe('the Registries list', () => {
       registries.fields.filter((f) => !f.noTable),
       registries.columnOrder,
     );
-    expect(columns.map((f) => f.key)).toEqual(['id', 'name', 'url', 'description', 'used_by_count']);
-    expect(columns.filter((f) => !f.hidden).map((f) => f.key)).toEqual(['name', 'url', 'description']);
+    expect(columns.map((f) => f.key)).toEqual(['id', 'enabled', 'name', 'url', 'description', 'used_by_count']);
+    expect(columns.filter((f) => !f.hidden).map((f) => f.key)).toEqual(['enabled', 'name', 'url', 'description']);
     // the fields keep their order : the dialog and the page still have Name, Description, Address
     expect(registries.fields.filter((f) => !f.noTable).map((f) => f.key)).toEqual([
       'id',
+      'enabled',
       'name',
       'description',
       'url',
@@ -220,10 +221,11 @@ describe('a registry page', () => {
 
   it('has the Details, Credentials and Used by tabs, its actions Test connection and Delete', () => {
     const page = read('src/pages/admin/registry.vue');
-    expect(page).toMatch(/actions: list\.actions\.filter\(\(a\) => a\.name !== 'edit'\)/);
+    // the list's Enable and Disable act at once : the page's switch waits for Save
+    expect(page).toContain("actions: list.actions.filter((a) => !['edit', 'enable', 'disable'].includes(a.name))");
     expect(page).toMatch(/\/api\/v2\/registry\/\$\{encodeURIComponent\(registryId\.value\)\}\/check/);
     expect(page).toMatch(/<AppLinkedTable\s+v-if="active \|\| searching"/);
-    expect(registries.actions.map((a) => a.name)).toEqual(['edit', 'test', 'delete']);
+    expect(registries.actions.map((a) => a.name)).toEqual(['edit', 'test', 'enable', 'disable', 'delete']);
   });
 
   it('lists the runtime environments naming it, each opening the Designer', () => {

@@ -8,6 +8,7 @@ import Helpers from '@/lib/Helpers';
 import { sortPulls } from '@/lib/pullResults';
 import { useAppStore } from '@/stores/app';
 import { pullOrder, toPush } from '@/lib/repositoryUsage';
+import { isEnabled } from '@/lib/enabledRecords';
 
 const { t } = useI18n();
 const settings = computed(() => getSettings(t));
@@ -77,7 +78,8 @@ async function pullAll() {
   pullingAll.value = true;
   try {
     const result = await axios.get('/api/v2/repository/');
-    const repos = Array.isArray(result.data.records) ? result.data.records : [];
+    // those turned off are left alone : not pulled until they are on again
+    const repos = (Array.isArray(result.data.records) ? result.data.records : []).filter(isEnabled);
     for (const repo of repos) showRunning(repo.name, 'clone');
     const pull = (repo) => axios.post(`/api/v2/repository/${encodeURIComponent(repo.name)}/clone`, {});
     const [ordered, rest] = pullOrder(repos);

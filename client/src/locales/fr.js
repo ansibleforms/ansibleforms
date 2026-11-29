@@ -996,6 +996,8 @@ export default {
     },
     // Connections > Databases : the databases forms query, each with its database credential
     databases: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Désactivée, aucun formulaire ne l’interroge.',
       field: 'Champ',
       label: 'Base de données',
       // the list's column of the database type (its credential's)
@@ -1008,6 +1010,8 @@ export default {
     },
     // Connections > Registries : the container registries the runtime environments are pushed to
     registries: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Désactivé, rien n’y est construit ni n’en est récupéré.',
       label: 'Registre',
       description: "Les registres de conteneurs où les environnements d'exécution sont poussés et tirés.",
       nameHelp: "Le nom que donne le registry d'un environnement d'exécution pour y pousser.",
@@ -1053,6 +1057,8 @@ export default {
       presetMonthly: 'Mensuel',
     },
     common: {
+      // a connection's Enabled : its list's column and its page's switch
+      enabled: 'Activé',
       enable: 'Activer',
       disable: 'Désactiver',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1384,6 +1390,8 @@ export default {
       rolesNotGiven: 'Le groupe a été créé, mais sans ces rôles : {names}.',
     },
     repositories: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Désactivé, il n’est ni récupéré ni lu, et rien n’y est enregistré.',
       label: 'Dépôt',
       labelPlural: 'Dépôts',
       description: 'Dépôts Git pour stocker les formulaires, playbooks, configuration et fichiers de variables.',
@@ -1985,6 +1993,8 @@ export default {
       fieldsRequiredSocket: 'Le nom et le chemin du socket sont obligatoires.',
     },
     secretStores: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Désactivé, les identifiants qui y sont gardés ne sont pas résolus.',
       label: 'Coffre de secrets',
       description: "Gestionnaires de secrets externes, comme HashiCorp Vault, d'où les identifiants sont lus.",
       nameHelp: "Les identifiants l'utilisent ; nommez un Vault 'vault' pour que les chemins vault marchent.",
@@ -2087,6 +2097,8 @@ export default {
       hostEntry: "Entrée d'hôte",
     },
     credentials: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Désactivé, rien ne s’y connecte ni ne s’en sert pour se connecter.',
       label: 'Identifiant',
       description: 'Identifiants réutilisables vers bases et services externes depuis les formulaires.',
       adminOnlyNotice:

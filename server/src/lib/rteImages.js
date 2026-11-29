@@ -27,6 +27,7 @@ import { withWriteClaim } from "./repoObjects/engine.js";
 import { gitVersions, gitVersion } from "./fileVersions.js";
 import YAML from "yaml";
 import { pythonOf, newestAnsibleCore, ansibleCoreMisfit, PYTHONS, DEFAULT_PYTHON } from "./rteDockerfile.js";
+import { ENABLED } from "./enabledRecords.js";
 
 // the key its files give it by, and the file a new one goes to
 export const RTE_KEY = fileKeyOf("rte");
@@ -168,7 +169,7 @@ export function normalizeImage(input) {
  *   Promise<string[]>: their names.
  */
 export async function rteRepositories() {
-  const rows = await mysql.do("SELECT name FROM AnsibleForms.`repositories` WHERE use_for_rte ORDER BY name");
+  const rows = await mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE use_for_rte AND ${ENABLED} ORDER BY name`);
   return rows.map((r) => r.name).filter((n) => Repo.isValidName(n));
 }
 

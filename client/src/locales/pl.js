@@ -992,6 +992,8 @@ export default {
     },
     // Connections > Databases : the databases forms query, each with its database credential
     databases: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Wyłączonej nie odpytuje żaden formularz.',
       field: 'Pole',
       label: 'Baza danych',
       // the list's column of the database type (its credential's)
@@ -1004,6 +1006,8 @@ export default {
     },
     // Connections > Registries : the container registries the runtime environments are pushed to
     registries: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Wyłączony: nic nie jest do niego budowane ani z niego pobierane.',
       label: 'Rejestr',
       description: 'Rejestry kontenerów, do których wypychane i z których pobierane są środowiska uruchomieniowe.',
       nameHelp: 'Nazwa, którą registry środowiska uruchomieniowego podaje, aby do niego wypychać.',
@@ -1048,6 +1052,8 @@ export default {
       presetMonthly: 'Co miesiąc',
     },
     common: {
+      // a connection's Enabled : its list's column and its page's switch
+      enabled: 'Włączone',
       enable: 'Włącz',
       disable: 'Wyłącz',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1399,6 +1405,8 @@ export default {
       rolesNotGiven: 'Grupa została utworzona, ale bez tych ról: {names}.',
     },
     repositories: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Wyłączone nie jest pobierane ani czytane i nic nie jest w nim zapisywane.',
       label: 'Repozytorium',
       labelPlural: 'Repozytoria',
       description: 'Repozytoria Git do przechowywania formularzy, playbooków, konfiguracji i plików zmiennych.',
@@ -1837,6 +1845,8 @@ export default {
       fieldsRequiredSocket: 'Nazwa i ścieżka gniazda są wymagane.',
     },
     secretStores: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Wyłączony: przechowywane w nim dane logowania nie są rozwiązywane.',
       label: 'Magazyn sekretów',
       description: 'Zewnętrzne menedżery sekretów, np. HashiCorp Vault, z których czytają poświadczenia.',
       nameHelp: "Poświadczenia używają tej nazwy; nazwij HashiCorp Vault 'vault', by ścieżki Vault działały.",
@@ -1936,6 +1946,8 @@ export default {
       hostEntry: 'Wpis hosta',
     },
     credentials: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Wyłączonych nie używa nic do logowania ani połączenia.',
       label: 'Poświadczenie',
       description: 'Poświadczenia wielokrotnego użytku do baz danych i usług zewnętrznych w formularzach.',
       adminOnlyNotice:

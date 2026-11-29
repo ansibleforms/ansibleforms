@@ -22,7 +22,8 @@ export default seedType({
   identity: ["url"],
   references: [{ field: "credential", type: "credentials" }],
   // its TLS check is on unless said : written when off
-  keepFalse: ["tls_verify"],
+  // and its Enabled (lib/enabledRecords.js), on unless said
+  keepFalse: ["tls_verify", "enabled"],
   // registries.description has no default in the table ; a new one checks its TLS certificate
-  defaults: { description: "", tls_verify: true },
+  defaults: { description: "", tls_verify: true, enabled: true },
 });

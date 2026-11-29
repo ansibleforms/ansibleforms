@@ -994,6 +994,8 @@ export default {
     },
     // Connections > Databases : the databases forms query, each with its database credential
     databases: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desactivada, ningún formulario la consulta.',
       field: 'Campo',
       label: 'Base de datos',
       // the list's column of the database type (its credential's)
@@ -1006,6 +1008,8 @@ export default {
     },
     // Connections > Registries : the container registries the runtime environments are pushed to
     registries: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desactivado, no se compila nada hacia él ni se descarga nada de él.',
       label: 'Registro',
       description: 'Los registros de contenedores a los que se suben y de los que se bajan los entornos de ejecución.',
       nameHelp: 'El nombre que da el registry de un entorno de ejecución para subir a él.',
@@ -1050,6 +1054,8 @@ export default {
       presetMonthly: 'Mensual',
     },
     common: {
+      // a connection's Enabled : its list's column and its page's switch
+      enabled: 'Habilitado',
       enable: 'Activar',
       disable: 'Desactivar',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1383,6 +1389,8 @@ export default {
       rolesNotGiven: 'El grupo se creó, pero sin estos roles: {names}.',
     },
     repositories: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desactivado, no se descarga ni se lee, y no se guarda nada en él.',
       label: 'Repositorio',
       labelPlural: 'Repositorios',
       description: 'Repositorios Git para formularios, playbooks, configuración y archivos de variables.',
@@ -1981,6 +1989,8 @@ export default {
       fieldsRequiredSocket: 'El nombre y la ruta del socket son obligatorios.',
     },
     secretStores: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desactivado, las credenciales guardadas en él no se resuelven.',
       label: 'Almacén de secretos',
       description: 'Gestores de secretos externos, como HashiCorp Vault, de los que leen las credenciales.',
       nameHelp: "Las credenciales lo usan; llama 'vault' al Vault para que las rutas vault sigan funcionando.",
@@ -2084,6 +2094,8 @@ export default {
       hostEntry: 'Entrada de host',
     },
     credentials: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desactivada, nada inicia sesión ni se conecta con ella.',
       label: 'Credencial',
       description: 'Credenciales reutilizables para conectar con bases de datos y servicios externos.',
       adminOnlyNotice:

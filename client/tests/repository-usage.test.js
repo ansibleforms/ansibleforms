@@ -257,9 +257,10 @@ describe('a group box ticks every type of it that can be ticked', () => {
       repositories.fields.filter((f) => !f.noTable),
       repositories.columnOrder,
     ).map((f) => f.key);
-    expect(columns.slice(0, 4)).toEqual(['name', 'branch', 'head', 'description']);
+    // its Enabled first, as every connection's
+    expect(columns.slice(0, 5)).toEqual(['enabled', 'name', 'branch', 'head', 'description']);
     // the rest keeps its place : Status right after
-    expect(columns[4]).toBe('status');
+    expect(columns[5]).toBe('status');
     // the fields themselves (the dialog's Repository step, the page) are still Name, Description
     const keys = repositories.fields.map((f) => f.key);
     expect(keys.indexOf('description')).toBe(keys.indexOf('name') + 1);

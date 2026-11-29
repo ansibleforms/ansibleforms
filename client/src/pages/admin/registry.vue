@@ -25,7 +25,7 @@ import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
-import getSettings, { REGISTRIES_PATH } from '@/config/settings';
+import getSettings, { REGISTRIES_PATH, enabledToggle } from '@/config/settings';
 import { registryImageRows } from '@/lib/formUseRows';
 import { tableMatches, textsMatch } from '@/lib/recordSearch';
 import { repositorySourceFields } from '@/lib/repositoryUsage';
@@ -48,12 +48,14 @@ const settings = computed(() => {
     type: `registry/${registryId.value}`,
     recordTitle: 'name',
     parentCrumbs: [{ title: t('sidebar.registries'), icon: 'warehouse', to: REGISTRIES_PATH }],
-    fields: list.fields.filter((f) => !f.noInput),
+    // its Enabled at the end of its Details (enabledToggle), written by Save as its other fields
+    fields: [...list.fields.filter((f) => !f.noInput), enabledToggle(t, t('settings.registries.enabledHelp'))],
     // its fields as wide as a database's (40rem), on both tabs of fields
     wideTabs: ['details', 'credential'],
     // TLS check under the address, as the toggles of a record go (AppAdminSingle togglesLast)
     togglesLast: true,
-    actions: list.actions.filter((a) => a.name !== 'edit'),
+    // the list's Enable and Disable act at once : here its switch waits for Save
+    actions: list.actions.filter((a) => !['edit', 'enable', 'disable'].includes(a.name)),
   };
 });
 // the registry as saved, from the form (AppAdminSingle) : its name and the runtime environments

@@ -985,6 +985,8 @@ export default {
     },
     // Connections > Databases : the databases forms query, each with its database credential
     databases: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Turned off, no form queries it.',
       field: 'Field',
       label: 'Database',
       // the list's column of the database type (its credential's)
@@ -997,6 +999,8 @@ export default {
     },
     // Connections > Registries : the container registries the runtime environments are pushed to
     registries: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Turned off, nothing is built to it or pulled from it.',
       label: 'Registry',
       description: 'The container registries runtime environments are pushed to and pulled from.',
       nameHelp: "The name a runtime environment's registry gives to push to it.",
@@ -1042,6 +1046,8 @@ export default {
       presetMonthly: 'Monthly',
     },
     common: {
+      // a connection's Enabled : its list's column and its page's switch
+      enabled: 'Enabled',
       enable: 'Enable',
       disable: 'Disable',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1350,6 +1356,8 @@ export default {
       rolesNotGiven: 'The group was created, but not given these roles: {names}.',
     },
     repositories: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Turned off, it is neither pulled nor read, and nothing is saved into it.',
       label: 'Repository',
       labelPlural: 'Repositories',
       description: 'Git repositories for storing forms, playbooks, config and variable files.',
@@ -1932,6 +1940,8 @@ export default {
       fieldsRequiredSocket: 'Name and socket path are required.',
     },
     secretStores: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Turned off, the credentials kept in it do not resolve.',
       label: 'Secret store',
       description: 'External secret managers, such as HashiCorp Vault, that credentials read from.',
       nameHelp: "Credentials use this name; call a HashiCorp Vault 'vault' so vault paths keep working.",
@@ -2032,6 +2042,8 @@ export default {
       hostEntry: 'Host entry',
     },
     credentials: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Turned off, nothing signs in or connects with it.',
       label: 'Credential',
       description: 'Reusable credentials for connecting to databases and external services from forms.',
       adminOnlyNotice:

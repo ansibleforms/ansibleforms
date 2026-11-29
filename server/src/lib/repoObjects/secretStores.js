@@ -24,5 +24,7 @@ export default seedType({
     { field: "pvwa_credential", type: "credentials" },
   ],
   // secret_stores.description has no default in the table
-  defaults: { description: "" },
+  // turned off is what a file says : on is the default (lib/enabledRecords.js)
+  keepFalse: ["enabled"],
+  defaults: { description: "", enabled: true },
 });

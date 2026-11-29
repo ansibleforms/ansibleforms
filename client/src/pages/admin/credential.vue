@@ -59,6 +59,7 @@ import { ssoCallbackUrl, SSO_EXAMPLE_BASE } from '@/lib/ssoCallback';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import BsRadioChoice from '@/components/BsRadioChoice.vue';
 import { repositorySourceFields } from '@/lib/repositoryUsage';
+import { isEnabled } from '@/lib/enabledRecords';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -103,6 +104,8 @@ const EDITED = [
   'ca_bundle',
   'db_type',
   'db_name',
+  // on or off : at the end of its Details, written by Save
+  'enabled',
 ];
 const DB_TYPES = [
   { value: 'mysql', label: 'MySQL' },
@@ -167,6 +170,8 @@ function editable(record) {
     ca_bundle: record.ca_bundle ?? '',
     db_type: record.db_type || 'mysql',
     db_name: record.db_name ?? '',
+    // on for one from before the flag
+    enabled: isEnabled(record),
   };
 }
 
@@ -541,6 +546,7 @@ async function save() {
   const data = {
     name: e.name.trim(),
     description: e.description.trim(),
+    enabled: e.enabled ? 1 : 0,
     credential_type: e.credential_type,
     // a user and password or an api one with its switch off : none
     host: hasConnection.value && (!optionalHost.value || e.with_host) ? e.host.trim() : '',
@@ -716,6 +722,7 @@ const tabFields = computed(() => {
       ...repositorySourceFields(t, credential.value),
       ['name', t('settings.fields.name')],
       ['description', t('settings.fields.description')],
+      ['enabled', t('settings.common.enabled'), t('settings.credentials.enabledHelp')],
     ],
     type: sortedTypes.value.map((kind) => [
       `type-${kind}`,
@@ -954,6 +961,14 @@ onMounted(async () => {
                 icon="info-circle"
                 :isFloating="false"
                 :label="t('settings.fields.description')"
+              />
+              <!-- on or off, last : turned off, it is resolved for no use ; written by Save -->
+              <AppEnabledSwitch
+                v-show="fieldShown('enabled')"
+                id="af-credential-enabled"
+                v-model="edit.enabled"
+                :help="t('settings.credentials.enabledHelp')"
+                :disabled="readOnly"
               />
             </template>
             <!-- Type : what it is for, each its label and a few grey words ; set when it was made (what

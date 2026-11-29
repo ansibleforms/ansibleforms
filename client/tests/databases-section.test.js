@@ -118,6 +118,7 @@ describe('the Databases list', () => {
     );
     expect(columns.map((f) => f.key)).toEqual([
       'id',
+      'enabled',
       'name',
       'db_type',
       'description',
@@ -125,14 +126,20 @@ describe('the Databases list', () => {
       'host',
       'used_by_count',
     ]);
-    expect(columns.filter((f) => !f.hidden).map((f) => f.key)).toEqual(['name', 'db_type', 'description', 'db_name']);
+    expect(columns.filter((f) => !f.hidden).map((f) => f.key)).toEqual([
+      'enabled',
+      'name',
+      'db_type',
+      'description',
+      'db_name',
+    ]);
     // the fields keep their order : the dialog and the page still have the description second
     expect(
       databases.fields
         .filter((f) => !f.noTable)
         .map((f) => f.key)
-        .slice(0, 4),
-    ).toEqual(['id', 'name', 'description', 'db_type']);
+        .slice(0, 5),
+    ).toEqual(['id', 'enabled', 'name', 'description', 'db_type']);
     // its column just Type, the field keeping the credential's name for it
     expect(databases.fields.find((f) => f.key === 'db_type').columnLabel).toBe('settings.databases.typeColumn');
     expect(databases.fields.some((f) => /password|user|secret/.test(f.key))).toBe(false);
@@ -243,8 +250,9 @@ describe('a database page', () => {
     const page = read('src/pages/admin/database.vue');
     expect(page).toMatch(/key: 'details'/);
     expect(page).toMatch(/key: 'used-by'/);
-    expect(page).toMatch(/actions: list\.actions\.filter\(\(a\) => a\.name !== 'edit'\)/);
-    expect(databases.actions.map((a) => a.name)).toEqual(['edit', 'test', 'delete']);
+    // the list's Enable and Disable act at once : the page's switch waits for Save
+    expect(page).toContain("actions: list.actions.filter((a) => !['edit', 'enable', 'disable'].includes(a.name))");
+    expect(databases.actions.map((a) => a.name)).toEqual(['edit', 'test', 'enable', 'disable', 'delete']);
   });
 
   it('lists the forms naming it, or its credential, in dbConfig', () => {

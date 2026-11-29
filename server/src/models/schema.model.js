@@ -36,6 +36,7 @@ import init from "../init/index.js";
 import { holdsWorkerLock } from "../lib/workerLock.js";
 import { appVersion } from "../lib/version.js";
 import { missingFromManifest } from "../lib/schemaCompleteness.js";
+import { ENABLED_TABLES } from "../lib/enabledRecords.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -701,7 +702,8 @@ const SCHEMA_MANIFEST = {
                                'runners.server_version_at',
                                'schedule.ends', 'schedule.end_at', 'schedule.end_count', 'schedule.end_action',
                                'schedule.run_count', 'schedule.remove_after_run',
-                               'jobs.schedule_id', 'system_task_runs.launched_by'],
+                               'jobs.schedule_id', 'system_task_runs.launched_by',
+                               ...ENABLED_TABLES.map((table) => `${table}.enabled`)],
                      indexes: ['jobs.idx_jobs_stored_job', 'jobs.idx_jobs_schedule'] },
   },
 };
@@ -1368,6 +1370,11 @@ async function patchVersion7(messages, success, failed) {
   // who started a run with Run now (lib/systemTasks.js launcherName) : NULL for a timed run, also
   // for the runs from before
   await checkPromise(addColumn("system_task_runs", "launched_by", "varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", true, "NULL"), messages, success, failed);
+  // the connections turned on or off (their page's Enabled) : one turned off is not used, its use
+  // refused saying so (lib/enabledRecords.js) ; on for those from before
+  for (const table of ENABLED_TABLES) {
+    await checkPromise(addColumn(table, "enabled", "tinyint(4)", true, "1"), messages, success, failed);
+  }
 }
 
 // the schema_migrations row that says the databases were made from the database credentials

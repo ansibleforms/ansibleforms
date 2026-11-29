@@ -6,6 +6,8 @@ CREATE TABLE `databases` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(250) NOT NULL,
   `description` text DEFAULT NULL,
+  -- turned off, it is not used : refused where it would be (lib/enabledRecords.js)
+  `enabled` tinyint(4) DEFAULT 1,
   `credential` varchar(250) NOT NULL,
   `managed` tinyint(4) DEFAULT 0,
   -- the repository and the file it comes from ; NULL for one kept in the app only

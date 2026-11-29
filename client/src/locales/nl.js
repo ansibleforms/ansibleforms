@@ -993,6 +993,8 @@ export default {
     },
     // Connections > Databases : the databases forms query, each with its database credential
     databases: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Uitgeschakeld vraagt geen formulier hem op.',
       field: 'Veld',
       label: 'Database',
       // the list's column of the database type (its credential's)
@@ -1005,6 +1007,8 @@ export default {
     },
     // Connections > Registries : the container registries the runtime environments are pushed to
     registries: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Uitgeschakeld wordt er niets naartoe gebouwd of uit opgehaald.',
       label: 'Registry',
       description: 'De container-registries waar runtime-omgevingen naartoe gepusht en vandaan gepulld worden.',
       nameHelp: 'De naam die de registry van een runtime-omgeving opgeeft om ernaar te pushen.',
@@ -1050,6 +1054,8 @@ export default {
       presetMonthly: 'Maandelijks',
     },
     common: {
+      // a connection's Enabled : its list's column and its page's switch
+      enabled: 'Ingeschakeld',
       enable: 'Inschakelen',
       disable: 'Uitschakelen',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1380,6 +1386,8 @@ export default {
       rolesNotGiven: 'De groep is gemaakt, maar zonder deze rollen: {names}.',
     },
     repositories: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Uitgeschakeld wordt het niet opgehaald of gelezen, en wordt er niets in opgeslagen.',
       label: 'Repository',
       labelPlural: 'Repositories',
       description: 'Git-repositories voor formulieren, playbooks, configuratie en variabelenbestanden.',
@@ -1973,6 +1981,8 @@ export default {
       fieldsRequiredSocket: 'Naam en socketpad zijn verplicht.',
     },
     secretStores: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Uitgeschakeld worden de inloggegevens erin niet opgehaald.',
       label: 'Secret store',
       description: 'Externe secret managers, zoals HashiCorp Vault, waaruit referenties lezen.',
       nameHelp: "Referenties gebruiken deze naam; noem een HashiCorp Vault 'vault' zodat Vault-paden werken.",
@@ -2073,6 +2083,8 @@ export default {
       hostEntry: 'Host entry',
     },
     credentials: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Uitgeschakeld meldt niets zich ermee aan of maakt ermee verbinding.',
       label: 'Referentie',
       description: 'Herbruikbare referenties voor databases en externe services vanuit formulieren.',
       adminOnlyNotice:

@@ -23,6 +23,7 @@ import { appVersion } from "./version.js";
 import { getImage } from "./rteImages.js";
 import { buildContextOf, imageRefOf, imageTagOf } from "./rteDockerfile.js";
 import { kick, socketState } from "../runners/rteHub.js";
+import { assertEnabled } from "./enabledRecords.js";
 
 // the job type of a build
 export const BUILD_JOB_TYPE = "build";
@@ -86,6 +87,8 @@ export async function startBuild(name, user) {
   if (!registryName) throw new Errors.BadRequestError(`Runtime environment '${name}' names no registry to push to`);
   const registry = await Registry.findByName(registryName).catch(() => null);
   if (!registry) throw new Errors.BadRequestError(`Runtime environment '${name}' names the registry '${registryName}', which is not there: add it under Connections > Registries`);
+  // one turned off is built to by nothing : the build is refused, saying so
+  assertEnabled("registry", registry);
   const signingName = image.sign?.credential || null;
   if (signingName) {
     const signing = await Credential.findByName(signingName).catch(() => null);

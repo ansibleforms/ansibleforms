@@ -996,6 +996,8 @@ export default {
     },
     // Connections > Databases : the databases forms query, each with its database credential
     databases: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Deaktiviert fragt kein Formular sie ab.',
       field: 'Feld',
       label: 'Datenbank',
       // the list's column of the database type (its credential's)
@@ -1008,6 +1010,8 @@ export default {
     },
     // Connections > Registries : the container registries the runtime environments are pushed to
     registries: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Deaktiviert wird nichts dorthin gebaut oder von dort abgerufen.',
       label: 'Registry',
       description: 'Die Container-Registries, in die Laufzeitumgebungen gepusht und aus denen sie gezogen werden.',
       nameHelp: 'Der Name, den die Registry einer Laufzeitumgebung angibt, um dorthin zu pushen.',
@@ -1055,6 +1059,8 @@ export default {
       presetMonthly: 'Monatlich',
     },
     common: {
+      // a connection's Enabled : its list's column and its page's switch
+      enabled: 'Aktiviert',
       enable: 'Aktivieren',
       disable: 'Deaktivieren',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1386,6 +1392,8 @@ export default {
       rolesNotGiven: 'Die Gruppe wurde erstellt, diese Rollen aber nicht vergeben: {names}.',
     },
     repositories: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Deaktiviert wird es weder abgerufen noch gelesen, und nichts wird darin gespeichert.',
       label: 'Repository',
       labelPlural: 'Repositories',
       description: 'Git-Repositories für Formulare, Playbooks, Konfiguration und Variablendateien.',
@@ -1986,6 +1994,8 @@ export default {
       fieldsRequiredSocket: 'Name und Socket-Pfad sind erforderlich.',
     },
     secretStores: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Deaktiviert werden die darin gespeicherten Anmeldedaten nicht aufgelöst.',
       label: 'Secret Store',
       description: 'Externe Secret-Manager wie HashiCorp Vault, aus denen Anmeldedaten lesen.',
       nameHelp: "Anmeldedaten nutzen den Namen; Vault 'vault' nennen, damit Vault-Pfade weiter funktionieren.",
@@ -2087,6 +2097,8 @@ export default {
       hostEntry: 'Host-Eintrag',
     },
     credentials: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Deaktiviert meldet sich nichts damit an und nichts verbindet sich damit.',
       label: 'Anmeldedaten',
       description: 'Wiederverwendbare Anmeldedaten für Datenbanken und externe Dienste aus Formularen.',
       adminOnlyNotice:

@@ -22,5 +22,7 @@ export default seedType({
   identity: ["credential"],
   references: [{ field: "credential", type: "credentials" }],
   // databases.description has no default in the table
-  defaults: { description: "" },
+  // turned off is what a file says : on is the default (lib/enabledRecords.js)
+  keepFalse: ["enabled"],
+  defaults: { description: "", enabled: true },
 });

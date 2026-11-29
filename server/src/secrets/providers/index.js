@@ -10,6 +10,7 @@ import SecretStore from "../../models/secretStore.model.js";
 import Errors from "../../lib/errors.js";
 import { getCached, setCached, clearSecretCache } from "../cache.js";
 import { LEASE_SECONDS, leaseCacheSeconds } from "../lease.js";
+import { assertEnabled } from "../../lib/enabledRecords.js";
 
 const PROVIDERS = { vault, cyberark_ccp };
 export const SECRET_STORE_TYPES = Object.keys(PROVIDERS);
@@ -24,6 +25,8 @@ const DEFAULT_CACHE_TTL_SECONDS = 60;
 /** A store by name, its secrets decrypted. */
 export async function getStore(name) {
   const row = name ? await SecretStore.findByName(name) : null;
+  // one turned off is asked nothing : the credentials kept in it do not resolve, saying why
+  assertEnabled("secretStore", row);
   // the token of its credential, when it names one
   if (row) return SecretStore.withCredential(row);
   throw new Errors.NotFoundError(`No secret store named '${name}'`);
@@ -63,6 +66,8 @@ export async function readSecret(storeName, ref) {
 
 /** Proves the store is reachable and accepts us, without returning a secret. */
 export async function checkStore(store, opts) {
+  // a store turned off is not tested : it is asked nothing until it is turned on
+  assertEnabled("secretStore", store);
   // a store loaded by id (the admin page's Test) : the token of its credential too
   store = await SecretStore.withCredential(store);
   return providerFor(store).check(store, opts);
