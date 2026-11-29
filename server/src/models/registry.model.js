@@ -45,7 +45,11 @@ export function normalizeUrl(value) {
   if (scheme && scheme[1].toLowerCase() !== "https") {
     throw new Errors.BadRequestError(`A registry is reached over https: '${typed}' is no registry address`);
   }
-  const address = typed.slice(scheme ? scheme[0].length : 0).replace(/\/+$/, "");
+  // its trailing slashes taken off, without a regular expression (a long run of them stays fast)
+  let address = typed.slice(scheme ? scheme[0].length : 0);
+  let end = address.length;
+  while (end > 0 && address[end - 1] === "/") end--;
+  address = address.slice(0, end);
   // Step 2 : its host and port, then the parts of its path
   const [hostPort, ...parts] = address.split("/");
   const m = /^([^:]+)(?::(\d{1,5}))?$/.exec(hostPort);
