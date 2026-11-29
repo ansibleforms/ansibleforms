@@ -23,6 +23,7 @@ vi.mock("../src/lib/version.js", () => ({ appVersion: "7.9.0" }));
 const registries = {
   ghcr: { name: "ghcr", url: "ghcr.io/myorg", credential: "ghcr-login", tls_verify: 1 },
   quay: { name: "quay", url: "quay.io/team", credential: null, tls_verify: 1 },
+  lab: { name: "lab", url: "registry.lab.local:5000", credential: null, tls_verify: 0 },
 };
 const logins = { "ghcr-login": { user: "pusher", password: "s3cret" } };
 vi.mock("../src/models/registry.model.js", () => ({
@@ -60,7 +61,7 @@ vi.mock("../src/runners/rteHub.js", async (importOriginal) => ({
 }));
 
 const { startBuild } = await import("../src/lib/rteBuilds.js");
-const { registryLoginOf } = await import("../src/runners/rteHub.js");
+const { registryLoginOf, registryTlsCheckOf } = await import("../src/runners/rteHub.js");
 
 beforeEach(() => {
   created.length = 0;
@@ -101,5 +102,11 @@ describe("the login handed to the builder and the runners", () => {
 
   test("a registry gone : said", async () => {
     await expect(registryLoginOf("gone")).rejects.toThrow(/no registry named 'gone'/);
+  });
+
+  test("its TLS check, sent with the build : off for a self-signed registry, else on", async () => {
+    expect(await registryTlsCheckOf("lab")).toBe(false);
+    expect(await registryTlsCheckOf("ghcr")).toBe(true);
+    expect(await registryTlsCheckOf("")).toBe(true);
   });
 });

@@ -1335,8 +1335,29 @@ async function buildMessage(jobId, entry) {
     contract: SOCKET_CONTRACT,
     sealed: sealJobSecrets(secrets, entry.runner.token, jobId),
     job: { lastOrder: await Job.lastOrder(jobId) },
-    build: { image: build.image, files: build.files, ref: build.ref, arch: build.arch || build.image?.arch || "all", sbom: !!build.sbom, sign: !!secrets.signing },
+    // tlsVerify : the registry's TLS check (Connections > Registries), off for a self-signed
+    // certificate : the builder then pushes and signs without checking it
+    build: { image: build.image, files: build.files, ref: build.ref, arch: build.arch || build.image?.arch || "all", sbom: !!build.sbom, sign: !!secrets.signing, tlsVerify: await registryTlsCheckOf(build.registry) },
   };
+}
+
+/**
+ * Whether a registry's certificate is checked : its TLS check (Connections > Registries) ; a
+ * build naming none is checked.
+ *
+ * Args:
+ *   name (string): the registry's name ; none : checked.
+ *
+ * Returns:
+ *   Promise<boolean>: false when its TLS check is off.
+ *
+ * Raises:
+ *   BadRequestError: no registry of that name.
+ */
+export async function registryTlsCheckOf(name) {
+  if (!name) return true;
+  const { default: Registry } = await import("../models/registry.model.js");
+  return !!(await Registry.loginOf(name)).tls_verify;
 }
 
 /**
