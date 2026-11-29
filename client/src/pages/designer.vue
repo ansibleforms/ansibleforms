@@ -56,6 +56,8 @@ import { skippedPulls } from '@/lib/pullResults';
 import { EVERYONE_ROLES } from '@/composables/useRoleSupport';
 import { mayOpen } from '@/lib/routePermission';
 import { askToLeave } from '@/lib/unsavedPrompt';
+import { treeRows, treeFolders } from '@/lib/fileTree';
+import { useExplorer } from '@/composables/useExplorer';
 
 dayjs.extend(relativeTime);
 
@@ -1947,64 +1949,21 @@ const files = computed(() => {
   return formsObj.value.map((x) => x.source).filter((v, i, a) => a.indexOf(v) === i);
 });
 
-const folders = computed(() => {
-  const set = new Set();
-  for (const source of files.value) {
-    if (source && source.includes('/')) {
-      const parts = source.split('/');
-      let path = '';
-      for (let i = 0; i < parts.length - 1; i++) {
-        path = path ? `${path}/${parts[i]}` : parts[i];
-        set.add(path);
-      }
-    }
-  }
-  return [...set].sort();
-});
+// every folder the forms files are in (lib/fileTree.js)
+const folders = computed(() => treeFolders(files.value));
+
+// the forms explorer's keys : a folder by its path, a file (it folds its forms) by its source, the
+// base file's as __base__
+const formsKeyOf = (type, path) => (type === 'file' ? `file:${path || '__base__'}` : `folder:${path}`);
 
 const fileTreeFlat = computed(() => {
-  const result = [];
-  const tree = {};
-
-  for (const source of files.value) {
-    const filePath = source || '';
-    const parts = filePath ? filePath.split('/') : [''];
-    let current = tree;
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (!current[parts[i]]) current[parts[i]] = { __children: {} };
-      current = current[parts[i]].__children;
-    }
-    current[parts[parts.length - 1]] = { __file: true, source };
-  }
-
-  function walk(obj, depth, parentPath) {
-    const keys = Object.keys(obj).sort((a, b) => {
-      const aIsFolder = obj[a].__children && !obj[a].__file;
-      const bIsFolder = obj[b].__children && !obj[b].__file;
-      if (aIsFolder !== bIsFolder) return aIsFolder ? -1 : 1;
-      return a.localeCompare(b);
-    });
-    for (const key of keys) {
-      const node = obj[key];
-      const nodePath = parentPath ? `${parentPath}/${key}` : key;
-      if (node.__file) {
-        result.push({
-          type: 'file',
-          name: key || null,
-          source: node.source,
-          depth,
-          key: `file:${node.source || '__base__'}`,
-        });
-      } else {
-        result.push({ type: 'folder', name: key, path: nodePath, depth, key: `folder:${nodePath}` });
-        if (!collapsedPaths.value.has(`folder:${nodePath}`)) {
-          walk(node.__children, depth + 1, nodePath);
-        }
-      }
-    }
-  }
-
-  walk(tree, 0, '');
+  // the folders and the files (lib/fileTree.js), each file with its source as the forms have it
+  // (the base file's none, its name none either) ; the search below keeps every folder, folded
+  // or not
+  const sourceOf = new Map(files.value.map((source) => [source || '', source]));
+  const result = treeRows([...sourceOf.keys()], { collapsed: collapsedPaths.value, keyOf: formsKeyOf }).map((row) =>
+    row.type === 'file' ? { ...row, name: row.name || null, source: sourceOf.get(row.path) } : row,
+  );
   if (treeFilter.value) {
     const q = treeFilter.value.toLowerCase();
     const matchingFiles = new Set();
@@ -2452,60 +2411,15 @@ function keyFileRows(key) {
  *   object[]: [{ type (folder or file), key, name, depth, file, unread }].
  */
 function keyTreeRows(key) {
-  const q = (treeFilter.value || '').trim().toLowerCase();
-  const files = keyFileRows(key).filter((r) => !q || (r.file || '').toLowerCase().includes(q));
-  const rows = [];
-  const walk = (prefix, depth) => {
-    const here = files.filter(
-      (r) => (r.file || '').startsWith(prefix) && !(r.file || '').slice(prefix.length).includes('/'),
-    );
-    const folders = [
-      ...new Set(
-        files
-          .filter((r) => (r.file || '').startsWith(prefix))
-          .map((r) => (r.file || '').slice(prefix.length))
-          .filter((rest) => rest.includes('/'))
-          .map((rest) => rest.split('/')[0]),
-      ),
-    ].sort();
-    for (const name of folders) {
-      const path = prefix + name;
-      const folderKey = `keyfolder:${key}:${path}`;
-      rows.push({ type: 'folder', key: folderKey, name, depth });
-      if (!isCollapsed(folderKey) || q) walk(path + '/', depth + 1);
-    }
-    for (const r of here.sort((a, b) => (a.file || '').localeCompare(b.file || '')))
-      rows.push({
-        type: 'file',
-        key: `keyfile:${r.file}`,
-        name: (r.file || '').slice(prefix.length),
-        depth,
-        file: r.file,
-        unread: r.unread,
-      });
-  };
-  walk('', 0);
-  return rows;
+  const unread = new Map(keyFileRows(key).map((r) => [r.file || '', r.unread]));
+  return treeRows([...unread.keys()], { collapsed: keyExplorers[key].collapsed.value, filter: treeFilter.value }).map(
+    (row) => (row.type === 'file' ? { ...row, file: row.path, unread: unread.get(row.path) } : row),
+  );
 }
 
 // the folders of a section folded or unfolded at once (the header's double chevron)
-const keyCollapseKeys = (key) => {
-  const out = new Set();
-  for (const r of keyFileRows(key)) {
-    const parts = (r.file || '').split('/').slice(0, -1);
-    for (let i = 1; i <= parts.length; i++) out.add(`keyfolder:${key}:${parts.slice(0, i).join('/')}`);
-  }
-  return [...out];
-};
-const keyAllCollapsed = (key) =>
-  keyCollapseKeys(key).length > 0 && keyCollapseKeys(key).every((k) => collapsedPaths.value.has(k));
-function toggleKeyCollapseAll(key) {
-  const all = keyAllCollapsed(key);
-  for (const k of keyCollapseKeys(key)) {
-    if (all) collapsedPaths.value.delete(k);
-    else collapsedPaths.value.add(k);
-  }
-}
+const keyCollapseKeys = (key) => treeFolders(keyFileRows(key).map((r) => r.file || '')).map((p) => `folder:${p}`);
+const keyAllCollapsed = (key) => keyExplorers[key].allCollapsed(keyCollapseKeys(key));
 
 // every name a section has, for a new one's
 const keyNames = (key) => namesIn(keyText(key).value, key) || [];
@@ -2856,28 +2770,24 @@ function deleteForm(id) {
   action.value = 'delete';
 }
 
-const collapsedPaths = ref(new Set());
-// the forms explorer's search (its magnifying glass) : the forms and files whose name has it
-const treeSearch = ref(false);
-const treeFilter = ref('');
-const treeSearchInput = ref(null);
-
-// the search box is only in the dom once treeSearch is on : focus it after vue
-// has rendered it, otherwise the toggle just shows an input nobody can type in
-// without clicking it first
-function toggleTreeSearch() {
-  treeSearch.value = !treeSearch.value;
-  if (!treeSearch.value) {
-    treeFilter.value = '';
-    return;
-  }
-  nextTick(() => treeSearchInput.value?.focus());
-}
-// its X (and Escape) : emptied, the box kept open and focused
-function clearTreeSearch() {
-  treeFilter.value = '';
-  treeSearchInput.value?.focus();
-}
+// the forms explorer : its rows folded, and its search (its magnifying glass) : the forms and
+// files whose name has it (composables/useExplorer.js)
+const formsExplorer = useExplorer();
+const {
+  collapsed: collapsedPaths,
+  isCollapsed,
+  toggle: toggleCollapse,
+  searching: treeSearch,
+  filter: treeFilter,
+  searchInput: treeSearchInput,
+  toggleSearch: toggleTreeSearch,
+  clearSearch: clearTreeSearch,
+} = formsExplorer;
+// the categories' and the constants' explorers : their own folders folded, the forms' search
+const keyExplorers = {
+  categories: useExplorer({ searchOf: formsExplorer }),
+  constants: useExplorer({ searchOf: formsExplorer }),
+};
 
 // the search on the title line, as every page's : it searches the YAML open (a form's, a file's,
 // the categories' or the constants'), usable on the YAML tab once the designer is mine ; another
@@ -2936,18 +2846,6 @@ watch(
   },
 );
 
-function toggleCollapse(key) {
-  if (collapsedPaths.value.has(key)) {
-    collapsedPaths.value.delete(key);
-  } else {
-    collapsedPaths.value.add(key);
-  }
-}
-
-function isCollapsed(key) {
-  return collapsedPaths.value.has(key);
-}
-
 // every collapsible row of the tree : the files (a file holds its forms) and the
 // folders. Derived from the sources/folders themselves, so a key of a file that
 // is gone never keeps the toggle in the wrong state.
@@ -2956,17 +2854,7 @@ const allTreeKeys = computed(() => {
   for (const f of folders.value) keys.push(`folder:${f}`);
   return keys;
 });
-const allTreeCollapsed = computed(
-  () => allTreeKeys.value.length > 0 && allTreeKeys.value.every((k) => collapsedPaths.value.has(k)),
-);
-
-function toggleCollapseAll() {
-  if (allTreeCollapsed.value) {
-    collapsedPaths.value.clear();
-  } else {
-    for (const key of allTreeKeys.value) collapsedPaths.value.add(key);
-  }
-}
+const allTreeCollapsed = computed(() => formsExplorer.allCollapsed(allTreeKeys.value));
 
 const dragFormId = ref(null);
 const formOrderMap = ref({});
@@ -5753,7 +5641,7 @@ onBeforeUnmount(() => {
                       <span
                         role="button"
                         class="tree-add-btn"
-                        @click="toggleCollapseAll()"
+                        @click="formsExplorer.toggleAll(allTreeKeys)"
                         :title="allTreeCollapsed ? t('designer.expandAll') : t('designer.collapseAll')"
                         ><FaIcon :icon="allTreeCollapsed ? 'angles-down' : 'angles-up'"
                       /></span>
@@ -5935,7 +5823,7 @@ onBeforeUnmount(() => {
                       <span
                         role="button"
                         class="tree-add-btn"
-                        @click="toggleKeyCollapseAll(keyTab)"
+                        @click="keyExplorers[keyTab].toggleAll(keyCollapseKeys(keyTab))"
                         :title="keyAllCollapsed(keyTab) ? t('designer.expandAll') : t('designer.collapseAll')"
                         ><FaIcon :icon="keyAllCollapsed(keyTab) ? 'angles-down' : 'angles-up'"
                       /></span>
@@ -5981,15 +5869,15 @@ onBeforeUnmount(() => {
                         class="d-flex align-items-center py-1 tree-node"
                         role="button"
                         :style="{ paddingLeft: row.depth * 1.25 + 'rem' }"
-                        @click="toggleCollapse(row.key)"
+                        @click="keyExplorers[keyTab].toggle(row.key)"
                       >
                         <FaIcon
-                          :icon="isCollapsed(row.key) ? 'chevron-right' : 'chevron-down'"
+                          :icon="row.open ? 'chevron-down' : 'chevron-right'"
                           class="me-1 flex-shrink-0 tree-chevron"
                           size="xs"
                         />
                         <FaIcon
-                          :icon="isCollapsed(row.key) ? 'folder' : 'folder-open'"
+                          :icon="row.open ? 'folder-open' : 'folder'"
                           class="tree-folder-icon me-2 flex-shrink-0"
                         />
                         <span class="text-truncate" :title="row.name">{{ row.name }}</span>
@@ -6106,137 +5994,6 @@ onBeforeUnmount(() => {
   .designer-tree {
     display: none;
   }
-}
-.file-tree-panel {
-  background: var(--bs-tertiary-bg);
-  border: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
-  border-radius: 0.375rem;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-height: 100%;
-}
-.file-tree-header,
-.tree-search-bar {
-  flex-shrink: 0;
-}
-.file-tree-header {
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--bs-secondary-color);
-  // 0.5rem on the right, the file list's own padding, so these buttons line up with the
-  // buttons of the rows below
-  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-  background: var(--bs-card-bg, var(--bs-body-bg));
-  border-bottom: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
-}
-.tree-search-bar {
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
-}
-/* the X inside the box, at its right, while something is typed : it empties it (as the page
-   filters' X, BsSearch.vue) */
-.tree-search-box {
-  position: relative;
-}
-.tree-search-box .form-control {
-  padding-right: 1.75rem;
-}
-.tree-search-clear {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  border: 0;
-  background: transparent;
-  color: var(--bs-secondary-color);
-  padding: 0 0.5rem;
-}
-.tree-search-clear:hover {
-  color: var(--bs-body-color);
-}
-.file-tree-content {
-  padding: 0.25rem 0.5rem;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-.tree-add-btn,
-.tree-del-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  font-size: 0.9rem;
-  border-radius: 0.25rem;
-  flex-shrink: 0;
-}
-.tree-add-btn {
-  color: var(--bs-secondary-color);
-  border: 1px solid var(--bs-secondary-color);
-  &:hover {
-    background: var(--bs-secondary-color);
-    color: #fff;
-  }
-}
-.tree-del-btn {
-  color: var(--bs-danger);
-  border: 1px solid var(--bs-danger);
-  &:hover {
-    background: var(--bs-danger);
-    color: #fff;
-  }
-}
-.tree-node {
-  border-radius: 0.25rem;
-  // no space on the right : the row's buttons sit on its right edge, so the highlight of
-  // the selected row ends on the edge of its buttons (the header's buttons line up with them)
-  min-width: 0;
-}
-.tree-drop-above {
-  border-top: 2px solid var(--bs-primary);
-}
-// a file row is a valid drop target while a form is being dragged
-.tree-drop-target {
-  outline: 1px dashed var(--bs-primary);
-  outline-offset: -1px;
-}
-.tree-node:hover {
-  background-color: var(--bs-tertiary-bg);
-}
-.tree-form:hover {
-  background-color: rgba(var(--bs-primary-rgb), 0.3);
-}
-.tree-active {
-  background-color: var(--bs-primary-bg-subtle);
-  font-weight: 600;
-}
-.tree-active:hover {
-  background-color: rgba(var(--bs-primary-rgb), 0.35);
-}
-/* on the selected row the delete button gets a light red fill (the ✕ stays red, white on
-   light red would be unreadable), so the row's action stands out from the blue ; hover
-   still turns it solid red with a white ✕ */
-.tree-active .tree-del-btn:not(:hover) {
-  background-color: var(--bs-danger-bg-subtle);
-}
-.tree-dirty > span > span.text-truncate {
-  color: var(--bs-primary);
-  font-style: italic;
-}
-.tree-chevron {
-  width: 0.75rem;
-  color: var(--bs-secondary-color);
-}
-// a folder is folder yellow in every theme : it used text-warning, which the themes tone
-// down for warning text (nearly black on the light theme, nearly white on the dark one)
-.tree-folder-icon {
-  color: #f0b429;
 }
 .diff-view {
   max-height: 60vh;

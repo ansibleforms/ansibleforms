@@ -1,0 +1,154 @@
+// ─── The Designer's file explorers ───────────────────────────────────────────
+// One look for every section's explorer (components/AppFileExplorer.vue) : the forms, the
+// categories and the constants, the playbooks, vars files and inventories, the RTE images.
+// Global, as the rows a section draws in the explorer's slots are its own elements ; every
+// class starts with file-tree- or tree-, used nowhere else.
+
+// the panel : its height is the editor's column (AppExplorerColumn), so it scrolls its file
+// list, not itself, the header with its buttons (and the search bar) staying in place
+.file-tree-panel {
+  background: var(--bs-tertiary-bg);
+  border: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
+  border-radius: 0.375rem;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+}
+// a name cut with an ellipsis rather than pushing its buttons out
+.file-tree-panel .min-w-0 {
+  min-width: 0;
+}
+.file-tree-header,
+.tree-search-bar {
+  flex-shrink: 0;
+}
+.file-tree-header {
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--bs-secondary-color);
+  // 0.5rem on the right, the file list's own padding, so these buttons line up with the
+  // buttons of the rows below
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  background: var(--bs-card-bg, var(--bs-body-bg));
+  border-bottom: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
+}
+.tree-search-bar {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
+}
+// the X inside the box, at its right, while something is typed : it empties it (as the page
+// filters' X, BsSearch.vue)
+.tree-search-box {
+  position: relative;
+}
+.tree-search-box .form-control {
+  padding-right: 1.75rem;
+}
+.tree-search-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bs-secondary-color);
+  padding: 0 0.5rem;
+}
+.tree-search-clear:hover {
+  color: var(--bs-body-color);
+}
+.file-tree-content {
+  padding: 0.25rem 0.5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+// ─── the buttons ──────────────────────────────────────────────────────────────
+// grey for the header's and a row's actions (the folded explorer's < too), red for a delete
+.tree-add-btn,
+.tree-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.9rem;
+  border-radius: 0.25rem;
+  flex-shrink: 0;
+}
+.tree-add-btn {
+  color: var(--bs-secondary-color);
+  border: 1px solid var(--bs-secondary-color);
+  &:hover {
+    background: var(--bs-secondary-color);
+    color: #fff;
+  }
+}
+.tree-del-btn {
+  color: var(--bs-danger);
+  border: 1px solid var(--bs-danger);
+  &:hover {
+    background: var(--bs-danger);
+    color: #fff;
+  }
+}
+
+// ─── the rows ─────────────────────────────────────────────────────────────────
+.tree-node {
+  border-radius: 0.25rem;
+  // no space on the right : the row's buttons sit on its right edge, so the highlight of
+  // the selected row ends on the edge of its buttons (the header's buttons line up with them)
+  min-width: 0;
+}
+// the files sections' : every row as tall as one with its buttons, a row without any too
+.file-tree-even .tree-node {
+  min-height: 2.5rem;
+}
+.tree-drop-above {
+  border-top: 2px solid var(--bs-primary);
+}
+// a file row is a valid drop target while a form is being dragged
+.tree-drop-target {
+  outline: 1px dashed var(--bs-primary);
+  outline-offset: -1px;
+}
+.tree-node:hover {
+  background-color: var(--bs-tertiary-bg);
+}
+// a row that opens something (a form, a file, an image) : blue under the pointer
+.tree-form:hover,
+.tree-file:hover {
+  background-color: rgba(var(--bs-primary-rgb), 0.3);
+}
+.tree-active {
+  background-color: var(--bs-primary-bg-subtle);
+  font-weight: 600;
+}
+.tree-active:hover {
+  background-color: rgba(var(--bs-primary-rgb), 0.35);
+}
+// on the selected row the delete button gets a light red fill (the ✕ stays red, white on
+// light red would be unreadable), so the row's action stands out from the blue ; hover
+// still turns it solid red with a white ✕
+.tree-active .tree-del-btn:not(:hover) {
+  background-color: var(--bs-danger-bg-subtle);
+}
+.tree-dirty > span > span.text-truncate {
+  color: var(--bs-primary);
+  font-style: italic;
+}
+.tree-chevron {
+  width: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+// a folder is folder yellow in every theme : it used text-warning, which the themes tone
+// down for warning text (nearly black on the light theme, nearly white on the dark one)
+.tree-folder-icon {
+  color: #f0b429;
+}

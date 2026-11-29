@@ -32,6 +32,8 @@ import { askConfirm } from '@/lib/confirmPrompt';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
 import { applyRteInsert } from '@/lib/rteImageEdit';
+import { treeRows } from '@/lib/fileTree';
+import { useExplorer } from '@/composables/useExplorer';
 import { useAppStore } from '@/stores/app';
 import {
   EXPLORER_WIDTH,
@@ -308,89 +310,43 @@ const onlineBuilders = computed(() => builders.value.filter((b) => b.online).len
 // no repository used for RTE images : no explorer at all
 const sectionEmpty = computed(() => !repositories.value.length);
 // the folders folded, and the search
-const collapsed = ref(new Set());
-const searching = ref(false);
-const filter = ref('');
-const searchInput = ref(null);
+const { collapsed, toggle, allCollapsed, toggleAll, searching, filter, query, searchInput, toggleSearch, clearSearch } =
+  useExplorer();
 // the explorer's rows, as the forms explorer's : the folders of the images' files, each file - the
 // image itself when it holds one (a folder of the image's name, its rte.yaml in it), else its
-// images under it -, each level its folders first then its files, by name ; the search keeps
-// the images it finds, with their file and folders. No folder for the repository, as the forms
-// explorer shows none either. Folders and files fold (collapsed : a folder by its path, a file by
-// 'file:' and its path).
+// images under it -, each level its folders first then its files, by name (lib/fileTree.js) ;
+// the search keeps the images it finds, with their file and folders, all open. No folder for the
+// repository, as the forms explorer shows none either. Folders and files fold.
 const rows = computed(() => {
-  const f = filter.value.trim().toLowerCase();
-  const root = { folders: new Map(), files: new Map() };
-  for (const img of byRepository.value.flatMap((g) => g.list)) {
-    if (f && !img.name.toLowerCase().includes(f)) continue;
-    const parts = String(img.file || '').split('/');
-    const fileName = parts.pop();
-    let node = root;
-    let path = '';
-    for (const part of parts) {
-      path = path ? `${path}/${part}` : part;
-      if (!node.folders.has(part)) node.folders.set(part, { path, folders: new Map(), files: new Map() });
-      node = node.folders.get(part);
-    }
-    if (!node.files.has(fileName)) node.files.set(fileName, { path: img.file, images: [] });
-    node.files.get(fileName).images.push(img);
+  const f = query.value;
+  const images = byRepository.value.flatMap((g) => g.list).filter((img) => !f || img.name.toLowerCase().includes(f));
+  // the images of each file
+  const byFile = new Map();
+  for (const img of images) {
+    const file = String(img.file || '');
+    if (!byFile.has(file)) byFile.set(file, []);
+    byFile.get(file).push(img);
   }
-  const out = [];
-  const walk = (node, depth) => {
-    for (const [name, sub] of [...node.folders].sort((a, b) => a[0].localeCompare(b[0]))) {
-      out.push({ type: 'folder', path: sub.path, name, depth });
-      if (!collapsed.value.has(sub.path) || f) walk(sub, depth + 1);
-    }
-    for (const [name, file] of [...node.files].sort((a, b) => a[0].localeCompare(b[0]))) {
-      // a file of one image (each new image's rte.yaml, in its folder) : the file is the image
-      if (file.images.length === 1) {
-        const img = file.images[0];
-        out.push({ type: 'image', path: `${img.repository}/${img.name}`, name: img.name, label: name, depth, img });
-        continue;
-      }
-      const key = `file:${file.path}`;
-      out.push({ type: 'file', path: key, name, depth, title: file.path });
-      if (collapsed.value.has(key) && !f) continue;
-      for (const img of [...file.images].sort((a, b) => a.name.localeCompare(b.name)))
-        out.push({
-          type: 'image',
-          path: `${img.repository}/${img.name}`,
-          name: img.name,
-          label: img.name,
-          depth: depth + 1,
-          img,
-        });
-    }
-  };
-  walk(root, 0);
-  return out;
+  const imageRow = (img, label, depth) => ({
+    type: 'image',
+    key: `image:${img.repository}/${img.name}`,
+    name: img.name,
+    label,
+    depth,
+    img,
+  });
+  return treeRows([...byFile.keys()], { collapsed: f ? new Set() : collapsed.value }).flatMap((row) => {
+    if (row.type === 'folder') return [{ ...row, title: row.path }];
+    const list = byFile.get(row.path);
+    // a file of one image (each new image's rte.yaml, in its folder) : the file is the image
+    if (list.length === 1) return [imageRow(list[0], row.name, row.depth)];
+    const under = row.open ? [...list].sort((a, b) => a.name.localeCompare(b.name)) : [];
+    return [{ ...row, title: row.path }, ...under.map((img) => imageRow(img, img.name, row.depth + 1))];
+  });
 });
 // the folders and the files, for Collapse all
-const folders = computed(() => rows.value.filter((r) => r.type !== 'image').map((r) => r.path));
-const allCollapsed = computed(() => folders.value.length > 0 && folders.value.every((p) => collapsed.value.has(p)));
-/**
- * Folds or unfolds a folder.
- *
- * Args:
- *   path (string): the folder.
- */
-function toggleFolder(path) {
-  const next = new Set(collapsed.value);
-  if (next.has(path)) next.delete(path);
-  else next.add(path);
-  collapsed.value = next;
-}
-/** Folds every folder, or unfolds them all when they are all folded. */
-function toggleAll() {
-  collapsed.value = allCollapsed.value ? new Set() : new Set(folders.value);
-}
-/** Shows or hides the search box (hidden : the search emptied). */
-function toggleSearch() {
-  searching.value = !searching.value;
-  if (!searching.value) filter.value = '';
-  else setTimeout(() => searchInput.value?.focus(), 0);
-}
-const clearSearch = () => (filter.value = '');
+const folders = computed(() => rows.value.filter((r) => r.type !== 'image').map((r) => r.key));
+const allFolded = computed(() => allCollapsed(folders.value));
 // the explorer's width, dragged by the line between it and the editor
 const treeWidthPct = ref(EXPLORER_WIDTH.start);
 /**
@@ -1179,7 +1135,7 @@ defineExpose({ actions, dirty, leave, load });
     </div>
     <!-- the images, in the folders of their files -->
     <AppExplorerColumn v-else-if="!sectionEmpty" class="af-files-tree">
-      <div class="file-tree-panel">
+      <div class="file-tree-panel file-tree-even">
         <div class="file-tree-header d-flex justify-content-between align-items-center">
           <span class="d-flex align-items-center min-w-0">
             <span
@@ -1196,9 +1152,9 @@ defineExpose({ actions, dirty, leave, load });
               v-if="folders.length"
               role="button"
               class="tree-add-btn"
-              @click="toggleAll()"
-              :title="allCollapsed ? t('designer.expandAll') : t('designer.collapseAll')"
-              ><FaIcon :icon="allCollapsed ? 'angles-down' : 'angles-up'"
+              @click="toggleAll(folders)"
+              :title="allFolded ? t('designer.expandAll') : t('designer.collapseAll')"
+              ><FaIcon :icon="allFolded ? 'angles-down' : 'angles-up'"
             /></span>
             <span role="button" class="tree-add-btn" @click="toggleSearch()" :title="t('designer.search')"
               ><FaIcon icon="magnifying-glass"
@@ -1231,26 +1187,23 @@ defineExpose({ actions, dirty, leave, load });
           </div>
         </div>
         <div class="file-tree-content">
-          <template v-for="item in rows" :key="item.type + item.path">
+          <template v-for="item in rows" :key="item.key">
             <!-- a folder -->
             <div
               v-if="item.type === 'folder'"
               class="d-flex justify-content-between align-items-center py-1 tree-node"
               role="button"
               :style="{ paddingLeft: item.depth * 1.25 + 0.25 + 'rem' }"
-              @click="toggleFolder(item.path)"
+              @click="toggle(item.key)"
             >
               <span class="d-flex align-items-center min-w-0">
                 <FaIcon
-                  :icon="collapsed.has(item.path) && !filter ? 'chevron-right' : 'chevron-down'"
+                  :icon="item.open ? 'chevron-down' : 'chevron-right'"
                   class="me-1 flex-shrink-0 tree-chevron"
                   size="xs"
                 />
-                <FaIcon
-                  :icon="collapsed.has(item.path) && !filter ? 'folder' : 'folder-open'"
-                  class="tree-folder-icon me-2 flex-shrink-0"
-                />
-                <span class="text-truncate" :title="item.path">{{ item.name }}</span>
+                <FaIcon :icon="item.open ? 'folder-open' : 'folder'" class="tree-folder-icon me-2 flex-shrink-0" />
+                <span class="text-truncate" :title="item.title">{{ item.name }}</span>
               </span>
             </div>
             <!-- a file : its images under it -->
@@ -1259,11 +1212,11 @@ defineExpose({ actions, dirty, leave, load });
               class="d-flex justify-content-between align-items-center py-1 tree-node"
               role="button"
               :style="{ paddingLeft: item.depth * 1.25 + 0.25 + 'rem' }"
-              @click="toggleFolder(item.path)"
+              @click="toggle(item.key)"
             >
               <span class="d-flex align-items-center min-w-0">
                 <FaIcon
-                  :icon="collapsed.has(item.path) && !filter ? 'chevron-right' : 'chevron-down'"
+                  :icon="item.open ? 'chevron-down' : 'chevron-right'"
                   class="me-1 flex-shrink-0 tree-chevron"
                   size="xs"
                 />
@@ -1528,122 +1481,6 @@ defineExpose({ actions, dirty, leave, load });
   .af-files-resize {
     display: none;
   }
-}
-.file-tree-panel {
-  background: var(--bs-tertiary-bg);
-  border: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
-  border-radius: 0.375rem;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-height: 100%;
-}
-.file-tree-header,
-.tree-search-bar {
-  flex-shrink: 0;
-}
-.file-tree-header {
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--bs-secondary-color);
-  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-  background: var(--bs-card-bg, var(--bs-body-bg));
-  border-bottom: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
-}
-.tree-search-bar {
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
-}
-.tree-search-box {
-  position: relative;
-}
-.tree-search-box .form-control {
-  padding-right: 1.75rem;
-}
-.tree-search-clear {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  border: 0;
-  background: transparent;
-  color: var(--bs-secondary-color);
-  padding: 0 0.5rem;
-}
-.tree-search-clear:hover {
-  color: var(--bs-body-color);
-}
-.file-tree-content {
-  padding: 0.25rem 0.5rem;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-.tree-add-btn,
-.tree-del-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  font-size: 0.9rem;
-  border-radius: 0.25rem;
-  flex-shrink: 0;
-}
-.tree-add-btn {
-  color: var(--bs-secondary-color);
-  border: 1px solid var(--bs-secondary-color);
-  &:hover {
-    background: var(--bs-secondary-color);
-    color: #fff;
-  }
-}
-.tree-del-btn {
-  color: var(--bs-danger);
-  border: 1px solid var(--bs-danger);
-  &:hover {
-    background: var(--bs-danger);
-    color: #fff;
-  }
-}
-.min-w-0 {
-  min-width: 0;
-}
-.tree-node {
-  border-radius: 0.25rem;
-  min-width: 0;
-  min-height: 2.5rem;
-}
-.tree-node:hover {
-  background-color: var(--bs-tertiary-bg);
-}
-.tree-file:hover {
-  background-color: rgba(var(--bs-primary-rgb), 0.3);
-}
-.tree-active {
-  background-color: var(--bs-primary-bg-subtle);
-  font-weight: 600;
-}
-.tree-active:hover {
-  background-color: rgba(var(--bs-primary-rgb), 0.35);
-}
-.tree-active .tree-del-btn:not(:hover) {
-  background-color: var(--bs-danger-bg-subtle);
-}
-.tree-dirty > span > span.text-truncate {
-  color: var(--bs-primary);
-  font-style: italic;
-}
-.tree-chevron {
-  width: 0.75rem;
-  color: var(--bs-secondary-color);
-}
-.tree-folder-icon {
-  color: #f0b429;
 }
 /* a collection's version, a fixed tag : a short field beside another */
 .af-rte-version {

@@ -41,6 +41,8 @@ import i18n from '@/plugins/i18n';
 import '@/styles/settings.scss';
 // the tables : one look for BsDataTable, the jobs table and the others (styles/tables.scss)
 import '@/styles/tables.scss';
+// the Designer's file explorers : one look for every section's (styles/fileExplorer.scss)
+import '@/styles/fileExplorer.scss';
 // Import all of Bootstrap's JS
 import 'bootstrap';
 
