@@ -420,7 +420,8 @@ onMounted(async () => {
 }
 /* the space between the settings is theirs above (mt-4) : none of their own below, so the last one
    ends the card as on Profile > Preferences */
-.af-interface-field {
+.af-interface-field,
+.af-defaults-wide {
   margin-bottom: 0 !important;
 }
 </style>
