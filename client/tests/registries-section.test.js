@@ -148,10 +148,12 @@ describe("a registry's dialog", () => {
     expect(registries.fields.find((f) => f.key === 'description').required).toBe(false);
   });
 
-  it('is a wizard : the registry, then its credential, as a database', () => {
-    expect(registries.steps.map((s) => s.key)).toEqual(['registry', 'credentials']);
-    expect(registries.steps[1].label).toBe(all.databases.steps[1].label);
-    expect(inputs.filter((f) => f.key !== 'credential').every((f) => f.step === 'registry')).toBe(true);
+  it('is a wizard : the registry, where it is, then its credential', () => {
+    expect(registries.steps.map((s) => s.key)).toEqual(['registry', 'connection', 'credentials']);
+    expect(registries.steps[2].label).toBe(all.databases.steps[1].label);
+    const stepOf = (key) => inputs.find((f) => f.key === key).step;
+    expect(['name', 'description'].map(stepOf)).toEqual(['registry', 'registry']);
+    expect(['url', 'tls_verify'].map(stepOf)).toEqual(['connection', 'connection']);
     expect(credential.step).toBe('credentials');
   });
 

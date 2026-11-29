@@ -5652,10 +5652,11 @@ function registrySettings(t) {
     // a registry has its own page (pages/admin/registry.vue) : its row and Edit open it, New the
     // dialog
     openPage: (item) => `${REGISTRIES_PATH}/${item.id}`,
-    // the dialog in steps, as a database's : what the registry is, then the credential it signs in
-    // with (its credential's step, named as the runners' own)
+    // the dialog in steps, as a database's : what the registry is, where it is (its address, its
+    // certificate), then the credential it signs in with (the steps named as the runners' own)
     steps: [
       { key: 'registry', label: t('settings.registries.label') },
+      { key: 'connection', label: t('settings.runners.stepConnection') },
       { key: 'credentials', label: t('settings.runners.stepAuth') },
     ],
     // what the api adds from the runtime environments naming it is never sent
@@ -5712,7 +5713,7 @@ function registrySettings(t) {
         // where it is : a host, with its port and path if any (the server strips a scheme)
         key: 'url',
         tab: 'details',
-        step: 'registry',
+        step: 'connection',
         line: 2,
         label: t('settings.registries.url'),
         help: t('settings.registries.urlHelp'),
@@ -5727,7 +5728,7 @@ function registrySettings(t) {
         // its certificate not checked : the switch is on when tls_verify is off (inverted)
         key: 'tls_verify',
         tab: 'details',
-        step: 'registry',
+        step: 'connection',
         line: 3,
         label: t('settings.registries.skipTls'),
         help: t('settings.registries.skipTlsHelp'),
