@@ -25,6 +25,7 @@ import Helpers from '@/lib/Helpers';
 import BaseUrl from '@/lib/BaseUrl';
 import axios from 'axios';
 import { KEY_SECTIONS, splitByFile, joinFiles, homesOf, namesIn, withEntry } from '@/lib/keyFiles';
+import { keyEntriesFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { availableIcons } from '@/config/icons';
@@ -1690,6 +1691,10 @@ async function onImportFile(event) {
       while (taken.includes(entry.finalName)) entry.finalName = `${entry.name} (${suffix} ${counter++})`;
     }
     taken.push(entry.finalName);
+    // what the shared dialog shows (AppImportPickDialog) : the name it is imported under, and the
+    // name it had when it is renamed
+    entry.label = entry.finalName;
+    entry.badge = entry.finalName !== entry.name ? t('designer.importRenamedBadge', { name: entry.name }) : '';
   }
   importFileName.value = importFileNameFrom(file.name);
   importCandidates.value = found;
@@ -1748,6 +1753,133 @@ function doImport() {
   showImportModal.value = false;
   toast.success(t('designer.importDone', { file: target }, selected.length));
   if (renamed.length > 0) toast.warning(t('designer.importRenamed', { details: renamed.join(', ') }));
+}
+
+// ─── Import : categories or constants from a YAML file ────────────────────────
+// The entries a file gives (a list of categories, a map of constants, a repository file of them
+// or a base configuration : lib/importEntries.js keyEntriesFromYaml), picked in the shared dialog
+// (AppImportPickDialog) and added to the file open, as Add adds one. A name the section has
+// already is never overwritten : it is offered unchecked and said once the import is done.
+const keyImportInput = ref(null);
+// the import under way : { key, file (the file open, '' : the section's one text), entries, skipped }
+const keyImport = ref(null);
+
+// the dialog's title : the categories', or the constants'
+const keyImportTitle = computed(() =>
+  keyImport.value?.key === 'categories' ? t('designer.imports.categoriesTitle') : t('designer.imports.constantsTitle'),
+);
+
+/**
+ * The text of the file the import adds to : the file open, or the section's one text.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   file (string): the file open ('' for the one text).
+ *
+ * Returns:
+ *   string|undefined: its text ; undefined when that file is gone.
+ */
+function keyImportText(key, file) {
+  if (!keySplit(key)) return keyText(key).value;
+  return keyBuffers.value[key][file];
+}
+
+/** Import : the file picker, for the categories or the constants (refused while read only). */
+function openKeyImport() {
+  if (!keyTab.value || keyReadOnly.value || busyOrTemplated.value) {
+    toast.warning(t('designer.readOnly'));
+    return;
+  }
+  keyImportInput.value?.click();
+}
+
+/**
+ * Reads the file picked : its categories or constants offered in the dialog, nothing touched yet.
+ *
+ * Args:
+ *   event (Event): the file input's change.
+ */
+async function onKeyImportFile(event) {
+  const file = event.target.files?.[0];
+  // cleared, so the very same file picked again fires a change
+  event.target.value = '';
+  const key = keyTab.value;
+  if (!file || !key) return;
+  // Step 1 : a YAML file, read
+  if (!fileAccepted(file.name, ['yaml', 'yml'])) {
+    toast.error(t('designer.importNotYaml'));
+    return;
+  }
+  let text;
+  try {
+    text = await file.text();
+  } catch {
+    toast.error(t('designer.importReadFailed'));
+    return;
+  }
+  // Step 2 : its entries, and the file open as it is (a file not read takes none)
+  const read = keyEntriesFromYaml(text, key);
+  if (read.error) {
+    toast.error(t('designer.importBadYaml'));
+    return;
+  }
+  if (!read.entries.length) {
+    toast.warning(t(key === 'categories' ? 'designer.imports.noCategories' : 'designer.imports.noConstants'));
+    return;
+  }
+  const target = keySplit(key) ? keySelected.value[key] : '';
+  if (namesIn(keyImportText(key, target) ?? '', key) === null) {
+    toast.warning(t('designer.keyFiles.notRead'));
+    return;
+  }
+  // Step 3 : offered, a name the section has unchecked and marked
+  const entries = pickEntries(
+    read.entries.map(([name]) => name),
+    keyNames(key),
+    t('designer.imports.takenBadge'),
+  );
+  entries.forEach((e, i) => (e.entry = read.entries[i][1]));
+  keyImport.value = { key, file: target, entries, skipped: read.skipped };
+}
+
+/** Adds the entries checked to the file open ; the names the section has are skipped and said. */
+function doKeyImport() {
+  const imp = keyImport.value;
+  if (!imp) return;
+  if (keyReadOnly.value || busyOrTemplated.value) {
+    toast.warning(t('designer.readOnly'));
+    return;
+  }
+  const { key, file } = imp;
+  const taken = keyNames(key);
+  const skipped = imp.entries.filter((e) => e.disabled).map((e) => e.name);
+  let text = keyImportText(key, file);
+  if (text === undefined) {
+    keyImport.value = null;
+    toast.warning(t('designer.keyFiles.notRead'));
+    return;
+  }
+  let added = 0;
+  for (const e of imp.entries.filter((x) => x.include && !x.disabled)) {
+    // taken since the dialog opened (typed in meanwhile) : skipped as well
+    if (taken.includes(e.name)) {
+      skipped.push(e.name);
+      continue;
+    }
+    const next = withEntry(text, key, taken, [e.name, e.entry]);
+    if (next === null) {
+      toast.warning(t('designer.keyFiles.notRead'));
+      return;
+    }
+    text = next;
+    taken.push(e.name);
+    added++;
+  }
+  if (keySplit(key)) keyBuffers.value[key][file] = text;
+  else keyText(key).value = text;
+  keyImport.value = null;
+  if (added) toast.success(t('designer.imports.entriesDone', { count: added }, added));
+  if (skipped.length) toast.warning(t('designer.imports.entriesSkipped', { names: skipped.join(', ') }));
 }
 
 // Collect every subform name a form references : "list" and "yaml" fields point
@@ -4272,6 +4404,13 @@ const toolbarActions = computed(() => {
         disabled: f.busy || readOnly,
         title: inventories ? t('designer.files.newInventory') : workflows ? t('designer.files.newWorkflow') : undefined,
       },
+      // a file from the computer as a new one ; in the inventories a new local inventory
+      {
+        key: 'import',
+        run: () => f.importFile(),
+        disabled: f.busy || readOnly || !(lock.value && lock.value.match),
+        title: inventories ? t('designer.imports.inventoryTitle') : t('designer.imports.fileTitle'),
+      },
       // its YAML read, as the configuration's Validate (a file that is no YAML : off)
       { key: 'validate', run: () => validateYaml(f.getText()), disabled: none || !f.isYaml },
       {
@@ -4326,7 +4465,13 @@ const toolbarActions = computed(() => {
       show: forms || !!keyTab.value,
       disabled: busyOrTemplated.value || (!!keyTab.value && keyReadOnly.value),
     },
-    { key: 'import', run: openImport, show: forms, disabled: busyOrTemplated.value },
+    // forms from a YAML file into a forms file ; categories or constants into the file open
+    {
+      key: 'import',
+      run: forms ? openImport : openKeyImport,
+      show: forms || !!keyTab.value,
+      disabled: busyOrTemplated.value || (!!keyTab.value && keyReadOnly.value),
+    },
     // read again : pulled first from the forms repositories when there are (loadRepository), else
     // from the files and the database (reloadConfig)
     {
@@ -4545,42 +4690,30 @@ onBeforeUnmount(() => {
         </template>
       </BsModal>
 
-      <!-- Modal - import a yaml file -->
-      <BsModal v-if="showImportModal" @close="showImportModal = false" size="lg" icon="file-import">
-        <template #title> {{ t('designer.importTitle') }} </template>
-        <template #default>
-          <p class="text-muted small mb-3">{{ t('designer.importHelp') }}</p>
-          <BsInput
-            :isFloating="false"
-            type="select"
-            icon="file"
-            v-model="importTarget"
-            :values="importFileOptions"
-            name="importTarget"
-            :label="t('designer.targetFile')"
-            class="mb-3"
-          />
-          <div class="d-flex flex-column gap-2">
-            <div v-for="(entry, i) in importCandidates" :key="'imp-' + i" class="form-check">
-              <input class="form-check-input" type="checkbox" v-model="entry.include" :id="'imp-chk-' + i" />
-              <label class="form-check-label d-flex align-items-center gap-2" :for="'imp-chk-' + i" role="button">
-                <span>{{ entry.finalName }}</span>
-                <!-- a name that is taken is imported under a new one, the form
-                     that holds it is never touched -->
-                <span v-if="entry.finalName !== entry.name" class="badge bg-warning-subtle text-warning-emphasis">{{
-                  t('designer.importRenamedBadge', { name: entry.name })
-                }}</span>
-              </label>
-            </div>
-          </div>
-          <p v-if="importSkipped > 0" class="text-muted small mt-3 mb-0">
-            {{ t('designer.importSkipped', importSkipped) }}
-          </p>
-        </template>
-        <template #footer>
-          <BsButton icon="file-import" @click="doImport()">{{ t('designer.import') }}</BsButton>
-        </template>
-      </BsModal>
+      <!-- Modal - import a yaml file : the forms it holds, into a forms file (AppImportPickDialog) -->
+      <AppImportPickDialog
+        v-if="showImportModal"
+        :title="t('designer.importTitle')"
+        :help="t('designer.importHelp')"
+        :entries="importCandidates"
+        :targets="importFileOptions"
+        v-model:target="importTarget"
+        :targetLabel="t('designer.targetFile')"
+        targetIcon="file"
+        :skipped="importSkipped > 0 ? t('designer.importSkipped', importSkipped) : ''"
+        @import="doImport()"
+        @close="showImportModal = false"
+      />
+      <!-- Modal - import a yaml file : its categories or constants, into the file open -->
+      <AppImportPickDialog
+        v-if="keyImport"
+        :title="keyImportTitle"
+        :help="t('designer.imports.entriesHelp')"
+        :entries="keyImport.entries"
+        :skipped="keyImport.skipped > 0 ? t('designer.imports.entriesNotRead', keyImport.skipped) : ''"
+        @import="doKeyImport()"
+        @close="keyImport = null"
+      />
 
       <!-- Modal - where a Push goes : local content into a repository of its section's usage, or the
            forms' repository among several (AppPushTargetDialog) -->
@@ -5671,6 +5804,14 @@ onBeforeUnmount(() => {
           <div v-else>
             <!-- the file picker of the import : hidden, openImport() clicks it -->
             <input ref="importInput" type="file" accept=".yaml,.yml,text/yaml" class="d-none" @change="onImportFile" />
+            <!-- the categories' and the constants' : openKeyImport() clicks it -->
+            <input
+              ref="keyImportInput"
+              type="file"
+              accept=".yaml,.yml,text/yaml"
+              class="d-none"
+              @change="onKeyImportFile"
+            />
             <!-- Every gap in the card matches its side padding : the card's 1px border plus
                  the body's 16px = 17px from the card edge. Above the buttons that is all there
                  is (no padding here) ; below them this 9px is followed by the 8px bottom
