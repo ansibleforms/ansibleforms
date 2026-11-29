@@ -2633,9 +2633,6 @@ export default {
       notRead: 'YAML が無効です。先に修正してください。',
       add_categories: 'カテゴリを追加',
       add_constants: '定数を追加',
-      base: '基本設定にあり、リポジトリにはありません。',
-      problem: '分割なし: {problem}',
-      oneFile: 'config.yaml または ytt テンプレート内: 1 ファイル。',
     },
     files: {
       inventoryCloneFailed:

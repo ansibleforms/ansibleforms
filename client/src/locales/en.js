@@ -2636,9 +2636,6 @@ export default {
       notRead: 'Its YAML is not valid: fix it first.',
       add_categories: 'Add category',
       add_constants: 'Add constant',
-      base: 'In the base configuration, not in a repository.',
-      problem: 'Not split: {problem}',
-      oneFile: 'In config.yaml or a ytt template: one file.',
     },
     files: {
       inventoryCloneFailed: 'Repository {name} could not be cloned: see its last output in Settings > Repositories.',

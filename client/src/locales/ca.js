@@ -2694,9 +2694,6 @@ export default {
       notRead: 'El seu YAML no és vàlid: corregiu-lo primer.',
       add_categories: 'Afegeix categoria',
       add_constants: 'Afegeix constant',
-      base: 'A la configuració base, no en un repositori.',
-      problem: 'Sense dividir: {problem}',
-      oneFile: 'A config.yaml o una plantilla ytt: un fitxer.',
     },
     files: {
       inventoryCloneFailed:

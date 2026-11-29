@@ -2704,9 +2704,6 @@ export default {
       notRead: 'Sein YAML ist ungültig: zuerst korrigieren.',
       add_categories: 'Kategorie hinzufügen',
       add_constants: 'Konstante hinzufügen',
-      base: 'In der Basiskonfiguration, nicht in einem Repository.',
-      problem: 'Nicht aufgeteilt: {problem}',
-      oneFile: 'In config.yaml oder einem ytt-Template: eine Datei.',
     },
     files: {
       inventoryCloneFailed:

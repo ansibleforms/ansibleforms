@@ -2551,23 +2551,6 @@ function deleteKeyFile(key, file) {
 // the two sections read only : as their editors
 const keyReadOnly = computed(() => !(lock.value && lock.value.match) || configTemplated.value || !canDesignForms.value);
 
-/**
- * Why a section's entries stay in one text : no repository holds them, or their file cannot be
- * split (config.yaml of before, a file not read, a ytt template).
- *
- * Args:
- *   key (string): categories or constants.
- *
- * Returns:
- *   string: said under its one file.
- */
-function keyOneFileReason(key) {
-  const info = keyInfo.value[key];
-  if (!info?.repository) return t('designer.keyFiles.base');
-  if (info.problem) return t('designer.keyFiles.problem', { problem: info.problem });
-  return t('designer.keyFiles.oneFile');
-}
-
 // the file of a section to delete, with its entries
 const keyFileToDelete = ref(null);
 function confirmDeleteKeyFile(key, file) {
@@ -6007,10 +5990,6 @@ onBeforeUnmount(() => {
                         </div>
                       </template>
                     </template>
-                    <!-- why its files are not split : said under them -->
-                    <div v-if="!keySplit(keyTab)" class="text-body-secondary small px-2 pt-2">
-                      {{ keyOneFileReason(keyTab) }}
-                    </div>
                   </div>
                 </div>
               </AppExplorerColumn>

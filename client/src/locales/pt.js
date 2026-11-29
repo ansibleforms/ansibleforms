@@ -2691,9 +2691,6 @@ export default {
       notRead: 'O seu YAML não é válido: corrija-o primeiro.',
       add_categories: 'Adicionar categoria',
       add_constants: 'Adicionar constante',
-      base: 'Na configuração base, não num repositório.',
-      problem: 'Não divididas: {problem}',
-      oneFile: 'Em config.yaml ou num modelo ytt: um ficheiro.',
     },
     files: {
       inventoryCloneFailed:
