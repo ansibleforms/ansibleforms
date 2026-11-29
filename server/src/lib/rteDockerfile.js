@@ -20,10 +20,10 @@ import YAML from "yaml";
 export const BASE_REGISTRY = "ghcr.io/ansibleforms";
 
 // the uv that brings an image's python : the one rte-core is built with
-// (rte-core/Dockerfile of ansibleforms/rte, whose CI keeps the two the same)
+// (core/Dockerfile of ansibleforms/rte, whose CI keeps the two the same)
 export const UV_IMAGE = "ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f";
 
-// the python the published rte-core runs (ansibleforms/rte's rte-core/Dockerfile PYTHON_VERSION) ; a
+// the python the published rte-core runs (ansibleforms/rte's core/Dockerfile PYTHON_VERSION) ; a
 // runtime environment that names none gets the newest instead (DEFAULT_PYTHON)
 export const CORE_PYTHON = "3.14";
 
