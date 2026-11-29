@@ -2302,7 +2302,8 @@ function splitKey(key, homes) {
   }
   const info = keyInfo.value[key];
   const files = [...new Set([...(info.files || []), ...Object.keys(keyBuffers.value[key])])];
-  const fallback = keySelected.value[key] || info.first || files[0];
+  // '' : the base configuration's, until a file of their own is made (addKeyFile)
+  const fallback = keySelected.value[key] || (info.first ?? files[0]);
   const split = splitByFile(keyText(key).value, key, homes, fallback, files.length ? files : [fallback]);
   if (!split) return;
   keyBuffers.value[key] = split;
@@ -2351,7 +2352,13 @@ function keyHomes() {
  *   object|undefined: { categories, constants } ; none when neither section has files.
  */
 function savedHomes() {
-  const homes = keyHomes();
+  // an entry still in the base configuration ('') names no file
+  const homes = Object.fromEntries(
+    Object.entries(keyHomes()).map(([key, h]) => [
+      key,
+      Object.fromEntries(Object.entries(h).filter(([, file]) => file)),
+    ]),
+  );
   return Object.keys(homes).length ? homes : undefined;
 }
 
@@ -2368,7 +2375,8 @@ const keyEdit = (key) =>
   computed({
     get: () => (keySplit(key) ? (keyBuffers.value[key][keySelected.value[key]] ?? '') : keyText(key).value),
     set: (v) => {
-      if (keySplit(key) && keySelected.value[key]) keyBuffers.value[key][keySelected.value[key]] = v;
+      if (keySplit(key) && keySelected.value[key] in keyBuffers.value[key])
+        keyBuffers.value[key][keySelected.value[key]] = v;
       else keyText(key).value = v;
     },
   });
@@ -2469,6 +2477,17 @@ function addKeyFile(key, name) {
   if (name in keyBuffers.value[key]) {
     toast.error(t('designer.newFileExists'));
     return false;
+  }
+  // the first file of their own : the base configuration's entries go to their own file
+  // (categories.yaml, constants.yaml), the base no longer giving them once saved
+  if ('' in keyBuffers.value[key]) {
+    const next = { ...keyBuffers.value[key] };
+    const own = `${key}.yaml`;
+    next[own] = next[''];
+    delete next[''];
+    keyBuffers.value[key] = next;
+    keySelected.value[key] = own;
+    if (name === own) return true;
   }
   keyBuffers.value[key] = { ...keyBuffers.value[key], [name]: '' };
   addKeyEntry(key, name);
@@ -3857,6 +3876,8 @@ async function saveForms() {
     await Form.save(formConfig, savedHomes());
 
     applyBaseline(baseline); // the content that was actually POSTED is the new baseline
+    // where the categories and the constants are now (a first file of their own made)
+    await loadKeyFiles();
     toast.success(t('designer.formsSaved'));
     // the save took a server-side snapshot (Form.save backs up whenever there is
     // something to snapshot, the same condition canRestore describes) : refresh
@@ -5785,7 +5806,7 @@ onBeforeUnmount(() => {
                         }}</span>
                       </span>
                       <span
-                        v-if="keySplit(keyTab) && !keyReadOnly"
+                        v-if="keySplit(keyTab) && row.file && !keyReadOnly"
                         role="button"
                         class="tree-del-btn flex-shrink-0 ms-2"
                         @click.stop="confirmDeleteKeyFile(keyTab, row.file)"

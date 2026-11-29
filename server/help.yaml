@@ -6983,8 +6983,9 @@
       roles kept in a git repository*), and so may the categories and the constants: every file giving them is read
       and joined, each category or constant given once (a name two files give refuses them, both files named on the
       repository's page and in its pull output). The designer shows their files beside its Categories and Constants
-      editors: a new file, a file deleted, an entry dragged to another file; the save writes each where it is put, a
-      file left with none removed. When no
+      editors: a new file, a new folder, a file deleted; the save writes each where it is put, a file left with none
+      removed. Without a repository holding them, their files go to the local forms folder: the first new file moves
+      them out of the base configuration, which no longer gives them. When no
       file gives it, its own file at the root (`roles.yaml`, `categories.yaml`, `constants.yaml`) is read when it is
       there, and refused when it does not give the key (a typo, `role:`): its key is never served from the base
       configuration in its place. Else the key is read from the repository's `config.yaml` (its plain `roles:`,

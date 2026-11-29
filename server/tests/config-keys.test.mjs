@@ -3,7 +3,7 @@
 // from config.yaml (deprecated, said once per load), the new file preferred when both are there ;
 // written back to the file it was read from, or a new file of its own ; the Config usage of before
 // split into the three by the schema patch, and the seed's use_for_config folded into them.
-import { test, describe, beforeEach, vi } from "vitest";
+import { test, describe, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
@@ -741,6 +741,7 @@ describe("the categories and the constants spread over files of their own", () =
     const files = await keys.keyEntryFiles();
     assert.deepEqual(files.categories, {
       repository: "design",
+      local: false,
       files: ["categories.yaml", "teams/net.yaml"],
       first: "categories.yaml",
       entries: { Ops: "categories.yaml", Network: "teams/net.yaml" },
@@ -797,5 +798,49 @@ describe("the categories and the constants spread over files of their own", () =
     const files = await keys.keyEntryFiles();
     assert.equal(files.categories.splittable, false);
     assert.equal(files.categories.files[0], "config.yaml");
+  });
+});
+
+describe("the categories and the constants of the base configuration, split into the local forms folder", () => {
+  let forms;
+  let before;
+  beforeEach(() => {
+    before = appConfig.formsFolderPath;
+    forms = fs.mkdtempSync(path.join(os.tmpdir(), "af-forms-"));
+    appConfig.formsFolderPath = forms;
+    // no repository holds them
+    fx.reset({ repositories: [{ id: 1, name: "access", use_for_roles: 1 }], settings: [{ id: 1, config_yaml: null, config_source: null }] });
+  });
+  afterEach(() => {
+    appConfig.formsFolderPath = before;
+  });
+  const writeLocal = (file, obj) => {
+    fs.mkdirSync(path.dirname(path.join(forms, file)), { recursive: true });
+    fs.writeFileSync(path.join(forms, file), YAML.stringify(obj));
+  };
+
+  test("no file gives them : the base configuration's, splittable into the forms folder ('' for the base)", async () => {
+    assert.equal((await keys.keySources()).some((s) => s.key === "categories"), false);
+    const files = await keys.keyEntryFiles();
+    assert.deepEqual(files.categories, { repository: null, local: true, files: [], first: "", entries: {}, splittable: true, problem: null });
+  });
+
+  test("the first save putting them in files : made in the forms folder, read from there on", async () => {
+    const sources = await keys.keySources();
+    const homes = { categories: { Ops: "categories.yaml", Network: "teams/net.yaml" } };
+    const made = keys.newLocalSources(sources, homes);
+    assert.deepEqual(made.map((s) => [s.key, s.local, s.exists]), [["categories", true, false]]);
+    await keys.writeConfigKeys({ categories: [{ name: "Ops" }, { name: "Network" }] }, [...sources, ...made], { claim: false, homes });
+    assert.deepEqual(YAML.parse(read(path.join(forms, "categories.yaml"))), { controller_categories: [{ name: "Ops" }] });
+    assert.deepEqual(YAML.parse(read(path.join(forms, "teams/net.yaml"))), { controller_categories: [{ name: "Network" }] });
+    // read from the files, laid over the base's
+    const again = await keys.keySources();
+    const doc = YAML.parse(keys.composeConfig(read(BASE), again, read));
+    assert.deepEqual(doc.categories, [{ name: "Ops" }, { name: "Network" }]);
+    assert.deepEqual((await keys.keyEntryFiles()).categories.entries, { Ops: "categories.yaml", Network: "teams/net.yaml" });
+  });
+
+  test("homes naming no file (all in the base) : nothing split", async () => {
+    assert.deepEqual(keys.newLocalSources(await keys.keySources(), { categories: { Ops: "" } }), []);
   });
 });

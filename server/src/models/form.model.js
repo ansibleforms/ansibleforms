@@ -22,7 +22,8 @@ import AJVErrorParser from './ajvErrorParser.model.js';
 import { repoFolder } from "./repo.model.js";
 import { findOwner, formsSkipTest, realPathOf } from "../lib/repoObjects/ownedPaths.js";
 import { isInside } from "../lib/projectFiles.js";
-import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate } from "../lib/configKeys.js";
+import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources } from "../lib/configKeys.js";
+import { updateMapFile } from "../lib/repoObjects/yamlFile.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
 
 
@@ -270,7 +271,7 @@ async function getSaveTargets() {
   if (configRepo) names.add(configRepo)
   // and the repositories that hold the roles, the categories or the constants (lib/configKeys.js)
   const sources = await keySources()
-  for (const source of sources) if (!source.missing) names.add(source.repository)
+  for (const source of sources) if (!source.missing && source.repository) names.add(source.repository)
   const repoNames = [...names]
   return { configPath: targetConfigPath, formsDirs, repoMode, repoNames, keySources: sources }
 }
@@ -1947,7 +1948,11 @@ Form.save = async function(data, options = {}){
     throw new Errors.BadRequestError(Helpers.getError(err))
   }
   assertUniqueFormNames(formsConfig.forms)
-  const { configPath: targetConfigPath, formsDirs, repoMode, repoNames, keySources: keySourcesHeld } = await getSaveTargets()
+  const { configPath: targetConfigPath, formsDirs, repoMode, repoNames, keySources: keySourcesFound } = await getSaveTargets()
+  // the categories or the constants of the base configuration the designer puts in files of their
+  // own : their files made in the local forms folder, their key taken out of the base (lib/configKeys.js)
+  const splitOut = newLocalSources(keySourcesFound, options.homes)
+  const keySourcesHeld = [...keySourcesFound, ...splitOut]
   // the configuration served now : a key a repository holds is written only when the save changes
   // it (the designer sends every key with each save of a form), the base only when one of its keys
   // changed (lib/configKeys.js)
@@ -2188,6 +2193,8 @@ Form.save = async function(data, options = {}){
       // the base's text first : a change it refuses (a ytt template) refused before a file is
       // written ; null : none of its keys changed, nothing to write
       configYaml = mergeIntoBase(baseText, withoutHeldKeys(formsConfig, keySourcesHeld), served)
+      // split out of the base : its key no longer there, never in two places
+      if (splitOut.length && String(configYaml ?? baseText).trim()) configYaml = updateMapFile(configYaml ?? baseText, Object.fromEntries(splitOut.map((s) => [s.key, undefined])))
       await writeConfigKeys(formsConfig, keySourcesHeld, { claim: false, served, homes: options.homes })
     }
 
