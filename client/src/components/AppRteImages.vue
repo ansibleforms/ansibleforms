@@ -945,7 +945,9 @@ defineExpose({ actions, dirty, leave, load });
         <fieldset :disabled="readOnly">
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label fw-bold" for="rte-name">{{ t('designer.rte.name') }}<span class="text-danger ms-1">*</span></label>
+              <label class="form-label fw-bold" for="rte-name"
+                >{{ t('designer.rte.name') }}<span class="text-danger ms-1">*</span></label
+              >
               <div class="input-group">
                 <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="font" /></span>
                 <input id="rte-name" v-model="draft.name" class="form-control" placeholder="rte-vmware" />
@@ -975,7 +977,9 @@ defineExpose({ actions, dirty, leave, load });
               <div class="form-text">{{ t('designer.rte.pythonHelp') }}</div>
             </div>
             <div class="col-md-6">
-              <label class="form-label fw-bold" for="rte-core">ansible-core<span class="text-danger ms-1">*</span></label>
+              <label class="form-label fw-bold" for="rte-core"
+                >ansible-core<span class="text-danger ms-1">*</span></label
+              >
               <div class="input-group">
                 <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="microchip" /></span>
                 <select id="rte-core" v-model="coreChoice" class="form-select">
@@ -1020,7 +1024,9 @@ defineExpose({ actions, dirty, leave, load });
             <!-- what it is built for : one architecture, or one image for both (a line of its own, the
                  packages filling the one before) -->
             <div class="col-md-6">
-              <label class="form-label fw-bold" for="rte-arch">{{ t('designer.rte.arch') }}<span class="text-danger ms-1">*</span></label>
+              <label class="form-label fw-bold" for="rte-arch"
+                >{{ t('designer.rte.arch') }}<span class="text-danger ms-1">*</span></label
+              >
               <div class="input-group">
                 <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="server" /></span>
                 <select id="rte-arch" v-model="draft.arch" class="form-select">
@@ -1031,10 +1037,17 @@ defineExpose({ actions, dirty, leave, load });
             </div>
             <!-- the image it is built on, the same for every one : rte-base of the app's release -->
             <div class="col-md-6">
-              <label class="form-label fw-bold" for="rte-base-image">{{ t('designer.rte.baseImage') }}<span class="text-danger ms-1">*</span></label>
+              <label class="form-label fw-bold" for="rte-base-image"
+                >{{ t('designer.rte.baseImage') }}<span class="text-danger ms-1">*</span></label
+              >
               <div class="input-group">
                 <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="layer-group" /></span>
-                <input id="rte-base-image" :value="versions.baseImage || '-'" class="form-control bg-body-secondary" readonly />
+                <input
+                  id="rte-base-image"
+                  :value="versions.baseImage || '-'"
+                  class="form-control bg-body-secondary"
+                  readonly
+                />
               </div>
               <div class="form-text">{{ t('designer.rte.baseImageHelp') }}</div>
             </div>
@@ -1066,7 +1079,9 @@ defineExpose({ actions, dirty, leave, load });
             <!-- where it is pushed -->
             <!-- the registry it is pushed to, then the image's path in it -->
             <div class="col-md-6">
-              <label class="form-label fw-bold" for="rte-reg">{{ t('designer.rte.registry') }}<span class="text-danger ms-1">*</span></label>
+              <label class="form-label fw-bold" for="rte-reg"
+                >{{ t('designer.rte.registry') }}<span class="text-danger ms-1">*</span></label
+              >
               <AppCredentialSelect
                 id="rte-reg"
                 v-model="draft.registry_credential"
@@ -1093,7 +1108,9 @@ defineExpose({ actions, dirty, leave, load });
               </div>
             </div>
             <div class="col-md-6">
-              <label class="form-label fw-bold">{{ t('designer.rte.tag') }}<span class="text-danger ms-1">*</span></label>
+              <label class="form-label fw-bold"
+                >{{ t('designer.rte.tag') }}<span class="text-danger ms-1">*</span></label
+              >
               <div class="form-check">
                 <input id="rte-tag-app" v-model="draft.tag_mode" class="form-check-input" type="radio" value="app" />
                 <label class="form-check-label" for="rte-tag-app"
@@ -1296,7 +1313,9 @@ defineExpose({ actions, dirty, leave, load });
     <BsModal v-if="asking" size="md" icon="plus" @close="asking = false">
       <template #title>{{ t('designer.rte.new') }}</template>
       <template #default>
-        <label class="form-label fw-bold" for="rte-new-name">{{ t('designer.rte.name') }}<span class="text-danger ms-1">*</span></label>
+        <label class="form-label fw-bold" for="rte-new-name"
+          >{{ t('designer.rte.name') }}<span class="text-danger ms-1">*</span></label
+        >
         <div class="input-group">
           <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="font" /></span>
           <input
@@ -1312,7 +1331,9 @@ defineExpose({ actions, dirty, leave, load });
         <div v-if="newNameError" class="invalid-feedback d-block">{{ newNameError }}</div>
         <div v-else class="form-text">{{ t('designer.rte.nameHelp') }}</div>
         <template v-if="repositories.length > 1">
-          <label class="form-label fw-bold mt-3" for="rte-new-repo">{{ t('designer.rte.repository') }}<span class="text-danger ms-1">*</span></label>
+          <label class="form-label fw-bold mt-3" for="rte-new-repo"
+            >{{ t('designer.rte.repository') }}<span class="text-danger ms-1">*</span></label
+          >
           <div class="input-group">
             <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="code-branch" /></span>
             <select id="rte-new-repo" v-model="newRepository" class="form-select">
