@@ -4276,7 +4276,13 @@ const toolbarActions = computed(() => {
   const formWords = (key) => (currentFormIsSubform.value ? t('designer.notForSubforms') : t(key));
   const repos = formsRepos.value.length > 0;
   return [
-    { key: 'newFile', run: openNewFile, show: forms, disabled: busyOrTemplated.value },
+    // a new forms file ; a new file of the categories or the constants (openKeyNewFile)
+    {
+      key: 'newFile',
+      run: forms ? openNewFile : () => openKeyNewFile(false),
+      show: forms || !!keyTab.value,
+      disabled: busyOrTemplated.value || (!!keyTab.value && keyReadOnly.value),
+    },
     { key: 'import', run: openImport, show: forms, disabled: busyOrTemplated.value },
     {
       key: 'loadRepository',
