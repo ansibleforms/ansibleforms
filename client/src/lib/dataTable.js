@@ -89,3 +89,23 @@ export function compareRows(a, b, col, dir, textOf) {
   const tb = String(textOf(b, col) ?? '');
   return ta.localeCompare(tb, undefined, { numeric: true, sensitivity: 'base' }) * dir;
 }
+
+/**
+ * Puts a list's columns in its own order (settings.columnOrder) : the columns it names take the
+ * places they hold together, in its order ; the others keep theirs, and the fields (the dialog,
+ * the record page) keep their own order.
+ *
+ * Args:
+ *   columns (object[]): the columns, in their fields' order.
+ *   order (string[]|undefined): the keys of the columns to reorder, in their order.
+ *
+ * Returns:
+ *   object[]: the columns, reordered (the same array when there is no order).
+ */
+export function inColumnOrder(columns, order) {
+  if (!Array.isArray(order) || !order.length) return columns;
+  // the named columns, in the order given, put back one by one in the places they held
+  const named = order.map((key) => columns.find((c) => c.key === key)).filter(Boolean);
+  let next = 0;
+  return columns.map((c) => (order.includes(c.key) ? named[next++] : c));
+}

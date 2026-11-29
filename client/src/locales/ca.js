@@ -995,6 +995,8 @@ export default {
     databases: {
       field: 'Camp',
       label: 'Base de dades',
+      // the list's column of the database type (its credential's)
+      typeColumn: 'Tipus',
       description: "Bases de dades que consulten els formularis (dbConfig d'un camp), amb la seva credencial.",
       nameHelp: "El nom que dona el dbConfig d'un camp per consultar aquesta base de dades.",
       credential: 'Credencial',

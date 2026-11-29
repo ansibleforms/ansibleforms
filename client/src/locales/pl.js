@@ -994,6 +994,8 @@ export default {
     databases: {
       field: 'Pole',
       label: 'Baza danych',
+      // the list's column of the database type (its credential's)
+      typeColumn: 'Typ',
       description: 'Bazy danych odpytywane przez formularze (dbConfig pola), każda z poświadczeniem.',
       nameHelp: 'Nazwa, którą podaje dbConfig pola, aby odpytać tę bazę danych.',
       credential: 'Poświadczenie',

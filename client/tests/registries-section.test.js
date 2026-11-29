@@ -20,6 +20,7 @@ import { recordButtons, rememberRows } from '@/lib/recordButtons';
 import { forgetMenus } from '@/lib/menuMemory';
 import getSettings, { isRegistryCredential, REGISTRIES_PATH } from '@/config/settings';
 import { registryImageRows } from '@/lib/formUseRows';
+import { inColumnOrder } from '@/lib/dataTable';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(path.join(here, '..', p), 'utf8');
@@ -110,10 +111,22 @@ describe('the Registries list', () => {
     expect(read('src/pages/admin/registries.vue')).toMatch(/\/api\/v2\/registry\/\$\{item\.id\}\/check/);
   });
 
-  it('has its columns in their order : Used by in the column picker, no credential nor password', () => {
-    const columns = registries.fields.filter((f) => !f.noTable);
-    expect(columns.map((f) => f.key)).toEqual(['id', 'name', 'description', 'url', 'used_by_count']);
-    expect(columns.filter((f) => !f.hidden).map((f) => f.key)).toEqual(['name', 'description', 'url']);
+  it('has its columns in their order : Address before Description, Used by in the column picker', () => {
+    // the list's own order (settings.columnOrder) over the fields', as AppAdminMulti puts it
+    const columns = inColumnOrder(
+      registries.fields.filter((f) => !f.noTable),
+      registries.columnOrder,
+    );
+    expect(columns.map((f) => f.key)).toEqual(['id', 'name', 'url', 'description', 'used_by_count']);
+    expect(columns.filter((f) => !f.hidden).map((f) => f.key)).toEqual(['name', 'url', 'description']);
+    // the fields keep their order : the dialog and the page still have Name, Description, Address
+    expect(registries.fields.filter((f) => !f.noTable).map((f) => f.key)).toEqual([
+      'id',
+      'name',
+      'description',
+      'url',
+      'used_by_count',
+    ]);
     expect(registries.fields.some((f) => /password|user|secret|token/.test(f.key))).toBe(false);
   });
 

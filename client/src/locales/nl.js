@@ -995,6 +995,8 @@ export default {
     databases: {
       field: 'Veld',
       label: 'Database',
+      // the list's column of the database type (its credential's)
+      typeColumn: 'Type',
       description: 'Databases die formulieren bevragen (dbConfig van een veld), elk met Database-referentie.',
       nameHelp: 'De naam die de dbConfig van een veld opgeeft om deze database te bevragen.',
       credential: 'Referentie',

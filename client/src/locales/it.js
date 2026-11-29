@@ -995,6 +995,8 @@ export default {
     databases: {
       field: 'Campo',
       label: 'Database',
+      // the list's column of the database type (its credential's)
+      typeColumn: 'Tipo',
       description: 'I database interrogati dai moduli (il dbConfig di un campo), ognuno con la sua credenziale.',
       nameHelp: 'Il nome che il dbConfig di un campo indica per interrogare questo database.',
       credential: 'Credenziale',

@@ -996,6 +996,8 @@ export default {
     databases: {
       field: 'Campo',
       label: 'Base de datos',
+      // the list's column of the database type (its credential's)
+      typeColumn: 'Tipo',
       description: 'Las bases de datos que consultan los formularios (dbConfig), cada una con su credencial.',
       nameHelp: 'El nombre que da el dbConfig de un campo para consultar esta base de datos.',
       credential: 'Credencial',

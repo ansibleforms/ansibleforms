@@ -7,7 +7,7 @@ import Helpers from '@/lib/Helpers';
 import { scheduleCell } from '@/lib/scheduleCell';
 import { cronValidationMessage } from './cron';
 import { rruleValidationMessage, defaultRrule } from './rrule';
-import { USAGE_FLAGS, confirmUsageChange, confirmUsageDelete, usageToast } from '@/lib/repositoryUsage';
+import { USAGE_FLAGS, confirmUsageChange, confirmUsageDelete, holdsObjects, usageToast } from '@/lib/repositoryUsage';
 import { PILL, pill, esc } from '@/lib/tableCells';
 import { defineAsyncComponent, h } from 'vue';
 import { formPath } from '@/lib/formsPath';
@@ -1149,6 +1149,9 @@ export default function getSettings(t) {
       icon: 'fab,git',
       idKey: 'name',
       selectable: false,
+      // the list's Branch and Head right after the name, before the description ; the dialog and
+      // the page keep the fields' order
+      columnOrder: ['name', 'branch', 'head', 'description'],
       // a row opens the repository's page
       openPage: (item) => `/settings/repositories/${item.id}`,
       // Scheduled pull off : no schedule ; the switch itself is not stored, nor the Usage column
@@ -1159,6 +1162,9 @@ export default function getSettings(t) {
       confirmSave: (body, original) => confirmUsageChange(t, body.name, original, body),
       afterSave: (answer) => usageToast(t, answer),
       confirmDelete: (item) => confirmUsageDelete(t, item),
+      // the rows ticked are deleted at once, as every list's, but for those holding objects : each
+      // of them asks its own question, from its row
+      bulkDeletable: (item) => !holdsObjects(item),
       // the dialog in steps : what the repository is, the credentials to reach it, what it is used
       // for, when it syncs
       steps: [
@@ -5481,6 +5487,9 @@ function databaseSettings(t) {
     description: t('settings.databases.description'),
     icon: 'database',
     selectable: false,
+    // the list's Type right after the name, before the description ; the dialog and the page keep
+    // the fields' order
+    columnOrder: ['name', 'db_type', 'description'],
     // a database has its own page (pages/admin/database.vue) : its row and Edit open it, New the
     // dialog
     openPage: (item) => `${DATABASES_PATH}/${item.id}`,
@@ -5568,6 +5577,8 @@ function databaseSettings(t) {
         // its credential's database type : MySQL, PostgreSQL ...
         key: 'db_type',
         label: t('settings.credentials.databaseType'),
+        // in the list just Type, the list being the databases'
+        columnLabel: t('settings.databases.typeColumn'),
         noInput: true,
         sortable: true,
         filterable: true,
@@ -5649,6 +5660,9 @@ function registrySettings(t) {
     description: t('settings.registries.description'),
     icon: 'warehouse',
     selectable: false,
+    // the list's Address right after the name, before the description ; the dialog and the page
+    // keep the fields' order
+    columnOrder: ['name', 'url', 'description'],
     // a registry has its own page (pages/admin/registry.vue) : its row and Edit open it, New the
     // dialog
     openPage: (item) => `${REGISTRIES_PATH}/${item.id}`,

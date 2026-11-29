@@ -998,6 +998,8 @@ export default {
     databases: {
       field: 'Feld',
       label: 'Datenbank',
+      // the list's column of the database type (its credential's)
+      typeColumn: 'Typ',
       description: 'Die Datenbanken, die Formulare abfragen (dbConfig eines Feldes), je mit Anmeldedaten.',
       nameHelp: 'Der Name, den das dbConfig eines Feldes angibt, um diese Datenbank abzufragen.',
       credential: 'Anmeldedaten',

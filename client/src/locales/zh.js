@@ -975,6 +975,8 @@ export default {
     databases: {
       field: '字段',
       label: '数据库',
+      // the list's column of the database type (its credential's)
+      typeColumn: '类型',
       description: '表单查询的数据库（字段的 dbConfig），各自使用其数据库凭据。',
       nameHelp: '字段的 dbConfig 用于查询此数据库的名称。',
       credential: '凭据',

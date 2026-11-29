@@ -998,6 +998,8 @@ export default {
     databases: {
       field: 'Champ',
       label: 'Base de données',
+      // the list's column of the database type (its credential's)
+      typeColumn: 'Type',
       description: "Bases interrogées par les formulaires (dbConfig d'un champ), chacune avec son identifiant.",
       nameHelp: "Le nom que donne le dbConfig d'un champ pour interroger cette base de données.",
       credential: 'Identifiant',

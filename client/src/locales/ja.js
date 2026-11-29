@@ -990,6 +990,8 @@ export default {
     databases: {
       field: 'フィールド',
       label: 'データベース',
+      // the list's column of the database type (its credential's)
+      typeColumn: '種類',
       description: 'フォームが照会するデータベース (dbConfig)。各々データベース認証情報を使用。',
       nameHelp: 'このデータベースを照会するためにフィールドの dbConfig が指定する名前です。',
       credential: '認証情報',

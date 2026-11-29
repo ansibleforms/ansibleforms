@@ -727,6 +727,18 @@ export async function confirmUsageChange(t, name, was, now) {
 }
 
 /**
+ * Whether a repository holds objects : deleting it lets them go, so it asks its own question
+ * (confirmUsageDelete) and is never deleted with the other rows ticked.
+ *
+ * Args:
+ *   repo (object): the repository, as the list shows it.
+ *
+ * Returns:
+ *   boolean: true when one of its object types is turned on.
+ */
+export const holdsObjects = (repo) => usageChanges(repo, {}).off.length > 0;
+
+/**
  * Asks before a repository holding objects is deleted : its objects stay in the app.
  *
  * Args:
@@ -738,8 +750,8 @@ export async function confirmUsageChange(t, name, was, now) {
  *     objects (the usual question is asked).
  */
 export async function confirmUsageDelete(t, repo) {
+  if (!holdsObjects(repo)) return null;
   const { off } = usageChanges(repo, {});
-  if (!off.length) return null;
   const pv = await preview(repo.name, off);
   const changes = { on: [], off };
   return askConfirm(t('settings.common.deleteConfirm', { name: repo.name }), {

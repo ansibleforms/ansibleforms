@@ -987,6 +987,8 @@ export default {
     databases: {
       field: 'Field',
       label: 'Database',
+      // the list's column of the database type (its credential's)
+      typeColumn: 'Type',
       description: "The databases forms query (a field's dbConfig), each with its Database credential.",
       nameHelp: "The name a field's dbConfig gives to query this database.",
       credential: 'Credential',
