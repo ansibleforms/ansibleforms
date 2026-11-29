@@ -81,6 +81,9 @@ const EDITED = [
   'rte_cache_mb',
   'rte_files',
   'rte_drain_seconds',
+  // the image its jobs run in when their form names none (a runner that runs each job in a
+  // container of its own) ; never rte_image, the New runner wizard's note of what its container runs
+  'rte_default_image',
   // its switches, saved with Save as the rest
   'is_default',
   'enabled',
@@ -125,6 +128,7 @@ function editable(record) {
     rte_cache_mb: record.rte_cache_mb ?? '',
     rte_files: record.rte_files ?? '',
     rte_drain_seconds: record.rte_drain_seconds ?? '',
+    rte_default_image: record.rte_default_image ?? '',
     // Default : turned on only (another made the default turns it off) ; Enabled : on when unset
     is_default: !!Number(record.is_default),
     enabled: record.enabled === undefined || record.enabled === null || !!Number(record.enabled),
@@ -357,6 +361,11 @@ const tabFields = computed(() => {
     rte:
       runner.value?.type === 'rte'
         ? [
+            jobImageRunner.value && [
+              'rte_default_image',
+              t('settings.runners.defaultImage'),
+              t('settings.runners.defaultImageHelp'),
+            ],
             runner.value?.rte_image && [
               'rte_image',
               t('settings.runners.rteImage'),
@@ -417,6 +426,8 @@ async function save() {
   if (e.kind === 'rte') {
     for (const f of RTE_NUMBERS) data[f.column] = String(e[f.column] ?? '').trim() === '' ? null : Number(e[f.column]);
     data.rte_files = e.rte_files || null;
+    // its jobs' default image : only a runner that runs each job in a container of its own has one
+    if (jobImageRunner.value) data.rte_default_image = e.rte_default_image || null;
   }
   if (await update(data)) {
     toast.success(t('settings.common.nameUpdated', { name: data.name }));
@@ -452,6 +463,27 @@ function rteEnvNote(f) {
 }
 // the note under a setting : what the RTE's own variable does
 const notesOf = (f) => rteEnvNote(f);
+// an RTE that runs each job in a container of its own, in an image the job may name (the runner in
+// Go says so in its hello) : its image is its jobs' default, edited here
+const jobImageRunner = computed(() => !!runner.value?.socket?.capabilities?.includes('jobImage'));
+// the images it may run its jobs in (lib/jobImages.js), by reference ; the one it has kept offered
+const jobImageList = ref([]);
+/**
+ * Reads the images its jobs may run in, once it is known to run them.
+ */
+async function loadJobImages() {
+  const res = await axios.get('/api/v2/runner/images').catch(() => null);
+  jobImageList.value = res?.data?.records || [];
+}
+const imageOptions = computed(() => {
+  const list = [
+    { value: '', label: t('settings.runners.defaultImageOwn') },
+    ...jobImageList.value.map((i) => ({ value: i.image, label: i.label || i.image })),
+  ];
+  const kept = runner.value?.rte_default_image;
+  if (kept && !list.some((o) => o.value === kept)) list.push({ value: kept, label: kept });
+  return list;
+});
 // Job files : the default, transfer or local
 const filesOptions = computed(() => [
   // the default : the RTE's own RTE_FILES when it has one, else transfer
@@ -581,6 +613,7 @@ onMounted(async () => {
   authenticated.value = !!(await Profile.load());
   if (!authenticated.value) return;
   await Promise.all([load(), loadForms(), loadCredentials()]);
+  if (jobImageRunner.value) await loadJobImages();
   await loadJobs();
 });
 </script>
@@ -750,6 +783,19 @@ onMounted(async () => {
                   <FaIcon :icon="searchHead('rte').tab.icon" class="me-1" />{{ searchHead('rte').tab.label }}
                 </h6>
               </template>
+              <!-- a runner that runs each job in a container of its own : the image its jobs run in
+                   when their form names none, saved with Save -->
+              <div v-if="jobImageRunner" v-show="fieldShown('rte_default_image')">
+                <BsInput
+                  v-model="edit.rte_default_image"
+                  type="select"
+                  icon="cube"
+                  :isFloating="false"
+                  :values="imageOptions"
+                  :help="t('settings.runners.defaultImageHelp')"
+                  :label="t('settings.runners.defaultImage')"
+                />
+              </div>
               <!-- the image its container runs (the New runner wizard's Image step) -->
               <div v-if="runner.rte_image" v-show="fieldShown('rte_image')" class="mb-3">
                 <div class="form-label fw-bold">{{ t('settings.runners.rteImage') }}</div>

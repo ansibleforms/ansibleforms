@@ -186,6 +186,9 @@ async function renewLease(entry) {
     mode: entry.hello?.mode, files: filesMode(entry), capacity: entry.health?.capacity || entry.hello?.capacity,
     running: entry.health?.running || entry.hello?.running || [], node: nodeId,
     settings: (entry.health || entry.hello)?.settings, env: (entry.health || entry.hello)?.env,
+    // what it can do beyond the contract (the jobImage of the runner in Go), and the image it runs
+    // a job in when the job names none
+    capabilities: Array.isArray(entry.hello?.capabilities) ? entry.hello.capabilities : [], image: entry.hello?.image || null,
   });
   const res = await mysql.do(
     "UPDATE AnsibleForms.`runner_leases` SET expires_at=DATE_ADD(NOW(), INTERVAL ? SECOND), rte_id=?, info=? WHERE runner=? AND node_id=?",
@@ -1226,6 +1229,10 @@ async function runMessage(jobId, entry) {
   const extravars = safeParse(rows[0].extravars, {}, `job.extravars id=${jobId}`);
   const creds = safeParse(rows[0].credentials, {}, `job.credentials id=${jobId}`);
   const secrets = await resolveJobSecrets(extravars, creds);
+  // the image it runs in, for a runner that runs each job in a container of its own, with the
+  // registry login it is pulled with (sealed with the rest)
+  const image = await jobImageOf(jobId, extravars, entry);
+  if (image?.registry) secrets.registry = image.registry;
   // the output is masked here, where it is stored : the credentials, the ansible and vault
   // passwords, and the form's password fields
   await registerMask(jobId, rows[0].form, extravars, secrets);
@@ -1244,6 +1251,7 @@ async function runMessage(jobId, entry) {
     sealed: sealJobSecrets(secrets, entry.runner.token, jobId),
     job: { form: rows[0].form, extravars, lastOrder: await Job.lastOrder(jobId) },
     paths: { playbookRepo, inventoryRepos, ...(playbookRepository ? { playbookRoot: true } : {}) },
+    ...(image ? { image: image.ref } : {}),
   };
   // an RTE without files of its own : the folders, packed, by their hashes
   if (filesMode(entry) === "transfer") {
@@ -1253,6 +1261,55 @@ async function runMessage(jobId, entry) {
     for (const inv of msg.files.inventories) entry.hashes.add(inv.hash);
   }
   return msg;
+}
+
+/**
+ * The image a job runs in, on a runner that runs each job in a container of its own (the
+ * jobImage capability of its hello) : the one the form names (executionEnvironment), else the
+ * runner's default image (its rte_default_image, set on its runner page) ; none : the runner's RTE_IMAGE. Kept on the job.
+ * A form that names one for a runner without the capability is refused : it would run in the
+ * runner's own image without a word.
+ *
+ * Args:
+ *   jobId (number): the job.
+ *   extravars (object): its extravars (__executionEnvironment__).
+ *   entry (object): the session's entry.
+ *
+ * Returns:
+ *   Promise<object|null>: { ref, registry: { url, user, password } | null } ; null : none sent.
+ *
+ * Raises:
+ *   Error: the form names an image that may not run, or one its runner cannot honor.
+ */
+export async function jobImageOf(jobId, extravars, entry) {
+  const named = typeof extravars?.__executionEnvironment__ === "string" ? extravars.__executionEnvironment__.trim() : "";
+  // the runner in Go says jobImage in its hello (lib/jobImages.js JOB_IMAGE_CAPABILITY)
+  const capable = Array.isArray(entry.hello?.capabilities) && entry.hello.capabilities.includes("jobImage");
+  // a runner that runs every job in its own image, for a job that names none : nothing to do
+  if (!named && !capable) return null;
+  const { resolveJobImage, allowedImages } = await import("../lib/jobImages.js");
+  let found = null;
+  if (named) {
+    if (!capable) {
+      throw new Error(`the form runs it in the runtime environment '${named}', and runner '${entry.runner.name}' runs every job in its own image: run it on an AnsibleForms runner written in Go`);
+    }
+    found = await resolveJobImage(named);
+  } else if (capable && entry.runner.rte_default_image) {
+    // the runner's default, set on its runner page (never the New runner wizard's rte_image, which
+    // only says what its own container runs) : the registry of the image of that reference, when
+    // it is one listed
+    const ref = String(entry.runner.rte_default_image).trim();
+    found = (await allowedImages().catch(() => [])).find((i) => i.image === ref) || { image: ref, registry: "" };
+  }
+  const ref = found?.image || (capable ? entry.hello?.image || null : null);
+  if (ref) await mysql.do("UPDATE AnsibleForms.`jobs` SET image=? WHERE id=?", [ref, jobId]);
+  if (!found) return null;
+  let registry = null;
+  if (found.registry) {
+    const login = await Credential.resolveCredential(found.registry);
+    registry = { url: login.url || "", user: login.user || "", password: login.password || "" };
+  }
+  return { ref: found.image, registry };
 }
 
 /**
@@ -1364,7 +1421,7 @@ async function jobFileHashes(inventoryRepos, playbookRepository = "") {
  */
 async function registerMask(jobId, form, extravars, secrets) {
   // and an SSH login's private key and its passphrase (each line of the key masked too)
-  const extra = [secrets?.ansible?.password, secrets?.ansible?.privateKey, secrets?.ansible?.passphrase, secrets?.vault?.password].filter((v) => typeof v === "string" && v);
+  const extra = [secrets?.ansible?.password, secrets?.ansible?.privateKey, secrets?.ansible?.passphrase, secrets?.vault?.password, secrets?.registry?.password].filter((v) => typeof v === "string" && v);
   await Job.registerOutputSecrets(jobId, { form, extravars, credentials: secrets?.credentials || {}, extra });
   masked.add(jobId);
 }

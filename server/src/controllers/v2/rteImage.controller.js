@@ -8,8 +8,11 @@ import Errors from '../../lib/errors.js';
 import i18n from '../../lib/i18n.js';
 import { appVersion } from '../../lib/version.js';
 import RteImages from '../../lib/rteImages.js';
-import { buildContextOf, imageRefOf, versionsOf } from '../../lib/rteDockerfile.js';
+import { baseImageOf, buildContextOf, imageRefOf, versionsOf } from '../../lib/rteDockerfile.js';
 import RteBuilds from '../../lib/rteBuilds.js';
+import { allowedImages, runsJobImages } from '../../lib/jobImages.js';
+import Runner from '../../models/runner.model.js';
+import { socketState } from '../../runners/rteHub.js';
 
 /**
  * Answers 423 (and returns false) unless the caller holds the designer lock.
@@ -61,9 +64,10 @@ const rteImageController = {
       Errors.ReturnError(res, err);
     }
   },
-  // the pythons and the ansible-core releases, and which run together (the editor's dropdowns)
+  // the pythons and the ansible-core releases, and which run together (the editor's dropdowns), and
+  // the image every one is built on
   async versions(req, res) {
-    res.json(RestResult.single(versionsOf()));
+    res.json(RestResult.single({ ...versionsOf(), baseImage: baseImageOf(appVersion) }));
   },
   async repositories(req, res) {
     try {
@@ -128,6 +132,25 @@ const rteImageController = {
     }
   },
   // the builders, with whether each can take a build now
+  // the images a form may run its jobs in (its executionEnvironment), by name, and for each
+  // runner of type rte whether it runs a job in the image the job names (its RTE said so in its
+  // hello) ; unknown while it is not connected
+  async jobImages(req, res) {
+    try {
+      const images = (await allowedImages()).map((i) => ({ name: i.name, label: i.label, published: i.published }));
+      const rows = (await Runner.findAll()).filter((r) => r.type === 'rte');
+      const runners = await Promise.all(
+        rows.map(async (r) => {
+          const st = await socketState(r.name).catch(() => null);
+          const known = !!(st?.alive && st.info);
+          return { name: r.name, default: !!r.is_default, jobImage: known ? runsJobImages(st.info) : null };
+        }),
+      );
+      res.json(RestResult.single({ images, runners }));
+    } catch (err) {
+      Errors.ReturnError(res, err);
+    }
+  },
   async builders(req, res) {
     try {
       const list = await RteBuilds.builders();

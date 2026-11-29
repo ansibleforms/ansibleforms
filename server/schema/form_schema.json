@@ -40,7 +40,6 @@
         "awx": {"not":{}},
         "steps": {"not":{}},
         "awxCredentials": {"not":{}},
-        "executionEnvironment": {"not":{}},
         "scm_branch": {"not":{}},
         "instanceGroups": {"not":{}},
         "expression": {"not":{}}
@@ -422,7 +421,6 @@
                 "awx": {"not":{}},
                 "steps": {"not":{}},
                 "awxCredentials": {"not":{}},
-                "executionEnvironment": {"not":{}},
                 "instanceGroups": {"not":{}},
                 "scm_branch": {"not":{}}
               },

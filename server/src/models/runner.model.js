@@ -66,6 +66,8 @@ class Runner extends CrudModel {
     if (typeof data.project === 'string') data.project = data.project.trim() || null;
     // the image its container runs (informational) : trimmed, empty is none
     if (typeof data.rte_image === 'string') data.rte_image = data.rte_image.trim() || null;
+    // the image its jobs run in when their form names none (the runner page's Default image)
+    if (typeof data.rte_default_image === 'string') data.rte_default_image = data.rte_default_image.trim() || null;
     // an RTE's mode : database, outbound or inbound ; empty is database (as before 7.3)
     if (data.rte_mode !== undefined) {
       if (data.rte_mode === '' || data.rte_mode === null) data.rte_mode = null;

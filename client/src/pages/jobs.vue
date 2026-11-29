@@ -1939,6 +1939,11 @@ onMounted(async () => {
                   <dt><FaIcon icon="scroll" />{{ t('jobs.playbook') }}</dt>
                   <dd :title="jobPlaybook">{{ jobPlaybook }}</dd>
                 </div>
+                <!-- a job of a runner that runs each job in a container of its own : the image it ran in -->
+                <div v-if="job.image" class="af-job-fact">
+                  <dt><FaIcon icon="cube" />{{ t('jobs.image') }}</dt>
+                  <dd :title="job.image">{{ job.image }}</dd>
+                </div>
                 <div class="af-job-fact">
                   <dt><FaIcon icon="user" />{{ t('jobs.launchedBy') }}</dt>
                   <!-- one line : the user cut short when long, how it signs in always seen -->

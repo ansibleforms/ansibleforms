@@ -38,6 +38,9 @@ CREATE TABLE `runners` (
   `rte_drain_seconds` int(11) DEFAULT NULL,
   -- the image an AnsibleForms runner's container runs (the New runner wizard's Image step) : informational
   `rte_image` varchar(500) DEFAULT NULL,
+  -- the image its jobs run in when their form names none, set on its runner page : a runner that
+  -- runs each job in a container of its own only (lib/jobImages.js) ; none : its own RTE_IMAGE
+  `rte_default_image` varchar(500) DEFAULT NULL,
   -- the version an AWX, an AAP, an Ascender, a Semaphore, a Rundeck or a Jenkins said it runs, and
   -- when : read by its connection test (Test connection, the status page), kept while it is unreachable
   `server_version` varchar(100) DEFAULT NULL,

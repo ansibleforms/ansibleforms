@@ -152,6 +152,8 @@ export async function listBuilds(limit = 200) {
       sbom: !!result.sbom,
       // the definition it was built from, as it was then (to tell a definition changed since)
       definition: build.image || null,
+      // the registry credential it was pushed with, by name : the one a job pulls it with
+      registry: build.registry || "",
     };
   });
 }

@@ -9,9 +9,7 @@ import { socketState, isSocketRunner, dropSocket, pushSettings } from "../../run
 import { publish } from "../../lib/liveEvents.js";
 import { isAdminRequest } from "../../lib/adminGrants.js";
 import RepoObjects from "../../lib/repoObjects/index.js";
-import { listImages } from "../../lib/rteImages.js";
-import { listBuilds } from "../../lib/rteBuilds.js";
-import { appVersion } from "../../lib/version.js";
+import { allowedImages } from "../../lib/jobImages.js";
 
 // the token and password are stored encrypted and decrypted on read, so they never leave
 // here unmasked
@@ -58,7 +56,7 @@ async function withSocket(list) {
     // dialing an inbound RTE that does not answer
     if (!st?.alive || !st.rte_id) return { ...r, socket: { connected: false } };
     const info = st.info || {};
-    return { ...r, socket: { connected: true, node: st.node_id, direction: st.direction, rteId: st.rte_id, version: info.version, ansible: info.ansible, capacity: info.capacity, files: info.files, settings: info.settings, env: info.env } };
+    return { ...r, socket: { connected: true, node: st.node_id, direction: st.direction, rteId: st.rte_id, version: info.version, ansible: info.ansible, capacity: info.capacity, files: info.files, settings: info.settings, env: info.env, capabilities: info.capabilities || [], image: info.image || null } };
   }));
 }
 
@@ -70,23 +68,7 @@ async function withSocket(list) {
  */
 const images = async (req, res) => {
   try {
-    const major = String(appVersion || "").split(".")[0] || "7";
-    const records = ["full", "core"].map((kind) => ({
-      image: `ghcr.io/ansibleforms/ansibleforms-rte-${kind}:${major}`,
-      name: `rte-${kind}`,
-      label: `rte-${kind}`,
-      published: true,
-    }));
-    const [defined, builds] = await Promise.all([listImages().catch(() => []), listBuilds().catch(() => [])]);
-    const names = new Set(defined.filter((d) => !d.error).map((d) => d.name));
-    // the newest successful build of each : the builds come newest first
-    const seen = new Set();
-    for (const b of builds) {
-      if (b.status !== "success" || !b.ref || !names.has(b.image) || seen.has(b.image)) continue;
-      seen.add(b.image);
-      records.push({ image: b.ref, name: b.image, label: `${b.image} (${b.ref})`, published: false });
-    }
-    return res.json(RestResult.list(records));
+    return res.json(RestResult.list(await allowedImages()));
   } catch (err) {
     Errors.ReturnError(res, err);
   }

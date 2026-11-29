@@ -77,9 +77,6 @@
             "awxCredentials": {
               "not": {}
             },
-            "executionEnvironment": {
-              "not": {}
-            },
             "scm_branch": {
               "not": {}
             },
@@ -1484,9 +1481,6 @@
                     "not": {}
                   },
                   "awxCredentials": {
-                    "not": {}
-                  },
-                  "executionEnvironment": {
                     "not": {}
                   },
                   "instanceGroups": {
@@ -4683,9 +4677,6 @@
               "awxCredentials": {
                 "not": {}
               },
-              "executionEnvironment": {
-                "not": {}
-              },
               "scm_branch": {
                 "not": {}
               },
@@ -6090,9 +6081,6 @@
                       "not": {}
                     },
                     "awxCredentials": {
-                      "not": {}
-                    },
-                    "executionEnvironment": {
                       "not": {}
                     },
                     "instanceGroups": {

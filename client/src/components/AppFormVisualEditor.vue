@@ -272,10 +272,13 @@ const textSettings = computed(() =>
     },
     {
       key: 'executionEnvironment',
-      label: 'designer.formExecEnv',
+      label: form.value?.type === 'ansible' ? 'designer.formRuntimeEnv' : 'designer.formExecEnv',
       icon: 'cube',
-      show: awx.value,
-      help: 'designer.helpExecEnv',
+      show: awx.value || form.value?.type === 'ansible',
+      // an ansible form's : one of the images a job may run in (lib/jobImages.js), for a runner
+      // that runs each job in a container of its own ; a template's is the runner's, typed
+      help: form.value?.type === 'ansible' ? 'designer.helpExecEnvImage' : 'designer.helpExecEnv',
+      choices: form.value?.type === 'ansible' ? 'images' : null,
     },
     {
       key: 'ansibleCredentials',
@@ -526,8 +529,35 @@ onMounted(async () => {
     workflowNames.value = [];
   }
 });
+// the images an ansible form's jobs may run in, by name, and whether each runner of type rte runs
+// a job in the image it names (null : not connected, not known) ; none (the list needs the
+// designer's permission) : the name is typed
+const jobImages = ref({ images: [], runners: [] });
+onMounted(async () => {
+  try {
+    const res = await axios.get('/api/v2/rte-images/job-images');
+    const data = res.data || {};
+    jobImages.value = { images: (data.images || []).map((i) => String(i.name)), runners: data.runners || [] };
+  } catch {
+    jobImages.value = { images: [], runners: [] };
+  }
+});
+// the runner an ansible form with an image runs on, when it is known not to honor the image : its
+// name ('' : it does, or it is not known)
+const imageRunnerWarning = computed(() => {
+  if (form.value?.type !== 'ansible' || !setting('executionEnvironment')) return '';
+  const named = setting('runner');
+  const runner = jobImages.value.runners.find((r) => (named ? r.name === named : r.default));
+  return runner && runner.jobImage === false ? runner.name : '';
+});
 // a setting's choices, by its kind ; none (an empty list) means it is typed
-const choicesOf = (kind) => ({ credentials: credentialNames.value, inventories: inventoryNames.value })[kind] || [];
+const choicesOf = (kind) =>
+  ({ credentials: credentialNames.value, inventories: inventoryNames.value, images: jobImages.value.images })[kind] ||
+  [];
+// the empty choice of a picked setting, by its kind
+const noChoiceOf = (kind) =>
+  ({ inventories: 'designer.visualNoInventory', images: 'designer.visualRunnerImage' })[kind] ||
+  'designer.visualNoCredential';
 
 // the switches : true, or no key ; in the order of their columns (two to a column, the long
 // labels together, the short ones together)
@@ -1032,9 +1062,7 @@ defineExpose({
               :disabled="locked"
               @change="setText(x.key, $event.target.value)"
             >
-              <option value="">
-                {{ x.choices === 'inventories' ? t('designer.visualNoInventory') : t('designer.visualNoCredential') }}
-              </option>
+              <option value="">{{ t(noChoiceOf(x.choices)) }}</option>
               <option v-if="setting(x.key) && !choicesOf(x.choices).includes(setting(x.key))" :value="setting(x.key)">
                 {{ setting(x.key) }}
               </option>
@@ -1049,7 +1077,10 @@ defineExpose({
               @change="setText(x.key, $event.target.value)"
             />
           </div>
-          <div v-if="x.help" class="form-text">{{ t(x.help) }}</div>
+          <div v-if="x.key === 'executionEnvironment' && imageRunnerWarning" class="form-text text-warning">
+            {{ t('designer.execEnvRunnerOwnImage', { runner: imageRunnerWarning }) }}
+          </div>
+          <div v-else-if="x.help" class="form-text">{{ t(x.help) }}</div>
         </div>
         <!-- the user in the extravars : a choice, and the keys when only some -->
         <div v-if="allows('userExtravars')">

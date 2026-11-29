@@ -306,6 +306,9 @@ CREATE TABLE `runners` (
   `rte_drain_seconds` int(11) DEFAULT NULL,
   -- the image an AnsibleForms runner's container runs (the New runner wizard's Image step) : informational
   `rte_image` varchar(500) DEFAULT NULL,
+  -- the image its jobs run in when their form names none, set on its runner page : a runner that
+  -- runs each job in a container of its own only (lib/jobImages.js) ; none : its own RTE_IMAGE
+  `rte_default_image` varchar(500) DEFAULT NULL,
   -- the version an AWX, an AAP, an Ascender, a Semaphore, a Rundeck or a Jenkins said it runs, and
   -- when : read by its connection test (Test connection, the status page), kept while it is unreachable
   `server_version` varchar(100) DEFAULT NULL,
@@ -412,6 +415,8 @@ CREATE TABLE `jobs` (
   -- its address in that product's web UI (an AWX job's page, a Jenkins build's console ...),
   -- kept so a runner removed or renamed later leaves the link (lib/runnerJobLinks.js)
   `runner_job_url` varchar(1000) DEFAULT NULL,
+  -- the image the job ran in, on a runner that runs each job in a container of its own (lib/jobImages.js)
+  `image` varchar(500) DEFAULT NULL,
   `job_log` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   -- a job that ended needing attention (status 'warning') : why, and what to follow up (lib/jobAttention.js)
   `status_message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,

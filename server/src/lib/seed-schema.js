@@ -165,6 +165,7 @@ const runnerItem = {
     rte_drain_seconds: { type: "integer", minimum: 0, maximum: 86400 },
     // the image its container runs (informational)
     rte_image: { type: "string", maxLength: 500 },
+    rte_default_image: { type: "string", maxLength: 500 },
   },
 };
 

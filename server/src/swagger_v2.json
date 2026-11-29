@@ -53,7 +53,7 @@
           "designer"
         ],
         "summary": "The runtime environment versions",
-        "description": "The pythons rte-base may get, the one rte-core brings, and the ansible-core releases with the pythons each runs on. Requires designer access.",
+        "description": "The pythons rte-base may get, the one rte-core brings, and the ansible-core releases with the pythons each runs on, and the image every runtime environment is built on (baseImage, rte-base of the app's release). Requires designer access.",
         "responses": {
           "200": {
             "description": "OK"
@@ -87,6 +87,15 @@
             }
           }
         ]
+      }
+    },
+    "/rte-images/job-images": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": [ "designer" ],
+        "summary": "The images a form may run its jobs in",
+        "description": "The names a form's executionEnvironment may give (the published rte-full and rte-core, and every runtime environment of the Designer with a successful build), and for each runner of type rte whether it runs a job in the image the job names (null while it is not connected). Requires designer access.",
+        "responses": { "200": { "description": "{ images: [{ name, label, published }], runners: [{ name, default, jobImage }] }" } }
       }
     },
     "/rte-images/builders": {
