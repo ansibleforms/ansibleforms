@@ -1076,15 +1076,18 @@ class Repository extends CrudModel {
     return stagedYamlFiles(appConfig.formsStagingPath).length > 0
   }
 
-  // the forms repositories with a 'dirty' flag (uncommitted or unpushed changes),
+  // the forms repositories with a 'dirty' flag (uncommitted or unpushed changes) and a 'forms' one,
   // the config-origin repository name, and whether new forms are staged but not
   // yet pushed (issue #414)
   static async formsRepoStatus() {
     const repositories = await Repository.findPushableRepositories()
     const configRepo = await Repository.getConfigRepoName()
+    // which of them are used for forms (the others hold the roles, the categories or the
+    // constants) : none is the designer's local mode, its Push asking where (AppPushTargetDialog)
+    const formsNames = new Set((await Repository.findFormsRepositories()).map((r) => r.name))
     const withDirty = []
     for (const repo of repositories) {
-      withDirty.push({ ...repo, dirty: await Repo.hasChanges(repo.name) })
+      withDirty.push({ ...repo, forms: formsNames.has(repo.name), dirty: await Repo.hasChanges(repo.name) })
     }
     return { repositories: withDirty, configRepo, staged: Repository.hasStagedForms() }
   }

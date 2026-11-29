@@ -1131,6 +1131,70 @@ export async function keyEntryFiles() {
 }
 
 /**
+ * Moves the categories or the constants no repository held into the repository now used for them
+ * (the designer's Push of local ones) : the files of the local forms folder giving the key, each to
+ * the same path in the repository, then removed ; with none, the key as it is served now (the base
+ * configuration's) written to its own file there (categories.yaml, constants.yaml). The designer
+ * then pushes the repository.
+ *
+ * Args:
+ *   key (string): 'categories' or 'constants'.
+ *   repository (string): the repository, cloned, used for that key.
+ *   opts (object): { served (the key's value as served now : written when no local file gives it ;
+ *     none or undefined : nothing to write then) }.
+ *
+ * Returns:
+ *   Promise<object>: { key, repository, files (the paths written, relative to the repository) }.
+ *
+ * Raises:
+ *   Errors.BadRequestError: no such key, or a repository not used for it.
+ *   Errors.ConflictError: the repository is not cloned yet, or has a file at a path moved.
+ */
+export async function adoptKeyFiles(key, repository, opts = {}) {
+  const k = CONFIG_KEYS.find((x) => x.key === key && !x.checked);
+  if (!k) throw new Errors.BadRequestError(`'${key}' is neither the categories nor the constants`);
+  const name = String(repository ?? "");
+  // the same read as keySources : the repository's usage of the key, from its record
+  const rows = await mysql.do(`SELECT name, ${CONFIG_KEYS.map((x) => x.flag).join(", ")} FROM AnsibleForms.\`repositories\` ORDER BY name`);
+  const row = (rows || []).find((r) => r.name === name);
+  if (!row || !Number(row[k.flag]) || !Repo.isValidName(name)) throw new Errors.BadRequestError(`'${name}' is no repository used for the ${key}`);
+  const dir = Repo.folderOf(name);
+  if (!fs.existsSync(path.join(dir, ".git"))) throw new Errors.ConflictError(`Repository '${name}' is not cloned yet`);
+  // the local files giving it (localSource), relative to the local forms folder
+  const local = localSource(k, new Map());
+  const moving = local ? (local.files || [local.file]) : [];
+  const { default: Repository } = await import("../models/repository.model.js");
+  const prior = await Repository.claimForWrite(name);
+  try {
+    if (moving.length) {
+      // checked first, all of them : a move is whole or none
+      for (const f of moving) {
+        const dest = path.resolve(dir, f);
+        if (!dest.startsWith(path.resolve(dir) + path.sep) || f.split("/").includes(".git")) throw new Errors.BadRequestError(`'${f}' is not a valid file path`);
+        if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${name}' has a file '${f}' already`);
+      }
+      for (const f of moving) {
+        const dest = path.resolve(dir, f);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.copyFileSync(path.join(localRoot(), f), dest);
+        fs.unlinkSync(path.join(localRoot(), f));
+      }
+      logger.notice(`Moved the ${key} (${moving.join(", ")}) from the forms folder into repository '${name}'`);
+      return { key, repository: name, files: moving };
+    }
+    // none : the base configuration's, in a file of its own (nothing to write without a value)
+    if (opts.served === undefined || opts.served === null) return { key, repository: name, files: [] };
+    const dest = path.join(dir, k.file);
+    if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${name}' has a file '${k.file}' already`);
+    fs.writeFileSync(dest, newMapFile({ [fileKeyOf(key)]: opts.served }), "utf8");
+    logger.notice(`Wrote the ${key} of the base configuration into repository '${name}' (${k.file})`);
+    return { key, repository: name, files: [k.file] };
+  } finally {
+    if (prior !== undefined) await Repository.releaseWrite(name, prior).catch((e) => logger.error(`Failed to release write-lock on '${name}': ${e.message}`));
+  }
+}
+
+/**
  * The base configuration with the keys a save gives that no repository holds : the base's other
  * keys, its comments and the ones the repositories hold kept as they are. Saved from a text (the
  * configuration's editor, a backup restored), each key is written as that text has it, its comments
