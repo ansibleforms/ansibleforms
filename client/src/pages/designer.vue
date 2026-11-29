@@ -2464,6 +2464,17 @@ function keyFileRowsShown(key) {
     .filter((r) => (r.file || '').toLowerCase().includes(q) || r.names.length);
 }
 
+// the files of a section folded or unfolded at once (the header's double chevron)
+const keyCollapseKeys = (key) => keyFileRows(key).map((r) => `key:${key}:${r.file}`);
+const keyAllCollapsed = (key) => keyCollapseKeys(key).every((k) => collapsedPaths.value.has(k));
+function toggleKeyCollapseAll(key) {
+  const all = keyAllCollapsed(key);
+  for (const k of keyCollapseKeys(key)) {
+    if (all) collapsedPaths.value.delete(k);
+    else collapsedPaths.value.add(k);
+  }
+}
+
 // every name a section has, for a new one's
 const keyNames = (key) => namesIn(keyText(key).value, key) || [];
 
@@ -5926,6 +5937,13 @@ onBeforeUnmount(() => {
                       ><span class="text-truncate">{{ t('designer.fileExplorer') }}</span></span
                     >
                     <span class="d-flex gap-2">
+                      <span
+                        role="button"
+                        class="tree-add-btn"
+                        @click="toggleKeyCollapseAll(keyTab)"
+                        :title="keyAllCollapsed(keyTab) ? t('designer.expandAll') : t('designer.collapseAll')"
+                        ><FaIcon :icon="keyAllCollapsed(keyTab) ? 'angles-down' : 'angles-up'"
+                      /></span>
                       <span role="button" class="tree-add-btn" @click="toggleTreeSearch()" :title="t('designer.search')"
                         ><FaIcon icon="magnifying-glass"
                       /></span>
