@@ -110,17 +110,16 @@ describe('the Registries list', () => {
     expect(read('src/pages/admin/registries.vue')).toMatch(/\/api\/v2\/registry\/\$\{item\.id\}\/check/);
   });
 
-  it('has its columns in their order : Used by in the column picker, never a password', () => {
+  it('has its columns in their order : Used by in the column picker, no credential nor password', () => {
     const columns = registries.fields.filter((f) => !f.noTable);
-    expect(columns.map((f) => f.key)).toEqual(['id', 'name', 'description', 'url', 'credential', 'used_by_count']);
-    expect(columns.filter((f) => !f.hidden).map((f) => f.key)).toEqual(['name', 'description', 'url', 'credential']);
+    expect(columns.map((f) => f.key)).toEqual(['id', 'name', 'description', 'url', 'used_by_count']);
+    expect(columns.filter((f) => !f.hidden).map((f) => f.key)).toEqual(['name', 'description', 'url']);
     expect(registries.fields.some((f) => /password|user|secret|token/.test(f.key))).toBe(false);
   });
 
-  it('shows a public one without a credential as a dash, and escapes a cell', () => {
+  it('shows no credential column (its Credentials tab says it), and escapes a cell', () => {
     const field = (key) => registries.fields.find((f) => f.key === key);
-    expect(field('credential').render('')).toBe('–');
-    expect(field('credential').render('ghcr-login')).toBe('ghcr-login');
+    expect(field('credential').noTable).toBe(true);
     expect(field('url').render('<b>x</b>')).toBe('&lt;b&gt;x&lt;/b&gt;');
   });
 

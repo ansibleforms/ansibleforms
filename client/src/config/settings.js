@@ -5767,7 +5767,8 @@ function registrySettings(t) {
         // a column : which login it pushes and pulls with, none for a public registry
         sortable: true,
         filterable: true,
-        render: (v) => esc(v || '–'),
+        // not a column of the list : on the registry's Credentials tab
+        noTable: true,
       },
       {
         // how many runtime environments name it (the server counts them, as its Used by tab lists
