@@ -1093,7 +1093,7 @@ defineExpose({ actions, dirty, leave, load });
               </div>
             </div>
             <div class="col-md-6">
-              <label class="form-label fw-bold">{{ t('designer.rte.tag') }}</label>
+              <label class="form-label fw-bold">{{ t('designer.rte.tag') }}<span class="text-danger ms-1">*</span></label>
               <div class="form-check">
                 <input id="rte-tag-app" v-model="draft.tag_mode" class="form-check-input" type="radio" value="app" />
                 <label class="form-check-label" for="rte-tag-app"
