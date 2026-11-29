@@ -131,6 +131,8 @@ const crudConfigs = {
       { name: 'rte_files' },
       { name: 'rte_drain_seconds' },
       { name: 'rte_image' },
+      // the image its jobs run in when their form names none (the runner page's Default image)
+      { name: 'rte_default_image' },
       // the version its server said it runs, and when : its connection test's only (Runner.check)
       { name: 'server_version' },
       { name: 'server_version_at' },

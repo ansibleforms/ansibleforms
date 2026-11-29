@@ -15,6 +15,8 @@ router.post('/push', Middleware.checkRteDesignMiddleware, rteImageController.pus
 // the builds (jobs of type build) and the builders that run them
 router.get('/builds', rteImageController.builds);
 router.get('/builders', rteImageController.builders);
+// the images a form may run its jobs in, and which runners honor them (the Visual tab)
+router.get('/job-images', rteImageController.jobImages);
 router.post('/', Middleware.checkRteDesignMiddleware, rteImageController.create);
 router.get('/:name', rteImageController.get);
 router.put('/:name', Middleware.checkRteDesignMiddleware, rteImageController.update);

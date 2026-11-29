@@ -663,17 +663,7 @@ export const JOB_FORM_TYPES = ['rundeck', 'jenkins'];
 // longer rendered to remove it. The modal therefore only writes the keys the
 // selected type allows, and drops the ones it forbids.
 export const forbiddenFormKeys = {
-  ansible: [
-    'workflow',
-    'template',
-    'awx',
-    'steps',
-    'awxCredentials',
-    'executionEnvironment',
-    'scm_branch',
-    'instanceGroups',
-    'expression',
-  ],
+  ansible: ['workflow', 'template', 'awx', 'steps', 'awxCredentials', 'scm_branch', 'instanceGroups', 'expression'],
   awx: [
     'workflow',
     'playbook',

@@ -180,6 +180,10 @@ describe("its build", () => {
     assert.match(files.Dockerfile, /uv python install "3\.13"/);
     assert.equal(files["ansible.cfg"], docker.ANSIBLE_CFG);
   });
+  test("the base image the Designer shows : rte-base of the release, of the major for a development version", () => {
+    assert.equal(docker.baseImageOf("7.9.0"), "ghcr.io/ansibleforms/ansibleforms-rte-base:7.9.0");
+    assert.equal(docker.baseImageOf("7.9.0-dev"), "ghcr.io/ansibleforms/ansibleforms-rte-base:7");
+  });
   test("where it is pushed : the registry's host, its repository, the app's release or its tag", () => {
     const image = images.normalizeImage({ name: "rte-vmware", registry: { path: "af/rte-vmware" } });
     assert.equal(docker.imageRefOf(image, "https://registry.example.com/", "7.8.0"), "registry.example.com/af/rte-vmware:7.8.0");

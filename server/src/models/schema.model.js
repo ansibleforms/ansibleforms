@@ -663,7 +663,7 @@ const SCHEMA_MANIFEST = {
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'workflow_node_runs',
                               'system_task_runs'],
-                     columns: ['job_events.result', 'jobs.workflow_hash', 'stored_jobs.visibility', 'runners.rte_mode', 'runners.enabled', 'schedule.enabled', 'runners.pending', 'runners.pending_since', 'runners.pending_info', 'runners.rte_cert_sha256', 'runners.rte_max_jobs', 'runners.rte_cache_mb', 'runners.rte_files', 'runners.rte_drain_seconds', 'runners.rte_image', 'schedule.owner', 'credentials.secret_store', 'credentials.secret_ref', 'settings.vault_env_imported_at', 'settings.syslog_env_imported_at', 'jobs.runner', 'jobs.runner_kind', 'jobs.runner_job_url',
+                     columns: ['job_events.result', 'jobs.workflow_hash', 'jobs.image', 'stored_jobs.visibility', 'runners.rte_mode', 'runners.enabled', 'schedule.enabled', 'runners.pending', 'runners.pending_since', 'runners.pending_info', 'runners.rte_cert_sha256', 'runners.rte_max_jobs', 'runners.rte_cache_mb', 'runners.rte_files', 'runners.rte_drain_seconds', 'runners.rte_image', 'runners.rte_default_image', 'schedule.owner', 'credentials.secret_store', 'credentials.secret_ref', 'settings.vault_env_imported_at', 'settings.syslog_env_imported_at', 'jobs.runner', 'jobs.runner_kind', 'jobs.runner_job_url',
                                'runners.username', 'runners.password', 'runners.use_credentials', 'runners.node_id', 'jobs.job_log', 'jobs.status_message', 'jobs.status_detail',
                                'jobs.tracker', 'repositories.claim_node', 'repositories.claim_since',
                                'repositories.use_for_workflows', 'repositories.use_for_inventories', 'repositories.use_for_rte',
@@ -1023,6 +1023,8 @@ async function patchVersion7(messages, success, failed) {
   // its address in that product's web UI : kept on the job, so a runner removed or renamed later
   // leaves its link (lib/runnerJobLinks.js) ; the jobs before it, when their page is first read
   await checkPromise(addColumn("jobs", "runner_job_url", "varchar(1000)", true, "NULL"), messages, success, failed);
+  // the image a job ran in, on a runner that runs each job in a container of its own (lib/jobImages.js)
+  await checkPromise(addColumn("jobs", "image", "varchar(500)", true, "NULL"), messages, success, failed);
   // AWX/AAP/Ascender connections are runners of type awx : the awx table is copied into
   // runners once, then dropped ; the job log a playbook writes is stored on the job
   await checkPromise(addColumn("runners", "username", "varchar(250)", true, "NULL"), messages, success, failed);
@@ -1255,6 +1257,8 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("runners", "rte_drain_seconds", "int(11)", true, "NULL"), messages, success, failed);
   // the image an AnsibleForms runner's container runs (published, or an RTE image of the Designer)
   await checkPromise(addColumn("runners", "rte_image", "varchar(500)", true, "NULL"), messages, success, failed);
+  // the image its jobs run in when their form names none, set on its runner page (lib/jobImages.js)
+  await checkPromise(addColumn("runners", "rte_default_image", "varchar(500)", true, "NULL"), messages, success, failed);
   // the version a runner of another kind said it runs, and when (models/runner.model.js check)
   await checkPromise(addColumn("runners", "server_version", "varchar(100)", true, "NULL"), messages, success, failed);
   await checkPromise(addColumn("runners", "server_version_at", "datetime", true, "NULL"), messages, success, failed);
