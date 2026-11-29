@@ -46,7 +46,9 @@ import {
   singleTypeSource,
   usageLabel,
   APPLY_ORDER,
+  holdsObjects,
 } from '../src/lib/repositoryUsage.js';
+import { inColumnOrder } from '../src/lib/dataTable.js';
 import * as server from '../../server/src/lib/repoObjects/types.js';
 
 // the key, with its values, as the text : what reaches the page is checked, not a translation
@@ -224,16 +226,47 @@ describe('a group box ticks every type of it that can be ticked', () => {
     expect(read('pages/admin/repository.vue')).toContain('<AppRepositoryUsage v-model="edit"');
   });
 
-  it('repositories are deleted one by one, each asked its own question : no bulk delete', () => {
-    expect(typeof settings.repositories.confirmDelete).toBe('function');
+  it('repositories get a checkbox per row and a bulk Delete, as every list, but for those holding objects', () => {
+    const repositories = settings.repositories;
+    // a delete of its own question (a repository holding objects says what stays in the app) ...
+    expect(typeof repositories.confirmDelete).toBe('function');
+    // ... and the rows that need none : those holding no objects, deleted at once
+    expect(typeof repositories.bulkDeletable).toBe('function');
+    const flag = USAGE_TYPES.find((u) => APPLY_ORDER.includes(u.key)).flag;
+    expect(repositories.bulkDeletable({ name: 'forms' })).toBe(true);
+    expect(repositories.bulkDeletable({ name: 'objects', [flag]: true })).toBe(false);
+    expect(holdsObjects({ name: 'objects', [flag]: 1 })).toBe(true);
     const multi = read('components/AppAdminMulti.vue');
-    // a list whose delete asks per record has no bulk delete, nor checkboxes for it
+    // the bulk delete (and with it the checkboxes) kept from a per-record question only when the
+    // list does not say which rows need none
     expect(multi).toMatch(
-      /const bulkDeleteAction = computed\(\(\) =>\s+typeof props\.settings\.confirmDelete === 'function' \? null : deleteAction\.value/,
+      /typeof props\.settings\.confirmDelete === 'function' && typeof props\.settings\.bulkDeletable !== 'function'\s+\? null\s+: deleteAction\.value/,
     );
     expect(multi).toContain('!!bulkDeleteAction.value || !!props.settings.checkboxes');
     expect(multi).toContain('v-if="count && bulkDeleteAction" icon="trash" @click="bulkDelete"');
     expect(multi).not.toContain('v-if="count && deleteAction"');
+    // a row holding objects ticked is left to its own row, counted as the rows that cannot go
+    expect(multi).toContain("(typeof bulkDeletable !== 'function' || bulkDeletable(row))");
+    // the toolbar placeholders count Select all for it, as for the other lists
+    expect(read('lib/listControls.js')).toContain('repositories: { buttons: [102, 167] },');
+  });
+
+  it('lists Branch and Head before the description, the dialog keeping the fields order', () => {
+    const repositories = settings.repositories;
+    const columns = inColumnOrder(
+      repositories.fields.filter((f) => !f.noTable),
+      repositories.columnOrder,
+    ).map((f) => f.key);
+    // its Enabled first, as every connection's
+    expect(columns.slice(0, 5)).toEqual(['enabled', 'name', 'branch', 'head', 'description']);
+    // the rest keeps its place : Status right after
+    expect(columns[5]).toBe('status');
+    // the fields themselves (the dialog's Repository step, the page) are still Name, Description
+    const keys = repositories.fields.map((f) => f.key);
+    expect(keys.indexOf('description')).toBe(keys.indexOf('name') + 1);
+    expect(read('components/AppAdminMulti.vue')).toContain(
+      'return inColumnOrder(columns, props.settings.columnOrder);',
+    );
   });
 });
 

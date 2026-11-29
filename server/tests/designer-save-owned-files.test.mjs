@@ -26,7 +26,7 @@ vi.mock("../src/models/db.model.js", () => ({
       if (/FROM AnsibleForms\.`repositories` WHERE use_for_forms/.test(sql)) return used("use_for_forms");
       if (/FROM AnsibleForms\.`repositories` WHERE use_for_playbooks/.test(sql)) return used("use_for_playbooks");
       if (/SELECT name, use_for_roles, use_for_categories, use_for_constants FROM/.test(sql)) return [...REPOS];
-      if (/WHERE use_for_roles OR use_for_categories OR use_for_constants/.test(sql)) return REPOS.filter((r) => r.use_for_roles || r.use_for_categories || r.use_for_constants);
+      if (/WHERE \(?use_for_roles OR use_for_categories OR use_for_constants/.test(sql)) return REPOS.filter((r) => r.use_for_roles || r.use_for_categories || r.use_for_constants);
       if (/^SELECT \* FROM AnsibleForms\.`repositories` WHERE name = \?/.test(sql)) return REPOS.filter((r) => r.name === args[0]);
       if (/^SELECT \* FROM AnsibleForms\.`repositories`$/.test(sql)) return [...REPOS];
       return [];

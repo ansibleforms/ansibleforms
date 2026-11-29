@@ -17,6 +17,7 @@ import axios from 'axios';
 import { toast } from 'vue-sonner';
 import { askConfirm } from '@/lib/confirmPrompt';
 import { esc } from '@/lib/tableCells';
+import { isEnabled } from '@/lib/enabledRecords';
 
 // ===========================================================================
 // THE TYPES
@@ -497,7 +498,7 @@ export function pullOrder(repos) {
 
 /**
  * The repositories Push all pushes : the ones the app writes to (a usage on) with changes not
- * pushed yet, as a row's own Push is enabled for. None : the button stays greyed.
+ * pushed yet, turned on, as a row's own Push is enabled for. None : the button stays greyed.
  *
  * Args:
  *   repos (object[]): the repositories, as the list shows them.
@@ -506,7 +507,7 @@ export function pullOrder(repos) {
  *   object[]: the repositories to push.
  */
 export const toPush = (repos) =>
-  (Array.isArray(repos) ? repos : []).filter((r) => !!r?.unpushed && usedFor(r).length > 0);
+  (Array.isArray(repos) ? repos : []).filter((r) => !!r?.unpushed && usedFor(r).length > 0 && isEnabled(r));
 
 // ===========================================================================
 // THE QUESTION BEFORE A SAVE
@@ -727,6 +728,18 @@ export async function confirmUsageChange(t, name, was, now) {
 }
 
 /**
+ * Whether a repository holds objects : deleting it lets them go, so it asks its own question
+ * (confirmUsageDelete) and is never deleted with the other rows ticked.
+ *
+ * Args:
+ *   repo (object): the repository, as the list shows it.
+ *
+ * Returns:
+ *   boolean: true when one of its object types is turned on.
+ */
+export const holdsObjects = (repo) => usageChanges(repo, {}).off.length > 0;
+
+/**
  * Asks before a repository holding objects is deleted : its objects stay in the app.
  *
  * Args:
@@ -738,8 +751,8 @@ export async function confirmUsageChange(t, name, was, now) {
  *     objects (the usual question is asked).
  */
 export async function confirmUsageDelete(t, repo) {
+  if (!holdsObjects(repo)) return null;
   const { off } = usageChanges(repo, {});
-  if (!off.length) return null;
   const pv = await preview(repo.name, off);
   const changes = { on: [], off };
   return askConfirm(t('settings.common.deleteConfirm', { name: repo.name }), {

@@ -55,6 +55,7 @@ import { isMasked } from "../secretMask.js";
 import { canonicalJson } from "../seedCompare.js";
 import { APPLY_ORDER, ONE_ONLY_FLAGS, typeOf, typeOfFlag, flagOn, objectTypesOf, fileKeyOf } from "./types.js";
 import { descriptorOf, BUILT_OBJECT_TYPES } from "./descriptors.js";
+import { ENABLED } from "../enabledRecords.js";
 
 // ===========================================================================
 // HELPERS
@@ -541,7 +542,7 @@ export function removeEntry(desc, repository, name, hint = null) {
  *   Promise<string[]>: their names, sorted.
  */
 export async function repositories(desc) {
-  const rows = await mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE ${desc.flag} ORDER BY name`);
+  const rows = await mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE ${desc.flag} AND ${ENABLED} ORDER BY name`);
   return (rows || []).map((r) => r.name).filter((n) => Repo.isValidName(n));
 }
 

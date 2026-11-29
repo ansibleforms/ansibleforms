@@ -49,7 +49,9 @@ export default seedType({
   references: [{ field: "credential", type: "credentials" }],
   // its own login of before and the deprecated alias : never in the file
   skip: ["user", "password", "use_for_config"],
-  defaults: { description: "" },
+  // turned off is what a file says : on is the default (lib/enabledRecords.js)
+  keepFalse: ["enabled"],
+  defaults: { description: "", enabled: true },
   // a credential by name only
   validate: (o) => [
     ...(o.password !== undefined || o.user !== undefined ? ["user and password are refused: give the repository's credential by name"] : []),

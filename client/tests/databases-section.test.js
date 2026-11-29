@@ -19,6 +19,7 @@ import { recordButtons, rememberRows } from '@/lib/recordButtons';
 import { forgetMenus } from '@/lib/menuMemory';
 import getSettings, { isDatabaseCredential, DATABASES_PATH, DATABASE_TYPES } from '@/config/settings';
 import { databaseFormRows } from '@/lib/formUseRows';
+import { inColumnOrder } from '@/lib/dataTable';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(path.join(here, '..', p), 'utf8');
@@ -109,18 +110,38 @@ describe('the Databases list', () => {
     expect(read('src/pages/admin/databases.vue')).toMatch(/\/api\/v2\/database\/\$\{item\.id\}\/check/);
   });
 
-  it('has its columns in their order : Host and Used by in the column picker, never a password', () => {
-    const columns = databases.fields.filter((f) => !f.noTable);
+  it('has its columns in their order : Type before Description, Host and Used by in the picker', () => {
+    // the list's own order (settings.columnOrder) over the fields', as AppAdminMulti puts it
+    const columns = inColumnOrder(
+      databases.fields.filter((f) => !f.noTable),
+      databases.columnOrder,
+    );
     expect(columns.map((f) => f.key)).toEqual([
       'id',
+      'enabled',
       'name',
-      'description',
       'db_type',
+      'description',
       'db_name',
       'host',
       'used_by_count',
     ]);
-    expect(columns.filter((f) => !f.hidden).map((f) => f.key)).toEqual(['name', 'description', 'db_type', 'db_name']);
+    expect(columns.filter((f) => !f.hidden).map((f) => f.key)).toEqual([
+      'enabled',
+      'name',
+      'db_type',
+      'description',
+      'db_name',
+    ]);
+    // the fields keep their order : the dialog and the page still have the description second
+    expect(
+      databases.fields
+        .filter((f) => !f.noTable)
+        .map((f) => f.key)
+        .slice(0, 5),
+    ).toEqual(['id', 'enabled', 'name', 'description', 'db_type']);
+    // its column just Type, the field keeping the credential's name for it
+    expect(databases.fields.find((f) => f.key === 'db_type').columnLabel).toBe('settings.databases.typeColumn');
     expect(databases.fields.some((f) => /password|user|secret/.test(f.key))).toBe(false);
     // named as a credential's dialog names them
     expect(databases.fields.find((f) => f.key === 'db_type').label).toBe('settings.credentials.databaseType');
@@ -229,8 +250,9 @@ describe('a database page', () => {
     const page = read('src/pages/admin/database.vue');
     expect(page).toMatch(/key: 'details'/);
     expect(page).toMatch(/key: 'used-by'/);
-    expect(page).toMatch(/actions: list\.actions\.filter\(\(a\) => a\.name !== 'edit'\)/);
-    expect(databases.actions.map((a) => a.name)).toEqual(['edit', 'test', 'delete']);
+    // the list's Enable and Disable act at once : the page's switch waits for Save
+    expect(page).toContain("actions: list.actions.filter((a) => !['edit', 'enable', 'disable'].includes(a.name))");
+    expect(databases.actions.map((a) => a.name)).toEqual(['edit', 'test', 'enable', 'disable', 'delete']);
   });
 
   it('lists the forms naming it, or its credential, in dbConfig', () => {

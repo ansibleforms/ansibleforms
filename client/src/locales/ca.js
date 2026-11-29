@@ -993,8 +993,12 @@ export default {
     },
     // Connections > Databases : the databases forms query, each with its database credential
     databases: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desactivada, cap formulari no la consulta.',
       field: 'Camp',
       label: 'Base de dades',
+      // the list's column of the database type (its credential's)
+      typeColumn: 'Tipus',
       description: "Bases de dades que consulten els formularis (dbConfig d'un camp), amb la seva credencial.",
       nameHelp: "El nom que dona el dbConfig d'un camp per consultar aquesta base de dades.",
       credential: 'Credencial',
@@ -1003,6 +1007,8 @@ export default {
     },
     // Connections > Registries : the container registries the runtime environments are pushed to
     registries: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desactivat, no s’hi compila res ni se’n descarrega res.',
       label: 'Registre',
       description: "Els registres de contenidors on es pugen i d'on es baixen els entorns d'execució.",
       nameHelp: "El nom que dona el registry d'un entorn d'execució per pujar-hi.",
@@ -1047,6 +1053,8 @@ export default {
       presetMonthly: 'Mensualment',
     },
     common: {
+      // a connection's Enabled : its list's column and its page's switch
+      enabled: 'Habilitat',
       enable: 'Activa',
       disable: 'Desactiva',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1380,6 +1388,8 @@ export default {
       rolesNotGiven: "El grup s'ha creat, però sense aquests rols: {names}.",
     },
     repositories: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desactivat, no es descarrega ni es llegeix, i no s’hi desa res.',
       label: 'Repositori',
       labelPlural: 'Repositoris',
       description: 'Repositoris Git per desar formularis, playbooks, configuració i fitxers de variables.',
@@ -1827,6 +1837,8 @@ export default {
       fieldsRequiredSocket: 'El nom i el camí del sòcol són obligatoris.',
     },
     secretStores: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desactivat, les credencials que hi ha no es resolen.',
       label: 'Magatzem de secrets',
       description: "Gestors de secrets externs, com ara HashiCorp Vault, d'on llegeixen les credencials.",
       nameHelp: "Les credencials usen aquest nom; anomena 'vault' un HashiCorp Vault per a rutes vault.",
@@ -1928,6 +1940,8 @@ export default {
       hostEntry: "Entrada de l'amfitrió",
     },
     credentials: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desactivada, res no hi inicia sessió ni s’hi connecta.',
       label: 'Credencial',
       description: 'Credencials reutilitzables per connectar-se a bases de dades i serveis externs.',
       adminOnlyNotice:

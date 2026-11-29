@@ -41,6 +41,7 @@ import { recordButtons } from '@/lib/recordButtons';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import Helpers from '@/lib/Helpers';
 import { useAppStore } from '@/stores/app';
+import { isEnabled } from '@/lib/enabledRecords';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -75,6 +76,8 @@ const EDITED = [
   ...USAGE_FLAGS,
   'cron',
   'rebase_on_start',
+  // on or off : at the end of its Details, written by Save
+  'enabled',
 ];
 /**
  * The fields of a record as this page edits them : the checkboxes booleans, the schedule's
@@ -92,6 +95,8 @@ function editable(record) {
     out[u] = !!record[u];
   }
   out.pull_scheduled = !!(record.cron && String(record.cron).trim());
+  // on for one from before the flag
+  out.enabled = isEnabled(record);
   return out;
 }
 
@@ -117,6 +122,8 @@ const dirty = computed(() => {
 useUnsavedGuard(dirty, () => save());
 
 const running = computed(() => repo.value?.status === 'running');
+// turned on, as saved : Pull, Push and Reset only then (the server refuses them otherwise)
+const enabled = computed(() => isEnabled(repo.value));
 /**
  * Git's output on an output tab : the last pull's, or the last push's.
  *
@@ -298,6 +305,7 @@ const tabFields = computed(() => ({
     ['branch', t('settings.fields.branch')],
     ['uri', t('settings.fields.uri'), t('settings.repositories.helpUri')],
     ['description', t('settings.fields.description')],
+    ['enabled', t('settings.common.enabled'), t('settings.repositories.enabledHelp')],
   ],
   credentials: [
     ['credential', t('settings.repositories.credential'), t('settings.repositories.helpCredential')],
@@ -581,6 +589,13 @@ onMounted(async () => {
               <span v-if="repo.head" class="font-monospace af-repo-head">{{ repo.head }}</span>
               <span v-else>–</span>
             </div>
+            <!-- on or off, last : turned off, it is neither pulled nor read ; written by Save -->
+            <AppEnabledSwitch
+              v-show="fieldShown('enabled')"
+              id="af-repo-enabled"
+              v-model="edit.enabled"
+              :help="t('settings.repositories.enabledHelp')"
+            />
           </template>
           <!-- Credentials : the user and password git uses -->
           <template v-if="tabShown('credentials')">
@@ -703,19 +718,20 @@ onMounted(async () => {
         <!-- Credentials : a new git credential, chosen once made -->
         <AppNewCredentialButton v-if="activeTab === 'credentials'" type="git" @created="onCredentialCreated" />
         <!-- Pull, Push and Reset : git on the repository, as the designer's repository page -->
-        <BsButton icon="download" cssClass="text-nowrap" :disabled="running" @click="run('clone')">{{
+        <!-- greyed while it is turned off (as saved) : it is pulled, pushed and reset when on -->
+        <BsButton icon="download" cssClass="text-nowrap" :disabled="running || !enabled" @click="run('clone')">{{
           t('settings.repositories.pull')
         }}</BsButton>
         <!-- Push : only a repository the app writes to (forms, settings), else greyed, why in the tooltip -->
         <BsButton
           icon="upload"
           cssClass="text-nowrap"
-          :disabled="running || !canPush || !repo?.unpushed"
+          :disabled="running || !enabled || !canPush || !repo?.unpushed"
           :title="canPush ? null : t('settings.repositories.pushHint')"
           @click="run('sync')"
           >{{ t('settings.repositories.push') }}</BsButton
         >
-        <BsButton icon="redo" cssClass="text-nowrap" :disabled="running" @click="run('reset')">{{
+        <BsButton icon="redo" cssClass="text-nowrap" :disabled="running || !enabled" @click="run('reset')">{{
           t('settings.repositories.reset')
         }}</BsButton>
         <BsButton v-if="appStore.isAdmin" icon="trash" @click="askDelete()">{{ t('common.delete') }}</BsButton>

@@ -7,6 +7,8 @@ CREATE TABLE `registries` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(250) NOT NULL,
   `description` text DEFAULT NULL,
+  -- turned off, it is not used : refused where it would be (lib/enabledRecords.js)
+  `enabled` tinyint(4) DEFAULT 1,
   `url` varchar(500) NOT NULL,
   `credential` varchar(250) DEFAULT NULL,
   `tls_verify` tinyint(4) DEFAULT 1,

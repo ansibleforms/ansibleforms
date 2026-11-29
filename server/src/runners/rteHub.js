@@ -43,6 +43,7 @@ import {
 } from "../rte/socket/protocol.js";
 import { DialReport, describeDialFailure, failureLine, safeUrl, scrub, ago } from "../rte/socket/dialReport.js";
 import { startLoops, stopLoops } from "../lib/hubLoops.js";
+import { ENABLED } from "../lib/enabledRecords.js";
 
 // how long a lease lasts, renewed every 20 s while the socket is open
 const LEASE_SECONDS = 60;
@@ -1242,7 +1243,7 @@ async function runMessage(jobId, entry) {
   // a form naming its repository (playbookRepository) : that repository, run from its root
   const playbookRepository = typeof extravars?.__playbookRepository__ === "string" ? extravars.__playbookRepository__ : "";
   const playbookRepo = playbookRepository || (await Repository.playbooksRepositories())[0]?.name || null;
-  const repos = await mysql.do("SELECT name FROM AnsibleForms.`repositories` WHERE use_for_inventories ORDER BY name");
+  const repos = await mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE use_for_inventories AND ${ENABLED} ORDER BY name`);
   const inventoryRepos = (repos || []).map((r) => r.name);
   const msg = {
     t: "run",

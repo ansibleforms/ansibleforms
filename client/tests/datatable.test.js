@@ -1,6 +1,6 @@
 // The pure parts of BsDataTable : the number filter, the HTML-to-text helper and the CSV cells.
 import { describe, it, expect } from 'vitest';
-import { parseNumberFilter, csvCell, htmlToText } from '../src/lib/dataTable.js';
+import { parseNumberFilter, csvCell, htmlToText, inColumnOrder } from '../src/lib/dataTable.js';
 
 describe('the number filter', () => {
   const pass = (expr, v) => parseNumberFilter(expr)(v);
@@ -72,5 +72,36 @@ describe('the plain text of rendered HTML', () => {
   it('passes plain text and empty values through', () => {
     expect(htmlToText('plain')).toBe('plain');
     expect(htmlToText(null)).toBe('');
+  });
+});
+
+// a list's own column order (settings.columnOrder) : the columns it names in its order, in the
+// places they held, the others where they were
+describe('inColumnOrder', () => {
+  const cols = ['id', 'name', 'description', 'branch', 'head', 'status'].map((key) => ({ key }));
+  const keys = (list) => list.map((c) => c.key);
+
+  it('puts the named columns in its order, the others where they were', () => {
+    expect(keys(inColumnOrder(cols, ['name', 'branch', 'head', 'description']))).toEqual([
+      'id',
+      'name',
+      'branch',
+      'head',
+      'description',
+      'status',
+    ]);
+  });
+
+  it('leaves the columns as they are without an order, and skips a key that is no column', () => {
+    expect(inColumnOrder(cols, undefined)).toBe(cols);
+    expect(inColumnOrder(cols, [])).toBe(cols);
+    expect(keys(inColumnOrder(cols, ['status', 'missing', 'id']))).toEqual([
+      'status',
+      'name',
+      'description',
+      'branch',
+      'head',
+      'id',
+    ]);
   });
 });

@@ -10,6 +10,7 @@ import https from "https";
 import CrudModel from "./crud.model.js";
 import Errors from "../lib/errors.js";
 import Credential from "./credential.model.v2.js";
+import { assertEnabled } from "../lib/enabledRecords.js";
 
 // ===========================================================================
 // ITS ADDRESS
@@ -276,6 +277,8 @@ class Registry extends CrudModel {
   static async loginOf(name) {
     const registry = name ? await super.findByName(this.modelName, String(name)) : null;
     if (!registry) throw new Errors.BadRequestError(`There is no registry named '${name}': add it under Connections > Registries`);
+    // one turned off is neither built to, pulled from nor tested : said, never another one taken
+    assertEnabled("registry", registry);
     let user = "";
     let password = "";
     if (registry.credential) {

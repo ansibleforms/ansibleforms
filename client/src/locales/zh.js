@@ -973,8 +973,12 @@ export default {
     },
     // Connections > Databases : the databases forms query, each with its database credential
     databases: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: '停用后，任何表单都不会查询它。',
       field: '字段',
       label: '数据库',
+      // the list's column of the database type (its credential's)
+      typeColumn: '类型',
       description: '表单查询的数据库（字段的 dbConfig），各自使用其数据库凭据。',
       nameHelp: '字段的 dbConfig 用于查询此数据库的名称。',
       credential: '凭据',
@@ -983,6 +987,8 @@ export default {
     },
     // Connections > Registries : the container registries the runtime environments are pushed to
     registries: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: '停用后，不会构建到它，也不会从它拉取。',
       label: '镜像仓库',
       description: '运行时环境推送到和拉取自的容器镜像仓库。',
       nameHelp: '运行时环境的 registry 为推送到此处而指定的名称。',
@@ -1027,6 +1033,8 @@ export default {
       presetMonthly: '每月',
     },
     common: {
+      // a connection's Enabled : its list's column and its page's switch
+      enabled: '已启用',
       enable: '启用',
       disable: '禁用',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1325,6 +1333,8 @@ export default {
       rolesNotGiven: '组已创建，但未授予这些角色：{names}。',
     },
     repositories: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: '停用后，不会拉取或读取，也不能保存到其中。',
       label: '仓库',
       labelPlural: '仓库',
       description: '用于存储表单、playbook、配置和变量文件的 Git 仓库。',
@@ -1729,6 +1739,8 @@ export default {
       fieldsRequiredSocket: '名称和套接字路径为必填项。',
     },
     secretStores: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: '停用后，保存在其中的凭据不会被解析。',
       label: '密钥库',
       description: '凭据从中读取的外部密钥管理器，例如 HashiCorp Vault。',
       nameHelp: "凭据使用此名称；将 HashiCorp Vault 命名为 'vault' 以保持 Vault 路径可用。",
@@ -1827,6 +1839,8 @@ export default {
       hostEntry: '主机条目',
     },
     credentials: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: '停用后，任何登录或连接都不会使用它。',
       label: '凭据',
       description: '可在表单中重复使用、用于连接数据库和外部服务的凭据。',
       adminOnlyNotice: '只有 admin 可以更改此凭据：运行器、连接或登录从中获取其地址和密钥。',

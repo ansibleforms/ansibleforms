@@ -48,6 +48,7 @@ import mysql from "../models/db.model.js";
 import { repoFolder } from "../models/repo.model.js";
 import { canonicalJson, differs } from "./seedCompare.js";
 import { sectionOfField, seedKeyOf, seedFieldsOf, setSeedManagedFields } from "./seedManaged.js";
+import { ENABLED } from "./enabledRecords.js";
 
 // a field the seed held per field, as a release names it : by its section and the key the seed
 // names it by (defaults:default_theme, defaults:default_forms_view, mcp:MCP_READ_ONLY)
@@ -592,7 +593,7 @@ async function applySeedNow({ schemaIsReady = true } = {}) {
   // validation : it checks the flags as the apply gives them (foldConfigFlag), never stricter
   const declaresConfig = Array.isArray(doc.repositories?.items) && doc.repositories.items.some((r) => r?.use_for_config !== undefined);
   const held = declaresConfig
-    ? (await mysql.do("SELECT name FROM AnsibleForms.`repositories` WHERE use_for_roles OR use_for_categories OR use_for_constants ORDER BY id")).map((r) => r.name)
+    ? (await mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE (use_for_roles OR use_for_categories OR use_for_constants) AND ${ENABLED} ORDER BY id`)).map((r) => r.name)
     : [];
   const inDatabase = declaresConfig && (await configKeptInDatabase());
   validateSeed(doc, { held, inDatabase });

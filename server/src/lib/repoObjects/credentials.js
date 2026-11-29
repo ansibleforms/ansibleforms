@@ -23,6 +23,8 @@ export default seedType({
   // is_database follows its type ; vault_path is deprecated (secret_store and secret_ref)
   skip: ["is_database", "vault_path"],
   // credentials.description has no default in the table
-  defaults: { description: "" },
+  // turned off is what a file says : on is the default (lib/enabledRecords.js)
+  keepFalse: ["enabled"],
+  defaults: { description: "", enabled: true },
   usersOf: (row) => Credential.usersOf(row.name),
 });

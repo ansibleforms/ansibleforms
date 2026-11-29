@@ -17,7 +17,7 @@ vi.mock("../src/models/db.model.js", () => ({
   default: {
     do: async (sql, params) => {
       const on = (flag) => state.rows.filter((r) => Number(r[flag]));
-      if (/WHERE (use_for_\w+ OR ){2}use_for_\w+ ORDER/.test(sql)) return state.rows.filter((r) => r.use_for_roles || r.use_for_categories || r.use_for_constants);
+      if (/WHERE \(?(use_for_\w+ OR ){2}use_for_\w+\)?( AND COALESCE\(enabled, 1\) = 1)? ORDER/.test(sql)) return state.rows.filter((r) => r.use_for_roles || r.use_for_categories || r.use_for_constants);
       if (/WHERE use_for_forms/.test(sql)) return on("use_for_forms");
       if (/WHERE name = \?/.test(sql)) return state.rows.filter((r) => r.name === params[0]);
       return [];

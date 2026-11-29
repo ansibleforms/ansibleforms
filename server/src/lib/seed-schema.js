@@ -48,6 +48,8 @@ const credentialItem = {
   properties: {
     name: str,
     description: str,
+    // turned off, it is not used (lib/enabledRecords.js) ; on unless said
+    enabled: bool,
     user: str,
     password: str,
     host: str,
@@ -96,6 +98,8 @@ const secretStoreItem = {
     name: str,
     type: str,
     description: str,
+    // turned off, it is not used (lib/enabledRecords.js) ; on unless said
+    enabled: bool,
     url: str,
     token: str,
     credential: str,
@@ -570,6 +574,8 @@ const repositoryItem = {
   properties: {
     name: str,
     description: str,
+    // turned off, it is not used (lib/enabledRecords.js) ; on unless said
+    enabled: bool,
     uri: str,
     branch: str,
     user: str,
@@ -886,6 +892,8 @@ const databaseItem = {
   properties: {
     name: str,
     description: str,
+    // turned off, it is not used (lib/enabledRecords.js) ; on unless said
+    enabled: bool,
     credential: { type: "string", minLength: 1 },
   },
 };
@@ -902,6 +910,8 @@ const registryItem = {
   properties: {
     name: str,
     description: str,
+    // turned off, it is not used (lib/enabledRecords.js) ; on unless said
+    enabled: bool,
     url: { type: "string", minLength: 1 },
     credential: str,
     tls_verify: bool,

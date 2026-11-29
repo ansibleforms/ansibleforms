@@ -17,6 +17,7 @@ import { USAGE_FLAGS, objectTypesOf, typeOf, USAGE_TYPES, normalizeUsageFlags } 
 import { deprecationLines, CONFIG_KEYS } from '../lib/configKeys.js';
 import { uriCarriesSecret } from '../lib/repoObjects/secrets.js';
 import { releasedOperationsSql } from '../lib/repositoryClaims.js';
+import { ENABLED, assertEnabled, isEnabled } from "../lib/enabledRecords.js";
 
 // the flags of the object types : a repository's that turn on or off make it take the app's
 // objects, or let them go (lib/repoObjects/engine.js)
@@ -257,6 +258,8 @@ class Repository extends CrudModel {
     const objects = await repoObjects()
     await objects.assertUsageAllowed(data, data.name, null);
     const insertId = await super.create(this.modelName, data, opts);
+    // made turned off : nothing cloned, nothing read, until it is turned on (update pulls it then)
+    if (!isEnabled(data)) return insertId;
     // Don't await - clone happens in background (it can take minutes and the API has to
     // answer the create now). But the rejection must not escape: clone() throws before it
     // writes any status when the claim fails, so the row was left with no status and no
@@ -362,6 +365,7 @@ class Repository extends CrudModel {
         // its objects (schedules, credentials ...) say they come from it under its new name
         await (await repoObjects()).renameRepository(name, newName).catch((e) => logger.error(`The objects of repository '${name}' still name it so: ${helpers.getError(e)}`))
         await Repository.afterUsageChange(repo, newName, opts)
+        Repository.resumeIfEnabled(repo, data, newName)
         return res;
       } catch (e) {
         // Put the tree back. The row keeps the old name from here on, so a tree left at
@@ -382,7 +386,23 @@ class Repository extends CrudModel {
 
     const res = await super.update(this.modelName, data, repo.id, opts);
     await Repository.afterUsageChange(repo, name, opts);
+    Repository.resumeIfEnabled(repo, data, name);
     return res;
+  }
+
+  /**
+   * Follows a repository turned on again (its Enabled) : it resumes with a pull, in the
+   * background (a clone when it was never cloned), as its own Pull does ; a failure is said where
+   * its pull output is.
+   *
+   * Args:
+   *   before (object): the repository as it was.
+   *   data (object): the fields saved.
+   *   name (string): its name now.
+   */
+  static resumeIfEnabled(before, data, name) {
+    if (data.enabled === undefined || isEnabled(before) || !isEnabled(data)) return;
+    Repository.clone(name).catch((e) => logger.error(`Repository '${name}' was turned on but could not be pulled: ${helpers.getError(e)}`));
   }
 
   /**
@@ -525,6 +545,24 @@ class Repository extends CrudModel {
     return repo;
   }
 
+  /**
+   * Refuses a repository turned off (its Enabled) : it is neither pulled, pushed, reset nor
+   * written to until it is turned on again (lib/enabledRecords.js).
+   *
+   * Args:
+   *   name (string): the repository.
+   *
+   * Returns:
+   *   Promise<void>: settles for one that is on, or unknown (its caller says it is missing).
+   *
+   * Raises:
+   *   Errors.ConflictError: the repository is turned off.
+   */
+  static async assertEnabled(name) {
+    const rows = await mysql.do("SELECT name, enabled FROM AnsibleForms.`repositories` WHERE name = ?", [name])
+    assertEnabled("repository", rows?.[0])
+  }
+
   // Override reset to use CRUD pattern
   static async reset(name) {
     logger.info(`Resetting repository ${name}`);
@@ -610,7 +648,7 @@ class Repository extends CrudModel {
 
   static async hasFormsRepository() {
     try {
-      var repositories = await mysql.do("SELECT name FROM AnsibleForms.`repositories` WHERE use_for_forms")
+      var repositories = await mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE use_for_forms AND ${ENABLED}`)
       return (repositories.length > 0)
     } catch (e) {
       logger.error("Failed to check repositories: ", e)
@@ -652,11 +690,11 @@ class Repository extends CrudModel {
     // The roles, the categories and the constants : each from its own repository (use_for_roles,
     // use_for_categories, use_for_constants, lib/configKeys.js), laid over the base configuration -
     // which then is the local CONFIG_PATH (or the database copy), never a repository's file
-    const keyRepositories = await mysql.do("SELECT name FROM AnsibleForms.`repositories` WHERE use_for_roles OR use_for_categories OR use_for_constants ORDER BY name")
+    const keyRepositories = await mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE (use_for_roles OR use_for_categories OR use_for_constants) AND ${ENABLED} ORDER BY name`)
     if (keyRepositories.length > 0) return []
     // Fall back to old behavior: the use_for_forms repositories (backwards compatibility), in the
     // order they were added : the first one holding a config.yaml wins, the same one every time
-    const repositories = sortedById(await mysql.do("SELECT id, name FROM AnsibleForms.`repositories` WHERE use_for_forms ORDER BY id"))
+    const repositories = sortedById(await mysql.do(`SELECT id, name FROM AnsibleForms.\`repositories\` WHERE use_for_forms AND ${ENABLED} ORDER BY id`))
     return repositories.map((repo) => ({ repo: repo.name, path: path.join(Repo.folderOf(repo.name), "config.yaml") }))
   }
 
@@ -679,7 +717,7 @@ class Repository extends CrudModel {
     // applies to health.model's authenticationFacts.
     // in the order they were added : a form name defined in two of them resolves to the first one's,
     // every time
-    const repositories = sortedById(await mysql.do("SELECT id, name FROM AnsibleForms.`repositories` WHERE use_for_forms ORDER BY id"))
+    const repositories = sortedById(await mysql.do(`SELECT id, name FROM AnsibleForms.\`repositories\` WHERE use_for_forms AND ${ENABLED} ORDER BY id`))
 
     return repositories.map(repo => {
       const repoPath = Repo.folderOf(repo.name)
@@ -717,7 +755,7 @@ class Repository extends CrudModel {
    *   Promise<object[]>: [{ id, name }] ; none when no repository is used for playbooks.
    */
   static async playbooksRepositories() {
-    return sortedById(await mysql.do("SELECT id, name FROM AnsibleForms.`repositories` WHERE use_for_playbooks ORDER BY id"))
+    return sortedById(await mysql.do(`SELECT id, name FROM AnsibleForms.\`repositories\` WHERE use_for_playbooks AND ${ENABLED} ORDER BY id`))
   }
 
   /**
@@ -801,7 +839,7 @@ class Repository extends CrudModel {
   static async getInventoryRoots() {
     const local = { repository: null, root: appConfig.inventoryPath }
     try {
-      const repositories = sortedByName(await mysql.do("SELECT name FROM AnsibleForms.`repositories` WHERE use_for_inventories ORDER BY name"))
+      const repositories = sortedByName(await mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE use_for_inventories AND ${ENABLED} ORDER BY name`))
       return [local, ...repositories.filter((repo) => Repo.isValidName(repo.name)).map((repo) => ({ repository: repo.name, root: Repo.folderOf(repo.name) }))]
     } catch (e) {
       logger.error("Failed to get the inventories repositories: ", e)
@@ -815,7 +853,7 @@ class Repository extends CrudModel {
   static async getWorkflowsRoots() {
     const local = { repository: null, root: appConfig.workflowsPath }
     try {
-      const repositories = sortedByName(await mysql.do("SELECT name FROM AnsibleForms.`repositories` WHERE use_for_workflows ORDER BY name"))
+      const repositories = sortedByName(await mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE use_for_workflows AND ${ENABLED} ORDER BY name`))
       return [local, ...repositories.filter((repo) => Repo.isValidName(repo.name)).map((repo) => ({ repository: repo.name, root: Repo.folderOf(repo.name) }))]
     } catch (e) {
       logger.error("Failed to get the workflows repositories: ", e)
@@ -1008,7 +1046,7 @@ class Repository extends CrudModel {
   static async findFormsRepositories() {
     try {
       // in the order they were added, as the forms folders are read (getFormsFolders)
-      return sortedById(await mysql.do("SELECT id,name,status,head FROM AnsibleForms.`repositories` WHERE use_for_forms ORDER BY id"))
+      return sortedById(await mysql.do(`SELECT id,name,status,head FROM AnsibleForms.\`repositories\` WHERE use_for_forms AND ${ENABLED} ORDER BY id`))
     } catch (e) {
       logger.error("Failed to get forms repositories: ", e)
       return []
@@ -1038,7 +1076,7 @@ class Repository extends CrudModel {
     try {
       // the roles last : the admin's, the designer saves them unchanged
       const flags = [...CONFIG_KEYS.filter((k) => k.key !== "roles"), ...CONFIG_KEYS.filter((k) => k.key === "roles")].map((k) => k.flag)
-      const rows = sortedByName(await mysql.do(`SELECT name,status,head,${flags.join(",")} FROM AnsibleForms.\`repositories\` WHERE ${flags.join(" OR ")} ORDER BY name`))
+      const rows = sortedByName(await mysql.do(`SELECT name,status,head,${flags.join(",")} FROM AnsibleForms.\`repositories\` WHERE (${flags.join(" OR ")}) AND ${ENABLED} ORDER BY name`))
       // by the key, then by name : the one the designer writes the most first
       return flags.flatMap((flag) => rows.filter((r) => Number(r[flag]))).filter((r, i, all) => all.findIndex((x) => x.name === r.name) === i).map(({ name, status, head }) => ({ name, status, head }))
     } catch (e) {
@@ -1122,8 +1160,10 @@ class Repository extends CrudModel {
   // not leave a fake 'success'/'failed') ; returns undefined when the repo is
   // not tracked (nothing to claim) ; throws when the repo is busy. (issue #414)
   static async claimForWrite(name) {
-    const rows = await mysql.do("SELECT status FROM AnsibleForms.`repositories` WHERE name = ?", [name])
+    const rows = await mysql.do("SELECT name, status, enabled FROM AnsibleForms.`repositories` WHERE name = ?", [name])
     if (!rows.length) return undefined // not a tracked repo (e.g. the staging folder) : skip
+    // a repository turned off is not written to : the Designer's save, an object's, refused
+    assertEnabled("repository", rows[0])
     const claim = await Repository.claim(name)
     if (!claim.affectedRows) {
       throw new Error(`Repository '${name}' is busy (a pull or sync is running), try again`)
@@ -1164,6 +1204,9 @@ class Repository extends CrudModel {
    *   already claimed.
    */
   static async claim(name, op = undefined) {
+    // a pull (a clone, a reset) or a push of a repository turned off is refused, saying so ; a
+    // save, a rename or a delete claims without an operation and goes on
+    if (op === "pull" || op === "push") await Repository.assertEnabled(name)
     // the operation's own status column, set with the lock or not at all
     const opStatus = { pull: ", pull_status = 'running'", push: ", push_status = 'running'" }[op] || ""
     return Repository.writeState(

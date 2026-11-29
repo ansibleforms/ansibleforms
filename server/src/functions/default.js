@@ -28,6 +28,7 @@ import { mapPayloadToCredential, parseInlineSecret } from "../secrets/providers/
 import { playbookEnv } from '../lib/playbookEnv.js';
 import { runJq } from "../lib/jq.js";
 import appConfig from "../../config/app.config.js";
+import { assertEnabled } from "../lib/enabledRecords.js";
 
 // The jq definitions (jq.definitions + jq.custom.definitions) are prefixed by
 // runJq (lib/jq.js), joined with newlines so a '#' comment in the custom file cannot
@@ -237,6 +238,8 @@ const fnCredentials = async function(name,fallbackname="",credJqe=null){
         // the exact name first, with every column of the row ; then the name as a
         // regex, then the fallback - as the docs have always promised
         result = await credentialModel.findByName(name)
+        // one turned off is resolved for no use : the expression says it is disabled
+        assertEnabled("credential", result)
         if (!result) {
           try {
             result = await credentialModel.resolveCredential(name, fallbackname)

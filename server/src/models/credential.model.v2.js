@@ -10,6 +10,7 @@ import { stripTrailingSlashes } from '../lib/url.js';
 import { isMasked } from '../lib/secretMask.js';
 import { certificateProblem } from '../lib/microsoftMail.js';
 import { currentScope, assertCredentialAllowed, assertSecretStoreAllowed } from "../lib/resourceScope.js";
+import { assertEnabled } from "../lib/enabledRecords.js";
 
 class CredentialModel extends CrudModel {
   static modelName = 'credential';
@@ -835,7 +836,11 @@ class CredentialModel extends CrudModel {
     // the roles of the user this runs for may limit the credentials (lib/resourceScope.js) :
     // checked on the name the pattern found, not on the pattern
     assertCredentialAllowed(row.name);
+    // one turned off is resolved for no use : the job, the query or the sign-in says it is disabled
+    assertEnabled("credential", row);
     const result = { ...row };
+    // the flag is the app's own : it never reaches a playbook nor a connection
+    delete result.enabled;
     const isDatabase = !!result.is_database;
     if (result.is_database) {
       result.multipleStatements = true;
@@ -1016,7 +1021,7 @@ function assertInlineAllowed(spec, inline, scope = currentScope()) {
 // an SSO credential its tenant (Entra ID) or issuer (Open ID) and its redirect URL too
 // and its type, its client key and the key's passphrase : an SSH one's private key
 // (overlaySshKey), never a CyberArk one's client key
-const ROW_SQL = "SELECT host,port,db_name,name,user,password,secure,db_type,is_database,vault_path,secret_store,secret_ref,tenant_id,issuer,redirect_uri,credential_type,client_key,key_passphrase FROM AnsibleForms.`credentials` WHERE name REGEXP ?";
+const ROW_SQL = "SELECT host,port,db_name,name,enabled,user,password,secure,db_type,is_database,vault_path,secret_store,secret_ref,tenant_id,issuer,redirect_uri,credential_type,client_key,key_passphrase FROM AnsibleForms.`credentials` WHERE name REGEXP ?";
 
 async function lookupRow(nameOrRegex, fallbackName) {
   let res = await mysql.do(ROW_SQL, nameOrRegex);

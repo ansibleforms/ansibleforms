@@ -993,8 +993,12 @@ export default {
     },
     // Connections > Databases : the databases forms query, each with its database credential
     databases: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desativada, nenhum formulário a consulta.',
       field: 'Campo',
       label: 'Base de dados',
+      // the list's column of the database type (its credential's)
+      typeColumn: 'Tipo',
       description: 'As bases de dados que os formulários consultam (dbConfig), cada uma com a sua credencial.',
       nameHelp: 'O nome que o dbConfig de um campo indica para consultar esta base de dados.',
       credential: 'Credencial',
@@ -1003,6 +1007,8 @@ export default {
     },
     // Connections > Registries : the container registries the runtime environments are pushed to
     registries: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desativado, nada é construído para ele nem obtido dele.',
       label: 'Registo',
       description: 'Os registos de contentores para onde os ambientes de execução são enviados e de onde são obtidos.',
       nameHelp: 'O nome que o registry de um ambiente de execução indica para enviar para ele.',
@@ -1048,6 +1054,8 @@ export default {
       presetMonthly: 'Mensal',
     },
     common: {
+      // a connection's Enabled : its list's column and its page's switch
+      enabled: 'Ativado',
       enable: 'Ativar',
       disable: 'Desativar',
       // what a date field takes, as it shows it : its placeholder while empty (BsDateTime)
@@ -1380,6 +1388,8 @@ export default {
       rolesNotGiven: 'O grupo foi criado, mas sem estas funções: {names}.',
     },
     repositories: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desativado, não é obtido nem lido, e nada é guardado nele.',
       label: 'Repositório',
       labelPlural: 'Repositórios',
       description: 'Repositórios Git para guardar formulários, playbooks, configuração e ficheiros de variáveis.',
@@ -1823,6 +1833,8 @@ export default {
       fieldsRequiredSocket: 'O nome e o caminho do socket são obrigatórios.',
     },
     secretStores: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desativado, as credenciais guardadas nele não são resolvidas.',
       label: 'Cofre de segredos',
       description: 'Gestores de segredos externos, como o HashiCorp Vault, de onde as credenciais leem.',
       nameHelp: "As credenciais usam este nome; chame 'vault' a um HashiCorp Vault para os caminhos Vault.",
@@ -1925,6 +1937,8 @@ export default {
       hostEntry: 'Entrada de host',
     },
     credentials: {
+      // under its page's Enabled : what turning it off does
+      enabledHelp: 'Desativada, nada inicia sessão nem se liga com ela.',
       label: 'Credencial',
       description: 'Credenciais reutilizáveis para ligar a bases de dados e serviços externos em formulários.',
       adminOnlyNotice:

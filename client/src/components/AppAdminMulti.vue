@@ -36,6 +36,16 @@
 /*      rows, groups [{ key, label, help, icon, describe }] are   */
 /*      its choices ; Save sets them (a runner's : playbooks,     */
 /*      templates)                                                */
+/*  settings.columnOrder: [key] - the list's columns these keys  */
+/*      name, in this order, in the places they hold together ;   */
+/*      the others keep theirs, and the dialog and the record     */
+/*      page the fields' order (a repository's Branch before      */
+/*      its Description)                                          */
+/*  settings.bulkDeletable: (row) => Boolean - with a             */
+/*      confirmDelete of its own, the rows ticked are deleted at  */
+/*      once too, those it says true for ; the others keep their  */
+/*      own question, from their row (a repository holding        */
+/*      objects)                                                  */
 /*  field.initial: (item) => value - a dialog-only field's value  */
 /*      on opening, from the record (not stored ; beforeSave      */
 /*      drops it)                                                 */
@@ -151,6 +161,7 @@ import getSettings, { noCredentialsText } from '@/config/settings';
 import { inSentence } from '@/lib/inSentence';
 import { rememberRows } from '@/lib/recordButtons';
 import { tableControls } from '@/lib/listControls';
+import { inColumnOrder } from '@/lib/dataTable';
 import { askConfirm } from '@/lib/confirmPrompt';
 import BsSwitch from './BsSwitch.vue';
 
@@ -1267,9 +1278,13 @@ const isInvalidPassword = computed(() => {
 const deleteAction = computed(() => actions.value.find((a) => a.name === 'delete') || null);
 // deleting several at once : not for a list whose delete asks a question of its own per record
 // (settings.confirmDelete : a repository holding objects says what stays in the app, and its
-// answer is said after) - each is deleted from its row, its question asked
+// answer is said after) - each is deleted from its row, its question asked ; unless the list says
+// which rows need no question of their own (settings.bulkDeletable : a repository holding no
+// objects), those then deleted at once, the others left to their row
 const bulkDeleteAction = computed(() =>
-  typeof props.settings.confirmDelete === 'function' ? null : deleteAction.value,
+  typeof props.settings.confirmDelete === 'function' && typeof props.settings.bulkDeletable !== 'function'
+    ? null
+    : deleteAction.value,
 );
 // checkboxes : a list that is selectable (the default), one whose rows can be deleted several at
 // once, or one that asks for them (checkboxes : a read-only list, the rows ticked exported)
@@ -1300,7 +1315,7 @@ const dataTableColumns = computed(() => {
   // password-like fields whose values are never returned by the API. A field with no label
   // (a record's output, kept for a dialog) is no column : the picker would list it blank.
   const SECRET_KEYS = new Set(['password', 'token', 'client_secret']);
-  return fields.value
+  const columns = fields.value
     .filter((f) => !f.noTable && !SECRET_KEYS.has(f.key) && f.type !== 'password' && (f.columnLabel || f.label))
     .map((f) => {
       const col = {
@@ -1355,6 +1370,7 @@ const dataTableColumns = computed(() => {
       }
       return col;
     });
+  return inColumnOrder(columns, props.settings.columnOrder);
 });
 
 // Records the declarative config seed owns (https://ansibleforms.com/seed). The API answers 403 on
@@ -1651,8 +1667,13 @@ async function bulkDelete() {
   // be guessed at, and the count in the confirmation has to be the count acted on
   const present = new Map(itemList.value.map((r) => [r[idKey], r]));
   // and only what may be deleted : a row the config seed manages, or whose delete is off
-  // (its dependency), is left alone - its delete in the row menu is greyed out too
-  const deletable = (row) => !deleteAction.value || isActionEnabled(deleteAction.value, row);
+  // (its dependency), is left alone - its delete in the row menu is greyed out too ; and a row
+  // whose delete asks its own question (settings.bulkDeletable false : a repository holding
+  // objects) too, deleted from its row
+  const bulkDeletable = props.settings.bulkDeletable;
+  const deletable = (row) =>
+    (!deleteAction.value || isActionEnabled(deleteAction.value, row)) &&
+    (typeof bulkDeletable !== 'function' || bulkDeletable(row));
   const ids = [...selectedIds.value].filter((id) => present.has(id) && deletable(present.get(id)));
   const skipped = [...selectedIds.value].filter((id) => present.has(id)).length - ids.length;
   if (!ids.length) {

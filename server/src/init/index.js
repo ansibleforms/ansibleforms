@@ -23,6 +23,7 @@ import { nodeId } from "../lib/role.js";
 import { die } from "../lib/die.js";
 import { abandonAndResumeOnce } from "../lib/jobResume.js";
 import { confirmWorkerLock } from "../lib/workerLock.js";
+import { ENABLED } from "../lib/enabledRecords.js";
 
 // The worker's start : the database bootstrap and every background task. It runs only in the
 // process holding the worker lock (lib/workerLock.js) - AF_ROLE unset, or a worker - so
@@ -385,7 +386,7 @@ const initOnce = async function({ boot = false } = {}){
   await cronService.initializeSystemTasks(Job, Token, BackupModel, appConfig);
 
   logger.info("Pulling repositories")
-  mysql.do("SELECT name FROM AnsibleForms.`repositories` WHERE rebase_on_start=1")
+  mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE rebase_on_start=1 AND ${ENABLED}`)
   .then((repositories)=>{
     repositories.map((repo)=>{
       logger.info("Pulling " + repo.name)

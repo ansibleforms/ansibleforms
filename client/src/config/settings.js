@@ -7,7 +7,8 @@ import Helpers from '@/lib/Helpers';
 import { scheduleCell } from '@/lib/scheduleCell';
 import { cronValidationMessage } from './cron';
 import { rruleValidationMessage, defaultRrule } from './rrule';
-import { USAGE_FLAGS, confirmUsageChange, confirmUsageDelete, usageToast } from '@/lib/repositoryUsage';
+import { USAGE_FLAGS, confirmUsageChange, confirmUsageDelete, holdsObjects, usageToast } from '@/lib/repositoryUsage';
+import { isEnabled } from '@/lib/enabledRecords';
 import { PILL, pill, esc } from '@/lib/tableCells';
 import { defineAsyncComponent, h } from 'vue';
 import { formPath } from '@/lib/formsPath';
@@ -684,6 +685,43 @@ export function enableActions(enableTitle, disableTitle, { field = 'enabled', ex
 }
 
 /**
+ * A connection's Enabled column (a repository, a database, a secret store, a credential, a
+ * registry), first in its list as the runners' : a yes or no, the row menu's Enable or Disable
+ * (enableActions) and its page's switch turning it on or off ; not in the dialog, a new one is on.
+ *
+ * Args:
+ *   t (Function): the translator.
+ *
+ * Returns:
+ *   object: the field.
+ */
+export function enabledColumn(t) {
+  return { key: 'enabled', label: t('settings.common.enabled'), type: 'checkbox', noInput: true };
+}
+
+/**
+ * A connection's Enabled on its record page (AppAdminSingle, togglesLast) : the switch at the end
+ * of its Details, its title above, On or Off beside it, written by Save.
+ *
+ * Args:
+ *   t (Function): the translator.
+ *   help (string): what turning it off does, one line.
+ *
+ * Returns:
+ *   object: the field.
+ */
+export function enabledToggle(t, help) {
+  return {
+    key: 'enabled',
+    tab: 'details',
+    label: t('settings.common.enabled'),
+    help,
+    type: 'checkbox',
+    isToggle: true,
+  };
+}
+
+/**
  * The Move up and Move down of a list kept in an order of its own (the labels in the header, the
  * LDAP directories' lookup order) : one place up or down through the api's move, then the list
  * read again (action.run, AppAdminMulti), without a toast : the row moving says it.
@@ -1149,6 +1187,9 @@ export default function getSettings(t) {
       icon: 'fab,git',
       idKey: 'name',
       selectable: false,
+      // the list's Branch and Head right after the name, before the description ; the dialog and
+      // the page keep the fields' order
+      columnOrder: ['name', 'branch', 'head', 'description'],
       // a row opens the repository's page
       openPage: (item) => `/settings/repositories/${item.id}`,
       // Scheduled pull off : no schedule ; the switch itself is not stored, nor the Usage column
@@ -1159,6 +1200,9 @@ export default function getSettings(t) {
       confirmSave: (body, original) => confirmUsageChange(t, body.name, original, body),
       afterSave: (answer) => usageToast(t, answer),
       confirmDelete: (item) => confirmUsageDelete(t, item),
+      // the rows ticked are deleted at once, as every list's, but for those holding objects : each
+      // of them asks its own question, from its row
+      bulkDeletable: (item) => !holdsObjects(item),
       // the dialog in steps : what the repository is, the credentials to reach it, what it is used
       // for, when it syncs
       steps: [
@@ -1178,18 +1222,26 @@ export default function getSettings(t) {
           title: t('settings.repositories.pull'),
           color: 'test',
           dividerBefore: true,
+          // a repository turned off is neither pulled, pushed nor reset until it is on again
+          enabledWhen: (r) => isEnabled(r),
         },
         {
           // only a repository the app writes to (forms, config, playbooks, workflows, inventories,
           // the objects it holds) is pushed back, and only when it has changes not pushed yet
           name: 'sync',
-          enabledWhen: (r) => !!r.unpushed,
+          enabledWhen: (r) => !!r.unpushed && isEnabled(r),
           icon: 'upload',
           title: t('settings.repositories.push'),
           color: 'test',
           dependency: USAGE_FLAGS,
         },
-        { name: 'reset', icon: 'redo', title: t('settings.repositories.reset'), color: 'refresh' },
+        {
+          name: 'reset',
+          icon: 'redo',
+          title: t('settings.repositories.reset'),
+          color: 'refresh',
+          enabledWhen: (r) => isEnabled(r),
+        },
         {
           // the credential git uses : its page's Credentials tab
           name: 'change_credentials',
@@ -1216,11 +1268,15 @@ export default function getSettings(t) {
           color: 'preview',
           to: (r) => `/settings/repositories/${r.id}/push-output`,
         },
+        // on or off, as every list with an Enabled column (its page's switch too)
+        ...enableActions(t('settings.common.enable'), t('settings.common.disable')),
         { name: 'delete', icon: 'trash', title: t('common.delete'), color: 'delete' },
       ],
       fields: [
         // no columns : the id, and git's output (on the repository's page)
         { key: 'id', hidden: true, noInput: true, noTable: true },
+        // on or off : first, as the runners' Enabled ; a new one is on
+        enabledColumn(t),
         { key: 'pull_output', hidden: true, noInput: true, noTable: true },
         { key: 'push_output', hidden: true, noInput: true, noTable: true },
         {
@@ -2130,6 +2186,8 @@ export default function getSettings(t) {
           dependency: 'is_database',
           dividerBefore: true,
         },
+        // on or off, as every list with an Enabled column (its page's switch too)
+        ...enableActions(t('settings.common.enable'), t('settings.common.disable')),
         { name: 'delete', title: t('common.delete'), icon: 'trash', color: 'delete' },
       ],
       fields: [
@@ -2143,6 +2201,8 @@ export default function getSettings(t) {
           hidden: true,
           icon: 'key',
         },
+        // on or off : first, as the runners' Enabled ; a new one is on
+        enabledColumn(t),
         {
           // where the user and password are kept : MySQL (the app's database, encrypted) or a
           // secret store (not stored, read from the record ; beforeSave clears the other side)
@@ -4286,6 +4346,8 @@ export default function getSettings(t) {
           dividerBefore: true,
           to: (r) => `/settings/secret-stores/${r.id}/credentials`,
         },
+        // on or off, as every list with an Enabled column (its page's switch too)
+        ...enableActions(t('settings.common.enable'), t('settings.common.disable')),
         { name: 'delete', title: t('common.delete'), icon: 'trash', color: 'delete' },
       ],
       fields: [
@@ -4299,6 +4361,8 @@ export default function getSettings(t) {
           hidden: true,
           icon: 'key',
         },
+        // on or off : first, as the runners' Enabled ; a new one is on
+        enabledColumn(t),
         {
           key: 'name',
           icon: 'heading',
@@ -5481,6 +5545,9 @@ function databaseSettings(t) {
     description: t('settings.databases.description'),
     icon: 'database',
     selectable: false,
+    // the list's Type right after the name, before the description ; the dialog and the page keep
+    // the fields' order
+    columnOrder: ['name', 'db_type', 'description'],
     // a database has its own page (pages/admin/database.vue) : its row and Edit open it, New the
     // dialog
     openPage: (item) => `${DATABASES_PATH}/${item.id}`,
@@ -5502,6 +5569,8 @@ function databaseSettings(t) {
         color: 'test',
         dividerBefore: true,
       },
+      // on or off, as every list with an Enabled column (its page's switch too)
+      ...enableActions(t('settings.common.enable'), t('settings.common.disable')),
       { name: 'delete', title: t('common.delete'), icon: 'trash', color: 'delete', dividerBefore: true },
     ],
     fields: [
@@ -5515,6 +5584,8 @@ function databaseSettings(t) {
         hidden: true,
         icon: 'key',
       },
+      // on or off : first, as the runners' Enabled ; a new one is on
+      enabledColumn(t),
       {
         // the name a field's dbConfig gives
         key: 'name',
@@ -5568,6 +5639,8 @@ function databaseSettings(t) {
         // its credential's database type : MySQL, PostgreSQL ...
         key: 'db_type',
         label: t('settings.credentials.databaseType'),
+        // in the list just Type, the list being the databases'
+        columnLabel: t('settings.databases.typeColumn'),
         noInput: true,
         sortable: true,
         filterable: true,
@@ -5649,6 +5722,9 @@ function registrySettings(t) {
     description: t('settings.registries.description'),
     icon: 'warehouse',
     selectable: false,
+    // the list's Address right after the name, before the description ; the dialog and the page
+    // keep the fields' order
+    columnOrder: ['name', 'url', 'description'],
     // a registry has its own page (pages/admin/registry.vue) : its row and Edit open it, New the
     // dialog
     openPage: (item) => `${REGISTRIES_PATH}/${item.id}`,
@@ -5671,6 +5747,8 @@ function registrySettings(t) {
         color: 'test',
         dividerBefore: true,
       },
+      // on or off, as every list with an Enabled column (its page's switch too)
+      ...enableActions(t('settings.common.enable'), t('settings.common.disable')),
       { name: 'delete', title: t('common.delete'), icon: 'trash', color: 'delete', dividerBefore: true },
     ],
     fields: [
@@ -5684,6 +5762,8 @@ function registrySettings(t) {
         hidden: true,
         icon: 'key',
       },
+      // on or off : first, as the runners' Enabled ; a new one is on
+      enabledColumn(t),
       {
         // the name a runtime environment's registry: gives
         key: 'name',
