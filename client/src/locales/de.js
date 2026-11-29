@@ -1116,6 +1116,11 @@ export default {
         databases: 'Neue Datenbank',
         registries: 'Neue Registry',
       },
+      // a list's own Add button where the template would not put its adjective in the accusative
+      addLabel: {
+        storedJobs: 'Gespeicherten Job hinzufügen',
+        knownHosts: 'Bekannten Host hinzufügen',
+      },
       addItem: '{item} hinzufügen',
       edit: 'Bearbeiten',
       save: 'Speichern',

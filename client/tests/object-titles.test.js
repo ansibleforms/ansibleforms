@@ -19,6 +19,14 @@ describe("a list's New title and Add button", () => {
     }
     const pl = (await import('../src/locales/pl.js')).default.settings.common;
     for (const key of keys) expect(pl.addLabel?.[key], `pl addLabel.${key}`).toMatch(/^Dodaj /);
+    // French and Catalan give the Add button's noun its article : Ajouter un registre, Afegeix una base de dades
+    for (const [lang, add] of [
+      ['fr', /^Ajouter (un|une) /],
+      ['ca', /^Afegeix (un|una) /],
+    ]) {
+      const common = (await import(`../src/locales/${lang}.js`)).default.settings.common;
+      for (const key of keys) expect(common.addLabel?.[key], `${lang} addLabel.${key}`).toMatch(add);
+    }
   });
 
   it('the words agree : no title the template used to get wrong', async () => {
@@ -29,6 +37,11 @@ describe("a list's New title and Add button", () => {
     expect(de.schedules).toBe('Neuer Zeitplan');
     expect(es.schedules).toBe('Nueva programación');
     expect((await import('../src/locales/pl.js')).default.settings.common.addLabel.groups).toBe('Dodaj grupę');
+    const frAdd = (await import('../src/locales/fr.js')).default.settings.common.addLabel;
+    expect([frAdd.registries, frAdd.databases]).toEqual(['Ajouter un registre', 'Ajouter une base de données']);
+    expect((await import('../src/locales/de.js')).default.settings.common.addLabel.storedJobs).toBe(
+      'Gespeicherten Job hinzufügen',
+    );
   });
 
   it('AppAdminMulti reads them from the language itself, the template otherwise', () => {
@@ -36,6 +49,8 @@ describe("a list's New title and Add button", () => {
     expect(src).toContain('te(key, locale.value)');
     expect(src).toContain("ownWords('newTitle') ||");
     expect(src).toContain('{{ addLabel }}');
+    // a button starts with a capital, also where the noun comes first : Registry toevoegen
+    expect(src).toContain('words.charAt(0).toLocaleUpperCase(locale.value)');
   });
 
   it("a wizard's buttons are a step's, the pager keeps a page's words", async () => {
@@ -61,5 +76,18 @@ describe("a list's New title and Add button", () => {
     const pl = (await import('../src/locales/pl.js')).default.settings;
     expect(pl.schedules.lastLaunch).not.toBe(pl.fields.lastRun);
     expect((await import('../src/locales/nl.js')).default.sidebar.categories).toBe('Categorieën');
+  });
+
+  it('a registry, a container and Enabled are each one word in a language', async () => {
+    // every text of a language, without its keys
+    const texts = async (lang) => {
+      const all = [];
+      const walk = (o) => Object.values(o).forEach((v) => (typeof v === 'string' ? all.push(v) : walk(v)));
+      walk((await import(`../src/locales/${lang}.js`)).default);
+      return all.join('\n');
+    };
+    expect(await texts('it')).not.toMatch(/registry/i);
+    expect(await texts('ja')).not.toMatch(/コンテナ(?!ー)/);
+    expect(await texts('ca')).not.toContain('Habilitat');
   });
 });

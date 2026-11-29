@@ -1011,7 +1011,7 @@ export default {
       enabledHelp: 'Disattivato, niente viene compilato verso di esso né scaricato da esso.',
       label: 'Registro',
       description: 'I registri di container in cui gli ambienti di esecuzione sono inviati e da cui sono scaricati.',
-      nameHelp: "Il nome che il registry di un ambiente di esecuzione indica per inviarvi l'immagine.",
+      nameHelp: "Il nome che il registro di un ambiente di esecuzione indica per inviarvi l'immagine.",
       url: 'Indirizzo',
       urlHelp: "L'host del registro, con porta e percorso se servono, es. ghcr.io/myorg.",
       tlsCheck: 'Verifica TLS',
@@ -2621,12 +2621,12 @@ export default {
   designer: {
     // the RTE images, their builds and the builders (AppRteImages, AppRteBuilds, AppRteBuilders)
     rte: {
-      noRegistries: 'Nessun registry ancora configurato',
+      noRegistries: 'Nessun registro ancora configurato',
       noCollections: 'Nessuna collection ancora configurata',
       collectionsHelp: 'Ognuna come namespace.name, con versione, altrimenti la più recente.',
       nameInvalid: 'Minuscole, cifre, punti e trattini, iniziando con una lettera o una cifra.',
       nameTaken: 'Esiste già un ambiente di esecuzione chiamato {name}.',
-      newRegistry: 'Aggiungi registry',
+      newRegistry: 'Aggiungi registro',
       newSigningKey: 'Aggiungi chiave di firma',
       setArch: 'Architettura',
       arch: 'Architettura',
@@ -2640,7 +2640,7 @@ export default {
       setCore: 'Versione di ansible-core',
       addPythonPackages: 'Aggiungi pacchetti Python',
       addOsPackages: 'Aggiungi pacchetti OS',
-      setRegistry: 'Registry di destinazione',
+      setRegistry: 'Registro di destinazione',
       setSigning: 'Chiave di firma',
       fixYamlFirst: "Correggi prima l'YAML: {error}",
       collectionName: 'Una collection è namespace.name, come community.vmware.',
