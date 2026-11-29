@@ -1539,6 +1539,10 @@ function downloadYaml() {
     // the file open, by its own name
     content = projectFiles.value.getText();
     filename = projectFiles.value.selected.split('/').pop();
+  } else if (RTE_SECTIONS.includes(currentTab.value) && rteSection.value?.selected) {
+    // the runtime environment open, by its name
+    content = rteSection.value.getText();
+    filename = `${rteSection.value.selected}.yaml`;
   }
   if (!content) return;
   const blob = new Blob([content], { type: 'text/yaml' });
@@ -2021,6 +2025,9 @@ function editorDiff() {
   } else if (FILE_SECTIONS[currentTab.value] && projectFiles.value?.selected) {
     diffSaved.value = projectFiles.value.savedText() || '';
     diffCurrent.value = projectFiles.value.getText() || '';
+  } else if (RTE_SECTIONS.includes(currentTab.value) && rteSection.value?.selected) {
+    diffSaved.value = rteSection.value.savedText() || '';
+    diffCurrent.value = rteSection.value.getText() || '';
   } else {
     return;
   }
@@ -3824,6 +3831,27 @@ const loadRepoOptions = computed(() => formsRepos.value.map((r) => ({ value: r.n
 
 // Load (repository) : with several repos open a chooser (pick one, or load
 // from all) ; with a single repo pull it directly
+/** The configuration read again from where it is kept (no forms repository), after a confirm. */
+function reloadConfig() {
+  withReloadConfirm(async () => {
+    await reloadFromDisk();
+    toast.success(t('designer.reloaded'));
+  });
+}
+
+/**
+ * Says whether a file's YAML is valid : the Validate of a section of files (the configuration's
+ * checks the forms on the server, validateForms).
+ *
+ * Args:
+ *   text (string): the YAML.
+ */
+function validateYaml(text) {
+  const doc = YAML.parseDocument(String(text ?? ''));
+  if (doc.errors.length) toast.error(t('designer.yamlInvalid', { error: doc.errors[0].message }));
+  else toast.success(t('designer.yamlValid'));
+}
+
 function loadRepository() {
   if (formsRepos.value.length > 1) {
     // default to the config-origin repo, consistent with Save (repository)
@@ -4212,7 +4240,19 @@ const toolbarActions = computed(() => {
   ];
 
   // the RTE images, their builds, the builders : their own (each component's actions)
-  if (RTE_SECTIONS.includes(currentTab.value)) return rteSection.value?.actions || [];
+  if (RTE_SECTIONS.includes(currentTab.value)) {
+    const r = rteSection.value;
+    if (!r) return [];
+    const none = r.busy || !r.selected;
+    // its own (new, save, push, build, its inserts, reload, revert), and the YAML tab's text
+    // actions, validate and download, as every section with YAML has
+    return [
+      ...(r.actions || []),
+      { key: 'validate', run: () => validateYaml(r.getText()), disabled: none },
+      ...textActions(none || r.readOnly, none || !r.dirty),
+      { key: 'download', run: downloadYaml, disabled: none },
+    ];
+  }
 
   // the playbooks, the vars files, the inventories : the file open
   if (FILE_SECTIONS[currentTab.value]) {
@@ -4232,6 +4272,8 @@ const toolbarActions = computed(() => {
         disabled: f.busy || readOnly,
         title: inventories ? t('designer.files.newInventory') : workflows ? t('designer.files.newWorkflow') : undefined,
       },
+      // its YAML read, as the configuration's Validate (a file that is no YAML : off)
+      { key: 'validate', run: () => validateYaml(f.getText()), disabled: none || !f.isYaml },
       {
         key: 'save',
         run: () => f.save(),
@@ -4251,16 +4293,17 @@ const toolbarActions = computed(() => {
         : {
             key: 'push',
             run: () => f.push(),
-            show: !!f.repository,
-            disabled: f.dirty || f.busy || !f.unpushed || readOnly,
+            disabled: !f.repository || f.dirty || f.busy || !f.unpushed || readOnly,
             color: f.unpushed && !f.dirty ? 'orange' : undefined,
           },
       ...textActions(none, none || !f.dirty),
+      // a variable added to the vars file open (its Visual tab) : the same Add as the other sections'
       {
-        key: 'addVar',
+        key: 'add',
         run: () => f.addVar(),
         show: visual && f.canAddVar,
         disabled: f.busy || !(lock.value && lock.value.match),
+        title: t('designer.files.addKey'),
       },
       { key: 'reload', run: () => f.reload(), disabled: f.busy },
       { key: 'download', run: downloadYaml, disabled: none },
@@ -4276,14 +4319,21 @@ const toolbarActions = computed(() => {
   const formWords = (key) => (currentFormIsSubform.value ? t('designer.notForSubforms') : t(key));
   const repos = formsRepos.value.length > 0;
   return [
-    { key: 'newFile', run: openNewFile, show: forms, disabled: busyOrTemplated.value },
-    { key: 'import', run: openImport, show: forms, disabled: busyOrTemplated.value },
+    // a new forms file ; a new file of the categories or the constants (openKeyNewFile)
     {
-      key: 'loadRepository',
-      run: loadRepository,
-      show: repos,
-      disabled: busy.value || !canDesignForms.value,
-      title: loadingRepos.value ? t('designer.loading') : undefined,
+      key: 'newFile',
+      run: forms ? openNewFile : () => openKeyNewFile(false),
+      show: forms || !!keyTab.value,
+      disabled: busyOrTemplated.value || (!!keyTab.value && keyReadOnly.value),
+    },
+    { key: 'import', run: openImport, show: forms, disabled: busyOrTemplated.value },
+    // read again : pulled first from the forms repositories when there are (loadRepository), else
+    // from the files and the database (reloadConfig)
+    {
+      key: 'reload',
+      run: repos ? loadRepository : reloadConfig,
+      disabled: busy.value || (repos && !canDesignForms.value),
+      title: loadingRepos.value ? t('designer.loading') : repos ? t('designer.loadRepository') : undefined,
     },
     { key: 'validate', run: validateForms, disabled: busy.value },
     {
@@ -4305,8 +4355,7 @@ const toolbarActions = computed(() => {
       : {
           key: 'push',
           run: pushToRepo,
-          show: repos,
-          disabled: isDirty.value || busyOrTemplated.value || !hasUnpushed.value,
+          disabled: !repos || isDirty.value || busyOrTemplated.value || !hasUnpushed.value,
           color: !isDirty.value && !busyOrTemplated.value && hasUnpushed.value ? 'orange' : undefined,
           title: syncing.value ? t('designer.syncing') : undefined,
         },
@@ -5733,6 +5782,7 @@ onBeforeUnmount(() => {
                     :canBuild="canBuildRte"
                     :theme="editorTheme"
                     :editorStyle="editorStyle('100%')"
+                    @init="onEditorInit"
                   />
                 </div>
                 <!-- a section's preview, still to build -->

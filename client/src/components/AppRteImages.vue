@@ -826,7 +826,21 @@ async function loadAndOpen() {
 }
 
 onMounted(loadAndOpen);
-defineExpose({ actions, dirty, leave, load });
+// the designer's toolbar : the YAML tab's text actions, Validate, Diff and Download on the image open
+const emit = defineEmits(['init']);
+defineExpose({
+  actions,
+  dirty,
+  leave,
+  load,
+  busy,
+  readOnly: computed(() => props.readOnly),
+  // its name (a new one's as typed), '' with none open
+  selected: computed(() => (draft.value ? selected.value || draft.value.name || 'new' : '')),
+  getText: () => yamlText.value,
+  // as it was saved, as YAML (a new one : nothing)
+  savedText: () => (original.value ? YAML.stringify(JSON.parse(original.value)) : ''),
+});
 </script>
 
 <template>
@@ -890,6 +904,7 @@ defineExpose({ actions, dirty, leave, load });
           :isFloating="false"
           v-model="yamlText"
           :readonly="readOnly"
+          @init="(editor) => emit('init', editor)"
           lang="yaml"
           :theme="theme"
           :liveSync="true"
