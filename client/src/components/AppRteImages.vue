@@ -1031,7 +1031,7 @@ defineExpose({ actions, dirty, leave, load });
             </div>
             <!-- the image it is built on, the same for every one : rte-base of the app's release -->
             <div class="col-md-6">
-              <label class="form-label fw-bold" for="rte-base-image">{{ t('designer.rte.baseImage') }}</label>
+              <label class="form-label fw-bold" for="rte-base-image">{{ t('designer.rte.baseImage') }}<span class="text-danger ms-1">*</span></label>
               <div class="input-group">
                 <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="layer-group" /></span>
                 <input id="rte-base-image" :value="versions.baseImage || '-'" class="form-control bg-body-secondary" readonly />
