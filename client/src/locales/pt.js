@@ -2687,6 +2687,11 @@ export default {
     // the toolbar's generic add and edit (config/designerActions.js), when a section gives no words
     add: 'Adicionar',
     edit: 'Editar',
+    keyFiles: {
+      notRead: 'O seu YAML não é válido: corrija-o primeiro.',
+      needsRepository: 'Ative primeiro o uso Categorias ou Constantes de um repositório.',
+      oneFile: 'Ficam num ficheiro: tire-as primeiro de config.yaml.',
+    },
     files: {
       inventoryCloneFailed:
         'Não foi possível clonar o repositório {name}: veja a sua última saída em Definições > Repositórios.',

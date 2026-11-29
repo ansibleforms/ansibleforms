@@ -6,8 +6,9 @@
 /*  taller - a long list scrolls inside the explorer instead of   */
 /*  stretching the row and the page. Its content is laid in a    */
 /*  box taken out of the flow, so it adds nothing to the row's    */
-/*  height ; the explorer panel inside keeps its max-height:100%  */
-/*  and scrolls its own list. On a narrow screen, where the       */
+/*  height ; the explorer panel inside fills it, as tall as the   */
+/*  editor whatever its rows, and scrolls its own list. On a      */
+/*  narrow screen, where the                                      */
 /*  explorer sits under the editor, it is back in the flow with   */
 /*  a height of its own.                                          */
 /*                                                                */
@@ -41,6 +42,10 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+}
+/* the explorer panel as tall as the editor, even with few rows : its list scrolls inside it */
+:slotted(.file-tree-panel) {
+  flex: 1 1 auto;
 }
 /* one column (the designer's breakpoint) : the explorer under the editor, in the flow */
 @media (max-width: 991.98px) {

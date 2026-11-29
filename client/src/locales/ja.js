@@ -2629,6 +2629,11 @@ export default {
     // the toolbar's generic add and edit (config/designerActions.js), when a section gives no words
     add: '追加',
     edit: '編集',
+    keyFiles: {
+      notRead: 'YAML が無効です。先に修正してください。',
+      needsRepository: '先にリポジトリのカテゴリまたは定数の用途をオンにしてください。',
+      oneFile: '1 ファイルのままです。先に config.yaml から移してください。',
+    },
     files: {
       inventoryCloneFailed:
         'リポジトリ {name} をクローンできませんでした: 設定 > リポジトリ で最後の出力を確認してください。',

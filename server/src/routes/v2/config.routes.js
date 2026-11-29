@@ -20,6 +20,8 @@ router.get('/mode', middleware.checkDesignerMiddleware, configController.configM
 // a designer without settings access must still be stopped from saving over a template
 router.get('/templated', middleware.checkDesignerMiddleware, configController.configTemplated);
 
+// where the categories and the constants are : their repository, its files and each one's file
+router.get('/keyfiles', middleware.checkDesignerMiddleware, configController.keyFiles);
 // get the config (no admin)
 router.get('/', middleware.checkDesignerMiddleware, configController.findAll);
 // get list, just the icons and names (no admin)

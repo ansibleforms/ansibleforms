@@ -24,6 +24,7 @@ import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import Helpers from '@/lib/Helpers';
 import BaseUrl from '@/lib/BaseUrl';
 import axios from 'axios';
+import { KEY_SECTIONS, splitByFile, joinFiles, homesOf, namesIn, withEntry } from '@/lib/keyFiles';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { availableIcons } from '@/config/icons';
@@ -55,6 +56,8 @@ import { skippedPulls } from '@/lib/pullResults';
 import { EVERYONE_ROLES } from '@/composables/useRoleSupport';
 import { mayOpen } from '@/lib/routePermission';
 import { askToLeave } from '@/lib/unsavedPrompt';
+import { treeRows, treeFolders } from '@/lib/fileTree';
+import { useExplorer } from '@/composables/useExplorer';
 
 dayjs.extend(relativeTime);
 
@@ -63,6 +66,18 @@ const { t, locale } = useI18n();
 const categories = ref('');
 const roles = ref('');
 const constants = ref('');
+// the categories and the constants over the files of their repository (lib/keyFiles.js) : where they
+// are (GET /api/v2/config/keyfiles), each file's text, and the file open in each section. A section
+// whose key no repository holds, or whose entries cannot go to files of their own (config.yaml of
+// before, a file not read, a ytt template), keeps its one text.
+const keyInfo = ref({ categories: null, constants: null });
+const keyBuffers = ref({ categories: {}, constants: {} });
+const keySelected = ref({ categories: '', constants: '' });
+// the whole text each section was last joined into : a change of it that is not the join (a revert,
+// a category added from a form) is split into the files again
+const keyJoined = { categories: null, constants: null };
+const keyText = (key) => (key === 'categories' ? categories : constants);
+const keySplit = (key) => !!keyInfo.value[key]?.splittable;
 const forms = ref({});
 const formMeta = ref({});
 const loaded = ref(false);
@@ -315,11 +330,11 @@ function editorFormat() {
     }
   };
   if (currentTab.value === 'Categories') {
-    const r = fmt(categories.value);
-    if (r) categories.value = r;
+    const r = fmt(categoriesEdit.value);
+    if (r) categoriesEdit.value = r;
   } else if (currentTab.value === 'Constants') {
-    const r = fmt(constants.value);
-    if (r) constants.value = r;
+    const r = fmt(constantsEdit.value);
+    if (r) constantsEdit.value = r;
   } else if (currentTab.value === 'Forms' && currentForm.value) {
     const r = fmt(forms.value[currentForm.value]);
     if (r) forms.value[currentForm.value] = r;
@@ -371,9 +386,22 @@ const isValid = computed(() => {
 // so this computed re-evaluates as you type.
 const dirtyBaseline = ref(null);
 function contentSnapshot() {
-  return JSON.stringify({ c: categoriesObj.value, r: rolesObj.value, k: constantsObj.value, f: formsObj.value });
+  // h : the file of each category and constant, so moving one to another file is a change
+  return JSON.stringify({
+    c: categoriesObj.value,
+    r: rolesObj.value,
+    k: constantsObj.value,
+    f: formsObj.value,
+    h: keyHomes(),
+  });
 }
-const baselineRaw = ref({ categories: '', roles: '', constants: '', forms: {} });
+const baselineRaw = ref({
+  categories: '',
+  roles: '',
+  constants: '',
+  forms: {},
+  keyBuffers: { categories: {}, constants: {} },
+});
 // The baseline as the buffers are RIGHT NOW. Split from applying it so a save can take
 // the snapshot before it awaits - see saveForms.
 function captureBaseline() {
@@ -384,6 +412,7 @@ function captureBaseline() {
       roles: roles.value,
       constants: constants.value,
       forms: { ...forms.value },
+      keyBuffers: { categories: { ...keyBuffers.value.categories }, constants: { ...keyBuffers.value.constants } },
     },
   };
 }
@@ -424,7 +453,13 @@ function isFormDirty(id) {
 }
 
 function editorRevert() {
-  if (currentTab.value === 'Categories') {
+  if (KEY_SECTIONS[currentTab.value] && keySplit(KEY_SECTIONS[currentTab.value])) {
+    // its files as they were : the open one again when it is still there
+    const key = KEY_SECTIONS[currentTab.value];
+    keyBuffers.value[key] = { ...baselineRaw.value.keyBuffers[key] };
+    if (!(keySelected.value[key] in keyBuffers.value[key]))
+      keySelected.value[key] = Object.keys(keyBuffers.value[key]).sort()[0] || '';
+  } else if (currentTab.value === 'Categories') {
     categories.value = baselineRaw.value.categories;
   } else if (currentTab.value === 'Constants') {
     constants.value = baselineRaw.value.constants;
@@ -1914,64 +1949,21 @@ const files = computed(() => {
   return formsObj.value.map((x) => x.source).filter((v, i, a) => a.indexOf(v) === i);
 });
 
-const folders = computed(() => {
-  const set = new Set();
-  for (const source of files.value) {
-    if (source && source.includes('/')) {
-      const parts = source.split('/');
-      let path = '';
-      for (let i = 0; i < parts.length - 1; i++) {
-        path = path ? `${path}/${parts[i]}` : parts[i];
-        set.add(path);
-      }
-    }
-  }
-  return [...set].sort();
-});
+// every folder the forms files are in (lib/fileTree.js)
+const folders = computed(() => treeFolders(files.value));
+
+// the forms explorer's keys : a folder by its path, a file (it folds its forms) by its source, the
+// base file's as __base__
+const formsKeyOf = (type, path) => (type === 'file' ? `file:${path || '__base__'}` : `folder:${path}`);
 
 const fileTreeFlat = computed(() => {
-  const result = [];
-  const tree = {};
-
-  for (const source of files.value) {
-    const filePath = source || '';
-    const parts = filePath ? filePath.split('/') : [''];
-    let current = tree;
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (!current[parts[i]]) current[parts[i]] = { __children: {} };
-      current = current[parts[i]].__children;
-    }
-    current[parts[parts.length - 1]] = { __file: true, source };
-  }
-
-  function walk(obj, depth, parentPath) {
-    const keys = Object.keys(obj).sort((a, b) => {
-      const aIsFolder = obj[a].__children && !obj[a].__file;
-      const bIsFolder = obj[b].__children && !obj[b].__file;
-      if (aIsFolder !== bIsFolder) return aIsFolder ? -1 : 1;
-      return a.localeCompare(b);
-    });
-    for (const key of keys) {
-      const node = obj[key];
-      const nodePath = parentPath ? `${parentPath}/${key}` : key;
-      if (node.__file) {
-        result.push({
-          type: 'file',
-          name: key || null,
-          source: node.source,
-          depth,
-          key: `file:${node.source || '__base__'}`,
-        });
-      } else {
-        result.push({ type: 'folder', name: key, path: nodePath, depth, key: `folder:${nodePath}` });
-        if (!collapsedPaths.value.has(`folder:${nodePath}`)) {
-          walk(node.__children, depth + 1, nodePath);
-        }
-      }
-    }
-  }
-
-  walk(tree, 0, '');
+  // the folders and the files (lib/fileTree.js), each file with its source as the forms have it
+  // (the base file's none, its name none either) ; the search below keeps every folder, folded
+  // or not
+  const sourceOf = new Map(files.value.map((source) => [source || '', source]));
+  const result = treeRows([...sourceOf.keys()], { collapsed: collapsedPaths.value, keyOf: formsKeyOf }).map((row) =>
+    row.type === 'file' ? { ...row, name: row.name || null, source: sourceOf.get(row.path) } : row,
+  );
   if (treeFilter.value) {
     const q = treeFilter.value.toLowerCase();
     const matchingFiles = new Set();
@@ -2275,6 +2267,280 @@ const warnings = computed(() => {
   return warnings;
 });
 
+// ---------------------------------------------------------------------------
+// the categories and the constants over the files of their repository
+// ---------------------------------------------------------------------------
+
+/**
+ * Reads where the categories and the constants are, and splits each section's text into its files.
+ *
+ * Returns:
+ *   Promise<void>
+ */
+async function loadKeyFiles() {
+  try {
+    keyInfo.value = (await axios.get('/api/v2/config/keyfiles')).data || { categories: null, constants: null };
+  } catch {
+    // not known : each section keeps its one text
+    keyInfo.value = { categories: null, constants: null };
+  }
+  for (const key of Object.values(KEY_SECTIONS)) splitKey(key, keyInfo.value[key]?.entries || {});
+}
+
+/**
+ * Splits a section's whole text into its files : each entry to the file it is in, a new one to the
+ * file open (else the first).
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   homes (object): { name: file }.
+ */
+function splitKey(key, homes) {
+  if (!keySplit(key)) {
+    keyBuffers.value[key] = {};
+    return;
+  }
+  const info = keyInfo.value[key];
+  const files = [...new Set([...(info.files || []), ...Object.keys(keyBuffers.value[key])])];
+  // '' : the base configuration's, until a file of their own is made (addKeyFile)
+  const fallback = keySelected.value[key] || (info.first ?? files[0]);
+  const split = splitByFile(keyText(key).value, key, homes, fallback, files.length ? files : [fallback]);
+  if (!split) return;
+  keyBuffers.value[key] = split;
+  keyJoined[key] = null;
+  if (!(keySelected.value[key] in split)) keySelected.value[key] = Object.keys(split).sort()[0] || '';
+}
+
+// a file's text changed : the section's whole text joined again (a file not read : its text, so the
+// warnings say why)
+for (const key of Object.values(KEY_SECTIONS)) {
+  watch(
+    () => keyBuffers.value[key],
+    (buffers) => {
+      if (!keySplit(key)) return;
+      const joined = joinFiles(buffers, key);
+      const text = joined.error ? buffers[joined.file] : joined.text;
+      keyJoined[key] = text;
+      keyText(key).value = text;
+    },
+    { deep: true },
+  );
+  // the whole text changed otherwise (a revert of every section, a category added from a form) :
+  // split again, each entry staying in its file
+  watch(keyText(key), (text) => {
+    if (!keySplit(key) || text === keyJoined[key]) return;
+    splitKey(key, homesOf(keyBuffers.value[key], key));
+  });
+}
+
+/**
+ * The file of each category and constant, as the files have them now (the baseline's snapshot).
+ *
+ * Returns:
+ *   object: { categories, constants : { name: file } } ; {} for a section with one text.
+ */
+function keyHomes() {
+  const out = {};
+  for (const key of Object.values(KEY_SECTIONS)) if (keySplit(key)) out[key] = homesOf(keyBuffers.value[key], key);
+  return out;
+}
+
+/**
+ * What the save sends of the files : the file of each category and constant.
+ *
+ * Returns:
+ *   object|undefined: { categories, constants } ; none when neither section has files.
+ */
+function savedHomes() {
+  // an entry still in the base configuration ('') names no file
+  const homes = Object.fromEntries(
+    Object.entries(keyHomes()).map(([key, h]) => [
+      key,
+      Object.fromEntries(Object.entries(h).filter(([, file]) => file)),
+    ]),
+  );
+  return Object.keys(homes).length ? homes : undefined;
+}
+
+/**
+ * The text a section's editors show : the file open, or its one text.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   object: a writable computed.
+ */
+const keyEdit = (key) =>
+  computed({
+    get: () => (keySplit(key) ? (keyBuffers.value[key][keySelected.value[key]] ?? '') : keyText(key).value),
+    set: (v) => {
+      if (keySplit(key) && keySelected.value[key] in keyBuffers.value[key])
+        keyBuffers.value[key][keySelected.value[key]] = v;
+      else keyText(key).value = v;
+    },
+  });
+const categoriesEdit = keyEdit('categories');
+const constantsEdit = keyEdit('constants');
+
+// the section open, when it is one of the two
+const keyTab = computed(() => KEY_SECTIONS[currentTab.value] || null);
+
+/**
+ * The explorer's rows of a section : each file, then its entries' names (null : not read).
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   object[]: [{ file, names, unread }] ; one row (no file) for a section with one text.
+ */
+function keyFileRows(key) {
+  if (!keySplit(key))
+    return [
+      { file: keyInfo.value[key]?.files?.[0] || '', names: namesIn(keyText(key).value, key) || [], unread: false },
+    ];
+  return Object.keys(keyBuffers.value[key])
+    .sort()
+    .map((file) => {
+      const names = namesIn(keyBuffers.value[key][file], key);
+      return { file, names: names || [], unread: names === null };
+    });
+}
+
+/**
+ * The explorer's rows of a section : its folders, each level's folders first then its files, by
+ * name ; a folded folder hides what is under it, the search keeps the files whose path has it.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   object[]: [{ type (folder or file), key, name, depth, file, unread }].
+ */
+function keyTreeRows(key) {
+  const unread = new Map(keyFileRows(key).map((r) => [r.file || '', r.unread]));
+  return treeRows([...unread.keys()], { collapsed: keyExplorers[key].collapsed.value, filter: treeFilter.value }).map(
+    (row) => (row.type === 'file' ? { ...row, file: row.path, unread: unread.get(row.path) } : row),
+  );
+}
+
+// the folders of a section folded or unfolded at once (the header's double chevron)
+const keyCollapseKeys = (key) => treeFolders(keyFileRows(key).map((r) => r.file || '')).map((p) => `folder:${p}`);
+const keyAllCollapsed = (key) => keyExplorers[key].allCollapsed(keyCollapseKeys(key));
+
+// every name a section has, for a new one's
+const keyNames = (key) => namesIn(keyText(key).value, key) || [];
+
+/**
+ * Opens a file of the section in its editors.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   file (string): the file.
+ */
+function selectKeyFile(key, file) {
+  if (keySplit(key)) keySelected.value[key] = file;
+}
+
+/**
+ * Adds a new category or constant at the end of a file, and opens it.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   file (string): the file ('' : the section's one text).
+ */
+function addKeyEntry(key, file) {
+  if (!keySplit(key)) {
+    const next = withEntry(keyText(key).value, key, keyNames(key));
+    if (next === null) return toast.warning(t('designer.keyFiles.notRead'));
+    keyText(key).value = next;
+    return;
+  }
+  const next = withEntry(keyBuffers.value[key][file], key, keyNames(key));
+  if (next === null) return toast.warning(t('designer.keyFiles.notRead'));
+  keyBuffers.value[key][file] = next;
+  keySelected.value[key] = file;
+}
+
+/**
+ * A new file of the section, with a new entry in it : a file is only written while it holds one.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   name (string): the file, relative to the repository.
+ *
+ * Returns:
+ *   boolean: true when it was made.
+ */
+function addKeyFile(key, name) {
+  if (name in keyBuffers.value[key]) {
+    toast.error(t('designer.newFileExists'));
+    return false;
+  }
+  // the first file of their own : the base configuration's entries go to their own file
+  // (categories.yaml, constants.yaml), the base no longer giving them once saved
+  if ('' in keyBuffers.value[key]) {
+    const next = { ...keyBuffers.value[key] };
+    const own = `${key}.yaml`;
+    next[own] = next[''];
+    delete next[''];
+    keyBuffers.value[key] = next;
+    keySelected.value[key] = own;
+    if (name === own) return true;
+  }
+  keyBuffers.value[key] = { ...keyBuffers.value[key], [name]: '' };
+  addKeyEntry(key, name);
+  return true;
+}
+
+/**
+ * Deletes a file of the section with its entries (after its confirmation).
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   file (string): the file.
+ */
+function deleteKeyFile(key, file) {
+  const next = { ...keyBuffers.value[key] };
+  delete next[file];
+  // the last file : left there, empty (the section keeps a file to write a new one to)
+  if (!Object.keys(next).length) next[file] = '';
+  keyBuffers.value[key] = next;
+  if (!(keySelected.value[key] in next)) keySelected.value[key] = Object.keys(next).sort()[0] || '';
+}
+
+// the two sections read only : as their editors
+const keyReadOnly = computed(() => !(lock.value && lock.value.match) || configTemplated.value || !canDesignForms.value);
+
+/**
+ * Opens the New file dialog for the categories or the constants : a file in a new folder, or at the
+ * root. Their entries kept in one text (no repository holds them, or config.yaml of before) : said
+ * instead.
+ *
+ * Args:
+ *   folder (boolean): true : the name starts in a new folder.
+ */
+function openKeyNewFile(folder) {
+  const key = keyTab.value;
+  if (!keySplit(key)) {
+    toast.warning(
+      t(keyInfo.value[key]?.repository ? 'designer.keyFiles.oneFile' : 'designer.keyFiles.needsRepository'),
+    );
+    return;
+  }
+  newFileName.value = folder ? `new-folder/${key}.yaml` : '';
+  showNewFile.value = true;
+}
+
+// the file of a section to delete, with its entries
+const keyFileToDelete = ref(null);
+function confirmDeleteKeyFile(key, file) {
+  keyFileToDelete.value = { key, file };
+  fileToDelete.value = file;
+  action.value = 'deleteFile';
+}
+
 // methods
 
 async function loadForms() {
@@ -2293,6 +2559,9 @@ async function loadForms() {
     if (formConfig.constants) {
       constants.value = YAML.stringify(formConfig.constants);
     }
+    // where the categories and the constants are, each file's text (before the baseline : a load is
+    // never a change)
+    await loadKeyFiles();
     formConfig.forms.forEach((f, i) => {
       const id = `form_${i}`;
       // readOnly : a subform a form of the user's uses, none of their roles in its own (the role
@@ -2540,28 +2809,15 @@ function deleteForm(id) {
   action.value = 'delete';
 }
 
-const collapsedPaths = ref(new Set());
-// the forms explorer's search (its magnifying glass) : the forms and files whose name has it
-const treeSearch = ref(false);
-const treeFilter = ref('');
-const treeSearchInput = ref(null);
-
-// the search box is only in the dom once treeSearch is on : focus it after vue
-// has rendered it, otherwise the toggle just shows an input nobody can type in
-// without clicking it first
-function toggleTreeSearch() {
-  treeSearch.value = !treeSearch.value;
-  if (!treeSearch.value) {
-    treeFilter.value = '';
-    return;
-  }
-  nextTick(() => treeSearchInput.value?.focus());
-}
-// its X (and Escape) : emptied, the box kept open and focused
-function clearTreeSearch() {
-  treeFilter.value = '';
-  treeSearchInput.value?.focus();
-}
+// the forms explorer : its rows folded, and its search (its magnifying glass) : the forms and
+// files whose name has it (composables/useExplorer.js)
+const formsExplorer = useExplorer();
+const { collapsed: collapsedPaths, isCollapsed, toggle: toggleCollapse, filter: treeFilter } = formsExplorer;
+// the categories' and the constants' explorers : their own folders folded, the forms' search
+const keyExplorers = {
+  categories: useExplorer({ searchOf: formsExplorer }),
+  constants: useExplorer({ searchOf: formsExplorer }),
+};
 
 // the search on the title line, as every page's : it searches the YAML open (a form's, a file's,
 // the categories' or the constants'), usable on the YAML tab once the designer is mine ; another
@@ -2620,18 +2876,6 @@ watch(
   },
 );
 
-function toggleCollapse(key) {
-  if (collapsedPaths.value.has(key)) {
-    collapsedPaths.value.delete(key);
-  } else {
-    collapsedPaths.value.add(key);
-  }
-}
-
-function isCollapsed(key) {
-  return collapsedPaths.value.has(key);
-}
-
 // every collapsible row of the tree : the files (a file holds its forms) and the
 // folders. Derived from the sources/folders themselves, so a key of a file that
 // is gone never keeps the toggle in the wrong state.
@@ -2640,17 +2884,7 @@ const allTreeKeys = computed(() => {
   for (const f of folders.value) keys.push(`folder:${f}`);
   return keys;
 });
-const allTreeCollapsed = computed(
-  () => allTreeKeys.value.length > 0 && allTreeKeys.value.every((k) => collapsedPaths.value.has(k)),
-);
-
-function toggleCollapseAll() {
-  if (allTreeCollapsed.value) {
-    collapsedPaths.value.clear();
-  } else {
-    for (const key of allTreeKeys.value) collapsedPaths.value.add(key);
-  }
-}
+const allTreeCollapsed = computed(() => formsExplorer.allCollapsed(allTreeKeys.value));
 
 const dragFormId = ref(null);
 const formOrderMap = ref({});
@@ -2927,6 +3161,14 @@ function confirmDeleteFile(source) {
 }
 
 function doDeleteFile() {
+  // a file of the categories or the constants
+  if (keyFileToDelete.value) {
+    deleteKeyFile(keyFileToDelete.value.key, keyFileToDelete.value.file);
+    keyFileToDelete.value = null;
+    fileToDelete.value = null;
+    action.value = null;
+    return;
+  }
   const source = fileToDelete.value;
   // never leave the modal open on a Delete that can't do anything
   if (!source) {
@@ -3555,6 +3797,13 @@ function addFile() {
     toast.error(t('designer.newFileInvalid'));
     return;
   }
+  // a file of the categories or the constants
+  if (keyTab.value) {
+    if (!addKeyFile(keyTab.value, name)) return;
+    showNewFile.value = false;
+    newFileName.value = '';
+    return;
+  }
   if (files.value.includes(name)) {
     toast.error(t('designer.newFileExists'));
     return;
@@ -3624,9 +3873,11 @@ async function saveForms() {
     const baseline = captureBaseline();
 
     // save the forms with axios async
-    await Form.save(formConfig);
+    await Form.save(formConfig, savedHomes());
 
     applyBaseline(baseline); // the content that was actually POSTED is the new baseline
+    // where the categories and the constants are now (a first file of their own made)
+    await loadKeyFiles();
     toast.success(t('designer.formsSaved'));
     // the save took a server-side snapshot (Form.save backs up whenever there is
     // something to snapshot, the same condition canRestore describes) : refresh
@@ -3937,6 +4188,7 @@ onBeforeUnmount(() => {
         @close="
           resetAction();
           fileToDelete = null;
+          keyFileToDelete = null;
         "
         icon="trash"
       >
@@ -5157,7 +5409,9 @@ onBeforeUnmount(() => {
             <div
               class="designer-layout"
               :class="{ 'designer-layout-preview': editorView === 'preview' }"
-              :style="currentTab == 'Forms' ? { gridTemplateColumns: explorerColumns(treeWidthPct) } : undefined"
+              :style="
+                currentTab == 'Forms' || keyTab ? { gridTemplateColumns: explorerColumns(treeWidthPct) } : undefined
+              "
             >
               <div class="designer-editor">
                 <!-- Preview : the Forms page's menu, from the categories as they are now -->
@@ -5183,7 +5437,7 @@ onBeforeUnmount(() => {
                 >
                   <AppCategoriesEditor
                     ref="visualEditor"
-                    v-model="categories"
+                    v-model="categoriesEdit"
                     :readOnly="!(lock && lock.match) || configTemplated || !canDesignForms"
                   />
                 </div>
@@ -5192,7 +5446,7 @@ onBeforeUnmount(() => {
                     type="editor"
                     :readonly="!lock?.match || configTemplated || !canDesignForms"
                     :isFloating="false"
-                    v-model="categories"
+                    v-model="categoriesEdit"
                     @save="saveForms()"
                     @init="onEditorInit"
                     lang="yaml"
@@ -5278,7 +5532,7 @@ onBeforeUnmount(() => {
                 <div v-else-if="loaded && currentTab == 'Constants' && editorView === 'visual'" class="designer-visual">
                   <AppConstantsEditor
                     ref="visualEditor"
-                    v-model="constants"
+                    v-model="constantsEdit"
                     :readOnly="!(lock && lock.match) || configTemplated || !canDesignForms"
                   />
                 </div>
@@ -5287,7 +5541,7 @@ onBeforeUnmount(() => {
                     type="editor"
                     :readonly="!lock?.match || configTemplated || !canDesignForms"
                     :isFloating="false"
-                    v-model="constants"
+                    v-model="constantsEdit"
                     @save="saveForms()"
                     @init="onEditorInit"
                     lang="yaml"
@@ -5388,12 +5642,12 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <div
-                v-if="currentTab == 'Forms'"
+                v-if="currentTab == 'Forms' || keyTab"
                 class="designer-resize"
                 @mousedown="!explorerFolded && startResize($event)"
               ></div>
               <!-- folded away : only its < remains, to bring it back -->
-              <div v-if="currentTab == 'Forms' && explorerFolded" class="designer-explorer-folded">
+              <div v-if="(currentTab == 'Forms' || keyTab) && explorerFolded" class="designer-explorer-folded">
                 <span
                   role="button"
                   class="tree-add-btn"
@@ -5403,185 +5657,165 @@ onBeforeUnmount(() => {
                 /></span>
               </div>
               <AppExplorerColumn v-else-if="currentTab == 'Forms'" class="designer-tree">
-                <div class="file-tree-panel">
-                  <div class="file-tree-header d-flex justify-content-between align-items-center">
-                    <!-- its heading on one line, cut with an ellipsis when narrow (as the file sections') -->
-                    <span class="d-flex align-items-center min-w-0"
-                      ><span
-                        role="button"
-                        class="tree-add-btn me-2"
-                        :title="t('designer.files.hideExplorer')"
-                        @click="explorerFolded = true"
-                        ><FaIcon icon="chevron-right" /></span
-                      ><span class="text-truncate">{{ t('designer.fileExplorer') }}</span></span
-                    >
-                    <span class="d-flex gap-2">
+                <AppFileExplorer
+                  :explorer="formsExplorer"
+                  :rows="fileTreeFlat"
+                  :allCollapsed="allTreeCollapsed"
+                  newFolder
+                  newFile
+                  @toggleAll="formsExplorer.toggleAll(allTreeKeys)"
+                  @newFolder="openNewFolder()"
+                  @newFile="openNewFile()"
+                  @folderMenu="(e, row) => openContextMenu(e, { type: 'folder', name: row.name, path: row.path })"
+                >
+                  <template #folder-actions="{ row: item }">
+                    <span class="d-flex gap-2 flex-shrink-0 ms-2">
                       <span
                         role="button"
                         class="tree-add-btn"
-                        @click="toggleCollapseAll()"
-                        :title="allTreeCollapsed ? t('designer.expandAll') : t('designer.collapseAll')"
-                        ><FaIcon :icon="allTreeCollapsed ? 'angles-down' : 'angles-up'"
-                      /></span>
-                      <span role="button" class="tree-add-btn" @click="toggleTreeSearch()" :title="t('designer.search')"
-                        ><FaIcon icon="magnifying-glass"
-                      /></span>
-                      <span role="button" class="tree-add-btn" @click="openNewFolder()" :title="t('designer.newFolder')"
-                        ><FaIcon icon="folder"
-                      /></span>
-                      <span role="button" class="tree-add-btn" @click="openNewFile()" :title="t('designer.newFile')"
+                        @click.stop="openNewFileInFolder(item.path)"
+                        :title="t('designer.newFile')"
                         ><FaIcon icon="file"
                       /></span>
-                    </span>
-                  </div>
-                  <div v-if="treeSearch" class="tree-search-bar">
-                    <div class="tree-search-box">
-                      <input
-                        type="text"
-                        class="form-control form-control-sm"
-                        v-model="treeFilter"
-                        :placeholder="t('common.search')"
-                        ref="treeSearchInput"
-                        @keydown.esc="clearTreeSearch()"
-                      />
-                      <button
-                        v-if="treeFilter"
-                        type="button"
-                        class="tree-search-clear"
-                        :title="t('common.clear')"
-                        :aria-label="t('common.clear')"
-                        @click="clearTreeSearch()"
-                      >
-                        <FaIcon icon="xmark" />
-                      </button>
-                    </div>
-                  </div>
-                  <div class="file-tree-content">
-                    <template v-for="(item, idx) in fileTreeFlat" :key="'tree-' + idx">
-                      <div
-                        v-if="item.type === 'folder'"
-                        class="d-flex justify-content-between align-items-center py-1 tree-node"
+                      <span
                         role="button"
-                        :style="{ paddingLeft: item.depth * 1.25 + 'rem' }"
-                        @click="toggleCollapse(item.key)"
-                        @contextmenu="openContextMenu($event, { type: 'folder', name: item.name, path: item.path })"
+                        class="tree-del-btn"
+                        @click.stop="confirmDeleteFolder(item.path)"
+                        :title="t('designer.deleteFolder')"
+                        ><FaIcon icon="times"
+                      /></span>
+                    </span>
+                  </template>
+                  <!-- a forms file, its forms under it -->
+                  <template #row="{ row: item }">
+                    <div
+                      class="d-flex justify-content-between align-items-center py-1 tree-node"
+                      :class="{ 'tree-drop-target': dragFormId && dragFormId !== null }"
+                      :style="{ paddingLeft: item.depth * 1.25 + 'rem' }"
+                      @click="toggleCollapse(item.key)"
+                      @contextmenu="openContextMenu($event, { type: 'file', source: item.source, name: item.name })"
+                      @dragover="onDragOver"
+                      @drop="onDropOnFile(item.source, $event)"
+                      role="button"
+                    >
+                      <span class="d-flex align-items-center min-w-0">
+                        <FaIcon
+                          :icon="isCollapsed(item.key) ? 'chevron-right' : 'chevron-down'"
+                          class="me-1 flex-shrink-0 tree-chevron"
+                          size="xs"
+                        />
+                        <FaIcon icon="file-code" class="text-secondary me-2 flex-shrink-0" />
+                        <span class="fw-semibold text-truncate" :title="item.name || t('designer.baseFile')">{{
+                          item.name || t('designer.baseFile')
+                        }}</span>
+                      </span>
+                      <span class="d-flex gap-2 flex-shrink-0 ms-2">
+                        <span
+                          role="button"
+                          class="tree-add-btn"
+                          @click.stop="addForm(item.source)"
+                          :title="t('designer.addForm')"
+                        >
+                          <FaIcon icon="plus" />
+                        </span>
+                        <!-- no delete for the base file : it is not a file on disk -->
+                        <span
+                          v-if="item.source"
+                          role="button"
+                          class="tree-del-btn"
+                          @click.stop="confirmDeleteFile(item.source)"
+                          :title="t('designer.deleteFile')"
+                        >
+                          <FaIcon icon="times" />
+                        </span>
+                      </span>
+                    </div>
+                    <template v-if="!isCollapsed(item.key) || treeFilter">
+                      <div
+                        v-for="n in formnames(item.source).filter(
+                          (f) => !treeFilter || (f.name || '').toLowerCase().includes(treeFilter.toLowerCase()),
+                        )"
+                        :key="n.id"
+                        class="d-flex justify-content-between align-items-center py-1 tree-node tree-form"
+                        :class="{
+                          'tree-active': isCurrentForm(n.id),
+                          'tree-dirty': isFormDirty(n.id),
+                          'tree-drop-above': dropTargetId === n.id && dragFormId,
+                        }"
+                        :style="{ paddingLeft: (item.depth + 1) * 1.25 + 'rem' }"
+                        role="button"
+                        :draggable="!readOnlyForm(n.id)"
+                        @click="selectForm(n.id)"
+                        @contextmenu="openContextMenu($event, { type: 'form', id: n.id, name: n.name })"
+                        @dragstart="onDragStart(n.id, $event)"
+                        @dragend="
+                          dragFormId = null;
+                          dropTargetId = null;
+                        "
+                        @dragover="onFormDragOver(n.id, $event)"
+                        @drop="onDropOnForm(n.id, $event)"
+                        @dragleave="dropTargetId === n.id && (dropTargetId = null)"
                       >
                         <span class="d-flex align-items-center min-w-0">
-                          <FaIcon
-                            :icon="isCollapsed(item.key) ? 'chevron-right' : 'chevron-down'"
-                            class="me-1 flex-shrink-0 tree-chevron"
-                            size="xs"
-                          />
-                          <FaIcon
-                            :icon="isCollapsed(item.key) ? 'folder' : 'folder-open'"
-                            class="tree-folder-icon me-2 flex-shrink-0"
-                          />
-                          <span class="text-truncate" :title="item.name">{{ item.name }}</span>
+                          <FaIcon v-if="n.icon" :icon="n.icon" class="me-2 flex-shrink-0" />
+                          <span class="text-truncate" :title="n.name">{{ n.name }}</span>
                         </span>
-                        <span class="d-flex gap-2 flex-shrink-0 ms-2">
-                          <span
-                            role="button"
-                            class="tree-add-btn"
-                            @click.stop="openNewFileInFolder(item.path)"
-                            :title="t('designer.newFile')"
-                            ><FaIcon icon="file"
-                          /></span>
-                          <span
-                            role="button"
-                            class="tree-del-btn"
-                            @click.stop="confirmDeleteFolder(item.path)"
-                            :title="t('designer.deleteFolder')"
-                            ><FaIcon icon="times"
-                          /></span>
+                        <span
+                          v-if="!readOnlyForm(n.id)"
+                          role="button"
+                          class="tree-del-btn flex-shrink-0 ms-2"
+                          @click.stop="deleteForm(n.id)"
+                        >
+                          <FaIcon icon="times" />
                         </span>
                       </div>
-                      <template v-else>
-                        <div
-                          class="d-flex justify-content-between align-items-center py-1 tree-node"
-                          :class="{ 'tree-drop-target': dragFormId && dragFormId !== null }"
-                          :style="{ paddingLeft: item.depth * 1.25 + 'rem' }"
-                          @click="toggleCollapse(item.key)"
-                          @contextmenu="openContextMenu($event, { type: 'file', source: item.source, name: item.name })"
-                          @dragover="onDragOver"
-                          @drop="onDropOnFile(item.source, $event)"
-                          role="button"
-                        >
-                          <span class="d-flex align-items-center min-w-0">
-                            <FaIcon
-                              :icon="isCollapsed(item.key) ? 'chevron-right' : 'chevron-down'"
-                              class="me-1 flex-shrink-0 tree-chevron"
-                              size="xs"
-                            />
-                            <FaIcon icon="file-code" class="text-secondary me-2 flex-shrink-0" />
-                            <span class="fw-semibold text-truncate" :title="item.name || t('designer.baseFile')">{{
-                              item.name || t('designer.baseFile')
-                            }}</span>
-                          </span>
-                          <span class="d-flex gap-2 flex-shrink-0 ms-2">
-                            <span
-                              role="button"
-                              class="tree-add-btn"
-                              @click.stop="addForm(item.source)"
-                              :title="t('designer.addForm')"
-                            >
-                              <FaIcon icon="plus" />
-                            </span>
-                            <!-- no delete for the base file : it is not a file on disk -->
-                            <span
-                              v-if="item.source"
-                              role="button"
-                              class="tree-del-btn"
-                              @click.stop="confirmDeleteFile(item.source)"
-                              :title="t('designer.deleteFile')"
-                            >
-                              <FaIcon icon="times" />
-                            </span>
-                          </span>
-                        </div>
-                        <template v-if="!isCollapsed(item.key) || treeFilter">
-                          <div
-                            v-for="n in formnames(item.source).filter(
-                              (f) => !treeFilter || (f.name || '').toLowerCase().includes(treeFilter.toLowerCase()),
-                            )"
-                            :key="n.id"
-                            class="d-flex justify-content-between align-items-center py-1 tree-node tree-form"
-                            :class="{
-                              'tree-active': isCurrentForm(n.id),
-                              'tree-dirty': isFormDirty(n.id),
-                              'tree-drop-above': dropTargetId === n.id && dragFormId,
-                            }"
-                            :style="{ paddingLeft: (item.depth + 1) * 1.25 + 'rem' }"
-                            role="button"
-                            :draggable="!readOnlyForm(n.id)"
-                            @click="selectForm(n.id)"
-                            @contextmenu="openContextMenu($event, { type: 'form', id: n.id, name: n.name })"
-                            @dragstart="onDragStart(n.id, $event)"
-                            @dragend="
-                              dragFormId = null;
-                              dropTargetId = null;
-                            "
-                            @dragover="onFormDragOver(n.id, $event)"
-                            @drop="onDropOnForm(n.id, $event)"
-                            @dragleave="dropTargetId === n.id && (dropTargetId = null)"
-                          >
-                            <span class="d-flex align-items-center min-w-0">
-                              <FaIcon v-if="n.icon" :icon="n.icon" class="me-2 flex-shrink-0" />
-                              <span class="text-truncate" :title="n.name">{{ n.name }}</span>
-                            </span>
-                            <span
-                              v-if="!readOnlyForm(n.id)"
-                              role="button"
-                              class="tree-del-btn flex-shrink-0 ms-2"
-                              @click.stop="deleteForm(n.id)"
-                            >
-                              <FaIcon icon="times" />
-                            </span>
-                          </div>
-                        </template>
-                      </template>
                     </template>
-                  </div>
-                </div>
+                  </template>
+                </AppFileExplorer>
+              </AppExplorerColumn>
+              <!-- the categories' or the constants' files : each file, its entries under it ; the file
+                   clicked is the one the editors show (lib/keyFiles.js) -->
+              <AppExplorerColumn v-else-if="keyTab" class="designer-tree">
+                <AppFileExplorer
+                  :explorer="keyExplorers[keyTab]"
+                  :key="keyTab"
+                  :rows="keyTreeRows(keyTab)"
+                  :allCollapsed="keyAllCollapsed(keyTab)"
+                  :newFolder="!keyReadOnly"
+                  :newFile="!keyReadOnly"
+                  @toggleAll="keyExplorers[keyTab].toggleAll(keyCollapseKeys(keyTab))"
+                  @newFolder="openKeyNewFile(true)"
+                  @newFile="openKeyNewFile(false)"
+                >
+                  <template #row="{ row }">
+                    <div
+                      class="d-flex justify-content-between align-items-center py-1 tree-node"
+                      :class="{ 'tree-active': !keySplit(keyTab) || keySelected[keyTab] === row.file }"
+                      role="button"
+                      :style="{ paddingLeft: row.depth * 1.25 + 'rem' }"
+                      @click="selectKeyFile(keyTab, row.file)"
+                    >
+                      <span class="d-flex align-items-center min-w-0">
+                        <FaIcon
+                          :icon="row.unread ? 'triangle-exclamation' : 'file-code'"
+                          :class="row.unread ? 'text-warning' : 'text-secondary'"
+                          class="me-2 flex-shrink-0"
+                        />
+                        <span class="text-truncate" :title="row.file || t('designer.baseFile')">{{
+                          row.name || t('designer.baseFile')
+                        }}</span>
+                      </span>
+                      <span
+                        v-if="keySplit(keyTab) && row.file && !keyReadOnly"
+                        role="button"
+                        class="tree-del-btn flex-shrink-0 ms-2"
+                        @click.stop="confirmDeleteKeyFile(keyTab, row.file)"
+                        :title="t('designer.deleteFile')"
+                        ><FaIcon icon="times"
+                      /></span>
+                    </div>
+                  </template>
+                </AppFileExplorer>
               </AppExplorerColumn>
             </div>
           </div>
@@ -5664,137 +5898,6 @@ onBeforeUnmount(() => {
   .designer-tree {
     display: none;
   }
-}
-.file-tree-panel {
-  background: var(--bs-tertiary-bg);
-  border: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
-  border-radius: 0.375rem;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-height: 100%;
-}
-.file-tree-header,
-.tree-search-bar {
-  flex-shrink: 0;
-}
-.file-tree-header {
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--bs-secondary-color);
-  // 0.5rem on the right, the file list's own padding, so these buttons line up with the
-  // buttons of the rows below
-  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-  background: var(--bs-card-bg, var(--bs-body-bg));
-  border-bottom: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
-}
-.tree-search-bar {
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid rgba(var(--bs-emphasis-color-rgb), 0.25);
-}
-/* the X inside the box, at its right, while something is typed : it empties it (as the page
-   filters' X, BsSearch.vue) */
-.tree-search-box {
-  position: relative;
-}
-.tree-search-box .form-control {
-  padding-right: 1.75rem;
-}
-.tree-search-clear {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  border: 0;
-  background: transparent;
-  color: var(--bs-secondary-color);
-  padding: 0 0.5rem;
-}
-.tree-search-clear:hover {
-  color: var(--bs-body-color);
-}
-.file-tree-content {
-  padding: 0.25rem 0.5rem;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-.tree-add-btn,
-.tree-del-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  font-size: 0.9rem;
-  border-radius: 0.25rem;
-  flex-shrink: 0;
-}
-.tree-add-btn {
-  color: var(--bs-secondary-color);
-  border: 1px solid var(--bs-secondary-color);
-  &:hover {
-    background: var(--bs-secondary-color);
-    color: #fff;
-  }
-}
-.tree-del-btn {
-  color: var(--bs-danger);
-  border: 1px solid var(--bs-danger);
-  &:hover {
-    background: var(--bs-danger);
-    color: #fff;
-  }
-}
-.tree-node {
-  border-radius: 0.25rem;
-  // no space on the right : the row's buttons sit on its right edge, so the highlight of
-  // the selected row ends on the edge of its buttons (the header's buttons line up with them)
-  min-width: 0;
-}
-.tree-drop-above {
-  border-top: 2px solid var(--bs-primary);
-}
-// a file row is a valid drop target while a form is being dragged
-.tree-drop-target {
-  outline: 1px dashed var(--bs-primary);
-  outline-offset: -1px;
-}
-.tree-node:hover {
-  background-color: var(--bs-tertiary-bg);
-}
-.tree-form:hover {
-  background-color: rgba(var(--bs-primary-rgb), 0.3);
-}
-.tree-active {
-  background-color: var(--bs-primary-bg-subtle);
-  font-weight: 600;
-}
-.tree-active:hover {
-  background-color: rgba(var(--bs-primary-rgb), 0.35);
-}
-/* on the selected row the delete button gets a light red fill (the ✕ stays red, white on
-   light red would be unreadable), so the row's action stands out from the blue ; hover
-   still turns it solid red with a white ✕ */
-.tree-active .tree-del-btn:not(:hover) {
-  background-color: var(--bs-danger-bg-subtle);
-}
-.tree-dirty > span > span.text-truncate {
-  color: var(--bs-primary);
-  font-style: italic;
-}
-.tree-chevron {
-  width: 0.75rem;
-  color: var(--bs-secondary-color);
-}
-// a folder is folder yellow in every theme : it used text-warning, which the themes tone
-// down for warning text (nearly black on the light theme, nearly white on the dark one)
-.tree-folder-icon {
-  color: #f0b429;
 }
 .diff-view {
   max-height: 60vh;

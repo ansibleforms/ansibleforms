@@ -17,6 +17,7 @@ import appConfig from "../../../config/app.config.js";
 
 import { fileURLToPath } from 'url';
 import Errors from '../../lib/errors.js';
+import { keyEntryFiles } from '../../lib/configKeys.js';
 import { formLinks, formCredentials } from '../../lib/formLinks.js';
 import { workflowCredentials } from '../../models/workflowRun.js';
 import yaml from 'yaml';
@@ -97,6 +98,28 @@ const findOne = async function(req,res){
       return res.status(404).json(RestResult.error(helpers.getError(err)))
     }
     res.status(500).json(RestResult.error(i18n.t(req, 'config.failedGetFormConfig'), helpers.getError(err)))
+  }
+}
+/**
+ * The files the designer puts the categories and the constants in, as sent : { name: file } for
+ * each, anything else left out (lib/configKeys.js checks each file).
+ *
+ * Args:
+ *   homes (any): the request's homes.
+ *
+ * Returns:
+ *   object: { categories, constants } ; each {} when not sent.
+ */
+const homesOf = (homes) => {
+  const one = (m) => (m && typeof m === 'object' && !Array.isArray(m) ? Object.fromEntries(Object.entries(m).filter(([, f]) => typeof f === 'string' && f)) : {})
+  return { categories: one(homes?.categories), constants: one(homes?.constants) }
+}
+// where the categories and the constants are : their repository, its files and each one's file
+const keyFiles = async function(req,res){
+  try{
+    res.json(RestResult.single(await keyEntryFiles()))
+  }catch(err){
+    res.status(500).json(RestResult.error(i18n.t(req, 'config.failedGetFormsConfig'), helpers.getError(err)))
   }
 }
 const findAll = async function(req,res){
@@ -425,7 +448,9 @@ const save = async function(req,res){
       // before the save to get a role delta out of it
       var previousConfig = await Settings.getActiveConfig().catch(() => '')
       // a name taken said without where, to a designer limited to some forms
-      var forms = await Form.save(newConfig, { conceal: !designsAllForms(user) })
+      // homes : the file the designer puts each category and constant in
+      const homes = homesOf(req.body?.homes)
+      var forms = await Form.save(newConfig, { conceal: !designsAllForms(user), homes })
       if(forms) {
         // read back what was actually written rather than re-serializing req.body :
         // the stored document is what the recorded hash has to describe
@@ -599,6 +624,7 @@ export default {
   workflowsCredentials,
   findOne,
   findAll,
+  keyFiles,
   backups,
   env,
   saveEnv,
