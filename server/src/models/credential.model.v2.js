@@ -42,8 +42,9 @@ class CredentialModel extends CrudModel {
   // login (none for a relay)
   // rte, awx, aap, ascender, semaphore, rundeck and jenkins : how a runner of that kind signs in,
   // and where (its url) ; vault : how a HashiCorp Vault secret store logs in (its password the
-  // token), and where ; registry : how a builder pushes an RTE image to a container registry (a
-  // user and its token or password), and where ; signing_key : the cosign key a builder signs an
+  // token), and where ; registry : the login a Registry (Connections > Registries,
+  // models/registry.model.js) pushes and pulls with (a user and its token or password), its
+  // address the Registry's ; signing_key : the cosign key a builder signs an
   // RTE image with (client_key) and its password (key_passphrase)
   static TYPES = ['userpass', 'ssh', 'git', 'api', 'database', 'cyberark', 'smtp', 'ldap', 'entraid', 'oidc',
     'rte', 'awx', 'aap', 'ascender', 'semaphore', 'rundeck', 'jenkins', 'vault', 'registry', 'signing_key'];
@@ -126,7 +127,8 @@ class CredentialModel extends CrudModel {
    *
    * Raises:
    *   BadRequestError: an Entra ID credential without a tenant, an Open ID one without an
-   *     issuer, an smtp one without a host, a runner's or a secret store's without its server.
+   *     issuer, an smtp one without a host, a registry's without its user, a runner's or a
+   *     secret store's without its server.
    */
   static requireTypeFields(data, creating = false, opts = {}) {
     const empty = (key) => (data[key] === undefined ? creating : !String(data[key] ?? '').trim());
@@ -153,6 +155,10 @@ class CredentialModel extends CrudModel {
     }
     if (data.credential_type === 'ldap' && empty('host')) {
       throw new Errors.BadRequestError('An ldap credential needs its directory servers (host)');
+    }
+    // a registry's login : its user, unless the secret store gives it with the password
+    if (data.credential_type === 'registry' && empty('user') && !String(data.secret_store ?? '').trim()) {
+      throw new Errors.BadRequestError('A registry credential needs its user');
     }
     if (data.tenant_id !== undefined && data.tenant_id !== null) data.tenant_id = String(data.tenant_id).trim();
     // a server address : a runner's or a secret store's only (the one server it logs in to), and
@@ -301,8 +307,13 @@ class CredentialModel extends CrudModel {
   }
 
   // the types that carry the address of the one server they log in to (Credential.url) : a
-  // runner's, a secret store's and a container registry's
-  static URL_TYPES = ['rte', 'awx', 'aap', 'ascender', 'semaphore', 'rundeck', 'jenkins', 'vault', 'cyberark', 'registry'];
+  // runner's and a secret store's
+  static URL_TYPES = ['rte', 'awx', 'aap', 'ascender', 'semaphore', 'rundeck', 'jenkins', 'vault', 'cyberark'];
+
+  // the types whose server is the address of a record of their own (a Registry's url) : an
+  // admin's to change and to name, as the URL_TYPES, since whoever chooses the server chooses
+  // where the login goes
+  static ADDRESS_ELSEWHERE_TYPES = ['registry'];
 
   // the types a sign-in reads its client, its tenant or issuer, or its bind account from : an LDAP
   // directory's bind account, an Entra ID or Open ID provider's client. Whoever changes one
@@ -333,6 +344,7 @@ class CredentialModel extends CrudModel {
   static async isAdminGuarded(record) {
     if (!record) return false;
     if (this.URL_TYPES.includes(record.credential_type)) return true;
+    if ((this.ADDRESS_ELSEWHERE_TYPES || []).includes(record.credential_type)) return true;
     if (this.SIGNIN_TYPES.includes(record.credential_type)) return true;
     // a secret an admin chose to read from a secret store : named elsewhere by a connections user,
     // it would be sent to the address of their webhook or repository

@@ -65,7 +65,10 @@ async function assertMayChange(req, ...records) {
     throw new Errors.AccessDeniedError(i18n.t(req, 'resources.credentialSignInAdminOnly'));
   }
   // a type that carries the address of the one server it logs in to (a runner's, a secret store's)
-  let guarded = present.some((r) => CredentialModel.URL_TYPES.includes(r.credential_type));
+  // (a runner's, a secret store's), or whose server is a record's of its own (a registry's login)
+  let guarded = present.some(
+    (r) => CredentialModel.URL_TYPES.includes(r.credential_type) || (CredentialModel.ADDRESS_ELSEWHERE_TYPES || []).includes(r.credential_type),
+  );
   // or one a runner names, whatever its type (a deprecated api or userpass one), or the PVWA API
   // user a CyberArk secret store writes with : its user and password reach every write to that vault
   for (const r of present) {

@@ -509,7 +509,6 @@ export const SERVER_CREDENTIAL_TYPES = [
   'semaphore',
   'rundeck',
   'jenkins',
-  'registry',
 ];
 // the types that may carry a host and an optional port : those that connect there (ssh, a
 // database, a mail server, a directory) and those whose host and port are only handed to the
@@ -529,7 +528,6 @@ export const CREDENTIAL_SERVER_EXAMPLE = {
   semaphore: 'https://semaphore.example.com',
   rundeck: 'https://rundeck.example.com',
   jenkins: 'https://jenkins.example.com',
-  registry: 'https://registry.example.com',
 };
 
 /**
@@ -597,9 +595,7 @@ export function credentialLabels(t, type, awxAuth = 'token', gitAuth = 'token') 
     serverHelp: SERVER_CREDENTIAL_TYPES.includes(type)
       ? ['vault', 'cyberark'].includes(type)
         ? t('settings.credentials.serverHelp')
-        : type === 'registry'
-          ? t('settings.credentials.registryServerHelp')
-          : t(`settings.runners.uriHelp_${type}`)
+        : t(`settings.runners.uriHelp_${type}`)
       : null,
   };
 }
