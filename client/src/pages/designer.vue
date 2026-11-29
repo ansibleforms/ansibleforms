@@ -2441,6 +2441,29 @@ function keyFileRows(key) {
     });
 }
 
+/**
+ * The explorer's rows the search keeps : a file whose name has it with all its entries, else the
+ * entries whose name has it under their file.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   object[]: the rows (keyFileRows), their names filtered.
+ */
+function keyFileRowsShown(key) {
+  const q = (treeFilter.value || '').trim().toLowerCase();
+  const rows = keyFileRows(key);
+  if (!q) return rows;
+  return rows
+    .map((r) =>
+      (r.file || '').toLowerCase().includes(q)
+        ? r
+        : { ...r, names: r.names.filter((n) => n.toLowerCase().includes(q)) },
+    )
+    .filter((r) => (r.file || '').toLowerCase().includes(q) || r.names.length);
+}
+
 // every name a section has, for a new one's
 const keyNames = (key) => namesIn(keyText(key).value, key) || [];
 
@@ -5903,6 +5926,9 @@ onBeforeUnmount(() => {
                       ><span class="text-truncate">{{ t('designer.fileExplorer') }}</span></span
                     >
                     <span class="d-flex gap-2">
+                      <span role="button" class="tree-add-btn" @click="toggleTreeSearch()" :title="t('designer.search')"
+                        ><FaIcon icon="magnifying-glass"
+                      /></span>
                       <span
                         v-if="keySplit(keyTab) && !keyReadOnly"
                         role="button"
@@ -5913,8 +5939,30 @@ onBeforeUnmount(() => {
                       /></span>
                     </span>
                   </div>
+                  <div v-if="treeSearch" class="tree-search-bar">
+                    <div class="tree-search-box">
+                      <input
+                        type="text"
+                        class="form-control form-control-sm"
+                        v-model="treeFilter"
+                        :placeholder="t('common.search')"
+                        ref="treeSearchInput"
+                        @keydown.esc="clearTreeSearch()"
+                      />
+                      <button
+                        v-if="treeFilter"
+                        type="button"
+                        class="tree-search-clear"
+                        :title="t('common.clear')"
+                        :aria-label="t('common.clear')"
+                        @click="clearTreeSearch()"
+                      >
+                        <FaIcon icon="xmark" />
+                      </button>
+                    </div>
+                  </div>
                   <div class="file-tree-content">
-                    <template v-for="row in keyFileRows(keyTab)" :key="'key-' + keyTab + '-' + row.file">
+                    <template v-for="row in keyFileRowsShown(keyTab)" :key="'key-' + keyTab + '-' + row.file">
                       <div
                         class="d-flex justify-content-between align-items-center py-1 tree-node"
                         :class="{
@@ -5962,7 +6010,7 @@ onBeforeUnmount(() => {
                           /></span>
                         </span>
                       </div>
-                      <template v-if="!isCollapsed(`key:${keyTab}:${row.file}`)">
+                      <template v-if="!isCollapsed(`key:${keyTab}:${row.file}`) || treeFilter">
                         <div
                           v-for="name in row.names"
                           :key="'key-entry-' + row.file + '-' + name"
