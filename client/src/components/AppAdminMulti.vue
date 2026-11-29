@@ -255,13 +255,15 @@ const objectLabelInSentence = computed(() =>
   props.settings.properNoun ? objectLabel.value : inSentence(objectLabel.value, locale.value),
 );
 /**
- * A list's own words for a new record's title (newTitle) or its Add button (addLabel), when its
- * language says them otherwise than the shared template ("New {item}") : a noun's gender (Nouvel
- * utilisateur, Nueva credencial), its case (Dodaj grupę). Looked up in the language itself, never
- * from the fallback one, under settings.common.<name>.<titleKey> (settings.titleKey : users).
+ * A list's own words for a new record's title (newTitle), its Add button (addLabel) or its Edit
+ * and Delete dialog titles (editTitle, deleteTitle), when its language says them otherwise than the
+ * shared words ("New {item}", "Edit" + noun) : a noun's gender (Nouvel utilisateur, Nueva
+ * credencial), its case (Dodaj grupę), its article (Modifier le registre, Suprimeix la base de
+ * dades). Looked up in the language itself, never from the fallback one, under
+ * settings.common.<name>.<titleKey> (settings.titleKey : users).
  *
  * Args:
- *   name (string): newTitle or addLabel.
+ *   name (string): newTitle, addLabel, editTitle or deleteTitle.
  *
  * Returns:
  *   string|null: the words ; null when the language has none for this list.
@@ -276,6 +278,8 @@ const addLabel = computed(() => {
   const words = ownWords('addLabel') || t('settings.common.addItem', { item: objectLabelInSentence.value });
   return words.charAt(0).toLocaleUpperCase(locale.value) + words.slice(1);
 });
+// the Delete dialog's title : the list's own words, the shared Delete and the noun otherwise
+const deleteTitle = computed(() => ownWords('deleteTitle') || `${t('common.delete')} ${objectLabelInSentence.value}`);
 const objectLabelPlural = computed(() => props.settings.labelPlural || `${objectLabel.value}s`);
 const objectIcon = computed(() => props.settings.icon);
 const objectDescription = computed(() => props.settings.description || '');
@@ -946,7 +950,7 @@ const title = computed(() => {
   if (action.value == 'new') {
     return ownWords('newTitle') || t('settings.common.newItem', { item: objectLabelInSentence.value });
   } else if (action.value == 'edit') {
-    return `${t('settings.common.edit')} ${objectLabelInSentence.value}`;
+    return ownWords('editTitle') || `${t('settings.common.edit')} ${objectLabelInSentence.value}`;
   } else {
     return objectLabel.value;
   }
@@ -1810,7 +1814,7 @@ defineExpose({
 </script>
 <template>
   <BsModal v-if="action == 'delete'" size="md" @close="unselectItem" icon="trash">
-    <template #title> {{ t('common.delete') }} {{ objectLabelInSentence }} </template>
+    <template #title> {{ deleteTitle }} </template>
     <template #default>
       <p class="mb-0 fs-6 user-select-none">
         <i18n-t keypath="settings.common.deleteConfirm" scope="global">
