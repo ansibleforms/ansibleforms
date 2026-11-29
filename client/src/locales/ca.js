@@ -2690,6 +2690,14 @@ export default {
     // the toolbar's generic add and edit (config/designerActions.js), when a section gives no words
     add: 'Afegeix',
     edit: 'Edita',
+    keyFiles: {
+      notRead: 'El seu YAML no és vàlid: corregiu-lo primer.',
+      add_categories: 'Afegeix categoria',
+      add_constants: 'Afegeix constant',
+      base: 'A la configuració base, no en un repositori.',
+      problem: 'Sense dividir: {problem}',
+      oneFile: 'A config.yaml o una plantilla ytt: un fitxer.',
+    },
     files: {
       inventoryCloneFailed:
         "No s'ha pogut clonar el repositori {name}: mira la seva darrera sortida a Configuració > Repositoris.",

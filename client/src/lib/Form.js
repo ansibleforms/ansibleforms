@@ -53,9 +53,10 @@ const Form = {
     }
   },
 
-  async save(forms) {
+  // homes : the file of its repository each category and constant goes to (pages/designer.vue)
+  async save(forms, homes = undefined) {
     try {
-      await axios.post(`/api/v2/config`, { forms });
+      await axios.post(`/api/v2/config`, homes ? { forms, homes } : { forms });
       return true;
     } catch (err) {
       if (err.response?.status == 401) {

@@ -2681,6 +2681,14 @@ export default {
     // the toolbar's generic add and edit (config/designerActions.js), when a section gives no words
     add: 'Toevoegen',
     edit: 'Bewerken',
+    keyFiles: {
+      notRead: 'De YAML is ongeldig: herstel die eerst.',
+      add_categories: 'Categorie toevoegen',
+      add_constants: 'Constante toevoegen',
+      base: 'In de basisconfiguratie, niet in een repository.',
+      problem: 'Niet verdeeld: {problem}',
+      oneFile: 'In config.yaml of een ytt-template: één bestand.',
+    },
     files: {
       inventoryCloneFailed:
         'Repository {name} kon niet worden gekloond: zie de laatste uitvoer onder Instellingen > Repositories.',

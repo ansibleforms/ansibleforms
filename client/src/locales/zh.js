@@ -2555,6 +2555,14 @@ export default {
     // the toolbar's generic add and edit (config/designerActions.js), when a section gives no words
     add: '添加',
     edit: '编辑',
+    keyFiles: {
+      notRead: '其 YAML 无效：请先修正。',
+      add_categories: '添加分类',
+      add_constants: '添加常量',
+      base: '在基础配置中，不在仓库中。',
+      problem: '未拆分：{problem}',
+      oneFile: '在 config.yaml 或 ytt 模板中：一个文件。',
+    },
     files: {
       inventoryCloneFailed: '无法克隆仓库 {name}: 请在 设置 > 仓库 中查看其最后输出。',
       hideExplorer: '隐藏文件资源管理器',

@@ -24,6 +24,7 @@ import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import Helpers from '@/lib/Helpers';
 import BaseUrl from '@/lib/BaseUrl';
 import axios from 'axios';
+import { KEY_SECTIONS, splitByFile, joinFiles, homesOf, namesIn, withEntry, withoutEntry } from '@/lib/keyFiles';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { availableIcons } from '@/config/icons';
@@ -63,6 +64,18 @@ const { t, locale } = useI18n();
 const categories = ref('');
 const roles = ref('');
 const constants = ref('');
+// the categories and the constants over the files of their repository (lib/keyFiles.js) : where they
+// are (GET /api/v2/config/keyfiles), each file's text, and the file open in each section. A section
+// whose key no repository holds, or whose entries cannot go to files of their own (config.yaml of
+// before, a file not read, a ytt template), keeps its one text.
+const keyInfo = ref({ categories: null, constants: null });
+const keyBuffers = ref({ categories: {}, constants: {} });
+const keySelected = ref({ categories: '', constants: '' });
+// the whole text each section was last joined into : a change of it that is not the join (a revert,
+// a category added from a form) is split into the files again
+const keyJoined = { categories: null, constants: null };
+const keyText = (key) => (key === 'categories' ? categories : constants);
+const keySplit = (key) => !!keyInfo.value[key]?.splittable;
 const forms = ref({});
 const formMeta = ref({});
 const loaded = ref(false);
@@ -315,11 +328,11 @@ function editorFormat() {
     }
   };
   if (currentTab.value === 'Categories') {
-    const r = fmt(categories.value);
-    if (r) categories.value = r;
+    const r = fmt(categoriesEdit.value);
+    if (r) categoriesEdit.value = r;
   } else if (currentTab.value === 'Constants') {
-    const r = fmt(constants.value);
-    if (r) constants.value = r;
+    const r = fmt(constantsEdit.value);
+    if (r) constantsEdit.value = r;
   } else if (currentTab.value === 'Forms' && currentForm.value) {
     const r = fmt(forms.value[currentForm.value]);
     if (r) forms.value[currentForm.value] = r;
@@ -371,9 +384,22 @@ const isValid = computed(() => {
 // so this computed re-evaluates as you type.
 const dirtyBaseline = ref(null);
 function contentSnapshot() {
-  return JSON.stringify({ c: categoriesObj.value, r: rolesObj.value, k: constantsObj.value, f: formsObj.value });
+  // h : the file of each category and constant, so moving one to another file is a change
+  return JSON.stringify({
+    c: categoriesObj.value,
+    r: rolesObj.value,
+    k: constantsObj.value,
+    f: formsObj.value,
+    h: keyHomes(),
+  });
 }
-const baselineRaw = ref({ categories: '', roles: '', constants: '', forms: {} });
+const baselineRaw = ref({
+  categories: '',
+  roles: '',
+  constants: '',
+  forms: {},
+  keyBuffers: { categories: {}, constants: {} },
+});
 // The baseline as the buffers are RIGHT NOW. Split from applying it so a save can take
 // the snapshot before it awaits - see saveForms.
 function captureBaseline() {
@@ -384,6 +410,7 @@ function captureBaseline() {
       roles: roles.value,
       constants: constants.value,
       forms: { ...forms.value },
+      keyBuffers: { categories: { ...keyBuffers.value.categories }, constants: { ...keyBuffers.value.constants } },
     },
   };
 }
@@ -424,7 +451,13 @@ function isFormDirty(id) {
 }
 
 function editorRevert() {
-  if (currentTab.value === 'Categories') {
+  if (KEY_SECTIONS[currentTab.value] && keySplit(KEY_SECTIONS[currentTab.value])) {
+    // its files as they were : the open one again when it is still there
+    const key = KEY_SECTIONS[currentTab.value];
+    keyBuffers.value[key] = { ...baselineRaw.value.keyBuffers[key] };
+    if (!(keySelected.value[key] in keyBuffers.value[key]))
+      keySelected.value[key] = Object.keys(keyBuffers.value[key]).sort()[0] || '';
+  } else if (currentTab.value === 'Categories') {
     categories.value = baselineRaw.value.categories;
   } else if (currentTab.value === 'Constants') {
     constants.value = baselineRaw.value.constants;
@@ -2275,6 +2308,274 @@ const warnings = computed(() => {
   return warnings;
 });
 
+// ---------------------------------------------------------------------------
+// the categories and the constants over the files of their repository
+// ---------------------------------------------------------------------------
+
+/**
+ * Reads where the categories and the constants are, and splits each section's text into its files.
+ *
+ * Returns:
+ *   Promise<void>
+ */
+async function loadKeyFiles() {
+  try {
+    keyInfo.value = (await axios.get('/api/v2/config/keyfiles')).data || { categories: null, constants: null };
+  } catch {
+    // not known : each section keeps its one text
+    keyInfo.value = { categories: null, constants: null };
+  }
+  for (const key of Object.values(KEY_SECTIONS)) splitKey(key, keyInfo.value[key]?.entries || {});
+}
+
+/**
+ * Splits a section's whole text into its files : each entry to the file it is in, a new one to the
+ * file open (else the first).
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   homes (object): { name: file }.
+ */
+function splitKey(key, homes) {
+  if (!keySplit(key)) {
+    keyBuffers.value[key] = {};
+    return;
+  }
+  const info = keyInfo.value[key];
+  const files = [...new Set([...(info.files || []), ...Object.keys(keyBuffers.value[key])])];
+  const fallback = keySelected.value[key] || info.first || files[0];
+  const split = splitByFile(keyText(key).value, key, homes, fallback, files.length ? files : [fallback]);
+  if (!split) return;
+  keyBuffers.value[key] = split;
+  keyJoined[key] = null;
+  if (!(keySelected.value[key] in split)) keySelected.value[key] = Object.keys(split).sort()[0] || '';
+}
+
+// a file's text changed : the section's whole text joined again (a file not read : its text, so the
+// warnings say why)
+for (const key of Object.values(KEY_SECTIONS)) {
+  watch(
+    () => keyBuffers.value[key],
+    (buffers) => {
+      if (!keySplit(key)) return;
+      const joined = joinFiles(buffers, key);
+      const text = joined.error ? buffers[joined.file] : joined.text;
+      keyJoined[key] = text;
+      keyText(key).value = text;
+    },
+    { deep: true },
+  );
+  // the whole text changed otherwise (a revert of every section, a category added from a form) :
+  // split again, each entry staying in its file
+  watch(keyText(key), (text) => {
+    if (!keySplit(key) || text === keyJoined[key]) return;
+    splitKey(key, homesOf(keyBuffers.value[key], key));
+  });
+}
+
+/**
+ * The file of each category and constant, as the files have them now (the baseline's snapshot).
+ *
+ * Returns:
+ *   object: { categories, constants : { name: file } } ; {} for a section with one text.
+ */
+function keyHomes() {
+  const out = {};
+  for (const key of Object.values(KEY_SECTIONS)) if (keySplit(key)) out[key] = homesOf(keyBuffers.value[key], key);
+  return out;
+}
+
+/**
+ * What the save sends of the files : the file of each category and constant.
+ *
+ * Returns:
+ *   object|undefined: { categories, constants } ; none when neither section has files.
+ */
+function savedHomes() {
+  const homes = keyHomes();
+  return Object.keys(homes).length ? homes : undefined;
+}
+
+/**
+ * The text a section's editors show : the file open, or its one text.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   object: a writable computed.
+ */
+const keyEdit = (key) =>
+  computed({
+    get: () => (keySplit(key) ? (keyBuffers.value[key][keySelected.value[key]] ?? '') : keyText(key).value),
+    set: (v) => {
+      if (keySplit(key) && keySelected.value[key]) keyBuffers.value[key][keySelected.value[key]] = v;
+      else keyText(key).value = v;
+    },
+  });
+const categoriesEdit = keyEdit('categories');
+const constantsEdit = keyEdit('constants');
+
+// the section open, when it is one of the two
+const keyTab = computed(() => KEY_SECTIONS[currentTab.value] || null);
+
+/**
+ * The explorer's rows of a section : each file, then its entries' names (null : not read).
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   object[]: [{ file, names, unread }] ; one row (no file) for a section with one text.
+ */
+function keyFileRows(key) {
+  if (!keySplit(key))
+    return [
+      { file: keyInfo.value[key]?.files?.[0] || '', names: namesIn(keyText(key).value, key) || [], unread: false },
+    ];
+  return Object.keys(keyBuffers.value[key])
+    .sort()
+    .map((file) => {
+      const names = namesIn(keyBuffers.value[key][file], key);
+      return { file, names: names || [], unread: names === null };
+    });
+}
+
+// every name a section has, for a new one's
+const keyNames = (key) => namesIn(keyText(key).value, key) || [];
+
+/**
+ * Opens a file of the section in its editors.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   file (string): the file.
+ */
+function selectKeyFile(key, file) {
+  if (keySplit(key)) keySelected.value[key] = file;
+}
+
+/**
+ * Adds a new category or constant at the end of a file, and opens it.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   file (string): the file ('' : the section's one text).
+ */
+function addKeyEntry(key, file) {
+  if (!keySplit(key)) {
+    const next = withEntry(keyText(key).value, key, keyNames(key));
+    if (next === null) return toast.warning(t('designer.keyFiles.notRead'));
+    keyText(key).value = next;
+    return;
+  }
+  const next = withEntry(keyBuffers.value[key][file], key, keyNames(key));
+  if (next === null) return toast.warning(t('designer.keyFiles.notRead'));
+  keyBuffers.value[key][file] = next;
+  keySelected.value[key] = file;
+}
+
+/**
+ * Deletes a category or a constant (the red x of its row).
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   file (string): its file ('' : the section's one text).
+ *   name (string): its name.
+ */
+function deleteKeyEntry(key, file, name) {
+  const text = keySplit(key) ? keyBuffers.value[key][file] : keyText(key).value;
+  const out = withoutEntry(text, key, name);
+  if (out === null) return toast.warning(t('designer.keyFiles.notRead'));
+  if (keySplit(key)) keyBuffers.value[key][file] = out.text;
+  else keyText(key).value = out.text;
+}
+
+// the entry dragged to another file
+const keyDrag = ref(null);
+
+/**
+ * Moves a category or a constant to the end of another file.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   to (string): the file it goes to.
+ */
+function dropKeyEntry(key, to) {
+  const drag = keyDrag.value;
+  keyDrag.value = null;
+  if (!drag || drag.key !== key || drag.file === to || !keySplit(key)) return;
+  const out = withoutEntry(keyBuffers.value[key][drag.file], key, drag.name);
+  const into = out?.entry ? withEntry(keyBuffers.value[key][to], key, [], out.entry) : null;
+  if (out === null || into === null) return toast.warning(t('designer.keyFiles.notRead'));
+  keyBuffers.value[key] = { ...keyBuffers.value[key], [drag.file]: out.text, [to]: into };
+  keySelected.value[key] = to;
+}
+
+/**
+ * A new file of the section, with a new entry in it : a file is only written while it holds one.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   name (string): the file, relative to the repository.
+ *
+ * Returns:
+ *   boolean: true when it was made.
+ */
+function addKeyFile(key, name) {
+  if (name in keyBuffers.value[key]) {
+    toast.error(t('designer.newFileExists'));
+    return false;
+  }
+  keyBuffers.value[key] = { ...keyBuffers.value[key], [name]: '' };
+  addKeyEntry(key, name);
+  return true;
+}
+
+/**
+ * Deletes a file of the section with its entries (after its confirmation).
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *   file (string): the file.
+ */
+function deleteKeyFile(key, file) {
+  const next = { ...keyBuffers.value[key] };
+  delete next[file];
+  // the last file : left there, empty (the section keeps a file to write a new one to)
+  if (!Object.keys(next).length) next[file] = '';
+  keyBuffers.value[key] = next;
+  if (!(keySelected.value[key] in next)) keySelected.value[key] = Object.keys(next).sort()[0] || '';
+}
+
+// the two sections read only : as their editors
+const keyReadOnly = computed(() => !(lock.value && lock.value.match) || configTemplated.value || !canDesignForms.value);
+
+/**
+ * Why a section's entries stay in one text : no repository holds them, or their file cannot be
+ * split (config.yaml of before, a file not read, a ytt template).
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   string: said under its one file.
+ */
+function keyOneFileReason(key) {
+  const info = keyInfo.value[key];
+  if (!info?.repository) return t('designer.keyFiles.base');
+  if (info.problem) return t('designer.keyFiles.problem', { problem: info.problem });
+  return t('designer.keyFiles.oneFile');
+}
+
+// the file of a section to delete, with its entries
+const keyFileToDelete = ref(null);
+function confirmDeleteKeyFile(key, file) {
+  keyFileToDelete.value = { key, file };
+  fileToDelete.value = file;
+  action.value = 'deleteFile';
+}
+
 // methods
 
 async function loadForms() {
@@ -2293,6 +2594,9 @@ async function loadForms() {
     if (formConfig.constants) {
       constants.value = YAML.stringify(formConfig.constants);
     }
+    // where the categories and the constants are, each file's text (before the baseline : a load is
+    // never a change)
+    await loadKeyFiles();
     formConfig.forms.forEach((f, i) => {
       const id = `form_${i}`;
       // readOnly : a subform a form of the user's uses, none of their roles in its own (the role
@@ -2927,6 +3231,14 @@ function confirmDeleteFile(source) {
 }
 
 function doDeleteFile() {
+  // a file of the categories or the constants
+  if (keyFileToDelete.value) {
+    deleteKeyFile(keyFileToDelete.value.key, keyFileToDelete.value.file);
+    keyFileToDelete.value = null;
+    fileToDelete.value = null;
+    action.value = null;
+    return;
+  }
   const source = fileToDelete.value;
   // never leave the modal open on a Delete that can't do anything
   if (!source) {
@@ -3555,6 +3867,13 @@ function addFile() {
     toast.error(t('designer.newFileInvalid'));
     return;
   }
+  // a file of the categories or the constants
+  if (keyTab.value) {
+    if (!addKeyFile(keyTab.value, name)) return;
+    showNewFile.value = false;
+    newFileName.value = '';
+    return;
+  }
   if (files.value.includes(name)) {
     toast.error(t('designer.newFileExists'));
     return;
@@ -3624,7 +3943,7 @@ async function saveForms() {
     const baseline = captureBaseline();
 
     // save the forms with axios async
-    await Form.save(formConfig);
+    await Form.save(formConfig, savedHomes());
 
     applyBaseline(baseline); // the content that was actually POSTED is the new baseline
     toast.success(t('designer.formsSaved'));
@@ -3937,6 +4256,7 @@ onBeforeUnmount(() => {
         @close="
           resetAction();
           fileToDelete = null;
+          keyFileToDelete = null;
         "
         icon="trash"
       >
@@ -5157,7 +5477,9 @@ onBeforeUnmount(() => {
             <div
               class="designer-layout"
               :class="{ 'designer-layout-preview': editorView === 'preview' }"
-              :style="currentTab == 'Forms' ? { gridTemplateColumns: explorerColumns(treeWidthPct) } : undefined"
+              :style="
+                currentTab == 'Forms' || keyTab ? { gridTemplateColumns: explorerColumns(treeWidthPct) } : undefined
+              "
             >
               <div class="designer-editor">
                 <!-- Preview : the Forms page's menu, from the categories as they are now -->
@@ -5183,7 +5505,7 @@ onBeforeUnmount(() => {
                 >
                   <AppCategoriesEditor
                     ref="visualEditor"
-                    v-model="categories"
+                    v-model="categoriesEdit"
                     :readOnly="!(lock && lock.match) || configTemplated || !canDesignForms"
                   />
                 </div>
@@ -5192,7 +5514,7 @@ onBeforeUnmount(() => {
                     type="editor"
                     :readonly="!lock?.match || configTemplated || !canDesignForms"
                     :isFloating="false"
-                    v-model="categories"
+                    v-model="categoriesEdit"
                     @save="saveForms()"
                     @init="onEditorInit"
                     lang="yaml"
@@ -5278,7 +5600,7 @@ onBeforeUnmount(() => {
                 <div v-else-if="loaded && currentTab == 'Constants' && editorView === 'visual'" class="designer-visual">
                   <AppConstantsEditor
                     ref="visualEditor"
-                    v-model="constants"
+                    v-model="constantsEdit"
                     :readOnly="!(lock && lock.match) || configTemplated || !canDesignForms"
                   />
                 </div>
@@ -5287,7 +5609,7 @@ onBeforeUnmount(() => {
                     type="editor"
                     :readonly="!lock?.match || configTemplated || !canDesignForms"
                     :isFloating="false"
-                    v-model="constants"
+                    v-model="constantsEdit"
                     @save="saveForms()"
                     @init="onEditorInit"
                     lang="yaml"
@@ -5388,12 +5710,12 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <div
-                v-if="currentTab == 'Forms'"
+                v-if="currentTab == 'Forms' || keyTab"
                 class="designer-resize"
                 @mousedown="!explorerFolded && startResize($event)"
               ></div>
               <!-- folded away : only its < remains, to bring it back -->
-              <div v-if="currentTab == 'Forms' && explorerFolded" class="designer-explorer-folded">
+              <div v-if="(currentTab == 'Forms' || keyTab) && explorerFolded" class="designer-explorer-folded">
                 <span
                   role="button"
                   class="tree-add-btn"
@@ -5580,6 +5902,115 @@ onBeforeUnmount(() => {
                         </template>
                       </template>
                     </template>
+                  </div>
+                </div>
+              </AppExplorerColumn>
+              <!-- the categories' or the constants' files : each file, its entries under it ; the file
+                   clicked is the one the editors show (lib/keyFiles.js) -->
+              <AppExplorerColumn v-else-if="keyTab" class="designer-tree">
+                <div class="file-tree-panel">
+                  <div class="file-tree-header d-flex justify-content-between align-items-center">
+                    <span class="d-flex align-items-center min-w-0"
+                      ><span
+                        role="button"
+                        class="tree-add-btn me-2"
+                        :title="t('designer.files.hideExplorer')"
+                        @click="explorerFolded = true"
+                        ><FaIcon icon="chevron-right" /></span
+                      ><span class="text-truncate">{{ t('designer.fileExplorer') }}</span></span
+                    >
+                    <span class="d-flex gap-2">
+                      <span
+                        v-if="keySplit(keyTab) && !keyReadOnly"
+                        role="button"
+                        class="tree-add-btn"
+                        @click="openNewFile()"
+                        :title="t('designer.newFile')"
+                        ><FaIcon icon="file"
+                      /></span>
+                    </span>
+                  </div>
+                  <div class="file-tree-content">
+                    <template v-for="row in keyFileRows(keyTab)" :key="'key-' + keyTab + '-' + row.file">
+                      <div
+                        class="d-flex justify-content-between align-items-center py-1 tree-node"
+                        :class="{
+                          'tree-active': keySplit(keyTab) && keySelected[keyTab] === row.file,
+                          'tree-drop-target': keyDrag && keyDrag.file !== row.file,
+                        }"
+                        role="button"
+                        @click="
+                          selectKeyFile(keyTab, row.file);
+                          toggleCollapse(`key:${keyTab}:${row.file}`);
+                        "
+                        @dragover.prevent
+                        @drop.prevent="dropKeyEntry(keyTab, row.file)"
+                      >
+                        <span class="d-flex align-items-center min-w-0">
+                          <FaIcon
+                            :icon="isCollapsed(`key:${keyTab}:${row.file}`) ? 'chevron-right' : 'chevron-down'"
+                            class="me-1 flex-shrink-0 tree-chevron"
+                            size="xs"
+                          />
+                          <FaIcon
+                            :icon="row.unread ? 'triangle-exclamation' : 'file-code'"
+                            :class="row.unread ? 'text-warning' : 'text-secondary'"
+                            class="me-2 flex-shrink-0"
+                          />
+                          <span class="fw-semibold text-truncate" :title="row.file || t('designer.baseFile')">{{
+                            row.file || t('designer.baseFile')
+                          }}</span>
+                        </span>
+                        <span v-if="!keyReadOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
+                          <span
+                            role="button"
+                            class="tree-add-btn"
+                            @click.stop="addKeyEntry(keyTab, row.file)"
+                            :title="t(`designer.keyFiles.add_${keyTab}`)"
+                            ><FaIcon icon="plus"
+                          /></span>
+                          <span
+                            v-if="keySplit(keyTab)"
+                            role="button"
+                            class="tree-del-btn"
+                            @click.stop="confirmDeleteKeyFile(keyTab, row.file)"
+                            :title="t('designer.deleteFile')"
+                            ><FaIcon icon="times"
+                          /></span>
+                        </span>
+                      </div>
+                      <template v-if="!isCollapsed(`key:${keyTab}:${row.file}`)">
+                        <div
+                          v-for="name in row.names"
+                          :key="'key-entry-' + row.file + '-' + name"
+                          class="d-flex justify-content-between align-items-center py-1 tree-node tree-form"
+                          :style="{ paddingLeft: '1.25rem' }"
+                          role="button"
+                          :draggable="keySplit(keyTab) && !keyReadOnly"
+                          @click="selectKeyFile(keyTab, row.file)"
+                          @dragstart="keyDrag = { key: keyTab, file: row.file, name }"
+                          @dragend="keyDrag = null"
+                        >
+                          <span class="d-flex align-items-center min-w-0">
+                            <FaIcon :icon="keyTab === 'categories' ? 'folder' : 'hashtag'" class="me-2 flex-shrink-0" />
+                            <span class="text-truncate" :title="name">{{ name }}</span>
+                          </span>
+                          <span
+                            v-if="!keyReadOnly"
+                            role="button"
+                            class="tree-del-btn flex-shrink-0 ms-2"
+                            :title="t('common.delete')"
+                            @click.stop="deleteKeyEntry(keyTab, row.file, name)"
+                          >
+                            <FaIcon icon="times" />
+                          </span>
+                        </div>
+                      </template>
+                    </template>
+                    <!-- why its files are not split : said under them -->
+                    <div v-if="!keySplit(keyTab)" class="text-body-secondary small px-2 pt-2">
+                      {{ keyOneFileReason(keyTab) }}
+                    </div>
                   </div>
                 </div>
               </AppExplorerColumn>
