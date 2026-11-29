@@ -12,6 +12,8 @@ router.get('/:kind/file', projectFilesController.read);
 router.put('/:kind/file', Middleware.checkFileDesignMiddleware, projectFilesController.save);
 router.post('/:kind/file', Middleware.checkFileDesignMiddleware, projectFilesController.create);
 router.delete('/:kind/file', Middleware.checkFileDesignMiddleware, projectFilesController.remove);
+// a local inventory moved into a repository used for inventories, before its push
+router.post('/:kind/adopt', Middleware.checkFileDesignMiddleware, projectFilesController.adopt);
 // commit and push the kind's repository
 router.post('/:kind/push', Middleware.checkFileDesignMiddleware, projectFilesController.push);
 

@@ -14,9 +14,10 @@
 /*         (inventory.yaml, group_vars/, host_vars/)              */
 /*      readOnly: Boolean - the designer lock is not ours, or a   */
 /*         playbook without the role's allowPlaybookDesign        */
-/*      canCreateInventories: Boolean - a new inventory (a new    */
-/*         repository) may be made : off without the              */
-/*         connections settings                                   */
+/*      canCreateInventories: Boolean - a repository may be made  */
+/*         for an inventory (its Push, in pages/designer.vue) :   */
+/*         off without the connections settings ; a local one     */
+/*         is made by every designer of inventories               */
 /*      theme: String - the editor's theme                        */
 /*      editorStyle: String|Object - the editor's size            */
 /*      view: String - 'yaml' (the text) or 'visual' (a           */
@@ -283,11 +284,9 @@ async function push() {
 function startCreate(kind, folder = '') {
   if (props.readOnly) return;
   if (kind === 'inventory') {
-    // a new repository : not for a user who may not create one
-    if (!props.canCreateInventories) return;
-    // a new inventory is a new repository : the designer opens the repositories' New dialog,
-    // used for inventories (newInventory), then seeds it (seedInventory)
-    emit('newInventory');
+    // a new inventory : a folder of the local inventories folder, its name asked first ; its Push
+    // makes it a repository (the designer's pushLocalInventory, adoptInto)
+    creating.value = { kind, name: '' };
   } else if (kind === 'group_vars' || kind === 'host_vars') {
     creating.value = { kind, name: '', inventory: folder };
   } else {
@@ -295,7 +294,31 @@ function startCreate(kind, folder = '') {
   }
 }
 // what the dialog asks : a path, or a name (a group's, a host's)
-const asksName = computed(() => ['group_vars', 'host_vars'].includes(creating.value?.kind));
+const asksName = computed(() => ['group_vars', 'host_vars', 'inventory'].includes(creating.value?.kind));
+// the inventories at the top : the local folders and the repositories, a new one's name never one of them
+const inventoryNames = computed(() => [
+  ...new Set([
+    ...listing.value.files.map((f) => f.path.split('/')[0]),
+    ...extraFolders.value.map((f) => f.split('/')[0]),
+    ...repositoryInventories.value,
+  ]),
+]);
+// why a new inventory's name is refused, as it is typed ('' : taken)
+const inventoryNameProblem = computed(() => {
+  if (creating.value?.kind !== 'inventory') return '';
+  const name = String(creating.value.name || '').trim();
+  if (!name) return '';
+  if (!/^[A-Za-z0-9._-]+$/.test(name) || name === '.' || name === '..') return t('designer.files.inventoryNameInvalid');
+  if (inventoryNames.value.some((n) => n.toLowerCase() === name.toLowerCase()))
+    return t('designer.files.inventoryNameTaken');
+  return '';
+});
+// the local inventory the open file is in ('' : none, or one of a repository)
+const localInventory = computed(() => {
+  if (!isInventories.value || !selected.value) return '';
+  const top = selected.value.split('/')[0];
+  return repositoryInventories.value.includes(top) ? '' : top;
+});
 const createValue = computed(() => String((asksName.value ? creating.value?.name : creating.value?.path) || '').trim());
 const CREATE_LOOK = {
   // a new playbook or vars file : its file name as the placeholder
@@ -303,6 +326,13 @@ const CREATE_LOOK = {
   folder: { icon: 'folder', title: 'designer.newFolder', help: 'designer.files.folderHelp' },
   group_vars: { icon: 'layer-group', title: 'designer.files.newGroupVars', help: 'designer.files.groupVarsHelp' },
   host_vars: { icon: 'server', title: 'designer.files.newHostVars', help: 'designer.files.hostVarsHelp' },
+  inventory: {
+    icon: 'sitemap',
+    title: 'designer.files.newInventory',
+    help: 'designer.files.inventoryNameHelp',
+    placeholder: 'production',
+    label: 'designer.files.inventoryName',
+  },
   // a new workflow : a new file, an empty workflow named after it (createFile)
   workflow: {
     icon: 'diagram-project',
@@ -333,6 +363,29 @@ async function seedInventory(name) {
   await open(`${name}/inventory.yaml`, true);
 }
 
+/**
+ * A local inventory moved into a repository just made for it, then pushed and opened : the
+ * designer's Push of a local inventory (pages/designer.vue pushLocalInventory).
+ *
+ * Args:
+ *   inventory (string): the local inventory.
+ *   repository (string): the repository, cloned.
+ */
+async function adoptInto(inventory, repository) {
+  working.value = true;
+  try {
+    await axios.post(`${api.value}/adopt`, { inventory, repository });
+    await axios.post(`${api.value}/push`);
+    toast.success(t('designer.files.pushed', { repository }));
+  } catch (err) {
+    toast.error(Helpers.parseAxiosResponseError(err, 'Failed to push'));
+  } finally {
+    working.value = false;
+  }
+  await loadList();
+  await open(`${repository}/inventory.yaml`, true);
+}
+
 /** Posts a new file (its folders made by the server) ; its path as the server stored it. */
 async function postFile(path, content) {
   return (await axios.post(`${api.value}/file`, { path, content })).data.path;
@@ -341,6 +394,24 @@ async function postFile(path, content) {
 /** Creates the file (empty, or '---' for YAML) and opens it, or keeps the new folder. */
 async function create() {
   const c = creating.value;
+  if (c.kind === 'inventory') {
+    const name = createValue.value;
+    if (!name || inventoryNameProblem.value) return;
+    working.value = true;
+    try {
+      // its inventory.yaml and group_vars/all.yaml, in the local inventories folder
+      await postFile(`${name}/inventory.yaml`, INVENTORY_SKELETON);
+      await postFile(`${name}/group_vars/all.yaml`, '---\n');
+      creating.value = null;
+      await loadList();
+      await open(`${name}/inventory.yaml`, true);
+    } catch (err) {
+      toast.error(Helpers.parseAxiosResponseError(err, 'Failed to create the inventory'));
+    } finally {
+      working.value = false;
+    }
+    return;
+  }
   if (asksName.value) {
     const name = createValue.value;
     if (!name) return;
@@ -535,6 +606,8 @@ defineExpose({
   selected,
   repository: computed(() => listing.value.repository),
   unpushed: computed(() => listing.value.dirty),
+  localInventory,
+  adoptInto,
 });
 </script>
 <template>
@@ -664,7 +737,7 @@ defineExpose({
         <!-- the inventories hold no loose folder nor file, with or without a new inventory -->
         <template #actions>
           <span
-            v-if="!readOnly && isInventories && canCreateInventories"
+            v-if="!readOnly && isInventories"
             role="button"
             class="tree-add-btn"
             @click="startCreate('inventory')"
@@ -757,10 +830,12 @@ defineExpose({
           v-if="asksName"
           :isFloating="false"
           v-model="creating.name"
-          :label="t('designer.newFileLabel')"
-          placeholder="file.yaml"
+          :label="t(createLook.label || 'designer.newFileLabel')"
+          :placeholder="createLook.placeholder || 'file.yaml'"
           :icon="createLook.icon"
           :help="t(createLook.help, { inventory: creating.inventory })"
+          :hasError="!!inventoryNameProblem"
+          :errors="inventoryNameProblem ? [inventoryNameProblem] : []"
           @keyup_enter="create()"
         />
         <BsInput
@@ -775,9 +850,12 @@ defineExpose({
         />
       </template>
       <template #footer>
-        <BsButton :icon="createLook.icon" :disabled="!createValue || working" @click="create()">{{
-          t('designer.files.create')
-        }}</BsButton>
+        <BsButton
+          :icon="createLook.icon"
+          :disabled="!createValue || !!inventoryNameProblem || working"
+          @click="create()"
+          >{{ t('designer.files.create') }}</BsButton
+        >
       </template>
     </BsModal>
     <!-- a delete, asked first -->

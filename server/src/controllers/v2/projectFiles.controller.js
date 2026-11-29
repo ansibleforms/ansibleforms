@@ -92,6 +92,16 @@ const projectFilesController = {
       Errors.ReturnError(res, err);
     }
   },
+  // a local inventory moved into a repository used for inventories (the designer's Push of it)
+  async adopt(req, res) {
+    try {
+      if (!(await holdsLock(req, res))) return;
+      if (req.params.kind !== 'inventories') throw new Errors.BadRequestError('Only an inventory moves into a repository');
+      res.json(RestResult.single(await ProjectFiles.adoptInventory(req.body?.inventory, req.body?.repository)));
+    } catch (err) {
+      Errors.ReturnError(res, err);
+    }
+  },
   async push(req, res) {
     try {
       if (!(await holdsLock(req, res))) return;

@@ -253,6 +253,19 @@ const inventoryRepoSettings = computed(() => {
 function newInventory() {
   inventoryRepoDialog.value?.newItem({ use_for_inventories: true });
 }
+// the local inventory a Push puts in the repository being made for it (onInventoryRepoCreated)
+const pendingInventory = ref('');
+/**
+ * Saves a local inventory in git : the repositories' New dialog, used for inventories and named
+ * after it ; once cloned, the inventory moves into it and is pushed (onInventoryRepoCreated).
+ *
+ * Args:
+ *   name (string): the local inventory.
+ */
+function pushLocalInventory(name) {
+  pendingInventory.value = name;
+  inventoryRepoDialog.value?.newItem({ use_for_inventories: true, name });
+}
 /**
  * The new inventory's repository is created : once cloned, its first files are added and it opens
  * (seedInventory) ; a clone that failed is said.
@@ -268,13 +281,21 @@ async function onInventoryRepoCreated(name) {
     } catch {
       status = null;
     }
-    if (status === 'success') return projectFiles.value?.seedInventory(name);
+    if (status === 'success') {
+      // a local inventory pushed : moved into it ; else a new inventory's first files
+      const local = pendingInventory.value;
+      pendingInventory.value = '';
+      return local ? projectFiles.value?.adoptInto(local, name) : projectFiles.value?.seedInventory(name);
+    }
     if (status === 'failed') {
+      // the local inventory stays local
+      pendingInventory.value = '';
       toast.error(t('designer.files.inventoryCloneFailed', { name }));
       return projectFiles.value?.reload();
     }
     await new Promise((r) => setTimeout(r, 1000));
   }
+  pendingInventory.value = '';
 }
 
 const activeEditor = ref(null);
@@ -4004,7 +4025,7 @@ const toolbarActions = computed(() => {
       {
         key: 'newFile',
         run: () => f.newFile(),
-        disabled: f.busy || readOnly || (inventories && !canCreateInventories.value),
+        disabled: f.busy || readOnly,
         title: inventories ? t('designer.files.newInventory') : workflows ? t('designer.files.newWorkflow') : undefined,
       },
       {
@@ -4013,13 +4034,22 @@ const toolbarActions = computed(() => {
         disabled: !f.dirty || f.busy || readOnly,
         title: f.repository ? t('designer.saveLocal') : undefined,
       },
-      {
-        key: 'push',
-        run: () => f.push(),
-        show: !!f.repository,
-        disabled: f.dirty || f.busy || !f.unpushed || readOnly,
-        color: f.unpushed && !f.dirty ? 'orange' : undefined,
-      },
+      // a local inventory open : its Push makes it a repository (pushLocalInventory)
+      f.localInventory
+        ? {
+            key: 'push',
+            run: () => pushLocalInventory(f.localInventory),
+            disabled: f.dirty || f.busy || readOnly || !canCreateInventories.value,
+            color: !f.dirty && canCreateInventories.value ? 'orange' : undefined,
+            title: t('designer.files.pushLocalInventory'),
+          }
+        : {
+            key: 'push',
+            run: () => f.push(),
+            show: !!f.repository,
+            disabled: f.dirty || f.busy || !f.unpushed || readOnly,
+            color: f.unpushed && !f.dirty ? 'orange' : undefined,
+          },
       ...textActions(none, none || !f.dirty),
       {
         key: 'addVar',

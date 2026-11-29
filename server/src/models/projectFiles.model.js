@@ -415,6 +415,58 @@ ProjectFiles.remove = async function (kind, rel) {
 };
 
 /**
+ * Moves a local inventory (its folder in INVENTORY_PATH) into a repository used for inventories,
+ * cloned : its files laid over the repository's (the local ones kept where both have a file), the
+ * local folder removed. The designer then pushes it : a local inventory saved in git.
+ *
+ * Args:
+ *   local (string): the local inventory's name (its folder).
+ *   repository (string): the repository.
+ *
+ * Returns:
+ *   object: { repository, files (the paths moved, inside the repository) }.
+ *
+ * Raises:
+ *   BadRequestError: no such name, or a repository not used for inventories.
+ *   ConflictError: the repository is not cloned yet.
+ *   NotFoundError: no local inventory of that name.
+ */
+ProjectFiles.adoptInventory = async function (local, repository) {
+  const name = String(local ?? "");
+  if (!/^[A-Za-z0-9._-]+$/.test(name) || name === "." || name === "..") throw new Errors.BadRequestError(`'${name}' is no inventory name`);
+  const roots = await ProjectFiles.roots("inventories");
+  const repo = roots.find((r) => r.repository && r.repository === repository);
+  if (!repo) throw new Errors.BadRequestError(`'${repository}' is no repository used for inventories`);
+  if (!fs.existsSync(path.join(repo.root, ".git"))) throw new Errors.ConflictError(`Repository '${repository}' is not cloned yet`);
+  const localRoot = roots.find((r) => !r.repository)?.root || path.resolve(appConfig.inventoryPath);
+  const src = path.join(localRoot, name);
+  const stat = await fs.promises.lstat(src).catch(() => null);
+  if (!isInside(localRoot, src) || !stat || !stat.isDirectory()) throw new Errors.NotFoundError(`There is no local inventory '${name}'`);
+  return withWriteClaim(repository, async () => {
+    const files = [];
+    // its files only (no link followed), each in the same place in the repository
+    const walk = async (dir) => {
+      for (const entry of await fs.promises.readdir(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) await walk(abs);
+        else if (entry.isFile()) {
+          const rel = path.relative(src, abs);
+          const dest = path.join(repo.root, rel);
+          if (!isInside(repo.root, dest) || rel.split(path.sep).includes(".git")) continue;
+          await fs.promises.mkdir(path.dirname(dest), { recursive: true });
+          await fs.promises.copyFile(abs, dest);
+          files.push(rel.split(path.sep).join("/"));
+        }
+      }
+    };
+    await walk(src);
+    await fs.promises.rm(src, { recursive: true, force: true });
+    logger.notice(`Moved the local inventory '${name}' into repository '${repository}' (${files.length} files)`);
+    return { repository, files };
+  });
+};
+
+/**
  * Commits and pushes the changes of a kind's repositories (each of them, the inventories of
  * several).
  *
