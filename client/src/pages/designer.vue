@@ -2494,6 +2494,26 @@ function deleteKeyFile(key, file) {
 // the two sections read only : as their editors
 const keyReadOnly = computed(() => !(lock.value && lock.value.match) || configTemplated.value || !canDesignForms.value);
 
+/**
+ * Opens the New file dialog for the categories or the constants : a file in a new folder, or at the
+ * root. Their entries kept in one text (no repository holds them, or config.yaml of before) : said
+ * instead.
+ *
+ * Args:
+ *   folder (boolean): true : the name starts in a new folder.
+ */
+function openKeyNewFile(folder) {
+  const key = keyTab.value;
+  if (!keySplit(key)) {
+    toast.warning(
+      t(keyInfo.value[key]?.repository ? 'designer.keyFiles.oneFile' : 'designer.keyFiles.needsRepository'),
+    );
+    return;
+  }
+  newFileName.value = folder ? `new-folder/${key}.yaml` : '';
+  showNewFile.value = true;
+}
+
 // the file of a section to delete, with its entries
 const keyFileToDelete = ref(null);
 function confirmDeleteKeyFile(key, file) {
@@ -5740,9 +5760,11 @@ onBeforeUnmount(() => {
                   :key="keyTab"
                   :rows="keyTreeRows(keyTab)"
                   :allCollapsed="keyAllCollapsed(keyTab)"
-                  :newFile="keySplit(keyTab) && !keyReadOnly"
+                  :newFolder="!keyReadOnly"
+                  :newFile="!keyReadOnly"
                   @toggleAll="keyExplorers[keyTab].toggleAll(keyCollapseKeys(keyTab))"
-                  @newFile="openNewFile()"
+                  @newFolder="openKeyNewFile(true)"
+                  @newFile="openKeyNewFile(false)"
                 >
                   <template #row="{ row }">
                     <div

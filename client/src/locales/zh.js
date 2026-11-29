@@ -2557,6 +2557,8 @@ export default {
     edit: '编辑',
     keyFiles: {
       notRead: '其 YAML 无效：请先修正。',
+      needsRepository: '请先为某个仓库开启分类或常量用途。',
+      oneFile: '它们保留在一个文件中：请先移出 config.yaml。',
     },
     files: {
       inventoryCloneFailed: '无法克隆仓库 {name}: 请在 设置 > 仓库 中查看其最后输出。',

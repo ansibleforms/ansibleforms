@@ -2684,6 +2684,8 @@ export default {
     edit: 'Modifica',
     keyFiles: {
       notRead: 'Il suo YAML non è valido: correggilo prima.',
+      needsRepository: "Attiva prima l'uso Categorie o Costanti di un repository.",
+      oneFile: 'Restano in un file: spostale prima fuori da config.yaml.',
     },
     files: {
       inventoryCloneFailed:

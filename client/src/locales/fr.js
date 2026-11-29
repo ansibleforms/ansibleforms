@@ -2696,6 +2696,8 @@ export default {
     edit: 'Modifier',
     keyFiles: {
       notRead: "Son YAML n'est pas valide : corrigez-le d'abord.",
+      needsRepository: "Activez d'abord l'usage Catégories ou Constantes d'un dépôt.",
+      oneFile: "Elles restent dans un fichier : sortez-les d'abord de config.yaml.",
     },
     files: {
       inventoryCloneFailed: "Le dépôt {name} n'a pas pu être cloné : voir sa dernière sortie dans Paramètres > Dépôts.",

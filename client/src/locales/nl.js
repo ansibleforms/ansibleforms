@@ -2683,6 +2683,8 @@ export default {
     edit: 'Bewerken',
     keyFiles: {
       notRead: 'De YAML is ongeldig: herstel die eerst.',
+      needsRepository: 'Zet eerst het gebruik Categorieën of Constanten van een repository aan.',
+      oneFile: 'Ze blijven in één bestand: haal ze eerst uit config.yaml.',
     },
     files: {
       inventoryCloneFailed:

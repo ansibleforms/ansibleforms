@@ -2693,6 +2693,8 @@ export default {
     edit: 'Editar',
     keyFiles: {
       notRead: 'Su YAML no es válido: corríjalo primero.',
+      needsRepository: 'Active primero el uso Categorías o Constantes de un repositorio.',
+      oneFile: 'Siguen en un archivo: sáquelas primero de config.yaml.',
     },
     files: {
       inventoryCloneFailed: 'No se pudo clonar el repositorio {name}: mira su última salida en Ajustes > Repositorios.',

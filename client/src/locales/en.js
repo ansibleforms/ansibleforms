@@ -2634,6 +2634,8 @@ export default {
     edit: 'Edit',
     keyFiles: {
       notRead: 'Its YAML is not valid: fix it first.',
+      needsRepository: 'Turn on the Categories or Constants usage of a repository first.',
+      oneFile: 'They stay in one file: move them out of config.yaml first.',
     },
     files: {
       inventoryCloneFailed: 'Repository {name} could not be cloned: see its last output in Settings > Repositories.',
