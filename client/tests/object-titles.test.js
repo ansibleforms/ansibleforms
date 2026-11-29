@@ -27,6 +27,17 @@ describe("a list's New title and Add button", () => {
       const common = (await import(`../src/locales/${lang}.js`)).default.settings.common;
       for (const key of keys) expect(common.addLabel?.[key], `${lang} addLabel.${key}`).toMatch(add);
     }
+    // and the Edit and Delete dialog titles too : Modifier le registre, Suprimeix la base de dades
+    for (const [lang, edit, del] of [
+      ['fr', /^Modifier (le |la |l')/, /^Supprimer (le |la |l')/],
+      ['ca', /^Edita (el |la |l')/, /^Suprimeix (el |la |l')/],
+    ]) {
+      const common = (await import(`../src/locales/${lang}.js`)).default.settings.common;
+      for (const key of keys) {
+        expect(common.editTitle?.[key], `${lang} editTitle.${key}`).toMatch(edit);
+        expect(common.deleteTitle?.[key], `${lang} deleteTitle.${key}`).toMatch(del);
+      }
+    }
   });
 
   it('the words agree : no title the template used to get wrong', async () => {
@@ -39,6 +50,18 @@ describe("a list's New title and Add button", () => {
     expect((await import('../src/locales/pl.js')).default.settings.common.addLabel.groups).toBe('Dodaj grupę');
     const frAdd = (await import('../src/locales/fr.js')).default.settings.common.addLabel;
     expect([frAdd.registries, frAdd.databases]).toEqual(['Ajouter un registre', 'Ajouter une base de données']);
+    const frCommon = (await import('../src/locales/fr.js')).default.settings.common;
+    expect([frCommon.editTitle.registries, frCommon.deleteTitle.registries, frCommon.deleteTitle.databases]).toEqual([
+      'Modifier le registre',
+      'Supprimer le registre',
+      'Supprimer la base de données',
+    ]);
+    const ca = (await import('../src/locales/ca.js')).default.settings;
+    expect([ca.common.editTitle.registries, ca.common.deleteTitle.users]).toEqual([
+      'Edita el registre',
+      "Suprimeix l'usuari",
+    ]);
+    expect(ca.interface.addLink).toBe('Afegeix un enllaç');
     expect((await import('../src/locales/de.js')).default.settings.common.addLabel.storedJobs).toBe(
       'Gespeicherten Job hinzufügen',
     );
@@ -49,6 +72,9 @@ describe("a list's New title and Add button", () => {
     expect(src).toContain('te(key, locale.value)');
     expect(src).toContain("ownWords('newTitle') ||");
     expect(src).toContain('{{ addLabel }}');
+    expect(src).toContain("ownWords('editTitle') ||");
+    expect(src).toContain("ownWords('deleteTitle') ||");
+    expect(src).toContain('{{ deleteTitle }}');
     // a button starts with a capital, also where the noun comes first : Registry toevoegen
     expect(src).toContain('words.charAt(0).toLocaleUpperCase(locale.value)');
   });
