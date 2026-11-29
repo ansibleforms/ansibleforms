@@ -27,6 +27,7 @@ const SETTINGS_LISTS = [
   'groups',
   'roles',
   'repositories',
+  'registries',
   'credentials',
   'secret-stores',
   'databases',

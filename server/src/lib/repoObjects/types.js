@@ -82,6 +82,9 @@ export const USAGE_TYPES = [
   { key: "repositories", references: ["credentials"], flag: "use_for_repositories", category: "connections", objects: true, oneOnly: true, label: "repositories" },
   { key: "credentials", flag: "use_for_credentials", category: "connections", objects: true, oneOnly: true, label: "credentials" },
   { key: "secret_stores", references: ["credentials"], flag: "use_for_secret_stores", category: "connections", objects: true, oneOnly: true, label: "secret stores" },
+  // the container registries the RTE images are pushed to and pulled from, each naming its
+  // credential of type registry, or none
+  { key: "registries", references: ["credentials"], flag: "use_for_registries", category: "connections", objects: true, oneOnly: true, label: "registries" },
   // the databases forms query, each naming its credential of type database
   { key: "databases", references: ["credentials"], flag: "use_for_databases", category: "connections", objects: true, oneOnly: true, label: "databases" },
   { key: "runners", references: ["credentials"], flag: "use_for_runners", category: "connections", objects: true, oneOnly: true, label: "runners" },
@@ -180,6 +183,8 @@ export const APPLY_ORDER = [
   // over SSH with the key and the hosts read just here
   "ssh",
   "secret_stores",
+  // the registries after the credentials they log in with
+  "registries",
   // the databases after the credentials they connect with
   "databases",
   "runners",

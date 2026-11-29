@@ -139,6 +139,8 @@ export default {
     runnerNotFound: "Runner not found",
     databaseAdded: "Database added",
     databaseNotFound: "Database not found",
+    registryAdded: "Registry added",
+    registryNotFound: "Registry not found",
     systemTaskNotFound: "System task not found",
     systemTaskScheduleFailed: "The task's schedule could not be saved",
     systemTaskRunFailed: "The task could not be run",

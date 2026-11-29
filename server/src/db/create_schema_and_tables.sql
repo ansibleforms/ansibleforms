@@ -245,6 +245,26 @@ CREATE TABLE `secret_stores` (
   UNIQUE KEY `uk_AnsibleForms_secret_stores_natural_key` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
+-- create registries table : the container registries the RTE images are pushed to and pulled
+-- from (Connections > Registries), each naming the credential of type registry it logs in with
+-- keep in sync with create_registries_table.sql, which the upgrade patch uses
+DROP TABLE IF EXISTS `registries`;
+CREATE TABLE `registries` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(250) NOT NULL,
+  `description` text DEFAULT NULL,
+  `url` varchar(500) NOT NULL,
+  `credential` varchar(250) DEFAULT NULL,
+  `tls_verify` tinyint(4) DEFAULT 1,
+  `managed` tinyint(4) DEFAULT 0,
+  -- the repository and the file it comes from ; NULL for one kept in the app only
+  -- (lib/repoObjects)
+  `repository` varchar(250) DEFAULT NULL,
+  `repo_file` varchar(500) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_AnsibleForms_registries_natural_key` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
 -- create databases table : the databases forms query (Connections > Databases), each naming the
 -- credential of type database it connects with
 -- keep in sync with create_databases_table.sql, which the upgrade patch uses
@@ -554,6 +574,7 @@ CREATE TABLE `repositories` (
   `use_for_repositories` tinyint(4) DEFAULT 0,
   `use_for_credentials` tinyint(4) DEFAULT 0,
   `use_for_secret_stores` tinyint(4) DEFAULT 0,
+  `use_for_registries` tinyint(4) DEFAULT 0,
   `use_for_databases` tinyint(4) DEFAULT 0,
   `use_for_runners` tinyint(4) DEFAULT 0,
   `use_for_notifications` tinyint(4) DEFAULT 0,

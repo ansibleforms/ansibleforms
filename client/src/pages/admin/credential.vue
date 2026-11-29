@@ -353,18 +353,20 @@ async function load() {
   } catch {
     credential.value = null;
   }
-  const [stores, mails, repos, directories, providers, chat, runners, databases, forms, workflows] = await Promise.all([
-    axios.get('/api/v2/secretstore/', auth).catch(() => null),
-    axios.get('/api/v2/notificationchannel/', auth).catch(() => null),
-    axios.get('/api/v2/repository/', auth).catch(() => null),
-    axios.get('/api/v2/ldapdirectory/', auth).catch(() => null),
-    axios.get('/api/v2/oauth2/', auth).catch(() => null),
-    axios.get('/api/v2/chatsettings/', auth).catch(() => null),
-    axios.get('/api/v2/runner/', auth).catch(() => null),
-    axios.get('/api/v2/database/', auth).catch(() => null),
-    axios.get('/api/v2/config/formscredentials', auth).catch(() => null),
-    axios.get('/api/v2/config/workflowscredentials', auth).catch(() => null),
-  ]);
+  const [stores, mails, repos, directories, providers, chat, runners, databases, registries, forms, workflows] =
+    await Promise.all([
+      axios.get('/api/v2/secretstore/', auth).catch(() => null),
+      axios.get('/api/v2/notificationchannel/', auth).catch(() => null),
+      axios.get('/api/v2/repository/', auth).catch(() => null),
+      axios.get('/api/v2/ldapdirectory/', auth).catch(() => null),
+      axios.get('/api/v2/oauth2/', auth).catch(() => null),
+      axios.get('/api/v2/chatsettings/', auth).catch(() => null),
+      axios.get('/api/v2/runner/', auth).catch(() => null),
+      axios.get('/api/v2/database/', auth).catch(() => null),
+      axios.get('/api/v2/registry/', auth).catch(() => null),
+      axios.get('/api/v2/config/formscredentials', auth).catch(() => null),
+      axios.get('/api/v2/config/workflowscredentials', auth).catch(() => null),
+    ]);
   // with their type : the reference's example and help follow the store chosen (a Vault path, a
   // CyberArk account)
   // and whether each allows writing : Write to a key lists only those
@@ -379,7 +381,8 @@ async function load() {
   // what names a credential : a secret store (its token or login), a notification channel (a
   // mail server's smtp login, a bot's or a webhook's token), a repository (its git login), an LDAP
   // directory (its bind account), an SSO provider (its client), a runner (its token or login), a
-  // database of Connections > Databases (its connection), the chat assistant (its key), a form (in
+  // database of Connections > Databases (its connection), a registry of Connections > Registries
+  // (its login), the chat assistant (its key), a form (in
   // its yaml) and a workflow of the designer (its nodes) : one row per credential a form or a
   // workflow names, where it names it ; the Used by tab keeps those naming this one
   users.value = [
@@ -394,6 +397,7 @@ async function load() {
     ...(providers?.data?.records || []).map((r) => ({ ...r, kind: 'ssoProvider', to: `/settings/sso/${r.id}` })),
     ...(runners?.data?.records || []).map((r) => ({ ...r, kind: 'runner', to: `/settings/runners/${r.id}` })),
     ...(databases?.data?.records || []).map((r) => ({ ...r, kind: 'database', to: `/settings/databases/${r.id}` })),
+    ...(registries?.data?.records || []).map((r) => ({ ...r, kind: 'registry', to: `/settings/registries/${r.id}` })),
     ...(chat?.data?.credential
       ? [{ name: t('sidebar.chat'), credential: chat.data.credential, kind: 'chat', to: '/settings/chat' }]
       : []),

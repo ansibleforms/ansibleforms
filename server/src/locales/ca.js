@@ -141,6 +141,8 @@ export default {
     runnerNotFound: "No s'ha trobat el runner",
     databaseAdded: "Base de dades afegida",
     databaseNotFound: "No s'ha trobat la base de dades",
+    registryAdded: "Registre afegit",
+    registryNotFound: "No s'ha trobat el registre",
     systemTaskNotFound: "No s'ha trobat la tasca del sistema",
     systemTaskScheduleFailed: "No s'ha pogut desar la programació de la tasca",
     systemTaskRunFailed: "No s'ha pogut executar la tasca",

@@ -96,3 +96,30 @@ export function databaseFormRows(forms, database) {
   }
   return [...rows.values()];
 }
+
+/**
+ * The rows of a registry's Used by tab : the runtime environments whose registry: names it, as
+ * the server lists them on the registry (used_by). A row opens the Designer's runtime
+ * environments, where it is defined.
+ *
+ * Args:
+ *   registry (object|null): the registry as its page read it ({ used_by: [{ name, repository,
+ *     file }] }).
+ *
+ * Returns:
+ *   object[]: the rows, one per runtime environment : { key, name, repository, file, to }.
+ */
+export function registryImageRows(registry) {
+  // step 1 : nothing read yet, or nothing naming it
+  const list = Array.isArray(registry?.used_by) ? registry.used_by : [];
+  // step 2 : a row each, keyed by where it is defined (two of a name in two files are two rows)
+  return list
+    .filter((u) => u?.name)
+    .map((u) => ({
+      key: `${u.repository || ''}/${u.file || ''}/${u.name}`,
+      name: u.name,
+      repository: u.repository || '',
+      file: u.file || '',
+      to: '/designer/rteimages',
+    }));
+}

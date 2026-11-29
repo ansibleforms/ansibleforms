@@ -81,6 +81,15 @@ const TYPES = [
     edit: ["description", "the main vault"],
   },
   {
+    key: "registries",
+    folder: "registries",
+    table: "registries",
+    file: { name: "ghcr", description: "The team's images", url: "ghcr.io/myorg", credential: "ghcr-login" },
+    check: (r) => assert.deepEqual([r.url, r.credential, r.description], ["ghcr.io/myorg", "ghcr-login", "The team's images"]),
+    app: { id: 30, name: "lab", url: "registry.lab.example.com:5000", credential: null, tls_verify: 0, description: "", managed: 0 },
+    edit: ["description", "the lab registry"],
+  },
+  {
     key: "databases",
     folder: "databases",
     table: "databases",
@@ -147,6 +156,7 @@ const CREDENTIALS = [
   { id: 3, name: "corp-client", credential_type: "entraid", tenant_id: "contoso.onmicrosoft.com", user: "app-id", password: "enc:s" },
   { id: 4, name: "corp-bind", credential_type: "ldap", host: "ldap.corp", port: 636, user: "cn=bind", password: "enc:b" },
   { id: 5, name: "cmdb-login", credential_type: "database", db_type: "mysql", host: "db.corp", port: 3306, user: "af", password: "enc:d" },
+  { id: 6, name: "ghcr-login", credential_type: "registry", user: "pusher", password: "enc:r" },
 ];
 
 // the main directory there always is
@@ -373,6 +383,48 @@ describe("a database saved in the app : its repository follows", () => {
     assert.ok(deleted.status < 300, JSON.stringify(deleted.data));
     assert.equal(fx.rowNamed("databases", "cmdb"), undefined);
     assert.equal(fx.exists(repo, "databases.yaml"), false);
+  });
+});
+
+describe("a registry names a credential of type registry, or none", () => {
+  const repo = repoOf("registries");
+  const desc = () => RepoObjects.descriptorOf("registries");
+
+  test("a credential of another type is refused, nothing made ; a public one names none", async () => {
+    fx.writeEntry(repo, "registries/a.yaml", "registries", { name: "ghcr", url: "ghcr.io/myorg", credential: "corp-bind" });
+    const summary = await RepoObjects.syncRepository(await desc(), repo);
+    assert.equal(summary.created, 0);
+    assert.match(JSON.stringify(summary.refused), /credential of type registry: 'corp-bind' is ldap/);
+    assert.equal(fx.rowNamed("registries", "ghcr"), undefined);
+    fx.writeEntry(repo, "registries/a.yaml", "registries", { name: "quay", url: "https://quay.io/team/" });
+    assert.equal((await RepoObjects.syncRepository(await desc(), repo)).created, 1);
+    // its address in its canonical shape, its TLS check on
+    assert.equal(fx.rowNamed("registries", "quay").url, "quay.io/team");
+    assert.equal(Number(fx.rowNamed("registries", "quay").tls_verify), 1);
+  });
+
+  test("an address that is no registry's is refused", async () => {
+    fx.writeEntry(repo, "registries/a.yaml", "registries", { name: "bad", url: "ftp://files.example.com" });
+    const summary = await RepoObjects.syncRepository(await desc(), repo);
+    assert.equal(summary.created, 0);
+    assert.match(JSON.stringify(summary.refused), /reached over https/);
+  });
+
+  test("made, edited and deleted through its API : its entry written, rewritten and removed", async () => {
+    const { default: controller } = await import("../src/controllers/v2/registry.controller.js");
+    fx.cloneEmpty(repo);
+    const made = await asAdmin(controller.create, { body: { name: "ghcr", url: "ghcr.io/myorg", credential: "ghcr-login" } });
+    assert.equal(made.status, 201, JSON.stringify(made.data));
+    assert.deepEqual(fx.readEntry(repo, "registries.yaml", "registries", "ghcr"), { name: "ghcr", url: "ghcr.io/myorg", credential: "ghcr-login" });
+    const row = fx.rowNamed("registries", "ghcr");
+    CrudModel.flushAllLocal();
+    const edited = await asAdmin(controller.update, { body: { tls_verify: false }, params: { id: String(row.id) } });
+    assert.ok(edited.status < 300, JSON.stringify(edited.data));
+    assert.equal(fx.readEntry(repo, "registries.yaml", "registries", "ghcr").tls_verify, false);
+    CrudModel.flushAllLocal();
+    const deleted = await asAdmin(controller.delete, { params: { id: String(row.id) } });
+    assert.ok(deleted.status < 300, JSON.stringify(deleted.data));
+    assert.equal(fx.rowNamed("registries", "ghcr"), undefined);
   });
 });
 

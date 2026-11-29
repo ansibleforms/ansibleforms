@@ -132,6 +132,8 @@ export default {
     runnerNotFound: "未找到运行器",
     databaseAdded: "数据库已添加",
     databaseNotFound: "未找到数据库",
+    registryAdded: "镜像仓库已添加",
+    registryNotFound: "未找到镜像仓库",
     systemTaskNotFound: "未找到系统任务",
     systemTaskScheduleFailed: "无法保存任务的计划",
     systemTaskRunFailed: "无法运行该任务",

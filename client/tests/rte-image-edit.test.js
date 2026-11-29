@@ -23,7 +23,7 @@ const draft = () => ({
   collections: [{ name: 'netapp.ontap', version: '' }],
   python_packages: 'netapp-lib',
   os_packages: 'sshpass',
-  registry_credential: '',
+  registry_name: '',
   registry_path: '',
   sign: false,
   sign_credential: '',
@@ -63,8 +63,8 @@ describe('the RTE images YAML tab dialogs', () => {
 
   it('the registry by name with the path, and the signing key ; none : not signed', () => {
     const d = draft();
-    applyRteInsert(d, 'rteRegistry', { credential: 'ghcr', path: ' af/rte-netapp ' }, fit);
-    expect([d.registry_credential, d.registry_path]).toEqual(['ghcr', 'af/rte-netapp']);
+    applyRteInsert(d, 'rteRegistry', { registry: 'ghcr', path: ' af/rte-netapp ' }, fit);
+    expect([d.registry_name, d.registry_path]).toEqual(['ghcr', 'af/rte-netapp']);
     applyRteInsert(d, 'rteSigning', { signing: 'cosign-key' }, fit);
     expect([d.sign, d.sign_credential]).toEqual([true, 'cosign-key']);
     applyRteInsert(d, 'rteSigning', { signing: '' }, fit);

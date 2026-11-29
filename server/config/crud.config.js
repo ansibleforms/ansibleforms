@@ -165,6 +165,32 @@ const crudConfigs = {
     allowCache: true,
     cacheTTL: 3600
   },
+  // The container registries the RTE images are pushed to and pulled from (Connections >
+  // Registries) : a runtime environment definition names one (registry: name). A name of its own,
+  // its address (a host, its port and path), whether its TLS certificate is checked, and the
+  // credential of type registry it logs in with, none for a public registry
+  // (models/registry.model.js)
+  registry: {
+    table: 'AnsibleForms.registries',
+    fields: [
+      { name: 'id', isKey: true },
+      { name: 'name', isNaturalKey: true, required: true },
+      { name: 'description' },
+      // registry.example.com, ghcr.io/myorg : no scheme (https:// is taken off)
+      { name: 'url', required: true },
+      // a credential of Connections > Credentials, of type registry ; none : used anonymously
+      { name: 'credential' },
+      // its TLS certificate checked (the default) ; off : Skip TLS check
+      { name: 'tls_verify', isBoolean: true },
+      { name: 'managed', isBoolean: true },
+      // the registries repository and the file it comes from : written by lib/repoObjects alone
+      // (isRepoLink : never from a request body), NULL for one kept in the app only
+      { name: 'repository', isRepoLink: true },
+      { name: 'repo_file', isRepoLink: true }
+    ],
+    allowCache: true,
+    cacheTTL: 3600
+  },
   // Where notifications go (Connections > Notifications) : SMTP servers (one active, the one the
   // app sends its mail with), Slack, Teams, Telegram and webhooks (models/notificationChannel)
   notificationchannel: {
@@ -354,6 +380,7 @@ const crudConfigs = {
       { name: 'use_for_repositories', isBoolean: true },
       { name: 'use_for_credentials', isBoolean: true },
       { name: 'use_for_secret_stores', isBoolean: true },
+      { name: 'use_for_registries', isBoolean: true },
       { name: 'use_for_databases', isBoolean: true },
       { name: 'use_for_groups', isBoolean: true },
       { name: 'use_for_users', isBoolean: true },

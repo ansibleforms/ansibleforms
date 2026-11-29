@@ -29,6 +29,8 @@ const LISTS = {
   credentials: { buttons: [166] },
   'secret-stores': { buttons: [181] },
   databases: { buttons: [150] },
+  // Add registry
+  registries: { buttons: [142] },
   runners: { buttons: [151, 139] },
   notifications: { buttons: [244] },
   syslog: { buttons: [192] },

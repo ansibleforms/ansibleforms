@@ -131,6 +131,12 @@ export function searchPages(t, options) {
       link: '/settings/repositories',
     },
     {
+      title: t('sidebar.registries'),
+      section: settings,
+      icon: 'warehouse',
+      link: '/settings/registries',
+    },
+    {
       title: t('sidebar.credentials'),
       section: settings,
       icon: 'lock',

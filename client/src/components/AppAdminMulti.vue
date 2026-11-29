@@ -666,8 +666,8 @@ function setInitialValues() {
  *   object: the request body.
  */
 function savePayload() {
-  const body =
-    typeof props.settings.beforeSave === 'function' ? props.settings.beforeSave({ ...item.value }) : { ...item.value };
+  const values = { ...item.value };
+  const body = typeof props.settings.beforeSave === 'function' ? props.settings.beforeSave(values) : values;
   // a password shown when editing (onEdit) and left empty : the stored one stays
   for (const field of fields.value) {
     if (field.onEdit && field.type == 'password' && !body[field.key]) delete body[field.key];

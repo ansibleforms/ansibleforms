@@ -6958,7 +6958,7 @@
       | --- | --- |
       | Designer | Categories (`use_for_categories`), Constants (`use_for_constants`), Forms (`use_for_forms`), Inventories (`use_for_inventories`), Playbooks (`use_for_playbooks`), Workflows (`use_for_workflows`), Schedules (`use_for_schedules`) |
       | Access | Disclaimer (`use_for_disclaimer`), Users (`use_for_users`), Groups (`use_for_groups`), Roles (`use_for_roles`), LDAP (`use_for_ldap`), SSO (`use_for_sso`) |
-      | Connections | Repositories (`use_for_repositories`), Credentials (`use_for_credentials`), Secret stores (`use_for_secret_stores`), Databases (`use_for_databases`), Runners (`use_for_runners`), Notifications (`use_for_notifications`), Chat assistant (`use_for_chat_assistant`), MCP (`use_for_mcp`), Syslog (`use_for_syslog`) |
+      | Connections | Repositories (`use_for_repositories`), Credentials (`use_for_credentials`), Secret stores (`use_for_secret_stores`), Registries (`use_for_registries`), Databases (`use_for_databases`), Runners (`use_for_runners`), Notifications (`use_for_notifications`), Chat assistant (`use_for_chat_assistant`), MCP (`use_for_mcp`), Syslog (`use_for_syslog`) |
       | Appearance | Defaults (`use_for_defaults`), Logo (`use_for_logo`), Icon (`use_for_icon`), Name (`use_for_name`), Links (`use_for_links`), Labels (`use_for_labels`), Announcements (`use_for_announcements`) |
       | System | General (`use_for_general`) |
 
@@ -7027,7 +7027,7 @@
       | Key | Holds | Example entry |
       | --- | --- | --- |
       | `controller_schedules:` | a list of schedules | `- name: Nightly` |
-      | `controller_credentials:`, `controller_secret_stores:`, `controller_databases:`, `controller_runners:`, `controller_notifications:`, `controller_sso:`, `controller_ldap:`, `controller_syslog:`, `controller_labels:`, `controller_announcements:`, `controller_repositories:` | a list of objects, each found by its `name` | `- name: git-bot` |
+      | `controller_credentials:`, `controller_secret_stores:`, `controller_registries:`, `controller_databases:`, `controller_runners:`, `controller_notifications:`, `controller_sso:`, `controller_ldap:`, `controller_syslog:`, `controller_labels:`, `controller_announcements:`, `controller_repositories:` | a list of objects, each found by its `name` | `- name: git-bot` |
       | `controller_groups:` | a list of local groups, each found by its `name`, listing its members | `- name: ops` |
       | `controller_users:` | a list of users, each found by its `type` (local when not said) and `username` | `- username: alice` |
       | `controller_disclaimer:` | a list of versions, each found by its `version` | `- version: 2` |
@@ -7172,7 +7172,7 @@
       output says what uses it; renaming it in its file (the one name gone from that file, the one new name in it)
       while something uses it is refused the same way, unless every one of them is a repository object whose own
       entry names the new name in the same commit (the credential renamed, the runner following it). At the worker's start the types are read in a fixed order:
-      credentials, secret stores, what signs in or connects with them (databases, runners ...), then the others.
+      credentials, secret stores, what signs in or connects with them (registries, databases, runners ...), then the others.
 
       **Turning it on** shows what it will do first: the app's objects written to the repository, and the file they
       go to (those whose secrets stay in the database said), the entries whose name an app object has (git's
@@ -7267,6 +7267,35 @@
       database, a notification channel, an SSO provider, an LDAP directory, a runner, a repository or the chat
       assistant uses it is refused, said in the pull output. At the worker's start and in one pull the credentials are read first,
       then what names them; Pull all pulls the repositories in the same order.
+  - name: Registries kept in a git repository
+    short: The container registries of the RTE images, under controller_registries
+    version: v7.9.0
+    description: |
+      The registries of Connections > Registries (where the runtime environments of the Designer are pushed to and
+      pulled from) work as the databases (see *Secret stores, databases, notification channels, SSO, LDAP, syslog
+      servers and labels kept in a git repository*): the entries of a `controller_registries:` list in any YAML
+      file of the repository used for them (`use_for_registries`), each an item of the config seed's `registries:`.
+
+      | Usage | Key | An entry is | Names (waits when missing) | Secrets (`${ENV}` only) |
+      | --- | --- | --- | --- | --- |
+      | Registries | `controller_registries:` | an item of `registries:` | `credential` (of type registry) | |
+
+      ```yaml
+      controller_registries:
+        - name: ghcr
+          description: The team's images
+          url: ghcr.io/myorg
+          credential: ghcr-login
+        - name: lab
+          url: registry.lab.example.com:5000
+          tls_verify: false
+      ```
+
+      A registry's `url` is its host, with its port and path if any; an `https://` typed is taken off. Its
+      `credential`, of type registry (a user and a password or token), is left out for a public registry, used
+      anonymously. `tls_verify` is on unless said. A registry holds no secret: its login is its credential's.
+      A runtime environment names a registry by its name (`registry: { name: ghcr, path: af/rte-vmware, tag: app }`):
+      a registry still named by one cannot be deleted, nor its entry removed.
   - name: Repositories kept in a git repository
     short: The other repositories, entries of a repositories list
     version: v7.8.0

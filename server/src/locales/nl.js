@@ -142,6 +142,8 @@ export default {
     runnerNotFound: "Runner niet gevonden",
     databaseAdded: "Database toegevoegd",
     databaseNotFound: "Database niet gevonden",
+    registryAdded: "Registry toegevoegd",
+    registryNotFound: "Registry niet gevonden",
     systemTaskNotFound: "Systeemtaak niet gevonden",
     systemTaskScheduleFailed: "Het schema van de taak kon niet worden opgeslagen",
     systemTaskRunFailed: "De taak kon niet worden uitgevoerd",

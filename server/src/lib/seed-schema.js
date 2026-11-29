@@ -890,6 +890,24 @@ const databaseItem = {
   },
 };
 
+// a registry of Connections > Registries : the container registries the RTE images are pushed to
+// and pulled from (a runtime environment definition names one). Its name, what it is, its address
+// (a host, its port and path : registry.example.com, ghcr.io/myorg), whether its TLS certificate
+// is checked (on unless said), and the credential of type registry it logs in with (of the
+// credentials section, or one made in the app) ; none for a public registry
+const registryItem = {
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "url"],
+  properties: {
+    name: str,
+    description: str,
+    url: { type: "string", minLength: 1 },
+    credential: str,
+    tls_verify: bool,
+  },
+};
+
 // a label beside the header's logo (Settings > Appearance > Labels) : its text, its colour (one
 // of the app's pill tones), shown or not, its place among the others (lowest first)
 const labelItem = {
@@ -960,6 +978,7 @@ export const seedSchema = {
     secret_stores: listSection(secretStoreItem),
     runners: listSection(runnerItem),
     credentials: listSection(credentialItem),
+    registries: listSection(registryItem),
     databases: listSection(databaseItem),
     // the local groups (their members) and the users, local and of a directory : applied through
     // the repository types' descriptors (lib/repoObjects/groups.js, users.js), made or changed
@@ -992,7 +1011,7 @@ const validator = ajv.compile(seedSchema);
 // typo here : the second entry silently wins the upsert while the first is counted
 // as declared, so a prune would spare a record nobody can see in the file.
 function assertUniqueNames(doc) {
-  for (const key of ["runners", "secret_stores", "credentials", "databases", "sso", "repositories", "syslog", "notifications", "labels", "announcements"]) {
+  for (const key of ["runners", "secret_stores", "credentials", "registries", "databases", "sso", "repositories", "syslog", "notifications", "labels", "announcements"]) {
     const items = doc[key]?.items;
     if (!Array.isArray(items)) continue;
     const seen = new Set();

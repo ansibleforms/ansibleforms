@@ -152,10 +152,11 @@ describe("the RTE's pin (rte_cert_sha256)", () => {
 });
 
 describe("the RTE images' credentials : a container registry, a signing key", () => {
-  test("a registry needs its address, an admin's to change", async () => {
+  test("a registry credential is a login only : its user needed, no address, an admin's to change", async () => {
     assert.equal(Credential.mirrorType({ credential_type: "registry" }).is_database, 0);
-    assert.throws(() => Credential.requireTypeFields({ credential_type: "registry" }, true), /registry credential needs its server/);
-    assert.equal(Credential.requireTypeFields({ credential_type: "registry", url: "https://registry.example.com/" }, true).url, "https://registry.example.com");
+    assert.throws(() => Credential.requireTypeFields({ credential_type: "registry" }, true), /registry credential needs its user/);
+    const login = Credential.requireTypeFields({ credential_type: "registry", user: "pusher", url: "https://registry.example.com/" }, true);
+    assert.equal(login.url, null, "its address is its Registry's");
     assert.equal(await Credential.isAdminGuarded({ credential_type: "registry" }), true);
   });
 

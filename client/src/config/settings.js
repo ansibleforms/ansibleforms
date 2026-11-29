@@ -509,7 +509,6 @@ export const SERVER_CREDENTIAL_TYPES = [
   'semaphore',
   'rundeck',
   'jenkins',
-  'registry',
 ];
 // the types that may carry a host and an optional port : those that connect there (ssh, a
 // database, a mail server, a directory) and those whose host and port are only handed to the
@@ -529,7 +528,6 @@ export const CREDENTIAL_SERVER_EXAMPLE = {
   semaphore: 'https://semaphore.example.com',
   rundeck: 'https://rundeck.example.com',
   jenkins: 'https://jenkins.example.com',
-  registry: 'https://registry.example.com',
 };
 
 /**
@@ -597,9 +595,7 @@ export function credentialLabels(t, type, awxAuth = 'token', gitAuth = 'token') 
     serverHelp: SERVER_CREDENTIAL_TYPES.includes(type)
       ? ['vault', 'cyberark'].includes(type)
         ? t('settings.credentials.serverHelp')
-        : type === 'registry'
-          ? t('settings.credentials.registryServerHelp')
-          : t(`settings.runners.uriHelp_${type}`)
+        : t(`settings.runners.uriHelp_${type}`)
       : null,
   };
 }
@@ -4671,6 +4667,8 @@ export default function getSettings(t) {
   all.ldapDirectories = ldapDirectories(t, all.ldap);
   // the databases forms query (Connections > Databases)
   all.databases = databaseSettings(t);
+  // the container registries the RTE images are pushed to and pulled from (Connections > Registries)
+  all.registries = registrySettings(t);
   all.builders = builderSettings(t);
   // a credential whose user and password a secret store gives : its Login step only when it has
   // something else to ask (a server's address, a database's name ...) ; a plain login has none,
@@ -5337,6 +5335,10 @@ function ldapDirectories(t, ldap) {
 // ─── databases (Connections > Databases) ─────────────────────────────────────
 // the databases forms query : their list, and each one's page (pages/admin/database.vue)
 export const DATABASES_PATH = '/settings/databases';
+// ─── registries (Connections > Registries) ───────────────────────────────────
+// the container registries the RTE images are pushed to : their list, and each one's page
+// (pages/admin/registry.vue)
+export const REGISTRIES_PATH = '/settings/registries';
 // the RTE builders' list (Connections > Builders)
 export const BUILDERS_PATH = '/settings/builders';
 
@@ -5594,6 +5596,183 @@ function databaseSettings(t) {
       {
         // how many forms name it, or its credential, in a field's dbConfig (the server counts them,
         // as its Used by tab lists them) : in the column picker
+        key: 'used_by_count',
+        label: t('settings.linked.usedBy'),
+        noInput: true,
+        hidden: true,
+        align: 'end',
+        filterable: false,
+        filterType: 'number',
+        // none : an en dash, as the other empty cells
+        render: (v) => (v ? String(v) : '–'),
+      },
+    ],
+  };
+}
+
+/**
+ * Whether a credential is one a registry signs in with : of type registry.
+ *
+ * Args:
+ *   credential (object): the credential, as the api lists it.
+ *
+ * Returns:
+ *   boolean: true for a registry credential.
+ */
+export function isRegistryCredential(credential) {
+  return String(credential?.credential_type || '').trim() === 'registry';
+}
+
+/**
+ * Settings > Connections > Registries : the container registries a runtime environment is pushed
+ * to (its registry: name) and a job pulls it from. A registry is its name, what it is, its address
+ * (a host, with its port and path if any : registry.example.com, ghcr.io/myorg), whether its
+ * certificate is checked, and the credential of type registry it signs in with, chosen as a
+ * database chooses its credential (Add credential beside it, of type registry). A public registry
+ * needs no credential : the credential is optional. No login on a registry itself : it is its
+ * credential's.
+ *
+ * Args:
+ *   t (function): the translation function.
+ *
+ * Returns:
+ *   object: the list's settings (AppAdminMulti), the page's fields too (AppAdminSingle).
+ */
+function registrySettings(t) {
+  return {
+    // the page title is the menu entry's label (AppSidebar), so the two always match
+    pageTitle: t('sidebar.registries'),
+    type: 'registry',
+    label: t('settings.registries.label'),
+    titleKey: 'registries',
+    labelPlural: t('sidebar.registries'),
+    description: t('settings.registries.description'),
+    icon: 'warehouse',
+    selectable: false,
+    // a registry has its own page (pages/admin/registry.vue) : its row and Edit open it, New the
+    // dialog
+    openPage: (item) => `${REGISTRIES_PATH}/${item.id}`,
+    // the dialog in steps, as a database's : what the registry is, where it is (its address, its
+    // certificate), then the credential it signs in with (the steps named as the runners' own)
+    steps: [
+      { key: 'registry', label: t('settings.registries.label') },
+      { key: 'connection', label: t('settings.runners.stepConnection') },
+      { key: 'credentials', label: t('settings.runners.stepAuth') },
+    ],
+    // what the api adds from the runtime environments naming it is never sent
+    beforeSave: ({ used_by: _b, used_by_count: _u, ...item }) => item,
+    // in the row menu, as the databases' : editing, the test, then Delete last, each apart
+    actions: [
+      { name: 'edit', title: t('common.edit'), icon: 'pencil', color: 'edit' },
+      {
+        name: 'test',
+        title: t('settings.common.testConnection'),
+        icon: 'plug',
+        color: 'test',
+        dividerBefore: true,
+      },
+      { name: 'delete', title: t('common.delete'), icon: 'trash', color: 'delete', dividerBefore: true },
+    ],
+    fields: [
+      {
+        key: 'id',
+        label: t('settings.fields.id'),
+        sortable: false,
+        required: false,
+        filterable: false,
+        noInput: true,
+        hidden: true,
+        icon: 'key',
+      },
+      {
+        // the name a runtime environment's registry: gives
+        key: 'name',
+        tab: 'details',
+        step: 'registry',
+        line: 0,
+        label: t('settings.fields.name'),
+        help: t('settings.registries.nameHelp'),
+        sortable: true,
+        required: true,
+        filterable: true,
+        icon: 'heading',
+        isKey: true,
+      },
+      {
+        key: 'description',
+        tab: 'details',
+        step: 'registry',
+        line: 1,
+        label: t('settings.fields.description'),
+        sortable: true,
+        required: false,
+        filterable: true,
+        icon: 'info-circle',
+      },
+      {
+        // where it is : a host, with its port and path if any (the server strips a scheme)
+        key: 'url',
+        tab: 'details',
+        step: 'connection',
+        line: 2,
+        label: t('settings.registries.url'),
+        help: t('settings.registries.urlHelp'),
+        placeholder: 'registry.example.com',
+        sortable: true,
+        required: true,
+        filterable: true,
+        icon: 'globe',
+        render: (v) => esc(v || ''),
+      },
+      {
+        // its certificate checked (on by default) ; off for a self-signed one
+        key: 'tls_verify',
+        tab: 'details',
+        step: 'connection',
+        line: 3,
+        label: t('settings.registries.tlsCheck'),
+        help: t('settings.registries.tlsCheckHelp'),
+        type: 'checkbox',
+        // on its record : its title above, On or Off beside the switch, as a record's Enabled
+        isToggle: true,
+        initial: (item) => item.tls_verify ?? true,
+        noTable: true,
+        hidden: true,
+        required: false,
+        filterable: false,
+      },
+      {
+        // what it signs in with : a credential of Connections > Credentials of type registry (a
+        // user and its password or token), a New one of that type, or none for a public registry
+        key: 'credential',
+        tab: 'credential',
+        step: 'credentials',
+        line: 0,
+        icon: 'key',
+        label: t('settings.registries.credential'),
+        help: t('settings.registries.credentialHelp'),
+        type: 'select',
+        // the list's dialog (AppAdminMulti) : the credentials, those of type registry offered
+        parent: 'credentials',
+        values: 'credential',
+        valueKey: 'name',
+        labelKey: 'name',
+        required: false,
+        choicesWhen: (c) => !c?.name || isRegistryCredential(c),
+        // its page's dropdown (AppAdminSingle) : the same ones, an empty choice first (none)
+        valuesFrom: { url: '/api/v2/credential/', filter: isRegistryCredential },
+        createWith: 'credentials',
+        createLabel: t('settings.repositories.newCredential'),
+        createDefaults: { credential_type: 'registry' },
+        // a column : which login it pushes and pulls with, none for a public registry
+        sortable: true,
+        filterable: true,
+        // not a column of the list : on the registry's Credentials tab
+        noTable: true,
+      },
+      {
+        // how many runtime environments name it (the server counts them, as its Used by tab lists
+        // them) : in the column picker
         key: 'used_by_count',
         label: t('settings.linked.usedBy'),
         noInput: true,

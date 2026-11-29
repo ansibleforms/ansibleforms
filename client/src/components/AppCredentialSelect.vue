@@ -5,6 +5,8 @@
 /*  it, as every screen shows them (the wizards' createWith,      */
 /*  AppAdminMulti) : the button on a line of its own below the    */
 /*  field, never beside it. A credential made with it is chosen.  */
+/*  With section, the records of another list (a registry, its    */
+/*  Add registry opening the registries' New dialog).             */
 /*                                                                */
 /*  Props                                                         */
 /*    modelValue   the credential chosen ('' : none)              */
@@ -16,6 +18,8 @@
 /*                 one chosen when none is                        */
 /*    disabled     nothing can be changed                         */
 /*    id           the dropdown's id (its label's for)            */
+/*    section      the list a new one is made in (credentials,    */
+/*                 registries)                                    */
 /*                                                                */
 /*  Emits                                                         */
 /*    update:modelValue  the credential chosen                    */
@@ -39,6 +43,8 @@ const props = defineProps({
   // a credential is needed : no empty choice, this line (No registries configured yet) when there
   // is none to choose, the first one chosen when none is
   emptyText: { type: String, default: '' },
+  // the list a new one is made in (getSettings' key) : a credential, else a registry
+  section: { type: String, default: 'credentials' },
 });
 const emit = defineEmits(['update:modelValue', 'created']);
 
@@ -83,7 +89,13 @@ function onCreated(name) {
     </div>
     <!-- a new one, under the dropdown -->
     <div class="mt-2">
-      <AppNewCredentialButton :type="type" :label="newLabel" :disabled="disabled" @created="onCreated" />
+      <AppNewCredentialButton
+        :type="type"
+        :label="newLabel"
+        :section="section"
+        :disabled="disabled"
+        @created="onCreated"
+      />
     </div>
   </div>
 </template>

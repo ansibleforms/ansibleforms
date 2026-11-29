@@ -64,7 +64,7 @@ beforeEach(() => {
 });
 
 describe('the usage types', () => {
-  it('are the 32 types of the server, in six groups, each flag once', () => {
+  it('are the 33 types of the server, in six groups, each flag once', () => {
     const pick = (u) => ({
       key: u.key,
       flag: u.flag,
@@ -76,7 +76,7 @@ describe('the usage types', () => {
     });
     expect(USAGE_TYPES.map(pick)).toEqual(server.USAGE_TYPES.map(pick));
     expect(USAGE_CATEGORIES).toEqual(server.CATEGORIES);
-    expect(new Set(USAGE_FLAGS).size).toBe(32);
+    expect(new Set(USAGE_FLAGS).size).toBe(33);
     // the Designer group in the Designer menu's order, Schedules last
     expect(typesOf('designer').map((u) => u.key)).toEqual([
       'categories',
@@ -95,6 +95,7 @@ describe('the usage types', () => {
       'repositories',
       'credentials',
       'secret_stores',
+      'registries',
       'databases',
       'runners',
       'ssh',
@@ -176,6 +177,7 @@ describe('a group box ticks every type of it that can be ticked', () => {
     expect(USAGE_FLAGS.filter((f) => record[f])).toEqual([
       'use_for_repositories',
       'use_for_secret_stores',
+      'use_for_registries',
       'use_for_databases',
       'use_for_runners',
       'use_for_ssh',
@@ -254,6 +256,7 @@ describe('one question when a save turns several object types on or off', () => 
       'repositories',
       'ssh',
       'secret_stores',
+      'registries',
       'databases',
       'runners',
       'notifications',

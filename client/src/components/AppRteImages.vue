@@ -138,9 +138,9 @@ function draftOf(image) {
     ),
     python_packages: (image.python_packages || []).join('\n'),
     os_packages: (image.os_packages || []).join('\n'),
-    // the registry : its name (a registry credential's) and the image's path in it (a credential and
-    // a repository of before read as them)
-    registry_credential: image.registry?.credential || image.registry?.name || '',
+    // the registry : its name (a Registry's, Connections > Registries) and the image's path in it
+    // (a repository of before read as it)
+    registry_name: image.registry?.name || '',
     registry_path: image.registry?.path || image.registry?.repository || '',
     // the registry's tag (a tag beside the registry, as before, read as it) : app, or its own
     tag_mode: tagOf(image) === 'app' ? 'app' : 'fixed',
@@ -181,9 +181,9 @@ function imageOf(d) {
     .map((p) => p.trim())
     .filter(Boolean);
   if (os.length) image.os_packages = os;
-  // the registry : its credential first, the image's path in it, then its tag
+  // the registry : its name first, the image's path in it, then its tag
   image.registry = {};
-  if (d.registry_credential) image.registry.credential = d.registry_credential;
+  if (d.registry_name) image.registry.name = d.registry_name;
   if (d.registry_path.trim()) image.registry.path = d.registry_path.trim();
   image.registry.tag = d.tag_mode === 'app' ? 'app' : d.tag.trim() || 'app';
   image.sbom = !!d.sbom;
@@ -392,22 +392,27 @@ const byRepository = computed(() => {
 // LOADING
 // ===========================================================================
 
-/** Reads the images, the repositories, the credentials and the builders. */
+/**
+ * Reads the images, the repositories, the registries (Connections > Registries : none for a user
+ * without connections access, the dropdown then empty), the signing keys and the builders.
+ */
 async function load() {
   busy.value = true;
   try {
-    const [list, repos, creds, bld] = await Promise.all([
+    const [list, repos, creds, bld, regs] = await Promise.all([
       axios.get(api),
       axios.get(`${api}/repositories`),
       axios.get('/api/v2/credential').catch(() => ({ data: { records: [] } })),
       axios.get(`${api}/builders`).catch(() => ({ data: { records: [] } })),
+      axios.get('/api/v2/registry').catch(() => ({ data: { records: [] } })),
     ]);
     versions.value = (await axios.get(`${api}/versions`)).data;
     builds.value = (await axios.get(`${api}/builds`).catch(() => ({ data: { records: [] } }))).data.records || [];
     images.value = list.data.records || [];
     repositories.value = repos.data.records || [];
     const all = creds.data.records || creds.data || [];
-    registries.value = all.filter((c) => c.credential_type === 'registry').map((c) => c.name);
+    // the registries by name, as a runtime environment's registry: names one
+    registries.value = (regs.data.records || regs.data || []).map((r) => r.name).filter(Boolean);
     signingKeys.value = all.filter((c) => c.credential_type === 'signing_key').map((c) => c.name);
     builders.value = bld.data.records || [];
     if (!newRepository.value) newRepository.value = repositories.value[0] || '';
@@ -882,7 +887,7 @@ function openInsert(key) {
     version: '',
     packages: '',
     path: d.registry_path,
-    credential: d.registry_credential,
+    registry: d.registry_name,
     signing: d.sign_credential,
   };
   insert.value = key;
@@ -1202,9 +1207,9 @@ defineExpose({
               >
               <AppCredentialSelect
                 id="rte-reg"
-                v-model="draft.registry_credential"
+                v-model="draft.registry_name"
                 :options="registries"
-                type="registry"
+                section="registries"
                 :emptyText="t('designer.rte.noRegistries')"
                 icon="warehouse"
                 :newLabel="t('designer.rte.newRegistry')"
@@ -1213,7 +1218,7 @@ defineExpose({
               />
             </div>
             <!-- its path : only in a registry, so only once one is chosen -->
-            <div v-if="draft.registry_credential" class="col-md-6">
+            <div v-if="draft.registry_name" class="col-md-6">
               <label class="form-label fw-bold" for="rte-path">{{ t('designer.rte.registryPath') }}</label>
               <div class="input-group">
                 <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="route" /></span>
@@ -1489,23 +1494,23 @@ defineExpose({
             {{ t(insert === 'rtePythonPackages' ? 'designer.rte.pythonPackagesHelp' : 'designer.rte.osPackagesHelp') }}
           </div>
         </template>
-        <!-- the registry : its name (the credential that holds its address and login), then the
-             image's path in it -->
+        <!-- the registry : its name (a Registry of Connections > Registries, which holds its
+             address and names its login), then the image's path in it -->
         <template v-else-if="insert === 'rteRegistry'">
           <label class="form-label fw-bold" for="ins-reg">{{ t('designer.rte.registry') }}</label>
           <AppCredentialSelect
             id="ins-reg"
-            v-model="ins.credential"
+            v-model="ins.registry"
             class="mb-3"
             :options="registries"
-            type="registry"
+            section="registries"
             :emptyText="t('designer.rte.noRegistries')"
             icon="warehouse"
             :newLabel="t('designer.rte.newRegistry')"
             @created="load"
           />
           <!-- its path : only in a registry, so only once one is chosen -->
-          <template v-if="ins.credential">
+          <template v-if="ins.registry">
             <label class="form-label fw-bold" for="ins-path">{{ t('designer.rte.registryPath') }}</label>
             <div class="input-group">
               <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="route" /></span>

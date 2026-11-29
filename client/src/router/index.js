@@ -61,6 +61,8 @@ const settings = () => import('@/pages/admin/settings.vue');
 const status = () => import('@/pages/admin/status.vue');
 const secretStores = () => import('@/pages/admin/secretStores.vue');
 const secretStore = () => import('@/pages/admin/secret-store.vue');
+const registries = () => import('@/pages/admin/registries.vue');
+const registry = () => import('@/pages/admin/registry.vue');
 const databases = () => import('@/pages/admin/databases.vue');
 const database = () => import('@/pages/admin/database.vue');
 const runners = () => import('@/pages/admin/runners.vue');
@@ -406,6 +408,20 @@ const routes = [
     path: '/settings/secret-stores/:id(\\d+)/:tab?',
     name: '/settings/secret-stores/:id',
     component: secretStore,
+    meta: { permission: ['showSettings', 'showConnectionsSettings'] },
+  },
+  // /api/v2/registry is behind checkConnectionsMiddleware (showSettings or showConnectionsSettings),
+  // as the credentials each registry names : the list and a registry's page accept any of the two
+  {
+    path: '/settings/registries',
+    name: '/settings/registries',
+    component: registries,
+    meta: { permission: ['showSettings', 'showConnectionsSettings'] },
+  },
+  {
+    path: '/settings/registries/:id(\\d+)/:tab?',
+    name: '/settings/registries/:id',
+    component: registry,
     meta: { permission: ['showSettings', 'showConnectionsSettings'] },
   },
   // /api/v2/database is behind checkConnectionsMiddleware (showSettings or showConnectionsSettings),

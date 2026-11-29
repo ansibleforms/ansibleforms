@@ -247,7 +247,8 @@ export const imageTagOf = (image, appVersion) => {
  *
  * Args:
  *   image (object): the definition.
- *   registryUrl (string): the registry credential's address (https://registry.example.com).
+ *   registryUrl (string): the address of the registry it names (registry.example.com,
+ *     ghcr.io/myorg ; a scheme typed is taken off).
  *   appVersion (string): the app's version.
  *
  * Returns:

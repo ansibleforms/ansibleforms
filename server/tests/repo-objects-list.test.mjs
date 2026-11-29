@@ -334,6 +334,7 @@ describe("the app's repositories to repositories.yaml", () => {
       "repositories",
       "credentials",
       "secret_stores",
+      "registries",
       "databases",
       "runners",
       "ssh",
@@ -342,7 +343,7 @@ describe("the app's repositories to repositories.yaml", () => {
       "mcp",
       "syslog",
     ]);
-    assert.equal(types.USAGE_FLAGS.length, 32);
+    assert.equal(types.USAGE_FLAGS.length, 33);
     // a file holds each by its key ; the seed's sections keep their names, one format for both
     const chat = await RepoObjects.descriptorOf("chat_assistant");
     const notifications = await RepoObjects.descriptorOf("notifications");
