@@ -2938,6 +2938,22 @@ export default {
     visualNotAMap: 'geen map',
     menuPreviewHint:
       'Het menu van de formulierenpagina, uit de categorieën zoals ze nu zijn. Een categorie zonder formulieren wordt daar niet getoond.',
+    // Restore : an earlier version of the file or the runtime environment open
+    versions: {
+      button: 'Eerdere versie terugzetten',
+      title: 'Eerdere versie terugzetten',
+      label: 'Versie',
+      helpGit: 'De commits van het bestand, nieuwste eerst: Terugzetten zet er een niet-opgeslagen in de editor.',
+      helpLocal: 'Een snapshot per opslag, de laatste tien: Terugzetten zet er een in de editor.',
+      changes: 'Wat Terugzetten wijzigt',
+      localSnapshot: 'Lokale snapshot',
+      saved: 'zoals opgeslagen',
+      none: 'Geen eerdere versie',
+      same: 'Deze versie is gelijk aan de open tekst.',
+      wholeFile: 'Deze versie heeft geen item met deze naam: het hele bestand wordt getoond, niet teruggezet.',
+      loadFailed: 'De versie kon niet worden gelezen: {error}',
+      restored: 'Versie teruggezet in de editor: sla haar op om haar te bewaren.',
+    },
     restoreBackup: 'Backup herstellen',
     backup: 'Backup',
     backupBeforeRestore: 'Een backup maken voor het herstellen?',

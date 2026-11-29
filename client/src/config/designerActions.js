@@ -15,6 +15,8 @@ export const DESIGNER_ACTIONS = {
   newFile: { icon: 'file-circle-plus', title: 'designer.newFile' },
   import: { icon: 'file-import', title: 'designer.import' },
   // saving it : checked, written locally, pushed to its repository, or an earlier one restored
+  // (a configuration backup in Categories, Constants and Forms ; an earlier version of the file or
+  // the runtime environment open elsewhere : AppRestoreVersionDialog)
   validate: { icon: 'check', title: 'designer.validate' },
   save: { icon: 'save', title: 'designer.save' },
   push: { icon: 'fab,git', title: 'designer.saveRepository' },

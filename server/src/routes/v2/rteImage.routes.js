@@ -19,6 +19,9 @@ router.get('/builders', rteImageController.builders);
 router.get('/job-images', rteImageController.jobImages);
 router.post('/', Middleware.checkRteDesignMiddleware, rteImageController.create);
 router.get('/:name', rteImageController.get);
+// its earlier versions (the git history of its file) and its entry in one of them
+router.get('/:name/versions', rteImageController.history);
+router.get('/:name/version', rteImageController.historyVersion);
 router.put('/:name', Middleware.checkRteDesignMiddleware, rteImageController.update);
 router.delete('/:name', Middleware.checkRteDesignMiddleware, rteImageController.remove);
 router.post('/:name/build', Middleware.checkRteBuildMiddleware, rteImageController.build);

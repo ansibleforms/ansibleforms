@@ -59,6 +59,24 @@ const projectFilesController = {
       Errors.ReturnError(res, err);
     }
   },
+  // the earlier versions of a file (the designer's Restore) : read as the file is, a file hidden
+  // from the user refused in the same words
+  async versions(req, res) {
+    try {
+      await assertFileShown(req.params.kind, req.query.path, req.user?.user, 'read');
+      res.json(RestResult.single(await ProjectFiles.versions(req.params.kind, req.query.path)));
+    } catch (err) {
+      Errors.ReturnError(res, err);
+    }
+  },
+  async version(req, res) {
+    try {
+      await assertFileShown(req.params.kind, req.query.path, req.user?.user, 'read');
+      res.json(RestResult.single(await ProjectFiles.version(req.params.kind, req.query.path, req.query.id)));
+    } catch (err) {
+      Errors.ReturnError(res, err);
+    }
+  },
   async save(req, res) {
     try {
       if (!(await holdsLock(req, res))) return;

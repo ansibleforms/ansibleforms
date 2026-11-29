@@ -2958,6 +2958,23 @@ export default {
     visualNotAMap: 'keine Zuordnung',
     menuPreviewHint:
       'Das Menü der Formularseite, aus den Kategorien, wie sie jetzt sind. Eine Kategorie ohne Formulare wird dort nicht gezeigt.',
+    // Restore : an earlier version of the file or the runtime environment open
+    versions: {
+      button: 'Frühere Version wiederherstellen',
+      title: 'Frühere Version wiederherstellen',
+      label: 'Version',
+      helpGit: 'Die Commits der Datei, neueste zuerst: Wiederherstellen setzt eine ungespeichert in den Editor.',
+      helpLocal: 'Ein Snapshot je Speichern, die letzten zehn: Wiederherstellen setzt einen in den Editor.',
+      changes: 'Was Wiederherstellen ändert',
+      localSnapshot: 'Lokaler Snapshot',
+      saved: 'wie gespeichert',
+      none: 'Keine frühere Version',
+      same: 'Diese Version gleicht dem geöffneten Text.',
+      wholeFile:
+        'Diese Version hat keinen Eintrag dieses Namens: die ganze Datei wird gezeigt, nicht wiederhergestellt.',
+      loadFailed: 'Die Version konnte nicht gelesen werden: {error}',
+      restored: 'Version im Editor wiederhergestellt: speichern Sie sie, um sie zu behalten.',
+    },
     restoreBackup: 'Backup wiederherstellen',
     backup: 'Backup',
     backupBeforeRestore: 'Vor der Wiederherstellung ein Backup erstellen?',

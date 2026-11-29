@@ -911,6 +911,48 @@ function applyInsert() {
 const addCollection = () => draft.value.collections.push({ name: '', version: '' });
 const removeCollection = (i) => draft.value.collections.splice(i, 1);
 
+// ===========================================================================
+// RESTORE : AN EARLIER VERSION OF ITS DEFINITION (AppRestoreVersionDialog, from the designer)
+// ===========================================================================
+
+/**
+ * A definition's YAML in the shape the YAML tab gives it : an earlier version compared with the
+ * one open line by line, both written the same way.
+ *
+ * Args:
+ *   text (string): the definition's YAML (an entry of a runner_rte: list).
+ *
+ * Returns:
+ *   string: its YAML as the editor writes it (the text as it is when it is no map).
+ */
+function shapeText(text) {
+  try {
+    const parsed = YAML.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return text;
+    return YAML.stringify(imageOf(draftOf(parsed)));
+  } catch {
+    return text;
+  }
+}
+
+/**
+ * Puts an earlier version of the definition open in the editor, unsaved : its fields and its
+ * YAML, its name kept (the version is the entry of that name).
+ *
+ * Args:
+ *   text (string): the definition's YAML.
+ *
+ * Raises:
+ *   Error: the text is no map of a definition's fields.
+ */
+function restoreText(text) {
+  const parsed = YAML.parse(text);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(t('designer.rte.yamlMap'));
+  draft.value = draftOf({ ...parsed, name: draft.value?.name || parsed.name });
+  yamlText.value = YAML.stringify(current.value);
+  yamlError.value = '';
+}
+
 /**
  * Loads the images and opens the first the explorer lists, as every Designer section opens on
  * its first item (config/fileExplorer.js openFirstExplorerItem).
@@ -937,6 +979,12 @@ defineExpose({
   // its name (a new one's as typed), '' with none open
   selected: computed(() => (draft.value ? selected.value || draft.value.name || 'new' : '')),
   getText: () => yamlText.value,
+  // its name as saved ('' for a new one, not saved yet) : the one whose versions Restore lists
+  savedName: computed(() => (draft.value && !isNew.value ? selected.value || '' : '')),
+  // a save pushed since (its history in git changes then)
+  unpushed,
+  shapeText,
+  restoreText,
   // as it was saved, as YAML (a new one : nothing)
   savedText: () => (original.value ? YAML.stringify(JSON.parse(original.value)) : ''),
 });

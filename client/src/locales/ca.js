@@ -2947,6 +2947,22 @@ export default {
     visualNotAMap: 'no és un mapa',
     menuPreviewHint:
       "El menú de la pàgina Formularis, a partir de les categories tal com són ara. Una categoria sense formularis no s'hi mostra.",
+    // Restore : an earlier version of the file or the runtime environment open
+    versions: {
+      button: 'Restaura una versió anterior',
+      title: 'Restaura una versió anterior',
+      label: 'Versió',
+      helpGit: 'Els commits del fitxer, el més recent primer: Restaura en posa un a l’editor, sense desar.',
+      helpLocal: 'Una instantània per desament, les deu últimes: Restaura en posa una a l’editor.',
+      changes: 'El que canvia Restaura',
+      localSnapshot: 'Instantània local',
+      saved: 'com desat',
+      none: 'Cap versió anterior',
+      same: 'Aquesta versió és igual al text obert.',
+      wholeFile: 'Aquesta versió no té cap entrada amb aquest nom: es mostra tot el fitxer, sense restaurar.',
+      loadFailed: 'No s’ha pogut llegir la versió: {error}',
+      restored: 'Versió restaurada a l’editor: desa-la per conservar-la.',
+    },
     restoreBackup: 'Restaura una còpia de seguretat',
     backup: 'Còpia de seguretat',
     backupBeforeRestore: 'Vols fer una còpia de seguretat abans de restaurar ?',
