@@ -89,8 +89,8 @@ const deleting = ref('');
 
 // ─── the explorer ─────────────────────────────────────────────────────────────
 // the folders folded, and the search (its magnifying glass) : the files whose name or path has it
-const { collapsed, toggle, allCollapsed, toggleAll, searching, filter, searchInput, toggleSearch, clearSearch } =
-  useExplorer();
+const explorer = useExplorer();
+const { collapsed, allCollapsed, toggleAll, filter } = explorer;
 
 /**
  * The explorer's rows : the folders and files, a folder before its content, each with its
@@ -648,165 +648,104 @@ defineExpose({
       /></span>
     </div>
     <AppExplorerColumn v-else-if="!sectionEmpty" class="af-files-tree">
-      <div class="file-tree-panel file-tree-even">
-        <div class="file-tree-header d-flex justify-content-between align-items-center">
-          <span class="d-flex align-items-center min-w-0" :title="listing.repository || ''">
-            <!-- > folds it away -->
-            <span
-              role="button"
-              class="tree-add-btn me-2"
-              :title="t('designer.files.hideExplorer')"
-              @click="explorerFolded = true"
-              ><FaIcon icon="chevron-right"
-            /></span>
-            <span class="text-truncate">{{
-              (!isInventories && listing.repository) || t('designer.fileExplorer')
-            }}</span>
-          </span>
-          <span class="d-flex gap-2">
-            <span
-              role="button"
-              class="tree-add-btn"
-              @click="toggleAll(shownFolders)"
-              :title="allFolded ? t('designer.expandAll') : t('designer.collapseAll')"
-              ><FaIcon :icon="allFolded ? 'angles-down' : 'angles-up'"
-            /></span>
-            <span role="button" class="tree-add-btn" @click="toggleSearch()" :title="t('designer.search')"
-              ><FaIcon icon="magnifying-glass"
-            /></span>
-            <template v-if="!readOnly && isInventories && canCreateInventories">
-              <span
-                role="button"
-                class="tree-add-btn"
-                @click="startCreate('inventory')"
-                :title="t('designer.files.newInventory')"
-                ><FaIcon icon="sitemap"
-              /></span>
-            </template>
-            <!-- the inventories hold no loose folder nor file, with or without a new inventory -->
-            <template v-else-if="!readOnly && !isInventories">
-              <span role="button" class="tree-add-btn" @click="startCreate('folder')" :title="t('designer.newFolder')"
-                ><FaIcon icon="folder"
-              /></span>
-              <span role="button" class="tree-add-btn" @click="startCreate('file')" :title="t('designer.newFile')"
-                ><FaIcon icon="file"
-              /></span>
-            </template>
-          </span>
-        </div>
-        <div v-if="searching" class="tree-search-bar">
-          <div class="tree-search-box">
-            <input
-              ref="searchInput"
-              v-model="filter"
-              type="text"
-              class="form-control form-control-sm"
-              :placeholder="t('common.search')"
-              @keydown.esc="clearSearch()"
-            />
-            <button
-              v-if="filter"
-              type="button"
-              class="tree-search-clear"
-              :title="t('common.clear')"
-              :aria-label="t('common.clear')"
-              @click="clearSearch()"
-            >
-              <FaIcon icon="xmark" />
-            </button>
-          </div>
-        </div>
-        <div class="file-tree-content">
+      <AppFileExplorer
+        :explorer="explorer"
+        :rows="rows"
+        :title="(!isInventories && listing.repository) || ''"
+        :titleTip="listing.repository || ''"
+        :allCollapsed="allFolded"
+        :newFolder="!readOnly && !isInventories"
+        :newFile="!readOnly && !isInventories"
+        even
+        @toggleAll="toggleAll(shownFolders)"
+        @newFolder="startCreate('folder')"
+        @newFile="startCreate('file')"
+      >
+        <!-- the inventories hold no loose folder nor file, with or without a new inventory -->
+        <template #actions>
+          <span
+            v-if="!readOnly && isInventories && canCreateInventories"
+            role="button"
+            class="tree-add-btn"
+            @click="startCreate('inventory')"
+            :title="t('designer.files.newInventory')"
+            ><FaIcon icon="sitemap"
+          /></span>
+        </template>
+        <template #before>
           <div v-if="listing.truncated" class="small text-warning-emphasis py-1">
             {{ t('designer.files.truncated') }}
           </div>
-          <template v-for="item in rows" :key="item.key">
-            <div
-              v-if="item.type === 'folder'"
-              class="d-flex justify-content-between align-items-center py-1 tree-node"
+        </template>
+        <!-- an inventory that is a repository : the Inventories section's mark (its tooltip says it
+             is a repository) -->
+        <template #folder-icon="{ row: item }">
+          <FaIcon
+            v-if="isInventories && item.depth === 0 && repositoryInventories.includes(item.name)"
+            icon="sitemap"
+            class="text-secondary me-2 flex-shrink-0"
+            :title="t('designer.files.inventoryRepository')"
+          />
+          <FaIcon v-else :icon="item.open ? 'folder-open' : 'folder'" class="tree-folder-icon me-2 flex-shrink-0" />
+        </template>
+        <!-- an inventory's folder : its group vars and its host vars ; any other : a new file -->
+        <template #folder-actions="{ row: item }">
+          <span
+            v-if="!readOnly && isInventories && item.depth === inventoryDepth"
+            class="d-flex gap-2 flex-shrink-0 ms-2"
+          >
+            <span
               role="button"
-              :style="{ paddingLeft: item.depth * 1.25 + 'rem' }"
-              @click="toggle(item.key)"
-            >
-              <span class="d-flex align-items-center min-w-0">
-                <FaIcon
-                  :icon="item.open ? 'chevron-down' : 'chevron-right'"
-                  class="me-1 flex-shrink-0 tree-chevron"
-                  size="xs"
-                />
-                <!-- an inventory that is a repository : the Inventories section's mark (its tooltip
-                     says it is a repository) -->
-                <FaIcon
-                  v-if="isInventories && item.depth === 0 && repositoryInventories.includes(item.name)"
-                  icon="sitemap"
-                  class="text-secondary me-2 flex-shrink-0"
-                  :title="t('designer.files.inventoryRepository')"
-                />
-                <FaIcon
-                  v-else
-                  :icon="item.open ? 'folder-open' : 'folder'"
-                  class="tree-folder-icon me-2 flex-shrink-0"
-                />
-                <span class="text-truncate" :title="item.name">{{ item.name }}</span>
-              </span>
-              <!-- an inventory's folder : its group vars and its host vars ; any other : a new file -->
+              class="tree-add-btn"
+              @click.stop="startCreate('group_vars', item.path)"
+              :title="t('designer.files.newGroupVars')"
+              ><FaIcon icon="layer-group"
+            /></span>
+            <span
+              role="button"
+              class="tree-add-btn"
+              @click.stop="startCreate('host_vars', item.path)"
+              :title="t('designer.files.newHostVars')"
+              ><FaIcon icon="server"
+            /></span>
+          </span>
+          <span v-else-if="!readOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
+            <span
+              role="button"
+              class="tree-add-btn"
+              @click.stop="startCreate('file', item.path)"
+              :title="t('designer.newFile')"
+              ><FaIcon icon="file"
+            /></span>
+          </span>
+        </template>
+        <template #row="{ row: item }">
+          <div
+            class="d-flex justify-content-between align-items-center py-1 tree-node tree-file"
+            :class="{ 'tree-active': item.path === selected, 'tree-dirty': item.path === selected && dirty }"
+            role="button"
+            :style="{ paddingLeft: item.depth * 1.25 + 1 + 'rem' }"
+            @click="open(item.path)"
+          >
+            <span class="d-flex align-items-center min-w-0">
+              <FaIcon
+                :icon="/\.ya?ml$/i.test(item.name) ? 'file-code' : 'file-lines'"
+                class="text-secondary me-2 flex-shrink-0"
+              />
+              <span class="text-truncate" :title="item.path">{{ item.name }}</span>
+            </span>
+            <span v-if="!readOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
               <span
-                v-if="!readOnly && isInventories && item.depth === inventoryDepth"
-                class="d-flex gap-2 flex-shrink-0 ms-2"
-              >
-                <span
-                  role="button"
-                  class="tree-add-btn"
-                  @click.stop="startCreate('group_vars', item.path)"
-                  :title="t('designer.files.newGroupVars')"
-                  ><FaIcon icon="layer-group"
-                /></span>
-                <span
-                  role="button"
-                  class="tree-add-btn"
-                  @click.stop="startCreate('host_vars', item.path)"
-                  :title="t('designer.files.newHostVars')"
-                  ><FaIcon icon="server"
-                /></span>
-              </span>
-              <span v-else-if="!readOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
-                <span
-                  role="button"
-                  class="tree-add-btn"
-                  @click.stop="startCreate('file', item.path)"
-                  :title="t('designer.newFile')"
-                  ><FaIcon icon="file"
-                /></span>
-              </span>
-            </div>
-            <div
-              v-else
-              class="d-flex justify-content-between align-items-center py-1 tree-node tree-file"
-              :class="{ 'tree-active': item.path === selected, 'tree-dirty': item.path === selected && dirty }"
-              role="button"
-              :style="{ paddingLeft: item.depth * 1.25 + 1 + 'rem' }"
-              @click="open(item.path)"
-            >
-              <span class="d-flex align-items-center min-w-0">
-                <FaIcon
-                  :icon="/\.ya?ml$/i.test(item.name) ? 'file-code' : 'file-lines'"
-                  class="text-secondary me-2 flex-shrink-0"
-                />
-                <span class="text-truncate" :title="item.path">{{ item.name }}</span>
-              </span>
-              <span v-if="!readOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
-                <span
-                  role="button"
-                  class="tree-del-btn"
-                  @click.stop="deleting = item.path"
-                  :title="t('designer.deleteFile')"
-                  ><FaIcon icon="times"
-                /></span>
-              </span>
-            </div>
-          </template>
-        </div>
-      </div>
+                role="button"
+                class="tree-del-btn"
+                @click.stop="deleting = item.path"
+                :title="t('designer.deleteFile')"
+                ><FaIcon icon="times"
+              /></span>
+            </span>
+          </div>
+        </template>
+      </AppFileExplorer>
     </AppExplorerColumn>
 
     <!-- a new file or folder : its path in the section's folder -->

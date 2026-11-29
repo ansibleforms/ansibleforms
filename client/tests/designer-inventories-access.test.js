@@ -49,9 +49,11 @@ describe('a new inventory needs the repositories', () => {
     );
     expect(designer).toMatch(/:canCreateInventories="canCreateInventories"/);
     expect(files).toMatch(/canCreateInventories: \{ type: Boolean, default: true \}/);
-    expect(files).toMatch(/<template v-if="!readOnly && isInventories && canCreateInventories">/);
-    // and the other sections' New folder and New file do not take its place
-    expect(files).toMatch(/<template v-else-if="!readOnly && !isInventories">/);
+    expect(files).toMatch(/v-if="!readOnly && isInventories && canCreateInventories"/);
+    // and the other sections' New folder and New file (the explorer's, AppFileExplorer) do not
+    // take its place
+    expect(files).toMatch(/:newFolder="!readOnly && !isInventories"/);
+    expect(files).toMatch(/:newFile="!readOnly && !isInventories"/);
     const start = files.slice(files.indexOf('function startCreate'));
     expect(start.slice(0, start.indexOf('\n}\n'))).toMatch(/if \(!props\.canCreateInventories\) return;/);
   });

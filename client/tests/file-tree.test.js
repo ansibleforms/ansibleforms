@@ -3,6 +3,9 @@
 // folder hides what is under it, a search keeps the paths with it, all open.
 import { describe, test, expect } from 'vitest';
 import { nextTick } from 'vue';
+import { readFileSync } from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { treeRows, treeFolders, defaultKeyOf } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 
@@ -99,5 +102,23 @@ describe('the folding and the search of an explorer', () => {
     expect(keys.toggleSearch).toBe(forms.toggleSearch);
     keys.toggle('folder:a');
     expect(forms.isCollapsed('folder:a')).toBe(false);
+  });
+});
+
+describe('every Designer section on the one explorer', () => {
+  const read = (f) => readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src', f), 'utf8');
+
+  test('the forms, the categories and constants, the files and the RTE images draw AppFileExplorer', () => {
+    expect(read('pages/designer.vue').match(/<AppFileExplorer\b/g)).toHaveLength(2);
+    for (const f of ['components/AppProjectFiles.vue', 'components/AppRteImages.vue']) {
+      expect(read(f), f).toMatch(/<AppFileExplorer\b/);
+    }
+  });
+
+  test('its look in one stylesheet, no copy left in a section', () => {
+    for (const f of ['pages/designer.vue', 'components/AppProjectFiles.vue', 'components/AppRteImages.vue']) {
+      expect(read(f), f).not.toMatch(/^\.(file-tree-panel|tree-node|tree-add-btn) \{/m);
+    }
+    expect(read('styles/fileExplorer.scss')).toMatch(/^\.file-tree-panel \{/m);
   });
 });

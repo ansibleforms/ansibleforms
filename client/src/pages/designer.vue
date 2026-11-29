@@ -2773,16 +2773,7 @@ function deleteForm(id) {
 // the forms explorer : its rows folded, and its search (its magnifying glass) : the forms and
 // files whose name has it (composables/useExplorer.js)
 const formsExplorer = useExplorer();
-const {
-  collapsed: collapsedPaths,
-  isCollapsed,
-  toggle: toggleCollapse,
-  searching: treeSearch,
-  filter: treeFilter,
-  searchInput: treeSearchInput,
-  toggleSearch: toggleTreeSearch,
-  clearSearch: clearTreeSearch,
-} = formsExplorer;
+const { collapsed: collapsedPaths, isCollapsed, toggle: toggleCollapse, filter: treeFilter } = formsExplorer;
 // the categories' and the constants' explorers : their own folders folded, the forms' search
 const keyExplorers = {
   categories: useExplorer({ searchOf: formsExplorer }),
@@ -5625,293 +5616,163 @@ onBeforeUnmount(() => {
                 /></span>
               </div>
               <AppExplorerColumn v-else-if="currentTab == 'Forms'" class="designer-tree">
-                <div class="file-tree-panel">
-                  <div class="file-tree-header d-flex justify-content-between align-items-center">
-                    <!-- its heading on one line, cut with an ellipsis when narrow (as the file sections') -->
-                    <span class="d-flex align-items-center min-w-0"
-                      ><span
-                        role="button"
-                        class="tree-add-btn me-2"
-                        :title="t('designer.files.hideExplorer')"
-                        @click="explorerFolded = true"
-                        ><FaIcon icon="chevron-right" /></span
-                      ><span class="text-truncate">{{ t('designer.fileExplorer') }}</span></span
-                    >
-                    <span class="d-flex gap-2">
+                <AppFileExplorer
+                  :explorer="formsExplorer"
+                  :rows="fileTreeFlat"
+                  :allCollapsed="allTreeCollapsed"
+                  newFolder
+                  newFile
+                  @toggleAll="formsExplorer.toggleAll(allTreeKeys)"
+                  @newFolder="openNewFolder()"
+                  @newFile="openNewFile()"
+                  @folderMenu="(e, row) => openContextMenu(e, { type: 'folder', name: row.name, path: row.path })"
+                >
+                  <template #folder-actions="{ row: item }">
+                    <span class="d-flex gap-2 flex-shrink-0 ms-2">
                       <span
                         role="button"
                         class="tree-add-btn"
-                        @click="formsExplorer.toggleAll(allTreeKeys)"
-                        :title="allTreeCollapsed ? t('designer.expandAll') : t('designer.collapseAll')"
-                        ><FaIcon :icon="allTreeCollapsed ? 'angles-down' : 'angles-up'"
-                      /></span>
-                      <span role="button" class="tree-add-btn" @click="toggleTreeSearch()" :title="t('designer.search')"
-                        ><FaIcon icon="magnifying-glass"
-                      /></span>
-                      <span role="button" class="tree-add-btn" @click="openNewFolder()" :title="t('designer.newFolder')"
-                        ><FaIcon icon="folder"
-                      /></span>
-                      <span role="button" class="tree-add-btn" @click="openNewFile()" :title="t('designer.newFile')"
+                        @click.stop="openNewFileInFolder(item.path)"
+                        :title="t('designer.newFile')"
                         ><FaIcon icon="file"
                       /></span>
-                    </span>
-                  </div>
-                  <div v-if="treeSearch" class="tree-search-bar">
-                    <div class="tree-search-box">
-                      <input
-                        type="text"
-                        class="form-control form-control-sm"
-                        v-model="treeFilter"
-                        :placeholder="t('common.search')"
-                        ref="treeSearchInput"
-                        @keydown.esc="clearTreeSearch()"
-                      />
-                      <button
-                        v-if="treeFilter"
-                        type="button"
-                        class="tree-search-clear"
-                        :title="t('common.clear')"
-                        :aria-label="t('common.clear')"
-                        @click="clearTreeSearch()"
-                      >
-                        <FaIcon icon="xmark" />
-                      </button>
-                    </div>
-                  </div>
-                  <div class="file-tree-content">
-                    <template v-for="(item, idx) in fileTreeFlat" :key="'tree-' + idx">
-                      <div
-                        v-if="item.type === 'folder'"
-                        class="d-flex justify-content-between align-items-center py-1 tree-node"
+                      <span
                         role="button"
-                        :style="{ paddingLeft: item.depth * 1.25 + 'rem' }"
-                        @click="toggleCollapse(item.key)"
-                        @contextmenu="openContextMenu($event, { type: 'folder', name: item.name, path: item.path })"
+                        class="tree-del-btn"
+                        @click.stop="confirmDeleteFolder(item.path)"
+                        :title="t('designer.deleteFolder')"
+                        ><FaIcon icon="times"
+                      /></span>
+                    </span>
+                  </template>
+                  <!-- a forms file, its forms under it -->
+                  <template #row="{ row: item }">
+                    <div
+                      class="d-flex justify-content-between align-items-center py-1 tree-node"
+                      :class="{ 'tree-drop-target': dragFormId && dragFormId !== null }"
+                      :style="{ paddingLeft: item.depth * 1.25 + 'rem' }"
+                      @click="toggleCollapse(item.key)"
+                      @contextmenu="openContextMenu($event, { type: 'file', source: item.source, name: item.name })"
+                      @dragover="onDragOver"
+                      @drop="onDropOnFile(item.source, $event)"
+                      role="button"
+                    >
+                      <span class="d-flex align-items-center min-w-0">
+                        <FaIcon
+                          :icon="isCollapsed(item.key) ? 'chevron-right' : 'chevron-down'"
+                          class="me-1 flex-shrink-0 tree-chevron"
+                          size="xs"
+                        />
+                        <FaIcon icon="file-code" class="text-secondary me-2 flex-shrink-0" />
+                        <span class="fw-semibold text-truncate" :title="item.name || t('designer.baseFile')">{{
+                          item.name || t('designer.baseFile')
+                        }}</span>
+                      </span>
+                      <span class="d-flex gap-2 flex-shrink-0 ms-2">
+                        <span
+                          role="button"
+                          class="tree-add-btn"
+                          @click.stop="addForm(item.source)"
+                          :title="t('designer.addForm')"
+                        >
+                          <FaIcon icon="plus" />
+                        </span>
+                        <!-- no delete for the base file : it is not a file on disk -->
+                        <span
+                          v-if="item.source"
+                          role="button"
+                          class="tree-del-btn"
+                          @click.stop="confirmDeleteFile(item.source)"
+                          :title="t('designer.deleteFile')"
+                        >
+                          <FaIcon icon="times" />
+                        </span>
+                      </span>
+                    </div>
+                    <template v-if="!isCollapsed(item.key) || treeFilter">
+                      <div
+                        v-for="n in formnames(item.source).filter(
+                          (f) => !treeFilter || (f.name || '').toLowerCase().includes(treeFilter.toLowerCase()),
+                        )"
+                        :key="n.id"
+                        class="d-flex justify-content-between align-items-center py-1 tree-node tree-form"
+                        :class="{
+                          'tree-active': isCurrentForm(n.id),
+                          'tree-dirty': isFormDirty(n.id),
+                          'tree-drop-above': dropTargetId === n.id && dragFormId,
+                        }"
+                        :style="{ paddingLeft: (item.depth + 1) * 1.25 + 'rem' }"
+                        role="button"
+                        :draggable="!readOnlyForm(n.id)"
+                        @click="selectForm(n.id)"
+                        @contextmenu="openContextMenu($event, { type: 'form', id: n.id, name: n.name })"
+                        @dragstart="onDragStart(n.id, $event)"
+                        @dragend="
+                          dragFormId = null;
+                          dropTargetId = null;
+                        "
+                        @dragover="onFormDragOver(n.id, $event)"
+                        @drop="onDropOnForm(n.id, $event)"
+                        @dragleave="dropTargetId === n.id && (dropTargetId = null)"
                       >
                         <span class="d-flex align-items-center min-w-0">
-                          <FaIcon
-                            :icon="isCollapsed(item.key) ? 'chevron-right' : 'chevron-down'"
-                            class="me-1 flex-shrink-0 tree-chevron"
-                            size="xs"
-                          />
-                          <FaIcon
-                            :icon="isCollapsed(item.key) ? 'folder' : 'folder-open'"
-                            class="tree-folder-icon me-2 flex-shrink-0"
-                          />
-                          <span class="text-truncate" :title="item.name">{{ item.name }}</span>
+                          <FaIcon v-if="n.icon" :icon="n.icon" class="me-2 flex-shrink-0" />
+                          <span class="text-truncate" :title="n.name">{{ n.name }}</span>
                         </span>
-                        <span class="d-flex gap-2 flex-shrink-0 ms-2">
-                          <span
-                            role="button"
-                            class="tree-add-btn"
-                            @click.stop="openNewFileInFolder(item.path)"
-                            :title="t('designer.newFile')"
-                            ><FaIcon icon="file"
-                          /></span>
-                          <span
-                            role="button"
-                            class="tree-del-btn"
-                            @click.stop="confirmDeleteFolder(item.path)"
-                            :title="t('designer.deleteFolder')"
-                            ><FaIcon icon="times"
-                          /></span>
+                        <span
+                          v-if="!readOnlyForm(n.id)"
+                          role="button"
+                          class="tree-del-btn flex-shrink-0 ms-2"
+                          @click.stop="deleteForm(n.id)"
+                        >
+                          <FaIcon icon="times" />
                         </span>
                       </div>
-                      <template v-else>
-                        <div
-                          class="d-flex justify-content-between align-items-center py-1 tree-node"
-                          :class="{ 'tree-drop-target': dragFormId && dragFormId !== null }"
-                          :style="{ paddingLeft: item.depth * 1.25 + 'rem' }"
-                          @click="toggleCollapse(item.key)"
-                          @contextmenu="openContextMenu($event, { type: 'file', source: item.source, name: item.name })"
-                          @dragover="onDragOver"
-                          @drop="onDropOnFile(item.source, $event)"
-                          role="button"
-                        >
-                          <span class="d-flex align-items-center min-w-0">
-                            <FaIcon
-                              :icon="isCollapsed(item.key) ? 'chevron-right' : 'chevron-down'"
-                              class="me-1 flex-shrink-0 tree-chevron"
-                              size="xs"
-                            />
-                            <FaIcon icon="file-code" class="text-secondary me-2 flex-shrink-0" />
-                            <span class="fw-semibold text-truncate" :title="item.name || t('designer.baseFile')">{{
-                              item.name || t('designer.baseFile')
-                            }}</span>
-                          </span>
-                          <span class="d-flex gap-2 flex-shrink-0 ms-2">
-                            <span
-                              role="button"
-                              class="tree-add-btn"
-                              @click.stop="addForm(item.source)"
-                              :title="t('designer.addForm')"
-                            >
-                              <FaIcon icon="plus" />
-                            </span>
-                            <!-- no delete for the base file : it is not a file on disk -->
-                            <span
-                              v-if="item.source"
-                              role="button"
-                              class="tree-del-btn"
-                              @click.stop="confirmDeleteFile(item.source)"
-                              :title="t('designer.deleteFile')"
-                            >
-                              <FaIcon icon="times" />
-                            </span>
-                          </span>
-                        </div>
-                        <template v-if="!isCollapsed(item.key) || treeFilter">
-                          <div
-                            v-for="n in formnames(item.source).filter(
-                              (f) => !treeFilter || (f.name || '').toLowerCase().includes(treeFilter.toLowerCase()),
-                            )"
-                            :key="n.id"
-                            class="d-flex justify-content-between align-items-center py-1 tree-node tree-form"
-                            :class="{
-                              'tree-active': isCurrentForm(n.id),
-                              'tree-dirty': isFormDirty(n.id),
-                              'tree-drop-above': dropTargetId === n.id && dragFormId,
-                            }"
-                            :style="{ paddingLeft: (item.depth + 1) * 1.25 + 'rem' }"
-                            role="button"
-                            :draggable="!readOnlyForm(n.id)"
-                            @click="selectForm(n.id)"
-                            @contextmenu="openContextMenu($event, { type: 'form', id: n.id, name: n.name })"
-                            @dragstart="onDragStart(n.id, $event)"
-                            @dragend="
-                              dragFormId = null;
-                              dropTargetId = null;
-                            "
-                            @dragover="onFormDragOver(n.id, $event)"
-                            @drop="onDropOnForm(n.id, $event)"
-                            @dragleave="dropTargetId === n.id && (dropTargetId = null)"
-                          >
-                            <span class="d-flex align-items-center min-w-0">
-                              <FaIcon v-if="n.icon" :icon="n.icon" class="me-2 flex-shrink-0" />
-                              <span class="text-truncate" :title="n.name">{{ n.name }}</span>
-                            </span>
-                            <span
-                              v-if="!readOnlyForm(n.id)"
-                              role="button"
-                              class="tree-del-btn flex-shrink-0 ms-2"
-                              @click.stop="deleteForm(n.id)"
-                            >
-                              <FaIcon icon="times" />
-                            </span>
-                          </div>
-                        </template>
-                      </template>
                     </template>
-                  </div>
-                </div>
+                  </template>
+                </AppFileExplorer>
               </AppExplorerColumn>
               <!-- the categories' or the constants' files : each file, its entries under it ; the file
                    clicked is the one the editors show (lib/keyFiles.js) -->
               <AppExplorerColumn v-else-if="keyTab" class="designer-tree">
-                <div class="file-tree-panel">
-                  <div class="file-tree-header d-flex justify-content-between align-items-center">
-                    <span class="d-flex align-items-center min-w-0"
-                      ><span
-                        role="button"
-                        class="tree-add-btn me-2"
-                        :title="t('designer.files.hideExplorer')"
-                        @click="explorerFolded = true"
-                        ><FaIcon icon="chevron-right" /></span
-                      ><span class="text-truncate">{{ t('designer.fileExplorer') }}</span></span
+                <AppFileExplorer
+                  :explorer="keyExplorers[keyTab]"
+                  :key="keyTab"
+                  :rows="keyTreeRows(keyTab)"
+                  :allCollapsed="keyAllCollapsed(keyTab)"
+                  :newFile="keySplit(keyTab) && !keyReadOnly"
+                  @toggleAll="keyExplorers[keyTab].toggleAll(keyCollapseKeys(keyTab))"
+                  @newFile="openNewFile()"
+                >
+                  <template #row="{ row }">
+                    <div
+                      class="d-flex justify-content-between align-items-center py-1 tree-node"
+                      :class="{ 'tree-active': !keySplit(keyTab) || keySelected[keyTab] === row.file }"
+                      role="button"
+                      :style="{ paddingLeft: row.depth * 1.25 + 'rem' }"
+                      @click="selectKeyFile(keyTab, row.file)"
                     >
-                    <span class="d-flex gap-2">
-                      <span
-                        role="button"
-                        class="tree-add-btn"
-                        @click="keyExplorers[keyTab].toggleAll(keyCollapseKeys(keyTab))"
-                        :title="keyAllCollapsed(keyTab) ? t('designer.expandAll') : t('designer.collapseAll')"
-                        ><FaIcon :icon="keyAllCollapsed(keyTab) ? 'angles-down' : 'angles-up'"
-                      /></span>
-                      <span role="button" class="tree-add-btn" @click="toggleTreeSearch()" :title="t('designer.search')"
-                        ><FaIcon icon="magnifying-glass"
-                      /></span>
+                      <span class="d-flex align-items-center min-w-0">
+                        <FaIcon
+                          :icon="row.unread ? 'triangle-exclamation' : 'file-code'"
+                          :class="row.unread ? 'text-warning' : 'text-secondary'"
+                          class="me-2 flex-shrink-0"
+                        />
+                        <span class="text-truncate" :title="row.file || t('designer.baseFile')">{{
+                          row.name || t('designer.baseFile')
+                        }}</span>
+                      </span>
                       <span
                         v-if="keySplit(keyTab) && !keyReadOnly"
                         role="button"
-                        class="tree-add-btn"
-                        @click="openNewFile()"
-                        :title="t('designer.newFile')"
-                        ><FaIcon icon="file"
+                        class="tree-del-btn flex-shrink-0 ms-2"
+                        @click.stop="confirmDeleteKeyFile(keyTab, row.file)"
+                        :title="t('designer.deleteFile')"
+                        ><FaIcon icon="times"
                       /></span>
-                    </span>
-                  </div>
-                  <div v-if="treeSearch" class="tree-search-bar">
-                    <div class="tree-search-box">
-                      <input
-                        type="text"
-                        class="form-control form-control-sm"
-                        v-model="treeFilter"
-                        :placeholder="t('common.search')"
-                        ref="treeSearchInput"
-                        @keydown.esc="clearTreeSearch()"
-                      />
-                      <button
-                        v-if="treeFilter"
-                        type="button"
-                        class="tree-search-clear"
-                        :title="t('common.clear')"
-                        :aria-label="t('common.clear')"
-                        @click="clearTreeSearch()"
-                      >
-                        <FaIcon icon="xmark" />
-                      </button>
                     </div>
-                  </div>
-                  <div class="file-tree-content">
-                    <template v-for="row in keyTreeRows(keyTab)" :key="'key-' + keyTab + '-' + row.key">
-                      <div
-                        v-if="row.type === 'folder'"
-                        class="d-flex align-items-center py-1 tree-node"
-                        role="button"
-                        :style="{ paddingLeft: row.depth * 1.25 + 'rem' }"
-                        @click="keyExplorers[keyTab].toggle(row.key)"
-                      >
-                        <FaIcon
-                          :icon="row.open ? 'chevron-down' : 'chevron-right'"
-                          class="me-1 flex-shrink-0 tree-chevron"
-                          size="xs"
-                        />
-                        <FaIcon
-                          :icon="row.open ? 'folder-open' : 'folder'"
-                          class="tree-folder-icon me-2 flex-shrink-0"
-                        />
-                        <span class="text-truncate" :title="row.name">{{ row.name }}</span>
-                      </div>
-                      <div
-                        v-else
-                        class="d-flex justify-content-between align-items-center py-1 tree-node"
-                        :class="{ 'tree-active': !keySplit(keyTab) || keySelected[keyTab] === row.file }"
-                        role="button"
-                        :style="{ paddingLeft: row.depth * 1.25 + 'rem' }"
-                        @click="selectKeyFile(keyTab, row.file)"
-                      >
-                        <span class="d-flex align-items-center min-w-0">
-                          <FaIcon
-                            :icon="row.unread ? 'triangle-exclamation' : 'file-code'"
-                            :class="row.unread ? 'text-warning' : 'text-secondary'"
-                            class="me-2 flex-shrink-0"
-                          />
-                          <span class="text-truncate" :title="row.file || t('designer.baseFile')">{{
-                            row.name || t('designer.baseFile')
-                          }}</span>
-                        </span>
-                        <span
-                          v-if="keySplit(keyTab) && !keyReadOnly"
-                          role="button"
-                          class="tree-del-btn flex-shrink-0 ms-2"
-                          @click.stop="confirmDeleteKeyFile(keyTab, row.file)"
-                          :title="t('designer.deleteFile')"
-                          ><FaIcon icon="times"
-                        /></span>
-                      </div>
-                    </template>
-                  </div>
-                </div>
+                  </template>
+                </AppFileExplorer>
               </AppExplorerColumn>
             </div>
           </div>

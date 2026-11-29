@@ -310,8 +310,8 @@ const onlineBuilders = computed(() => builders.value.filter((b) => b.online).len
 // no repository used for RTE images : no explorer at all
 const sectionEmpty = computed(() => !repositories.value.length);
 // the folders folded, and the search
-const { collapsed, toggle, allCollapsed, toggleAll, searching, filter, query, searchInput, toggleSearch, clearSearch } =
-  useExplorer();
+const explorer = useExplorer();
+const { collapsed, toggle, allCollapsed, toggleAll, filter, query } = explorer;
 // the explorer's rows, as the forms explorer's : the folders of the images' files, each file - the
 // image itself when it holds one (a folder of the image's name, its rte.yaml in it), else its
 // images under it -, each level its folders first then its files, by name (lib/fileTree.js) ;
@@ -1135,132 +1135,73 @@ defineExpose({ actions, dirty, leave, load });
     </div>
     <!-- the images, in the folders of their files -->
     <AppExplorerColumn v-else-if="!sectionEmpty" class="af-files-tree">
-      <div class="file-tree-panel file-tree-even">
-        <div class="file-tree-header d-flex justify-content-between align-items-center">
-          <span class="d-flex align-items-center min-w-0">
-            <span
-              role="button"
-              class="tree-add-btn me-2"
-              :title="t('designer.files.hideExplorer')"
-              @click="explorerFolded = true"
-              ><FaIcon icon="chevron-right"
-            /></span>
-            <span class="text-truncate">{{ t('designer.fileExplorer') }}</span>
-          </span>
-          <span class="d-flex gap-2">
-            <span
-              v-if="folders.length"
-              role="button"
-              class="tree-add-btn"
-              @click="toggleAll(folders)"
-              :title="allFolded ? t('designer.expandAll') : t('designer.collapseAll')"
-              ><FaIcon :icon="allFolded ? 'angles-down' : 'angles-up'"
-            /></span>
-            <span role="button" class="tree-add-btn" @click="toggleSearch()" :title="t('designer.search')"
-              ><FaIcon icon="magnifying-glass"
-            /></span>
-            <span v-if="!readOnly" role="button" class="tree-add-btn" @click="newImage()" :title="t('designer.rte.new')"
-              ><FaIcon icon="cube"
-            /></span>
-          </span>
-        </div>
-        <div v-if="searching" class="tree-search-bar">
-          <div class="tree-search-box">
-            <input
-              ref="searchInput"
-              v-model="filter"
-              type="text"
-              class="form-control form-control-sm"
-              :placeholder="t('common.search')"
-              @keydown.esc="clearSearch()"
-            />
-            <button
-              v-if="filter"
-              type="button"
-              class="tree-search-clear"
-              :title="t('common.clear')"
-              :aria-label="t('common.clear')"
-              @click="clearSearch()"
-            >
-              <FaIcon icon="xmark" />
-            </button>
+      <AppFileExplorer
+        :explorer="explorer"
+        :rows="rows"
+        :allCollapsed="allFolded"
+        :collapseAll="folders.length > 0"
+        even
+        :indent="0.25"
+        @toggleAll="toggleAll(folders)"
+      >
+        <template #actions>
+          <span v-if="!readOnly" role="button" class="tree-add-btn" @click="newImage()" :title="t('designer.rte.new')"
+            ><FaIcon icon="cube"
+          /></span>
+        </template>
+        <template #row="{ row: item }">
+          <!-- a file : its images under it -->
+          <div
+            v-if="item.type === 'file'"
+            class="d-flex justify-content-between align-items-center py-1 tree-node"
+            role="button"
+            :style="{ paddingLeft: item.depth * 1.25 + 0.25 + 'rem' }"
+            @click="toggle(item.key)"
+          >
+            <span class="d-flex align-items-center min-w-0">
+              <FaIcon
+                :icon="item.open ? 'chevron-down' : 'chevron-right'"
+                class="me-1 flex-shrink-0 tree-chevron"
+                size="xs"
+              />
+              <FaIcon icon="file-code" class="text-secondary me-2 flex-shrink-0" />
+              <span class="fw-semibold text-truncate" :title="item.title">{{ item.name }}</span>
+            </span>
           </div>
-        </div>
-        <div class="file-tree-content">
-          <template v-for="item in rows" :key="item.key">
-            <!-- a folder -->
-            <div
-              v-if="item.type === 'folder'"
-              class="d-flex justify-content-between align-items-center py-1 tree-node"
-              role="button"
-              :style="{ paddingLeft: item.depth * 1.25 + 0.25 + 'rem' }"
-              @click="toggle(item.key)"
-            >
-              <span class="d-flex align-items-center min-w-0">
-                <FaIcon
-                  :icon="item.open ? 'chevron-down' : 'chevron-right'"
-                  class="me-1 flex-shrink-0 tree-chevron"
-                  size="xs"
-                />
-                <FaIcon :icon="item.open ? 'folder-open' : 'folder'" class="tree-folder-icon me-2 flex-shrink-0" />
-                <span class="text-truncate" :title="item.title">{{ item.name }}</span>
-              </span>
-            </div>
-            <!-- a file : its images under it -->
-            <div
-              v-else-if="item.type === 'file'"
-              class="d-flex justify-content-between align-items-center py-1 tree-node"
-              role="button"
-              :style="{ paddingLeft: item.depth * 1.25 + 0.25 + 'rem' }"
-              @click="toggle(item.key)"
-            >
-              <span class="d-flex align-items-center min-w-0">
-                <FaIcon
-                  :icon="item.open ? 'chevron-down' : 'chevron-right'"
-                  class="me-1 flex-shrink-0 tree-chevron"
-                  size="xs"
-                />
-                <FaIcon icon="file-code" class="text-secondary me-2 flex-shrink-0" />
-                <span class="fw-semibold text-truncate" :title="item.title">{{ item.name }}</span>
-              </span>
-            </div>
-            <!-- an image : its file in the tooltip, or why it is not valid -->
-            <div
-              v-else
-              class="d-flex justify-content-between align-items-center py-1 tree-node tree-file"
-              :class="{
-                'tree-active': item.name === selected && !isNew,
-                'tree-dirty': item.name === selected && dirty,
-              }"
-              role="button"
-              :style="{ paddingLeft: item.depth * 1.25 + 1 + 'rem' }"
-              @click="open(item.name)"
-            >
-              <span class="d-flex align-items-center min-w-0">
-                <!-- the file it is (its rte.yaml), or one image among others of its file -->
-                <FaIcon
-                  :icon="item.img.error ? 'triangle-exclamation' : item.label !== item.name ? 'file-code' : 'cube'"
-                  :class="item.img.error ? 'text-warning' : 'text-secondary'"
-                  class="me-2 flex-shrink-0"
-                />
-                <span class="text-truncate" :title="item.img.error || item.img.file">{{ item.label }}</span>
-              </span>
-              <span v-if="!readOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
-                <span
-                  role="button"
-                  class="tree-del-btn"
-                  @click.stop="remove(item.name)"
-                  :title="t('designer.rte.remove')"
-                  ><FaIcon icon="times"
-                /></span>
-              </span>
-            </div>
-          </template>
+          <!-- an image : its file in the tooltip, or why it is not valid -->
+          <div
+            v-else
+            class="d-flex justify-content-between align-items-center py-1 tree-node tree-file"
+            :class="{
+              'tree-active': item.name === selected && !isNew,
+              'tree-dirty': item.name === selected && dirty,
+            }"
+            role="button"
+            :style="{ paddingLeft: item.depth * 1.25 + 1 + 'rem' }"
+            @click="open(item.name)"
+          >
+            <span class="d-flex align-items-center min-w-0">
+              <!-- the file it is (its rte.yaml), or one image among others of its file -->
+              <FaIcon
+                :icon="item.img.error ? 'triangle-exclamation' : item.label !== item.name ? 'file-code' : 'cube'"
+                :class="item.img.error ? 'text-warning' : 'text-secondary'"
+                class="me-2 flex-shrink-0"
+              />
+              <span class="text-truncate" :title="item.img.error || item.img.file">{{ item.label }}</span>
+            </span>
+            <span v-if="!readOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
+              <span role="button" class="tree-del-btn" @click.stop="remove(item.name)" :title="t('designer.rte.remove')"
+                ><FaIcon icon="times"
+              /></span>
+            </span>
+          </div>
+        </template>
+        <template #after>
           <div v-if="!rows.length" class="small text-body-secondary py-2">
             {{ filter ? t('common.noFilterMatch') : t('designer.rte.noImages') }}
           </div>
-        </div>
-      </div>
+        </template>
+      </AppFileExplorer>
     </AppExplorerColumn>
     <!-- New : its name first (its folder's), and its repository when there are several -->
     <BsModal v-if="asking" size="md" icon="plus" @close="asking = false">
