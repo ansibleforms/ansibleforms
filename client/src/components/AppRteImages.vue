@@ -8,6 +8,8 @@
 /*  and Preview (the Dockerfile a builder is handed, and its      */
 /*  files). Save writes it to its file, Push commits and pushes,  */
 /*  Build hands it to a builder (a job : its log on the job page).*/
+/*  Import adds definitions of a YAML file, each saved as a new   */
+/*  one (as Save writes a new one).                               */
 /*  Its toolbar actions are read by the Designer (actions).       */
 /*                                                                */
 /*  Props                                                         */
@@ -34,6 +36,7 @@ import { DESIGNER_ACTIONS } from '@/config/designerActions';
 import { applyRteInsert } from '@/lib/rteImageEdit';
 import { treeRows } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
+import { rteDefinitionsFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
 import { useAppStore } from '@/stores/app';
 import {
   EXPLORER_WIDTH,
@@ -505,6 +508,101 @@ function createImage() {
 }
 
 // ===========================================================================
+// IMPORT : DEFINITIONS OF A YAML FILE, EACH SAVED AS A NEW ONE
+// ===========================================================================
+
+// the file picker (hidden, openImport clicks it), and the import under way : { entries, skipped }
+const importInput = ref(null);
+const importing = ref(null);
+
+/** Import : the file picker (refused without a repository to save them to). */
+function openImport() {
+  if (props.readOnly || busy.value) return;
+  if (!repositories.value.length) {
+    toast.error(t('designer.rte.noRepository'));
+    return;
+  }
+  importInput.value?.click();
+}
+
+/**
+ * Reads the file picked : its definitions (a runner_rte: list, a list, or one) offered in the
+ * shared dialog (AppImportPickDialog), a name a runtime environment has unchecked and marked.
+ *
+ * Args:
+ *   event (Event): the file input's change.
+ */
+async function onImportFile(event) {
+  const file = event.target.files?.[0];
+  // cleared, so the very same file picked again fires a change
+  event.target.value = '';
+  if (!file) return;
+  // Step 1 : a YAML file, read
+  if (!fileAccepted(file.name, ['yaml', 'yml'])) {
+    toast.error(t('designer.importNotYaml'));
+    return;
+  }
+  let text;
+  try {
+    text = await file.text();
+  } catch {
+    toast.error(t('designer.importReadFailed'));
+    return;
+  }
+  // Step 2 : its definitions, each with a name the server takes
+  const read = rteDefinitionsFromYaml(text, NAME);
+  if (read.error) {
+    toast.error(t('designer.importBadYaml'));
+    return;
+  }
+  if (!read.definitions.length) {
+    toast.warning(t('designer.imports.noRte'));
+    return;
+  }
+  // Step 3 : offered, into the repository a new one goes to
+  const entries = pickEntries(
+    read.definitions.map((d) => d.name),
+    images.value.map((i) => i.name),
+    t('designer.imports.takenBadge'),
+  );
+  entries.forEach((e, i) => (e.definition = read.definitions[i]));
+  if (!repositories.value.includes(newRepository.value)) newRepository.value = repositories.value[0] || '';
+  importing.value = { entries, skipped: read.skipped };
+}
+
+/**
+ * Saves each definition checked as a new one, through the create path Save takes for a new one
+ * (POST /api/v2/rte-images), its fields read as the editor reads them ; then opens the first.
+ * The names a runtime environment has are skipped and said.
+ */
+async function doImport() {
+  const imp = importing.value;
+  if (!imp || props.readOnly || busy.value) return;
+  const skipped = imp.entries.filter((e) => e.disabled).map((e) => e.name);
+  const added = [];
+  busy.value = true;
+  try {
+    for (const e of imp.entries.filter((x) => x.include && !x.disabled)) {
+      try {
+        const res = await axios.post(api, { image: imageOf(draftOf(e.definition)), repository: newRepository.value });
+        added.push(res.data.name);
+      } catch (err) {
+        toast.error(`${e.name}: ${why(err)}`);
+      }
+    }
+  } finally {
+    busy.value = false;
+  }
+  importing.value = null;
+  if (skipped.length) toast.warning(t('designer.imports.entriesSkipped', { names: skipped.join(', ') }));
+  if (!added.length) return;
+  unpushed.value = true;
+  toast.success(t('designer.imports.rteDone', { count: added.length }, added.length));
+  await load();
+  await open(added[0]);
+}
+
+// ===========================================================================
 // THE YAML AND THE PREVIEW
 // ===========================================================================
 
@@ -718,6 +816,7 @@ async function leave(go) {
 // the toolbar's actions (config/designerActions.js), as the Designer shows them
 const actions = computed(() => [
   { key: 'newFile', run: newImage, disabled: busy.value || props.readOnly, title: t('designer.rte.new') },
+  { key: 'import', run: openImport, disabled: busy.value || props.readOnly },
   { key: 'save', run: save, disabled: !dirty.value || busy.value || props.readOnly || !!yamlError.value },
   {
     key: 'push',
@@ -1257,6 +1356,22 @@ defineExpose({
         }}</BsButton>
       </template>
     </BsModal>
+    <!-- Import : the definitions of a YAML file, into a repository when there are several -->
+    <input ref="importInput" type="file" accept=".yaml,.yml,text/yaml" class="d-none" @change="onImportFile" />
+    <AppImportPickDialog
+      v-if="importing"
+      :title="t('designer.imports.rteTitle')"
+      :help="t('designer.imports.rteHelp')"
+      :entries="importing.entries"
+      :targets="repositories.length > 1 ? repositories.map((r) => ({ value: r, label: r })) : []"
+      v-model:target="newRepository"
+      :targetLabel="t('designer.rte.repository')"
+      targetIcon="code-branch"
+      :skipped="importing.skipped > 0 ? t('designer.imports.entriesNotRead', importing.skipped) : ''"
+      :busy="busy"
+      @import="doImport()"
+      @close="importing = null"
+    />
     <!-- the YAML tab's dialogs : a part of the image set or added -->
     <BsModal v-if="insert" size="md" :icon="DESIGNER_ACTIONS[insert].icon" @close="insert = null">
       <template #title>{{ t(DESIGNER_ACTIONS[insert].title) }}</template>

@@ -6,7 +6,8 @@
 /*  repositories) in an explorer on                               */
 /*  the right, the file chosen in the editor. Its actions sit in  */
 /*  the designer's toolbar (exposed) : save, push, new file,      */
-/*  reload, revert ; a file is deleted from its row.              */
+/*  import (a file from the computer as a new one), reload,       */
+/*  revert ; a file is deleted from its row.                      */
 /*                                                                */
 /*  @props:                                                       */
 /*      kind: String - 'playbooks', 'vars' or 'inventories'       */
@@ -45,6 +46,12 @@ import { inventoryOf, inventoryFileRole } from '@/config/inventoryTree';
 import { treeRows } from '@/lib/fileTree';
 import { repositoryOfFile } from '@/lib/pushTarget';
 import { useExplorer } from '@/composables/useExplorer';
+import {
+  uploadPathProblem,
+  inventoryNameProblem as nameProblemOf,
+  inventoryNameFrom,
+  inventoryFormatOf,
+} from '@/lib/importEntries';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -298,16 +305,26 @@ const inventoryNames = computed(() => [
     ...repositoryInventories.value,
   ]),
 ]);
-// why a new inventory's name is refused, as it is typed ('' : taken)
-const inventoryNameProblem = computed(() => {
-  if (creating.value?.kind !== 'inventory') return '';
-  const name = String(creating.value.name || '').trim();
-  if (!name) return '';
-  if (!/^[A-Za-z0-9._-]+$/.test(name) || name === '.' || name === '..') return t('designer.files.inventoryNameInvalid');
-  if (inventoryNames.value.some((n) => n.toLowerCase() === name.toLowerCase()))
-    return t('designer.files.inventoryNameTaken');
+/**
+ * Why a new inventory's name is refused, in words (lib/importEntries.js inventoryNameProblem) : the
+ * New inventory dialog's and the Import's.
+ *
+ * Args:
+ *   name (string): the name typed.
+ *
+ * Returns:
+ *   string: '' when it is fine (or empty), else the reason.
+ */
+function inventoryNameWords(name) {
+  const why = nameProblemOf(name, inventoryNames.value);
+  if (why === 'invalid') return t('designer.files.inventoryNameInvalid');
+  if (why === 'taken') return t('designer.files.inventoryNameTaken');
   return '';
-});
+}
+// why a new inventory's name is refused, as it is typed ('' : fine)
+const inventoryNameProblem = computed(() =>
+  creating.value?.kind === 'inventory' ? inventoryNameWords(creating.value.name) : '',
+);
 // the local inventory the open file is in ('' : none, or one of a repository)
 const localInventory = computed(() => {
   if (!isInventories.value || !selected.value) return '';
@@ -484,6 +501,117 @@ async function create() {
   }
 }
 
+// ─── import : a file from the computer as a new one ───────────────────────────
+// the Import dialog open (AppImportFileDialog) ; a playbook any text file, a vars file or a workflow
+// file a YAML file, an inventory a YAML or INI file made a new local inventory
+const importing = ref(false);
+const IMPORT_LOOK = {
+  playbooks: {
+    icon: 'file-code',
+    title: 'designer.imports.playbookTitle',
+    help: 'designer.imports.pathHelp',
+    placeholder: 'site.yml',
+  },
+  vars: {
+    icon: 'file-lines',
+    title: 'designer.imports.varsTitle',
+    help: 'designer.imports.pathHelp',
+    placeholder: 'vars.yaml',
+    accept: '.yaml,.yml',
+    extensions: ['yaml', 'yml'],
+  },
+  workflows: {
+    icon: 'diagram-project',
+    title: 'designer.imports.workflowTitle',
+    help: 'designer.imports.pathHelp',
+    placeholder: 'workflow.yaml',
+    accept: '.yaml,.yml',
+    extensions: ['yaml', 'yml'],
+  },
+  inventories: {
+    icon: 'sitemap',
+    title: 'designer.imports.inventoryTitle',
+    help: 'designer.imports.inventoryHelp',
+    placeholder: 'production',
+    label: 'designer.files.inventoryName',
+  },
+};
+const importLook = computed(() => IMPORT_LOOK[props.kind] || IMPORT_LOOK.playbooks);
+
+/** Import : its dialog, once the changes of the file open are saved or dropped (asked first). */
+function startImport() {
+  if (props.readOnly || busy.value) return;
+  if (dirty.value) {
+    askThenGo(() => (importing.value = true));
+    return;
+  }
+  importing.value = true;
+}
+
+/**
+ * Why the path (or the inventory's name) of the file imported is refused, as it is typed.
+ *
+ * Args:
+ *   value (string): the path, or the name.
+ *
+ * Returns:
+ *   string: '' when it is fine (or empty), else the reason.
+ */
+function importProblem(value) {
+  if (isInventories.value) return inventoryNameWords(value);
+  const why = uploadPathProblem(
+    value,
+    listing.value.files.map((f) => f.path),
+    !!importLook.value.extensions,
+  );
+  if (why === 'invalid') return t('designer.imports.pathInvalid');
+  if (why === 'notYaml') return t('designer.imports.pathNotYaml');
+  if (why === 'taken') return t('designer.imports.pathTaken');
+  return '';
+}
+
+/**
+ * The path (or the inventory's name) the file imported starts with : its name.
+ *
+ * Args:
+ *   fileName (string): the file's name.
+ *
+ * Returns:
+ *   string: the path, or the name.
+ */
+const importSuggest = (fileName) => (isInventories.value ? inventoryNameFrom(fileName) : fileName);
+
+/**
+ * Creates the file imported, then opens it : a playbook, vars file or workflow file at its path
+ * (its folders made by the server) ; an inventory as <name>/inventory.yaml (or .ini) with its
+ * group_vars/all.yaml, in the local inventories folder, as New inventory makes one.
+ *
+ * Args:
+ *   upload (object): { fileName, text, value (the path, or the inventory's name) }.
+ */
+async function doImport({ fileName, text, value }) {
+  if (props.readOnly) return;
+  working.value = true;
+  try {
+    let opened;
+    if (isInventories.value) {
+      const ext = inventoryFormatOf(fileName, text) === 'ini' ? 'ini' : 'yaml';
+      opened = await postFile(`${value}/inventory.${ext}`, text);
+      await postFile(`${value}/group_vars/all.yaml`, '---\n');
+    } else {
+      opened = await postFile(value, text);
+    }
+    importing.value = false;
+    toast.success(t('designer.imports.fileDone', { path: opened }));
+    await loadList();
+    await open(opened, true);
+  } catch (err) {
+    toast.error(Helpers.parseAxiosResponseError(err, 'Failed to import the file'));
+  } finally {
+    working.value = false;
+  }
+}
+
 /** Deletes the file asked about, and closes it when it was open. */
 async function remove() {
   const path = deleting.value;
@@ -610,6 +738,8 @@ defineExpose({
   reload,
   revert,
   newFile: () => startCreate(isInventories.value ? 'inventory' : isWorkflows.value ? 'workflow' : 'file'),
+  // a file from the computer as a new one (an inventory : a new local inventory)
+  importFile: startImport,
   // the file open's text, as the toolbar's format, compare and download need it
   getText: () => content.value,
   setText: (text) => {
@@ -882,6 +1012,22 @@ defineExpose({
         >
       </template>
     </BsModal>
+    <!-- import : a file from the computer, its path (or its inventory's name) checked as typed -->
+    <AppImportFileDialog
+      v-if="importing"
+      :title="t(importLook.title)"
+      :icon="importLook.icon"
+      :accept="importLook.accept || ''"
+      :extensions="importLook.extensions || []"
+      :label="t(importLook.label || 'designer.files.path')"
+      :help="t(importLook.help)"
+      :placeholder="importLook.placeholder"
+      :suggest="importSuggest"
+      :problem="importProblem"
+      :busy="working"
+      @import="doImport"
+      @close="importing = false"
+    />
     <!-- a delete, asked first -->
     <BsModal v-if="deleting" size="md" icon="trash" @close="deleting = ''">
       <template #title>{{ t('designer.deleteFile') }}</template>
