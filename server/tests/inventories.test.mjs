@@ -91,4 +91,20 @@ describe("the inventories: the local folder and the repositories that are invent
     await ProjectFiles.write("inventories", "lab/inventory.yaml", "all: {}\n", true);
     assert.equal(fs.existsSync(path.join(base, "local/lab/inventory.yaml")), true, "a new inventory: in the local folder");
   });
+
+  test("a local inventory moved into a repository used for inventories : its files there, its folder gone", async () => {
+    fs.mkdirSync(path.join(base, "local/edge/group_vars"), { recursive: true });
+    fs.writeFileSync(path.join(base, "local/edge/inventory.yaml"), "edge: {}\n");
+    fs.writeFileSync(path.join(base, "local/edge/group_vars/all.yaml"), "z: 3\n");
+    await assert.rejects(ProjectFiles.adoptInventory("edge", "nope"), /is no repository used for inventories/);
+    await assert.rejects(ProjectFiles.adoptInventory("production", "production"), /is not cloned yet/);
+    fs.mkdirSync(path.join(base, "repos/production/.git"), { recursive: true });
+    await assert.rejects(ProjectFiles.adoptInventory("../x", "production"), /is no inventory name/);
+    await assert.rejects(ProjectFiles.adoptInventory("missing", "production"), /There is no local inventory 'missing'/);
+    const moved = await ProjectFiles.adoptInventory("edge", "production");
+    assert.deepEqual(moved.files.sort(), ["group_vars/all.yaml", "inventory.yaml"]);
+    assert.equal(fs.readFileSync(path.join(base, "repos/production/inventory.yaml"), "utf8"), "edge: {}\n", "the local file laid over");
+    assert.equal(fs.readFileSync(path.join(base, "repos/production/group_vars/all.yaml"), "utf8"), "z: 3\n");
+    assert.equal(fs.existsSync(path.join(base, "local/edge")), false);
+  });
 });

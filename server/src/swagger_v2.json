@@ -6869,6 +6869,63 @@
         }
       }
     },
+    "/files/{kind}/adopt": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "Move a local inventory into a repository",
+        "description": "Moves a local inventory (its folder in INVENTORY_PATH) into a cloned repository used for inventories: its files laid over the repository's, the local folder removed; push it afterwards. kind must be inventories. Requires designer access, allowInventoryDesign and the designer lock.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "inventories"
+              ]
+            },
+            "description": "The kind of files: inventories."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "inventory",
+                  "repository"
+                ],
+                "properties": {
+                  "inventory": {
+                    "type": "string",
+                    "description": "The local inventory's name."
+                  },
+                  "repository": {
+                    "type": "string",
+                    "description": "The repository used for inventories it moves into."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/files/{kind}/push": {
       "post": {
         "security": [

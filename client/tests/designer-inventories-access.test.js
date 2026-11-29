@@ -1,6 +1,6 @@
 // The designer's Inventories tab for a designer without the connections settings.
 //
-// A new inventory is a new repository : the tab mounts the repositories' New dialog
+// A new inventory is local ; its Push makes it a new repository : the tab mounts the repositories' New dialog
 // (AppAdminMulti), which reads /api/v2/repository/ and /api/v2/credential/. Both answer 403
 // without showSettings or showConnectionsSettings, loadList returned undefined and the dialog's
 // `[{...}, ...list]` threw "TypeError: t is not iterable" on every visit of the tab.
@@ -27,7 +27,7 @@ describe('an admin list that cannot be read', () => {
   });
 });
 
-describe('a new inventory needs the repositories', () => {
+describe('a new inventory in git needs the repositories', () => {
   it('is offered only to a user who may open the repositories', () => {
     const allowed = designer.slice(designer.indexOf('const canCreateInventories'));
     expect(allowed.slice(0, allowed.indexOf(';\n'))).toMatch(
@@ -41,20 +41,20 @@ describe('a new inventory needs the repositories', () => {
     );
   });
 
-  it('keeps the New buttons of the tab off without it', () => {
-    // the toolbar's New and the explorer's own button
+  it('makes a new inventory local for every designer ; its Push to a repository needs the repositories', () => {
+    // the toolbar's New and the explorer's own button : on without the repositories
     const actions = designer.slice(designer.indexOf("key: 'newFile',"));
-    expect(actions.slice(0, actions.indexOf('},'))).toMatch(
-      /disabled: f\.busy \|\| readOnly \|\| \(inventories && !canCreateInventories\.value\)/,
-    );
+    expect(actions.slice(0, actions.indexOf('},'))).toMatch(/disabled: f\.busy \|\| readOnly,/);
+    expect(files).toMatch(/v-if="!readOnly && isInventories"/);
+    const start = files.slice(files.indexOf('function startCreate'));
+    expect(start.slice(0, start.indexOf('\n}\n'))).toMatch(/creating\.value = \{ kind, name: '' \};/);
+    // the Push of a local inventory : off without the repositories
+    const push = designer.slice(designer.indexOf('run: () => pushLocalInventory(f.localInventory)'));
+    expect(push.slice(0, push.indexOf('},'))).toMatch(/!canCreateInventories\.value/);
     expect(designer).toMatch(/:canCreateInventories="canCreateInventories"/);
-    expect(files).toMatch(/canCreateInventories: \{ type: Boolean, default: true \}/);
-    expect(files).toMatch(/v-if="!readOnly && isInventories && canCreateInventories"/);
     // and the other sections' New folder and New file (the explorer's, AppFileExplorer) do not
     // take its place
     expect(files).toMatch(/:newFolder="!readOnly && !isInventories"/);
     expect(files).toMatch(/:newFile="!readOnly && !isInventories"/);
-    const start = files.slice(files.indexOf('function startCreate'));
-    expect(start.slice(0, start.indexOf('\n}\n'))).toMatch(/if \(!props\.canCreateInventories\) return;/);
   });
 });
