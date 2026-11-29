@@ -24,7 +24,7 @@ import appConfig from "../../config/app.config.js";
 import Repo from "../models/repo.model.js";
 import Errors from "./errors.js";
 import logger from "./logger.js";
-import { MAX_FILE_BYTES, isTextBuffer } from "./projectFiles.js";
+import { FILE_KINDS, MAX_FILE_BYTES, isTextBuffer } from "./projectFiles.js";
 
 // ===========================================================================
 // THE LIMITS
@@ -211,7 +211,10 @@ export async function gitVersion(directory, rel, id) {
  */
 export function snapshotFolder(kind, rel) {
   const hash = crypto.createHash("sha256").update(String(rel)).digest("hex");
-  return path.join(path.resolve(appConfig.formsBackupPath), SNAPSHOTS_FOLDER, String(kind), hash);
+  // the kind as the app names it : a request's value never makes the path itself
+  const known = FILE_KINDS.find((k) => k === kind);
+  if (!known) throw new Errors.BadRequestError(`Unknown kind of files '${kind}'`);
+  return path.join(path.resolve(appConfig.formsBackupPath), SNAPSHOTS_FOLDER, known, hash);
 }
 
 /**
@@ -358,7 +361,10 @@ export async function snapshotVersions(kind, rel, current) {
  */
 export async function snapshotVersion(kind, rel, id) {
   if (typeof id !== "string" || !SNAPSHOT_ID.test(id)) throw new Errors.BadRequestError("The version is not a snapshot id");
-  const text = await fs.promises.readFile(path.join(snapshotFolder(kind, rel), `${id}.snap`), "utf8").catch(() => null);
+  const folder = snapshotFolder(kind, rel);
+  // the snapshot as the folder lists it : the request's id never makes the path itself
+  const listed = (await snapshotIds(folder)).find((x) => x === id);
+  const text = listed ? await fs.promises.readFile(path.join(folder, `${listed}.snap`), "utf8").catch(() => null) : null;
   if (text === null) throw new Errors.NotFoundError(`'${rel}' has no snapshot ${id}`);
   return text;
 }
