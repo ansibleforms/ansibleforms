@@ -1,5 +1,7 @@
 'use strict';
 import Cmd from "../lib/cmd.js";
+import { spawn } from "child_process";
+import { playbookEnv } from "../lib/playbookEnv.js";
 import logger from "../lib/logger.js";
 import path from "path";
 import fs from "fs";
@@ -476,5 +478,101 @@ Repo.sync = async function (name, message, auth = null, uri = null) {
       }
     }
 };
+// ─── git with its arguments as a list ───────────────────────────────────────────
+// What reads a repository's history (lib/fileVersions.js) : git started with its arguments as an
+// array, never a command line split nor a shell, so a path or a commit id given by a request stays
+// one argument. Its output is kept as bytes, whole (a file's text read from a commit), up to a size.
+
+// how long a read of the history may take, and the most output it keeps
+const GIT_TIMEOUT_MS = 30000;
+const GIT_MAX_BYTES = 4 * 1024 * 1024;
+
+/**
+ * The folder git reads a history in : the repositories folder (REPO_PATH) or one below it, anything
+ * else refused.
+ *
+ * Args:
+ *   directory (string): the folder asked for.
+ *
+ * Returns:
+ *   string: the folder, resolved.
+ *
+ * Raises:
+ *   Error: a folder outside the repositories folder.
+ */
+function gitFolder(directory) {
+  const root = path.resolve(config.repoPath);
+  const resolved = path.resolve(String(directory || ""));
+  if (resolved === root || resolved.startsWith(root + path.sep)) return resolved;
+  throw new Error(`git can not run in '${resolved}': only in a repository's folder`);
+}
+
+/**
+ * Runs git in a folder with its arguments as they are given, and gives its output.
+ *
+ * Args:
+ *   directory (string): where it runs : in the repositories folder (gitFolder), anything else
+ *     refused.
+ *   args (string[]): git's arguments, each one argument (no shell, no splitting).
+ *   opts (object): { maxBytes (the most output kept, GIT_MAX_BYTES by default ; more : refused),
+ *     timeoutMs (GIT_TIMEOUT_MS by default) }.
+ *
+ * Returns:
+ *   Promise<Buffer>: what it wrote on its standard output.
+ *
+ * Raises:
+ *   Error: a folder outside those, an argument that is not text, git could not start, ended with
+ *     another code than 0, ran out of time, or wrote more than maxBytes ; the message is its error
+ *     output.
+ */
+Repo.git = function (directory, args, opts = {}) {
+  return new Promise((resolve, reject) => {
+    let cwd;
+    try {
+      // step 1 : where it runs, and every argument a string of its own
+      cwd = gitFolder(directory);
+      if (!Array.isArray(args) || args.some((a) => typeof a !== "string" || a.includes("\0"))) {
+        throw new Error("git is given its arguments as a list of texts");
+      }
+    } catch (e) {
+      reject(e);
+      return;
+    }
+    const maxBytes = opts.maxBytes || GIT_MAX_BYTES;
+    // step 2 : started without a shell, with the environment a playbook gets (none of the app's
+    // secrets) and never waiting for a password
+    const child = spawn("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: { ...playbookEnv(process.env), GIT_TERMINAL_PROMPT: "0" } });
+    const out = [];
+    const err = [];
+    let size = 0;
+    let failed = null;
+    const timer = setTimeout(() => {
+      failed = new Error("git ran out of time");
+      child.kill("SIGKILL");
+    }, opts.timeoutMs || GIT_TIMEOUT_MS);
+    // step 3 : its output kept whole, up to the size
+    child.stdout.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        if (!failed) failed = new Error("git's output is too big");
+        child.kill("SIGKILL");
+        return;
+      }
+      out.push(chunk);
+    });
+    child.stderr.on("data", (chunk) => err.push(chunk));
+    child.on("error", (e) => {
+      clearTimeout(timer);
+      reject(new Error(e?.code === "ENOENT" ? "git was not found" : e.message, { cause: e }));
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (failed) return reject(failed);
+      if (code !== 0) return reject(new Error(Cmd.maskUrlCredentials(Buffer.concat(err).toString("utf8").trim()) || `git ended with code ${code}`));
+      resolve(Buffer.concat(out));
+    });
+  });
+};
+
 export default  Repo;
 export { validateRepoName, isValidRepoName, repoFolder, validateBranch, validateUri, validateHostname };

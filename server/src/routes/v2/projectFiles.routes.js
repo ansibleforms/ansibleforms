@@ -9,6 +9,9 @@ router.get('/workflows/names', projectFilesController.workflowNames);
 // kind written only with its own role option (allowPlaybookDesign, allowWorkflowDesign, ...)
 router.get('/:kind', projectFilesController.list);
 router.get('/:kind/file', projectFilesController.read);
+// a file's earlier versions (its git history, or its local snapshots) and the text of one
+router.get('/:kind/versions', projectFilesController.versions);
+router.get('/:kind/version', projectFilesController.version);
 router.put('/:kind/file', Middleware.checkFileDesignMiddleware, projectFilesController.save);
 router.post('/:kind/file', Middleware.checkFileDesignMiddleware, projectFilesController.create);
 router.delete('/:kind/file', Middleware.checkFileDesignMiddleware, projectFilesController.remove);

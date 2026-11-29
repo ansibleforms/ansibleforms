@@ -304,6 +304,84 @@
         }
       }
     },
+    "/rte-images/{name}/versions": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "List the earlier versions of a runtime environment",
+        "description": "The git history of the repository file holding its definition (git log --follow, at most 30 commits), newest first, each saying whether the file's text is the one saved now (current). Requires designer access.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The runtime environment's name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RestResult with data { name, repository, file, source (git), versions: [{ id, date, author, subject, current }] }"
+          },
+          "404": {
+            "description": "No runtime environment of that name"
+          }
+        }
+      }
+    },
+    "/rte-images/{name}/version": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "Read an earlier version of a runtime environment",
+        "description": "Its definition as a commit of its file had it, as YAML (entry true); a file without an entry of its name in that commit is given whole (entry false). Nothing is written. Requires designer access.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The runtime environment's name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "A full commit id (hex) of its file's history.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RestResult with data { name, id, file, entry, content }"
+          },
+          "400": {
+            "description": "The id is no commit id"
+          },
+          "404": {
+            "description": "No runtime environment of that name, or no such version of its file"
+          }
+        }
+      }
+    },
     "/rte-images/{name}": {
       "get": {
         "security": [
@@ -6921,6 +6999,123 @@
           },
           "423": {
             "description": "The designer lock is held by another user (or, for file changes, not held by the caller)"
+          }
+        }
+      }
+    },
+    "/files/{kind}/versions": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "List the earlier versions of a designer file",
+        "description": "The versions the designer's Restore offers, newest first: in a repository the file's git history (git log --follow, its renames followed, at most 30 commits), in a local folder the snapshots kept of the text each save replaced (the latest 10 per file, in a hidden folder of FORMS_BACKUP_PATH). Each says whether its text is the one saved now (current). Requires designer access (SHOW_DESIGNER on and the showDesigner role option). A file hidden from the user (designAllPlaybooks, designAllWorkflows, designAllForms) answers 404, as its read does.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "playbooks",
+                "vars",
+                "inventories",
+                "workflows"
+              ]
+            },
+            "description": "The kind of files."
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "File path relative to the kind's folder.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RestResult with data { path, repository, source (git or local), versions: [{ id, date, author (null for a snapshot), subject, current }] }"
+          },
+          "400": {
+            "description": "Unknown kind or invalid path"
+          },
+          "403": {
+            "description": "No access (missing role option), or a file a usage type of its repository owns"
+          },
+          "404": {
+            "description": "File not found, or hidden from the user"
+          }
+        }
+      }
+    },
+    "/files/{kind}/version": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "Read an earlier version of a designer file",
+        "description": "The text of one version the versions list gives: a commit of the file's history (git show), or a local snapshot. Nothing is written: the designer puts it in its editor, to be saved. Requires designer access (SHOW_DESIGNER on and the showDesigner role option). A file hidden from the user (designAllPlaybooks, designAllWorkflows, designAllForms) answers 404, as its read does.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "playbooks",
+                "vars",
+                "inventories",
+                "workflows"
+              ]
+            },
+            "description": "The kind of files."
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "File path relative to the kind's folder.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "The version: a full commit id (hex) of the file's history, or a snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RestResult with data { path, id, content }"
+          },
+          "400": {
+            "description": "Unknown kind, invalid path or id, or a version that is not text"
+          },
+          "403": {
+            "description": "No access (missing role option), or a file a usage type of its repository owns"
+          },
+          "404": {
+            "description": "File not found, hidden from the user, or no such version of it"
           }
         }
       }

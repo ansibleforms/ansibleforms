@@ -84,6 +84,21 @@ const rteImageController = {
       Errors.ReturnError(res, err);
     }
   },
+  // its earlier versions (the designer's Restore) : the git history of the file holding it
+  async history(req, res) {
+    try {
+      res.json(RestResult.single(await RteImages.imageVersions(req.params.name)));
+    } catch (err) {
+      Errors.ReturnError(res, err);
+    }
+  },
+  async historyVersion(req, res) {
+    try {
+      res.json(RestResult.single(await RteImages.imageVersion(req.params.name, req.query.id)));
+    } catch (err) {
+      Errors.ReturnError(res, err);
+    }
+  },
   // a definition not saved yet (the editor's) : its Dockerfile, or why it is not valid
   async preview(req, res) {
     try {

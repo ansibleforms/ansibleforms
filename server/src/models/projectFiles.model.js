@@ -29,6 +29,7 @@ import { configRepoFromPath } from "../lib/forms-git.js";
 import { FILE_KINDS, MAX_FILE_BYTES, MAX_LISTED_FILES, safeRelativePath, isInside, isTextBuffer } from "../lib/projectFiles.js";
 import { ownerTest, assertNotOwned, assertContentNotOwned } from "../lib/repoObjects/ownedPaths.js";
 import Form from "./form.model.js";
+import { gitVersions, gitVersion, keepSnapshot, snapshotVersions, snapshotVersion } from "../lib/fileVersions.js";
 
 const ProjectFiles = {};
 
@@ -326,6 +327,83 @@ ProjectFiles.read = async function (kind, rel) {
   return { path: shown(prefix, file.rel), content: buffer.toString("utf8") };
 };
 
+// ===========================================================================
+// ITS EARLIER VERSIONS (the designer's Restore : lib/fileVersions.js)
+// ===========================================================================
+
+/**
+ * A file whose versions are asked for, resolved as a read resolves it : it must be there, and be
+ * the designer's (no usage type of its repository owns it).
+ *
+ * Args:
+ *   kind (string): the kind.
+ *   rel (string): the file's path, as the explorer shows it.
+ *
+ * Returns:
+ *   Promise<object>: { root, repository, name (as the explorer shows it), inner (its path in its
+ *     root), abs }.
+ *
+ * Raises:
+ *   NotFoundError: there is no such file.
+ *   AccessDeniedError: a usage type of its repository owns the file.
+ *   BadRequestError: the path is not valid.
+ */
+async function versionedFile(kind, rel) {
+  const { root, repository, prefix, inner } = await rootOf(kind, rel);
+  const file = await resolveIn(root, inner);
+  const name = shown(prefix, file.rel);
+  await assertNotOwned(repository, file.abs, name);
+  const stat = await fs.promises.stat(file.abs).catch(() => null);
+  if (!stat || !stat.isFile()) throw new Errors.NotFoundError(`File '${name}' not found`);
+  return { root, repository, name, inner: file.rel, abs: file.abs };
+}
+
+/**
+ * The earlier versions of a file : its git history in a repository, its snapshots in a local
+ * folder (one taken on each save that changes it), newest first.
+ *
+ * Args:
+ *   kind (string): 'playbooks', 'vars', 'inventories' or 'workflows'.
+ *   rel (string): the file's path, as the explorer shows it.
+ *
+ * Returns:
+ *   Promise<object>: { path, repository (or null), source ('git' or 'local'), versions: [{ id,
+ *     date, author (null for a snapshot), subject, current (its text is the one saved now) }] }.
+ *
+ * Raises:
+ *   NotFoundError, AccessDeniedError, BadRequestError: as versionedFile.
+ */
+ProjectFiles.versions = async function (kind, rel) {
+  const f = await versionedFile(kind, rel);
+  if (f.repository) {
+    return { path: f.name, repository: f.repository, source: "git", versions: await gitVersions(f.root, f.inner) };
+  }
+  const current = await fs.promises.readFile(f.abs, "utf8");
+  return { path: f.name, repository: null, source: "local", versions: await snapshotVersions(kind, f.name, current) };
+};
+
+/**
+ * One earlier version of a file : its text in a commit of its history, or in a snapshot.
+ *
+ * Args:
+ *   kind (string): the kind.
+ *   rel (string): the file's path, as the explorer shows it.
+ *   id (string): the version (a commit id, a snapshot id), as ProjectFiles.versions lists it.
+ *
+ * Returns:
+ *   Promise<object>: { path, id, content }.
+ *
+ * Raises:
+ *   NotFoundError: no such file, or no such version of it.
+ *   AccessDeniedError: a usage type of its repository owns the file.
+ *   BadRequestError: the path or the id is not valid, or the version is not text.
+ */
+ProjectFiles.version = async function (kind, rel, id) {
+  const f = await versionedFile(kind, rel);
+  const content = f.repository ? await gitVersion(f.root, f.inner, id) : await snapshotVersion(kind, f.name, id);
+  return { path: f.name, id, content };
+};
+
 /**
  * Runs a write in a kind's folder : in a repository, while holding its claim (no pull, sync or
  * clone runs on the same working tree meanwhile).
@@ -371,6 +449,12 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
     if (fs.existsSync(file.abs)) {
       if (onlyNew) throw new Errors.ConflictError(`File '${name}' exists already`);
       if (!(await fs.promises.stat(file.abs)).isFile()) throw new Errors.BadRequestError(`'${name}' is not a file`);
+    }
+    // a local file : the text it replaces kept as a snapshot (its Restore ; a repository's are
+    // its git history)
+    if (!repository && fs.existsSync(file.abs)) {
+      const previous = await fs.promises.readFile(file.abs, "utf8").catch(() => null);
+      await keepSnapshot(kind, name, previous, content);
     }
     await fs.promises.mkdir(path.dirname(file.abs), { recursive: true });
     await fs.promises.writeFile(file.abs, content, "utf8");

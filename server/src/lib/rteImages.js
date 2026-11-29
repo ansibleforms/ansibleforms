@@ -24,6 +24,8 @@ import { scanRepository, forgetScans } from "./repoObjects/repoFiles.js";
 import { fileKeyOf } from "./repoObjects/types.js";
 import { editListEntry, appendListEntries, removeListEntry, applyEdits, fileInRepository } from "./repoObjects/yamlFile.js";
 import { withWriteClaim } from "./repoObjects/engine.js";
+import { gitVersions, gitVersion } from "./fileVersions.js";
+import YAML from "yaml";
 import { pythonOf, newestAnsibleCore, ansibleCoreMisfit, PYTHONS, DEFAULT_PYTHON } from "./rteDockerfile.js";
 
 // the key its files give it by, and the file a new one goes to
@@ -224,6 +226,68 @@ export async function getImage(name) {
 }
 
 // ===========================================================================
+// ITS EARLIER VERSIONS (the designer's Restore : lib/fileVersions.js)
+// ===========================================================================
+
+/**
+ * The earlier versions of an image : the git history of the file that holds its definition.
+ *
+ * Args:
+ *   name (string): its name.
+ *
+ * Returns:
+ *   Promise<object>: { name, repository, file, source ('git'), versions: [{ id, date, author,
+ *     subject, current (the file's text is the one saved now) }] }.
+ *
+ * Raises:
+ *   NotFoundError: no repository gives it.
+ */
+export async function imageVersions(name) {
+  const { repository, file } = await getImage(name);
+  const versions = await gitVersions(Repo.folderOf(repository), file);
+  return { name, repository, file, source: "git", versions };
+}
+
+/**
+ * One earlier version of an image : its entry in its file as that commit had it (normalized when
+ * it is valid, as the editor shows it) ; a file without an entry of its name then (renamed since,
+ * a key of before) is given whole, and said so.
+ *
+ * Args:
+ *   name (string): its name.
+ *   id (string): the commit, as imageVersions lists it.
+ *
+ * Returns:
+ *   Promise<object>: { name, id, file, entry (true : content is the entry's YAML ; false : the
+ *     whole file's text), content }.
+ *
+ * Raises:
+ *   NotFoundError: no repository gives it, or its file has no such version.
+ *   BadRequestError: the id is no commit id.
+ */
+export async function imageVersion(name, id) {
+  const { repository, file } = await getImage(name);
+  const text = await gitVersion(Repo.folderOf(repository), file, id);
+  // step 1 : its entry then, by its name, among the file's runner_rte: list
+  let entry = null;
+  try {
+    const list = YAML.parse(text)?.[RTE_KEY];
+    if (Array.isArray(list)) entry = list.find((e) => e && typeof e === "object" && String(e.name ?? "") === name) || null;
+  } catch (e) {
+    logger.debug(`Version ${id} of ${repository}/${file} does not read as YAML: ${e.message}`);
+  }
+  if (!entry) return { name, id, file, entry: false, content: text };
+  // step 2 : in the shape the editor gives it, when it is valid
+  let shaped = entry;
+  try {
+    shaped = normalizeImage(entry);
+  } catch {
+    // as it was written
+  }
+  return { name, id, file, entry: true, content: YAML.stringify(shaped) };
+}
+
+// ===========================================================================
 // WRITING THEM
 // ===========================================================================
 
@@ -404,4 +468,4 @@ export function needsBuild(found, builds, appVersion) {
   return (found.image?.registry?.tag || "app") === "app" && !!last.appVersion && last.appVersion !== appVersion;
 }
 
-export default { needsBuild, normalizeImage, listImages, getImage, saveImage, removeImage, pushImages, rteRepositories };
+export default { needsBuild, normalizeImage, listImages, getImage, imageVersions, imageVersion, saveImage, removeImage, pushImages, rteRepositories };
