@@ -2702,8 +2702,6 @@ export default {
     edit: 'Bearbeiten',
     keyFiles: {
       notRead: 'Sein YAML ist ungültig: zuerst korrigieren.',
-      add_categories: 'Kategorie hinzufügen',
-      add_constants: 'Konstante hinzufügen',
     },
     files: {
       inventoryCloneFailed:

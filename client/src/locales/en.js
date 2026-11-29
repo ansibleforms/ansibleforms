@@ -2634,8 +2634,6 @@ export default {
     edit: 'Edit',
     keyFiles: {
       notRead: 'Its YAML is not valid: fix it first.',
-      add_categories: 'Add category',
-      add_constants: 'Add constant',
     },
     files: {
       inventoryCloneFailed: 'Repository {name} could not be cloned: see its last output in Settings > Repositories.',

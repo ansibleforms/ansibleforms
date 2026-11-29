@@ -2631,8 +2631,6 @@ export default {
     edit: '編集',
     keyFiles: {
       notRead: 'YAML が無効です。先に修正してください。',
-      add_categories: 'カテゴリを追加',
-      add_constants: '定数を追加',
     },
     files: {
       inventoryCloneFailed:

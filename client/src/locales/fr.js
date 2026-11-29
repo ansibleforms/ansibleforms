@@ -2696,8 +2696,6 @@ export default {
     edit: 'Modifier',
     keyFiles: {
       notRead: "Son YAML n'est pas valide : corrigez-le d'abord.",
-      add_categories: 'Ajouter une catégorie',
-      add_constants: 'Ajouter une constante',
     },
     files: {
       inventoryCloneFailed: "Le dépôt {name} n'a pas pu être cloné : voir sa dernière sortie dans Paramètres > Dépôts.",

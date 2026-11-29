@@ -2683,8 +2683,6 @@ export default {
     edit: 'Bewerken',
     keyFiles: {
       notRead: 'De YAML is ongeldig: herstel die eerst.',
-      add_categories: 'Categorie toevoegen',
-      add_constants: 'Constante toevoegen',
     },
     files: {
       inventoryCloneFailed:

@@ -24,7 +24,7 @@ import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import Helpers from '@/lib/Helpers';
 import BaseUrl from '@/lib/BaseUrl';
 import axios from 'axios';
-import { KEY_SECTIONS, splitByFile, joinFiles, homesOf, namesIn, withEntry, withoutEntry } from '@/lib/keyFiles';
+import { KEY_SECTIONS, splitByFile, joinFiles, homesOf, namesIn, withEntry } from '@/lib/keyFiles';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { availableIcons } from '@/config/icons';
@@ -2442,31 +2442,63 @@ function keyFileRows(key) {
 }
 
 /**
- * The explorer's rows the search keeps : a file whose name has it with all its entries, else the
- * entries whose name has it under their file.
+ * The explorer's rows of a section : its folders, each level's folders first then its files, by
+ * name ; a folded folder hides what is under it, the search keeps the files whose path has it.
  *
  * Args:
  *   key (string): categories or constants.
  *
  * Returns:
- *   object[]: the rows (keyFileRows), their names filtered.
+ *   object[]: [{ type (folder or file), key, name, depth, file, unread }].
  */
-function keyFileRowsShown(key) {
+function keyTreeRows(key) {
   const q = (treeFilter.value || '').trim().toLowerCase();
-  const rows = keyFileRows(key);
-  if (!q) return rows;
-  return rows
-    .map((r) =>
-      (r.file || '').toLowerCase().includes(q)
-        ? r
-        : { ...r, names: r.names.filter((n) => n.toLowerCase().includes(q)) },
-    )
-    .filter((r) => (r.file || '').toLowerCase().includes(q) || r.names.length);
+  const files = keyFileRows(key).filter((r) => !q || (r.file || '').toLowerCase().includes(q));
+  const rows = [];
+  const walk = (prefix, depth) => {
+    const here = files.filter(
+      (r) => (r.file || '').startsWith(prefix) && !(r.file || '').slice(prefix.length).includes('/'),
+    );
+    const folders = [
+      ...new Set(
+        files
+          .filter((r) => (r.file || '').startsWith(prefix))
+          .map((r) => (r.file || '').slice(prefix.length))
+          .filter((rest) => rest.includes('/'))
+          .map((rest) => rest.split('/')[0]),
+      ),
+    ].sort();
+    for (const name of folders) {
+      const path = prefix + name;
+      const folderKey = `keyfolder:${key}:${path}`;
+      rows.push({ type: 'folder', key: folderKey, name, depth });
+      if (!isCollapsed(folderKey) || q) walk(path + '/', depth + 1);
+    }
+    for (const r of here.sort((a, b) => (a.file || '').localeCompare(b.file || '')))
+      rows.push({
+        type: 'file',
+        key: `keyfile:${r.file}`,
+        name: (r.file || '').slice(prefix.length),
+        depth,
+        file: r.file,
+        unread: r.unread,
+      });
+  };
+  walk('', 0);
+  return rows;
 }
 
-// the files of a section folded or unfolded at once (the header's double chevron)
-const keyCollapseKeys = (key) => keyFileRows(key).map((r) => `key:${key}:${r.file}`);
-const keyAllCollapsed = (key) => keyCollapseKeys(key).every((k) => collapsedPaths.value.has(k));
+// the folders of a section folded or unfolded at once (the header's double chevron)
+const keyCollapseKeys = (key) => {
+  const out = new Set();
+  for (const r of keyFileRows(key)) {
+    const parts = (r.file || '').split('/').slice(0, -1);
+    for (let i = 1; i <= parts.length; i++) out.add(`keyfolder:${key}:${parts.slice(0, i).join('/')}`);
+  }
+  return [...out];
+};
+const keyAllCollapsed = (key) =>
+  keyCollapseKeys(key).length > 0 && keyCollapseKeys(key).every((k) => collapsedPaths.value.has(k));
 function toggleKeyCollapseAll(key) {
   const all = keyAllCollapsed(key);
   for (const k of keyCollapseKeys(key)) {
@@ -2507,43 +2539,6 @@ function addKeyEntry(key, file) {
   if (next === null) return toast.warning(t('designer.keyFiles.notRead'));
   keyBuffers.value[key][file] = next;
   keySelected.value[key] = file;
-}
-
-/**
- * Deletes a category or a constant (the red x of its row).
- *
- * Args:
- *   key (string): categories or constants.
- *   file (string): its file ('' : the section's one text).
- *   name (string): its name.
- */
-function deleteKeyEntry(key, file, name) {
-  const text = keySplit(key) ? keyBuffers.value[key][file] : keyText(key).value;
-  const out = withoutEntry(text, key, name);
-  if (out === null) return toast.warning(t('designer.keyFiles.notRead'));
-  if (keySplit(key)) keyBuffers.value[key][file] = out.text;
-  else keyText(key).value = out.text;
-}
-
-// the entry dragged to another file
-const keyDrag = ref(null);
-
-/**
- * Moves a category or a constant to the end of another file.
- *
- * Args:
- *   key (string): categories or constants.
- *   to (string): the file it goes to.
- */
-function dropKeyEntry(key, to) {
-  const drag = keyDrag.value;
-  keyDrag.value = null;
-  if (!drag || drag.key !== key || drag.file === to || !keySplit(key)) return;
-  const out = withoutEntry(keyBuffers.value[key][drag.file], key, drag.name);
-  const into = out?.entry ? withEntry(keyBuffers.value[key][to], key, [], out.entry) : null;
-  if (out === null || into === null) return toast.warning(t('designer.keyFiles.notRead'));
-  keyBuffers.value[key] = { ...keyBuffers.value[key], [drag.file]: out.text, [to]: into };
-  keySelected.value[key] = to;
 }
 
 /**
@@ -5980,81 +5975,52 @@ onBeforeUnmount(() => {
                     </div>
                   </div>
                   <div class="file-tree-content">
-                    <template v-for="row in keyFileRowsShown(keyTab)" :key="'key-' + keyTab + '-' + row.file">
+                    <template v-for="row in keyTreeRows(keyTab)" :key="'key-' + keyTab + '-' + row.key">
                       <div
-                        class="d-flex justify-content-between align-items-center py-1 tree-node"
-                        :class="{
-                          'tree-active': !keySplit(keyTab) || keySelected[keyTab] === row.file,
-                          'tree-drop-target': keyDrag && keyDrag.file !== row.file,
-                        }"
+                        v-if="row.type === 'folder'"
+                        class="d-flex align-items-center py-1 tree-node"
                         role="button"
-                        @click="
-                          selectKeyFile(keyTab, row.file);
-                          toggleCollapse(`key:${keyTab}:${row.file}`);
-                        "
-                        @dragover.prevent
-                        @drop.prevent="dropKeyEntry(keyTab, row.file)"
+                        :style="{ paddingLeft: row.depth * 1.25 + 'rem' }"
+                        @click="toggleCollapse(row.key)"
+                      >
+                        <FaIcon
+                          :icon="isCollapsed(row.key) ? 'chevron-right' : 'chevron-down'"
+                          class="me-1 flex-shrink-0 tree-chevron"
+                          size="xs"
+                        />
+                        <FaIcon
+                          :icon="isCollapsed(row.key) ? 'folder' : 'folder-open'"
+                          class="tree-folder-icon me-2 flex-shrink-0"
+                        />
+                        <span class="text-truncate" :title="row.name">{{ row.name }}</span>
+                      </div>
+                      <div
+                        v-else
+                        class="d-flex justify-content-between align-items-center py-1 tree-node"
+                        :class="{ 'tree-active': !keySplit(keyTab) || keySelected[keyTab] === row.file }"
+                        role="button"
+                        :style="{ paddingLeft: row.depth * 1.25 + 'rem' }"
+                        @click="selectKeyFile(keyTab, row.file)"
                       >
                         <span class="d-flex align-items-center min-w-0">
-                          <FaIcon
-                            :icon="isCollapsed(`key:${keyTab}:${row.file}`) ? 'chevron-right' : 'chevron-down'"
-                            class="me-1 flex-shrink-0 tree-chevron"
-                            size="xs"
-                          />
                           <FaIcon
                             :icon="row.unread ? 'triangle-exclamation' : 'file-code'"
                             :class="row.unread ? 'text-warning' : 'text-secondary'"
                             class="me-2 flex-shrink-0"
                           />
-                          <span class="fw-semibold text-truncate" :title="row.file || t('designer.baseFile')">{{
-                            row.file || t('designer.baseFile')
+                          <span class="text-truncate" :title="row.file || t('designer.baseFile')">{{
+                            row.name || t('designer.baseFile')
                           }}</span>
                         </span>
-                        <span v-if="!keyReadOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
-                          <span
-                            role="button"
-                            class="tree-add-btn"
-                            @click.stop="addKeyEntry(keyTab, row.file)"
-                            :title="t(`designer.keyFiles.add_${keyTab}`)"
-                            ><FaIcon icon="plus"
-                          /></span>
-                          <span
-                            v-if="keySplit(keyTab)"
-                            role="button"
-                            class="tree-del-btn"
-                            @click.stop="confirmDeleteKeyFile(keyTab, row.file)"
-                            :title="t('designer.deleteFile')"
-                            ><FaIcon icon="times"
-                          /></span>
-                        </span>
-                      </div>
-                      <template v-if="!isCollapsed(`key:${keyTab}:${row.file}`) || treeFilter">
-                        <div
-                          v-for="name in row.names"
-                          :key="'key-entry-' + row.file + '-' + name"
-                          class="d-flex justify-content-between align-items-center py-1 tree-node tree-form"
-                          :style="{ paddingLeft: '1.25rem' }"
+                        <span
+                          v-if="keySplit(keyTab) && !keyReadOnly"
                           role="button"
-                          :draggable="keySplit(keyTab) && !keyReadOnly"
-                          @click="selectKeyFile(keyTab, row.file)"
-                          @dragstart="keyDrag = { key: keyTab, file: row.file, name }"
-                          @dragend="keyDrag = null"
-                        >
-                          <span class="d-flex align-items-center min-w-0">
-                            <FaIcon :icon="keyTab === 'categories' ? 'folder' : 'hashtag'" class="me-2 flex-shrink-0" />
-                            <span class="text-truncate" :title="name">{{ name }}</span>
-                          </span>
-                          <span
-                            v-if="!keyReadOnly"
-                            role="button"
-                            class="tree-del-btn flex-shrink-0 ms-2"
-                            :title="t('common.delete')"
-                            @click.stop="deleteKeyEntry(keyTab, row.file, name)"
-                          >
-                            <FaIcon icon="times" />
-                          </span>
-                        </div>
-                      </template>
+                          class="tree-del-btn flex-shrink-0 ms-2"
+                          @click.stop="confirmDeleteKeyFile(keyTab, row.file)"
+                          :title="t('designer.deleteFile')"
+                          ><FaIcon icon="times"
+                        /></span>
+                      </div>
                     </template>
                   </div>
                 </div>
