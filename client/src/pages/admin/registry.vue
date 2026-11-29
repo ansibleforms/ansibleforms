@@ -51,6 +51,8 @@ const settings = computed(() => {
     fields: list.fields.filter((f) => !f.noInput),
     // its fields as wide as a database's (40rem), on both tabs of fields
     wideTabs: ['details', 'credential'],
+    // TLS check under the address, as the toggles of a record go (AppAdminSingle togglesLast)
+    togglesLast: true,
     actions: list.actions.filter((a) => a.name !== 'edit'),
   };
 });

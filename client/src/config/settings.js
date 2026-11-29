@@ -5733,6 +5733,8 @@ function registrySettings(t) {
         label: t('settings.registries.tlsCheck'),
         help: t('settings.registries.tlsCheckHelp'),
         type: 'checkbox',
+        // on its record : its title above, On or Off beside the switch, as a record's Enabled
+        isToggle: true,
         initial: (item) => item.tls_verify ?? true,
         noTable: true,
         hidden: true,
