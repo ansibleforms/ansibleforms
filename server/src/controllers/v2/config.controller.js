@@ -17,7 +17,9 @@ import appConfig from "../../../config/app.config.js";
 
 import { fileURLToPath } from 'url';
 import Errors from '../../lib/errors.js';
-import { keyEntryFiles } from '../../lib/configKeys.js';
+import { keyEntryFiles, adoptKeyFiles } from '../../lib/configKeys.js';
+import Repository from '../../models/repository.model.js';
+import { configRepoFromPath } from '../../lib/forms-git.js';
 import { formLinks, formCredentials } from '../../lib/formLinks.js';
 import { workflowCredentials } from '../../models/workflowRun.js';
 import yaml from 'yaml';
@@ -115,11 +117,50 @@ const homesOf = (homes) => {
   return { categories: one(homes?.categories), constants: one(homes?.constants) }
 }
 // where the categories and the constants are : their repository, its files and each one's file
+// ... and baseRepository : the repository the base configuration's file is in (a forms repository's
+// config.yaml), null when it is local (the CONFIG_PATH file, the database copy) - a key no
+// repository holds is then local too, and its Push moves it into one (adoptKeys)
 const keyFiles = async function(req,res){
   try{
-    res.json(RestResult.single(await keyEntryFiles()))
+    const files = await keyEntryFiles()
+    let baseRepository = null
+    try{
+      baseRepository = configRepoFromPath(await Repository.getConfigPath(), appConfig.repoPath) || null
+    }catch(e){
+      logger.warning(`Cannot tell where the base configuration is: ${helpers.getError(e)}`)
+    }
+    res.json(RestResult.single({ ...files, baseRepository }))
   }catch(err){
     res.status(500).json(RestResult.error(i18n.t(req, 'config.failedGetFormsConfig'), helpers.getError(err)))
+  }
+}
+
+/**
+ * Moves the local categories or constants (no repository held them) into the repository now used
+ * for them, before the designer pushes it (lib/configKeys.js adoptKeyFiles) : only for the user
+ * holding the designer lock.
+ *
+ * Args:
+ *   req (object): the request ; body { key ('categories' or 'constants'), repository }.
+ *   res (object): the response : { key, repository, files }.
+ */
+const adoptKeys = async function(req,res){
+  try{
+    const lock = await Lock.status(req.user.user)
+    if(!lock.match){
+      return res.status(423).json(RestResult.error(i18n.t(req, 'config.designerLocked'), lock.free ? 'Start the designer first' : i18n.t(req, 'config.designerLockedBy', { username: lock.lock.username })))
+    }
+    const key = req.body?.key
+    // the value served now : written to the repository when no local file gives it
+    let served
+    try{
+      served = (await Form.load(undefined, '', true, true))?.[key]
+    }catch(e){
+      logger.warning(`Cannot read the base configuration's ${key}: ${helpers.getError(e)}`)
+    }
+    res.json(RestResult.single(await adoptKeyFiles(key, req.body?.repository, { served })))
+  }catch(err){
+    Errors.ReturnError(res, err)
   }
 }
 const findAll = async function(req,res){
@@ -625,6 +666,7 @@ export default {
   findOne,
   findAll,
   keyFiles,
+  adoptKeys,
   backups,
   env,
   saveEnv,

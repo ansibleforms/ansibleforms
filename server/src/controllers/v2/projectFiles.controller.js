@@ -11,7 +11,7 @@ import Lock from '../../models/lock.model.js';
 import { listWorkflows, sharedWorkflowNames } from '../../models/workflowRun.js';
 import Errors from '../../lib/errors.js';
 import i18n from '../../lib/i18n.js';
-import { fileVisibility, designerListing, assertFileShown, assertWorkflowFileShown, designerGitOutput } from '../../lib/designerForms.js';
+import { fileVisibility, designerListing, assertFileShown, assertWorkflowFileShown, designerGitOutput, hiddenFileTest } from '../../lib/designerForms.js';
 
 /**
  * Answers 423 (and returns false) unless the caller holds the designer lock.
@@ -92,12 +92,15 @@ const projectFilesController = {
       Errors.ReturnError(res, err);
     }
   },
-  // a local inventory moved into a repository used for inventories (the designer's Push of it)
+  // local content moved into a repository (the designer's Push of it) : a local inventory, or a
+  // local playbook, vars file or workflow file ; the files hidden from the user stay where they are
   async adopt(req, res) {
     try {
       if (!(await holdsLock(req, res))) return;
-      if (req.params.kind !== 'inventories') throw new Errors.BadRequestError('Only an inventory moves into a repository');
-      res.json(RestResult.single(await ProjectFiles.adoptInventory(req.body?.inventory, req.body?.repository)));
+      const kind = req.params.kind;
+      const user = req.user?.user;
+      const skip = kind === 'inventories' ? null : await hiddenFileTest(user);
+      res.json(RestResult.single(await ProjectFiles.adopt(kind, { inventory: req.body?.inventory, path: req.body?.path }, req.body?.repository, { skip })));
     } catch (err) {
       Errors.ReturnError(res, err);
     }

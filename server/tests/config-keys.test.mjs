@@ -840,3 +840,52 @@ describe("the categories and the constants of the base configuration, split into
     assert.deepEqual(keys.newLocalSources(await keys.keySources(), { categories: { Ops: "" } }), []);
   });
 });
+
+describe("the local categories and constants pushed : moved into the repository now used for them", () => {
+  let forms;
+  let before;
+  beforeEach(() => {
+    before = appConfig.formsFolderPath;
+    forms = fs.mkdtempSync(path.join(os.tmpdir(), "af-forms-"));
+    appConfig.formsFolderPath = forms;
+    // the design repository just made for them, cloned
+    fx.reset({ repositories: [{ id: 1, name: "access", use_for_roles: 1 }, { id: 2, name: "design", use_for_categories: 1 }], settings: [{ id: 1, config_yaml: null, config_source: null }] });
+    fs.mkdirSync(path.join(fx.ROOT, "design", ".git"), { recursive: true });
+  });
+  afterEach(() => {
+    appConfig.formsFolderPath = before;
+  });
+
+  test("the local files giving them : each to the same path in the repository, then read from there", async () => {
+    fs.mkdirSync(path.join(forms, "teams"), { recursive: true });
+    fs.writeFileSync(path.join(forms, "categories.yaml"), YAML.stringify({ controller_categories: [{ name: "Ops" }] }));
+    fs.writeFileSync(path.join(forms, "teams/net.yaml"), YAML.stringify({ controller_categories: [{ name: "Network" }] }));
+    const moved = await keys.adoptKeyFiles("categories", "design");
+    assert.deepEqual(moved, { key: "categories", repository: "design", files: ["categories.yaml", "teams/net.yaml"] });
+    assert.deepEqual(readObj("design", "teams/net.yaml"), { controller_categories: [{ name: "Network" }] });
+    assert.equal(fs.existsSync(path.join(forms, "categories.yaml")), false, "the local files gone");
+    const doc = YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read));
+    assert.deepEqual(doc.categories, [{ name: "Ops" }, { name: "Network" }]);
+  });
+
+  test("none : the key as served written to its own file ; nothing without a value", async () => {
+    const moved = await keys.adoptKeyFiles("categories", "design", { served: [{ name: "Base" }] });
+    assert.deepEqual(moved.files, ["categories.yaml"]);
+    assert.deepEqual(readObj("design", "categories.yaml"), { controller_categories: [{ name: "Base" }] });
+    fs.rmSync(path.join(fx.ROOT, "design", "categories.yaml"));
+    assert.deepEqual((await keys.adoptKeyFiles("categories", "design")).files, []);
+  });
+
+  test("refused : a repository without that usage, not cloned, a file there already, another key", async () => {
+    await assert.rejects(keys.adoptKeyFiles("constants", "design"), /'design' is no repository used for the constants/);
+    await assert.rejects(keys.adoptKeyFiles("roles", "access"), /neither the categories nor the constants/);
+    await assert.rejects(keys.adoptKeyFiles("categories", "nope"), /is no repository used for the categories/);
+    fs.rmSync(path.join(fx.ROOT, "design", ".git"), { recursive: true });
+    await assert.rejects(keys.adoptKeyFiles("categories", "design"), /is not cloned yet/);
+    fs.mkdirSync(path.join(fx.ROOT, "design", ".git"), { recursive: true });
+    fs.writeFileSync(path.join(forms, "categories.yaml"), YAML.stringify({ controller_categories: [{ name: "Ops" }] }));
+    writeRaw("design", "categories.yaml", "x: 1\n");
+    await assert.rejects(keys.adoptKeyFiles("categories", "design"), /has a file 'categories.yaml' already/);
+    assert.equal(fs.existsSync(path.join(forms, "categories.yaml")), true, "nothing moved");
+  });
+});

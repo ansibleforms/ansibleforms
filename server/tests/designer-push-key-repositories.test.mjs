@@ -47,6 +47,8 @@ test("the designer's status flags their changes, and names the categories' repos
   const status = await Repository.formsRepoStatus();
   expect(status.repositories.find((r) => r.name === "cfg")).toMatchObject({ dirty: true });
   expect(status.configRepo).toBe("cfg");
+  // which are used for forms : none would be the designer's local mode
+  expect(status.repositories.map((r) => [r.name, r.forms])).toEqual([["forms", true], ["cfg", false], ["access", false]]);
 });
 
 test("a repository both for forms and for the keys is listed once", async () => {

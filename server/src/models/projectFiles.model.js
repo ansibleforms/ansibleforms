@@ -466,6 +466,185 @@ ProjectFiles.adoptInventory = async function (local, repository) {
   });
 };
 
+// ===========================================================================
+// LOCAL FILES MOVED INTO A REPOSITORY (the designer's Push of local content)
+// ===========================================================================
+
+/**
+ * The local folder of a kind of files : where its files are while no repository holds them.
+ *
+ * Args:
+ *   kind (string): 'playbooks', 'vars' or 'workflows'.
+ *
+ * Returns:
+ *   string: the folder (absolute).
+ */
+function localFolderOf(kind) {
+  if (kind === "playbooks") return path.resolve(ansibleConfig.path);
+  if (kind === "vars") return path.resolve(appConfig.varsFilesPath);
+  return path.resolve(appConfig.workflowsPath);
+}
+
+/**
+ * Where a kind's local files go in a repository, the repository checked first : the playbooks in
+ * the first repository used for them (its playbooks folder when it has one, as the section reads
+ * it), the vars files in the vars folder of a forms repository, a workflow file at the root of a
+ * repository used for workflows.
+ *
+ * Args:
+ *   kind (string): 'playbooks', 'vars' or 'workflows'.
+ *   repository (string): the repository.
+ *
+ * Returns:
+ *   Promise<string>: the folder they go in (absolute).
+ *
+ * Raises:
+ *   BadRequestError: the repository is not used for that kind (the first one for the playbooks).
+ *   ConflictError: the repository is not cloned yet.
+ */
+async function adoptTargetOf(kind, repository) {
+  const name = String(repository ?? "");
+  let target;
+  if (kind === "playbooks") {
+    // the section's root is the first repository used for playbooks : the others are read under
+    // their names, never the local folder's place
+    const first = (await Repository.playbooksRepositories())[0];
+    if (!first || first.name !== name) throw new Errors.BadRequestError(`'${name}' is not the first repository used for playbooks`);
+    const folder = Repo.folderOf(name);
+    target = fs.existsSync(path.join(folder, "playbooks")) ? path.join(folder, "playbooks") : folder;
+  } else if (kind === "vars") {
+    // the vars files are the forms' own : the vars folder of a forms repository
+    if (!(await Repository.findFormsRepositories()).some((r) => r.name === name)) throw new Errors.BadRequestError(`'${name}' is no forms repository`);
+    target = path.join(Repo.folderOf(name), "vars");
+  } else if (kind === "workflows") {
+    if (!(await ProjectFiles.roots(kind)).some((r) => r.repository && r.repository === name)) {
+      throw new Errors.BadRequestError(`'${name}' is no repository used for workflows`);
+    }
+    target = Repo.folderOf(name);
+  } else {
+    throw new Errors.BadRequestError(`The ${kind} do not move into a repository this way`);
+  }
+  if (!fs.existsSync(path.join(Repo.folderOf(name), ".git"))) throw new Errors.ConflictError(`Repository '${name}' is not cloned yet`);
+  return path.resolve(target);
+}
+
+/**
+ * The files of a local folder a move takes : every file below it, the hidden ones (a name starting
+ * with a dot), the links, the files a usage type owns and the ones the caller leaves out skipped.
+ *
+ * Args:
+ *   root (string): the local folder.
+ *   skip (function|null): (absolute path) => true to leave a file where it is.
+ *
+ * Returns:
+ *   Promise<string[]>: their paths, relative to the folder ('/' separated).
+ */
+async function localFilesIn(root, skip) {
+  const owned = await ownerTest();
+  const out = [];
+  const walk = async (dir) => {
+    let entries;
+    try {
+      entries = await fs.promises.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue;
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) await walk(abs);
+      else if (entry.isFile() && !owned(abs) && !(skip && skip(abs))) out.push(path.relative(root, abs).split(path.sep).join("/"));
+    }
+  };
+  await walk(root);
+  return out.sort();
+}
+
+/**
+ * Moves local files of a kind into a repository : the designer's Push of a local file. A workflow
+ * file moves on its own (the local folder stays listed beside the repositories) ; the playbooks
+ * and the vars files have one folder each, the repository taking the local folder's place, so
+ * every local file moves with the one open (else the others would no longer be listed). Each keeps
+ * its path, a file the repository has there already refusing the move (nothing moved). The
+ * designer then pushes the repository.
+ *
+ * Args:
+ *   kind (string): 'playbooks', 'vars' or 'workflows'.
+ *   rel (string): the local file open, as the explorer shows it.
+ *   repository (string): the repository (cloned, used for that kind).
+ *   opts (object): { skip ((absolute path) => true for a file left where it is : one hidden from
+ *     the user) }.
+ *
+ * Returns:
+ *   Promise<object>: { repository, path (the file open, as the explorer shows it now), files (the
+ *     paths moved, as the explorer shows them now) }.
+ *
+ * Raises:
+ *   BadRequestError: the path is not valid, or the repository not used for that kind.
+ *   ConflictError: the repository is not cloned yet, or has a file at a path moved.
+ *   NotFoundError: the file is no local file of that kind.
+ */
+async function adoptFiles(kind, rel, repository, opts = {}) {
+  const target = await adoptTargetOf(kind, repository);
+  const localRoot = localFolderOf(kind);
+  const file = await resolveIn(localRoot, String(rel ?? ""));
+  const stat = await fs.promises.lstat(file.abs).catch(() => null);
+  if (!stat || !stat.isFile() || (opts.skip && opts.skip(file.abs))) throw new Errors.NotFoundError(`There is no local file '${file.rel}'`);
+  // the one file of a workflow, every local file of the playbooks and the vars files
+  const moving = kind === "workflows" ? [file.rel] : await localFilesIn(localRoot, opts.skip);
+  if (!moving.includes(file.rel)) throw new Errors.NotFoundError(`There is no local file '${file.rel}'`);
+  return withWriteClaim(repository, async () => {
+    // checked first, all of them : a move is whole or none
+    for (const r of moving) {
+      const dest = path.resolve(target, r);
+      if (!isInside(target, dest) || r.split("/").includes(".git")) throw new Errors.BadRequestError(`'${r}' is not a valid file path`);
+      if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${repository}' has a file '${r}' already`);
+    }
+    for (const r of moving) {
+      const dest = path.resolve(target, r);
+      await fs.promises.mkdir(path.dirname(dest), { recursive: true });
+      await fs.promises.copyFile(path.join(localRoot, r), dest);
+    }
+    // the local copies removed, and the folders they leave empty (the local folder itself kept)
+    for (const r of moving) {
+      const src = path.join(localRoot, r);
+      await fs.promises.unlink(src);
+      let dir = path.dirname(src);
+      while (dir !== localRoot && isInside(localRoot, dir) && (await fs.promises.readdir(dir)).length === 0) {
+        await fs.promises.rmdir(dir);
+        dir = path.dirname(dir);
+      }
+    }
+    logger.notice(`Moved ${moving.length} local ${kind} file(s) into repository '${repository}'`);
+    // their paths as the explorer shows them now : under the root the repository is
+    const root = (await ProjectFiles.roots(kind)).find((x) => x.repository === repository && (x.root === target || isInside(x.root, target)));
+    const shownNow = (r) => (root ? shown(root.prefix, path.relative(root.root, path.resolve(target, r)).split(path.sep).join("/")) : r);
+    return { repository, path: shownNow(file.rel), files: moving.map(shownNow) };
+  });
+}
+
+/**
+ * Moves local content of a kind into a repository (the designer's Push of it) : a local inventory
+ * (adoptInventory), or a local playbook, vars file or workflow file (adoptFiles).
+ *
+ * Args:
+ *   kind (string): 'inventories', 'playbooks', 'vars' or 'workflows'.
+ *   what (object): { inventory (the local inventory's name), path (the local file, the other kinds) }.
+ *   repository (string): the repository.
+ *   opts (object): adoptFiles' options.
+ *
+ * Returns:
+ *   Promise<object>: { repository, files, path (a file's, as the explorer shows it now) }.
+ *
+ * Raises:
+ *   BadRequestError, ConflictError, NotFoundError: as adoptInventory and adoptFiles.
+ */
+ProjectFiles.adopt = async function (kind, what, repository, opts = {}) {
+  if (!FILE_KINDS.includes(kind)) throw new Errors.BadRequestError(`Unknown kind of files '${kind}'`);
+  if (kind === "inventories") return ProjectFiles.adoptInventory(what?.inventory, repository);
+  return adoptFiles(kind, what?.path, repository, opts);
+};
+
 /**
  * Commits and pushes the changes of a kind's repositories (each of them, the inventories of
  * several).

@@ -566,6 +566,20 @@ async function hiddenFiles(user) {
 }
 
 /**
+ * The test of the files hidden from a user in the designer's explorers (hiddenFiles) : what a move
+ * of local files into a repository leaves where it is.
+ *
+ * Args:
+ *   user (object): the signed-in user.
+ *
+ * Returns:
+ *   Promise<function|null>: (absolute path) => whether it is hidden ; null when nothing is.
+ */
+export async function hiddenFileTest(user) {
+  return (await hiddenFiles(user))?.hidden || null;
+}
+
+/**
  * Refuses a save of forms naming a playbook or a workflow hidden from the user, by the files as the
  * forms stored before it show them : a form of theirs pointed at one would show it.
  *

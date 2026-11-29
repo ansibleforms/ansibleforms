@@ -5154,7 +5154,7 @@
           "config"
         ],
         "summary": "Where the categories and the constants are",
-        "description": "For categories and constants: the repository holding them (null: the base configuration), the files giving them, the file a new one goes to (first), the file of each by its name (entries), whether they may be put in files of their own (splittable) and why their files are not read (problem). Designer access is enough.",
+        "description": "For categories and constants: the repository holding them (null: the base configuration), the files giving them, the file a new one goes to (first), the file of each by its name (entries), whether they may be put in files of their own (splittable) and why their files are not read (problem) ; and baseRepository, the repository the base configuration's file is in (null when it is local). Designer access is enough.",
         "security": [
           {
             "bearerAuth": []
@@ -5163,6 +5163,62 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/config/keyfiles/adopt": {
+      "post": {
+        "tags": [
+          "config"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Move the local categories or constants into a repository",
+        "description": "The designer's Push of the categories or the constants no repository held, before it pushes: the files of the local forms folder giving the key move to the same paths in the repository, now used for that key (use_for_categories, use_for_constants); with none, the key as served now is written to its own file there (categories.yaml, constants.yaml). Refuses a repository without that usage. Requires designer access, allowFormDesign and the designer lock.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "repository"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "enum": [
+                      "categories",
+                      "constants"
+                    ],
+                    "description": "The key."
+                  },
+                  "repository": {
+                    "type": "string",
+                    "description": "The repository used for that key, cloned."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK: { key, repository, files (the paths written in the repository) }"
+          },
+          "400": {
+            "description": "No such key, or a repository not used for it"
+          },
+          "409": {
+            "description": "The repository is not cloned yet, or has a file at a path moved"
+          },
+          "423": {
+            "description": "The designer lock is not the caller's"
           }
         }
       }
@@ -6879,8 +6935,8 @@
         "tags": [
           "designer"
         ],
-        "summary": "Move a local inventory into a repository",
-        "description": "Moves a local inventory (its folder in INVENTORY_PATH) into a cloned repository used for inventories: its files laid over the repository's, the local folder removed; push it afterwards. kind must be inventories. Requires designer access, allowInventoryDesign and the designer lock.",
+        "summary": "Move local content into a repository",
+        "description": "The designer's Push of local content, before it pushes: kind inventories moves a local inventory (its folder in INVENTORY_PATH) into a cloned repository used for inventories, its files laid over the repository's; workflows moves one local workflow file to the same path in a repository used for workflows; playbooks and vars move every local file (the repository takes the local folder's place) into the first repository used for playbooks, or the vars folder of a forms repository. A file the repository has already refuses the move (409), a file hidden from the user stays local. Requires designer access, the kind's design option and the designer lock.",
         "parameters": [
           {
             "name": "kind",
@@ -6889,10 +6945,13 @@
             "schema": {
               "type": "string",
               "enum": [
-                "inventories"
+                "inventories",
+                "playbooks",
+                "vars",
+                "workflows"
               ]
             },
-            "description": "The kind of files: inventories."
+            "description": "The kind of files."
           }
         ],
         "requestBody": {
@@ -6902,17 +6961,20 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "inventory",
                   "repository"
                 ],
                 "properties": {
                   "inventory": {
                     "type": "string",
-                    "description": "The local inventory's name."
+                    "description": "The local inventory's name (kind inventories)."
+                  },
+                  "path": {
+                    "type": "string",
+                    "description": "The local file open, as the explorer shows it (the other kinds)."
                   },
                   "repository": {
                     "type": "string",
-                    "description": "The repository used for inventories it moves into."
+                    "description": "The repository it moves into, cloned and used for that kind."
                   }
                 }
               }
@@ -6921,7 +6983,19 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK: { repository, files (the paths moved), path (the file's path now) }"
+          },
+          "400": {
+            "description": "The repository is not used for that kind"
+          },
+          "404": {
+            "description": "No such local inventory or file"
+          },
+          "409": {
+            "description": "The repository is not cloned yet, or has a file at a path moved"
+          },
+          "423": {
+            "description": "The designer lock is not the caller's"
           }
         }
       }
