@@ -92,6 +92,36 @@
     }
   }
 }
+/* a framed toolbar button, one look for every one (the output toolbar, the data panels' copy, a
+   section's header, the workflow graph) : a rounded frame on the toolbar's own background, so the
+   buttons stay quiet beside the output ; lit (the page's background) only under the mouse ; while
+   it is on, the primary colour */
+.af-frame-btn,
+.af-output-actions .af-tool-btn,
+.af-data-tools > .af-tool-btn:not(.af-tool-icon) {
+  border: 1px solid var(--af-field-border);
+  border-radius: 0.5rem;
+  /* between the toolbar's grey and the page's background, nearer the grey in the light theme ;
+     the page's under the mouse */
+  background: color-mix(in srgb, var(--bs-body-bg) 35%, var(--bs-tertiary-bg));
+  &:hover {
+    background: var(--bs-body-bg);
+  }
+  &.active {
+    border-color: var(--bs-primary-border-subtle);
+    background: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary-text-emphasis);
+  }
+}
+/* the dark theme's : halfway */
+[data-bs-theme='dark'] .af-frame-btn:not(.active),
+[data-bs-theme='dark'] .af-output-actions .af-tool-btn:not(.active),
+[data-bs-theme='dark'] .af-data-tools > .af-tool-btn:not(.af-tool-icon):not(.active) {
+  background: color-mix(in srgb, var(--bs-body-bg) 50%, var(--bs-tertiary-bg));
+  &:hover {
+    background: var(--bs-body-bg);
+  }
+}
 /* the failed tasks' button : in the danger's colours, it says something went wrong */
 .af-tool-btn.af-tool-danger {
   color: var(--bs-danger-text-emphasis);
@@ -122,19 +152,6 @@
   gap: 0.375rem;
   .af-tool-btn {
     justify-content: center;
-  }
-  /* a button's look : a rounded frame on the page's background ; on and danger keep their own */
-  .af-tool-btn:not(.active):not(.af-tool-danger) {
-    border-color: var(--af-field-border);
-    border-radius: 0.5rem;
-    background: var(--bs-body-bg);
-    &:hover {
-      background: var(--bs-secondary-bg);
-    }
-  }
-  .af-tool-btn.active,
-  .af-tool-btn.af-tool-danger {
-    border-radius: 0.5rem;
   }
   .af-tool-btn.af-tool-danger {
     border-color: var(--bs-danger-border-subtle);
@@ -174,13 +191,7 @@
   align-items: stretch;
   gap: 0.25rem;
   /* the copy : a button at a glance, framed as the JSON | YAML toggle */
-  > .af-tool-btn:not(.af-tool-icon) {
-    border-color: var(--af-field-border);
-    background: var(--bs-body-bg);
-    &:hover {
-      background: var(--bs-secondary-bg);
-    }
-  }
+
   /* the close : plain, centred */
   > .af-tool-icon {
     align-self: center;

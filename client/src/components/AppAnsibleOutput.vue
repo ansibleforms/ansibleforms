@@ -771,7 +771,7 @@ function copyLog() {
               <button
                 v-if="store.profile.options?.showExtraVars"
                 type="button"
-                class="af-node-tool"
+                class="af-node-tool af-frame-btn"
                 :class="{ active: nodeData[group.node.index] === 'extravars' }"
                 @click.stop="toggleNodeData(group.node.index, 'extravars')"
               >
@@ -782,7 +782,7 @@ function copyLog() {
               <button
                 v-if="store.profile.options?.showArtifacts"
                 type="button"
-                class="af-node-tool"
+                class="af-node-tool af-frame-btn"
                 :class="{ active: nodeData[group.node.index] === 'artifacts' }"
                 @click.stop="toggleNodeData(group.node.index, 'artifacts')"
               >
@@ -791,10 +791,10 @@ function copyLog() {
                 />{{ nodeData[group.node.index] === 'artifacts' ? t('jobs.hideArtifacts') : t('jobs.showArtifacts') }}
               </button>
             </template>
-            <button type="button" class="af-node-tool" @click.stop="copySection(group.node)">
+            <button type="button" class="af-node-tool af-frame-btn" @click.stop="copySection(group.node)">
               <FaIcon icon="copy" />{{ t('jobs.copyOutput') }}
             </button>
-            <button type="button" class="af-node-tool" @click.stop="downloadSection(group.node)">
+            <button type="button" class="af-node-tool af-frame-btn" @click.stop="downloadSection(group.node)">
               <FaIcon icon="download" />{{ t('jobs.downloadOutput') }}
             </button>
           </span>
@@ -888,10 +888,10 @@ function copyLog() {
       >
       <span class="af-node-meta">
         <span class="af-node-tools">
-          <button type="button" class="af-node-tool" @click.stop="copyLog">
+          <button type="button" class="af-node-tool af-frame-btn" @click.stop="copyLog">
             <FaIcon icon="copy" />{{ t('jobs.copyOutput') }}
           </button>
-          <button type="button" class="af-node-tool" @click.stop="downloadLog">
+          <button type="button" class="af-node-tool af-frame-btn" @click.stop="downloadLog">
             <FaIcon icon="download" />{{ t('jobs.downloadOutput') }}
           </button>
         </span>
@@ -1163,40 +1163,20 @@ function copyLog() {
   grid-auto-columns: 1fr;
   gap: 0.375rem;
 }
-/* a section's buttons (a node's extravars and artifacts, every section's copy) : buttons at a
-   glance, a rounded frame on the page's background, as the output toolbar's (styles/jobOutput.scss) */
+/* a section's buttons (a node's extravars and artifacts, every section's copy) : the framed
+   toolbar button of styles/jobOutput.scss (af-frame-btn), as tall as the output toolbar's */
 .af-node-head .af-node-tool {
-  /* as tall as the output toolbar's buttons, their words its size */
   justify-content: center;
   padding: 0.3rem 0.6rem;
   font-size: 0.9rem;
-  border: 1px solid var(--af-field-border);
-  border-radius: 0.5rem;
-  background: var(--bs-body-bg);
-  &:hover {
-    background: var(--bs-secondary-bg);
-  }
-}
-.af-node-head .af-node-tool.active {
-  border-color: var(--bs-primary-border-subtle);
-  background: var(--bs-primary-bg-subtle);
-  color: var(--bs-primary-text-emphasis);
 }
 
 .af-node-tool {
   display: inline-flex;
   align-items: center;
   padding: 0.2rem 0.45rem;
-  border: 0;
-  border-radius: 0.25rem;
-  background: none;
   color: inherit;
   white-space: nowrap;
-  &:hover,
-  &.active {
-    background: var(--bs-secondary-bg);
-    color: var(--bs-body-color);
-  }
   &:focus-visible {
     outline: 0;
     box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
