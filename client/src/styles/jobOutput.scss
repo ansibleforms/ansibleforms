@@ -101,8 +101,9 @@
 .af-data-tools > .af-tool-btn:not(.af-tool-icon) {
   border: 1px solid var(--af-field-border);
   border-radius: 0.5rem;
-  /* halfway between the toolbar's grey and the page's background ; the page's under the mouse */
-  background: color-mix(in srgb, var(--bs-body-bg) 50%, var(--bs-tertiary-bg));
+  /* between the toolbar's grey and the page's background, nearer the grey in the light theme ;
+     the page's under the mouse */
+  background: color-mix(in srgb, var(--bs-body-bg) 35%, var(--bs-tertiary-bg));
   &:hover {
     background: var(--bs-body-bg);
   }
@@ -110,6 +111,15 @@
     border-color: var(--bs-primary-border-subtle);
     background: var(--bs-primary-bg-subtle);
     color: var(--bs-primary-text-emphasis);
+  }
+}
+/* the dark theme's : halfway */
+[data-bs-theme='dark'] .af-frame-btn:not(.active),
+[data-bs-theme='dark'] .af-output-actions .af-tool-btn:not(.active),
+[data-bs-theme='dark'] .af-data-tools > .af-tool-btn:not(.af-tool-icon):not(.active) {
+  background: color-mix(in srgb, var(--bs-body-bg) 50%, var(--bs-tertiary-bg));
+  &:hover {
+    background: var(--bs-body-bg);
   }
 }
 /* the failed tasks' button : in the danger's colours, it says something went wrong */
