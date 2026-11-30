@@ -64,6 +64,8 @@ describe('the Designer', () => {
 
   it('semver is deduped, as yaml, so the shared engine resolves it from the client', () => {
     expect(read('vite.config.mjs')).toMatch(/dedupe: \['vue', 'yaml', 'semver'\]/);
+    // and for the tests : CI has no server/node_modules either
+    expect(read('vitest.config.mjs')).toMatch(/dedupe: \['vue', 'yaml', 'semver'\]/);
     expect(JSON.parse(read('package.json')).dependencies.semver).toBeTruthy();
   });
 });
