@@ -383,6 +383,121 @@
         }
       }
     },
+    "/rte-images/file": {
+      "get": {
+        "tags": [
+          "designer"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One file of the runtime environments, whole",
+        "description": "The file as it is on disk (runner_rte:, every image, its comments) and its hash, sent back by its save. Requires designer access.",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "required": true,
+            "description": "A repository used for runtime environments",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to the repository",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not a file of theirs"
+          },
+          "404": {
+            "description": "No such file"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "designer"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save one file of the runtime environments, whole",
+        "description": "Writes the text as sent once checked: valid YAML, a map of runner_rte: only, each image a valid definition whose name no other image has. Requires designer access, allowRteDesign and the designer lock.",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "required": true,
+            "description": "A repository used for runtime environments",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to the repository",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text",
+                  "hash"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "The file's whole text, as saved ('' removes the file)"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "description": "The hash the read of the file gave ('' for a new file): a file changed since is refused (409)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not valid: broken YAML (its line and column), a top key other than the section's, an entry the checks refuse"
+          },
+          "409": {
+            "description": "The file changed meanwhile, or a name is taken"
+          },
+          "423": {
+            "description": "The designer lock is someone else's"
+          }
+        }
+      }
+    },
     "/rte-images/{name}": {
       "get": {
         "security": [
@@ -5308,6 +5423,142 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/config/keyfiles/file": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One file of the categories or the constants, whole",
+        "description": "The file as it is on disk (its top key, every entry, its comments) and its hash, sent back by its save. Designer access is enough.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "description": "categories or constants",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "query",
+            "required": false,
+            "description": "The repository holding them ('' : the local forms folder)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to its folder",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not a file of theirs"
+          },
+          "404": {
+            "description": "No such file"
+          },
+          "409": {
+            "description": "Held elsewhere now"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "config"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save one file of the categories or the constants, whole",
+        "description": "Writes the text as sent once checked: valid YAML, a map of controller_categories: or controller_constants: only, each name given once over their files, the base schema passed (the Default category among them). Requires designer access, allowFormDesign and the designer lock.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "description": "categories or constants",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "query",
+            "required": false,
+            "description": "The repository holding them ('' : the local forms folder)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to its folder",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text",
+                  "hash"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "The file's whole text, as saved ('' removes the file)"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "description": "The hash the read of the file gave ('' for a new file): a file changed since is refused (409)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not valid: broken YAML (its line and column), a top key other than the section's, an entry the checks refuse"
+          },
+          "409": {
+            "description": "The file changed meanwhile, or a name is taken"
+          },
+          "423": {
+            "description": "The designer lock is someone else's"
           }
         }
       }

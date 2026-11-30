@@ -8,6 +8,7 @@ import Errors from '../../lib/errors.js';
 import i18n from '../../lib/i18n.js';
 import { appVersion } from '../../lib/version.js';
 import RteImages from '../../lib/rteImages.js';
+import { readKeyedFile, writeKeyedFile } from '../../lib/keyedFiles.js';
 import { baseImageOf, buildContextOf, imageRefOf, versionsOf } from '../../lib/rteDockerfile.js';
 import RteBuilds from '../../lib/rteBuilds.js';
 import { allowedImages, runsJobImages } from '../../lib/jobImages.js';
@@ -103,6 +104,25 @@ const rteImageController = {
   async preview(req, res) {
     try {
       res.json(RestResult.single(previewOf(RteImages.normalizeImage(req.body?.image))));
+    } catch (err) {
+      Errors.ReturnError(res, err);
+    }
+  },
+  // a file of the runtime environments as it is on disk, whole (the designer's YAML tab of a file :
+  // runner_rte:, every image, its comments), with the hash its save sends back (lib/keyedFiles.js)
+  async file(req, res) {
+    try {
+      res.json(RestResult.single(await readKeyedFile({ usage: 'rte', repository: req.query.repository, file: req.query.file })));
+    } catch (err) {
+      Errors.ReturnError(res, err);
+    }
+  },
+  // the file written whole as the designer's YAML tab has it, once checked : body { text, hash }
+  async saveFile(req, res) {
+    try {
+      if (!(await holdsLock(req, res))) return;
+      const where = { usage: 'rte', repository: req.query.repository, file: req.query.file };
+      res.json(RestResult.single(await writeKeyedFile(where, req.body?.text, req.body?.hash)));
     } catch (err) {
       Errors.ReturnError(res, err);
     }

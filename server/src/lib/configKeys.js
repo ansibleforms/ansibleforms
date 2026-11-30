@@ -503,7 +503,7 @@ const rolesOf = (source) => {
  * Returns:
  *   object[]: [{ file, path }].
  */
-const filesOf = (source) =>
+export const filesOf = (source) =>
   source.files ? source.files.map((file) => ({ file, path: path.join(rootOf(source), file) })) : [{ file: source.file || path.basename(source.path), path: source.path }];
 
 /**
@@ -993,7 +993,7 @@ function moves(source, value, homes) {
  * Raises:
  *   Errors.BadRequestError: a file it may not go to, named with why.
  */
-function homeFile(source, file, giving) {
+export function homeFile(source, file, giving) {
   const rel = path.posix.normalize(String(file ?? "").replace(/\\/g, "/")).replace(/^\.\//, "");
   if (!rel || rel.startsWith("../") || rel === ".." || path.posix.isAbsolute(rel) || rel.split("/").includes(".git")) throw new Errors.BadRequestError(`'${file}' is no file of ${source.local ? "the forms folder" : `repository '${source.repository}'`}`);
   if (!/\.ya?ml$/i.test(rel)) throw new Errors.BadRequestError(`'${file}' is no YAML file (.yaml or .yml)`);
