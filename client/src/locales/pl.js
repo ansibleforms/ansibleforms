@@ -2780,6 +2780,13 @@ export default {
       notRead: 'Jego YAML jest nieprawidłowy: najpierw go popraw.',
       needsRepository: 'Najpierw włącz użycie Kategorie lub Stałe w repozytorium.',
       oneFile: 'Zostają w jednym pliku: najpierw przenieś je z config.yaml.',
+      changedMeanwhile: '{file} zmienił się w międzyczasie: najpierw go wczytaj ponownie.',
+      unknownKey: 'Nieznany klucz główny {key}: w tym pliku może być tylko {allowed}.',
+      noKey: 'Plik nie podaje {key}.',
+      removeCategories: 'Usunąć {count} kategorię? | Usunąć {count} kategorie? | Usunąć {count} kategorii?',
+      removeConstants: 'Usunąć {count} stałą? | Usunąć {count} stałe? | Usunąć {count} stałych?',
+      removeImages:
+        'Usunąć {count} środowisko uruchomieniowe? | Usunąć {count} środowiska uruchomieniowe? | Usunąć {count} środowisk uruchomieniowych?',
     },
     files: {
       hideExplorer: 'Ukryj eksplorator plików',

@@ -364,20 +364,42 @@ export function withoutEntry(text, key, name, file = '') {
 }
 
 /**
- * The entries the text of a file had that it no longer has : what its save would remove.
+ * The entries a section's files had that none of them has now : what its save would remove (an
+ * entry moved to another file is not one of them).
  *
  * Args:
- *   before (string): the file's text as read.
- *   now (string): its text now.
+ *   before (object): { file: text } : the files as read.
+ *   now (object): { file: text } : the files now.
  *   key (string): categories or constants.
- *   file (string): the file.
  *
  * Returns:
- *   string[]: the names gone ; none when either text is not read.
+ *   string[]: the names gone, in their order ; a file not read gives none, before or now.
  */
-export function namesGone(before, now, key, file) {
-  const was = namesIn(before, key, file);
-  const is = namesIn(now, key, file);
-  if (was === null || is === null) return [];
-  return was.filter((name) => !is.includes(name));
+export function namesGone(before, now, key) {
+  const namesOf = (files) => Object.entries(files || {}).flatMap(([file, text]) => namesIn(text, key, file) || []);
+  const kept = new Set(namesOf(now));
+  return namesOf(before).filter((name) => !kept.has(name));
+}
+
+/**
+ * What is wrong with a file's text as a whole, before it is saved : not valid YAML, a top key other
+ * than its own, or its own missing. An empty text is none (its save removes the file).
+ *
+ * Args:
+ *   text (string): the file's text.
+ *   fileKey (string): the one top key it may give (controller_categories, runner_rte ...).
+ *
+ * Returns:
+ *   object|null: { error } (the parser's first line), { unknown } (the key), { missing } (its key) ;
+ *     null when it is right.
+ */
+export function fileTextProblem(text, fileKey) {
+  const doc = YAML.parseDocument(String(text ?? ''));
+  if (doc.errors.length) return { error: doc.errors[0].message.split('\n')[0] };
+  const value = doc.toJS();
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) return { missing: fileKey };
+  const unknown = Object.keys(value).find((k) => k !== fileKey);
+  if (unknown !== undefined) return { unknown };
+  return fileKey in value ? null : { missing: fileKey };
 }

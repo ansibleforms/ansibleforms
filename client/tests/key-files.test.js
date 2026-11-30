@@ -15,6 +15,7 @@ import {
   valueIn,
   entriesOf,
   namesGone,
+  fileTextProblem,
 } from '@/lib/keyFiles';
 
 const CATS = YAML.stringify([{ name: 'Ops', icon: 'cog' }, { name: 'Network' }, { name: 'Storage' }]);
@@ -115,11 +116,26 @@ describe("a file's entries set from the Visual tab", () => {
     expect(YAML.parse(withEntries('', 'constants', [['a', 1]]))).toEqual({ controller_constants: { a: 1 } });
   });
 
-  test('the entries a save would remove : named', () => {
+  test('the entries a save would remove : named, an entry moved to another file not one of them', () => {
     const now = FILE.replace('\n  - name: Ops # the ops team\n    icon: server\n', '\n');
-    expect(namesGone(FILE, now, 'categories', 'categories.yaml')).toEqual(['Ops']);
-    expect(namesGone(FILE, FILE, 'categories', 'categories.yaml')).toEqual([]);
-    expect(namesGone(FILE, '- [', 'categories', 'categories.yaml')).toEqual([]);
+    expect(namesGone({ 'a.yaml': FILE }, { 'a.yaml': now }, 'categories')).toEqual(['Ops']);
+    expect(namesGone({ 'a.yaml': FILE }, { 'a.yaml': FILE }, 'categories')).toEqual([]);
+    const moved = { 'a.yaml': now, 'b.yaml': 'controller_categories:\n  - name: Ops\n    icon: server\n' };
+    expect(namesGone({ 'a.yaml': FILE }, moved, 'categories')).toEqual([]);
+    // a file taken away : its entries gone
+    expect(namesGone({ 'a.yaml': FILE, 'b.yaml': moved['b.yaml'] }, { 'a.yaml': FILE }, 'categories')).toEqual([]);
+    expect(namesGone({ 'b.yaml': moved['b.yaml'] }, {}, 'categories')).toEqual(['Ops']);
+  });
+
+  test("a file's text checked before its save : its own top key only", () => {
+    expect(fileTextProblem(FILE, 'controller_categories')).toBeNull();
+    expect(fileTextProblem('', 'controller_categories')).toBeNull();
+    expect(fileTextProblem(FILE + 'controller_constants: {}\n', 'controller_categories')).toEqual({
+      unknown: 'controller_constants',
+    });
+    expect(fileTextProblem('other: 1\n', 'runner_rte')).toEqual({ unknown: 'other' });
+    expect(fileTextProblem('- a\n', 'runner_rte')).toEqual({ missing: 'runner_rte' });
+    expect(fileTextProblem('runner_rte: [', 'runner_rte').error).toBeTruthy();
   });
 });
 

@@ -906,7 +906,30 @@ async function save() {
       return;
     }
     const at = fileAt.value;
-    const res = await axios.put(`${api}/file`, { text: fileText.value, hash: fileRead.value.hash }, { params: at });
+    // images taken out of the file : asked first, named
+    const namesOf = (text) => (rteListIn(text).list || []).map((e) => String(e?.name ?? '')).filter(Boolean);
+    const kept = new Set(namesOf(fileText.value));
+    const gone = namesOf(fileRead.value.text).filter((name) => !kept.has(name));
+    if (gone.length) {
+      busy.value = false;
+      const question = t('designer.keyFiles.removeImages', { count: gone.length }, gone.length);
+      const yes = await askConfirm(question, {
+        title: t('designer.rte.remove'),
+        icon: 'trash',
+        details: [gone.join(', ')],
+      });
+      if (!yes) return;
+      busy.value = true;
+    }
+    let res;
+    try {
+      res = await axios.put(`${api}/file`, { text: fileText.value, hash: fileRead.value.hash }, { params: at });
+    } catch (e) {
+      // changed since it was read (another tab, a pull) : said so
+      if (e?.response?.status === 409 && /changed meanwhile/.test(String(e.response.data?.error || '')))
+        throw new Error(t('designer.keyFiles.changedMeanwhile', { file: `${at.repository}/${at.file}` }), { cause: e });
+      throw e;
+    }
     fileRead.value = { text: res.data.text, hash: res.data.hash };
     const name = draft.value?.name || selected.value;
     toast.success(t('designer.rte.saved', { name, file: `${at.repository}/${at.file}` }));
@@ -1206,8 +1229,9 @@ defineExpose({
   readOnly: computed(() => props.readOnly),
   // its name (a new one's as typed), '' with none open
   selected: computed(() => (draft.value ? selected.value || draft.value.name || 'new' : '')),
-  // the YAML tab's text : the file's whole (a new image : its entry)
+  // the YAML tab's text : the file's whole (a new image : its entry), and whether it is a file's
   getText: () => yamlModel.value,
+  isFile: fileMode,
   // the image open as its entry, as an earlier version of it is compared (Restore)
   entryText: () => (current.value ? YAML.stringify(current.value) : ''),
   // its name as saved ('' for a new one, not saved yet) : the one whose versions Restore lists

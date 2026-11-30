@@ -2600,6 +2600,12 @@ export default {
       notRead: '其 YAML 无效：请先修正。',
       needsRepository: '请先为某个仓库开启分类或常量用途。',
       oneFile: '它们保留在一个文件中：请先移出 config.yaml。',
+      changedMeanwhile: '{file} 在此期间已更改：请先重新加载。',
+      unknownKey: '未知的顶级键 {key}：此文件中只能有 {allowed}。',
+      noKey: '该文件未提供 {key}。',
+      removeCategories: '删除 {count} 个类别？',
+      removeConstants: '删除 {count} 个常量？',
+      removeImages: '删除 {count} 个运行时环境？',
     },
     files: {
       hideExplorer: '隐藏文件资源管理器',

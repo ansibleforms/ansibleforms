@@ -2675,6 +2675,12 @@ export default {
       notRead: 'YAML が無効です。先に修正してください。',
       needsRepository: '先にリポジトリのカテゴリまたは定数の用途をオンにしてください。',
       oneFile: '1 ファイルのままです。先に config.yaml から移してください。',
+      changedMeanwhile: '{file} はその間に変更されました。先に再読み込みしてください。',
+      unknownKey: '不明な最上位キー {key}: このファイルには {allowed} のみ置けます。',
+      noKey: 'ファイルに {key} がありません。',
+      removeCategories: '{count} 件のカテゴリを削除しますか？',
+      removeConstants: '{count} 件の定数を削除しますか？',
+      removeImages: '{count} 件のランタイム環境を削除しますか？',
     },
     files: {
       hideExplorer: 'ファイルエクスプローラーを隠す',

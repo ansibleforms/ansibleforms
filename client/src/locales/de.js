@@ -2752,6 +2752,12 @@ export default {
       notRead: 'Sein YAML ist ungültig: zuerst korrigieren.',
       needsRepository: 'Zuerst die Nutzung Kategorien oder Konstanten eines Repositorys einschalten.',
       oneFile: 'Sie bleiben in einer Datei: zuerst aus config.yaml verschieben.',
+      changedMeanwhile: '{file} wurde inzwischen geändert: zuerst neu laden.',
+      unknownKey: 'Unbekannter oberster Schlüssel {key}: nur {allowed} gehört in diese Datei.',
+      noKey: 'Die Datei gibt {key} nicht an.',
+      removeCategories: '1 Kategorie entfernen? | {count} Kategorien entfernen?',
+      removeConstants: '1 Konstante entfernen? | {count} Konstanten entfernen?',
+      removeImages: '1 Laufzeitumgebung entfernen? | {count} Laufzeitumgebungen entfernen?',
     },
     files: {
       hideExplorer: 'Datei-Explorer ausblenden',

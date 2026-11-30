@@ -2806,6 +2806,12 @@ export default {
       notRead: "Son YAML n'est pas valide : corrigez-le d'abord.",
       needsRepository: "Activez d'abord l'usage Catégories ou Constantes d'un dépôt.",
       oneFile: "Elles restent dans un fichier : sortez-les d'abord de config.yaml.",
+      changedMeanwhile: "{file} a changé entre-temps : rechargez-le d'abord.",
+      unknownKey: 'Clé de premier niveau inconnue {key} : seule {allowed} va dans ce fichier.',
+      noKey: 'Le fichier ne donne pas {key}.',
+      removeCategories: 'Supprimer 1 catégorie ? | Supprimer {count} catégories ?',
+      removeConstants: 'Supprimer 1 constante ? | Supprimer {count} constantes ?',
+      removeImages: "Supprimer 1 environnement d'exécution ? | Supprimer {count} environnements d'exécution ?",
     },
     files: {
       hideExplorer: "Masquer l'explorateur de fichiers",

@@ -2802,6 +2802,12 @@ export default {
       notRead: 'El seu YAML no és vàlid: corregiu-lo primer.',
       needsRepository: "Activeu primer l'ús Categories o Constants d'un repositori.",
       oneFile: 'Es queden en un fitxer: traieu-les primer de config.yaml.',
+      changedMeanwhile: '{file} ha canviat mentrestant: torneu-lo a carregar primer.',
+      unknownKey: 'Clau principal desconeguda {key}: en aquest fitxer només hi va {allowed}.',
+      noKey: 'El fitxer no dona {key}.',
+      removeCategories: 'Treure 1 categoria? | Treure {count} categories?',
+      removeConstants: 'Treure 1 constant? | Treure {count} constants?',
+      removeImages: "Treure 1 entorn d'execució? | Treure {count} entorns d'execució?",
     },
     files: {
       hideExplorer: "Amaga l'explorador de fitxers",

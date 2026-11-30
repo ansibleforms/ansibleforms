@@ -2678,6 +2678,12 @@ export default {
       notRead: 'Its YAML is not valid: fix it first.',
       needsRepository: 'Turn on the Categories or Constants usage of a repository first.',
       oneFile: 'They stay in one file: move them out of config.yaml first.',
+      changedMeanwhile: '{file} changed meanwhile: reload it first.',
+      unknownKey: 'Unknown top key {key}: only {allowed} goes in this file.',
+      noKey: 'The file does not give {key}.',
+      removeCategories: 'Remove 1 category? | Remove {count} categories?',
+      removeConstants: 'Remove 1 constant? | Remove {count} constants?',
+      removeImages: 'Remove 1 runtime environment? | Remove {count} runtime environments?',
     },
     files: {
       hideExplorer: 'Hide the file explorer',

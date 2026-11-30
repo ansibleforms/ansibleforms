@@ -37,7 +37,12 @@ import {
   entriesOf,
   textOf,
   isFileText,
+  fileKeyOf,
+  namesGone,
+  fileTextProblem,
 } from '@/lib/keyFiles';
+import { askConfirm } from '@/lib/confirmPrompt';
+import { RTE_KEY } from '@/lib/rteImageEdit';
 import { keyEntriesFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -2710,17 +2715,82 @@ async function saveKeyTexts(buffers) {
     const losing = (f) =>
       f.was ? (namesIn(f.was.text, key, f.file) || []).length > (namesIn(f.text, key, f.file) || []).length : false;
     changed.sort((a, b) => Number(losing(b)) - Number(losing(a)) || a.file.localeCompare(b.file));
-    // step 2 : each saved, its new hash kept
+    // step 2 : each text checked as a whole first (its own top key only), as the server checks it
     for (const f of changed) {
-      const res = await axios.put(
-        '/api/v2/config/keyfiles/file',
-        { text: f.text, hash: f.was?.hash || '' },
-        { params: { key, repository: info?.repository || '', file: f.file } },
-      );
+      const problem = fileTextMessage(f.text, fileKeyOf(key));
+      if (problem) throw new Error(`${f.file}: ${problem}`);
+    }
+    // step 3 : each saved, its new hash kept ; one changed meanwhile said so
+    for (const f of changed) {
+      let res;
+      try {
+        res = await axios.put(
+          '/api/v2/config/keyfiles/file',
+          { text: f.text, hash: f.was?.hash || '' },
+          { params: { key, repository: info?.repository || '', file: f.file } },
+        );
+      } catch (e) {
+        if (changedMeanwhile(e))
+          throw new Error(t('designer.keyFiles.changedMeanwhile', { file: f.file }), { cause: e });
+        throw e;
+      }
       if (res.data.removed) delete read[f.file];
       else read[f.file] = { text: res.data.text, hash: res.data.hash };
     }
   }
+}
+
+/**
+ * Whether a file's save was refused because the file changed since it was read (another tab, a
+ * pull) : the server's 409 of its hash.
+ *
+ * Args:
+ *   e (Error): the axios error.
+ *
+ * Returns:
+ *   boolean: true for that refusal.
+ */
+const changedMeanwhile = (e) =>
+  e?.response?.status === 409 && /changed meanwhile/.test(String(e.response.data?.error || ''));
+
+/**
+ * What is wrong with a file's text as a whole (lib/keyFiles.js fileTextProblem), as the user reads
+ * it.
+ *
+ * Args:
+ *   text (string): the file's text.
+ *   fileKey (string): its one top key.
+ *
+ * Returns:
+ *   string: the message ; '' when the text is right.
+ */
+function fileTextMessage(text, fileKey) {
+  const problem = fileTextProblem(text, fileKey);
+  if (!problem) return '';
+  if (problem.error) return t('designer.yamlInvalid', { error: problem.error });
+  if (problem.unknown) return t('designer.keyFiles.unknownKey', { key: problem.unknown, allowed: fileKey });
+  return t('designer.keyFiles.noKey', { key: fileKey });
+}
+
+/**
+ * Asks before a save that would remove categories or constants : those the files had when read that
+ * none of them has now (one moved to another file is not removed), named.
+ *
+ * Returns:
+ *   Promise<boolean>: false when the user said no.
+ */
+async function confirmKeyRemovals() {
+  for (const key of Object.values(KEY_SECTIONS)) {
+    if (!keyRaw.value[key]) continue;
+    const read = Object.fromEntries(Object.entries(keyRead.value[key]).map(([file, r]) => [file, r.text]));
+    const gone = namesGone(read, keyBuffers.value[key], key);
+    if (!gone.length) continue;
+    const ask = key === 'categories' ? 'designer.keyFiles.removeCategories' : 'designer.keyFiles.removeConstants';
+    const question = t(ask, { count: gone.length }, gone.length);
+    if (!(await askConfirm(question, { title: t('common.remove'), icon: 'trash', details: [gone.join(', ')] })))
+      return false;
+  }
+  return true;
 }
 
 /**
@@ -4447,6 +4517,38 @@ function addFile() {
   newFileName.value = '';
 }
 
+/**
+ * The Validate of the categories, the constants and the forms : the file open of the categories or
+ * the constants checked as a whole first (valid YAML, its own top key only), then the whole
+ * configuration on the server.
+ */
+async function validateSection() {
+  const key = keyTab.value;
+  const file = key && keySplit(key) ? keySelected.value[key] : '';
+  if (key && isFileText(file)) {
+    const problem = fileTextMessage(keyBuffers.value[key][file] ?? '', fileKeyOf(key));
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+  }
+  await validateForms();
+}
+
+/**
+ * The Validate of a runtime environment : its file checked as a whole (valid YAML, runner_rte:
+ * only) ; a new one, not in a file yet, its YAML read. The definitions are checked on Save.
+ *
+ * Args:
+ *   r (object): the section (AppRteImages).
+ */
+function validateRte(r) {
+  if (!r.isFile) return validateYaml(r.getText());
+  const problem = fileTextMessage(r.getText(), RTE_KEY);
+  if (problem) toast.error(problem);
+  else toast.success(t('designer.yamlValid'));
+}
+
 async function validateForms() {
   try {
     const formConfig = assembleForms();
@@ -4483,6 +4585,8 @@ async function saveForms() {
     toast.info(t('designer.noChanges'));
     return;
   }
+  // categories or constants taken out of their files : asked first, named
+  if (!(await confirmKeyRemovals())) return;
   saving.value = true;
   // the sections whose files are saved whole : their texts stay as typed after the save
   const raw = Object.values(KEY_SECTIONS).filter((key) => keyRaw.value[key]);
@@ -4787,7 +4891,7 @@ const toolbarActions = computed(() => {
         disabled: !canRestoreVersion.value,
         title: t('designer.versions.button'),
       },
-      { key: 'validate', run: () => validateYaml(r.getText()), disabled: none },
+      { key: 'validate', run: () => validateRte(r), disabled: none },
       ...textActions(none || r.readOnly, none || !r.dirty),
       { key: 'download', run: downloadYaml, disabled: none },
     ];
@@ -4894,7 +4998,7 @@ const toolbarActions = computed(() => {
       disabled: busy.value || (repos && !canDesignForms.value),
       title: loadingRepos.value ? t('designer.loading') : repos ? t('designer.loadRepository') : undefined,
     },
-    { key: 'validate', run: validateForms, disabled: busy.value },
+    { key: 'validate', run: validateSection, disabled: busy.value },
     {
       key: 'save',
       run: saveForms,

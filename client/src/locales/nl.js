@@ -2728,6 +2728,12 @@ export default {
       notRead: 'De YAML is ongeldig: herstel die eerst.',
       needsRepository: 'Zet eerst het gebruik Categorieën of Constanten van een repository aan.',
       oneFile: 'Ze blijven in één bestand: haal ze eerst uit config.yaml.',
+      changedMeanwhile: '{file} is intussen gewijzigd: laad het eerst opnieuw.',
+      unknownKey: 'Onbekende hoofdsleutel {key}: alleen {allowed} hoort in dit bestand.',
+      noKey: 'Het bestand geeft {key} niet.',
+      removeCategories: '1 categorie verwijderen? | {count} categorieën verwijderen?',
+      removeConstants: '1 constante verwijderen? | {count} constanten verwijderen?',
+      removeImages: '1 runtime-omgeving verwijderen? | {count} runtime-omgevingen verwijderen?',
     },
     files: {
       hideExplorer: 'Bestandsverkenner verbergen',
