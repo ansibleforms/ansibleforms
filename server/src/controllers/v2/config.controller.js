@@ -539,8 +539,9 @@ const validate = function(req,res){
   try{
     // convert to object
     var formsConfig = Form.parse(newConfig)
-    // validate against json schema
-    formsConfig = Form.validate(formsConfig)
+    // validate against json schema ; the copies this version does not load (appVersion) left out,
+    // as a save leaves them out
+    formsConfig = Form.validate(formsConfig, { skipUnchecked: true })
     if(formsConfig) {
       res.json(RestResult.single(null));
     }else{

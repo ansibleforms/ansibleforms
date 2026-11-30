@@ -25,6 +25,8 @@ import { isInside } from "../lib/projectFiles.js";
 import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources } from "../lib/configKeys.js";
 import { updateMapFile } from "../lib/repoObjects/yamlFile.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
+import { appVersion } from "../lib/version.js";
+import { copyStatuses, copyKey, clashingCopies, copiesClash, USED, DUPLICATE } from "../lib/formEngine/appVersion.js";
 
 
 const ajv = new Ajv({allErrors: true, allowUnionTypes: true});
@@ -872,8 +874,22 @@ async function collectForms(formsdirs, warn, error) {
 }
 
 /**
+ * What each form read is against the running version (lib/formEngine/appVersion.js copyStatuses) :
+ * used, duplicate, otherVersion, replaced or invalid.
+ *
+ * Args:
+ *   entries (object[]): the forms with where they are (collectForms), in the order read.
+ *
+ * Returns:
+ *   string[]: per entry, by its index.
+ */
+function statusesOf(entries) {
+  return copyStatuses(entries.map((e) => e.form), appVersion)
+}
+
+/**
  * The form names defined more than once across the forms folders : the copy used (the first
- * read, Form.load's) and each one skipped.
+ * read, Form.load's) and each one skipped. Copies for other versions (appVersion) are not.
  *
  * Args:
  *   entries (object[]): the forms with where they are (collectForms).
@@ -883,15 +899,15 @@ async function collectForms(formsdirs, warn, error) {
  *     notice }].
  */
 function duplicatesOf(entries) {
+  // the copy each name resolves to, and the ones clashing with it (copyStatuses) : copies for
+  // other versions of AnsibleForms (appVersion) are not duplicates
+  const status = statusesOf(entries)
   const first = new Map()
+  entries.forEach((e, i) => { if (status[i] === USED) first.set(e.form.name, e) })
   const out = []
-  for (const e of entries) {
+  for (const [i, e] of entries.entries()) {
     const name = e.form?.name
-    if (!name) continue
-    if (!first.has(name)) {
-      first.set(name, e)
-      continue
-    }
+    if (!name || status[i] !== DUPLICATE) continue
     const used = first.get(name)
     out.push({
       name,
@@ -945,24 +961,26 @@ Form.duplicateLines = async function(repository) {
  *   formsDirs (object[]): the forms folders, in the order they are read (formsFolders).
  *
  * Returns:
- *   Promise<Map<string, Set<string>>>: by the file's absolute path, the names of the copies skipped in it.
+ *   Promise<object>: { skipped, unchecked } : each by the file's absolute path, the copies in it
+ *     by their key (copyKey : the name, and its appVersion when it has one) - skipped, the
+ *     duplicates ; unchecked, the copies this version does not load (appVersion), which the
+ *     designer has as they are.
  */
 async function skippedCopies(formsDirs) {
   const entries = await collectForms(formsDirs.filter((d) => fs.existsSync(d.path)), () => {}, () => {})
-  const first = new Set()
-  const out = new Map()
-  for (const e of entries) {
-    const name = e.form?.name
-    if (!name) continue
-    if (!first.has(name)) {
-      first.add(name)
-      continue
-    }
+  const status = statusesOf(entries)
+  const skipped = new Map()
+  const unchecked = new Map()
+  for (const [i, e] of entries.entries()) {
+    if (!e.form?.name || status[i] === USED) continue
+    // a duplicate is skipped ; a copy for another version (appVersion) is not : the designer has
+    // it, unvalidated (Form.load)
+    const into = status[i] === DUPLICATE ? skipped : unchecked
     const abs = path.resolve(e.dir.path, e.file)
-    if (!out.has(abs)) out.set(abs, new Set())
-    out.get(abs).add(name)
+    if (!into.has(abs)) into.set(abs, new Set())
+    into.get(abs).add(copyKey(e.form))
   }
-  return out
+  return { skipped, unchecked }
 }
 
 /**
@@ -1004,9 +1022,11 @@ Form.formsFileTest = async function() {
  */
 Form.unloaded = async function() {
   const first = new Map()
-  for (const e of await collectForms(await formsFolders(), () => {}, () => {})) {
-    if (e.form?.name && !first.has(e.form.name)) first.set(e.form.name, e)
-  }
+  const entries = await collectForms(await formsFolders(), () => {}, () => {})
+  // the copy each name resolves to for this version ; a copy for another version (appVersion) is
+  // not validated by it, and the designer has it (Form.load)
+  const status = statusesOf(entries)
+  entries.forEach((e, i) => { if (status[i] === USED) first.set(e.form.name, e) })
   // validated as the loader validates them : a form that loads is answered from its cache
   const loads = (form) => {
     try {
@@ -1065,7 +1085,9 @@ async function assertNoDuplicateForms(groups, formsDirs, conceal = false) {
   const existing = await collectForms(formsDirs.filter((d) => fs.existsSync(d.path)), () => {}, () => {})
   const clashes = []
   for (const g of groups) for (const f of g.forms || []) {
-    const copies = existing.filter((e) => e.form?.name === f.name)
+    // the copies of the name that could be loaded together with this one (appVersion : copies for
+    // versions apart from each other do not clash)
+    const copies = existing.filter((e) => e.form?.name === f.name && copiesClash(e.form, f))
     // in its own folder already (an edit, or a move to another file of it) : as before
     if (!copies.length || copies.some((e) => e.dir.path === g.dir?.path)) continue
     if (conceal) throw new Errors.ConflictError(Form.nameTaken(f.name))
@@ -1135,12 +1157,18 @@ Form.load = async function(userRoles,formName='',loadFullConfig=false,baseOnly=f
   }
   // every form of the folders, with where it is, in the order they are read
   const entries = await collectForms(formsdirs, warn, error)
-  var unvalidatedForms = entries.map((e) => e.form);
+  // what each copy is for this version of AnsibleForms (appVersion, lib/formEngine/appVersion.js) :
+  // a name resolves to its copy used ; a copy for another version, or replaced by a copy with a
+  // range, is not loaded (the designer has it, unvalidated : this version cannot check it)
+  const status = statusesOf(entries)
+  // the forms a subform is looked up in : the copies used
+  var unvalidatedForms = entries.filter((e, i) => status[i] === USED || !e.form?.name).map((e) => e.form);
   // the first copy of each name : the one used, named when another copy is skipped
   const firstOf = new Map()
+  entries.forEach((e, i) => { if (status[i] === USED) firstOf.set(e.form.name, e) })
 
   // Process all collected forms
-  for (const entry of entries) {
+  for (const [index, entry] of entries.entries()) {
       const f = entry.form
       var form = null; // initialize form
       if(!f?.name){
@@ -1160,10 +1188,19 @@ Form.load = async function(userRoles,formName='',loadFullConfig=false,baseOnly=f
         logger.debug(`Skipping subform ${f.name} from form list.`)
         continue
       }
-      if(firstOf.has(f.name)){
+      if(status[index] === DUPLICATE){
         // both copies named : the one used (the first read : its repository added first) and
         // the one skipped
         warn(duplicateNotice(f.name, firstOf.get(f.name), entry))
+        continue
+      }
+      if(status[index] !== USED){
+        // a copy for another version (appVersion), replaced by a copy with a range, or with a
+        // range that is not one : not loaded. The designer has it as it is, not validated : it
+        // edits and saves it, warned that this version cannot check it
+        if(status[index] === "invalid") error(`Form '${f.name}': its appVersion '${f.appVersion}' is not a version range (like >=7.9, <8 or 7.9.x) ; no version of AnsibleForms loads it`)
+        else logger.debug(`Form '${f.name}' (${f.appVersion ? `appVersion ${f.appVersion}` : "no appVersion"}) is not for AnsibleForms ${appVersion} : not loaded`)
+        if(loadFullConfig && !formName && checkFormRole(f,userRoles)) baseConfig.forms.push(structuredClone(f))
         continue
       }
       // The name is claimed BEFORE the role check, so a name resolves to exactly one
@@ -1176,7 +1213,7 @@ Form.load = async function(userRoles,formName='',loadFullConfig=false,baseOnly=f
       // path hit copy 1 first and threw AccessDenied, so copy 2 was never reached. The
       // form was listed and then failed to open. Claiming the name first makes both paths
       // answer "denied", and the designer edits the same copy the loader resolves.
-      firstOf.set(f.name, entry) // the copy this name resolves to
+      // (firstOf holds the copy this name resolves to, set above for every name)
       if(!checkFormRole(f,userRoles)){
         logger.debug(`User has no access to form ${f.name}.`)
         if(formName) { // if we are looking for a specific form, and no access, throw an error
@@ -1607,7 +1644,19 @@ Form.validateForm = function(obj){
     }
   }
 }
-Form.validate = function(forms){
+// options.skipUnchecked : the copies this version does not load (appVersion : another version's,
+// replaced by a copy with a range, a range that is not one) are left out of the check - this version
+// cannot know what another one accepts ; the designer saves them as they are, warned
+Form.validate = function(forms, options = {}){
+  if(forms && options.skipUnchecked && Array.isArray(forms.forms)){
+    const status = copyStatuses(forms.forms, appVersion)
+    const checked = forms.forms.filter((f, i) => status[i] === undefined || status[i] === USED || status[i] === DUPLICATE)
+    const skipped = forms.forms.length - checked.length
+    if (skipped) logger.info(`${skipped} form(s) not for AnsibleForms ${appVersion} (appVersion) : saved as they are, not validated`)
+    // the forms checked are the same objects : what the check sets on them stays
+    Form.validate({ ...forms, forms: checked })
+    return forms
+  }
   if(forms){
     logger.debug("validating the config and forms against the schema")
     // the designer saves through here ; see assertNoDuplicateRoles and assertRequiredRoles
@@ -1910,7 +1959,8 @@ Form.restoreBackup = async function(backupName,configOnly=false){
  * The loader keeps the first form of a name and skips the others (Form.load), so a
  * second form of the same name would be written and then never be seen again : the
  * designer would show the first one, and the edit made to the second one would be lost
- * on the next save. JSON Schema cannot say "unique by property", so it is checked here.
+ * on the next save. JSON Schema cannot say "unique by property", so it is checked here. Copies of
+ * a name for other versions of AnsibleForms (appVersion) that never apply together are allowed.
  *
  * Args:
  *   forms (object[]): the forms of the save.
@@ -1919,14 +1969,10 @@ Form.restoreBackup = async function(backupName,configOnly=false){
  *   Errors.ConflictError: a form name is used more than once (409).
  */
 function assertUniqueFormNames(forms){
-  const seen = new Set()
-  const duplicates = new Set()
-  for (const form of (Array.isArray(forms) ? forms : [])) {
-    const name = typeof form?.name === 'string' ? form.name : null
-    if (name === null) continue
-    if (seen.has(name)) duplicates.add(name)
-    seen.add(name)
-  }
+  // copies of a name for versions apart from each other (appVersion) are allowed : only copies one
+  // version could load together clash (lib/formEngine/appVersion.js clashingCopies)
+  const list = (Array.isArray(forms) ? forms : []).filter((form) => typeof form?.name === 'string')
+  const duplicates = new Set(clashingCopies(list).map((i) => list[i].name))
   if (duplicates.size > 0) {
     throw new Errors.ConflictError(`A form named ${[...duplicates].map(n => `'${n}'`).join(", ")} already exists ; every form needs a name of its own`)
   }
@@ -1942,7 +1988,7 @@ Form.save = async function(data, options = {}){
   var formsConfig
   try {
     formsConfig = Form.parse(data)
-    formsConfig = Form.validate(formsConfig)
+    formsConfig = Form.validate(formsConfig, { skipUnchecked: true })
   } catch (err) {
     if (err instanceof Errors.ApiError) throw err
     throw new Errors.BadRequestError(Helpers.getError(err))
@@ -2074,7 +2120,13 @@ Form.save = async function(data, options = {}){
     )
     // the copies the loader skipped (a form name another forms folder defines first) : never in
     // the payload, so a file holding one with other forms would lose it when written again ; kept
-    const skipped = await skippedCopies(formsDirs)
+    const { skipped, unchecked: uncheckedOnDisk } = await skippedCopies(formsDirs)
+    // the copies this version does not load (appVersion), by their key : saved without the check
+    // of a form that loads
+    const savedStatus = copyStatuses(Object.values(groups).flatMap(g => g.forms || []), appVersion)
+    const unchecked = new Set(Object.values(groups).flatMap(g => g.forms || [])
+      .filter((f, i) => savedStatus[i] !== undefined && savedStatus[i] !== USED && savedStatus[i] !== DUPLICATE)
+      .map(f => copyKey(f)))
     // what the usage types own, and the files giving a type's key : never a candidate for removal,
     // as the loader never reads them
     const owned = await formsSkipTest()
@@ -2102,14 +2154,23 @@ Form.save = async function(data, options = {}){
           // never had it either, so it stays as it is, in its place, like a form that does not load
           const skippedHere = skipped.get(path.resolve(target))
           if (skippedHere?.size) {
-            for (const f of onDisk.forms) if (f.name && skippedHere.has(f.name)) f.notLoaded = true
+            for (const f of onDisk.forms) if (f.key && skippedHere.has(f.key)) f.notLoaded = true
           }
-          const savedNames = new Set(forms.map(f => f?.name).filter(Boolean))
+          // a copy this version does not load (appVersion) : the designer had it, unvalidated
+          const uncheckedHere = uncheckedOnDisk.get(path.resolve(target))
+          if (uncheckedHere?.size) {
+            for (const f of onDisk.forms) if (f.key && uncheckedHere.has(f.key)) f.notLoaded = false
+          }
+          // the copies saved, by their key (the name, and its appVersion : copies for other
+          // versions of a name are told apart)
+          const savedNames = new Set(forms.map(f => copyKey(f)).filter(Boolean))
           // a form the designer never received, sent now : it is that form, edited. It must
           // load once saved, or the save is refused with the reason
-          for (const f of onDisk.forms.filter(x => x.notLoaded && x.name && savedNames.has(x.name))) {
+          for (const f of onDisk.forms.filter(x => x.notLoaded && x.key && savedNames.has(x.key))) {
+            const sent = forms.find(x => copyKey(x) === f.key)
+            if (unchecked.has(f.key)) continue
             try {
-              Form.validateForm({ ...structuredClone(forms.find(x => x.name === f.name)), source: g.source })
+              Form.validateForm({ ...structuredClone(sent), source: g.source })
             } catch (e) {
               throw new Errors.BadRequestError(`Form '${f.name}' is not valid: ${Helpers.getError(e)}`)
             }
@@ -2320,7 +2381,7 @@ function readFileForms(fullPath, filename) {
       text = String(one)
     }
     const value = values[i]
-    return { name: value?.name, notLoaded: notLoaded(value, filename), isForm: FORM_TYPES.has(value?.type), text }
+    return { name: value?.name, key: copyKey(value), notLoaded: notLoaded(value, filename), isForm: FORM_TYPES.has(value?.type), text }
   })
   return { forms, single: !yaml.isSeq(contents) }
 }
@@ -2331,7 +2392,7 @@ function readFileForms(fullPath, filename) {
  *
  * Args:
  *   onDisk (object|null): the file, as readFileForms returns it.
- *   savedNames (Set<string>): the names of the forms the save writes into the file.
+ *   savedNames (Set<string>): the forms the save writes into the file, by their key (copyKey).
  *
  * Returns:
  *   object[]: [{ index (its place in the file), name, text }].
@@ -2340,7 +2401,7 @@ function formsToKeep(onDisk, savedNames) {
   if (!onDisk) return []
   return onDisk.forms
     .map((f, index) => ({ ...f, index }))
-    .filter(f => f.notLoaded && !(f.name && savedNames.has(f.name)))
+    .filter(f => f.notLoaded && !(f.key && savedNames.has(f.key)))
 }
 
 /**

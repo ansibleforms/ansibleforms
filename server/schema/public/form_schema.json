@@ -1937,6 +1937,10 @@
         "repository": {
           "type": "string"
         },
+        "appVersion": {
+          "type": "string",
+          "minLength": 1
+        },
         "showHelp": {
           "type": "boolean"
         },
@@ -6743,6 +6747,10 @@
           },
           "repository": {
             "type": "string"
+          },
+          "appVersion": {
+            "type": "string",
+            "minLength": 1
           },
           "showHelp": {
             "type": "boolean"

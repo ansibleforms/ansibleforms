@@ -3185,6 +3185,16 @@ export default {
     formCheck: 'Tryb sprawdzania (check)',
     formDiff: 'Tryb różnic (diff)',
     formAllowRelaunch: 'Zezwalaj na ponowne uruchomienie',
+    formAppVersion: 'Wersja AnsibleForms',
+    helpAppVersion:
+      'Wersje AnsibleForms, dla których jest ten formularz, jako zakres: >=7.9, <8, 7.9.x, >=7.5 <7.9. Puste: każda wersja. Kilka kopii formularza może być każda dla innych wersji.',
+    appVersionOther:
+      'Ten formularz jest dla AnsibleForms {range}: to AnsibleForms ({version}) go nie wczytuje i nie może go sprawdzić. Możesz go edytować i zapisać, ale nic tutaj go nie sprawdza.',
+    appVersionReplaced:
+      'Ta kopia nie ma wersji AnsibleForms, a tutaj używana jest inna jej kopia, z wersją: to AnsibleForms ({version}) jej nie wczytuje i nie może jej sprawdzić. To kopia, którą wczytują starsze wersje. Możesz ją edytować i zapisać, ale nic tutaj jej nie sprawdza.',
+    appVersionInvalid:
+      "'{range}' nie jest zakresem wersji (jak >=7.9, <8 lub 7.9.x): żadna wersja AnsibleForms nie wczytuje tego formularza.",
+    warnFormAppVersion: 'Formularz {name}: jego wersja AnsibleForms',
     formChat: 'Oferuj w asystencie czatu',
     formLaunchValidation: 'Weryfikacja uruchomienia',
     formLaunchValidationHelp: 'Każde uruchomienie: log zgłasza, enforce odrzuca.',

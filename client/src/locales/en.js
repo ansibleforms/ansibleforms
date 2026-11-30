@@ -3081,6 +3081,16 @@ export default {
     formCheck: 'Check mode',
     formDiff: 'Diff mode',
     formAllowRelaunch: 'Allow relaunch',
+    formAppVersion: 'AnsibleForms version',
+    helpAppVersion:
+      'The versions of AnsibleForms this form is for, as a range: >=7.9, <8, 7.9.x, >=7.5 <7.9. Empty: every version. Several copies of a form can each be for other versions.',
+    appVersionOther:
+      'This form is for AnsibleForms {range}: this AnsibleForms ({version}) does not load it and cannot validate it. You can edit and save it, but nothing here checks it.',
+    appVersionReplaced:
+      'This copy has no AnsibleForms version and another copy of it, with one, is used here: this AnsibleForms ({version}) does not load it and cannot validate it. It is the copy older versions load. You can edit and save it, but nothing here checks it.',
+    appVersionInvalid:
+      "'{range}' is not a version range (like >=7.9, <8 or 7.9.x): no version of AnsibleForms loads this form.",
+    warnFormAppVersion: 'Form {name}: its AnsibleForms version',
     formChat: 'Offer in the chat assistant',
     formLaunchValidation: 'Launch validation',
     formLaunchValidationHelp: 'Each launch: log reports, enforce refuses.',

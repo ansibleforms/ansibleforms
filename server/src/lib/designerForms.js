@@ -148,7 +148,10 @@ export function designerScope(forms, user, unloaded = []) {
   }
   const roles = user?.roles || [];
   const subforms = all.filter(isSubform).map((f) => f.name);
-  const mine = new Set(all.filter((f) => !isSubform(f) && Form.checkFormRole(f, roles)).map((f) => f.name));
+  // a name is theirs when every copy of it is (appVersion : copies of a name for other versions of
+  // AnsibleForms) : one copy of theirs never shows another copy's content to them
+  const notMine = new Set(all.filter((f) => !isSubform(f) && !Form.checkFormRole(f, roles)).map((f) => f.name));
+  const mine = new Set(all.filter((f) => !isSubform(f) && !notMine.has(f.name)).map((f) => f.name));
   // the subform names the user's forms use, and those the others use (one that does not load too) ;
   // only a form of type subform is one (a list field naming any other form shows nothing)
   const usedByMine = new Set();

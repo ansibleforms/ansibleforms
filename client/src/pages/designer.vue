@@ -18,6 +18,7 @@ import { useLiveEvent } from '@/composables/useLiveEvent';
 import Backup from '@/lib/Backup';
 import Profile from '@/lib/Profile';
 import YAML from 'yaml';
+import { copyStatuses, clashingCopies, OTHER_VERSION, REPLACED, INVALID } from '@engine/appVersion.js';
 import { toBlock, putKey, dropKey, yamlText } from '@/lib/yamlBlock';
 import { toast } from 'vue-sonner';
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
@@ -2338,7 +2339,13 @@ const idmapping = computed(() => {
     try {
       var tmp = YAML.parse(forms.value[x]);
       if (tmp && tmp.name) {
-        return { id: x, source: formMeta.value[x]?.source, name: tmp.name, icon: tmp.icon };
+        return {
+          id: x,
+          source: formMeta.value[x]?.source,
+          name: tmp.name,
+          icon: tmp.icon,
+          appVersion: tmp.appVersion ?? undefined,
+        };
       } else {
         throw new Error("A form must have a few basic properties, like 'name'");
       }
@@ -2352,6 +2359,32 @@ const idmapping = computed(() => {
       return { id: x, source: formMeta.value[x]?.source, name: x, issue: err.message };
     }
   });
+});
+
+// what each form is for the running version of AnsibleForms (appVersion, @engine/appVersion.js) :
+// by its id, used, duplicate, otherVersion, replaced or invalid
+const versionStatus = computed(() => {
+  const list = Array.isArray(idmapping.value) ? idmapping.value.filter((m) => !m.issue) : [];
+  const status = copyStatuses(list, store.version);
+  return Object.fromEntries(list.map((m, i) => [m.id, status[i]]));
+});
+// the range a form gives (appVersion) ; '' for none
+const versionOf = (id) => {
+  const m = Array.isArray(idmapping.value) ? idmapping.value.find((x) => x.id === id) : null;
+  return m?.appVersion !== undefined ? String(m.appVersion) : '';
+};
+// a copy this version does not load : its text is not checked by it (a warning above the editor)
+const notCheckedHere = (id) => [OTHER_VERSION, REPLACED, INVALID].includes(versionStatus.value[id]);
+// the warning above the editor of a copy this version does not load ; '' for none
+const currentVersionNote = computed(() => {
+  const m = Array.isArray(idmapping.value) ? idmapping.value.find((x) => x.id === currentForm.value) : null;
+  if (!m) return '';
+  const status = versionStatus.value[m.id];
+  if (status === OTHER_VERSION)
+    return t('designer.appVersionOther', { range: String(m.appVersion), version: store.version });
+  if (status === REPLACED) return t('designer.appVersionReplaced', { version: store.version });
+  if (status === INVALID) return t('designer.appVersionInvalid', { range: String(m.appVersion) });
+  return '';
 });
 
 const currentFormName = computed(() => {
@@ -2429,8 +2462,11 @@ function hasDefaultCategory(cats) {
 
 const warnings = computed(() => {
   var warnings = [];
-  var names = idmapping.value.map((x) => x.name);
-  var dups = names.filter((item, index) => names.indexOf(item) !== index);
+  // copies of a name for versions apart from each other (appVersion) are not duplicates : only
+  // copies one version could load together are (@engine/appVersion.js clashingCopies)
+  var parsed = idmapping.value.filter((x) => !x.issue);
+  var dups = clashingCopies(parsed).map((i) => parsed[i]);
+  var badRanges = parsed.filter((x) => versionStatus.value[x.id] === INVALID);
   var empties = idmapping.value.filter((item, _index) => !item.name);
   // a parse failure is carried by `issue` now, not by a replaced source : the form
   // keeps the file it belongs to so the tree does not move it while you type
@@ -2440,11 +2476,21 @@ const warnings = computed(() => {
   );
   warnings = warnings.concat(
     dups.map((x) =>
-      // a duplicate is by definition several forms : point at the first one
-      // carrying the name, the other is one click away in the same file
+      // the copy clashing with one before it : the other is one click away
       formWarning(
-        warning(t('designer.warnFormDuplicate', { name: escHtml(x) }), t('designer.warnUniqueFormName')),
-        formIdByName(x),
+        warning(t('designer.warnFormDuplicate', { name: escHtml(x.name) }), t('designer.warnUniqueFormName')),
+        x.id,
+      ),
+    ),
+  );
+  warnings = warnings.concat(
+    badRanges.map((x) =>
+      formWarning(
+        warning(
+          t('designer.warnFormAppVersion', { name: escHtml(x.name) }),
+          escHtml(t('designer.appVersionInvalid', { range: String(x.appVersion) })),
+        ),
+        x.id,
       ),
     ),
   );
@@ -6188,6 +6234,10 @@ onBeforeUnmount(() => {
                       <div v-if="formReadOnly" class="alert alert-secondary py-2 mb-2">
                         <FaIcon icon="lock" class="me-2" />{{ t('designer.subformReadOnly') }}
                       </div>
+                      <!-- a copy for another version of AnsibleForms (appVersion) : not checked here -->
+                      <div v-if="currentVersionNote" class="alert alert-warning py-2 mb-2" role="alert">
+                        <FaIcon icon="triangle-exclamation" class="me-2" />{{ currentVersionNote }}
+                      </div>
                       <AppFormVisualEditor
                         :key="'formvisual-' + currentForm"
                         ref="visualEditor"
@@ -6203,6 +6253,10 @@ onBeforeUnmount(() => {
                       <!-- a subform the user only uses : read only, said -->
                       <div v-if="formReadOnly" class="alert alert-secondary py-2 mb-2">
                         <FaIcon icon="lock" class="me-2" />{{ t('designer.subformReadOnly') }}
+                      </div>
+                      <!-- a copy for another version of AnsibleForms (appVersion) : not checked here -->
+                      <div v-if="currentVersionNote" class="alert alert-warning py-2 mb-2" role="alert">
+                        <FaIcon icon="triangle-exclamation" class="me-2" />{{ currentVersionNote }}
                       </div>
                       <BsInput
                         type="editor"
@@ -6337,7 +6391,20 @@ onBeforeUnmount(() => {
                       >
                         <span class="d-flex align-items-center min-w-0">
                           <FaIcon v-if="n.icon" :icon="n.icon" class="me-2 flex-shrink-0" />
-                          <span class="text-truncate" :title="n.name">{{ n.name }}</span>
+                          <span
+                            class="text-truncate"
+                            :class="{ 'text-body-secondary': notCheckedHere(n.id) }"
+                            :title="n.name"
+                            >{{ n.name }}</span
+                          >
+                          <!-- the versions of AnsibleForms this copy is for (appVersion) -->
+                          <span
+                            v-if="versionOf(n.id)"
+                            class="badge text-bg-light border ms-2 flex-shrink-0 af-tree-version"
+                            :class="{ 'text-decoration-line-through': notCheckedHere(n.id) }"
+                            :title="t('designer.formAppVersion')"
+                            >{{ versionOf(n.id) }}</span
+                          >
                         </span>
                         <span
                           v-if="!readOnlyForm(n.id)"

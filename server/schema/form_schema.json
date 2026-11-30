@@ -637,6 +637,7 @@
     "help": {"type": "string"},
     "source": {"type": "string"},
     "repository": {"type": "string"},
+    "appVersion": {"type": "string", "minLength": 1},
     "showHelp": {"type": "boolean"},
     "allowRelaunch": {"type": "boolean"},
     "allowStoredJobSharing": {"type": "boolean"},

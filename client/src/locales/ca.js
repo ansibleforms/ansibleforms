@@ -3210,6 +3210,16 @@ export default {
     formCheck: 'Mode de comprovació',
     formDiff: 'Mode diff',
     formAllowRelaunch: 'Permet rellançar',
+    formAppVersion: "Versió d'AnsibleForms",
+    helpAppVersion:
+      "Les versions d'AnsibleForms per a les quals és aquest formulari, com a interval: >=7.9, <8, 7.9.x, >=7.5 <7.9. Buit: totes les versions. Diverses còpies d'un formulari poden ser cadascuna per a altres versions.",
+    appVersionOther:
+      'Aquest formulari és per a AnsibleForms {range}: aquest AnsibleForms ({version}) no el carrega i no el pot validar. El podeu editar i desar, però aquí res no el comprova.',
+    appVersionReplaced:
+      "Aquesta còpia no té versió d'AnsibleForms i aquí s'utilitza una altra còpia que sí que en té: aquest AnsibleForms ({version}) no la carrega i no la pot validar. És la còpia que carreguen les versions anteriors. La podeu editar i desar, però aquí res no la comprova.",
+    appVersionInvalid:
+      "'{range}' no és un interval de versions (com >=7.9, <8 o 7.9.x): cap versió d'AnsibleForms carrega aquest formulari.",
+    warnFormAppVersion: "Formulari {name}: la seva versió d'AnsibleForms",
     formChat: "Ofereix-lo a l'assistent de xat",
     formLaunchValidation: 'Validació del llançament',
     formLaunchValidationHelp: 'Cada llançament: log informa, enforce rebutja.',

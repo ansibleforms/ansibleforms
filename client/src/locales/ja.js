@@ -3079,6 +3079,16 @@ export default {
     formCheck: 'チェックモード',
     formDiff: '差分モード',
     formAllowRelaunch: '再起動を許可',
+    formAppVersion: 'AnsibleForms のバージョン',
+    helpAppVersion:
+      'このフォームの対象となる AnsibleForms のバージョン範囲: >=7.9、<8、7.9.x、>=7.5 <7.9。空欄: すべてのバージョン。フォームの複数のコピーをそれぞれ別のバージョン向けにできます。',
+    appVersionOther:
+      'このフォームは AnsibleForms {range} 向けです。この AnsibleForms ({version}) は読み込まず、検証もできません。編集と保存はできますが、ここでは何もチェックされません。',
+    appVersionReplaced:
+      'このコピーには AnsibleForms のバージョンがなく、バージョンを持つ別のコピーがここで使われています。この AnsibleForms ({version}) は読み込まず、検証もできません。古いバージョンが読み込むコピーです。編集と保存はできますが、ここでは何もチェックされません。',
+    appVersionInvalid:
+      "'{range}' はバージョン範囲ではありません (>=7.9、<8、7.9.x など)。このフォームを読み込む AnsibleForms のバージョンはありません。",
+    warnFormAppVersion: 'フォーム {name}: AnsibleForms のバージョン',
     formChat: 'チャットアシスタントで提供',
     formLaunchValidation: '起動時の検証',
     formLaunchValidationHelp: '起動ごとに確認：log は記録、enforce は拒否。',
