@@ -249,6 +249,7 @@ export default {
   },
   nav: {
     jobsWaiting: '等待批准的作业',
+    buildersWaiting: '等待批准的构建器',
     runnersWaiting: '等待批准的运行器',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: '设计器已由您锁定。',

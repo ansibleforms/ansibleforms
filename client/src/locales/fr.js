@@ -253,6 +253,7 @@ export default {
   },
   nav: {
     jobsWaiting: "Jobs en attente d'approbation",
+    buildersWaiting: "Builders en attente d'approbation",
     runnersWaiting: "Runners en attente d'approbation",
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'Le designer est verrouillé par vous.',

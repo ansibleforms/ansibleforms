@@ -78,6 +78,8 @@ useLiveEvent('jobs', refreshApprovals);
 // was approved or rejected)
 function refreshRunnerApprovals() {
   State.refreshRunnerApprovals().catch(() => {});
+  // the builders too : runners of their own type, the same live event
+  State.refreshBuilderApprovals().catch(() => {});
 }
 useLiveEvent('runners', refreshRunnerApprovals);
 onMounted(refreshRunnerApprovals);
@@ -89,29 +91,35 @@ watch(
   (options) => preloadJobsMenu(options),
   { immediate: true },
 );
-// the bell : jobs and runners waiting for approval. One kind waiting (or none) : the bell opens its
-// page ; both : a menu with each and its count
+// the bell : a menu of what waits for an approval - the jobs, the runners, the builders - each
+// with its count, the ones the user may see ; the bell's own count their total
 const bellItems = computed(() =>
   [
-    store.approvals > 0 && {
+    {
       key: 'jobs',
       label: t('nav.jobsWaiting'),
-      icon: 'list-check',
-      count: store.approvals,
+      // the Jobs menu's Waiting for approval icon
+      icon: 'hourglass-half',
+      count: Number(store.approvals) || 0,
       to: jobsPath('approve'),
     },
-    store.runnerApprovals > 0 && {
+    {
       key: 'runners',
       label: t('nav.runnersWaiting'),
       icon: 'rocket',
       count: store.runnerApprovals,
       to: '/settings/runners',
     },
-  ].filter(Boolean),
+    {
+      key: 'builders',
+      label: t('nav.buildersWaiting'),
+      icon: 'hammer',
+      count: store.builderApprovals,
+      to: '/settings/builders',
+    },
+  ].filter((i) => mayOpen(i.to, store.profile?.options)),
 );
 const bellCount = computed(() => bellItems.value.reduce((n, i) => n + i.count, 0));
-const bellLink = computed(() => (bellItems.value.length === 1 ? bellItems.value[0] : null));
-const bellTitle = computed(() => (bellLink.value ? bellLink.value.label : t('jobs.menu.approve')));
 // desktop notifications, when turned on in Profile > Preferences : the user's jobs that end, the
 // jobs that wait for its approval (lib/jobNotifications.js), on every page with the header
 const router = useRouter();
@@ -443,9 +451,9 @@ const buildMismatch = computed(() => {
         <AppSearch />
       </BsNavItem>
 
-      <!-- the approvals bell : a red count of what waits for an approval. Jobs or runners alone (or
-           nothing) : it opens their page ; both : a menu, as the help menu, with each and its count -->
-      <li v-if="bellItems.length > 1" class="nav-item dropdown">
+      <!-- the approvals bell : a red count of what waits for an approval, and a menu, as the help
+           menu, with the jobs, the builders and the runners, each with its count -->
+      <li class="nav-item dropdown">
         <button
           type="button"
           class="btn af-icon-btn af-bell"
@@ -455,29 +463,23 @@ const buildMismatch = computed(() => {
           :aria-label="t('jobs.menu.approve')"
         >
           <font-awesome-icon icon="bell" />
-          <span class="af-bell-count">{{ bellCount > 99 ? '99+' : bellCount }}</span>
+          <span v-if="bellCount > 0" class="af-bell-count">{{ bellCount > 99 ? '99+' : bellCount }}</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
           <li v-for="item in bellItems" :key="item.key">
             <router-link class="dropdown-item d-flex align-items-center" :to="item.to">
-              <span class="icon"><font-awesome-icon :icon="item.icon" fixed-width /></span>
-              <span class="ms-2">{{ item.label }}</span>
-              <span class="ms-auto ps-3 badge rounded-pill text-bg-danger">{{ item.count }}</span>
+              <!-- its count first, in place of an icon : red while something waits, a mid grey at
+                   zero ; one width for every count, so the labels line up -->
+              <span
+                class="badge rounded-pill af-bell-badge"
+                :class="item.count > 0 ? 'text-bg-danger' : 'af-bell-zero'"
+                >{{ item.count }}</span
+              >
+              <span class="af-bell-label">{{ item.label }}</span>
             </router-link>
           </li>
         </ul>
       </li>
-      <BsNavItem v-else>
-        <router-link
-          class="btn af-icon-btn af-bell"
-          :to="bellLink ? bellLink.to : jobsPath('approve')"
-          :title="bellTitle"
-          :aria-label="bellTitle"
-        >
-          <font-awesome-icon icon="bell" />
-          <span v-if="bellCount > 0" class="af-bell-count">{{ bellCount > 99 ? '99+' : bellCount }}</span>
-        </router-link>
-      </BsNavItem>
 
       <!-- help menu -->
       <BsNavItem :dropdown="true">
@@ -747,6 +749,38 @@ const buildMismatch = computed(() => {
     }
   }
 
+  // a count in the bell's menu : a little wider than Bootstrap's badge, one width for 0 to 99
+  .af-bell-badge {
+    min-width: 2.25rem;
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+    /* its number near the label's size, Bootstrap's badge is smaller */
+    font-size: 0.8rem;
+    /* the number centred in the pill, up and down : a box of its own, not the text's baseline */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.35rem;
+    /* a digit sits high in its line box (the font's room for accents above it) : lower, by
+       half of this padding, the pill centring what is under it (1px too high at 0.1rem, 5px
+       above and 7px under ; 0.5px lower than that, as the user chose) */
+    padding-top: 0.1625rem;
+    padding-bottom: 0;
+    line-height: 1;
+  }
+  // a row's label : a little apart from its count
+  .af-bell-label {
+    margin-left: 0.6rem;
+  }
+  // a zero in the bell's menu : halfway between the mid grey and the header's own grey
+  .af-bell-zero {
+    background: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--bs-secondary) 35%, var(--bs-body-bg)) 50%,
+      var(--af-bg-navbar)
+    );
+    color: var(--bs-emphasis-color);
+  }
   // the count on the approvals bell : a red circle on the bell's top right corner
   .af-bell {
     position: relative;

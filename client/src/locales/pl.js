@@ -253,6 +253,7 @@ export default {
   },
   nav: {
     jobsWaiting: 'Zadania czekające na zatwierdzenie',
+    buildersWaiting: 'Buildery czekające na zatwierdzenie',
     runnersWaiting: 'Runnery czekające na zatwierdzenie',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'Projektant jest zablokowany przez ciebie.',

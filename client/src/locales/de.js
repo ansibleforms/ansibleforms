@@ -254,6 +254,7 @@ export default {
   },
   nav: {
     jobsWaiting: 'Jobs warten auf Freigabe',
+    buildersWaiting: 'Builder warten auf Freigabe',
     runnersWaiting: 'Runner warten auf Freigabe',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'Der Designer ist von Ihnen gesperrt.',

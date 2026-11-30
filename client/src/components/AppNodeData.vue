@@ -65,25 +65,20 @@ function copy() {
 }
 </script>
 <template>
-  <div class="af-output-data af-node-data" @click.stop>
-    <div class="af-data-head">
-      <span class="af-data-title">
-        <FaIcon :icon="kind === 'artifacts' ? 'square-poll-vertical' : 'eye'" />
-        {{ kind === 'artifacts' ? t('jobs.artifacts') : t('jobs.extravars') }}
-      </span>
-      <div class="af-data-tools">
-        <div class="af-segmented" role="group">
-          <button type="button" class="af-tool-btn" :class="{ active: !asYaml }" @click="asYaml = false">JSON</button>
-          <button type="button" class="af-tool-btn" :class="{ active: asYaml }" @click="asYaml = true">YAML</button>
-        </div>
-        <button type="button" class="af-tool-btn" :disabled="loading || !!error" @click="copy()">
-          <FaIcon icon="copy" />{{ t('jobs.copy') }}
-        </button>
-        <button type="button" class="af-tool-btn af-tool-icon" :aria-label="t('common.close')" @click="emit('close')">
-          <FaIcon icon="xmark" />
-        </button>
+  <AppOutputSection
+    :title="kind === 'artifacts' ? t('jobs.artifacts') : t('jobs.extravars')"
+    :icon="kind === 'artifacts' ? 'square-poll-vertical' : 'eye'"
+    @close="emit('close')"
+  >
+    <template #tools>
+      <div class="af-segmented" role="group">
+        <button type="button" class="af-tool-btn" :class="{ active: !asYaml }" @click="asYaml = false">JSON</button>
+        <button type="button" class="af-tool-btn" :class="{ active: asYaml }" @click="asYaml = true">YAML</button>
       </div>
-    </div>
+      <button type="button" class="af-tool-btn" :disabled="loading || !!error" @click="copy()">
+        <FaIcon icon="copy" />{{ t('jobs.copy') }}
+      </button>
+    </template>
     <div class="af-data-body">
       <div v-if="loading" class="text-body-secondary small">
         <span class="spinner-border spinner-border-sm me-2" role="status"></span>{{ t('common.loading') }}
@@ -95,11 +90,5 @@ function copy() {
         v-highlightjs
       ><code language="yaml" style="border:none;padding:0;background:none">{{ YAML.stringify(value) }}</code></pre>
     </div>
-  </div>
+  </AppOutputSection>
 </template>
-<style scoped>
-/* inside a node's card, under its header : the card's own frame around it */
-.af-node-data {
-  border-bottom: 1px solid var(--af-field-border);
-}
-</style>

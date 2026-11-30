@@ -29,26 +29,20 @@ const viewAsYaml = ref(false);
 </script>
 
 <template>
-  <div class="af-output-data">
-    <div class="af-data-head">
-      <span class="af-data-title"><FaIcon :icon="icon" /> {{ title }}</span>
-      <div class="af-data-tools">
-        <div class="af-segmented" role="group">
-          <button type="button" class="af-tool-btn" :class="{ active: !viewAsYaml }" @click="viewAsYaml = false">
-            JSON
-          </button>
-          <button type="button" class="af-tool-btn" :class="{ active: viewAsYaml }" @click="viewAsYaml = true">
-            YAML
-          </button>
-        </div>
-        <button type="button" class="af-tool-btn" @click="emit('copy', value, viewAsYaml)">
-          <FaIcon icon="copy" />{{ t('jobs.copy') }}
+  <AppOutputSection :title="title" :icon="icon" @close="emit('close')">
+    <template #tools>
+      <div class="af-segmented" role="group">
+        <button type="button" class="af-tool-btn" :class="{ active: !viewAsYaml }" @click="viewAsYaml = false">
+          JSON
         </button>
-        <button type="button" class="af-tool-btn af-tool-icon" :aria-label="t('common.close')" @click="emit('close')">
-          <FaIcon icon="xmark" />
+        <button type="button" class="af-tool-btn" :class="{ active: viewAsYaml }" @click="viewAsYaml = true">
+          YAML
         </button>
       </div>
-    </div>
+      <button type="button" class="af-tool-btn" @click="emit('copy', value, viewAsYaml)">
+        <FaIcon icon="copy" />{{ t('jobs.copy') }}
+      </button>
+    </template>
     <div class="af-data-body">
       <VueJsonPretty v-if="!viewAsYaml" :data="value" />
       <pre
@@ -56,5 +50,5 @@ const viewAsYaml = ref(false);
         v-highlightjs
       ><code language="yaml" style="border:none;padding:0;background:none">{{ YAML.stringify(value) }}</code></pre>
     </div>
-  </div>
+  </AppOutputSection>
 </template>

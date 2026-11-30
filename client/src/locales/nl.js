@@ -254,6 +254,7 @@ export default {
   },
   nav: {
     jobsWaiting: 'Jobs die wachten op goedkeuring',
+    buildersWaiting: 'Builders die wachten op goedkeuring',
     runnersWaiting: 'Runners die wachten op goedkeuring',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'De ontwerper is door u vergrendeld.',

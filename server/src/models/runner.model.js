@@ -380,9 +380,10 @@ class Runner extends CrudModel {
    * Returns:
    *   Promise<number>
    */
-  static async countPending() {
-    // the runners' (the header bell, Connections > Runners) ; the builders wait in the Designer
-    const rows = await mysql.do("SELECT COUNT(*) AS n FROM AnsibleForms.`runners` WHERE pending = 1 AND type <> 'builder'");
+  static async countPending(kind = 'runner') {
+    // the header bell's : the runners' (Connections > Runners), or the builders' (Connections > Builders)
+    const op = kind === 'builder' ? '=' : '<>';
+    const rows = await mysql.do(`SELECT COUNT(*) AS n FROM AnsibleForms.\`runners\` WHERE pending = 1 AND type ${op} 'builder'`);
     return Number(rows?.[0]?.n || 0);
   }
 

@@ -1,4 +1,5 @@
 <script setup>
+import { useFullscreen } from '@/composables/useFullscreen';
 import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 // the node's link : Font Awesome's external link (a square with an arrow), drawn as a path in the graph
@@ -182,30 +183,10 @@ function openNode(n) {
 
 // the panel over the whole window (its toolbar, the graph at full size), and back : Esc, the
 // button or a click beside it closes it ; the page under it does not scroll meanwhile
-const fullscreen = ref(false);
+// (composables/useFullscreen.js) ; opened, the whole graph in the middle of the window
+const { fullscreen } = useFullscreen({ onOpen: () => nextTick(fitView) });
 // the graph hidden under its toolbar (the collapse at the toolbar's left), the page's output closer
 const collapsed = ref(false);
-/**
- * Closes the full screen on Esc.
- *
- * Args:
- *   e (KeyboardEvent): the key pressed.
- */
-function onKey(e) {
-  // a dialog over the full screen (a node's output) closes first
-  if (e.key === 'Escape' && !e.defaultPrevented) fullscreen.value = false;
-}
-watch(fullscreen, (on) => {
-  // opened : the whole graph in the middle of the window
-  if (on) nextTick(fitView);
-  document.body.style.overflow = on ? 'hidden' : '';
-  if (on) document.addEventListener('keydown', onKey);
-  else document.removeEventListener('keydown', onKey);
-});
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onKey);
-  document.body.style.overflow = '';
-});
 
 // layout constants
 const NODE_W = 170;

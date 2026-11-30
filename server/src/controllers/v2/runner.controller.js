@@ -171,10 +171,11 @@ const deleteRunner = async (req, res) => {
 };
 
 // how many RTEs wait for approval : the header bell's count, for whoever sees the runners ;
-// { count }, as every answer is an object
+// ?type=builder : the builders' instead ; { count }, as every answer is an object
 const pendingCount = async (req, res) => {
   try {
-    return res.json(RestResult.single({ count: await Runner.countPending() }));
+    const kind = req.query?.type === 'builder' ? 'builder' : 'runner';
+    return res.json(RestResult.single({ count: await Runner.countPending(kind) }));
   } catch (err) {
     Errors.ReturnError(res, err);
   }
