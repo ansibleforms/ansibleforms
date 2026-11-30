@@ -1,5 +1,6 @@
 // A workflow of the designer's Workflows section, as the RTE engine runs it : the AWX export
-// syntax (workflow_job_templates, its nodes under related.workflow_nodes) or the awx.awx
+// syntax (its workflows under controller_workflows - the designer's default for a new file - or
+// workflow_job_templates as `awx export` writes them, its nodes under related.workflow_nodes) or the awx.awx
 // collection's (workflow_nodes at the top of a workflow), read into one shape ; what AWX would
 // refuse in it ; and AWX's scheduling rules - which nodes start, which will never run, and
 // whether the workflow failed. Pure : models/workflowRun.js reads the files and runs the jobs.
@@ -16,6 +17,11 @@ export const LINK_KINDS = ["success", "failure", "always"];
 // skipped is AnsibleForms' own : a node whose condition (if_extra_var) was not met - it counts
 // as a success for what comes after it, as a skipped multistep step does
 export const FINISHED = ["successful", "failed", "canceled", "skipped"];
+
+// the top keys a workflow file lists its workflows under : controller_workflows (what the
+// designer writes a new file with), or workflow_job_templates (AWX's export, the files of
+// before) ; a file gives one of them, never both
+export const WORKFLOWS_KEYS = ["controller_workflows", "workflow_job_templates"];
 
 // an identifier : what AWX's export writes (a uuid) or a name a person types
 const IDENTIFIER = /^[A-Za-z0-9_.:-]+$/;
@@ -96,6 +102,39 @@ function linksOf(node, kind) {
 }
 
 /**
+ * The top key a workflow file's data lists its workflows under (WORKFLOWS_KEYS).
+ *
+ * Args:
+ *   data (any): the file, parsed.
+ *
+ * Returns:
+ *   string|null: controller_workflows or workflow_job_templates ; null when it gives neither (no
+ *     workflow file).
+ *
+ * Raises:
+ *   Error: it gives both, the message naming them.
+ */
+export function workflowsKeyOf(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const given = WORKFLOWS_KEYS.filter((k) => Object.prototype.hasOwnProperty.call(data, k));
+  if (given.length > 1) throw new Error(`it gives both ${given.join(": and ")}:, a workflow file gives one of them`);
+  return given[0] ?? null;
+}
+
+/**
+ * Whether a text may be a workflow file, without parsing it : it names one of WORKFLOWS_KEYS.
+ *
+ * Args:
+ *   text (string): the file's text.
+ *
+ * Returns:
+ *   boolean: true when it names one.
+ */
+export function mentionsWorkflowsKey(text) {
+  return WORKFLOWS_KEYS.some((k) => String(text ?? "").includes(k));
+}
+
+/**
  * The workflows of a workflow file, in one shape.
  *
  * Args:
@@ -111,11 +150,13 @@ function linksOf(node, kind) {
  *     gets.
  *
  * Raises:
- *   Error: the text is not YAML.
+ *   Error: the text is not YAML, or it gives both workflows keys (workflowsKeyOf).
  */
 export function workflowsOf(text) {
   const data = YAML.parse(text || "");
-  const list = Array.isArray(data?.workflow_job_templates) ? data.workflow_job_templates : [];
+  // its workflows under whichever key it gives : controller_workflows or workflow_job_templates
+  const key = workflowsKeyOf(data);
+  const list = key && Array.isArray(data[key]) ? data[key] : [];
   return list
     .filter((wf) => wf && typeof wf === "object")
     .map((wf) => {

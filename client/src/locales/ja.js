@@ -224,6 +224,7 @@ export default {
       loop: "ワークフロー '{workflow}' は '{identifier}' でループしています: ワークフローは前にしか進みません。",
       nodeUnknownPlaybook: "ノード '{identifier}': playbook '{name}' がありません",
       nodeUnknownRunner: "ノード '{identifier}': ランナー '{runner}' がありません",
+      bothKeys: 'ファイルに {first} と {second} の両方があります。1つだけ残してください。',
     },
   },
   workflow: {

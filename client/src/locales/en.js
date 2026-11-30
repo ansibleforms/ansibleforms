@@ -223,6 +223,7 @@ export default {
       loop: "Workflow '{workflow}' loops through '{identifier}': a workflow runs forward only.",
       nodeUnknownPlaybook: "Node '{identifier}': no playbook '{name}'",
       nodeUnknownRunner: "Node '{identifier}': no runner '{runner}'",
+      bothKeys: 'The file gives both {first} and {second}: keep one.',
     },
   },
   workflow: {

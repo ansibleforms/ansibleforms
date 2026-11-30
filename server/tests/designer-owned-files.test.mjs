@@ -159,6 +159,30 @@ describe("a file a usage type of the repository owns", () => {
   });
 });
 
+describe("a workflow file under controller_workflows (lib/workflowDefs.js)", () => {
+  test("is written, listed and read in the Workflows section, as a workflow_job_templates one", async () => {
+    const text = "controller_workflows:\n  - name: deploy\n    related:\n      workflow_nodes: []\n";
+    await ProjectFiles.write("workflows", "ops/new-style.yml", text, true);
+    assert.equal((await ProjectFiles.read("workflows", "ops/new-style.yml")).content, text);
+    assert.ok((await ProjectFiles.list("workflows")).files.some((f) => f.path === "ops/new-style.yml"));
+    // the old key still is
+    await ProjectFiles.write("workflows", "ops/deploy.yml", "workflow_job_templates: [] # edited\n");
+  });
+
+  test("giving workflow_job_templates as well is refused, the two keys named, the file left as it was", async () => {
+    await assert.rejects(ProjectFiles.write("workflows", "ops/deploy.yml", "workflow_job_templates: []\ncontroller_workflows: []\n"), {
+      status: 400,
+      message: "'ops/deploy.yml': it gives both controller_workflows: and workflow_job_templates:, a workflow file gives one of them",
+    });
+    assert.equal(fs.readFileSync(path.join(fx.ROOT, "ops", "deploy.yml"), "utf8"), "workflow_job_templates: []\n");
+  });
+
+  test("still never gives another usage type's key : controller_credentials beside it is refused", async () => {
+    await assert.rejects(ProjectFiles.write("workflows", "ops/mixed.yml", "controller_workflows: []\ncontroller_credentials:\n  - name: x\n", true), denied);
+    assert.equal(fs.existsSync(path.join(fx.ROOT, "ops", "mixed.yml")), false);
+  });
+});
+
 describe("the file the whole base configuration is served from (no repository holds the roles)", () => {
   // the 7.3 layout : the roles in the forms repository's config.yaml, no repository flagged for the
   // roles, the categories nor the constants ; the repository used for workflows and playbooks too

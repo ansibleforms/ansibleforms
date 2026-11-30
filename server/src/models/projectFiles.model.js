@@ -19,6 +19,7 @@
 // designer's forms write it, checked.
 import fs from "fs";
 import path from "path";
+import YAML from "yaml";
 import logger from "../lib/logger.js";
 import Errors from "../lib/errors.js";
 import appConfig from "../../config/app.config.js";
@@ -26,6 +27,7 @@ import ansibleConfig from "../../config/ansible.config.js";
 import Repository from "./repository.model.js";
 import Repo from "./repo.model.js";
 import { configRepoFromPath } from "../lib/forms-git.js";
+import { workflowsKeyOf } from "../lib/workflowDefs.js";
 import { FILE_KINDS, MAX_FILE_BYTES, MAX_LISTED_FILES, safeRelativePath, isInside, isTextBuffer } from "../lib/projectFiles.js";
 import { ownerTest, assertNotOwned, assertContentNotOwned } from "../lib/repoObjects/ownedPaths.js";
 import Form from "./form.model.js";
@@ -418,6 +420,36 @@ async function withWriteClaim(repository, write) {
 }
 
 /**
+ * Refuses a workflow file whose workflows are listed under both top keys it may give
+ * (controller_workflows and workflow_job_templates : lib/workflowDefs.js workflowsKeyOf) : which
+ * one the app would run is not to be guessed. A text that is not YAML, or not a map, is let through
+ * (the editor shows what is wrong in it).
+ *
+ * Args:
+ *   abs (string): the path written.
+ *   content (string): its text.
+ *   name (string): the path as the request names it.
+ *
+ * Raises:
+ *   Errors.BadRequestError: it gives both keys, the two named.
+ */
+function assertOneWorkflowsKey(abs, content, name) {
+  if (!/\.(yaml|yml)$/i.test(String(abs))) return;
+  let data;
+  try {
+    data = YAML.parse(content);
+  } catch {
+    // not YAML : nothing to tell apart
+    return;
+  }
+  try {
+    workflowsKeyOf(data);
+  } catch (e) {
+    throw new Errors.BadRequestError(`'${name}': ${e.message}`);
+  }
+}
+
+/**
  * Writes a file (a new one, or over the one there), its folders made as needed.
  *
  * Args:
@@ -430,7 +462,8 @@ async function withWriteClaim(repository, write) {
  *   object: { path, repository }.
  *
  * Raises:
- *   BadRequestError: the path or the content is not valid.
+ *   BadRequestError: the path or the content is not valid ; a workflow file giving both
+ *     controller_workflows and workflow_job_templates (assertOneWorkflowsKey).
  *   ConflictError: onlyNew and the file exists.
  *   AccessDeniedError: a usage type of its repository owns the file (lib/repoObjects/ownedPaths.js),
  *     its content would give a key of a type its repository holds (assertContentNotOwned), or it
@@ -445,6 +478,7 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
   await assertNotOwned(repository, file.abs, name);
   await assertContentNotOwned(file.abs, content, name);
   await assertNotFormsFile(file.abs, name);
+  if (kind === "workflows") assertOneWorkflowsKey(file.abs, content, name);
   return withWriteClaim(repository, async () => {
     if (fs.existsSync(file.abs)) {
       if (onlyNew) throw new Errors.ConflictError(`File '${name}' exists already`);

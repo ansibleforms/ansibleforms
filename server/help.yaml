@@ -1904,9 +1904,10 @@
     default: "%PERSISTENT_FOLDER%/workflows"
     version: 7.0.0
     description: |
-      The local workflows folder: workflow files in the AWX export syntax
-      (workflow_job_templates, a job template node running one of the designer's playbooks),
-      edited in the designer's Workflows section, next to the repositories used for workflows.
+      The local workflows folder: workflow files in the AWX export syntax (their workflows under
+      controller_workflows, the default for a new file, or workflow_job_templates as AWX exports
+      them; a job template node running one of the designer's playbooks), edited in the
+      designer's Workflows section, next to the repositories used for workflows.
       A workflow form runs one with `workflow: <name>`.
   - name: ENCRYPTION_SECRET
     type: string
@@ -3159,9 +3160,10 @@
         short: Workflow
         version: 7.0.0
         description: |
-          The workflow a form of type `workflow` runs: a workflow_job_templates entry of a file in
-          the designer's Workflows section (the local workflows folder, WORKFLOWS_PATH, or a
-          repository used for workflows), in the AWX export syntax.
+          The workflow a form of type `workflow` runs: an entry under controller_workflows (or
+          workflow_job_templates, as AWX exports it) of a file in the designer's Workflows section
+          (the local workflows folder, WORKFLOWS_PATH, or a repository used for workflows), in the
+          AWX export syntax.
 
           Name it as a playbook is named, by its **file** with its subfolders
           (`team/deploy-app.yml`) - a file name alone is found in a subfolder too, when only one

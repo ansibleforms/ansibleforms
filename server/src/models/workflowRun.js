@@ -33,7 +33,7 @@ import mysql from "./db.model.js";
 import Repository from "./repository.model.js";
 import Errors from "../lib/errors.js";
 import Runner from "./runner.model.js";
-import { workflowsOf, workflowErrors, nextStep, workflowFailed, varsOf, ancestorArtifacts } from "../lib/workflowDefs.js";
+import { workflowsOf, mentionsWorkflowsKey, workflowErrors, nextStep, workflowFailed, varsOf, ancestorArtifacts } from "../lib/workflowDefs.js";
 import { workflowSummaryLines } from "../lib/workflowSummary.js";
 import { workflowHash, carriedNodes } from "../lib/workflowRelaunch.js";
 import { selfRepository } from "../lib/selfRepository.js";
@@ -94,12 +94,14 @@ async function allWorkflows() {
       } catch {
         continue;
       }
-      if (!text.includes("workflow_job_templates")) continue;
+      // no workflows key named (controller_workflows, workflow_job_templates) : no workflow file
+      if (!mentionsWorkflowsKey(text)) continue;
       let workflows;
       try {
         workflows = workflowsOf(text);
       } catch (e) {
-        logger.warning(`Workflow file '${file}' is not valid YAML: ${e.message}`);
+        // not YAML, or giving both workflows keys (controller_workflows, workflow_job_templates)
+        logger.warning(`Workflow file '${file}' is not read: ${e.message}`);
         continue;
       }
       // its path in its folder, as a form names it (workflows/deploy.yml), with forward slashes

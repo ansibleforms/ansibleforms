@@ -224,6 +224,7 @@ export default {
       loop: "O workflow '{workflow}' faz um ciclo por '{identifier}': um workflow só avança.",
       nodeUnknownPlaybook: "Nó '{identifier}': não existe o playbook '{name}'",
       nodeUnknownRunner: "Nó '{identifier}': nenhum runner '{runner}'",
+      bothKeys: 'O arquivo tem {first} e {second}: mantenha só um.',
     },
   },
   workflow: {

@@ -225,6 +225,7 @@ export default {
       loop: "Le workflow '{workflow}' boucle par '{identifier}' : un workflow ne fait qu'avancer.",
       nodeUnknownPlaybook: "Nœud '{identifier}' : pas de playbook '{name}'",
       nodeUnknownRunner: "Nœud '{identifier}' : aucun runner '{runner}'",
+      bothKeys: "Le fichier donne {first} et {second} : n'en gardez qu'un.",
     },
   },
   workflow: {

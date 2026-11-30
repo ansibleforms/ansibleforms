@@ -226,6 +226,7 @@ export default {
       loop: "Workflow '{workflow}' loopt in een kring via '{identifier}': een workflow gaat alleen vooruit.",
       nodeUnknownPlaybook: "Knooppunt '{identifier}': geen playbook '{name}'",
       nodeUnknownRunner: "Knooppunt '{identifier}': geen runner '{runner}'",
+      bothKeys: 'Het bestand bevat {first} en {second}: houd er één.',
     },
   },
   workflow: {

@@ -157,10 +157,10 @@ describe('what is wrong in it', () => {
 });
 
 describe('its edits', () => {
-  it('builds a workflow from a new file, as the export writes it', () => {
+  it('builds a workflow from a new file, under controller_workflows', () => {
     const text = workflowSkeleton('deploy');
     expect(YAML.parse(text)).toEqual({
-      workflow_job_templates: [{ name: 'deploy', description: '', extra_vars: {}, related: { workflow_nodes: [] } }],
+      controller_workflows: [{ name: 'deploy', description: '', extra_vars: {}, related: { workflow_nodes: [] } }],
     });
     const a = editAddNode(text, 0, { identifier: 'build', type: 'job_template', name: 'build.yaml' });
     let out = editNode(a.text, 0, 'build', 'inventory', 'production');
@@ -172,7 +172,7 @@ describe('its edits', () => {
       { identifier: 'notify', type: 'job_template', name: 'hello.yaml' },
       { identifier: 'build', kind: 'failure' },
     );
-    const node = YAML.parse(b.text).workflow_job_templates[0].related.workflow_nodes[0];
+    const node = YAML.parse(b.text).controller_workflows[0].related.workflow_nodes[0];
     expect(node.inventory).toEqual({ name: 'production' });
     expect(node.limit).toBe('web');
     expect(node.related.credentials).toEqual([{ name: 'ssh-prod' }]);

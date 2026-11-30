@@ -221,6 +221,7 @@ export default {
       loop: "工作流 '{workflow}' 在 '{identifier}' 处形成循环：工作流只能向前。",
       nodeUnknownPlaybook: "节点 '{identifier}'：没有 playbook '{name}'",
       nodeUnknownRunner: "节点 '{identifier}'：没有运行器 '{runner}'",
+      bothKeys: '文件同时包含 {first} 和 {second}。只保留一个。',
     },
   },
   workflow: {

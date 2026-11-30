@@ -226,6 +226,7 @@ export default {
       loop: "Workflow '{workflow}' läuft im Kreis über '{identifier}': ein Workflow läuft nur vorwärts.",
       nodeUnknownPlaybook: "Knoten '{identifier}': kein Playbook '{name}'",
       nodeUnknownRunner: "Knoten '{identifier}': kein Runner '{runner}'",
+      bothKeys: 'Die Datei enthält {first} und {second}: nur einen behalten.',
     },
   },
   workflow: {

@@ -226,6 +226,7 @@ export default {
       loop: "Il workflow '{workflow}' va in ciclo su '{identifier}': un workflow va solo avanti.",
       nodeUnknownPlaybook: "Nodo '{identifier}': nessun playbook '{name}'",
       nodeUnknownRunner: "Nodo '{identifier}': nessun runner '{runner}'",
+      bothKeys: 'Il file contiene sia {first} che {second}: tienine uno.',
     },
   },
   workflow: {

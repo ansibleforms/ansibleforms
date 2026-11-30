@@ -225,6 +225,7 @@ export default {
       loop: "Workflow '{workflow}' zapętla się przez '{identifier}': workflow idzie tylko do przodu.",
       nodeUnknownPlaybook: "Węzeł '{identifier}': brak playbooka '{name}'",
       nodeUnknownRunner: "Węzeł '{identifier}': brak runnera '{runner}'",
+      bothKeys: 'Plik zawiera {first} i {second}: zostaw tylko jeden.',
     },
   },
   workflow: {

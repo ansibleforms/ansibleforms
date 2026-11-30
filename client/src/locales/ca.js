@@ -225,6 +225,7 @@ export default {
       loop: "El workflow '{workflow}' fa un bucle per '{identifier}': un workflow només avança.",
       nodeUnknownPlaybook: "Node '{identifier}': no existeix el playbook '{name}'",
       nodeUnknownRunner: "Node '{identifier}': no hi ha cap runner '{runner}'",
+      bothKeys: "El fitxer té {first} i {second}: deixa'n només un.",
     },
   },
   workflow: {

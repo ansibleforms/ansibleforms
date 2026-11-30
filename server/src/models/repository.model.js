@@ -847,8 +847,8 @@ class Repository extends CrudModel {
     }
   }
 
-  // where the workflow files are (the AWX export syntax : job_templates and
-  // workflow_job_templates) : the local folder (WORKFLOWS_PATH), then each repository used for
+  // where the workflow files are (the AWX export syntax : job_templates, and the workflows under
+  // controller_workflows or workflow_job_templates) : the local folder (WORKFLOWS_PATH), then each repository used for
   // workflows, its files under its name
   static async getWorkflowsRoots() {
     const local = { repository: null, root: appConfig.workflowsPath }
