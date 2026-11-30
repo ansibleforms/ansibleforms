@@ -1303,3 +1303,196 @@ export function mergeIntoBase(baseText, rest, served, opts = {}) {
     return YAML.stringify(rest);
   }
 }
+
+// ===========================================================================
+// THE BASE CONFIGURATION'S CATEGORIES AND CONSTANTS : MOVED INTO FILES OF THEIR OWN
+// ===========================================================================
+
+/**
+ * Splits the comment above a key into what stays where it is and what goes with the key : the
+ * paragraph right above it (its last lines, after the last blank line) goes with it, the
+ * paragraphs before it (a file's header above its first key) stay in the text it leaves.
+ *
+ * Args:
+ *   comment (string|undefined): the comment above the key, as the YAML parser keeps it.
+ *
+ * Returns:
+ *   object: { stays (string|undefined), goes (string|undefined) }.
+ */
+function splitCommentAbove(comment) {
+  if (!comment) return { stays: undefined, goes: undefined };
+  const at = comment.lastIndexOf("\n\n");
+  if (at < 0) return { stays: undefined, goes: comment };
+  const stays = comment.slice(0, at);
+  const goes = comment.slice(at + 2);
+  return { stays: stays.trim() ? stays : undefined, goes: goes.trim() ? goes : undefined };
+}
+
+/**
+ * Whether a key's value holds something worth a file of its own : a list or a dictionary with at
+ * least one entry.
+ *
+ * Args:
+ *   value (any): the key's value, as read.
+ *
+ * Returns:
+ *   boolean: true when it has an entry.
+ */
+const holdsEntries = (value) => (Array.isArray(value) ? value.length > 0 : !!value && typeof value === "object" && Object.keys(value).length > 0);
+
+/**
+ * The base configuration's categories or constants taken out into a file of their own : the file's
+ * text, its top key controller_categories: (controller_constants:) holding the base's value as the
+ * base writes it (its node moved, its comments and the comment above it with it), and the base's
+ * text without that key, its other lines and comments kept as they are (editedText). The file's
+ * header (the paragraphs above the key's own comment, when it is the first key) stays in the base.
+ *
+ * Args:
+ *   baseText (string): the base configuration's text (the CONFIG_PATH file, the database copy).
+ *   key (string): 'categories' or 'constants'.
+ *
+ * Returns:
+ *   object|null: { base (the base's new text), file (the new file's text), value (the key's
+ *     value) } ; null when the base holds no such key, or one without an entry.
+ *
+ * Raises:
+ *   Error: the base is not valid YAML or not a dictionary, or the base left would no longer read
+ *     as it did (an alias of another key naming an anchor in the value moved).
+ */
+export function splitBaseKey(baseText, key) {
+  const text = String(baseText ?? "");
+  const doc = mapDocument(text);
+  const all = doc.toJS() || {};
+  const pair = doc.contents.items.find((p) => keyOf(p) === key);
+  if (!pair || !holdsEntries(all[key])) return null;
+  const value = all[key];
+  const fileKey = fileKeyOf(key);
+  const { stays, goes } = splitCommentAbove(YAML.isNode(pair.key) ? pair.key.commentBefore : undefined);
+
+  // ---- the new file : the key renamed, its value's node as the base has it ----
+  // its flow lists and maps padded as the base pads them ({ a: 1 } or {a: 1}) : the first one's
+  let padded;
+  if (YAML.isNode(pair.value)) {
+    YAML.visit(pair.value, {
+      Collection(_key, n) {
+        if (padded !== undefined || !n.flow || !n.items.length || !n.range) return;
+        padded = /^[[{][ \t]/.test(text.slice(n.range[0]));
+      },
+    });
+  }
+  const laid = (valueOf) => {
+    const out = mapDocument("");
+    const node = valueOf(out);
+    const newKey = out.createNode(fileKey);
+    if (goes) newKey.commentBefore = goes;
+    out.contents.items.push(out.createPair(newKey, node));
+    // its flow lists and maps kept as the base writes them
+    keptAsParsed(out, node);
+    // written as the app writes (writtenText : block style where it made the nodes), then without
+    // the padding when the base has none
+    const written = writtenText(out);
+    return padded === false ? out.toString({ lineWidth: 0, flowCollectionPadding: false }) : written;
+  };
+  const readsAsValue = (out) => {
+    const parsed = YAML.parseDocument(out);
+    return !parsed.errors.length && _.isEqual(parsed.toJS(), { [fileKey]: value });
+  };
+  // the node as written ; the value it reads as when an alias in it names an anchor outside it
+  let file = null;
+  for (const valueOf of [() => (YAML.isNode(pair.value) ? pair.value.clone() : pair.value), (out) => out.createNode(value)]) {
+    try {
+      const out = laid(valueOf);
+      if (readsAsValue(out)) {
+        file = out;
+        break;
+      }
+    } catch {
+      // an alias left without its anchor : the next way
+    }
+  }
+  if (file === null) throw new Error(`the ${key} cannot be written to a file of their own`);
+
+  // ---- the base without the key : its header kept above the key that is first now ----
+  const at = doc.contents.items.indexOf(pair);
+  doc.contents.items.splice(at, 1);
+  if (stays) {
+    const next = doc.contents.items[at];
+    if (next) {
+      if (!YAML.isNode(next.key)) next.key = doc.createNode(next.key);
+      next.key.commentBefore = next.key.commentBefore ? `${stays}\n\n${next.key.commentBefore}` : stays;
+    } else {
+      doc.comment = doc.comment ? `${doc.comment}\n\n${stays}` : stays;
+    }
+  }
+  // an empty map left : written as {} on its own line, never a key's line
+  if (!doc.contents.items.length) doc.contents.flow = true;
+  const refused = new Error(`the base configuration would no longer read as it does without its ${key} (an alias naming an anchor in them)`);
+  let base;
+  let left;
+  try {
+    base = editedText(doc, text);
+    left = YAML.parseDocument(base);
+  } catch {
+    // an alias left without its anchor : the text cannot even be written
+    throw refused;
+  }
+  if (left.errors.length || !_.isEqual(left.toJS() ?? {}, _.omit(all, key))) throw refused;
+  return { base, file, value };
+}
+
+/**
+ * What the base configuration's categories and constants become, each in a file of its own in its
+ * local folder (CATEGORIES_PATH/categories.yaml, CONSTANTS_PATH/constants.yaml) : the move
+ * Settings.moveBaseKeysToFiles makes once. A key is moved only when the base holds it with an
+ * entry and nothing gives it yet : no repository holds it (the base's is then not served) and its
+ * local folder has no file giving it (the base's then stays where it is, served as before). Nothing
+ * is written here.
+ *
+ * Args:
+ *   baseText (string): the base configuration's text, not a ytt template.
+ *
+ * Returns:
+ *   Promise<object>: { base (the base's text without the keys moved ; the same text when none is),
+ *     moves ([{ key, path (the new file), text (its text), value }]), skipped ([{ key, reason }] :
+ *     a key the base holds that stays there, and why) }.
+ */
+export async function baseKeyMoves(baseText) {
+  const sources = await keySources();
+  const moves = [];
+  const skipped = [];
+  let text = String(baseText ?? "");
+  for (const k of CONFIG_KEYS.filter((x) => !x.checked)) {
+    // the key taken out of the text as the previous key left it
+    let split;
+    try {
+      split = splitBaseKey(text, k.key);
+    } catch (e) {
+      skipped.push({ key: k.key, reason: e.message });
+      continue;
+    }
+    // the base holds none, or one without an entry : nothing to move
+    if (!split) continue;
+    const held = sources.find((s) => s.key === k.key);
+    if (held && !held.local) {
+      skipped.push({ key: k.key, reason: `repository '${held.repository}' holds them` });
+      continue;
+    }
+    if (held) {
+      skipped.push({ key: k.key, reason: `${labelOf(held)} has files giving them already` });
+      continue;
+    }
+    const dir = localRoot(k.key);
+    if (!dir) {
+      skipped.push({ key: k.key, reason: `no local ${k.key} folder is set` });
+      continue;
+    }
+    const dest = path.join(dir, k.file);
+    if (fs.existsSync(dest)) {
+      skipped.push({ key: k.key, reason: `${dest} is there already` });
+      continue;
+    }
+    moves.push({ key: k.key, path: dest, text: split.file, value: split.value });
+    text = split.base;
+  }
+  return { base: text, moves, skipped };
+}

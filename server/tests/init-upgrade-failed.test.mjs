@@ -49,7 +49,7 @@ vi.mock("../src/lib/die.js", () => ({ die: async (m) => died.push(m) }));
 
 // the rest of the bootstrap : quiet stand-ins
 vi.mock("../src/models/db.model.js", () => ({ default: { do: async () => [{ 1: 1 }] } }));
-vi.mock("../src/models/settings.model.js", () => ({ default: { getLogo: async () => "logo" } }));
+vi.mock("../src/models/settings.model.js", () => ({ default: { getLogo: async () => "logo", moveBaseKeysToFilesQuietly: async () => [] } }));
 vi.mock("../src/models/ssh.model.js", () => ({ default: { generate: async () => {} } }));
 vi.mock("../src/models/form.model.js", () => ({ default: { initBackupFolder: () => {} } }));
 vi.mock("../src/models/job.model.js", () => ({ default: {} }));

@@ -11,7 +11,7 @@ import fs from 'fs';
 import path from 'path';
 import yaml from "yaml";
 import Announcement from './announcement.model.js';
-import { keySources, composeConfig, writeConfigKeys, mergeIntoBase, withoutHeldKeys, isTemplate } from '../lib/configKeys.js';
+import { keySources, composeConfig, writeConfigKeys, mergeIntoBase, withoutHeldKeys, isTemplate, baseKeyMoves } from '../lib/configKeys.js';
 
 //mail object create
 var Settings=function(settings){
@@ -341,11 +341,20 @@ Settings.importConfig = async function({ assertRoles } = {}){
     // imported lazily : form.model.js imports THIS module, so a static import would be a
     // cycle and Form would still be in its temporal dead zone at module-init time
     const { default: Form } = await import('./form.model.js')
+    // the categories and the constants a file of their own gives (a repository's, or the local
+    // folders' the base's were moved into : moveBaseKeysToFiles) laid over the file's, as they
+    // are served : a config.yaml without them is the usual case then, not a config without them
+    let served
+    try {
+      served = yaml.parse(composeConfig(configFile, await keySources(), (file) => fs.readFileSync(file, 'utf8'))) || {}
+    } catch {
+      served = {}
+    }
     // same three sections saveConfig checks - forms are validated per form on load
     Form.validateConfig({
-      categories: parsed?.categories || [],
+      categories: served?.categories || parsed?.categories || [],
       roles: parsed?.roles || [],
-      constants: parsed?.constants || {}
+      constants: served?.constants || parsed?.constants || {}
     })
     roles = parsed?.roles || []
   }else{
@@ -504,6 +513,141 @@ Settings.saveActiveConfig = async function(yamlStr, options = {}) {
     if (repoName && token !== undefined) {
       await Repository.releaseWrite(repoName, token).catch(e => logger.error(`Failed to release write-lock on '${repoName}': ${e.message}`))
     }
+  }
+}
+// ===========================================================================
+// THE BASE CONFIGURATION'S CATEGORIES AND CONSTANTS : MOVED INTO FILES OF THEIR OWN
+// ===========================================================================
+
+// what a move left as it was was said already, once per process (the designer's read runs it again)
+const moveSkipsSaid = new Set()
+
+/**
+ * Says once per process why the base configuration's categories or constants stay where they are.
+ *
+ * Args:
+ *   line (string): the line.
+ */
+function sayMoveSkip(line) {
+  if (moveSkipsSaid.has(line)) return
+  moveSkipsSaid.add(line)
+  logger.info(line)
+}
+
+/**
+ * Forgets what was said of the moves, as a process just started : for the tests.
+ */
+Settings.resetMoveNoticesForTests = function () {
+  moveSkipsSaid.clear()
+}
+
+/**
+ * Moves the categories and the constants the base configuration holds (the plain categories: and
+ * constants: keys of the CONFIG_PATH file, or of the database copy when it serves the config) into
+ * files of their own, once : CATEGORIES_PATH/categories.yaml under controller_categories: and
+ * CONSTANTS_PATH/constants.yaml under controller_constants:, each holding the base's value as the
+ * base writes it, its comments with it (lib/configKeys.js splitBaseKey) ; the key then taken out of
+ * the base, its other lines and comments kept. The configuration composed afterwards is the same
+ * (the files laid over the base, composeConfig), and the designer shows each file whole, its
+ * delete on its row.
+ *
+ * Step by step : the base read where it is served ; the keys to move worked out (baseKeyMoves) ; a
+ * restore point of the base (the backups page) ; the new files written (never over a file there
+ * already) ; the base written without them ; a notice per file. A failure on the way removes the
+ * files written, the base left as it was.
+ *
+ * Left as they are, and said once : a base that is a ytt template (a #@ directive, or USE_YTT on
+ * the file) or a file the app cannot write, a key whose local folder has files giving it already
+ * (the base's stays there, as today), a key a repository holds. A base kept in a repository's
+ * config.yaml (deprecated) is not moved. Running it again does nothing : the base holds no key
+ * left to move, or its folder has its file.
+ *
+ * Returns:
+ *   Promise<object[]>: the files written, [{ key, path }] ; none when nothing moved.
+ *
+ * Raises:
+ *   Error: the restore point, a file or the base could not be written (nothing is changed then).
+ */
+Settings.moveBaseKeysToFiles = async function () {
+  // ---- the base, where it is served ----
+  const settings = await Settings.findConfigYaml()
+  const useDatabase = Settings.resolveConfigInDatabase(settings) && !!(settings.config_yaml && settings.config_yaml.trim())
+  let text
+  let configPath = null
+  let where
+  if (useDatabase) {
+    text = settings.config_yaml
+    where = 'the database copy of the base configuration'
+  } else {
+    // a repository's config.yaml of before : deprecated, its keys stay there
+    if (await Repository.getConfigPath()) return []
+    configPath = appConfig.configPath
+    // none yet (a new install, made from the template on the first load) : the next run
+    if (!configPath || !fs.existsSync(configPath)) return []
+    where = configPath
+    text = fs.readFileSync(configPath, 'utf8')
+  }
+  // nothing to move : said nowhere
+  if (!/^(categories|constants)\s*:/m.test(text)) return []
+
+  // ---- the base left as it is : a template, a file the app cannot write ----
+  if (isTemplate(text) || (!useDatabase && appConfig.useYtt)) {
+    sayMoveSkip(`The categories and the constants of ${where} stay there: it is a ytt template, move them into files of their own by hand`)
+    return []
+  }
+  if (!useDatabase) {
+    try {
+      fs.accessSync(configPath, fs.constants.W_OK)
+    } catch {
+      sayMoveSkip(`The categories and the constants of ${where} stay there: the file is read only`)
+      return []
+    }
+  }
+
+  // ---- the keys to move ----
+  const { base, moves, skipped } = await baseKeyMoves(text)
+  for (const s of skipped) sayMoveSkip(`The ${s.key} of ${where} stay there: ${s.reason}`)
+  if (!moves.length) return []
+
+  // ---- a restore point of the base, then the files, then the base ----
+  await backupConfig(useDatabase ? 'database' : 'file')
+  const written = []
+  try {
+    for (const m of moves) {
+      fs.mkdirSync(path.dirname(m.path), { recursive: true })
+      // never over a file there already (another node moving it at the same time)
+      fs.writeFileSync(m.path, m.text, { encoding: 'utf8', flag: 'wx' })
+      written.push(m.path)
+    }
+    if (useDatabase) await Settings.update({ config_yaml: base })
+    else fs.writeFileSync(configPath, base, 'utf8')
+  } catch (e) {
+    // whole or none : the files written taken back, the base as it was
+    for (const file of written) {
+      try {
+        fs.unlinkSync(file)
+      } catch (err) {
+        logger.error(`Could not remove ${file} after a failed move: ${err.message}`)
+      }
+    }
+    throw e
+  }
+  for (const m of moves) logger.notice(`The ${m.key} of ${where} moved into ${m.path} (controller_${m.key}:)`)
+  return moves.map((m) => ({ key: m.key, path: m.path }))
+}
+/**
+ * Settings.moveBaseKeysToFiles, never failing its caller (the start, the designer's read) : a
+ * failure is said, and the next run tries again.
+ *
+ * Returns:
+ *   Promise<object[]>: the files written ; none when nothing moved or the move failed.
+ */
+Settings.moveBaseKeysToFilesQuietly = async function () {
+  try {
+    return await Settings.moveBaseKeysToFiles()
+  } catch (e) {
+    logger.warning(`The categories and the constants of the base configuration could not be moved into files of their own: ${e.message || e}`)
+    return []
   }
 }
 Settings.find = function () {

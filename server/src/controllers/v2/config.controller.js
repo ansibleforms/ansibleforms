@@ -212,6 +212,10 @@ const findAll = async function(req,res){
     if(!user.roles.includes("admin") && !user.options?.showDesigner){
       return res.status(403).json(RestResult.error(i18n.t(req, 'config.onlyAdminsOrDesigners')))
     }
+    // the base configuration's categories and constants into files of their own first, when the
+    // start could not move them yet (a config.yaml made from the template since) : the designer
+    // shows each file whole ; a failure is said, the read goes on
+    await Settings.moveBaseKeysToFilesQuietly()
     var forms = await Form.load(undefined,undefined,true) // true means load all forms, not just the ones for the user
     // without designAllForms : the forms of the user's roles, the subforms they use read only (lib/designerForms.js)
     res.json(RestResult.single(designsAllForms(user) ? forms : await designerConfig(forms, user, await Form.unloaded())))

@@ -377,6 +377,10 @@ const initOnce = async function({ boot = false } = {}){
   logger.info("Synchronizing the objects of the repositories (credentials, runners, schedules ...)")
   await RepoObjects.syncAll()
 
+  // the base configuration's categories and constants into files of their own, once (after the
+  // repositories' objects : a key a repository holds is not moved) ; a failure is said, never fatal
+  await Settings.moveBaseKeysToFilesQuietly()
+
   logger.info("Initializing cron service for scheduled tasks")
   // Initialize all cron jobs from database (repositories, schedules)
   await cronService.initializeAll();
