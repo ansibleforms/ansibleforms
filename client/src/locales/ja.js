@@ -252,6 +252,7 @@ export default {
   },
   nav: {
     jobsWaiting: '承認待ちのジョブ',
+    buildersWaiting: '承認待ちのビルダー',
     runnersWaiting: '承認待ちのランナー',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'デザイナーはあなたがロックしています。',

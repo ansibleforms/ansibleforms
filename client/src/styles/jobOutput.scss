@@ -115,7 +115,7 @@
 }
 /* the dark theme's : halfway */
 [data-bs-theme='dark'] .af-frame-btn:not(.active),
-[data-bs-theme='dark'] .af-output-actions .af-tool-btn:not(.active),
+[data-bs-theme='dark'] .af-output-actions .af-tool-btn:not(.active):not(.af-tool-danger),
 [data-bs-theme='dark'] .af-data-tools > .af-tool-btn:not(.af-tool-icon):not(.active) {
   background: color-mix(in srgb, var(--bs-body-bg) 50%, var(--bs-tertiary-bg));
   &:hover {
@@ -125,11 +125,14 @@
 /* the failed tasks' button : in the danger's colours, it says something went wrong */
 .af-tool-btn.af-tool-danger {
   color: var(--bs-danger-text-emphasis);
+  border-color: var(--bs-danger-border-subtle);
+  /* a soft red at once, so a failure stands out among the quiet buttons ; deeper under the mouse */
+  background: var(--bs-danger-bg-subtle);
   svg {
     color: var(--bs-danger);
   }
   &:hover {
-    background: var(--bs-danger-bg-subtle);
+    background: var(--bs-danger-border-subtle);
   }
 }
 /* the toolbar's words on one line, the title's : the line count and the buttons' words, smaller,
@@ -184,6 +187,31 @@
   gap: 0.5rem;
   font-weight: 600;
   font-size: 0.875rem;
+}
+/* a section full screen (AppOutputSection) : over the whole window but a margin, over a dimmed
+   page, as the workflow graph's ; its body the rest of its height */
+.af-section-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1055;
+  background: rgba(0, 0, 0, 0.5);
+}
+.af-output-data.af-section-fullscreen {
+  position: fixed;
+  inset: 1.5rem;
+  z-index: 1056;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--af-field-border);
+  border-radius: 0.5rem;
+  background: var(--af-output-bg);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.3);
+  > .af-data-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
 }
 .af-data-tools {
   display: flex;

@@ -253,6 +253,7 @@ export default {
   },
   nav: {
     jobsWaiting: "Feines pendents d'aprovació",
+    buildersWaiting: "Builders pendents d'aprovació",
     runnersWaiting: "Runners pendents d'aprovació",
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'Tens bloquejat el dissenyador.',

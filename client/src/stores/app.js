@@ -69,6 +69,8 @@ export const useAppStore = defineStore('app', () => {
   // the RTEs that asked to join and wait for an admin's approval (Connections > Runners), for
   // whoever sees the runners ; 0 for the others
   const runnerApprovals = ref(0);
+  // the builders waiting for approval, for the header bell
+  const builderApprovals = ref(0);
   // the designer lock as /api/v2/lock answers it ({ free } or { lock, match }) : the lock icon
   // on the header's Designer link ; null while unknown or for a user without the designer
   const designerLock = ref(null);
@@ -123,6 +125,7 @@ export const useAppStore = defineStore('app', () => {
     clientBuild,
     approvals,
     runnerApprovals,
+    builderApprovals,
     designerLock,
     errorMessage,
     schemaData,

@@ -159,6 +159,17 @@ var State = {
     store.runnerApprovals = Number(res?.data?.count) || 0;
   },
 
+  // the builders waiting for approval, for the header bell : only for a user who sees them
+  async refreshBuilderApprovals() {
+    const store = useAppStore();
+    if (!mayOpen('/settings/builders', store.profile?.options)) {
+      store.builderApprovals = 0;
+      return;
+    }
+    const res = await axios.get('/api/v2/runner/pending?type=builder').catch(() => null);
+    store.builderApprovals = Number(res?.data?.count) || 0;
+  },
+
   // who holds the designer lock, for the lock icon on the header's Designer link ; only for
   // a user who sees the designer (the lock api answers 403 to the others)
   async refreshDesignerLock() {
