@@ -645,33 +645,38 @@ onBeforeUnmount(() => clearTimeout(slideTimer));
           <template v-if="fullscreen">
             <button
               type="button"
-              class="awx-tool-btn awx-tool-icon"
+              class="awx-tool-btn af-frame-btn awx-tool-icon"
               :aria-label="t('workflow.zoomOut')"
               :title="t('workflow.zoomOut')"
               @click="zoomBy(1 / 1.25)"
             >
               <FaIcon icon="minus" />
             </button>
-            <button type="button" class="awx-tool-btn awx-zoom" :title="t('workflow.actualSize')" @click="zoomTo(1)">
+            <button
+              type="button"
+              class="awx-tool-btn af-frame-btn awx-zoom"
+              :title="t('workflow.actualSize')"
+              @click="zoomTo(1)"
+            >
               {{ Math.round(view.k * 100) }}%
             </button>
             <button
               type="button"
-              class="awx-tool-btn awx-tool-icon"
+              class="awx-tool-btn af-frame-btn awx-tool-icon"
               :aria-label="t('workflow.zoomIn')"
               :title="t('workflow.zoomIn')"
               @click="zoomBy(1.25)"
             >
               <FaIcon icon="plus" />
             </button>
-            <button type="button" class="awx-tool-btn awx-fit" @click="fitView()">
+            <button type="button" class="awx-tool-btn af-frame-btn awx-fit" @click="fitView()">
               <FaIcon icon="arrows-left-right-to-line" />{{ t('workflow.fitScreen') }}
             </button>
           </template>
           <button
             v-else
             type="button"
-            class="awx-tool-btn"
+            class="awx-tool-btn af-frame-btn"
             :class="{ active: fit }"
             :aria-pressed="fit"
             @click="fit = !fit"
@@ -679,7 +684,7 @@ onBeforeUnmount(() => clearTimeout(slideTimer));
             <FaIcon icon="arrows-left-right-to-line" />{{ t('workflow.fitScreen') }}
           </button>
           <!-- full screen : its icon and its words, as Fit to width -->
-          <button type="button" class="awx-tool-btn" @click="fullscreen = !fullscreen">
+          <button type="button" class="awx-tool-btn af-frame-btn" @click="fullscreen = !fullscreen">
             <FaIcon :icon="fullscreen ? 'compress' : 'expand'" />{{
               fullscreen ? t('workflow.exitFullscreen') : t('workflow.fullscreen')
             }}
@@ -1107,19 +1112,8 @@ onBeforeUnmount(() => clearTimeout(slideTimer));
     font-size: 0.9rem;
     gap: 0.375rem;
     padding: 0.3rem 0.6rem;
-    /* buttons at a glance : a rounded frame on the page's background, as the output toolbar's */
-    border: 1px solid var(--af-field-border);
-    border-radius: 0.5rem;
-    background: var(--bs-body-bg);
+    /* its frame and colours : the framed toolbar button of styles/jobOutput.scss (af-frame-btn) */
     color: var(--bs-body-color);
-    &:hover {
-      background: var(--bs-secondary-bg);
-    }
-    &.active {
-      border-color: var(--bs-primary-border-subtle);
-      background: var(--bs-primary-bg-subtle);
-      color: var(--bs-primary-text-emphasis);
-    }
   }
 
   /* the graph : scrolled sideways, a soft shade at an edge with more of it beyond (the shades
