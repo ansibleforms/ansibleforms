@@ -2918,6 +2918,13 @@ export default {
       pctColumns: 'Columnas mostradas como barra de porcentaje.',
       filterColumns: 'Columnas por las que se puede filtrar.',
       sortable: 'Un clic en la cabecera de una columna ordena la tabla.',
+      childrenColumn:
+        'La clave que contiene las filas hijas de una fila: las filas se convierten en un árbol desplegable.',
+      selectableLevels: 'Los niveles del árbol que un usuario puede seleccionar, siendo 0 el nivel superior.',
+      detailView:
+        'Cómo se muestra el detalle de una fila: none, row (abierto bajo la fila con su icono de información) o split (la fila pulsada, a la derecha).',
+      detailTemplate: 'El detalle en markdown, con marcadores $(column) rellenados desde la fila.',
+      detailColumns: 'Sin plantilla, las columnas que muestra el detalle (todas por defecto).',
       allowDelete: 'Se pueden eliminar filas.',
       allowInsert: 'Se pueden añadir filas.',
       readonlyColumns: 'Sus columnas que las filas existentes mantienen de solo lectura.',
@@ -3619,6 +3626,7 @@ export default {
     hasWarnings: 'Este formulario tiene avisos, haz clic para revisarlos.',
     showHiddenFields: 'Mostrar los campos ocultos',
     selectPlaceholder: 'Selecciona…',
+    enumDetailHint: 'Haga clic en una fila para ver sus detalles.',
     editField: 'Editar {name}',
     edit: 'Editar',
     storedJobLoaded: '"{name}" cargado en el formulario',

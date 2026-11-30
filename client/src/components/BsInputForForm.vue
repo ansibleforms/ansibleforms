@@ -58,6 +58,13 @@ defineProps({
   filterColumns: { type: Array, default: () => [] },
   // a column's header sorts the rows of an enum's table ; false keeps the order they came in
   sortable: { type: Boolean, default: true },
+  // the key holding an enum row's child rows (a tree), and the tree's levels a user may select
+  childrenColumn: { type: String, default: '' },
+  selectableLevels: { type: Array, default: () => [0] },
+  // an enum row's detail : none, row or split, its template, else the columns it shows
+  detailView: { type: String, default: 'none' },
+  detailTemplate: { type: String, default: '' },
+  detailColumns: { type: Array, default: () => [] },
   sticky: { type: Boolean, default: false },
   horizontal: { type: Boolean, default: false },
   multiple: { type: Boolean, default: false },
@@ -181,6 +188,11 @@ const hasFocus = ref(false);
         :pctColumns="pctColumns"
         :filterColumns="filterColumns"
         :sortable="sortable"
+        :childrenColumn="childrenColumn"
+        :selectableLevels="selectableLevels"
+        :detailView="detailView"
+        :detailTemplate="detailTemplate"
+        :detailColumns="detailColumns"
         :sticky="sticky"
         :horizontal="horizontal"
         :icon="icon"

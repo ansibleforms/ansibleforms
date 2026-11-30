@@ -1057,3 +1057,15 @@ describe('"could not be evaluated" is not raised for a field that is only waitin
     expect(fn).toMatch(/if \(status === ['"]fixed['"]\) clearWarningOnce\(`unresolved:\$\{fieldname\}`\)/);
   });
 });
+
+describe('an enum emptied by the user stays empty', () => {
+  // Deselecting the last row empties the field's value, which comes back as initialValue with
+  // nothing picked : the watcher meant for a value restored late put the default back, toggling
+  // its rows (the row just deselected came back, with the default's others).
+  it('only a value that holds something is re-derived', () => {
+    const code = read('src/components/BsInputSelectAdvancedTable.vue');
+    expect(code).toMatch(
+      /\(\) => props\.initialValue,\s*\(val\) => \{\s*const empty =[^;]*Array\.isArray\(val\) && val\.length === 0\);\s*if \(!empty && selectedItems\.value\.length === 0\)/,
+    );
+  });
+});

@@ -24,6 +24,12 @@
 /*      pctColumns: Array                                         */
 /*      filterColumns: Array                                      */
 /*      sortable: Boolean (a column's header sorts the rows)      */
+/*      childrenColumn: String (the rows as a tree, not with      */
+/*                horizontal)                                     */
+/*      selectableLevels: Array (the tree's levels selectable)    */
+/*      detailView: String (none, row, split ; a dropdown shows   */
+/*                split as row), detailTemplate: String,          */
+/*                detailColumns: Array (a row's detail)           */
 /*      sticky: Boolean                                           */
 /*      horizontal: Boolean                                       */
 /*      disabled: Boolean                                         */
@@ -57,6 +63,15 @@ const props = defineProps({
   filterColumns: { type: Array, default: () => [] },
   // a column's header sorts the rows of its table ; false keeps the order they came in
   sortable: { type: Boolean, default: true },
+  // the key holding a row's child rows : the rows become a tree (not with horizontal)
+  childrenColumn: { type: String, default: '' },
+  // the levels of the tree a user may select, 0 the top
+  selectableLevels: { type: Array, default: () => [0] },
+  // a row's detail : none, row or split (side by side, only when always open : a dropdown shows it
+  // under the row), its template (markdown, $(column)), else the columns it shows
+  detailView: { type: String, default: 'none' },
+  detailTemplate: { type: String, default: '' },
+  detailColumns: { type: Array, default: () => [] },
   sticky: { type: Boolean, default: false },
   horizontal: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
@@ -297,6 +312,11 @@ onMounted(() => {
             :pctColumns="pctColumns || []"
             :filterColumns="filterColumns || []"
             :sortable="sortable"
+            :childrenColumn="childrenColumn || ''"
+            :selectableLevels="selectableLevels"
+            :detailView="detailView === 'split' ? 'row' : detailView"
+            :detailTemplate="detailTemplate"
+            :detailColumns="detailColumns"
             :previewColumn="previewColumn || ''"
             :valueColumn="valueColumn || ''"
             :disabled="readonly || disabled"
@@ -330,6 +350,11 @@ onMounted(() => {
         :pctColumns="pctColumns || []"
         :filterColumns="filterColumns || []"
         :sortable="sortable"
+        :childrenColumn="childrenColumn || ''"
+        :selectableLevels="selectableLevels"
+        :detailView="detailView"
+        :detailTemplate="detailTemplate"
+        :detailColumns="detailColumns"
         :previewColumn="previewColumn || ''"
         :valueColumn="valueColumn || ''"
         :disabled="readonly || disabled"

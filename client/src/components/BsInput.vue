@@ -71,6 +71,11 @@ defineProps({
   pctColumns: { type: Array, default: () => [] }, // Percentage columns for select_advanced
   filterColumns: { type: Array, default: () => [] }, // Filter columns for select_advanced
   sortable: { type: Boolean, default: true }, // a column's header sorts the rows (select_advanced)
+  childrenColumn: { type: String, default: '' }, // the key of a row's child rows : a tree (select_advanced)
+  selectableLevels: { type: Array, default: () => [0] }, // the tree's levels a user may select (select_advanced)
+  detailView: { type: String, default: 'none' }, // a row's detail : none, row or split (select_advanced)
+  detailTemplate: { type: String, default: '' }, // the detail's markdown, $(column) (select_advanced)
+  detailColumns: { type: Array, default: () => [] }, // the columns the detail shows (select_advanced)
   sticky: { type: Boolean, default: false }, // Sticky flag for select_advanced
   horizontal: { type: Boolean, default: false }, // Horizontal flag for select_advanced
   multiple: { type: Boolean, default: false }, // Multiple flag for select_advanced
@@ -196,6 +201,11 @@ defineProps({
         :pctColumns="pctColumns"
         :filterColumns="filterColumns"
         :sortable="sortable"
+        :childrenColumn="childrenColumn"
+        :selectableLevels="selectableLevels"
+        :detailView="detailView"
+        :detailTemplate="detailTemplate"
+        :detailColumns="detailColumns"
         :sticky="sticky"
         :horizontal="horizontal"
         :icon="icon"
@@ -302,6 +312,11 @@ defineProps({
           :pctColumns="pctColumns"
           :filterColumns="filterColumns"
           :sortable="sortable"
+          :childrenColumn="childrenColumn"
+          :selectableLevels="selectableLevels"
+          :detailView="detailView"
+          :detailTemplate="detailTemplate"
+          :detailColumns="detailColumns"
           :sticky="sticky"
           :horizontal="horizontal"
           :icon="icon"
@@ -484,6 +499,11 @@ defineProps({
           :pctColumns="pctColumns"
           :filterColumns="filterColumns"
           :sortable="sortable"
+          :childrenColumn="childrenColumn"
+          :selectableLevels="selectableLevels"
+          :detailView="detailView"
+          :detailTemplate="detailTemplate"
+          :detailColumns="detailColumns"
           :sticky="sticky"
           :horizontal="horizontal"
           :icon="icon"

@@ -4553,6 +4553,10 @@
                   
                   **Multiselect**:
                   Use `multiple` to allow multiselect
+
+                  **Tree**:
+                  Rows may hold child rows in one of their keys (say `jobs`). Set `childrenColumn` to that key and the rows
+                  become a tree that folds open; `selectableLevels` sets which levels can be selected.
                 examples:    
                 - name: Queries
                   code: |
@@ -5777,6 +5781,165 @@
                   - free_ram_gb
                   - free_vcpu
                   sortable: false
+          - name: childrenColumn
+            type: string
+            group: data
+            version: 7.9.0
+            with_types: enum
+            short: Show the rows as a tree that folds open
+            description: |
+              The key in a row that holds its child rows, an array of rows. The rows of the `enum` become a tree: a row
+              with children gets a caret, and a click on the caret folds it open or closed. Children can have children of
+              their own, under the same key, as deep as the data goes.  
+              With one column the field looks like a tree; with several columns, like a table whose rows fold open.
+              The columns are those of all rows on every level (a child may have columns its parent lacks), without the
+              children's key; `columns` still picks and orders them.  
+              The rows start folded. While you type in the search box, the rows that match are shown, with the rows
+              above them unfolded. A column header sorts each level on its own, the children staying under their parent.  
+              A selected row is sent as it is, children included; use `valueColumn` or `model` to send only part of it.
+              Use `selectableLevels` to choose which levels can be selected.  
+              Not used with `horizontal`.
+            examples:
+            - name: Groups of jobs, select one or more groups
+              code: |
+                - name: groups
+                  type: enum
+                  sticky: true
+                  multiple: true
+                  childrenColumn: jobs
+                  columns:
+                  - name
+                  - description
+                  valueColumn: name
+                  expression: |
+                    [
+                      { name: "nightly", description: "Nightly jobs", jobs: [
+                        { name: "backup-db", description: "Back up the databases" },
+                        { name: "rotate-logs", description: "Rotate the logs" } ] },
+                      { name: "weekly", description: "Weekly jobs", jobs: [
+                        { name: "patch", description: "Patch the servers" } ] }
+                    ]
+          - name: selectableLevels
+            type: array
+            group: interaction
+            version: 7.9.0
+            default: "[0]"
+            with_types: enum
+            short: Which levels of a tree can be selected
+            description: |
+              With `childrenColumn`, the levels of the tree that can be selected: `0` is the top level, `1` the
+              children, `2` their children, and so on. A row on another level is shown in a muted colour, and a click on
+              it only folds it open or closed.  
+              Selecting a row never selects its children. When several levels can be selected, the value can hold rows
+              of different levels.  
+              With `multiple`, a row on a level that cannot be selected gets a box of its own when there are rows below it
+              that can: it selects them all (or, when they all are, none), and shows whether all, some or none of them are
+              selected. While you search, it acts on the rows that match. The row itself is never part of the value.
+              The box in the header acts on all the rows that can be selected, folded open or not.
+            examples:
+            - name: Select the jobs, not the groups
+              code: |
+                - name: jobs
+                  type: enum
+                  sticky: true
+                  multiple: true
+                  childrenColumn: jobs
+                  selectableLevels: [1]
+                  valueColumn: name
+                  expression: "[{name:'nightly',jobs:[{name:'backup-db'},{name:'rotate-logs'}]},{name:'weekly',jobs:[{name:'patch'}]}]"
+            - name: Select on any of three levels
+              code: |
+                - name: items
+                  type: enum
+                  childrenColumn: children
+                  selectableLevels: [0, 1, 2]
+                  expression: "fn.fnReadJsonFile('/app/dist/persistent/tree.json')"
+          - name: detailView
+            type: string
+            group: interaction
+            version: 7.9.0
+            default: none
+            with_types: enum
+            short: Show the details of a row
+            description: |
+              Shows the details of a row, with more than its columns show (master/detail):
+
+              * `none`: no details
+              * `row`: each row gets an info icon at its end; a click on it opens the row's details under the row, a
+                second click closes them. A click on the row itself still selects it.
+              * `split`: the rows on the left, the details of the row clicked last on the right. Only for a `sticky`
+                enum: a dropdown has no room for it and shows the details as with `row`.
+
+              The details are the `detailTemplate` filled from the row, or, without one, the row on its side: each
+              column with its value (`detailColumns`, all by default). A column holding a list of objects shows as a
+              small table, another object or list as JSON.  
+              Works with `childrenColumn`: every row, on every level, has its details.
+            examples:
+            - name: Groups of jobs, their jobs in the details
+              code: |
+                - name: groups
+                  type: enum
+                  sticky: true
+                  multiple: true
+                  columns: [name]
+                  valueColumn: name
+                  detailView: split
+                  values:
+                  - name: nightly
+                    description: Nightly jobs
+                    jobs:
+                    - { name: backup-db, owner: dba }
+                    - { name: rotate-logs, owner: ops }
+                  - name: weekly
+                    description: Weekly jobs
+                    jobs:
+                    - { name: patch, owner: ops }
+          - name: detailTemplate
+            type: string
+            group: interaction
+            version: 7.9.0
+            with_types: enum
+            short: The details of a row, as markdown
+            description: |
+              With `detailView`, the details of a row as markdown (html inside it allowed). Placeholders
+              `$(column)` are filled from the row; a path goes deeper, `$(owner.name)` or `$(jobs[0].name)`, and `$(.)`
+              is the row itself when it is not an object. An object or a list is filled in as JSON.  
+              The values of the row are encoded and the result is sanitized: data never becomes html, and the
+              template only keeps what is safe (no scripts, no event handlers).
+            examples:
+            - name: A card per server
+              code: |
+                - name: servers
+                  type: enum
+                  sticky: true
+                  columns: [name, os]
+                  valueColumn: name
+                  detailView: split
+                  detailTemplate: |
+                    ### $(name)
+                    **OS**: $(os) - **owner**: $(owner.name)
+
+                    $(notes)
+                  expression: "[{name:'web01',os:'rhel9',owner:{name:'ops'},notes:'Front end'},{name:'db01',os:'rhel8',owner:{name:'dba'},notes:'Primary database'}]"
+          - name: detailColumns
+            type: array
+            group: interaction
+            version: 7.9.0
+            with_types: enum
+            short: The columns the details of a row show
+            description: |
+              With `detailView` and no `detailTemplate`, the columns the details show, in this order: the row on its
+              side, each column with its value. All the row's columns by default.
+            examples:
+            - name: Only the description and the jobs
+              code: |
+                - name: groups
+                  type: enum
+                  columns: [name]
+                  detailView: row
+                  detailColumns: [description, jobs]
+                  values:
+                  - { name: nightly, description: Nightly jobs, jobs: [{ name: backup-db }, { name: rotate-logs }] }
           - name: valueColumn
             type: string
             group: data

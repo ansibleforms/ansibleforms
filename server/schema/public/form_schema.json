@@ -2045,6 +2045,21 @@
                   "sortable": {
                     "not": {}
                   },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
+                    "not": {}
+                  },
                   "allowDelete": {
                     "not": {}
                   },
@@ -2154,6 +2169,21 @@
                     "not": {}
                   },
                   "sortable": {
+                    "not": {}
+                  },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
                     "not": {}
                   },
                   "hide": {
@@ -2291,6 +2321,21 @@
                   "sortable": {
                     "not": {}
                   },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
+                    "not": {}
+                  },
                   "runLocal": {
                     "not": {}
                   },
@@ -2415,6 +2460,21 @@
                     "not": {}
                   },
                   "sortable": {
+                    "not": {}
+                  },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
                     "not": {}
                   },
                   "expression": {
@@ -2547,6 +2607,21 @@
                     "not": {}
                   },
                   "sortable": {
+                    "not": {}
+                  },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
                     "not": {}
                   },
                   "runLocal": {
@@ -2952,6 +3027,21 @@
                   "sortable": {
                     "not": {}
                   },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
+                    "not": {}
+                  },
                   "dbConfig": {
                     "not": {}
                   },
@@ -3045,6 +3135,21 @@
                     "not": {}
                   },
                   "sortable": {
+                    "not": {}
+                  },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
                     "not": {}
                   },
                   "dbConfig": {
@@ -3153,6 +3258,21 @@
                     "not": {}
                   },
                   "sortable": {
+                    "not": {}
+                  },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
                     "not": {}
                   },
                   "multiple": {
@@ -3555,6 +3675,21 @@
                   "sortable": {
                     "not": {}
                   },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
+                    "not": {}
+                  },
                   "previewColumn": {
                     "not": {}
                   },
@@ -3720,6 +3855,21 @@
                   "sortable": {
                     "not": {}
                   },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
+                    "not": {}
+                  },
                   "allowDelete": {
                     "not": {}
                   },
@@ -3838,6 +3988,21 @@
                     "not": {}
                   },
                   "sortable": {
+                    "not": {}
+                  },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
                     "not": {}
                   },
                   "allowDelete": {
@@ -3959,6 +4124,21 @@
                     "not": {}
                   },
                   "sortable": {
+                    "not": {}
+                  },
+                  "childrenColumn": {
+                    "not": {}
+                  },
+                  "selectableLevels": {
+                    "not": {}
+                  },
+                  "detailView": {
+                    "not": {}
+                  },
+                  "detailTemplate": {
+                    "not": {}
+                  },
+                  "detailColumns": {
                     "not": {}
                   },
                   "allowDelete": {
@@ -4304,6 +4484,33 @@
               },
               "sortable": {
                 "type": "boolean"
+              },
+              "childrenColumn": {
+                "type": "string"
+              },
+              "selectableLevels": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "detailView": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "row",
+                  "split"
+                ]
+              },
+              "detailTemplate": {
+                "type": "string"
+              },
+              "detailColumns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "allowDelete": {
                 "type": "boolean"
@@ -6645,6 +6852,21 @@
                     "sortable": {
                       "not": {}
                     },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
+                      "not": {}
+                    },
                     "allowDelete": {
                       "not": {}
                     },
@@ -6754,6 +6976,21 @@
                       "not": {}
                     },
                     "sortable": {
+                      "not": {}
+                    },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
                       "not": {}
                     },
                     "hide": {
@@ -6891,6 +7128,21 @@
                     "sortable": {
                       "not": {}
                     },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
+                      "not": {}
+                    },
                     "runLocal": {
                       "not": {}
                     },
@@ -7015,6 +7267,21 @@
                       "not": {}
                     },
                     "sortable": {
+                      "not": {}
+                    },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
                       "not": {}
                     },
                     "expression": {
@@ -7147,6 +7414,21 @@
                       "not": {}
                     },
                     "sortable": {
+                      "not": {}
+                    },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
                       "not": {}
                     },
                     "runLocal": {
@@ -7552,6 +7834,21 @@
                     "sortable": {
                       "not": {}
                     },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
+                      "not": {}
+                    },
                     "dbConfig": {
                       "not": {}
                     },
@@ -7645,6 +7942,21 @@
                       "not": {}
                     },
                     "sortable": {
+                      "not": {}
+                    },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
                       "not": {}
                     },
                     "dbConfig": {
@@ -7753,6 +8065,21 @@
                       "not": {}
                     },
                     "sortable": {
+                      "not": {}
+                    },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
                       "not": {}
                     },
                     "multiple": {
@@ -8155,6 +8482,21 @@
                     "sortable": {
                       "not": {}
                     },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
+                      "not": {}
+                    },
                     "previewColumn": {
                       "not": {}
                     },
@@ -8320,6 +8662,21 @@
                     "sortable": {
                       "not": {}
                     },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
+                      "not": {}
+                    },
                     "allowDelete": {
                       "not": {}
                     },
@@ -8438,6 +8795,21 @@
                       "not": {}
                     },
                     "sortable": {
+                      "not": {}
+                    },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
                       "not": {}
                     },
                     "allowDelete": {
@@ -8559,6 +8931,21 @@
                       "not": {}
                     },
                     "sortable": {
+                      "not": {}
+                    },
+                    "childrenColumn": {
+                      "not": {}
+                    },
+                    "selectableLevels": {
+                      "not": {}
+                    },
+                    "detailView": {
+                      "not": {}
+                    },
+                    "detailTemplate": {
+                      "not": {}
+                    },
+                    "detailColumns": {
                       "not": {}
                     },
                     "allowDelete": {
@@ -8904,6 +9291,33 @@
                 },
                 "sortable": {
                   "type": "boolean"
+                },
+                "childrenColumn": {
+                  "type": "string"
+                },
+                "selectableLevels": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "detailView": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "row",
+                    "split"
+                  ]
+                },
+                "detailTemplate": {
+                  "type": "string"
+                },
+                "detailColumns": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 },
                 "allowDelete": {
                   "type": "boolean"

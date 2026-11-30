@@ -2981,6 +2981,13 @@ export default {
       pctColumns: 'Columnes mostrades com a barra de percentatge.',
       filterColumns: 'Columnes per les quals es pot filtrar.',
       sortable: "Un clic a la capçalera d'una columna ordena la taula.",
+      childrenColumn:
+        "La clau que conté les files filles d'una fila: les files es converteixen en un arbre desplegable.",
+      selectableLevels: "Els nivells de l'arbre que un usuari pot seleccionar, essent 0 el nivell superior.",
+      detailView:
+        "Com es mostra el detall d'una fila: none, row (obert sota la fila amb la seva icona d'informació) o split (la fila clicada, a la dreta).",
+      detailTemplate: 'El detall en markdown, amb marcadors $(column) omplerts des de la fila.',
+      detailColumns: 'Sense plantilla, les columnes que mostra el detall (totes per defecte).',
       allowDelete: 'Es poden eliminar files.',
       allowInsert: 'Es poden afegir files.',
       readonlyColumns: 'Les columnes que les files existents mantenen de només lectura.',
@@ -3684,6 +3691,7 @@ export default {
     hasWarnings: 'Aquest formulari té avisos, fes clic per revisar-los.',
     showHiddenFields: 'Mostra els camps ocults',
     selectPlaceholder: 'Selecciona…',
+    enumDetailHint: "Feu clic en una fila per veure'n els detalls.",
     editField: 'Edita {name}',
     edit: 'Edita',
     storedJobLoaded: '"{name}" carregat al formulari',
