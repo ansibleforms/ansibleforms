@@ -43,7 +43,7 @@ import {
   explorerColumns,
   openFirstExplorerItem,
 } from '@/config/fileExplorer';
-import { inventoryOf, inventoryFileRole } from '@/config/inventoryTree';
+import { inventoryOf, inventoryFileRole, inInventory } from '@/config/inventoryTree';
 import { treeRows, emptyFolders, explorerRoot, newItemFolder, SECTION_FOLDERS } from '@/lib/fileTree';
 import { repositoryOfFile } from '@/lib/pushTarget';
 import { useExplorer } from '@/composables/useExplorer';
@@ -86,7 +86,8 @@ const sectionEmpty = computed(() => listed.value && !listing.value.files.length 
 
 // the dialogs : a new file, a new folder, a delete (leaving a file with changes : the app's
 // Unsaved changes dialog, see askThenGo)
-// { kind: 'file' | 'folder', path } ; an inventory's : { kind: 'inventory', name, repo }, or
+// { kind: 'file' | 'folder', path } (in the inventories, with the inventory the path is typed in :
+// { kind, path, inventory }) ; an inventory's : { kind: 'inventory', name, repo }, or
 // { kind: 'group_vars' | 'host_vars', inventory, name }
 const creating = ref(null);
 const deleting = ref('');
@@ -178,6 +179,9 @@ const selectedRepository = computed(() => {
 const fileRole = computed(() => (isInventories.value ? inventoryFileRole(selected.value) : null));
 // the inventory file open : edited in the Visual tab, drawn as a tree in the Preview
 const isInventoryFile = computed(() => fileRole.value?.role === 'inventory');
+// the inventory selected : the one of the file open ('' : none) ; the header's New folder and New
+// file make theirs in it, and wait (greyed out) while there is none
+const selectedInventory = computed(() => fileRole.value?.inventory || '');
 const inventory = computed(() =>
   props.view === 'preview' && isInventoryFile.value ? inventoryOf(content.value) : null,
 );
@@ -327,12 +331,18 @@ async function push() {
  * Opens the dialog of a new file or folder, in a folder.
  *
  * Args:
- *   kind (string): 'file' or 'folder'.
+ *   kind (string): 'file' or 'folder' ; 'inventory', 'group_vars' or 'host_vars' in the
+ *     inventories.
  *   folder (string): the folder it goes in ('' for the top).
  */
 function startCreate(kind, folder = '') {
   if (props.readOnly) return;
-  if (kind === 'inventory') {
+  if (isInventories.value && !folder && (kind === 'file' || kind === 'folder')) {
+    // the header's New folder or New file : in the inventory selected (none : they wait), its path
+    // typed relative to it (group_vars/, hosts.yaml), put under it by create (inInventory)
+    if (!selectedInventory.value) return;
+    creating.value = { kind, path: '', inventory: selectedInventory.value };
+  } else if (kind === 'inventory') {
     // a new inventory : a folder of the local inventories folder, its name asked first ; its Push
     // moves it into a new repository (the designer's pushLocalFiles, adoptInto)
     creating.value = { kind, name: '' };
@@ -408,6 +418,13 @@ const CREATE_LOOK = {
   },
 };
 const createLook = computed(() => CREATE_LOOK[creating.value?.kind] || CREATE_LOOK.file);
+// a path typed in an inventory : its help names the inventory (a group's or a host's has its own)
+const createHelp = computed(() => {
+  const c = creating.value;
+  if (c?.inventory && c.kind === 'file') return t('designer.files.inventoryPathHelp', { inventory: c.inventory });
+  if (c?.inventory && c.kind === 'folder') return t('designer.files.inventoryFolderHelp', { inventory: c.inventory });
+  return t(createLook.value.help, { inventory: c?.inventory });
+});
 
 /**
  * A local inventory moved into a repository just made for it, then pushed and opened : the
@@ -517,7 +534,8 @@ async function create() {
     }
     return;
   }
-  const path = (c.path || '').trim().replace(/^\/+|\/+$/g, '');
+  // a path typed in an inventory goes under its folder (group_vars/ : production/group_vars)
+  const path = c.inventory ? inInventory(c.inventory, c.path) : (c.path || '').trim().replace(/^\/+|\/+$/g, '');
   if (!path) return;
   if (c.kind === 'folder') {
     extraFolders.value = [...new Set([...extraFolders.value, path])];
@@ -929,14 +947,16 @@ defineExpose({
         :explorer="explorer"
         :rows="rows"
         :allCollapsed="allFolded"
-        :newFolder="!readOnly && !isInventories"
-        :newFile="!readOnly && !isInventories"
+        :newFolder="!readOnly"
+        :newFile="!readOnly"
+        :newDisabled="isInventories && !selectedInventory ? t('designer.files.selectInventoryFirst') : ''"
         even
         @toggleAll="toggleAll(shownFolders)"
         @newFolder="startCreate('folder')"
         @newFile="startCreate('file')"
       >
-        <!-- the inventories hold no loose folder nor file, with or without a new inventory -->
+        <!-- the inventories' New inventory, after New folder and New file (those in the inventory
+             selected) -->
         <template #actions>
           <span
             v-if="!readOnly && isInventories"
@@ -1036,7 +1056,7 @@ defineExpose({
           :label="t(createLook.label || 'designer.newFileLabel')"
           :placeholder="createLook.placeholder || 'file.yaml'"
           :icon="createLook.icon"
-          :help="t(createLook.help, { inventory: creating.inventory })"
+          :help="createHelp"
           :hasError="!!inventoryNameProblem"
           :errors="inventoryNameProblem ? [inventoryNameProblem] : []"
           @keyup_enter="create()"
@@ -1048,7 +1068,7 @@ defineExpose({
           :label="t('designer.files.path')"
           :placeholder="createLook.placeholder || ''"
           :icon="createLook.icon"
-          :help="t(createLook.help)"
+          :help="createHelp"
           @keyup_enter="create()"
         />
       </template>

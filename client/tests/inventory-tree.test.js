@@ -1,7 +1,7 @@
 // The Inventories section's Visual tab : an inventory as a tree of groups and hosts, and what a
 // file of the explorer is (an inventory, a group's or a host's vars).
 import { describe, it, expect } from 'vitest';
-import { inventoryOf, inventoryRows, inventoryFileRole } from '@/config/inventoryTree';
+import { inventoryOf, inventoryRows, inventoryFileRole, inInventory } from '@/config/inventoryTree';
 
 const inventory = `all:
   vars:
@@ -79,5 +79,18 @@ describe('inventoryFileRole', () => {
     expect(inventoryFileRole('production/host_vars/web1.yml')).toMatchObject({ role: 'host_vars', name: 'web1' });
     expect(inventoryFileRole('production/notes.md')).toEqual({ inventory: 'production', role: 'other' });
     expect(inventoryFileRole('readme.md')).toEqual({ inventory: '', role: 'other' });
+  });
+});
+
+describe('inInventory', () => {
+  it('puts a path typed in an inventory under its folder, its end slashes dropped', () => {
+    expect(inInventory('production', 'group_vars/')).toBe('production/group_vars');
+    expect(inInventory('production', ' /hosts.yaml ')).toBe('production/hosts.yaml');
+    expect(inInventory('production', 'group_vars/web/vars.yaml')).toBe('production/group_vars/web/vars.yaml');
+  });
+  it('is empty without a path or an inventory', () => {
+    expect(inInventory('production', '')).toBe('');
+    expect(inInventory('production', ' / ')).toBe('');
+    expect(inInventory('', 'hosts.yaml')).toBe('');
   });
 });

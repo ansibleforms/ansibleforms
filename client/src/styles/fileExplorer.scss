@@ -90,6 +90,15 @@
     color: #fff;
   }
 }
+// a header button that waits (AppFileExplorer newDisabled) : greyed out, no hover, its tooltip says why
+.tree-add-btn.tree-btn-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  &:hover {
+    background: transparent;
+    color: var(--bs-secondary-color);
+  }
+}
 .tree-del-btn {
   color: var(--bs-danger);
   border: 1px solid var(--bs-danger);
