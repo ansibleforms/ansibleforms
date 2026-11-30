@@ -226,7 +226,8 @@ const shown = (prefix, rel) => (prefix ? `${prefix}/${rel}` : rel);
  *   object: { repository (the repositories' names, comma separated, or null), repositories
  *     ([{ name, prefix, dirty }]), exists (a folder is there), truncated (more than
  *     MAX_LISTED_FILES), dirty (a repository has changes to push), roots (the prefixes, '' for
- *     one root), files: [{ path, size, modified }] }.
+ *     one root), path (the absolute folder of the kind's own root, prefix '' : the explorer's
+ *     root row names a local one by it), files: [{ path, size, modified }] }.
  */
 ProjectFiles.list = async function (kind) {
   const roots = await ProjectFiles.roots(kind);
@@ -295,6 +296,7 @@ ProjectFiles.list = async function (kind) {
     repository: repositories.length ? repositories.map((r) => r.name).join(", ") : null,
     repositories,
     roots: roots.map((r) => r.prefix),
+    path: roots.find((r) => !r.prefix)?.root || null,
     exists,
     truncated,
     dirty: repositories.some((r) => r.dirty),

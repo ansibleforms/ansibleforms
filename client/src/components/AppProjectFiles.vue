@@ -43,7 +43,7 @@ import {
   openFirstExplorerItem,
 } from '@/config/fileExplorer';
 import { inventoryOf, inventoryFileRole } from '@/config/inventoryTree';
-import { treeRows, emptyFolders } from '@/lib/fileTree';
+import { treeRows, emptyFolders, explorerRoot } from '@/lib/fileTree';
 import { repositoryOfFile } from '@/lib/pushTarget';
 import { useExplorer } from '@/composables/useExplorer';
 import {
@@ -91,23 +91,47 @@ const creating = ref(null);
 const deleting = ref('');
 
 // ─── the explorer ─────────────────────────────────────────────────────────────
+// one folder per inventory at the top (production/inventory.yaml, group_vars/, host_vars/) : a
+// folder of the local inventories folder, or a repository that is an inventory
+const isInventories = computed(() => props.kind === 'inventories');
 // the folders folded, and the search (its magnifying glass) : the files whose name or path has it
 const explorer = useExplorer();
 const { collapsed, allCollapsed, toggleAll, filter } = explorer;
 
 /**
- * The explorer's rows : the folders and files, a folder before its content, each with its
- * depth (lib/fileTree.js). A filter shows the files whose path has it, with their folders, all
- * open ; the folders made here without a file yet are listed while nothing is searched.
+ * The explorer's root row (lib/fileTree.js explorerRoot) : the folder the section's files are in,
+ * in reality. In a repository the deepest folder they all share (the playbooks folder of the
+ * first playbooks repository, a workflows repository's), or the repository at its root ; local,
+ * the local folder's own name. The inventories keep it at the top : each folder there is one.
+ */
+const root = computed(() => {
+  const repos = listing.value.repositories || [];
+  // the section's own root : its repository (the one of prefix ''), else the local folder
+  const own = repos.find((r) => !r.prefix);
+  const roots = [
+    { prefix: '', repository: own?.name || null, folder: own?.folder || '', path: listing.value.path || '' },
+    ...repos.filter((r) => r.prefix).map((r) => ({ prefix: r.prefix, repository: r.name, folder: r.folder || '' })),
+  ];
+  return explorerRoot(
+    listing.value.files.map((f) => f.path),
+    { roots, folders: extraFolders.value, descend: !isInventories.value },
+  );
+});
+
+/**
+ * The explorer's rows : the root, then the folders and files under it, a folder before its
+ * content, each with its depth (lib/fileTree.js). A filter shows the files whose path has it, with
+ * their folders, all open ; the folders made here without a file yet are listed while nothing is
+ * searched.
  */
 const rows = computed(() =>
   treeRows(
     listing.value.files.map((f) => f.path),
-    { collapsed: collapsed.value, filter: filter.value, folders: extraFolders.value },
+    { collapsed: collapsed.value, filter: filter.value, folders: extraFolders.value, root: root.value },
   ),
 );
-// the folders listed, for Collapse all
-const shownFolders = computed(() => rows.value.filter((r) => r.type === 'folder').map((r) => r.key));
+// the folders listed under the root, for Collapse all (the root stays open, its top level shown)
+const shownFolders = computed(() => rows.value.filter((r) => r.type === 'folder' && !r.root).map((r) => r.key));
 const allFolded = computed(() => allCollapsed(shownFolders.value));
 
 /** The editor's language for a file : YAML for .yml / .yaml, plain text otherwise. */
@@ -118,12 +142,11 @@ const lang = computed(() => (/\.ya?ml$/i.test(selected.value) ? 'yaml' : 'text')
 const fileKind = computed(() => (props.view === 'visual' && lang.value === 'yaml' ? varsKind(content.value) : null));
 
 // ─── the inventories ──────────────────────────────────────────────────────────
-// one folder per inventory at the top (production/inventory.yaml, group_vars/, host_vars/) : a
-// folder of the local inventories folder, or a repository that is an inventory
-const isInventories = computed(() => props.kind === 'inventories');
+
 // the workflows : a file is job templates and workflows (the AWX export syntax), drawn as a graph
 const isWorkflows = computed(() => props.kind === 'workflows');
-const inventoryDepth = computed(() => 0);
+// the inventories' folders : right under the root row
+const inventoryDepth = computed(() => 1);
 // the inventories that are repositories : their folder shows git's mark
 const repositoryInventories = computed(() => (listing.value.repositories || []).map((r) => r.name));
 // the repository the selected file is in : the one its first folder names (a workflow node's
@@ -878,8 +901,6 @@ defineExpose({
       <AppFileExplorer
         :explorer="explorer"
         :rows="rows"
-        :title="(!isInventories && listing.repository) || ''"
-        :titleTip="listing.repository || ''"
         :allCollapsed="allFolded"
         :newFolder="!readOnly && !isInventories"
         :newFile="!readOnly && !isInventories"
@@ -908,14 +929,15 @@ defineExpose({
              is a repository) -->
         <template #folder-icon="{ row: item }">
           <FaIcon
-            v-if="isInventories && item.depth === 0 && repositoryInventories.includes(item.name)"
+            v-if="isInventories && item.depth === inventoryDepth && repositoryInventories.includes(item.name)"
             icon="sitemap"
             class="text-secondary me-2 flex-shrink-0"
             :title="t('designer.files.inventoryRepository')"
           />
           <FaIcon v-else :icon="item.open ? 'folder-open' : 'folder'" class="tree-folder-icon me-2 flex-shrink-0" />
         </template>
-        <!-- an inventory's folder : its group vars and its host vars ; any other : a new file -->
+        <!-- an inventory's folder : its group vars and its host vars ; any other : a new file (the
+             inventories' root none : it holds inventories only, New inventory in the header) -->
         <template #folder-actions="{ row: item }">
           <span
             v-if="!readOnly && isInventories && item.depth === inventoryDepth"
@@ -936,7 +958,7 @@ defineExpose({
               ><FaIcon icon="server"
             /></span>
           </span>
-          <span v-else-if="!readOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
+          <span v-else-if="!readOnly && !(isInventories && item.root)" class="d-flex gap-2 flex-shrink-0 ms-2">
             <span
               role="button"
               class="tree-add-btn"

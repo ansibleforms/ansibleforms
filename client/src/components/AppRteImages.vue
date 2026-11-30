@@ -39,7 +39,7 @@ import { askConfirm } from '@/lib/confirmPrompt';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
 import { applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
-import { treeRows, treeFolders, folderPathProblem, emptyFolders } from '@/lib/fileTree';
+import { treeRows, treeFolders, folderPathProblem, emptyFolders, explorerRoot } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 import { rteDefinitionsFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
 import { useAppStore } from '@/stores/app';
@@ -353,12 +353,30 @@ watch(images, (list) => {
 // the folders folded, and the search
 const explorer = useExplorer();
 const { collapsed, toggle, allCollapsed, toggleAll, filter, query } = explorer;
-// the explorer's rows, as the forms explorer's : the folders of the images' files, each file - the
-// image itself when it holds one (a folder of the image's name, its rte.yaml in it), else its
-// images under it -, each level its folders first then its files, by name (lib/fileTree.js) ;
-// the search keeps the images it finds, with their file and folders, all open. No folder for the
-// repository, as the forms explorer shows none either. Folders and files fold ; the folders made
-// with New folder are listed too, empty, while nothing is searched.
+// the file of an image in a folder of its own (<folder>/<name>/rte.yaml) : that folder is the image,
+// never a folder the images share
+const OWN_FILE = /\/rte\.yaml$/;
+
+/**
+ * The explorer's root row (lib/fileTree.js explorerRoot) : the deepest folder every runtime
+ * environment of the repository shares (rte), an image's own folder counted as the image ; the
+ * repository itself when they sit at its root. Several repositories have no folder in common :
+ * their names, joined.
+ */
+const root = computed(() => {
+  const files = images.value.map((i) => String(i.file || ''));
+  const names = [...new Set(images.value.map((i) => i.repository).filter(Boolean))];
+  const repository = (names.length ? names : repositories.value).join(', ');
+  const items = files.map((f) => (OWN_FILE.test(f) ? f.replace(OWN_FILE, '') : f));
+  return explorerRoot(items, { roots: [{ prefix: '', repository, folder: '' }], folders: extraFolders.value });
+});
+
+// the explorer's rows, as the forms explorer's : the root, then the folders of the images' files,
+// each file - the image itself when it holds one (a folder of the image's name, its rte.yaml in
+// it), else its images under it -, each level its folders first then its files, by name
+// (lib/fileTree.js) ; the search keeps the images it finds, with their file and folders, all open.
+// Folders and files fold ; the folders made with New folder are listed too, empty, while nothing
+// is searched.
 const rows = computed(() => {
   const f = query.value;
   const images = byRepository.value.flatMap((g) => g.list).filter((img) => !f || img.name.toLowerCase().includes(f));
@@ -377,9 +395,9 @@ const rows = computed(() => {
     depth,
     img,
   });
-  const shape = { collapsed: f ? new Set() : collapsed.value, folders: f ? [] : extraFolders.value };
+  const shape = { collapsed: f ? new Set() : collapsed.value, folders: f ? [] : extraFolders.value, root: root.value };
   return treeRows([...byFile.keys()], shape).flatMap((row) => {
-    if (row.type === 'folder') return [{ ...row, title: row.path }];
+    if (row.type === 'folder') return [row.root ? row : { ...row, title: row.path }];
     const list = byFile.get(row.path);
     // a file of one image (each new image's rte.yaml, in its folder) : the file is the image
     if (list.length === 1) return [imageRow(list[0], row.name, row.depth)];
@@ -387,8 +405,8 @@ const rows = computed(() => {
     return [{ ...row, title: row.path }, ...under.map((img) => imageRow(img, img.name, row.depth + 1))];
   });
 });
-// the folders and the files, for Collapse all
-const folders = computed(() => rows.value.filter((r) => r.type !== 'image').map((r) => r.key));
+// the folders and the files under the root, for Collapse all (the root stays open)
+const folders = computed(() => rows.value.filter((r) => r.type !== 'image' && !r.root).map((r) => r.key));
 const allFolded = computed(() => allCollapsed(folders.value));
 // the explorer's width, dragged by the line between it and the editor
 const treeWidthPct = ref(EXPLORER_WIDTH.start);
@@ -1635,9 +1653,12 @@ defineExpose({
         @newFolder="startFolder()"
         @newFile="newImage()"
       >
-        <!-- a folder (not an image's own) : a new runtime environment in it -->
+        <!-- a folder (not an image's own), the root too : a new runtime environment in it -->
         <template #folder-actions="{ row: item }">
-          <span v-if="!readOnly && folderChoices.includes(item.path)" class="d-flex gap-2 flex-shrink-0 ms-2">
+          <span
+            v-if="!readOnly && (item.root || folderChoices.includes(item.path))"
+            class="d-flex gap-2 flex-shrink-0 ms-2"
+          >
             <span role="button" class="tree-add-btn" @click.stop="newImage(item.path)" :title="t('designer.newFile')"
               ><FaIcon icon="file"
             /></span>
@@ -1691,7 +1712,7 @@ defineExpose({
           </div>
         </template>
         <template #after>
-          <div v-if="!rows.length" class="small text-body-secondary py-2">
+          <div v-if="!rows.some((r) => !r.root)" class="small text-body-secondary py-2">
             {{ filter ? t('common.noFilterMatch') : t('designer.rte.noImages') }}
           </div>
         </template>

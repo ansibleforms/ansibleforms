@@ -6,7 +6,16 @@ import { nextTick } from 'vue';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { treeRows, treeFolders, defaultKeyOf, folderPathProblem, emptyFolders } from '@/lib/fileTree';
+import {
+  treeRows,
+  treeFolders,
+  defaultKeyOf,
+  folderPathProblem,
+  emptyFolders,
+  commonFolder,
+  explorerRoot,
+  rootKeyOf,
+} from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 
 const PATHS = ['b.yaml', 'a/z.yaml', 'a.yaml', 'a/c/d.yaml', 'B/x.yaml'];
@@ -135,5 +144,101 @@ describe('the folders made in an explorer', () => {
   test('kept while no file is under them', () => {
     expect(emptyFolders(['a', 'b', 'c/d'], ['a/x.yaml', 'ab/y.yaml', 'c/d/e/f.yaml'])).toEqual(['b']);
     expect(emptyFolders(['a'], [])).toEqual(['a']);
+  });
+});
+
+describe("the root row : the section's own folder", () => {
+  test('the deepest folder every file shares, the base entry and folders made counted', () => {
+    expect(commonFolder(['forms/a.yaml', 'forms/b/c.yaml'])).toBe('forms');
+    expect(commonFolder(['forms/b/a.yaml', 'forms/b/c/d.yaml'])).toBe('forms/b');
+    expect(commonFolder(['forms/a.yaml', 'top.yaml'])).toBe('');
+    expect(commonFolder(['', 'forms/a.yaml'])).toBe('forms');
+    expect(commonFolder(['forms/a.yaml'], ['other'])).toBe('');
+    expect(commonFolder(['forms/a.yaml'], ['forms/new'])).toBe('forms');
+    expect(commonFolder([])).toBe('');
+  });
+
+  test('a repository : the folder shared by its name, the repository at its root', () => {
+    const roots = [{ prefix: '', repository: 'infra', folder: '' }];
+    expect(explorerRoot(['forms/a.yaml', 'forms/b/c.yaml'], { roots })).toEqual({
+      name: 'forms',
+      title: 'infra/forms',
+      path: 'forms',
+    });
+    expect(explorerRoot(['a.yaml', 'forms/b.yaml'], { roots })).toEqual({ name: 'infra', title: 'infra', path: '' });
+    // the listed paths inside a folder of the repository (the playbooks folder)
+    const inFolder = [{ prefix: '', repository: 'infra', folder: 'playbooks' }];
+    expect(explorerRoot(['site.yaml'], { roots: inFolder })).toEqual({
+      name: 'playbooks',
+      title: 'infra/playbooks',
+      path: '',
+    });
+    expect(explorerRoot(['web/site.yaml'], { roots: inFolder })).toMatchObject({ name: 'web', path: 'web' });
+  });
+
+  test("local content : the local folder's own name, its rows as listed", () => {
+    const roots = [{ prefix: '', repository: null, folder: '', path: '/app/persistent/playbooks/' }];
+    expect(explorerRoot(['team/a.yaml'], { roots })).toEqual({
+      name: 'playbooks',
+      title: '/app/persistent/playbooks/',
+      path: '',
+    });
+    expect(explorerRoot([], { roots: [{ repository: null, path: 'C:\\af\\forms' }] }).name).toBe('forms');
+  });
+
+  test("paths under a repository's name : that repository's folder, else the own one", () => {
+    const roots = [
+      { prefix: '', repository: null, folder: '', path: '/app/persistent/workflows' },
+      { prefix: 'wf', repository: 'wf', folder: '' },
+    ];
+    expect(explorerRoot(['wf/workflows/a.yaml', 'wf/workflows/b.yaml'], { roots })).toEqual({
+      name: 'workflows',
+      title: 'wf/workflows',
+      path: 'wf/workflows',
+    });
+    expect(explorerRoot(['wf/a.yaml'], { roots })).toEqual({ name: 'wf', title: 'wf', path: 'wf' });
+    expect(explorerRoot(['wf/a.yaml', 'local.yaml'], { roots })).toMatchObject({ name: 'workflows', path: '' });
+    // the inventories : the root kept at the top, each folder there an inventory
+    expect(explorerRoot(['wf/inventory.yaml'], { roots, descend: false })).toMatchObject({
+      name: 'workflows',
+      path: '',
+    });
+  });
+
+  test('one folder row on top, every row under it relative to it', () => {
+    const root = { name: 'forms', title: 'infra/forms', path: 'forms' };
+    const rows = treeRows(['forms/b.yaml', 'forms/a/c.yaml', ''], { root });
+    expect(brief(rows)).toEqual(['forms/', '  a/', '    c.yaml', '  ', '  b.yaml']);
+    expect(rows[0]).toEqual({
+      type: 'folder',
+      key: rootKeyOf('forms'),
+      name: 'forms',
+      title: 'infra/forms',
+      path: 'forms',
+      depth: 0,
+      open: true,
+      root: true,
+    });
+    // its rows keep their whole path, the root's folder not repeated in their names
+    expect(rows[1]).toMatchObject({ key: 'folder:forms/a', name: 'a', path: 'forms/a', depth: 1 });
+    expect(rows[2]).toMatchObject({ path: 'forms/a/c.yaml', depth: 2 });
+  });
+
+  test('folding the root folds all ; a search keeps it open ; Collapse all leaves it out', () => {
+    const root = { name: 'forms', title: '', path: 'forms' };
+    const paths = ['forms/a/c.yaml', 'forms/b.yaml'];
+    expect(brief(treeRows(paths, { root, collapsed: new Set([rootKeyOf('forms')]) }))).toEqual(['forms/']);
+    expect(brief(treeRows(paths, { root, collapsed: new Set([rootKeyOf('forms')]), filter: 'c.y' }))).toEqual([
+      'forms/',
+      '  a/',
+      '    c.yaml',
+    ]);
+    expect(treeFolders(['forms/a/c.yaml', 'forms/b.yaml'], 'forms')).toEqual(['forms/a']);
+    // a root at the top of the paths, folders made listed under it
+    expect(brief(treeRows(['x.yaml'], { root: { name: 'infra', path: '' }, folders: ['new'] }))).toEqual([
+      'infra/',
+      '  new/',
+      '  x.yaml',
+    ]);
   });
 });

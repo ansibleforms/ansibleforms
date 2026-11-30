@@ -76,7 +76,7 @@ import { EVERYONE_ROLES } from '@/composables/useRoleSupport';
 import { mayOpen } from '@/lib/routePermission';
 import { SECTION_USAGE, keyIsLocal, pushTargetChoices } from '@/lib/pushTarget';
 import { askToLeave } from '@/lib/unsavedPrompt';
-import { treeRows, treeFolders } from '@/lib/fileTree';
+import { treeRows, treeFolders, explorerRoot } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 
 dayjs.extend(relativeTime);
@@ -2250,14 +2250,36 @@ const folders = computed(() => treeFolders(files.value));
 // base file's as __base__
 const formsKeyOf = (type, path) => (type === 'file' ? `file:${path || '__base__'}` : `folder:${path}`);
 
+/**
+ * The forms explorer's root row (lib/fileTree.js explorerRoot) : in a forms repository the deepest
+ * folder its forms files share (its forms folder), the repository at its root ; local, the forms
+ * folder's own name. Several forms repositories : their names, joined (their forms folder when
+ * they all have one). None while where the forms are is not known yet.
+ */
+const formsRoot = computed(() => {
+  const list = formsFolders.value;
+  if (!list.length) return null;
+  const repos = list.filter((f) => f.repository);
+  const own = repos.length
+    ? {
+        prefix: '',
+        repository: repos.map((r) => r.repository).join(', '),
+        folder: repos.every((r) => r.folder === repos[0].folder) ? repos[0].folder : '',
+      }
+    : { prefix: '', repository: null, folder: '', path: list[0].path };
+  return explorerRoot(files.value, { roots: [own] });
+});
+
 const fileTreeFlat = computed(() => {
-  // the folders and the files (lib/fileTree.js), each file with its source as the forms have it
-  // (the base file's none, its name none either) ; the search below keeps every folder, folded
-  // or not
+  // the root, the folders and the files under it (lib/fileTree.js), each file with its source as
+  // the forms have it (the base file's none, its name none either) ; the search below keeps
+  // every folder, folded or not
   const sourceOf = new Map(files.value.map((source) => [source || '', source]));
-  const result = treeRows([...sourceOf.keys()], { collapsed: collapsedPaths.value, keyOf: formsKeyOf }).map((row) =>
-    row.type === 'file' ? { ...row, name: row.name || null, source: sourceOf.get(row.path) } : row,
-  );
+  const result = treeRows([...sourceOf.keys()], {
+    collapsed: collapsedPaths.value,
+    keyOf: formsKeyOf,
+    root: formsRoot.value,
+  }).map((row) => (row.type === 'file' ? { ...row, name: row.name || null, source: sourceOf.get(row.path) } : row));
   if (treeFilter.value) {
     const q = treeFilter.value.toLowerCase();
     const matchingFiles = new Set();
@@ -2989,13 +3011,40 @@ function keyFileRows(key) {
  */
 function keyTreeRows(key) {
   const unread = new Map(keyFileRows(key).map((r) => [r.file || '', r.unread]));
-  return treeRows([...unread.keys()], { collapsed: keyExplorers[key].collapsed.value, filter: treeFilter.value }).map(
-    (row) => (row.type === 'file' ? { ...row, file: row.path, unread: unread.get(row.path) } : row),
+  return treeRows([...unread.keys()], {
+    collapsed: keyExplorers[key].collapsed.value,
+    filter: treeFilter.value,
+    root: keyRoot(key),
+  }).map((row) => (row.type === 'file' ? { ...row, file: row.path, unread: unread.get(row.path) } : row));
+}
+
+/**
+ * The explorer's root row of the categories or the constants (lib/fileTree.js explorerRoot) : in
+ * their repository the deepest folder their files share, the repository at its root ; local
+ * ones, the forms folder's own name. None while it is not known (the base configuration alone).
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   object|null: { name, title, path }, or null.
+ */
+function keyRoot(key) {
+  const info = keyInfo.value[key];
+  if (!info?.repository && !info?.path) return null;
+  const own = { prefix: '', repository: info.repository || null, folder: '', path: info.path || '' };
+  return explorerRoot(
+    keyFileRows(key).map((r) => r.file || ''),
+    { roots: [own] },
   );
 }
 
-// the folders of a section folded or unfolded at once (the header's double chevron)
-const keyCollapseKeys = (key) => treeFolders(keyFileRows(key).map((r) => r.file || '')).map((p) => `folder:${p}`);
+// the folders of a section under its root folded or unfolded at once (the header's double chevron)
+const keyCollapseKeys = (key) =>
+  treeFolders(
+    keyFileRows(key).map((r) => r.file || ''),
+    keyRoot(key)?.path || '',
+  ).map((p) => `folder:${p}`);
 const keyAllCollapsed = (key) => keyExplorers[key].allCollapsed(keyCollapseKeys(key));
 
 // every name a section has, for a new one's
@@ -3452,7 +3501,8 @@ watch(
 // is gone never keeps the toggle in the wrong state.
 const allTreeKeys = computed(() => {
   const keys = files.value.map((s) => `file:${s || '__base__'}`);
-  for (const f of folders.value) keys.push(`folder:${f}`);
+  // the folders under the root (the root stays open, its top level shown)
+  for (const f of treeFolders(files.value, formsRoot.value?.path || '')) keys.push(`folder:${f}`);
   return keys;
 });
 const allTreeCollapsed = computed(() => formsExplorer.allCollapsed(allTreeKeys.value));
@@ -3811,7 +3861,8 @@ function doMoveFileToFolder() {
 }
 
 function openNewFileInFolder(folder) {
-  newFileName.value = folder + '/';
+  // the root at the top of the files : its new file at the top too
+  newFileName.value = folder ? `${folder}/` : '';
   showNewFile.value = true;
 }
 
@@ -4139,6 +4190,9 @@ async function deleteLock(proceed = true) {
 // forms repositories (issue #414) : the forms live in git, the designer
 // saves into the working trees and 'Push to repo' commits & pushes them
 const formsRepos = ref([]);
+// where the forms are ([{ repository (null : local), folder (in it : 'forms' or ''), path }]) : the
+// forms explorer's root row
+const formsFolders = ref([]);
 // the forms repositories read at least once : until then, none does not mean the local mode
 const formsReposKnown = ref(false);
 // the repository the form shown is in (its playbookRepository: __self__) : the one it was read
@@ -4194,6 +4248,7 @@ async function loadFormsRepos() {
   try {
     const result = await axios.get(`/api/v2/forms-repos`);
     formsRepos.value = result.data?.repositories || [];
+    formsFolders.value = result.data?.formsFolders || [];
     configRepo.value = result.data?.configRepo || '';
     stagedForms.value = !!result.data?.staged;
     formsReposKnown.value = true;
@@ -6114,8 +6169,10 @@ onBeforeUnmount(() => {
             <div class="ctx-item" @click="ctxAddFileToFolder()">
               <FaIcon icon="plus" class="me-2" size="sm" />{{ t('designer.newFile') }}
             </div>
-            <hr class="ctx-divider" />
+            <!-- the root is the section's own folder : never deleted from here -->
+            <hr v-if="!ctxMenu.target?.root" class="ctx-divider" />
             <div
+              v-if="!ctxMenu.target?.root"
               class="ctx-item ctx-item-danger"
               :class="{ 'ctx-item-disabled': folderHoldsReadOnly(ctxMenu.target?.path) }"
               @click="ctxDeleteFolder()"
@@ -6629,7 +6686,9 @@ onBeforeUnmount(() => {
                   @toggleAll="formsExplorer.toggleAll(allTreeKeys)"
                   @newFolder="openNewFolder()"
                   @newFile="openNewFile()"
-                  @folderMenu="(e, row) => openContextMenu(e, { type: 'folder', name: row.name, path: row.path })"
+                  @folderMenu="
+                    (e, row) => openContextMenu(e, { type: 'folder', name: row.name, path: row.path, root: !!row.root })
+                  "
                 >
                   <template #folder-actions="{ row: item }">
                     <span class="d-flex gap-2 flex-shrink-0 ms-2">
@@ -6641,6 +6700,7 @@ onBeforeUnmount(() => {
                         ><FaIcon icon="file"
                       /></span>
                       <span
+                        v-if="!item.root"
                         role="button"
                         class="tree-del-btn"
                         @click.stop="confirmDeleteFolder(item.path)"

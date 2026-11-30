@@ -742,6 +742,7 @@ describe("the categories and the constants spread over files of their own", () =
     assert.deepEqual(files.categories, {
       repository: "design",
       local: false,
+      path: null,
       files: ["categories.yaml", "teams/net.yaml"],
       first: "categories.yaml",
       entries: { Ops: "categories.yaml", Network: "teams/net.yaml" },
@@ -818,7 +819,7 @@ describe("the categories and the constants of the base configuration, split into
   test("no file gives them : the base configuration's, splittable into the forms folder ('' for the base)", async () => {
     assert.equal((await keys.keySources()).some((s) => s.key === "categories"), false);
     const files = await keys.keyEntryFiles();
-    assert.deepEqual(files.categories, { repository: null, local: true, files: [], first: "", entries: {}, splittable: true, problem: null });
+    assert.deepEqual(files.categories, { repository: null, local: true, path: forms, files: [], first: "", entries: {}, splittable: true, problem: null });
   });
 
   test("the first save putting them in files : made in the forms folder, read from there on", async () => {

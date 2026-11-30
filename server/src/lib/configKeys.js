@@ -1101,6 +1101,7 @@ function writeItemsAcross(source, value, homes = {}) {
  *
  * Returns:
  *   Promise<object>: { categories, constants : { repository (null : the base configuration),
+ *     path (the local forms folder, absolute, for local ones ; null otherwise),
  *     files (relative to the repository), first (where a new one goes), entries ({ name: file }),
  *     splittable, problem (why its files are not read, or null) } }.
  */
@@ -1113,7 +1114,7 @@ export async function keyEntryFiles() {
       // the base configuration's : split into files of the local forms folder on the first save
       // putting one in a file (newLocalSources), '' standing for the base meanwhile
       const local = !!localSource(k, new Map(), true);
-      out[k.key] = { repository: null, local, files: [], first: local ? "" : null, entries: {}, splittable: local, problem: null };
+      out[k.key] = { repository: null, local, path: local ? path.resolve(localRoot()) : null, files: [], first: local ? "" : null, entries: {}, splittable: local, problem: null };
       continue;
     }
     const problem = absentProblem(s) || keyFileProblem(s);
@@ -1126,7 +1127,7 @@ export async function keyEntryFiles() {
       }
     });
     const entries = Object.fromEntries([...entriesWhere(s)].map(([name, at]) => [name, at.file]));
-    out[k.key] = { repository: s.repository, local: !!s.local, files, first: firstFileOf(s), entries, splittable: splittable(s) && !problem && !template, problem: problem || null };
+    out[k.key] = { repository: s.repository, local: !!s.local, path: s.local ? path.resolve(localRoot()) : null, files, first: firstFileOf(s), entries, splittable: splittable(s) && !problem && !template, problem: problem || null };
   }
   return out;
 }

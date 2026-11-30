@@ -5418,7 +5418,7 @@
           "config"
         ],
         "summary": "Where the categories and the constants are",
-        "description": "For categories and constants: the repository holding them (null: the base configuration), the files giving them, the file a new one goes to (first), the file of each by its name (entries), whether they may be put in files of their own (splittable) and why their files are not read (problem) ; and baseRepository, the repository the base configuration's file is in (null when it is local). Designer access is enough.",
+        "description": "For categories and constants: the repository holding them (null: the base configuration), the files giving them, the file a new one goes to (first), the file of each by its name (entries), whether they may be put in files of their own (splittable), the local forms folder for local ones (path) and why their files are not read (problem) ; and baseRepository, the repository the base configuration's file is in (null when it is local). Designer access is enough.",
         "security": [
           {
             "bearerAuth": []
@@ -6898,7 +6898,7 @@
         "description": "Lists the repositories the designer can push, without credentials, each with a dirty flag. Requires designer access (SHOW_DESIGNER on and the showDesigner role option).",
         "responses": {
           "200": {
-            "description": "RestResult with data { count, repositories, configRepo, staged }"
+            "description": "RestResult with data { count, repositories, configRepo, staged, formsFolders: [{ repository, folder, path }] } ; formsFolders says where the forms are (each forms repository's forms folder, else the local one), the designer's explorer root."
           },
           "403": {
             "description": "No access (missing role option)"
@@ -7096,7 +7096,7 @@
         ],
         "responses": {
           "200": {
-            "description": "RestResult with data { repository, repositories: [{ name, prefix, folder, dirty }], exists, truncated, dirty, roots, files: [{ path, size, modified }] }. The playbooks are the first repository used for them, then each other one under its name (prefix) ; folder is where a root is inside its repository (playbooks, or empty for its root), as a form naming it with playbookRepository names its playbook."
+            "description": "RestResult with data { repository, repositories: [{ name, prefix, folder, dirty }], exists, truncated, dirty, roots, path, files: [{ path, size, modified }] } ; path is the absolute folder of the own root (prefix empty). The playbooks are the first repository used for them, then each other one under its name (prefix) ; folder is where a root is inside its repository (playbooks, or empty for its root), as a form naming it with playbookRepository names its playbook."
           },
           "400": {
             "description": "Unknown kind"
@@ -10675,7 +10675,7 @@
         "description": "Lists the repositories the designer can push, without credentials, each with a dirty flag. Requires designer access (SHOW_DESIGNER on and the showDesigner role option).",
         "responses": {
           "200": {
-            "description": "RestResult with data { count, repositories, configRepo, staged }"
+            "description": "RestResult with data { count, repositories, configRepo, staged, formsFolders: [{ repository, folder, path }] } ; formsFolders says where the forms are (each forms repository's forms folder, else the local one), the designer's explorer root."
           },
           "403": {
             "description": "No access (missing role option)"
@@ -10873,7 +10873,7 @@
         ],
         "responses": {
           "200": {
-            "description": "RestResult with data { repository, repositories: [{ name, prefix, folder, dirty }], exists, truncated, dirty, roots, files: [{ path, size, modified }] }. The playbooks are the first repository used for them, then each other one under its name (prefix) ; folder is where a root is inside its repository (playbooks, or empty for its root), as a form naming it with playbookRepository names its playbook."
+            "description": "RestResult with data { repository, repositories: [{ name, prefix, folder, dirty }], exists, truncated, dirty, roots, path, files: [{ path, size, modified }] } ; path is the absolute folder of the own root (prefix empty). The playbooks are the first repository used for them, then each other one under its name (prefix) ; folder is where a root is inside its repository (playbooks, or empty for its root), as a form naming it with playbookRepository names its playbook."
           },
           "400": {
             "description": "Unknown kind"
