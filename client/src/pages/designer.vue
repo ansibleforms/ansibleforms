@@ -25,7 +25,19 @@ import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import Helpers from '@/lib/Helpers';
 import BaseUrl from '@/lib/BaseUrl';
 import axios from 'axios';
-import { KEY_SECTIONS, splitByFile, joinFiles, homesOf, namesIn, withEntry } from '@/lib/keyFiles';
+import {
+  KEY_SECTIONS,
+  splitByFile,
+  joinFiles,
+  homesOf,
+  namesIn,
+  withEntry,
+  withEntries,
+  valueIn,
+  entriesOf,
+  textOf,
+  isFileText,
+} from '@/lib/keyFiles';
 import { keyEntriesFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -76,6 +88,12 @@ const constants = ref('');
 const keyInfo = ref({ categories: null, constants: null });
 const keyBuffers = ref({ categories: {}, constants: {} });
 const keySelected = ref({ categories: '', constants: '' });
+// the files of a section saved whole (keyRaw : its files read as they are on disk, GET
+// /api/v2/config/keyfiles/file) : each file's text and hash as last read or saved, what its save
+// sends back and compares with (keyRead) ; a section without files of its own (the base
+// configuration's) keeps the configuration's save
+const keyRaw = ref({ categories: false, constants: false });
+const keyRead = ref({ categories: {}, constants: {} });
 // the whole text each section was last joined into : a change of it that is not the join (a revert,
 // a category added from a form) is split into the files again
 const keyJoined = { categories: null, constants: null };
@@ -510,14 +528,35 @@ const isValid = computed(() => {
 const dirtyBaseline = ref(null);
 function contentSnapshot() {
   // h : the file of each category and constant, so moving one to another file is a change
+  // t : the text of each file saved whole, so a comment typed in it is a change
   return JSON.stringify({
     c: categoriesObj.value,
     r: rolesObj.value,
     k: constantsObj.value,
     f: formsObj.value,
     h: keyHomes(),
+    t: keyFileTexts(),
   });
 }
+
+/**
+ * What the configuration's save (POST /api/v2/config) writes : the forms, and the categories and
+ * the constants that have no files saved whole. A change only to such files saves them alone.
+ *
+ * Returns:
+ *   string: its snapshot (JSON).
+ */
+function combinedSnapshot() {
+  return JSON.stringify({
+    c: keyRaw.value.categories ? null : categoriesObj.value,
+    r: rolesObj.value,
+    k: keyRaw.value.constants ? null : constantsObj.value,
+    f: formsObj.value,
+    h: savedHomes() || null,
+  });
+}
+// the combined snapshot of the baseline (captureBaseline)
+const combinedBaseline = ref(null);
 const baselineRaw = ref({
   categories: '',
   roles: '',
@@ -530,6 +569,7 @@ const baselineRaw = ref({
 function captureBaseline() {
   return {
     snapshot: contentSnapshot(),
+    combined: combinedSnapshot(),
     raw: {
       categories: categories.value,
       roles: roles.value,
@@ -541,6 +581,7 @@ function captureBaseline() {
 }
 function applyBaseline(b) {
   dirtyBaseline.value = b.snapshot;
+  combinedBaseline.value = b.combined;
   baselineRaw.value = b.raw;
 }
 function setDirtyBaseline() {
@@ -1829,7 +1870,7 @@ async function onKeyImportFile(event) {
     return;
   }
   const target = keySplit(key) ? keySelected.value[key] : '';
-  if (namesIn(keyImportText(key, target) ?? '', key) === null) {
+  if (namesIn(keyImportText(key, target) ?? '', key, target) === null) {
     toast.warning(t('designer.keyFiles.notRead'));
     return;
   }
@@ -1867,7 +1908,7 @@ function doKeyImport() {
       skipped.push(e.name);
       continue;
     }
-    const next = withEntry(text, key, taken, [e.name, e.entry]);
+    const next = withEntry(text, key, taken, [e.name, e.entry], file);
     if (next === null) {
       toast.warning(t('designer.keyFiles.notRead'));
       return;
@@ -2146,7 +2187,13 @@ const visualRoleOptions = computed(() =>
 );
 
 function editorDiff() {
-  if (currentTab.value === 'Categories') {
+  const key = keyTab.value;
+  const file = key && keySplit(key) ? keySelected.value[key] : '';
+  if (key && isFileText(file)) {
+    // the file open, as it was read and as it is now
+    diffSaved.value = baselineRaw.value.keyBuffers[key]?.[file] ?? '';
+    diffCurrent.value = keyBuffers.value[key][file] ?? '';
+  } else if (currentTab.value === 'Categories') {
     diffSaved.value = baselineRaw.value.categories || '';
     diffCurrent.value = categories.value;
   } else if (currentTab.value === 'Constants') {
@@ -2559,19 +2606,121 @@ const warnings = computed(() => {
 // ---------------------------------------------------------------------------
 
 /**
- * Reads where the categories and the constants are, and splits each section's text into its files.
+ * Whether a section's files are saved whole : its entries may go to files of their own, and it has
+ * some (the base configuration's, none yet, keep the configuration's save).
+ *
+ * Args:
+ *   info (object|null): the section's place (GET /api/v2/config/keyfiles).
+ *
+ * Returns:
+ *   boolean: true when its files are read and saved whole.
+ */
+const rawOf = (info) => !!info?.splittable && (info.files || []).length > 0;
+
+/**
+ * Reads where the categories and the constants are, and each section's files : as they are on disk
+ * when they are saved whole, else its text split into its files.
+ *
+ * Args:
+ *   keep (string[]): the sections whose files were just saved whole : their texts stay as they are
+ *     (what was typed during the save kept), when they are still saved whole.
  *
  * Returns:
  *   Promise<void>
  */
-async function loadKeyFiles() {
+async function loadKeyFiles(keep = []) {
   try {
     keyInfo.value = (await axios.get('/api/v2/config/keyfiles')).data || { categories: null, constants: null };
   } catch {
     // not known : each section keeps its one text
     keyInfo.value = { categories: null, constants: null };
   }
-  for (const key of Object.values(KEY_SECTIONS)) splitKey(key, keyInfo.value[key]?.entries || {});
+  for (const key of Object.values(KEY_SECTIONS)) {
+    const raw = rawOf(keyInfo.value[key]);
+    if (raw && keep.includes(key) && keyRaw.value[key]) continue;
+    if (raw && (await readKeyTexts(key))) continue;
+    keyRaw.value[key] = false;
+    keyRead.value[key] = {};
+    splitKey(key, keyInfo.value[key]?.entries || {});
+  }
+}
+
+/**
+ * Reads the files of a section as they are on disk (GET /api/v2/config/keyfiles/file) : its texts,
+ * and the hash of each, its save's.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   Promise<boolean>: false when a file was not read : the section keeps its one text then.
+ */
+async function readKeyTexts(key) {
+  const info = keyInfo.value[key];
+  let read;
+  try {
+    const params = (file) => ({ key, repository: info.repository || '', file });
+    read = await Promise.all(
+      info.files.map(async (file) => {
+        const res = await axios.get('/api/v2/config/keyfiles/file', { params: params(file) });
+        return [file, { text: res.data.text, hash: res.data.hash }];
+      }),
+    );
+  } catch {
+    // not read : the section as one text, as for any file it cannot split
+    keyInfo.value[key] = { ...info, splittable: false };
+    return false;
+  }
+  keyRead.value[key] = Object.fromEntries(read);
+  keyRaw.value[key] = true;
+  keyJoined[key] = null;
+  keyBuffers.value[key] = Object.fromEntries(read.map(([file, r]) => [file, r.text]));
+  if (!(keySelected.value[key] in keyBuffers.value[key]))
+    keySelected.value[key] = Object.keys(keyBuffers.value[key]).sort()[0] || '';
+  return true;
+}
+
+/**
+ * Saves the files of the sections saved whole that changed (PUT /api/v2/config/keyfiles/file) :
+ * each as its text is, the hash it was read with sent back ; a file emptied or taken away is
+ * removed. The files losing entries go first : an entry moved to another file is never in two
+ * files at once on disk.
+ *
+ * Args:
+ *   buffers (object): { categories, constants : { file: text } } : the texts to save (the baseline
+ *     the save took).
+ *
+ * Returns:
+ *   Promise<void>
+ *
+ * Raises:
+ *   Error: a file refused (its text, the file changed meanwhile) : the files before it are saved.
+ */
+async function saveKeyTexts(buffers) {
+  for (const key of Object.values(KEY_SECTIONS)) {
+    if (!keyRaw.value[key]) continue;
+    const info = keyInfo.value[key];
+    const read = keyRead.value[key];
+    const now = buffers[key] || {};
+    // step 1 : the files that changed, those losing entries first
+    const changed = [...new Set([...Object.keys(read), ...Object.keys(now)])]
+      .filter((file) => isFileText(file))
+      .map((file) => ({ file, text: now[file] ?? '', was: read[file] }))
+      .filter((f) => (f.was ? f.was.text !== f.text : !!f.text.trim()));
+    const losing = (f) =>
+      f.was ? (namesIn(f.was.text, key, f.file) || []).length > (namesIn(f.text, key, f.file) || []).length : false;
+    changed.sort((a, b) => Number(losing(b)) - Number(losing(a)) || a.file.localeCompare(b.file));
+    // step 2 : each saved, its new hash kept
+    for (const f of changed) {
+      const res = await axios.put(
+        '/api/v2/config/keyfiles/file',
+        { text: f.text, hash: f.was?.hash || '' },
+        { params: { key, repository: info?.repository || '', file: f.file } },
+      );
+      if (res.data.removed) delete read[f.file];
+      else read[f.file] = { text: res.data.text, hash: res.data.hash };
+    }
+  }
 }
 
 /**
@@ -2591,7 +2740,15 @@ function splitKey(key, homes) {
   const files = [...new Set([...(info.files || []), ...Object.keys(keyBuffers.value[key])])];
   // '' : the base configuration's, until a file of their own is made (addKeyFile)
   const fallback = keySelected.value[key] || (info.first ?? files[0]);
-  const split = splitByFile(keyText(key).value, key, homes, fallback, files.length ? files : [fallback]);
+  // the files' texts now : what each has besides its entries (its comments) kept
+  const split = splitByFile(
+    keyText(key).value,
+    key,
+    homes,
+    fallback,
+    files.length ? files : [fallback],
+    keyBuffers.value[key],
+  );
   if (!split) return;
   keyBuffers.value[key] = split;
   keyJoined[key] = null;
@@ -2633,18 +2790,30 @@ function keyHomes() {
 }
 
 /**
+ * The text of each file saved whole (the baseline's snapshot : a comment typed is a change).
+ *
+ * Returns:
+ *   object: { categories, constants : { file: text } } ; none for a section not saved whole.
+ */
+function keyFileTexts() {
+  const out = {};
+  for (const key of Object.values(KEY_SECTIONS)) if (keyRaw.value[key]) out[key] = keyBuffers.value[key];
+  return out;
+}
+
+/**
  * What the save sends of the files : the file of each category and constant.
  *
  * Returns:
  *   object|undefined: { categories, constants } ; none when neither section has files.
  */
 function savedHomes() {
-  // an entry still in the base configuration ('') names no file
+  // an entry still in the base configuration ('') names no file ; a section saved whole sends none
+  // (its files are written as they are, never by the configuration's save)
   const homes = Object.fromEntries(
-    Object.entries(keyHomes()).map(([key, h]) => [
-      key,
-      Object.fromEntries(Object.entries(h).filter(([, file]) => file)),
-    ]),
+    Object.entries(keyHomes())
+      .filter(([key]) => !keyRaw.value[key])
+      .map(([key, h]) => [key, Object.fromEntries(Object.entries(h).filter(([, file]) => file))]),
   );
   return Object.keys(homes).length ? homes : undefined;
 }
@@ -2669,6 +2838,49 @@ const keyEdit = (key) =>
   });
 const categoriesEdit = keyEdit('categories');
 const constantsEdit = keyEdit('constants');
+const keyEdits = { categories: categoriesEdit, constants: constantsEdit };
+
+/**
+ * The text a section's Visual tab edits : the entries of the file open (its value, under its top
+ * key), written back into the file's text (withEntries : its comments, its other entries as they
+ * are) ; the base configuration's text as it is.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   object: a writable computed.
+ */
+const keyVisual = (key) =>
+  computed({
+    get: () => {
+      const file = keySplit(key) ? keySelected.value[key] : '';
+      const text = keyEdits[key].value;
+      if (!isFileText(file)) return text;
+      // a file not read : its text, so the Visual tab says why
+      const read = valueIn(text, key, file);
+      if (read.error) return text;
+      return read.value === undefined || read.value === null ? '' : YAML.stringify(read.value);
+    },
+    set: (v) => {
+      const file = keySplit(key) ? keySelected.value[key] : '';
+      const buffers = keyBuffers.value[key];
+      if (!isFileText(file) || !(file in buffers)) {
+        keyEdits[key].value = v;
+        return;
+      }
+      // the rows' entries laid into the file's text : nothing written when they are the same
+      const read = valueIn(v, key);
+      if (read.error) return;
+      const entries = entriesOf(read.value, key);
+      const now = valueIn(buffers[file], key, file);
+      if (!now.error && JSON.stringify(entriesOf(now.value, key)) === JSON.stringify(entries)) return;
+      const next = withEntries(buffers[file], key, entries);
+      if (next !== null && next !== buffers[file]) buffers[file] = next;
+    },
+  });
+const categoriesVisual = keyVisual('categories');
+const constantsVisual = keyVisual('constants');
 
 // the section open, when it is one of the two
 const keyTab = computed(() => KEY_SECTIONS[currentTab.value] || null);
@@ -2690,7 +2902,7 @@ function keyFileRows(key) {
   return Object.keys(keyBuffers.value[key])
     .sort()
     .map((file) => {
-      const names = namesIn(keyBuffers.value[key][file], key);
+      const names = namesIn(keyBuffers.value[key][file], key, file);
       return { file, names: names || [], unread: names === null };
     });
 }
@@ -2744,7 +2956,7 @@ function addKeyEntry(key, file) {
     keyText(key).value = next;
     return;
   }
-  const next = withEntry(keyBuffers.value[key][file], key, keyNames(key));
+  const next = withEntry(keyBuffers.value[key][file], key, keyNames(key), undefined, file);
   if (next === null) return toast.warning(t('designer.keyFiles.notRead'));
   keyBuffers.value[key][file] = next;
   keySelected.value[key] = file;
@@ -2770,7 +2982,9 @@ function addKeyFile(key, name) {
   if ('' in keyBuffers.value[key]) {
     const next = { ...keyBuffers.value[key] };
     const own = `${key}.yaml`;
-    next[own] = next[''];
+    // the base configuration's text (the value alone) as a file's : under its top key
+    const read = valueIn(next[''], key);
+    next[own] = read.error ? next[''] : textOf(entriesOf(read.value, key), key, own);
     delete next[''];
     keyBuffers.value[key] = next;
     keySelected.value[key] = own;
@@ -4270,12 +4484,17 @@ async function saveForms() {
     return;
   }
   saving.value = true;
+  // the sections whose files are saved whole : their texts stay as typed after the save
+  const raw = Object.values(KEY_SECTIONS).filter((key) => keyRaw.value[key]);
   try {
+    // the configuration's save is needed when the forms changed, or the categories or the
+    // constants that have no files saved whole
+    const combined = combinedSnapshot() !== combinedBaseline.value;
     // the roles are Settings' (Settings > Roles) : the ones stored now go back as they are, so
     // a role changed there while the designer was open is never written over with the copy it
     // read at its start
-    roles.value = YAML.stringify((await Form.loadAll()).roles);
-    const formConfig = assembleForms();
+    if (combined) roles.value = YAML.stringify((await Form.loadAll()).roles);
+    const formConfig = combined ? assembleForms() : null;
     // Capture the baseline BEFORE awaiting, from the same buffers that were just
     // assembled into formConfig. It used to be taken after the save resolved, reading the
     // LIVE refs - so anything typed while the request was in flight (a repo-backed save
@@ -4284,21 +4503,27 @@ async function saveForms() {
     // cleared and the navigation guard stopped warning, for an edit that was never sent.
     const baseline = captureBaseline();
 
-    // save the forms with axios async
-    await Form.save(formConfig, savedHomes());
+    // step 1 : the files of the categories and the constants saved whole, as their texts are
+    // (the configuration's save below then finds them as it sends them : nothing of theirs written)
+    await saveKeyTexts(baseline.raw.keyBuffers);
+    // step 2 : the forms (and the categories and the constants of the base configuration)
+    if (combined) await Form.save(formConfig, savedHomes());
 
     applyBaseline(baseline); // the content that was actually POSTED is the new baseline
     // where the categories and the constants are now (a first file of their own made)
-    await loadKeyFiles();
+    await loadKeyFiles(raw);
+    // a section saved whole from now on (its first files made) : its files read as they are on
+    // disk are the baseline
+    if (Object.values(KEY_SECTIONS).some((key) => keyRaw.value[key] !== raw.includes(key))) setDirtyBaseline();
     toast.success(t('designer.formsSaved'));
     // the save took a server-side snapshot (Form.save backs up whenever there is
     // something to snapshot, the same condition canRestore describes) : refresh
     // the list, otherwise the backup you most want to undo to is missing from
     // Restore until the page is reloaded
-    if (canRestore.value) await loadBackups();
+    if (combined && canRestore.value) await loadBackups();
     if (formsRepos.value.length > 0) await loadFormsRepos(); // saved to a working tree => now unpushed
   } catch (err) {
-    toast.error(err.message);
+    toast.error(Helpers.parseAxiosResponseError(err));
   } finally {
     saving.value = false;
   }
@@ -6074,7 +6299,7 @@ onBeforeUnmount(() => {
                 >
                   <AppCategoriesEditor
                     ref="visualEditor"
-                    v-model="categoriesEdit"
+                    v-model="categoriesVisual"
                     :readOnly="!(lock && lock.match) || configTemplated || !canDesignForms"
                   />
                 </div>
@@ -6157,7 +6382,7 @@ onBeforeUnmount(() => {
                 <div v-else-if="loaded && currentTab == 'Constants' && editorView === 'visual'" class="designer-visual">
                   <AppConstantsEditor
                     ref="visualEditor"
-                    v-model="constantsEdit"
+                    v-model="constantsVisual"
                     :readOnly="!(lock && lock.match) || configTemplated || !canDesignForms"
                   />
                 </div>
