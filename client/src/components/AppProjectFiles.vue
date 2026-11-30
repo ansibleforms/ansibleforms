@@ -43,7 +43,7 @@ import {
   openFirstExplorerItem,
 } from '@/config/fileExplorer';
 import { inventoryOf, inventoryFileRole } from '@/config/inventoryTree';
-import { treeRows, emptyFolders, explorerRoot } from '@/lib/fileTree';
+import { treeRows, emptyFolders, explorerRoot, newItemFolder, SECTION_FOLDERS } from '@/lib/fileTree';
 import { repositoryOfFile } from '@/lib/pushTarget';
 import { useExplorer } from '@/composables/useExplorer';
 import {
@@ -104,19 +104,37 @@ const { collapsed, allCollapsed, toggleAll, filter } = explorer;
  * first playbooks repository, a workflows repository's), or the repository at its root ; local,
  * the local folder's own name. The inventories keep it at the top : each folder there is one.
  */
-const root = computed(() => {
+// the section's roots (explorerRoot's) : its own (its repository, the one of prefix '', else the
+// local folder), then each repository listed under its name
+const roots = computed(() => {
   const repos = listing.value.repositories || [];
-  // the section's own root : its repository (the one of prefix ''), else the local folder
   const own = repos.find((r) => !r.prefix);
-  const roots = [
+  return [
     { prefix: '', repository: own?.name || null, folder: own?.folder || '', path: listing.value.path || '' },
     ...repos.filter((r) => r.prefix).map((r) => ({ prefix: r.prefix, repository: r.name, folder: r.folder || '' })),
   ];
-  return explorerRoot(
-    listing.value.files.map((f) => f.path),
-    { roots, folders: extraFolders.value, descend: !isInventories.value },
-  );
 });
+const root = computed(() =>
+  explorerRoot(
+    listing.value.files.map((f) => f.path),
+    { roots: roots.value, folders: extraFolders.value, descend: !isInventories.value },
+  ),
+);
+/**
+ * Where a new file goes by default (lib/fileTree.js newItemFolder) : beside the section's files, in
+ * the root's folder ; the first one of a repository in the section's own folder there (playbooks/,
+ * workflows/) ; local, the local folder. The inventories make theirs their own way (one folder each).
+ */
+const newFolderPath = computed(() =>
+  isInventories.value
+    ? ''
+    : newItemFolder(
+        listing.value.files.map((f) => f.path),
+        { roots: roots.value, folders: extraFolders.value, convention: SECTION_FOLDERS[props.kind] },
+      ),
+);
+// a path in the default folder ('' : the top)
+const inNewFolder = (name) => (newFolderPath.value ? `${newFolderPath.value}/${name}` : name);
 
 /**
  * The explorer's rows : the root, then the folders and files under it, a folder before its
@@ -315,7 +333,9 @@ function startCreate(kind, folder = '') {
   } else if (kind === 'group_vars' || kind === 'host_vars') {
     creating.value = { kind, name: '', inventory: folder };
   } else {
-    creating.value = { kind, path: folder ? `${folder}/` : '' };
+    // a folder row's own, else the default folder (newFolderPath)
+    const dir = folder || newFolderPath.value;
+    creating.value = { kind, path: dir ? `${dir}/` : '' };
   }
 }
 // what the dialog asks : a path, or a name (a group's, a host's)
@@ -594,7 +614,8 @@ function importProblem(value) {
 }
 
 /**
- * The path (or the inventory's name) the file imported starts with : its name.
+ * The path (or the inventory's name) the file imported starts with : its name, in the default
+ * folder (newFolderPath).
  *
  * Args:
  *   fileName (string): the file's name.
@@ -602,7 +623,7 @@ function importProblem(value) {
  * Returns:
  *   string: the path, or the name.
  */
-const importSuggest = (fileName) => (isInventories.value ? inventoryNameFrom(fileName) : fileName);
+const importSuggest = (fileName) => (isInventories.value ? inventoryNameFrom(fileName) : inNewFolder(fileName));
 
 /**
  * Creates the file imported, then opens it : a playbook, vars file or workflow file at its path

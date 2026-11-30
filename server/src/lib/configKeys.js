@@ -58,6 +58,20 @@ export const CONFIG_KEYS = [
 // the one file the three keys were in before (use_for_config) : still read, deprecated
 export const LEGACY_FILE = "config.yaml";
 
+/**
+ * The file a key's first entries go to in a repository holding none of its files yet : its own
+ * file in a folder of the key's name (categories/categories.yaml, constants/constants.yaml), as
+ * the designer's other sections put their first item in their folder ; the roles, checked, keep
+ * theirs at the root (roles.yaml).
+ *
+ * Args:
+ *   k (object): the key (CONFIG_KEYS).
+ *
+ * Returns:
+ *   string: the file, relative to the repository.
+ */
+export const repositoryNewFileOf = (k) => (k.checked ? k.file : `${k.key}/${k.file}`);
+
 // the folder a key's files are in : its repository's, else the local forms folder (no repository
 // holding the categories or the constants : their files there, read and written as a repository's)
 const localRoot = () => appConfig.formsFolderPath;
@@ -189,7 +203,11 @@ export async function keySources() {
       // not taken (keyDocument) - never the base's in its place, the roles closed
       out.push({ ...k, repository: repo.name, path: named, deprecated: false, exists: true, notGiving: true });
     } else if (fs.existsSync(legacy)) out.push({ ...k, file: LEGACY_FILE, repository: repo.name, path: legacy, deprecated: true, exists: true });
-    else out.push({ ...k, repository: repo.name, path: named, deprecated: false, exists: false });
+    else {
+      // none yet : its first entries in its own folder (repositoryNewFileOf)
+      const file = repositoryNewFileOf(k);
+      out.push({ ...k, file, repository: repo.name, path: path.join(dir, file), deprecated: false, exists: false });
+    }
   }
   return out;
 }
@@ -852,7 +870,11 @@ export async function writeConfigKeys(doc, sources, opts = {}) {
         const key = fileKeyIn(s);
         if (saved) next = withKeyOf(text, key, saved, s.key);
         else next = text.trim() ? updateMapFile(text, { [key]: doc[s.key] }) : newMapFile({ [key]: doc[s.key] });
-        if (next !== text) fs.writeFileSync(s.path, next, "utf8");
+        if (next !== text) {
+          // a first file in a folder of its own (repositoryNewFileOf) : the folder made with it
+          fs.mkdirSync(path.dirname(s.path), { recursive: true });
+          fs.writeFileSync(s.path, next, "utf8");
+        }
         logger.info(`Saved the ${s.key} into ${repository}/${s.file}`);
       }
     } finally {
@@ -958,7 +980,7 @@ function entriesWhere(source) {
  * Returns:
  *   string: the file, relative to the repository.
  */
-const firstFileOf = (source) => (source.exists ? filesOf(source)[0].file : CONFIG_KEYS.find((k) => k.key === source.key)?.file);
+const firstFileOf = (source) => (source.exists ? filesOf(source)[0].file : source.file || CONFIG_KEYS.find((k) => k.key === source.key)?.file);
 
 /**
  * Whether a save puts an entry of a key in another file than the one it is in.
@@ -1136,7 +1158,7 @@ export async function keyEntryFiles() {
  * Moves the categories or the constants no repository held into the repository now used for them
  * (the designer's Push of local ones) : the files of the local forms folder giving the key, each to
  * the same path in the repository, then removed ; with none, the key as it is served now (the base
- * configuration's) written to its own file there (categories.yaml, constants.yaml). The designer
+ * configuration's) written to its own file there (categories/categories.yaml, constants/constants.yaml). The designer
  * then pushes the repository.
  *
  * Args:
@@ -1186,11 +1208,14 @@ export async function adoptKeyFiles(key, repository, opts = {}) {
     }
     // none : the base configuration's, in a file of its own (nothing to write without a value)
     if (opts.served === undefined || opts.served === null) return { key, repository: name, files: [] };
-    const dest = path.join(dir, k.file);
-    if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${name}' has a file '${k.file}' already`);
+    // its own folder in the repository (categories/categories.yaml)
+    const file = repositoryNewFileOf(k);
+    const dest = path.join(dir, file);
+    if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${name}' has a file '${file}' already`);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, newMapFile({ [fileKeyOf(key)]: opts.served }), "utf8");
-    logger.notice(`Wrote the ${key} of the base configuration into repository '${name}' (${k.file})`);
-    return { key, repository: name, files: [k.file] };
+    logger.notice(`Wrote the ${key} of the base configuration into repository '${name}' (${file})`);
+    return { key, repository: name, files: [file] };
   } finally {
     if (prior !== undefined) await Repository.releaseWrite(name, prior).catch((e) => logger.error(`Failed to release write-lock on '${name}': ${e.message}`));
   }

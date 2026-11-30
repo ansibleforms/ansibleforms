@@ -15,6 +15,8 @@ import {
   commonFolder,
   explorerRoot,
   rootKeyOf,
+  newItemFolder,
+  SECTION_FOLDERS,
 } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 
@@ -240,5 +242,32 @@ describe("the root row : the section's own folder", () => {
       '  new/',
       '  x.yaml',
     ]);
+  });
+});
+
+describe("where a section's new item goes", () => {
+  const repo = [{ prefix: '', repository: 'infra', folder: '' }];
+  test('beside the files there, in the root folder', () => {
+    expect(newItemFolder(['forms/a.yaml'], { roots: repo, convention: 'forms' })).toBe('forms');
+    expect(newItemFolder(['a.yaml', 'b/c.yaml'], { roots: repo, convention: 'forms' })).toBe('');
+  });
+  test("the first one of a repository in the section's own folder", () => {
+    expect(newItemFolder([], { roots: repo, convention: SECTION_FOLDERS.playbooks })).toBe('playbooks');
+    // the base entry is no file of the section
+    expect(newItemFolder([''], { roots: repo, convention: SECTION_FOLDERS.categories })).toBe('categories');
+    // the repository's folder read is that one already (a forms subfolder)
+    const sub = [{ prefix: '', repository: 'infra', folder: 'forms' }];
+    expect(newItemFolder([], { roots: sub, convention: 'forms' })).toBe('');
+    // a repository listed under its name (the workflows')
+    const wf = [
+      { prefix: '', repository: null, path: '/app/workflows' },
+      { prefix: 'wf', repository: 'wf', folder: '' },
+    ];
+    expect(newItemFolder([], { roots: wf, convention: 'workflows' })).toBe('wf/workflows');
+  });
+  test('local content in its local folder, no folder added', () => {
+    const local = [{ prefix: '', repository: null, path: '/app/persistent/playbooks' }];
+    expect(newItemFolder([], { roots: local, convention: 'playbooks' })).toBe('');
+    expect(newItemFolder(['team/a.yaml'], { roots: local, convention: 'playbooks' })).toBe('');
   });
 });

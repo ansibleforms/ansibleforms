@@ -39,7 +39,15 @@ import { askConfirm } from '@/lib/confirmPrompt';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
 import { applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
-import { treeRows, treeFolders, folderPathProblem, emptyFolders, explorerRoot } from '@/lib/fileTree';
+import {
+  treeRows,
+  treeFolders,
+  folderPathProblem,
+  emptyFolders,
+  explorerRoot,
+  newItemFolder,
+  SECTION_FOLDERS,
+} from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 import { rteDefinitionsFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
 import { useAppStore } from '@/stores/app';
@@ -665,7 +673,8 @@ async function newImage(folder) {
   // its name first, in a dialog : the name is its folder's (<folder>/<name>/rte.yaml)
   newName.value = '';
   if (!repositories.value.includes(newRepository.value)) newRepository.value = repositories.value[0] || '';
-  const wanted = typeof folder === 'string' ? folder : lastFolder.value;
+  // a folder row's own, else the last one made, else the default one (defaultFolder)
+  const wanted = typeof folder === 'string' ? folder : lastFolder.value || defaultFolder.value;
   newFolder.value = folderChoices.value.includes(wanted) ? wanted : '';
   asking.value = true;
 }
@@ -683,7 +692,23 @@ const folderChoices = computed(() => {
   const files = images.value.map((i) => String(i.file || ''));
   const own = new Set(files.filter((f) => f.endsWith('/rte.yaml')).map((f) => f.slice(0, -'/rte.yaml'.length)));
   const found = treeFolders(files).filter((d) => !own.has(d));
-  return [...new Set([...found, ...extraFolders.value])].sort((a, b) => a.localeCompare(b));
+  const first = defaultFolder.value ? [defaultFolder.value] : [];
+  return [...new Set([...found, ...extraFolders.value, ...first])].sort((a, b) => a.localeCompare(b));
+});
+
+/**
+ * The folder a new runtime environment goes in by default (lib/fileTree.js newItemFolder) : beside
+ * the others, in the root's folder ; the first one of its repository in rte/ (rte/<name>/rte.yaml).
+ */
+const defaultFolder = computed(() => {
+  const repository = newRepository.value || repositories.value[0] || '';
+  const mine = images.value.filter((i) => i.repository === repository).map((i) => String(i.file || ''));
+  if (mine.length) return root.value.path;
+  return newItemFolder([], {
+    roots: [{ prefix: '', repository, folder: '' }],
+    folders: extraFolders.value,
+    convention: SECTION_FOLDERS.rte,
+  });
 });
 // why the folder's path is refused, as it is typed ('' : fine) : every folder listed is taken
 const folderProblem = computed(() => {

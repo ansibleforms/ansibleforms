@@ -176,6 +176,54 @@ export function explorerRoot(paths, { roots = [], folders = [], descend = true }
   };
 }
 
+// ─── where a new item goes ────────────────────────────────────────────────────
+
+// the folder each section's content goes in, in a repository holding none of it yet
+export const SECTION_FOLDERS = Object.freeze({
+  forms: 'forms',
+  categories: 'categories',
+  constants: 'constants',
+  playbooks: 'playbooks',
+  vars: 'vars',
+  inventories: 'inventories',
+  workflows: 'workflows',
+  rte: 'rte',
+});
+
+/**
+ * The folder a section's new item goes in by default (a New file's path, the folder of a new
+ * runtime environment). A section with files : the root's folder (explorerRoot), where the others
+ * are. None yet in its repository : the section's own folder there (SECTION_FOLDERS, forms/), unless
+ * the repository folder the section reads is that one already (a forms repository's forms
+ * subfolder). Local content : its local folder itself (''). Existing files never move.
+ *
+ * Args:
+ *   paths (string[]): the listed paths.
+ *   opts (object): explorerRoot's { roots, folders, descend }, and convention (string : the
+ *     section's folder, SECTION_FOLDERS).
+ *
+ * Returns:
+ *   string: the folder, as the listed paths name it ('' : their top).
+ */
+export function newItemFolder(paths, { roots = [], folders = [], descend = true, convention = '' } = {}) {
+  // Step 1: files there already : beside them, in the root's folder
+  const listed = (paths || []).filter((p) => String(p ?? ''));
+  if (listed.length || (folders || []).length) return explorerRoot(paths, { roots, folders, descend }).path;
+
+  // Step 2: none : the repository it goes to (the section's own, else the one listed under its
+  // name), its conventional folder
+  const own = roots.find((r) => !r.prefix);
+  const target = own?.repository ? own : roots.find((r) => r.prefix && r.repository);
+  if (!target?.repository || !convention) return '';
+  if (
+    String(target.folder || '')
+      .split('/')
+      .at(-1) === convention
+  )
+    return target.prefix || '';
+  return [target.prefix, convention].filter(Boolean).join('/');
+}
+
 // ─── the rows ─────────────────────────────────────────────────────────────────
 
 /**

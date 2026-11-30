@@ -76,7 +76,7 @@ import { EVERYONE_ROLES } from '@/composables/useRoleSupport';
 import { mayOpen } from '@/lib/routePermission';
 import { SECTION_USAGE, keyIsLocal, pushTargetChoices } from '@/lib/pushTarget';
 import { askToLeave } from '@/lib/unsavedPrompt';
-import { treeRows, treeFolders, explorerRoot } from '@/lib/fileTree';
+import { treeRows, treeFolders, explorerRoot, newItemFolder, SECTION_FOLDERS } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 
 dayjs.extend(relativeTime);
@@ -2256,19 +2256,32 @@ const formsKeyOf = (type, path) => (type === 'file' ? `file:${path || '__base__'
  * folder's own name. Several forms repositories : their names, joined (their forms folder when
  * they all have one). None while where the forms are is not known yet.
  */
-const formsRoot = computed(() => {
+// the forms' own root (explorerRoot's) : their repositories (their names joined, their forms
+// folder when they all have one), else the local forms folder ; none while not known
+const formsOwnRoot = computed(() => {
   const list = formsFolders.value;
   if (!list.length) return null;
   const repos = list.filter((f) => f.repository);
-  const own = repos.length
+  return repos.length
     ? {
         prefix: '',
         repository: repos.map((r) => r.repository).join(', '),
         folder: repos.every((r) => r.folder === repos[0].folder) ? repos[0].folder : '',
       }
     : { prefix: '', repository: null, folder: '', path: list[0].path };
-  return explorerRoot(files.value, { roots: [own] });
 });
+const formsRoot = computed(() =>
+  formsOwnRoot.value ? explorerRoot(files.value, { roots: [formsOwnRoot.value] }) : null,
+);
+/**
+ * Where a new forms file goes by default (lib/fileTree.js newItemFolder) : beside the others, in the
+ * root's folder ; the first one of a forms repository in its forms folder ; local, the forms folder.
+ */
+const formsNewFolder = computed(() =>
+  formsOwnRoot.value
+    ? newItemFolder(files.value, { roots: [formsOwnRoot.value], convention: SECTION_FOLDERS.forms })
+    : '',
+);
 
 const fileTreeFlat = computed(() => {
   // the root, the folders and the files under it (lib/fileTree.js), each file with its source as
@@ -3030,13 +3043,48 @@ function keyTreeRows(key) {
  *   object|null: { name, title, path }, or null.
  */
 function keyRoot(key) {
+  const own = keyOwnRoot(key);
+  return own
+    ? explorerRoot(
+        keyFileRows(key).map((r) => r.file || ''),
+        { roots: [own] },
+      )
+    : null;
+}
+
+/**
+ * The own root of the categories or the constants (explorerRoot's) : their repository, else
+ * their local folder ; null while not known.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   object|null: { prefix, repository, folder, path }.
+ */
+function keyOwnRoot(key) {
   const info = keyInfo.value[key];
   if (!info?.repository && !info?.path) return null;
-  const own = { prefix: '', repository: info.repository || null, folder: '', path: info.path || '' };
-  return explorerRoot(
-    keyFileRows(key).map((r) => r.file || ''),
-    { roots: [own] },
-  );
+  return { prefix: '', repository: info.repository || null, folder: '', path: info.path || '' };
+}
+
+/**
+ * Where a new file of the categories or the constants goes by default (lib/fileTree.js
+ * newItemFolder) : beside their files ; the first one of their repository in its categories/ or
+ * constants/ folder ; local ones in their local folder.
+ *
+ * Args:
+ *   key (string): categories or constants.
+ *
+ * Returns:
+ *   string: the folder ('' : the top).
+ */
+function keyNewFolder(key) {
+  const own = keyOwnRoot(key);
+  if (!own) return '';
+  // the base configuration's entry ('') is no file of theirs
+  const paths = Object.keys(keyBuffers.value[key] || {}).filter(Boolean);
+  return newItemFolder(paths, { roots: [own], convention: SECTION_FOLDERS[key] });
 }
 
 // the folders of a section under its root folded or unfolded at once (the header's double chevron)
@@ -3097,10 +3145,12 @@ function addKeyFile(key, name) {
     return false;
   }
   // the first file of their own : the base configuration's entries go to their own file
-  // (categories.yaml, constants.yaml), the base no longer giving them once saved
+  // (categories.yaml, constants.yaml ; in a repository in its categories/ or constants/ folder,
+  // keyNewFolder), the base no longer giving them once saved
   if ('' in keyBuffers.value[key]) {
     const next = { ...keyBuffers.value[key] };
-    const own = `${key}.yaml`;
+    const dir = keyNewFolder(key);
+    const own = dir ? `${dir}/${key}.yaml` : `${key}.yaml`;
     // the base configuration's text (the value alone) as a file's : under its top key
     const read = valueIn(next[''], key);
     next[own] = read.error ? next[''] : textOf(entriesOf(read.value, key), key, own);
@@ -3149,7 +3199,9 @@ function openKeyNewFile(folder) {
     );
     return;
   }
-  newFileName.value = folder ? `new-folder/${key}.yaml` : '';
+  const dir = keyNewFolder(key);
+  const at = dir ? `${dir}/` : '';
+  newFileName.value = folder ? `${at}new-folder/${key}.yaml` : at;
   showNewFile.value = true;
 }
 
@@ -4532,13 +4584,15 @@ async function syncRepos(name) {
 const showNewFile = ref(false);
 const newFileName = ref('');
 
+// a new forms file's name starts in the default folder (formsNewFolder)
 function openNewFile() {
-  newFileName.value = '';
+  newFileName.value = formsNewFolder.value ? `${formsNewFolder.value}/` : '';
   showNewFile.value = true;
 }
 
 function openNewFolder() {
-  newFileName.value = 'new-folder/forms.yaml';
+  const at = formsNewFolder.value ? `${formsNewFolder.value}/` : '';
+  newFileName.value = `${at}new-folder/forms.yaml`;
   showNewFile.value = true;
 }
 
