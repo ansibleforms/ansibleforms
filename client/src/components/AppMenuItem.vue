@@ -115,11 +115,12 @@ function countFormsByCategory(category) {
   return filterAllowedForms(category).length;
 }
 
-// a category opens to show its sub categories : only the ones with forms are listed, so
-// only those count when deciding whether to show the open/close chevron
-const hasChildren = computed(() =>
-  (props.menu?.items || []).some((item) => countFormsByCategory(path.value + '/' + item.name) > 0),
-);
+// a category is listed when it holds a form the user may see ; in the designer's preview, every
+// category, an empty one with 0 on its badge, so a new one shows while it is designed
+const isListed = (category) => props.preview || countFormsByCategory(category) > 0;
+// a category opens to show its sub categories : only the listed ones count when deciding
+// whether to show the open/close chevron
+const hasChildren = computed(() => (props.menu?.items || []).some((item) => isListed(path.value + '/' + item.name)));
 
 // a click on the selected category, while it is open, folds its sub categories away (it
 // stays selected) ; the next click opens them again. Selecting another category resets it.
@@ -135,8 +136,7 @@ function onClick() {
 }
 </script>
 <template>
-  <li role="button" v-if="countFormsByCategory(path) > 0">
-    <!-- <li role="button"> -->
+  <li role="button" v-if="isListed(path)">
     <div
       class="d-flex justify-content-between align-items-center menu-item p-2 my-1"
       :class="{ active: isHighLighted }"
