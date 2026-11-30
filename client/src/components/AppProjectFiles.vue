@@ -43,7 +43,7 @@ import {
   openFirstExplorerItem,
 } from '@/config/fileExplorer';
 import { inventoryOf, inventoryFileRole } from '@/config/inventoryTree';
-import { treeRows } from '@/lib/fileTree';
+import { treeRows, emptyFolders } from '@/lib/fileTree';
 import { repositoryOfFile } from '@/lib/pushTarget';
 import { useExplorer } from '@/composables/useExplorer';
 import {
@@ -186,7 +186,7 @@ async function loadList() {
     listing.value = result.data;
     listed.value = true;
     const paths = new Set(result.data.files.map((f) => f.path));
-    extraFolders.value = extraFolders.value.filter((d) => ![...paths].some((p) => p.startsWith(`${d}/`)));
+    extraFolders.value = emptyFolders(extraFolders.value, [...paths]);
     if (selected.value && !paths.has(selected.value)) {
       selected.value = '';
       content.value = loadedContent.value = '';

@@ -105,6 +105,28 @@ describe("in the repositories", () => {
     await images.removeImage("second");
     assert.equal(fs.existsSync(path.join(fx.ROOT, "images", "second")), false);
   });
+  test("a new one in the folder given : rte.yaml of its folder there ; renamed, its folder follows ; removed, the folders left empty go", async () => {
+    const saved = await images.saveImage({ name: "rte-team" }, { folder: "teams/infra/" });
+    assert.equal(saved.file, "teams/infra/rte-team/rte.yaml");
+    assert.match(read("images", "teams/infra/rte-team/rte.yaml"), /- name: rte-team/);
+    forgetScans();
+    const renamed = await images.saveImage({ name: "rte-infra" }, { original: "rte-team" });
+    assert.equal(renamed.file, "teams/infra/rte-infra/rte.yaml");
+    assert.equal(fs.existsSync(path.join(fx.ROOT, "images", "teams/infra/rte-team")), false);
+    forgetScans();
+    await images.removeImage("rte-infra");
+    assert.equal(fs.existsSync(path.join(fx.ROOT, "images", "teams")), false);
+    assert.equal(fs.existsSync(path.join(fx.ROOT, "images")), true);
+  });
+  test("a new one's folder : a relative path of folder names, never '..' nor absolute", async () => {
+    assert.equal(images.folderOfNew(undefined), "");
+    assert.equal(images.folderOfNew(" a/b/ "), "a/b");
+    for (const bad of ["../out", "a/../../out", "/etc", "a//b", ".git", "a/.hidden", "a\\b", "a b", 3]) {
+      assert.throws(() => images.folderOfNew(bad), /folder/, String(bad));
+    }
+    await assert.rejects(images.saveImage({ name: "rte-out" }, { folder: "../out" }), /no folder of the repository/);
+    assert.equal(fs.existsSync(path.join(fx.ROOT, "out")), false);
+  });
   test("removed : the entry, then the file once empty", async () => {
     write("images", "one.yaml", YAML.stringify({ runner_rte: [{ name: "solo" }] }));
     await images.removeImage("solo");

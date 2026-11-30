@@ -39,7 +39,7 @@ import { askConfirm } from '@/lib/confirmPrompt';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
 import { applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
-import { treeRows } from '@/lib/fileTree';
+import { treeRows, treeFolders, folderPathProblem, emptyFolders } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 import { rteDefinitionsFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
 import { useAppStore } from '@/stores/app';
@@ -89,6 +89,8 @@ const original = ref('');
 const draft = ref(null);
 // a new image's repository, when there are several
 const newRepository = ref('');
+// the folder of the repository a new image's own folder goes in ('' : its root)
+const newFolder = ref('');
 // a new image's entry as YAML (its YAML tab, until it is saved to a file of its own), and why the
 // YAML tab's text does not read when it does not
 const yamlText = ref('');
@@ -339,6 +341,15 @@ const onlineBuilders = computed(() => builders.value.filter((b) => b.online).len
 // ─── the explorer (as the other sections' file explorers, AppProjectFiles) ───
 // no repository used for RTE images : no explorer at all
 const sectionEmpty = computed(() => !repositories.value.length);
+// the folders made with New folder, still without a runtime environment : listed in the explorer
+// (and offered by the New dialog) until one is saved in them, let go of once one is
+const extraFolders = ref([]);
+watch(images, (list) => {
+  extraFolders.value = emptyFolders(
+    extraFolders.value,
+    list.map((i) => String(i.file || '')),
+  );
+});
 // the folders folded, and the search
 const explorer = useExplorer();
 const { collapsed, toggle, allCollapsed, toggleAll, filter, query } = explorer;
@@ -346,7 +357,8 @@ const { collapsed, toggle, allCollapsed, toggleAll, filter, query } = explorer;
 // image itself when it holds one (a folder of the image's name, its rte.yaml in it), else its
 // images under it -, each level its folders first then its files, by name (lib/fileTree.js) ;
 // the search keeps the images it finds, with their file and folders, all open. No folder for the
-// repository, as the forms explorer shows none either. Folders and files fold.
+// repository, as the forms explorer shows none either. Folders and files fold ; the folders made
+// with New folder are listed too, empty, while nothing is searched.
 const rows = computed(() => {
   const f = query.value;
   const images = byRepository.value.flatMap((g) => g.list).filter((img) => !f || img.name.toLowerCase().includes(f));
@@ -365,7 +377,8 @@ const rows = computed(() => {
     depth,
     img,
   });
-  return treeRows([...byFile.keys()], { collapsed: f ? new Set() : collapsed.value }).flatMap((row) => {
+  const shape = { collapsed: f ? new Set() : collapsed.value, folders: f ? [] : extraFolders.value };
+  return treeRows([...byFile.keys()], shape).flatMap((row) => {
     if (row.type === 'folder') return [{ ...row, title: row.path }];
     const list = byFile.get(row.path);
     // a file of one image (each new image's rte.yaml, in its folder) : the file is the image
@@ -613,9 +626,15 @@ function writeBack() {
   fileText.value = text;
 }
 
-/** A new image : its fields empty, the default python and its newest ansible-core, built for the app's release. */
-/** Starts a new image : its fields empty, its file rte.yaml of a folder of its name once saved. */
-async function newImage() {
+/**
+ * Starts a new image : its fields empty, its file rte.yaml of a folder of its name once saved, in
+ * the folder given (a folder row's New file), else the last one made with New folder while it is
+ * still there, else the repository's root.
+ *
+ * Args:
+ *   folder (string, optional): the folder its own folder goes in.
+ */
+async function newImage(folder) {
   if (
     dirty.value &&
     !(await askConfirm(t('designer.rte.discard'), { title: t('designer.rte.unsaved'), icon: 'triangle-exclamation' }))
@@ -625,10 +644,56 @@ async function newImage() {
     toast.error(t('designer.rte.noRepository'));
     return;
   }
-  // its name first, in a dialog : the name is its folder's (<name>/rte.yaml)
+  // its name first, in a dialog : the name is its folder's (<folder>/<name>/rte.yaml)
   newName.value = '';
   if (!repositories.value.includes(newRepository.value)) newRepository.value = repositories.value[0] || '';
+  const wanted = typeof folder === 'string' ? folder : lastFolder.value;
+  newFolder.value = folderChoices.value.includes(wanted) ? wanted : '';
   asking.value = true;
+}
+
+// ─── New folder : its path, kept in the explorer until a runtime environment is saved in it ───
+// the dialog open : { path } ; the last folder made, the New dialog's folder by default
+const makingFolder = ref(null);
+const lastFolder = ref('');
+
+/**
+ * The folders a new image may go in : those of the images' files (an image's own folder left out :
+ * a folder of its name holding its rte.yaml) and those made with New folder, by path.
+ */
+const folderChoices = computed(() => {
+  const files = images.value.map((i) => String(i.file || ''));
+  const own = new Set(files.filter((f) => f.endsWith('/rte.yaml')).map((f) => f.slice(0, -'/rte.yaml'.length)));
+  const found = treeFolders(files).filter((d) => !own.has(d));
+  return [...new Set([...found, ...extraFolders.value])].sort((a, b) => a.localeCompare(b));
+});
+// why the folder's path is refused, as it is typed ('' : fine) : every folder listed is taken
+const folderProblem = computed(() => {
+  if (!makingFolder.value) return '';
+  const why = folderPathProblem(
+    makingFolder.value.path,
+    treeFolders(images.value.map((i) => String(i.file || ''))).concat(extraFolders.value),
+  );
+  if (why === 'invalid') return t('designer.rte.folderInvalid');
+  if (why === 'taken') return t('designer.rte.folderTaken');
+  return '';
+});
+
+/** New folder : its path asked, in a dialog. */
+function startFolder() {
+  if (props.readOnly || busy.value) return;
+  makingFolder.value = { path: '' };
+}
+
+/** Keeps the new folder in the explorer, and as the New dialog's folder from now on. */
+function makeFolder() {
+  const path = String(makingFolder.value?.path || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (!path || folderProblem.value) return;
+  extraFolders.value = [...new Set([...extraFolders.value, path])];
+  lastFolder.value = path;
+  makingFolder.value = null;
 }
 
 // ─── the New dialog : its name, and its repository when there are several ───
@@ -894,7 +959,11 @@ async function save() {
   busy.value = true;
   try {
     if (isNew.value) {
-      const res = await axios.post(api, { image: current.value, repository: newRepository.value });
+      const res = await axios.post(api, {
+        image: current.value,
+        repository: newRepository.value,
+        folder: newFolder.value || undefined,
+      });
       toast.success(t('designer.rte.saved', { name: res.data.name, file: `${res.data.repository}/${res.data.file}` }));
       unpushed.value = true;
       await load();
@@ -1560,12 +1629,19 @@ defineExpose({
         :collapseAll="folders.length > 0"
         even
         :indent="0.25"
+        :newFolder="!readOnly"
+        :newFile="!readOnly"
         @toggleAll="toggleAll(folders)"
+        @newFolder="startFolder()"
+        @newFile="newImage()"
       >
-        <template #actions>
-          <span v-if="!readOnly" role="button" class="tree-add-btn" @click="newImage()" :title="t('designer.rte.new')"
-            ><FaIcon icon="cube"
-          /></span>
+        <!-- a folder (not an image's own) : a new runtime environment in it -->
+        <template #folder-actions="{ row: item }">
+          <span v-if="!readOnly && folderChoices.includes(item.path)" class="d-flex gap-2 flex-shrink-0 ms-2">
+            <span role="button" class="tree-add-btn" @click.stop="newImage(item.path)" :title="t('designer.newFile')"
+              ><FaIcon icon="file"
+            /></span>
+          </span>
         </template>
         <template #row="{ row: item }">
           <!-- a file : its images under it -->
@@ -1642,6 +1718,17 @@ defineExpose({
         </div>
         <div v-if="newNameError" class="invalid-feedback d-block">{{ newNameError }}</div>
         <div v-else class="form-text">{{ t('designer.rte.nameHelp') }}</div>
+        <template v-if="folderChoices.length">
+          <label class="form-label fw-bold mt-3" for="rte-new-folder">{{ t('designer.rte.folder') }}</label>
+          <div class="input-group">
+            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="folder" /></span>
+            <select id="rte-new-folder" v-model="newFolder" class="form-select">
+              <option value="">{{ t('designer.rte.rootFolder') }}</option>
+              <option v-for="f in folderChoices" :key="f" :value="f">{{ f }}</option>
+            </select>
+          </div>
+          <div class="form-text">{{ t('designer.rte.folderHelp') }}</div>
+        </template>
         <template v-if="repositories.length > 1">
           <label class="form-label fw-bold mt-3" for="rte-new-repo"
             >{{ t('designer.rte.repository') }}<span class="text-danger ms-1">*</span></label
@@ -1657,6 +1744,28 @@ defineExpose({
       <template #footer>
         <BsButton icon="check" :disabled="!newName.trim() || !!newNameError" @click="createImage()">{{
           t('common.create')
+        }}</BsButton>
+      </template>
+    </BsModal>
+    <!-- New folder : its path, checked as it is typed -->
+    <BsModal v-if="makingFolder" size="md" icon="folder" @close="makingFolder = null">
+      <template #title>{{ t('designer.newFolder') }}</template>
+      <template #default>
+        <BsInput
+          :isFloating="false"
+          v-model="makingFolder.path"
+          :label="t('designer.files.path')"
+          placeholder="teams/infra"
+          icon="folder"
+          :help="t('designer.files.folderHelp')"
+          :hasError="!!folderProblem"
+          :errors="folderProblem ? [folderProblem] : []"
+          @keyup_enter="makeFolder()"
+        />
+      </template>
+      <template #footer>
+        <BsButton icon="folder" :disabled="!makingFolder.path.trim() || !!folderProblem" @click="makeFolder()">{{
+          t('designer.files.create')
         }}</BsButton>
       </template>
     </BsModal>

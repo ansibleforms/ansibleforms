@@ -113,3 +113,48 @@ export function treeRows(paths, { collapsed = new Set(), filter = '', keyOf = de
   walk(root, '', 0);
   return rows;
 }
+
+// ─── the folders made in an explorer ──────────────────────────────────────────
+// a New folder of an explorer is the explorer's own until a file is made in it (it is listed by
+// treeRows' folders) : the path asked is checked as it is typed, and the folders that got a file
+// are let go of
+
+// a folder's name, one part of a folder's path : no dot first (no hidden folder, no '.' nor
+// '..'), no slash, backslash nor space (the server's own check, lib/rteImages.js FOLDER_PART)
+const FOLDER_PART = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
+
+/**
+ * Why the path of a new folder is refused, as it is typed : a path relative to the section's (or
+ * the repository's) root, its parts folder names, never '..', and no folder there has it already.
+ *
+ * Args:
+ *   path (string): the path typed (a slash at its end is fine).
+ *   existing (string[], optional): the folders there are.
+ *
+ * Returns:
+ *   string: '' when it is fine (or empty), else the reason : invalid or taken.
+ */
+export function folderPathProblem(path, existing = []) {
+  const p = String(path || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (!p) return '';
+  if (p.startsWith('/') || !p.split('/').every((part) => FOLDER_PART.test(part))) return 'invalid';
+  if ((existing || []).includes(p)) return 'taken';
+  return '';
+}
+
+/**
+ * The folders made in an explorer that still have no file under them : the ones it keeps listing.
+ *
+ * Args:
+ *   folders (string[]): the folders made.
+ *   paths (string[]): the files' paths.
+ *
+ * Returns:
+ *   string[]: the folders without a file, in their order.
+ */
+export function emptyFolders(folders, paths) {
+  const files = paths || [];
+  return (folders || []).filter((d) => !files.some((p) => String(p).startsWith(`${d}/`)));
+}

@@ -130,7 +130,7 @@ const rteImageController = {
   async create(req, res) {
     try {
       if (!(await holdsLock(req, res))) return;
-      res.json(RestResult.single(await RteImages.saveImage(req.body?.image, { repository: req.body?.repository })));
+      res.json(RestResult.single(await RteImages.saveImage(req.body?.image, { repository: req.body?.repository, folder: req.body?.folder })));
     } catch (err) {
       Errors.ReturnError(res, err);
     }

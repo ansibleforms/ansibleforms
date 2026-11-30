@@ -6,7 +6,7 @@ import { nextTick } from 'vue';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { treeRows, treeFolders, defaultKeyOf } from '@/lib/fileTree';
+import { treeRows, treeFolders, defaultKeyOf, folderPathProblem, emptyFolders } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 
 const PATHS = ['b.yaml', 'a/z.yaml', 'a.yaml', 'a/c/d.yaml', 'B/x.yaml'];
@@ -120,5 +120,20 @@ describe('every Designer section on the one explorer', () => {
       expect(read(f), f).not.toMatch(/^\.(file-tree-panel|tree-node|tree-add-btn) \{/m);
     }
     expect(read('styles/fileExplorer.scss')).toMatch(/^\.file-tree-panel \{/m);
+  });
+});
+
+describe('the folders made in an explorer', () => {
+  test('a new folder : a relative path of folder names, never .. nor absolute, none taken', () => {
+    expect(folderPathProblem('')).toBe('');
+    expect(folderPathProblem('team/infra/')).toBe('');
+    for (const bad of ['/etc', '../out', 'a/../b', 'a//b', '.git', 'a/.hidden', 'a b', 'a\\b']) {
+      expect(folderPathProblem(bad), bad).toBe('invalid');
+    }
+    expect(folderPathProblem('team', ['team'])).toBe('taken');
+  });
+  test('kept while no file is under them', () => {
+    expect(emptyFolders(['a', 'b', 'c/d'], ['a/x.yaml', 'ab/y.yaml', 'c/d/e/f.yaml'])).toEqual(['b']);
+    expect(emptyFolders(['a'], [])).toEqual(['a']);
   });
 });
