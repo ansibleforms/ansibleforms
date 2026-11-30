@@ -48,7 +48,7 @@ import mysql from "../../models/db.model.js";
 import CrudModel from "../../models/crud.model.js";
 import Repo from "../../models/repo.model.js";
 import Repository from "../../models/repository.model.js";
-import { fileBeside, fileInRepository, appendListEntries, editListEntry, removeListEntry, editMapEntry, applyEdits, hasListEntry, sortedByOrder, entryName } from "./yamlFile.js";
+import { fileBeside, fileInRepository, appendListEntries, editListEntry, removeListEntry, editMapEntry, applyEdits, hasListEntry, sortedByOrder, entryName, withoutSaveMarker } from "./yamlFile.js";
 import { scanRepository } from "./repoFiles.js";
 import { given } from "./secrets.js";
 import { isMasked } from "../secretMask.js";
@@ -1873,7 +1873,9 @@ export async function activate(desc, name, { pull = true } = {}) {
   // the reads and the writes under the repository's write claim : no pull, push nor app write on
   // it meanwhile ; one busy is waited for a while, then the activation fails, said (its report's
   // error), never dropped
-  return withWriteClaim(name, () => (desc.single ? activateSingle(desc, name, report) : activateList(desc, name, report)));
+  // an activation copies the app's objects into the repository, no user's save of a file : the files
+  // it writes keep the start they have (withoutSaveMarker)
+  return withWriteClaim(name, () => withoutSaveMarker(() => (desc.single ? activateSingle(desc, name, report) : activateList(desc, name, report))));
 }
 
 /**
@@ -1904,7 +1906,8 @@ function newReport(name) {
  */
 async function activatedText(desc, name, opts = {}) {
   try {
-    const report = await asHolding(name, () => (desc.single ? activateSingle : activateList)(desc, name, newReport(name), opts));
+    // no user's save of a file : the files it writes keep the start they have (withoutSaveMarker)
+    const report = await asHolding(name, () => withoutSaveMarker(() => (desc.single ? activateSingle : activateList)(desc, name, newReport(name), opts)));
     return ["", `Now holds ${activationText(desc, report)}`, ...activationDetailLines(report)].join("\n");
   } catch (e) {
     logger.error(`Repository '${name}' could not take ${holdingOf(desc)}: ${e.message || e}`);

@@ -1,6 +1,7 @@
 // The files of the categories, the constants and the runtime environments read and written whole
 // (lib/keyedFiles.js) : the Designer's YAML tab of these sections is the file as it is on disk, and
-// its save writes the text as sent, byte for byte, once it is checked.
+// its save writes the text as sent, byte for byte, once it is checked ; a text that changes the
+// file starts with the document start marker (---), given it when it has none.
 import { test, describe, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import fs from "fs";
@@ -61,14 +62,36 @@ describe("the categories and the constants", () => {
     assert.equal(got.file, "categories.yaml");
   });
 
-  test("saved byte for byte : a comment added is kept, the rest of the file as it was", async () => {
-    write("design", "categories.yaml", CATEGORIES);
-    const next = CATEGORIES.replace("  - name: Ops", "  # added in the designer\n  - name: Ops");
-    const saved = await keyed.writeKeyedFile({ usage: "categories", repository: "design", file: "categories.yaml" }, next, keyed.hashOf(CATEGORIES));
+  test("saved byte for byte : a comment added is kept, the rest of the file (its ---) as it was", async () => {
+    const marked = `---\n${CATEGORIES}`;
+    write("design", "categories.yaml", marked);
+    const next = marked.replace("  - name: Ops", "  # added in the designer\n  - name: Ops");
+    const saved = await keyed.writeKeyedFile({ usage: "categories", repository: "design", file: "categories.yaml" }, next, keyed.hashOf(marked));
     assert.equal(read("design", "categories.yaml"), next);
+    assert.equal(saved.text, next);
     assert.equal(saved.hash, keyed.hashOf(next));
     // read again : the same text, served over the base
     assert.equal((await keyed.readKeyedFile({ usage: "categories", repository: "design", file: "categories.yaml" })).text, next);
+  });
+
+  test("a file without the document start marker : saved changed, it starts with ---, the text and hash written given back", async () => {
+    write("design", "categories.yaml", CATEGORIES);
+    const where = { usage: "categories", repository: "design", file: "categories.yaml" };
+    const next = CATEGORIES.replace("  - name: Ops", "  # added in the designer\n  - name: Ops");
+    const saved = await keyed.writeKeyedFile(where, next, keyed.hashOf(CATEGORIES));
+    assert.equal(read("design", "categories.yaml"), `---\n${next}`);
+    assert.equal(saved.text, `---\n${next}`);
+    assert.equal(saved.hash, keyed.hashOf(`---\n${next}`));
+    // the next save sends that hash back : not seen as changed meanwhile
+    const again = `---\n${next}`.replace("icon: server", "icon: gears");
+    assert.equal((await keyed.writeKeyedFile(where, again, saved.hash)).text, again);
+  });
+
+  test("a text the same as the file's : written as it is, never given the marker", async () => {
+    write("design", "categories.yaml", CATEGORIES);
+    const saved = await keyed.writeKeyedFile({ usage: "categories", repository: "design", file: "categories.yaml" }, CATEGORIES, keyed.hashOf(CATEGORIES));
+    assert.equal(read("design", "categories.yaml"), CATEGORIES);
+    assert.equal(saved.text, CATEGORIES);
   });
 
   test("a file changed since it was read : refused, nothing written", async () => {
@@ -97,7 +120,8 @@ describe("the categories and the constants", () => {
     await assert.rejects(keyed.writeKeyedFile(where, "controller_categories:\n  - name: Ops\n    icon: bars\n", ""), { status: 400, message: /'Ops' is given twice/ });
     const text = "# network\ncontroller_categories:\n  - name: Network\n    icon: network-wired\n";
     await keyed.writeKeyedFile(where, text, "");
-    assert.equal(read("design", "teams/net.yaml"), text);
+    // a new file : it starts with the document start marker
+    assert.equal(read("design", "teams/net.yaml"), `---\n${text}`);
     // a file there already that does not give them : never written over
     write("design", "other.yaml", "something: else\n");
     await assert.rejects(keyed.writeKeyedFile({ ...where, file: "other.yaml" }, text, ""), { status: 400, message: /does not give the categories/ });
@@ -142,8 +166,9 @@ describe("the categories and the constants", () => {
       fs.writeFileSync(path.join(forms, "constants.yaml"), CONSTANTS);
       const next = CONSTANTS + "  # the mail relay\n  smtp: mail01\n";
       await keyed.writeKeyedFile({ usage: "constants", repository: "", file: "constants.yaml" }, next, keyed.hashOf(CONSTANTS));
-      assert.equal(fs.readFileSync(path.join(forms, "constants.yaml"), "utf8"), next);
-      const versions = await snapshotVersions("constants", "constants.yaml", next);
+      // it had no document start marker : the save gives it one
+      assert.equal(fs.readFileSync(path.join(forms, "constants.yaml"), "utf8"), `---\n${next}`);
+      const versions = await snapshotVersions("constants", "constants.yaml", `---\n${next}`);
       assert.equal(versions.length, 1);
     });
 
@@ -155,12 +180,21 @@ describe("the categories and the constants", () => {
 
 describe("the runtime environments", () => {
   test("read and saved byte for byte, comments kept", async () => {
-    write("images", "rte-vmware/rte.yaml", RTE);
+    const marked = `---\n${RTE}`;
+    write("images", "rte-vmware/rte.yaml", marked);
     const got = await keyed.readKeyedFile({ usage: "rte", repository: "images", file: "rte-vmware/rte.yaml" });
-    assert.equal(got.text, RTE);
-    const next = RTE.replace('    python: "3.14"\n', '    python: "3.14" # the newest\n    os_packages:\n      - sshpass\n');
+    assert.equal(got.text, marked);
+    const next = marked.replace('    python: "3.14"\n', '    python: "3.14" # the newest\n    os_packages:\n      - sshpass\n');
     await keyed.writeKeyedFile({ usage: "rte", repository: "images", file: "rte-vmware/rte.yaml" }, next, got.hash);
     assert.equal(read("images", "rte-vmware/rte.yaml"), next);
+  });
+
+  test("a file without the document start marker : saved changed, it starts with ---", async () => {
+    write("images", "rte-vmware/rte.yaml", RTE);
+    const next = RTE.replace('"3.14"', '"3.13"');
+    const saved = await keyed.writeKeyedFile({ usage: "rte", repository: "images", file: "rte-vmware/rte.yaml" }, next, keyed.hashOf(RTE));
+    assert.equal(read("images", "rte-vmware/rte.yaml"), `---\n${next}`);
+    assert.equal(saved.hash, keyed.hashOf(`---\n${next}`));
   });
 
   test("a name another file gives, in any repository used for them : refused", async () => {

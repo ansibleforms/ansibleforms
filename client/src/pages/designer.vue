@@ -76,6 +76,7 @@ import { EVERYONE_ROLES } from '@/composables/useRoleSupport';
 import { mayOpen } from '@/lib/routePermission';
 import { SECTION_USAGE, keyIsLocal, pushTargetChoices } from '@/lib/pushTarget';
 import { askToLeave } from '@/lib/unsavedPrompt';
+import { savedTexts } from '@/lib/newYamlText';
 import { treeRows, treeFolders, explorerRoot, newItemFolder, SECTION_FOLDERS } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 
@@ -2724,19 +2725,21 @@ async function readKeyTexts(key) {
  * Saves the files of the sections saved whole that changed (PUT /api/v2/config/keyfiles/file) :
  * each as its text is, the hash it was read with sent back ; a file emptied or taken away is
  * removed. The files losing entries go first : an entry moved to another file is never in two
- * files at once on disk.
+ * files at once on disk. A text the server writes otherwise (the document start marker, ---, given
+ * a YAML file without it) takes the place of the one sent in the buffers and in the editor.
  *
  * Args:
  *   buffers (object): { categories, constants : { file: text } } : the texts to save (the baseline
- *     the save took).
+ *     the save took) ; a text the server wrote otherwise put in its place.
  *
  * Returns:
- *   Promise<void>
+ *   Promise<object[]>: { key, file, sent, text } : each file the server wrote otherwise than sent.
  *
  * Raises:
  *   Error: a file refused (its text, the file changed meanwhile) : the files before it are saved.
  */
 async function saveKeyTexts(buffers) {
+  const written = [];
   for (const key of Object.values(KEY_SECTIONS)) {
     if (!keyRaw.value[key]) continue;
     const info = keyInfo.value[key];
@@ -2771,8 +2774,34 @@ async function saveKeyTexts(buffers) {
       }
       if (res.data.removed) delete read[f.file];
       else read[f.file] = { text: res.data.text, hash: res.data.hash };
+      // step 4 : the text written when the server changed it (the document start marker, ---) :
+      // the baseline's, and the editor's while it still has the text sent, so the file shows it and
+      // is not seen as changed
+      if (!res.data.removed && res.data.text !== f.text) {
+        const after = savedTexts(f.text, keyBuffers.value[key][f.file], res.data.text);
+        written.push({ key, file: f.file, sent: f.text, text: after.saved });
+        now[f.file] = after.saved;
+        if (f.file in keyBuffers.value[key]) keyBuffers.value[key][f.file] = after.shown;
+      }
     }
   }
+  return written;
+}
+
+/**
+ * The baseline a save took, its snapshot reading the texts the server wrote otherwise than sent
+ * (the document start marker, ---, given a file without it) : the files are not seen as changed
+ * once saved.
+ *
+ * Args:
+ *   baseline (object): the baseline (captureBaseline), its snapshot changed in place.
+ *   rewritten (object[]): { key, file, text } : the files written otherwise (saveKeyTexts).
+ */
+function withWrittenTexts(baseline, rewritten) {
+  if (!rewritten.length) return;
+  const snapshot = JSON.parse(baseline.snapshot);
+  for (const w of rewritten) if (snapshot.t?.[w.key]) snapshot.t[w.key][w.file] = w.text;
+  baseline.snapshot = JSON.stringify(snapshot);
 }
 
 /**
@@ -4718,7 +4747,7 @@ async function saveForms() {
 
     // step 1 : the files of the categories and the constants saved whole, as their texts are
     // (the configuration's save below then finds them as it sends them : nothing of theirs written)
-    await saveKeyTexts(baseline.raw.keyBuffers);
+    withWrittenTexts(baseline, await saveKeyTexts(baseline.raw.keyBuffers));
     // step 2 : the forms (and the categories and the constants of the base configuration)
     if (combined) await Form.save(formConfig, savedHomes());
 

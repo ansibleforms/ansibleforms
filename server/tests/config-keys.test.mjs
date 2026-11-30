@@ -121,7 +121,8 @@ describe("written back to the file it was read from", () => {
     );
     assert.deepEqual(repositories.sort(), ["access", "design"]);
     const config = read(path.join(fx.ROOT, "access", "config.yaml"));
-    assert.ok(config.startsWith("# ours\nroles:\n  - name: admin\n"), config);
+    // changed by the save : it starts with the document start marker (---)
+    assert.ok(config.startsWith("---\n# ours\nroles:\n  - name: admin\n"), config);
     assert.match(config, /categories:\n {2}- name: Old/);
     assert.deepEqual(readObj("design", "categories/categories.yaml"), { controller_categories: [{ name: "Ops" }] });
     assert.deepEqual(readObj("design", "constants/constants.yaml"), { controller_constants: { a: 1 } });
@@ -172,7 +173,7 @@ describe("as it is written : its comments, a ytt template", () => {
     const edited = shown.replace("      - local/admins\n", "      - local/admins\n  # the operators\n  - name: ops\n    groups:\n      - local/ops\n");
     await Settings.saveActiveConfig(edited, { ignoreDesignerLock: true });
     const file = read(path.join(fx.ROOT, "access", "config.yaml"));
-    assert.match(file, /^# who may do what\nroles:\n {2}# the admins\n {2}- name: admin/);
+    assert.match(file, /^---\n# who may do what\nroles:\n {2}# the admins\n {2}- name: admin/);
     assert.match(file, /# the operators\n {2}- name: ops/);
     // the base unchanged : not written
     assert.deepEqual(YAML.parse(read(BASE)), { roles: [{ name: "base-role" }], categories: [{ name: "Base" }], constants: { base: 1 } });
@@ -207,7 +208,7 @@ describe("as it is written : its comments, a ytt template", () => {
       message: /controller_syslog:, a key of the objects the app keeps in a repository/,
     });
     // a plain base : its comments kept, only the key changed written
-    assert.equal(keys.mergeIntoBase("# ours\nextra: 1\nother: 2\n", { extra: 3, other: 2 }, { extra: 1, other: 2 }), "# ours\nextra: 3\nother: 2\n");
+    assert.equal(keys.mergeIntoBase("# ours\nextra: 1\nother: 2\n", { extra: 3, other: 2 }, { extra: 1, other: 2 }), "---\n# ours\nextra: 3\nother: 2\n");
     fs.writeFileSync(BASE, base);
     assert.equal(await Settings.isTemplated(), true);
     fs.writeFileSync(BASE, "roles: []\n");
@@ -451,7 +452,7 @@ describe("the base configuration saved from a text while a repository holds a ke
   test("a key the text no longer gives : taken out of the base ; its new comments kept", async () => {
     const text = "# my categories\ncategories:\n  - name: Default # the main one\n    icon: bars\nroles:\n  - name: admin\n";
     const next = keys.mergeIntoBase(base, keys.withoutHeldKeys(YAML.parse(text), [{ key: "roles" }]), served, { text, held });
-    assert.equal(next, "# my categories\ncategories:\n  - name: Default # the main one\n    icon: bars\n");
+    assert.equal(next, "---\n# my categories\ncategories:\n  - name: Default # the main one\n    icon: bars\n");
   });
 
   test("the text as served : nothing written ; a held key or one never served is never taken out", async () => {
@@ -518,7 +519,7 @@ describe("the editor saved after a key file's anchors were laid as their values"
     const text = shown.replace("icon: bars", "icon: bars\n  - name: Dev\n    icon: code");
     const next = keys.mergeIntoBase(base, keys.withoutHeldKeys(YAML.parse(text), sources), served, { text, servedText: shown, held: ["constants"] });
     assert.match(next, /roles:\n {2}# admin role\n {2}- name: admin\n {4}groups: \*admins\n/);
-    assert.match(next, /^# my config\n/);
+    assert.match(next, /^---\n# my config\n/);
     assert.deepEqual(YAML.parse(next).categories, [{ name: "Ops", icon: "bars" }, { name: "Dev", icon: "code" }]);
     // only a comment changed : written as the text has it
     // the settings' editor : the same, the text it showed being the one served
@@ -688,7 +689,7 @@ describe("the roles, categories and constants the app writes : block style, neve
     await keys.writeConfigKeys({ roles: [{ name: "admin", groups: ["local/admins", "corp/ops"], users: ["local/root"] }, { name: "default", groups: [] }] }, sources, { claim: false });
     assert.equal(
       read(path.join(fx.ROOT, "access", "roles.yaml")),
-      "controller_roles:\n  - name: admin\n    groups:\n      - local/admins\n      - corp/ops\n    users:\n      - local/root\n  - name: default\n    groups: []\nnotes: [kept]\n",
+      "---\ncontroller_roles:\n  - name: admin\n    groups:\n      - local/admins\n      - corp/ops\n    users:\n      - local/root\n  - name: default\n    groups: []\nnotes: [kept]\n",
     );
     // a new key file, a dictionary with a list : the same
     await keys.writeConfigKeys({ categories: [{ name: "Ops", icon: "bars" }], constants: { hosts: ["a", "b"], db: { port: 1 } } }, sources, { claim: false });
@@ -705,11 +706,11 @@ describe("the roles, categories and constants the app writes : block style, neve
     await keys.writeConfigKeys(YAML.parse(text), sources, { claim: false, text, served: YAML.parse(shown) });
     assert.equal(
       read(path.join(fx.ROOT, "access", "roles.yaml")),
-      "controller_roles:\n  - name: admin\n    groups:\n      - local/admins\n    users:\n      - local/root\n      - local/bob\n  - name: default\n    groups: []\nnotes: [kept]\n",
+      "---\ncontroller_roles:\n  - name: admin\n    groups:\n      - local/admins\n    users:\n      - local/root\n      - local/bob\n  - name: default\n    groups: []\nnotes: [kept]\n",
     );
     // the base saved from a text : a key it writes in block style too
     const base = keys.mergeIntoBase("# ours\nextra: 1\n", { extra: { hosts: ["a"] } }, { extra: 1 }, { text: "extra: {hosts: [a]}\n" });
-    assert.equal(base, "# ours\nextra:\n  hosts:\n    - a\n");
+    assert.equal(base, "---\n# ours\nextra:\n  hosts:\n    - a\n");
   });
 });
 
@@ -772,7 +773,7 @@ describe("the categories and the constants spread over files of their own", () =
     );
     // Ops changed in place, its comment kept ; Network moved here
     const cats = read(path.join(fx.ROOT, "design", "categories.yaml"));
-    assert.ok(cats.startsWith("# the team's\ncontroller_categories:\n"), cats);
+    assert.ok(cats.startsWith("---\n# the team's\ncontroller_categories:\n"), cats);
     assert.deepEqual(YAML.parse(cats), { controller_categories: [{ name: "Ops", icon: "server" }, { name: "Network" }] });
     assert.deepEqual(readObj("design", "teams/storage.yaml"), { controller_categories: [{ name: "Storage" }] });
     // left with none : gone

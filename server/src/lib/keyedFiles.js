@@ -35,7 +35,7 @@ import AJVErrorParser from "../models/ajvErrorParser.model.js";
 import { keySources, filesOf, homeFile, rootOf, isTemplate, entriesOf, CONFIG_KEYS } from "./configKeys.js";
 import { listImages, normalizeImage, rteRepositories } from "./rteImages.js";
 import { fileKeyOf } from "./repoObjects/types.js";
-import { fileInRepository } from "./repoObjects/yamlFile.js";
+import { fileInRepository, savedYamlText } from "./repoObjects/yamlFile.js";
 import { scanRepository, forgetScans } from "./repoObjects/repoFiles.js";
 import { withWriteClaim } from "./repoObjects/engine.js";
 import { keepSnapshot } from "./fileVersions.js";
@@ -359,8 +359,10 @@ async function assertRteEntries(at, value) {
 /**
  * Writes a keyed file whole, as the text is sent, once it is checked : the file not changed since
  * it was read (the hash its read gave ; '' for a new file), valid YAML, a map of the section's key
- * only, its entries valid. An empty text removes the file (its entries with it), the checks of
- * the entries left run first.
+ * only, its entries valid. A text that changes the file starts with the document start marker
+ * (---), given it when it has none (savedYamlText) : the answer gives the text written and its
+ * hash. An empty text removes the file (its entries with it), the checks of the entries left run
+ * first.
  *
  * Args:
  *   where (object): { usage, repository, file } (readKeyedFile).
@@ -368,8 +370,8 @@ async function assertRteEntries(at, value) {
  *   baseHash (string): the hash of the text it replaces ; '' for a file not there yet.
  *
  * Returns:
- *   Promise<object>: { usage, repository, file, text (the text saved, '' when removed), hash (''
- *     when removed), removed (boolean) }.
+ *   Promise<object>: { usage, repository, file, text (the text written, '' when removed), hash (of
+ *     the text written ; '' when removed), removed (boolean) }.
  *
  * Raises:
  *   Errors.BadRequestError: no text or hash sent, a text that is not valid (its reason said).
@@ -391,12 +393,16 @@ export async function writeKeyedFile(where, text, baseHash) {
     assertTopKeys(map, at.fileKey);
     value = map[at.fileKey];
   }
+  // the text written : the one sent, the document start marker (---) given it when it changes the
+  // file (savedYamlText, step 2) ; the one the answer gives back, with its hash
+  let written = text;
   const write = async () => {
     // step 2 : the file as it is now : the one the caller read, never a template
     const current = textAt(at.abs);
     if (hashOf(current) !== baseHash) throw new Errors.ConflictError(`${at.label} changed meanwhile: reload it`);
     if (current !== null && isTemplate(current)) throw new Errors.ConflictError(`${at.label} is a ytt template: change it in git`);
     if (remove && current === null) throw new Errors.NotFoundError(`${at.label} is not there`);
+    if (!remove) written = savedYamlText(text, current);
     // step 3 : the entries, with those of the other files
     if (at.usage === "rte") await assertRteEntries(at, value);
     else assertConfigEntries(at, value);
@@ -408,16 +414,16 @@ export async function writeKeyedFile(where, text, baseHash) {
       if (at.rel.includes("/") && !(await fs.promises.readdir(dir)).length) await fs.promises.rmdir(dir);
     } else {
       await fs.promises.mkdir(path.dirname(at.abs), { recursive: true });
-      await fs.promises.writeFile(at.abs, text, "utf8");
+      await fs.promises.writeFile(at.abs, written, "utf8");
     }
-    if (at.local) await keepSnapshot(at.usage, at.rel, current, remove ? "" : text);
+    if (at.local) await keepSnapshot(at.usage, at.rel, current, remove ? "" : written);
   };
   if (at.repository) await withWriteClaim(at.repository, write);
   else await write();
   // the scans read the files again : the explorer, the image list and the key reads see the change
   forgetScans();
   logger.notice(`${remove ? "Removed" : "Saved"} ${at.label} (${at.usage}), as written in the designer`);
-  return { usage: at.usage, repository: at.repository, file: at.rel, text: remove ? "" : text, hash: remove ? "" : hashOf(text), removed: remove };
+  return { usage: at.usage, repository: at.repository, file: at.rel, text: remove ? "" : written, hash: remove ? "" : hashOf(written), removed: remove };
 }
 
 export default { KEYED_USAGES, hashOf, readKeyedFile, writeKeyedFile };

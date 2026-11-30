@@ -575,7 +575,7 @@ describe("an edit in the app goes to its entry", () => {
     await ScheduleRepo.syncRepository("ops");
     await ScheduleRepo.update(rows[0], { name: "Rotate", enabled: 0, extra_vars: "days: 3", rrule: "DTSTART;TZID=UTC:20300101T000000 RRULE:FREQ=WEEKLY;INTERVAL=1" });
     const text = readFile("ops", "a.yaml");
-    assert.ok(text.startsWith("# owned by ops\n"));
+    assert.ok(text.startsWith("---\n# owned by ops\n"));
     const obj = entryOf(text);
     assert.equal(obj.name, "Rotate");
     assert.equal(obj.enabled, false);
@@ -687,7 +687,7 @@ describe("an entry is timed by exactly one of cron, rrule and one_time_run, as a
     e = entryOf(readFile("ops", "a.yaml"));
     assert.deepEqual([e.cron, e.rrule, e.one_time_run], [undefined, RRULE, undefined]);
     assert.deepEqual([rows[0].rrule, rows[0].one_time_run], [RRULE, null]);
-    assert.ok(readFile("ops", "a.yaml").startsWith("# kept\n"));
+    assert.ok(readFile("ops", "a.yaml").startsWith("---\n# kept\n"));
     // an edit of another field leaves the timing as it is
     await ScheduleRepo.update(rows[0], { description: "x" });
     assert.equal(entryOf(readFile("ops", "a.yaml")).rrule, RRULE);

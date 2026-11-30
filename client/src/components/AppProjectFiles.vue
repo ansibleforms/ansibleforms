@@ -35,7 +35,7 @@ import Helpers from '@/lib/Helpers';
 import { askToLeave } from '@/lib/unsavedPrompt';
 import { varsKind } from '@/config/varsFile';
 import { workflowSkeleton } from '@/config/workflowFile';
-import { newYamlText } from '@/lib/newYamlText';
+import { newYamlText, savedTexts } from '@/lib/newYamlText';
 import {
   EXPLORER_WIDTH,
   explorerWidthAfterDrag,
@@ -285,11 +285,16 @@ async function save() {
   if (!dirty.value || props.readOnly) return;
   working.value = true;
   try {
-    const res = await axios.put(`${api.value}/file`, { path: selected.value, content: content.value });
+    const sent = content.value;
+    const res = await axios.put(`${api.value}/file`, { path: selected.value, content: sent });
     // a workflow named as one in another file : said now, not when a form fails to start it
     const shared = res.data?.sharedNames || [];
     if (shared.length) toast.warning(t('designer.files.sharedWorkflowNames', { names: shared.join(', ') }));
-    loadedContent.value = content.value;
+    // the text written (a YAML file given the document start marker, ---) : the editor's, while it
+    // still has the text sent, so it shows it and the file is not seen as changed (savedTexts)
+    const after = savedTexts(sent, content.value, res.data?.content);
+    loadedContent.value = after.saved;
+    content.value = after.shown;
     toast.success(t('designer.files.saved', { path: selected.value }));
     await loadList();
   } catch (err) {

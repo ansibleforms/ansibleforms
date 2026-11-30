@@ -216,7 +216,8 @@ rrule: |
     // the app sends it back on one line, as it keeps it, with the field it changed
     const { schedule } = parseSchedule(entryIn(source));
     const text = updateScheduleText(source, "Nightly", { name: "Nightly rotation", rrule: schedule.rrule });
-    assert.equal(text, source.replace("  - name: Nightly\n", "  - name: Nightly rotation\n"));
+    // changed by the user's edit : it starts with the document start marker (---)
+    assert.equal(text, `---\n${source.replace("  - name: Nightly\n", "  - name: Nightly rotation\n")}`);
     // changed, it is written
     const changed = updateScheduleText(source, "Nightly", { rrule: "DTSTART;TZID=Europe/Brussels:20261020T030000 RRULE:FREQ=DAILY;INTERVAL=1" });
     assert.equal(entryIn(changed).rrule, "DTSTART;TZID=Europe/Brussels:20261020T030000 RRULE:FREQ=DAILY;INTERVAL=1");
@@ -239,7 +240,7 @@ rrule: DTSTART;TZID=Europe/Brussels:20261020T020000 RRULE:FREQ=DAILY;INTERVAL=1
       extraData: { retention_days: 7 },
       form: "Other Form",
     });
-    assert.ok(text.startsWith("# kept by the platform team\n"));
+    assert.ok(text.startsWith("---\n# kept by the platform team\n"));
     assert.ok(text.includes("custom_note: keep me # an AnsibleForms-unknown key"));
     assert.ok(text.includes("forks: 5"));
     assert.ok(text.endsWith(other), "the other entry byte for byte");

@@ -90,8 +90,8 @@ describe("in the repositories", () => {
     assert.match(text, /# the infra team's images/);
     assert.match(text, /# vmware/);
     assert.match(text, /- name: rte-other/);
-    // an existing file without the document start marker : still without it
-    assert.ok(text.startsWith("# the infra team's images\n"));
+    // an existing file without the document start marker, changed by the save : it starts with it
+    assert.ok(text.startsWith("---\n# the infra team's images\n"));
     assert.deepEqual(YAML.parse(text).runner_rte[0].ansible_collections, [{ name: "community.vmware", version: "5.7.0" }]);
     // the base of before : gone, the python says it
     assert.equal(YAML.parse(text).runner_rte[0].base, undefined);

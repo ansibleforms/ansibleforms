@@ -32,6 +32,7 @@ import { FILE_KINDS, MAX_FILE_BYTES, MAX_LISTED_FILES, safeRelativePath, isInsid
 import { ownerTest, assertNotOwned, assertContentNotOwned } from "../lib/repoObjects/ownedPaths.js";
 import Form from "./form.model.js";
 import { gitVersions, gitVersion, keepSnapshot, snapshotVersions, snapshotVersion } from "../lib/fileVersions.js";
+import { YAML_FILE, savedYamlText } from "../lib/repoObjects/yamlFile.js";
 
 const ProjectFiles = {};
 
@@ -452,7 +453,9 @@ function assertOneWorkflowsKey(abs, content, name) {
 }
 
 /**
- * Writes a file (a new one, or over the one there), its folders made as needed.
+ * Writes a file (a new one, or over the one there), its folders made as needed. A YAML file (.yml,
+ * .yaml) a save changes starts with the document start marker (---), given it when it has none
+ * (savedYamlText) ; the answer gives the text written.
  *
  * Args:
  *   kind (string): 'playbooks', 'vars' or 'inventories'.
@@ -461,7 +464,7 @@ function assertOneWorkflowsKey(abs, content, name) {
  *   onlyNew (boolean): refuse when the file is there already (a new file, not a save).
  *
  * Returns:
- *   object: { path, repository }.
+ *   object: { path, repository, content (the text written) }.
  *
  * Raises:
  *   BadRequestError: the path or the content is not valid ; a workflow file giving both
@@ -486,16 +489,19 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
       if (onlyNew) throw new Errors.ConflictError(`File '${name}' exists already`);
       if (!(await fs.promises.stat(file.abs)).isFile()) throw new Errors.BadRequestError(`'${name}' is not a file`);
     }
-    // a local file : the text it replaces kept as a snapshot (its Restore ; a repository's are
-    // its git history)
-    if (!repository && fs.existsSync(file.abs)) {
-      const previous = await fs.promises.readFile(file.abs, "utf8").catch(() => null);
-      await keepSnapshot(kind, name, previous, content);
-    }
+    // step 1 : the text it replaces (null : a new file)
+    const previous = fs.existsSync(file.abs) ? await fs.promises.readFile(file.abs, "utf8").catch(() => null) : null;
+    // step 2 : a YAML file (.yml, .yaml) the save changes starts with the document start marker
+    // (---), given it when it has none (savedYamlText : never a ytt template) ; a new file is
+    // written as sent (the designer gives it the marker), any other file as sent
+    const written = !onlyNew && YAML_FILE.test(file.abs) ? savedYamlText(content, previous) : content;
+    // step 3 : a local file : the text it replaces kept as a snapshot (its Restore ; a
+    // repository's are its git history)
+    if (!repository && previous !== null) await keepSnapshot(kind, name, previous, written);
     await fs.promises.mkdir(path.dirname(file.abs), { recursive: true });
-    await fs.promises.writeFile(file.abs, content, "utf8");
+    await fs.promises.writeFile(file.abs, written, "utf8");
     logger.notice(`Saved ${kind} file ${name}${repository ? ` in repository '${repository}'` : ""}`);
-    return { path: name, repository };
+    return { path: name, repository, content: written };
   });
 };
 

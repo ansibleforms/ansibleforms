@@ -150,7 +150,8 @@ describe("a file a usage type of the repository owns", () => {
   test("belongs to the type only while the repository is used for it", async () => {
     fx.reset({ repositories: [{ id: 1, name: "ops", use_for_workflows: 1 }] });
     await ProjectFiles.write("workflows", "ops/roles.yaml", "# notes\n");
-    assert.equal((await ProjectFiles.read("workflows", "ops/roles.yaml")).content, "# notes\n");
+    // a YAML file saved : it starts with the document start marker (---)
+    assert.equal((await ProjectFiles.read("workflows", "ops/roles.yaml")).content, "---\n# notes\n");
     // given in git, it is read ; written by the designer, refused all the same (a key of a type)
     write("roles.yaml", ROLES);
     assert.equal((await ProjectFiles.read("workflows", "ops/roles.yaml")).content, ROLES);
@@ -214,7 +215,7 @@ describe("the file the whole base configuration is served from (no repository ho
     fx.reset({ repositories: [{ id: 1, name: "ops", use_for_forms: 1, use_for_workflows: 1 }, { id: 2, name: "keys", use_for_roles: 1 }] });
     write("forms/a.yaml", "name: a\n");
     await ProjectFiles.write("workflows", "ops/config.yaml", "# notes\n");
-    assert.equal((await ProjectFiles.read("workflows", "ops/config.yaml")).content, "# notes\n");
+    assert.equal((await ProjectFiles.read("workflows", "ops/config.yaml")).content, "---\n# notes\n");
   });
 });
 

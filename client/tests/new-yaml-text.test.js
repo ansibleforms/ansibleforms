@@ -1,10 +1,14 @@
 // Every YAML file the app creates starts with the document start marker (---), as Ansible and
 // yamllint want it (lib/newYamlText.js) : a new workflow file, a new file of the categories or the
-// constants. An existing file keeps the start it has, with or without the marker ; the end marker
-// (...) is never written.
+// constants. An existing file keeps the start it has while it is edited, with or without the marker ;
+// its save gives it the marker on the server, and the editor then shows the text written. The end
+// marker (...) is never written.
 import { describe, test, expect } from 'vitest';
 import YAML from 'yaml';
-import { newYamlText, hasYamlStart } from '@/lib/newYamlText';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { newYamlText, hasYamlStart, savedTexts } from '@/lib/newYamlText';
 import { workflowSkeleton } from '@/config/workflowFile';
 import { splitByFile, withEntry, withEntries } from '@/lib/keyFiles';
 
@@ -62,5 +66,34 @@ describe('an existing file keeps its start', () => {
     const next = withEntry(text, 'constants', ['env'], undefined, 'c.yaml');
     expect(next.startsWith('---\ncontroller_constants:\n')).toBe(true);
     expect(withEntries(text, 'constants', [['env', 'test']])).toBe('---\ncontroller_constants:\n  env: test\n');
+  });
+});
+
+describe('a file saved : the editor shows the text the server wrote', () => {
+  const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src');
+  const source = (file) => readFileSync(path.join(SRC, file), 'utf8');
+
+  test('the text written is the saved one ; the editor shows it while it has the text sent', () => {
+    expect(savedTexts('a: 2\n', 'a: 2\n', '---\na: 2\n')).toEqual({ saved: '---\na: 2\n', shown: '---\na: 2\n' });
+    // typed during the save : kept, the file seen as changed
+    expect(savedTexts('a: 2\n', 'a: 3\n', '---\na: 2\n')).toEqual({ saved: '---\na: 2\n', shown: 'a: 3\n' });
+    // no text in the answer : the text sent
+    expect(savedTexts('a: 2\n', 'a: 2\n', undefined)).toEqual({ saved: 'a: 2\n', shown: 'a: 2\n' });
+  });
+
+  test("each save of a whole file takes the server's text : a project file, a runtime environment's, a key file", () => {
+    expect(source('components/AppProjectFiles.vue')).toMatch(
+      /const after = savedTexts\(sent, content\.value, res\.data\?\.content\);\s+loadedContent\.value = after\.saved;\s+content\.value = after\.shown;/,
+    );
+    expect(source('components/AppRteImages.vue')).toMatch(
+      /fileRead\.value = \{ text: res\.data\.text, hash: res\.data\.hash \};[\s\S]{0,300}fileText\.value = savedTexts\(sent, fileText\.value, res\.data\.text\)\.shown;/,
+    );
+    const designer = source('pages/designer.vue');
+    expect(designer).toMatch(/savedTexts\(f\.text, keyBuffers\.value\[key\]\[f\.file\], res\.data\.text\)/);
+    // the baseline reads the text written : the file is not seen as changed after its save
+    expect(designer).toMatch(/withWrittenTexts\(baseline, await saveKeyTexts\(baseline\.raw\.keyBuffers\)\);/);
+    expect(designer).toMatch(
+      /function withWrittenTexts\(baseline, rewritten\) \{[\s\S]{0,300}baseline\.snapshot = JSON\.stringify\(snapshot\);/,
+    );
   });
 });

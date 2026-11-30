@@ -168,7 +168,8 @@ describe("several types in one file, a type over several files", () => {
     CrudModel.flushAllLocal();
     assert.equal(await RepoObjects.appUpdated("runners", before, before.id), true);
     // in its type's key order : after its type
-    assert.equal(fx.textOf("ops", "platform.yaml"), text.replace("  - name: edge\n    type: rte\n", "  - name: edge\n    type: rte\n    description: the edge\n"));
+    // changed by the user's edit : it starts with the document start marker (---)
+    assert.equal(fx.textOf("ops", "platform.yaml"), `---\n${text.replace("  - name: edge\n    type: rte\n", "  - name: edge\n    type: rte\n    description: the edge\n")}`);
   });
 
   test("one type over several files : each entry linked to its own file", async () => {

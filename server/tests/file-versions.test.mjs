@@ -120,9 +120,10 @@ describe("the earlier versions of a designer file", () => {
     assert.equal(out.versions.length, Versions.SNAPSHOTS_KEPT);
     assert.equal(out.versions[0].author, null);
     assert.match(out.versions[0].date, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
-    // newest first : the text the last save replaced
-    assert.equal((await ProjectFiles.version("inventories", rel, out.versions[0].id)).content, "v: 11\n");
-    assert.equal((await ProjectFiles.version("inventories", rel, out.versions[9].id)).content, "v: 2\n");
+    // newest first : the text the last save replaced (a YAML file : saved with the document start
+    // marker, ---)
+    assert.equal((await ProjectFiles.version("inventories", rel, out.versions[0].id)).content, "---\nv: 11\n");
+    assert.equal((await ProjectFiles.version("inventories", rel, out.versions[9].id)).content, "---\nv: 2\n");
     assert.ok(out.versions.every((v) => !v.current));
     // in a hidden folder of the backups
     assert.ok(Versions.snapshotFolder("inventories", rel).startsWith(path.join(base, "backups", ".file-snapshots", "inventories")));

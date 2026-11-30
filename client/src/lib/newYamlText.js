@@ -2,10 +2,10 @@
 /*                                                                */
 /*  The start of a YAML file the app creates : the document       */
 /*  start marker (---), as Ansible and yamllint want it. Never    */
-/*  the end marker (...). An existing file keeps the start it     */
-/*  has, with or without it ; a file saved whole from what the    */
-/*  user typed is saved as typed. The server's twin is            */
-/*  newYamlText in server/src/lib/repoObjects/yamlFile.js.        */
+/*  the end marker (...). A file the user saves gets it on the    */
+/*  server (savedYamlText), which answers with the text written : */
+/*  the editor then shows it. The server's twin is newYamlText    */
+/*  in server/src/lib/repoObjects/yamlFile.js.                    */
 /*                                                                */
 /******************************************************************/
 
@@ -40,4 +40,23 @@ export function hasYamlStart(text) {
 export function newYamlText(text) {
   const body = String(text ?? '');
   return hasYamlStart(body) ? body : `---\n${body}`;
+}
+
+/**
+ * The texts of a file once saved whole : the server answers with the text it wrote (a YAML file
+ * given the document start marker, ---), which is the saved text from then on ; the editor shows
+ * it while it still has the text sent, so the file is not seen as changed, and keeps what was typed
+ * during the save.
+ *
+ * Args:
+ *   sent (string): the text the save sent.
+ *   shown (string): the editor's text now.
+ *   written (string|undefined): the text the server wrote ; none : the text sent.
+ *
+ * Returns:
+ *   object: { saved (the file's text now), shown (the editor's text) }.
+ */
+export function savedTexts(sent, shown, written) {
+  const saved = typeof written === 'string' ? written : sent;
+  return { saved, shown: shown === sent ? saved : shown };
 }

@@ -9,6 +9,7 @@
 // categories and constants (lib/configKeys.js) and every other object type write through these.
 import fs from "fs";
 import path from "path";
+import { AsyncLocalStorage } from "async_hooks";
 import YAML from "yaml";
 
 // ===========================================================================
@@ -32,9 +33,28 @@ const FLOW_PADDING = new WeakMap();
 // byte order mark, the empty lines, the comments and the directives (%YAML 1.2) above it
 const DOC_START = /^\uFEFF?(?:[ \t]*(?:#[^\n]*)?\r?\n|%[^\n]*\r?\n)*---(?:[ \t]|\r?\n|$)/;
 
+// the writes made in withoutSaveMarker : no user's save (a backup restored), their files keep the
+// start they have (yamlTextLike), never given the document start marker for it (savedYamlText)
+const NOT_SAVED = new AsyncLocalStorage();
+
+// a ytt template : a line starting (after spaces) with #@, the test the settings pages, the
+// designer and the health page use
+const YTT_DIRECTIVE = /^\s*#@/m;
+
 // ===========================================================================
 // THE FILE : ITS START (---)
 // ===========================================================================
+
+/**
+ * Whether a configuration's text is a ytt template.
+ *
+ * Args:
+ *   text (string): the text.
+ *
+ * Returns:
+ *   boolean: true when a line of it is a ytt directive.
+ */
+export const isTemplate = (text) => YTT_DIRECTIVE.test(String(text ?? ""));
 
 /**
  * Whether a YAML text starts its document with the start marker (---), as Ansible and yamllint
@@ -53,8 +73,7 @@ export function hasYamlStart(text) {
 /**
  * The text of a YAML file the app creates : it starts with the document start marker (---), as
  * Ansible and yamllint want it ; a text that has one already is left as it is. Never the end
- * marker (...). An existing file the app edits keeps the start it has (editedText), with or
- * without the marker.
+ * marker (...). An existing file a user's save changes gets it as well (savedYamlText).
  *
  * Args:
  *   text (string): the file's text.
@@ -65,6 +84,50 @@ export function hasYamlStart(text) {
 export function newYamlText(text) {
   const body = String(text ?? "");
   return hasYamlStart(body) ? body : `---\n${body}`;
+}
+
+/**
+ * The text of a YAML file a user's save writes (a file saved whole in the Designer, an entry edited
+ * in a Visual tab or a settings page, the forms of a file changed) : a text that changes the file
+ * starts with the document start marker (---), added on the first line when it has none, after its
+ * byte order mark, with its own line end (CRLF kept) ; never the end marker (...). A text the same
+ * as the file's is the file's, byte for byte (the caller writes nothing then), and a ytt template
+ * is left as written. Writes that are no user's save (withoutSaveMarker) keep the file's start.
+ *
+ * Args:
+ *   text (string): the file's new text.
+ *   before (string|null|undefined): the file's text before ; null or undefined : a new file.
+ *
+ * Returns:
+ *   string: the text to write.
+ */
+export function savedYamlText(text, before = null) {
+  const next = String(text ?? "");
+  // no user's save (withoutSaveMarker) : the start the file has kept, a new file given it
+  if (NOT_SAVED.getStore()) return yamlTextLike(next, before);
+  // step 1 : nothing changed, or a ytt template (before or now) : as it is
+  if (before !== null && before !== undefined && next === String(before)) return next;
+  if (isTemplate(next) || isTemplate(before)) return next;
+  if (hasYamlStart(next)) return next;
+  // step 2 : the marker on the first line, after the byte order mark, with the text's line end
+  const bom = next.startsWith("\uFEFF") ? "\uFEFF" : "";
+  const eol = /\r\n/.test(next) ? "\r\n" : "\n";
+  return `${bom}---${eol}${next.slice(bom.length)}`;
+}
+
+/**
+ * Runs writes that are no user's save (a backup restored : the files as the backup has them) : the
+ * files they change keep the start they have, with or without the document start marker, a new
+ * one given it (savedYamlText answers as yamlTextLike while it runs).
+ *
+ * Args:
+ *   fn (function): the writes ; sync or async, what it gives back given back.
+ *
+ * Returns:
+ *   any: what fn gives back (its promise for an async one).
+ */
+export function withoutSaveMarker(fn) {
+  return NOT_SAVED.run(true, fn);
 }
 
 /**
@@ -490,17 +553,22 @@ function commonLines(ka, kb) {
  * Args:
  *   doc (YAML.Document): the document, edited.
  *   original (string): the file's text before the edit.
+ *   saved (boolean): the text is written (a user's save) : when it changes the file, it starts
+ *     with the document start marker (savedYamlText) ; false : only shown, as the file starts.
  *
  * Returns:
  *   string: the text to write.
  */
-export function editedText(doc, original) {
-  // its byte order mark and its line ends (CRLF) as the file has them, every line alike
+export function editedText(doc, original, saved = true) {
+  // step 1 : its byte order mark and its line ends (CRLF) as the file has them, every line alike
   const text = String(original ?? "");
   const bom = text.startsWith("\uFEFF") ? "\uFEFF" : "";
   const crlf = /\r\n/.test(text);
   const lines = keepUntouchedLines(text.slice(bom.length).replace(/\r\n/g, "\n"), writtenText(doc));
-  return bom + (crlf ? lines.replace(/\n/g, "\r\n") : lines);
+  const edited = bom + (crlf ? lines.replace(/\n/g, "\r\n") : lines);
+  // step 2 : a file the edit changes is saved by the user : it starts with the document start
+  // marker (savedYamlText) ; a text only shown stays as the file has it
+  return saved ? savedYamlText(edited, text) : edited;
 }
 
 /**

@@ -131,15 +131,30 @@ describe("the start of the files a save writes (---)", () => {
     expect(fs.readFileSync(dirs.config, "utf8")).toMatch(/^---\n/);
   });
 
-  test("an existing file keeps its start : without the marker stays without, with it stays with", async () => {
+  test("a file the save changes starts with the marker : given it when it has none, kept when it has it", async () => {
     fs.writeFileSync(path.join(dirs.forms, "bare.yaml"), "name: Bare\ntype: ansible\nplaybook: x.yaml\nroles: [default]\ncategories: []\nfields: []\n");
     fs.writeFileSync(path.join(dirs.forms, "marked.yaml"), "---\nname: Marked\ntype: ansible\nplaybook: x.yaml\nroles: [default]\ncategories: []\nfields: []\n");
     fs.writeFileSync(dirs.config, yaml.stringify({ categories, roles, constants: {} }));
     await save([{ ...open("Bare", "bare.yaml"), description: "edited" }, { ...open("Marked", "marked.yaml"), description: "edited" }]);
-    expect(read("bare.yaml")).toMatch(/^name: Bare\n/);
+    expect(read("bare.yaml")).toMatch(/^---\nname: Bare\n/);
+    expect(yaml.parse(read("bare.yaml")).description).toBe("edited");
     expect(read("marked.yaml")).toMatch(/^---\nname: Marked\n/);
+    expect(read("marked.yaml")).not.toMatch(/^---\n---/);
     expect(yaml.parse(read("marked.yaml")).description).toBe("edited");
-    expect(fs.readFileSync(dirs.config, "utf8")).not.toMatch(/^---/);
+    // the base config the save does not change : not written, without the marker as it was
+    expect(fs.readFileSync(dirs.config, "utf8")).toBe(yaml.stringify({ categories, roles, constants: {} }));
+  });
+
+  test("a file the save does not change is not written : byte for byte, its comments and its start kept", async () => {
+    const same = "# ours, by hand\nname: Same\ntype: ansible\nplaybook: x.yaml   # the playbook\nroles: [default]\ncategories: []\nfields: []\n";
+    fs.writeFileSync(path.join(dirs.forms, "same.yaml"), same);
+    fs.writeFileSync(path.join(dirs.forms, "other.yaml"), "name: Other\ntype: ansible\nplaybook: x.yaml\nroles: [default]\ncategories: []\nfields: []\n");
+    fs.writeFileSync(dirs.config, yaml.stringify({ categories, roles, constants: {} }));
+    const before = fs.statSync(path.join(dirs.forms, "same.yaml")).mtimeMs;
+    await save([open("Same", "same.yaml"), { ...open("Other", "other.yaml"), description: "edited" }]);
+    expect(read("same.yaml")).toBe(same);
+    expect(fs.statSync(path.join(dirs.forms, "same.yaml")).mtimeMs).toBe(before);
+    expect(read("other.yaml")).toMatch(/^---\nname: Other\n/);
   });
 
   test("a file keeping a form that does not load : the marker it had kept", async () => {

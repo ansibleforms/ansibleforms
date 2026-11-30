@@ -23,7 +23,7 @@ import Errors from "./errors.js";
 import mysql from "../models/db.model.js";
 import Repo from "../models/repo.model.js";
 import _ from "lodash";
-import { updateMapFile, newMapFile, editedText, parseDocument, keptAsParsed, writtenText, editListEntry, appendListEntries, removeListEntry, editMapEntry, newYamlText, yamlTextLike } from "./repoObjects/yamlFile.js";
+import { updateMapFile, newMapFile, editedText, parseDocument, keptAsParsed, writtenText, editListEntry, appendListEntries, removeListEntry, editMapEntry, newYamlText, savedYamlText, yamlTextLike, isTemplate } from "./repoObjects/yamlFile.js";
 import { servedRoles, missingReferences } from "./configRoles.js";
 import { scanRepository } from "./repoObjects/repoFiles.js";
 import { fileKeyOf, typeKeyOf } from "./repoObjects/types.js";
@@ -143,20 +143,9 @@ export function newLocalSources(sources, homes) {
  */
 export const fileKeyIn = (source) => (source.deprecated ? source.key : fileKeyOf(source.key));
 
-// a ytt template : a line starting (after spaces) with #@, the test the settings pages, the
-// designer and the health page use
-const YTT_DIRECTIVE = /^\s*#@/m;
-
-/**
- * Whether a configuration's text is a ytt template.
- *
- * Args:
- *   text (string): the text.
- *
- * Returns:
- *   boolean: true when a line of it is a ytt directive.
- */
-export const isTemplate = (text) => YTT_DIRECTIVE.test(String(text ?? ""));
+// a ytt template (lib/repoObjects/yamlFile.js isTemplate) : its test given from here as well, as
+// the settings pages, the designer and the health page import it
+export { isTemplate };
 
 /**
  * Where each key held by a repository is : its repository, the file it is read from (the one giving
@@ -345,9 +334,10 @@ function withKeyOf(text, key, from, fromKey = key, written = true) {
       if (YAML.isScalar(newKey)) newKey.value = key;
       doc.contents.items.push(doc.createPair(newKey, value));
     }
-    // shown : its flow lists and maps as `from` writes them ; saved : in block style (editedText)
+    // shown : its flow lists and maps as `from` writes them, the start as the text has it ;
+    // saved : in block style, the document start marker given a text it changes (editedText)
     if (!written) keptAsParsed(doc, value);
-    return original.trim() ? editedText(doc, original) : writtenText(doc);
+    return original.trim() ? editedText(doc, original, written) : writtenText(doc);
   };
   const readsAsWanted = (out) => {
     const doc = YAML.parseDocument(out);
@@ -363,8 +353,10 @@ function withKeyOf(text, key, from, fromKey = key, written = true) {
       // an alias left without its anchor : the next way
     }
   }
-  // the whole text written from its values : the start it had (---) kept, a new one given it
-  return yamlTextLike(YAML.stringify(wanted, { lineWidth: 0 }), original);
+  // the whole text written from its values : saved, it starts with the document start marker
+  // (savedYamlText) ; shown, the start it had (---) kept, a new one given it (yamlTextLike)
+  const whole = YAML.stringify(wanted, { lineWidth: 0 });
+  return written ? savedYamlText(whole, original) : yamlTextLike(whole, original);
 }
 
 /**
@@ -1435,7 +1427,9 @@ export function splitBaseKey(baseText, key) {
   let base;
   let left;
   try {
-    base = editedText(doc, text);
+    // a move the app makes once (Settings.moveBaseKeysToFiles), no user's save : the base starts
+    // as it did, with or without the document start marker
+    base = editedText(doc, text, false);
     left = YAML.parseDocument(base);
   } catch {
     // an alias left without its anchor : the text cannot even be written

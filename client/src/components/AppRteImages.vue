@@ -36,6 +36,7 @@ import YAML from 'yaml';
 import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import { askConfirm } from '@/lib/confirmPrompt';
+import { savedTexts } from '@/lib/newYamlText';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
 import { applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
@@ -1034,8 +1035,9 @@ async function save() {
       busy.value = true;
     }
     let res;
+    const sent = fileText.value;
     try {
-      res = await axios.put(`${api}/file`, { text: fileText.value, hash: fileRead.value.hash }, { params: at });
+      res = await axios.put(`${api}/file`, { text: sent, hash: fileRead.value.hash }, { params: at });
     } catch (e) {
       // changed since it was read (another tab, a pull) : said so
       if (e?.response?.status === 409 && /changed meanwhile/.test(String(e.response.data?.error || '')))
@@ -1043,6 +1045,9 @@ async function save() {
       throw e;
     }
     fileRead.value = { text: res.data.text, hash: res.data.hash };
+    // the text written (the document start marker, ---, given a file without it) : the editor's,
+    // while it still has the text sent, so it shows it and the file is not seen as changed
+    if (!res.data.removed) fileText.value = savedTexts(sent, fileText.value, res.data.text).shown;
     const name = draft.value?.name || selected.value;
     toast.success(t('designer.rte.saved', { name, file: `${at.repository}/${at.file}` }));
     unpushed.value = true;
