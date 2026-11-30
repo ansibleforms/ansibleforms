@@ -2539,6 +2539,8 @@ export default {
       pickOne: '在右侧选择一个运行时环境，或新建一个。',
       noImages: '还没有运行时环境：新建一个。',
       yamlMap: '运行时环境是其字段的映射。',
+      fileList: '文件必须以列表形式提供 runner_rte:。',
+      entryGone: '{name} 已不在文件中。',
       saved: '{name} 已保存到 {file}',
       removeAsk: '从其文件中移除 {name}？',
       removed: '已移除 {name}',

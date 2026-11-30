@@ -2739,6 +2739,8 @@ export default {
       pickOne: 'Choisissez un environnement à droite, ou créez-en un nouveau.',
       noImages: "Aucun environnement d'exécution : créez-en un nouveau.",
       yamlMap: "Un environnement d'exécution est une map de ses champs.",
+      fileList: 'Le fichier doit donner runner_rte: sous forme de liste.',
+      entryGone: "{name} n'est plus dans le fichier.",
       saved: '{name} enregistré dans {file}',
       removeAsk: 'Supprimer {name} de son fichier ?',
       removed: '{name} supprimé',

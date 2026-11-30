@@ -2714,6 +2714,8 @@ export default {
       pickOne: 'Wybierz środowisko po prawej lub utwórz nowe.',
       noImages: 'Brak środowisk uruchomieniowych: utwórz nowe.',
       yamlMap: 'Środowisko uruchomieniowe to mapa jego pól.',
+      fileList: 'Plik musi podawać runner_rte: jako listę.',
+      entryGone: '{name} nie ma już w pliku.',
       saved: 'Zapisano {name} w {file}',
       removeAsk: 'Usunąć {name} z jego pliku?',
       removed: 'Usunięto {name}',

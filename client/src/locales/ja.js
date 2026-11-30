@@ -2610,6 +2610,8 @@ export default {
       pickOne: '右側でランタイム環境を選ぶか、新しく作成してください。',
       noImages: 'ランタイム環境はまだありません: 新しく作成してください。',
       yamlMap: 'ランタイム環境はそのフィールドのマップです。',
+      fileList: 'ファイルは runner_rte: をリストで指定する必要があります。',
+      entryGone: '{name} はもうファイルにありません。',
       saved: '{name} を {file} に保存しました',
       removeAsk: '{name} をファイルから削除しますか？',
       removed: '{name} を削除しました',

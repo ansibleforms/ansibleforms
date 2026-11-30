@@ -2661,6 +2661,8 @@ export default {
       pickOne: 'Kies rechts een runtime-omgeving, of maak een nieuwe.',
       noImages: 'Nog geen runtime-omgeving: maak een nieuwe.',
       yamlMap: 'Een runtime-omgeving is een map van haar velden.',
+      fileList: 'Het bestand moet runner_rte: als lijst geven.',
+      entryGone: '{name} staat niet meer in het bestand.',
       saved: '{name} opgeslagen in {file}',
       removeAsk: '{name} uit zijn bestand verwijderen?',
       removed: '{name} verwijderd',

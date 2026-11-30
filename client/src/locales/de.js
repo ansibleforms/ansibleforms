@@ -2685,6 +2685,8 @@ export default {
       pickOne: 'Wählen Sie rechts eine Laufzeitumgebung oder legen Sie eine neue an.',
       noImages: 'Noch keine Laufzeitumgebung: legen Sie eine neue an.',
       yamlMap: 'Eine Laufzeitumgebung ist eine Map ihrer Felder.',
+      fileList: 'Die Datei muss runner_rte: als Liste angeben.',
+      entryGone: '{name} ist nicht mehr in der Datei.',
       saved: '{name} in {file} gespeichert',
       removeAsk: '{name} aus seiner Datei entfernen?',
       removed: '{name} entfernt',

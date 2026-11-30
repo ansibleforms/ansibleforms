@@ -2613,6 +2613,8 @@ export default {
       pickOne: 'Pick a runtime environment on the right, or make a new one.',
       noImages: 'No runtime environment yet: make a new one.',
       yamlMap: 'A runtime environment is a map of its fields.',
+      fileList: 'The file must give runner_rte: as a list.',
+      entryGone: '{name} is no longer in the file.',
       saved: '{name} saved in {file}',
       removeAsk: 'Remove {name} from its file?',
       removed: '{name} removed',

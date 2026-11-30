@@ -4,9 +4,14 @@
 /*  The Designer's RTE images (server lib/rteImages.js) : the     */
 /*  definitions of the repositories used for them, each an entry  */
 /*  of a runner_rte: list. An explorer of them on the right, the  */
-/*  one open on the left : Visual (its fields), YAML (its entry)  */
-/*  and Preview (the Dockerfile a builder is handed, and its      */
-/*  files). Save writes it to its file, Push commits and pushes,  */
+/*  one open on the left : Visual (its fields), YAML (the whole   */
+/*  file holding it, as it is on disk : runner_rte:, every image, */
+/*  its comments) and Preview (the Dockerfile a builder is        */
+/*  handed, and its files). The file's text is what is edited :   */
+/*  the Visual tab reads the image from it and writes it back     */
+/*  into its entry, the rest of the file as it is. Save writes    */
+/*  the file whole (PUT /api/v2/rte-images/file), Push commits    */
+/*  and pushes,                                                   */
 /*  Build hands it to a builder (a job : its log on the job page).*/
 /*  Import adds definitions of a YAML file, each saved as a new   */
 /*  one (as Save writes a new one).                               */
@@ -24,7 +29,7 @@
 import 'ace-builds/src-noconflict/mode-dockerfile';
 import 'ace-builds/src-noconflict/mode-ini';
 import 'ace-builds/src-noconflict/mode-text';
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import axios from 'axios';
 import YAML from 'yaml';
@@ -33,7 +38,7 @@ import { useI18n } from 'vue-i18n';
 import { askConfirm } from '@/lib/confirmPrompt';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
-import { applyRteInsert } from '@/lib/rteImageEdit';
+import { applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
 import { treeRows } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 import { rteDefinitionsFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
@@ -84,9 +89,24 @@ const original = ref('');
 const draft = ref(null);
 // a new image's repository, when there are several
 const newRepository = ref('');
-// its entry as YAML (the YAML tab), and why it does not read when it does not
+// a new image's entry as YAML (its YAML tab, until it is saved to a file of its own), and why the
+// YAML tab's text does not read when it does not
 const yamlText = ref('');
 const yamlError = ref('');
+// the file holding the image open : where it is ({ repository, file }), its text as read or saved
+// with its hash (what its save sends back), and its text now (the YAML tab's, the one source of
+// truth : the Visual tab reads the image from it and writes it back into it)
+const fileAt = ref(null);
+const fileRead = ref(null);
+const fileText = ref('');
+// the image's place in the file's runner_rte: list : it stays the one open while its name is
+// typed in the YAML
+const entryIndex = ref(-1);
+// the image as last read from the file's text or written into it (its JSON, as imageOf gives it) :
+// a Visual edit is a change from it, and only what changed is written into its entry
+let shownImage = '';
+// the text this component last wrote itself : not read back into the fields
+let lastWritten = null;
 // what it builds (the Preview tab)
 const preview = ref(null);
 const previewError = ref('');
@@ -279,7 +299,14 @@ const baseChoice = computed({
 const packageRows = computed(() =>
   Math.max(1, ...['python_packages', 'os_packages'].map((k) => String(draft.value?.[k] || '').split('\n').length)),
 );
-const dirty = computed(() => !!draft.value && JSON.stringify(current.value) !== original.value);
+// the image open is in a file : its text is edited (a new one is not, until it is saved)
+const fileMode = computed(() => !!draft.value && !isNew.value && !!fileAt.value);
+// changed : the file's text since it was read (a new image : its fields since it was made)
+const dirty = computed(() =>
+  fileMode.value
+    ? fileText.value !== fileRead.value?.text
+    : !!draft.value && JSON.stringify(current.value) !== original.value,
+);
 // the images built for the app's release (tag app) whose last good build was for another one
 const stale = computed(() =>
   images.value
@@ -456,17 +483,134 @@ onBeforeUnmount(() => clearTimeout(buildsTimer));
  *   name (string): its name.
  */
 async function open(name) {
+  const found = images.value.find((i) => i.name === name);
+  if (!found) return;
+  // another image of the file open : its text stays as it is typed
+  const sameFile = fileMode.value && fileAt.value.repository === found.repository && fileAt.value.file === found.file;
   if (
     dirty.value &&
+    !sameFile &&
     !(await askConfirm(t('designer.rte.discard'), { title: t('designer.rte.unsaved'), icon: 'triangle-exclamation' }))
   )
     return;
-  const found = images.value.find((i) => i.name === name);
-  if (!found) return;
+  if (!(sameFile && dirty.value) && !(await readFile(found.repository, found.file))) return;
   selected.value = name;
   isNew.value = false;
-  draft.value = draftOf(found.image || {});
-  original.value = JSON.stringify(imageOf(draft.value));
+  showEntry(name);
+}
+
+// ===========================================================================
+// THE FILE OPEN : ITS TEXT, AND THE IMAGE READ FROM IT AND WRITTEN BACK INTO IT
+// ===========================================================================
+
+/**
+ * Reads a file of the images as it is on disk (GET /api/v2/rte-images/file).
+ *
+ * Args:
+ *   repository (string): its repository.
+ *   file (string): its path in it.
+ *
+ * Returns:
+ *   Promise<boolean>: false when it could not be read (said).
+ */
+async function readFile(repository, file) {
+  try {
+    const res = await axios.get(`${api}/file`, { params: { repository, file } });
+    fileAt.value = { repository, file };
+    fileRead.value = { text: res.data.text, hash: res.data.hash };
+    lastWritten = res.data.text;
+    fileText.value = res.data.text;
+    return true;
+  } catch (e) {
+    toast.error(t('designer.rte.loadFailed', { error: why(e) }));
+    return false;
+  }
+}
+
+/**
+ * Puts an image of the file's text in the fields : the one at the place given while it is there
+ * (its name typed in the YAML), else the one of that name.
+ *
+ * Args:
+ *   text (string): the file's text.
+ *   name (string): the image's name.
+ *   index (number): its place in the list (-1 : by its name).
+ *
+ * Returns:
+ *   boolean: false when the text does not read or holds no such image (yamlError says why).
+ */
+function readEntry(text, name, index = -1) {
+  const read = rteListIn(text);
+  if (!read.list) {
+    yamlError.value = read.error || t('designer.rte.fileList');
+    return false;
+  }
+  let at = index >= 0 && read.list[index] && typeof read.list[index] === 'object' ? index : -1;
+  if (at < 0) at = read.list.findIndex((e) => e && typeof e === 'object' && e.name === name);
+  if (at < 0) {
+    yamlError.value = t('designer.rte.entryGone', { name });
+    return false;
+  }
+  entryIndex.value = at;
+  draft.value = draftOf(read.list[at]);
+  shownImage = JSON.stringify(imageOf(draft.value));
+  original.value = shownImage;
+  yamlError.value = '';
+  return true;
+}
+
+/**
+ * Shows an image of the file open : its fields, and the YAML tab's cursor on its entry.
+ *
+ * Args:
+ *   name (string): its name.
+ */
+function showEntry(name) {
+  entryIndex.value = -1;
+  // a file that does not read : its name alone in the fields, the YAML tab saying why
+  if (!readEntry(fileText.value, name)) draft.value = draftOf({ name });
+  nextTick(goToEntry);
+}
+
+// the YAML tab's editor, to put its cursor on the image open
+let aceEditor = null;
+
+/**
+ * The YAML tab's editor made : the designer's toolbar told, its cursor on the image open.
+ *
+ * Args:
+ *   editor (object): the ace editor.
+ */
+function onEditorInit(editor) {
+  aceEditor = editor;
+  emit('init', editor);
+  nextTick(goToEntry);
+}
+
+/** Puts the YAML tab's cursor on the image open (a file of several images opens on its entry). */
+function goToEntry() {
+  if (!aceEditor || !fileMode.value || props.view !== 'yaml') return;
+  const line = rteEntryLine(fileText.value, entryIndex.value);
+  if (!line) return;
+  aceEditor.gotoLine(line, 0, false);
+  aceEditor.scrollToLine(line - 1, true, false, () => {});
+}
+
+/**
+ * Writes the fields' image back into its entry of the file's text : only the fields changed since
+ * it was read, each set in its place (the entry's other fields, its comments and the rest of the
+ * file as they are).
+ */
+function writeBack() {
+  const now = current.value;
+  const json = JSON.stringify(now);
+  if (json === shownImage) return;
+  const text = withImageFields(fileText.value, entryIndex.value, JSON.parse(shownImage || '{}'), now);
+  // the text does not read (yamlError says it) : nothing to write into
+  if (text === null) return;
+  shownImage = json;
+  lastWritten = text;
+  fileText.value = text;
 }
 
 /** A new image : its fields empty, the default python and its newest ansible-core, built for the app's release. */
@@ -611,10 +755,12 @@ async function doImport() {
 // THE YAML AND THE PREVIEW
 // ===========================================================================
 
-// the YAML tab shows the entry as the fields make it ; typed in, it sets the fields when it reads
+// a new image (no file yet) : the YAML tab shows its entry as the fields make it ; typed in, it
+// sets the fields when it reads
 watch(
   () => [props.view, current.value],
   () => {
+    if (fileMode.value) return;
     if (props.view !== 'yaml' && current.value) {
       yamlText.value = YAML.stringify(current.value);
       yamlError.value = '';
@@ -625,7 +771,7 @@ watch(
 watch(
   () => props.view,
   (v) => {
-    if (v === 'yaml' && current.value) yamlText.value = YAML.stringify(current.value);
+    if (v === 'yaml' && current.value && !fileMode.value) yamlText.value = YAML.stringify(current.value);
     if (v === 'preview') refreshPreview();
   },
 );
@@ -635,13 +781,15 @@ watch(
   () => [selected.value, isNew.value],
   () => {
     if (!current.value) return;
-    yamlText.value = YAML.stringify(current.value);
-    yamlError.value = '';
+    if (!fileMode.value) {
+      yamlText.value = YAML.stringify(current.value);
+      yamlError.value = '';
+    }
     if (props.view === 'preview') refreshPreview();
   },
 );
 watch(yamlText, (text) => {
-  if (props.view !== 'yaml' || !draft.value) return;
+  if (props.view !== 'yaml' || !draft.value || fileMode.value) return;
   try {
     const parsed = YAML.parse(text);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(t('designer.rte.yamlMap'));
@@ -650,6 +798,30 @@ watch(yamlText, (text) => {
   } catch (e) {
     yamlError.value = e.message;
   }
+});
+
+// the file's text typed in (the YAML tab, a revert, a restore) : the image open read from it again
+watch(fileText, (text) => {
+  if (!fileMode.value || text === lastWritten) return;
+  lastWritten = text;
+  readEntry(text, selected.value, entryIndex.value);
+});
+// the fields edited (the Visual tab, a YAML tab dialog) : written back into the file's text
+watch(
+  current,
+  () => {
+    if (fileMode.value && !yamlError.value) writeBack();
+  },
+  { deep: true },
+);
+
+// the YAML tab's text : the file's whole, a new image's entry
+const yamlModel = computed({
+  get: () => (fileMode.value ? fileText.value : yamlText.value),
+  set: (v) => {
+    if (fileMode.value) fileText.value = v;
+    else yamlText.value = v;
+  },
 });
 
 /** The Files tab's files : the Dockerfile first, then the files it copies, by name. */
@@ -712,23 +884,45 @@ async function refreshPreview() {
 // THE ACTIONS
 // ===========================================================================
 
-/** Saves the image to its file (a new one to rte.yaml of its repository). */
+/**
+ * Saves : the file open whole, as its text is (PUT /api/v2/rte-images/file, the hash it was read
+ * with sent back) ; a new image to rte.yaml of a folder of its name (POST /api/v2/rte-images), then
+ * opened as its file.
+ */
 async function save() {
   if (!dirty.value || busy.value) return;
   busy.value = true;
   try {
-    const res = isNew.value
-      ? await axios.post(api, {
-          image: current.value,
-          repository: newRepository.value,
-        })
-      : await axios.put(`${api}/${encodeURIComponent(selected.value)}`, { image: current.value });
-    toast.success(t('designer.rte.saved', { name: res.data.name, file: `${res.data.repository}/${res.data.file}` }));
+    if (isNew.value) {
+      const res = await axios.post(api, { image: current.value, repository: newRepository.value });
+      toast.success(t('designer.rte.saved', { name: res.data.name, file: `${res.data.repository}/${res.data.file}` }));
+      unpushed.value = true;
+      await load();
+      if (await readFile(res.data.repository, res.data.file)) {
+        selected.value = res.data.name;
+        isNew.value = false;
+        showEntry(res.data.name);
+      }
+      return;
+    }
+    const at = fileAt.value;
+    const res = await axios.put(`${api}/file`, { text: fileText.value, hash: fileRead.value.hash }, { params: at });
+    fileRead.value = { text: res.data.text, hash: res.data.hash };
+    const name = draft.value?.name || selected.value;
+    toast.success(t('designer.rte.saved', { name, file: `${at.repository}/${at.file}` }));
     unpushed.value = true;
     await load();
-    selected.value = res.data.name;
-    isNew.value = false;
-    original.value = JSON.stringify(current.value);
+    // the image open : as it is named now (renamed in the YAML), else the first of its file
+    const inFile = images.value.filter((i) => i.repository === at.repository && i.file === at.file);
+    const next = inFile.find((i) => i.name === name) || inFile[0];
+    if (!next || res.data.removed) {
+      selected.value = null;
+      draft.value = null;
+      fileAt.value = null;
+      return;
+    }
+    selected.value = next.name;
+    readEntry(fileText.value, next.name, next.name === name ? entryIndex.value : -1);
   } catch (e) {
     toast.error(why(e));
   } finally {
@@ -744,6 +938,17 @@ async function save() {
  */
 async function remove(name = selected.value) {
   if (!name || busy.value) return;
+  // an image of the file open while it has changes : they are saved first (its file changes)
+  const found = images.value.find((i) => i.name === name);
+  if (
+    dirty.value &&
+    fileMode.value &&
+    found?.repository === fileAt.value.repository &&
+    found?.file === fileAt.value.file
+  ) {
+    toast.warning(t('designer.syncSaveFirst'));
+    return;
+  }
   if (!(await askConfirm(t('designer.rte.removeAsk', { name }), { title: t('designer.rte.remove'), icon: 'trash' })))
     return;
   busy.value = true;
@@ -754,9 +959,14 @@ async function remove(name = selected.value) {
     if (name === selected.value) {
       selected.value = null;
       draft.value = null;
+      fileAt.value = null;
       original.value = '';
     }
     await load();
+    // the file open lost an image : read again
+    if (fileMode.value && found?.repository === fileAt.value.repository && found?.file === fileAt.value.file) {
+      if (await readFile(fileAt.value.repository, fileAt.value.file)) showEntry(selected.value);
+    }
   } catch (e) {
     toast.error(why(e));
   } finally {
@@ -800,8 +1010,11 @@ function revert() {
     isNew.value = false;
     return;
   }
-  const found = images.value.find((i) => i.name === selected.value);
-  if (found) draft.value = draftOf(found.image || {});
+  // the file's text as it was read, the image open read from it again
+  if (!fileMode.value) return;
+  lastWritten = fileRead.value.text;
+  fileText.value = fileRead.value.text;
+  readEntry(fileText.value, selected.value, entryIndex.value);
 }
 
 /**
@@ -908,8 +1121,11 @@ function applyInsert() {
     toast.warning(t(`designer.rte.${why}`));
     return;
   }
-  yamlText.value = YAML.stringify(current.value);
-  yamlError.value = '';
+  // a new image : its entry written again (a file's text is written by writeBack)
+  if (!fileMode.value) {
+    yamlText.value = YAML.stringify(current.value);
+    yamlError.value = '';
+  }
   insert.value = null;
 }
 
@@ -953,9 +1169,16 @@ function shapeText(text) {
 function restoreText(text) {
   const parsed = YAML.parse(text);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(t('designer.rte.yamlMap'));
+  // a whole file (its entry not in that version) : the file's text
+  if (fileMode.value && 'runner_rte' in parsed) {
+    fileText.value = text;
+    return;
+  }
   draft.value = draftOf({ ...parsed, name: draft.value?.name || parsed.name });
-  yamlText.value = YAML.stringify(current.value);
-  yamlError.value = '';
+  if (!fileMode.value) {
+    yamlText.value = YAML.stringify(current.value);
+    yamlError.value = '';
+  }
 }
 
 /**
@@ -983,7 +1206,10 @@ defineExpose({
   readOnly: computed(() => props.readOnly),
   // its name (a new one's as typed), '' with none open
   selected: computed(() => (draft.value ? selected.value || draft.value.name || 'new' : '')),
-  getText: () => yamlText.value,
+  // the YAML tab's text : the file's whole (a new image : its entry)
+  getText: () => yamlModel.value,
+  // the image open as its entry, as an earlier version of it is compared (Restore)
+  entryText: () => (current.value ? YAML.stringify(current.value) : ''),
   // its name as saved ('' for a new one, not saved yet) : the one whose versions Restore lists
   savedName: computed(() => (draft.value && !isNew.value ? selected.value || '' : '')),
   // a save pushed since (its history in git changes then)
@@ -991,7 +1217,8 @@ defineExpose({
   shapeText,
   restoreText,
   // as it was saved, as YAML (a new one : nothing)
-  savedText: () => (original.value ? YAML.stringify(JSON.parse(original.value)) : ''),
+  savedText: () =>
+    fileMode.value ? fileRead.value?.text || '' : original.value ? YAML.stringify(JSON.parse(original.value)) : '',
 });
 </script>
 
@@ -1048,15 +1275,15 @@ defineExpose({
           </div>
         </template>
       </div>
-      <!-- YAML : the entry, as the file holds it -->
+      <!-- YAML : the file holding it, whole, as it is on disk (a new one : its entry) -->
       <div v-else-if="view === 'yaml'">
         <div v-if="yamlError" class="alert alert-warning py-2 mb-2">{{ yamlError }}</div>
         <BsInput
           type="editor"
           :isFloating="false"
-          v-model="yamlText"
+          v-model="yamlModel"
           :readonly="readOnly"
-          @init="(editor) => emit('init', editor)"
+          @init="onEditorInit"
           lang="yaml"
           :theme="theme"
           :liveSync="true"

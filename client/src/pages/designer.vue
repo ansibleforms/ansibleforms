@@ -4730,8 +4730,9 @@ async function loadRestoreVersion(id) {
 // the text open, as the dialog compares a version with it
 const restoreCurrentText = computed(() => {
   if (!showRestoreVersion.value) return '';
-  const section = FILE_SECTIONS[currentTab.value] ? projectFiles.value : rteSection.value;
-  return section?.getText() || '';
+  if (FILE_SECTIONS[currentTab.value]) return projectFiles.value?.getText() || '';
+  // a runtime environment : its entry, as its versions are given (its YAML tab shows its whole file)
+  return rteSection.value?.entryText() || '';
 });
 
 /**

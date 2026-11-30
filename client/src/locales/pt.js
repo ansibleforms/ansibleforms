@@ -2668,6 +2668,8 @@ export default {
       pickOne: 'Escolha um ambiente à direita, ou crie um novo.',
       noImages: 'Ainda não há ambientes de execução: crie um novo.',
       yamlMap: 'Um ambiente de execução é um mapa dos seus campos.',
+      fileList: 'O ficheiro deve dar runner_rte: como lista.',
+      entryGone: '{name} já não está no ficheiro.',
       saved: '{name} guardado em {file}',
       removeAsk: 'Remover {name} do seu ficheiro?',
       removed: '{name} removido',

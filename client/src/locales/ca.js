@@ -2737,6 +2737,8 @@ export default {
       pickOne: "Tria un entorn a la dreta, o crea'n un de nou.",
       noImages: "Encara no hi ha cap entorn d'execució: crea'n un de nou.",
       yamlMap: "Un entorn d'execució és un mapa dels seus camps.",
+      fileList: 'El fitxer ha de donar runner_rte: com a llista.',
+      entryGone: '{name} ja no és al fitxer.',
       saved: '{name} desat a {file}',
       removeAsk: 'Vols eliminar {name} del seu fitxer?',
       removed: '{name} eliminat',
