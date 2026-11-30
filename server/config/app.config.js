@@ -182,6 +182,9 @@ var app_config = {
   // the inventories a playbook form names (inventory: <name>) when no repository holds them
   inventoryPath: process.env.INVENTORY_PATH || path.resolve(__dirname + "/../persistent/inventories"),
   workflowsPath: process.env.WORKFLOWS_PATH || path.resolve(__dirname + "/../persistent/workflows"),
+  // the categories and the constants no repository holds, in files of their own (lib/configKeys.js)
+  categoriesPath: process.env.CATEGORIES_PATH || path.resolve(__dirname + "/../persistent/categories"),
+  constantsPath: process.env.CONSTANTS_PATH || path.resolve(__dirname + "/../persistent/constants"),
   repoPath: process.env.REPO_PATH || path.resolve(__dirname + "/../persistent/repositories"),
   formsBackupPath: process.env.FORMS_BACKUP_PATH || path.resolve(__dirname + "/../persistent/forms_backups"),
   // parseInt : a string here makes the age comparison in Form.removeOld either NaN

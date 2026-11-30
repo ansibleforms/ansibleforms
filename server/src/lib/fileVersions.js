@@ -199,7 +199,7 @@ export async function gitVersion(directory, rel, id) {
 // ===========================================================================
 
 // the kinds of files kept as snapshots without a section of files of their own : the categories'
-// and the constants' files of the local forms folder, saved whole by the Designer (lib/keyedFiles.js)
+// and the constants' files of their local folders, saved whole by the Designer (lib/keyedFiles.js)
 export const SNAPSHOT_ONLY_KINDS = ["categories", "constants"];
 
 /**

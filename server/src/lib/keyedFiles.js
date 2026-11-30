@@ -18,8 +18,8 @@
 /*      every repository used for them).                          */
 /*                                                                */
 /*  The write runs under the repository's write claim ; a file    */
-/*  of the local forms folder keeps a snapshot of the text it     */
-/*  replaces (lib/fileVersions.js).                               */
+/*  of a local folder (CATEGORIES_PATH, CONSTANTS_PATH) keeps a   */
+/*  snapshot of the text it replaces (lib/fileVersions.js).       */
 /*                                                                */
 /******************************************************************/
 import fs from "fs";
@@ -45,7 +45,7 @@ import { keepSnapshot } from "./fileVersions.js";
 // ===========================================================================
 
 // the usages whose files are read and written whole : the two keys of the base configuration a
-// repository (or the local forms folder) may hold, and the runtime environments
+// repository (or their local folder) may hold, and the runtime environments
 export const KEYED_USAGES = ["categories", "constants", "rte"];
 
 // the largest file read or written whole : the same bound as the Designer's other files
@@ -68,12 +68,12 @@ export const hashOf = (text) => (text === null || text === undefined ? "" : cryp
 
 /**
  * A file of the categories or the constants, located : the source holding the key (its
- * repository, or the local forms folder), the file checked to be one it may read or write.
+ * repository, or its local folder), the file checked to be one it may read or write.
  *
  * Args:
  *   usage (string): 'categories' or 'constants'.
- *   repository (string|undefined): the repository the caller read it from ('' or none : the local
- *     forms folder).
+ *   repository (string|undefined): the repository the caller read it from ('' or none : its local
+ *     folder).
  *   file (string): the file, relative to its folder.
  *   writing (boolean): true : a file not there yet may be named (a new one).
  *
@@ -94,7 +94,7 @@ async function locateConfigKey(usage, repository, file, writing) {
   if (source.missing) throw new Errors.ConflictError(`The ${usage} are held by repository '${source.repository}', which is not cloned: pull it first`);
   const asked = String(repository ?? "") || null;
   if (asked !== (source.repository || null)) {
-    throw new Errors.ConflictError(`The ${usage} are held by ${source.repository ? `repository '${source.repository}'` : "the forms folder"} now: reload`);
+    throw new Errors.ConflictError(`The ${usage} are held by ${source.repository ? `repository '${source.repository}'` : `the local ${usage} folder`} now: reload`);
   }
   // step 2 : the file, one giving the key (or, for a write, one not there yet)
   const giving = new Set(source.exists ? filesOf(source).map((f) => f.file) : []);
@@ -106,7 +106,7 @@ async function locateConfigKey(usage, repository, file, writing) {
   } catch (e) {
     throw new Errors.BadRequestError(e.message);
   }
-  const label = source.local ? `the forms folder/${rel}` : `${source.repository}/${rel}`;
+  const label = source.local ? `the local ${usage} folder/${rel}` : `${source.repository}/${rel}`;
   return { usage, fileKey: fileKeyOf(usage), repository: source.repository || null, local: !!source.local, rel, abs, label, source };
 }
 

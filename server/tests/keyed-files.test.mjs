@@ -121,20 +121,20 @@ describe("the categories and the constants", () => {
     await assert.rejects(keyed.readKeyedFile({ usage: "categories", repository: "design", file: "../x.yaml" }), { status: 400 });
   });
 
-  describe("in the local forms folder", () => {
+  describe("in their local folder (CONSTANTS_PATH)", () => {
     let forms;
     let before;
     let backups;
     beforeEach(() => {
-      before = { forms: appConfig.formsFolderPath, backups: appConfig.formsBackupPath };
-      forms = fs.mkdtempSync(path.join(os.tmpdir(), "af-forms-"));
+      before = { forms: appConfig.constantsPath, backups: appConfig.formsBackupPath };
+      forms = fs.mkdtempSync(path.join(os.tmpdir(), "af-constants-"));
       backups = fs.mkdtempSync(path.join(os.tmpdir(), "af-backups-"));
-      appConfig.formsFolderPath = forms;
+      appConfig.constantsPath = forms;
       appConfig.formsBackupPath = backups;
       fx.reset({ repositories: [], settings: [{ id: 1, config_yaml: null, config_source: null }] });
     });
     afterEach(() => {
-      appConfig.formsFolderPath = before.forms;
+      appConfig.constantsPath = before.forms;
       appConfig.formsBackupPath = before.backups;
     });
 

@@ -125,6 +125,8 @@ const envGroupOrder = [
       'VARS_FILES_PATH',
       'INVENTORY_PATH',
       'WORKFLOWS_PATH',
+      'CATEGORIES_PATH',
+      'CONSTANTS_PATH',
       'AWX_API_PREFIX',
       'AWX_LOST_MINUTES',
     ],

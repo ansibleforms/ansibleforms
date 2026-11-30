@@ -1996,7 +1996,7 @@ Form.save = async function(data, options = {}){
   assertUniqueFormNames(formsConfig.forms)
   const { configPath: targetConfigPath, formsDirs, repoMode, repoNames, keySources: keySourcesFound } = await getSaveTargets()
   // the categories or the constants of the base configuration the designer puts in files of their
-  // own : their files made in the local forms folder, their key taken out of the base (lib/configKeys.js)
+  // own : their files made in their local folder (CATEGORIES_PATH, CONSTANTS_PATH), their key taken out of the base (lib/configKeys.js)
   const splitOut = newLocalSources(keySourcesFound, options.homes)
   const keySourcesHeld = [...keySourcesFound, ...splitOut]
   // the configuration served now : a key a repository holds is written only when the save changes

@@ -1909,6 +1909,28 @@
       them; a job template node running one of the designer's playbooks), edited in the
       designer's Workflows section, next to the repositories used for workflows.
       A workflow form runs one with `workflow: <name>`.
+  - name: CATEGORIES_PATH
+    type: string
+    allowed: a valid directory path
+    short: Categories folder
+    hint: The local categories files, edited in the designer.
+    default: "%PERSISTENT_FOLDER%/categories"
+    version: 7.11.0
+    description: |
+      The local categories folder: the files giving `controller_categories`, in any folder below
+      it, edited in the designer's Categories section while no repository is used for categories.
+      A Push moves them into the repository then used for them.
+  - name: CONSTANTS_PATH
+    type: string
+    allowed: a valid directory path
+    short: Constants folder
+    hint: The local constants files, edited in the designer.
+    default: "%PERSISTENT_FOLDER%/constants"
+    version: 7.11.0
+    description: |
+      The local constants folder: the files giving `controller_constants`, in any folder below
+      it, edited in the designer's Constants section while no repository is used for constants.
+      A Push moves them into the repository then used for them.
   - name: ENCRYPTION_SECRET
     type: string
     allowed: a strong encryption string

@@ -805,39 +805,47 @@ describe("the categories and the constants spread over files of their own", () =
   });
 });
 
-describe("the categories and the constants of the base configuration, split into the local forms folder", () => {
-  let forms;
+describe("the categories and the constants of the base configuration, split into their local folder", () => {
+  let local;
   let before;
   beforeEach(() => {
-    before = appConfig.formsFolderPath;
-    forms = fs.mkdtempSync(path.join(os.tmpdir(), "af-forms-"));
-    appConfig.formsFolderPath = forms;
+    before = [appConfig.categoriesPath, appConfig.constantsPath, appConfig.formsFolderPath];
+    local = fs.mkdtempSync(path.join(os.tmpdir(), "af-categories-"));
+    appConfig.categoriesPath = local;
+    appConfig.constantsPath = fs.mkdtempSync(path.join(os.tmpdir(), "af-constants-"));
+    appConfig.formsFolderPath = fs.mkdtempSync(path.join(os.tmpdir(), "af-forms-"));
     // no repository holds them
     fx.reset({ repositories: [{ id: 1, name: "access", use_for_roles: 1 }], settings: [{ id: 1, config_yaml: null, config_source: null }] });
   });
   afterEach(() => {
-    appConfig.formsFolderPath = before;
+    [appConfig.categoriesPath, appConfig.constantsPath, appConfig.formsFolderPath] = before;
   });
 
-  test("no file gives them : the base configuration's, splittable into the forms folder ('' for the base)", async () => {
+  test("no file gives them : the base configuration's, splittable into their local folder ('' for the base)", async () => {
     assert.equal((await keys.keySources()).some((s) => s.key === "categories"), false);
     const files = await keys.keyEntryFiles();
-    assert.deepEqual(files.categories, { repository: null, local: true, path: forms, files: [], first: "", entries: {}, splittable: true, problem: null });
+    assert.deepEqual(files.categories, { repository: null, local: true, path: local, files: [], first: "", entries: {}, splittable: true, problem: null });
   });
 
-  test("the first save putting them in files : made in the forms folder, read from there on", async () => {
+  test("the first save putting them in files : made in their local folder, read from there on", async () => {
     const sources = await keys.keySources();
     const homes = { categories: { Ops: "categories.yaml", Network: "teams/net.yaml" } };
     const made = keys.newLocalSources(sources, homes);
     assert.deepEqual(made.map((s) => [s.key, s.local, s.exists]), [["categories", true, false]]);
     await keys.writeConfigKeys({ categories: [{ name: "Ops" }, { name: "Network" }] }, [...sources, ...made], { claim: false, homes });
-    assert.deepEqual(YAML.parse(read(path.join(forms, "categories.yaml"))), { controller_categories: [{ name: "Ops" }] });
-    assert.deepEqual(YAML.parse(read(path.join(forms, "teams/net.yaml"))), { controller_categories: [{ name: "Network" }] });
+    assert.deepEqual(YAML.parse(read(path.join(local, "categories.yaml"))), { controller_categories: [{ name: "Ops" }] });
+    assert.deepEqual(YAML.parse(read(path.join(local, "teams/net.yaml"))), { controller_categories: [{ name: "Network" }] });
     // read from the files, laid over the base's
     const again = await keys.keySources();
     const doc = YAML.parse(keys.composeConfig(read(BASE), again, read));
     assert.deepEqual(doc.categories, [{ name: "Ops" }, { name: "Network" }]);
     assert.deepEqual((await keys.keyEntryFiles()).categories.entries, { Ops: "categories.yaml", Network: "teams/net.yaml" });
+  });
+
+  test("a file giving them in the forms folder : not theirs, never read", async () => {
+    fs.writeFileSync(path.join(appConfig.formsFolderPath, "cats.yaml"), YAML.stringify({ controller_categories: [{ name: "Ops" }] }));
+    assert.equal((await keys.keySources()).some((s) => s.key === "categories"), false);
+    assert.deepEqual((await keys.keyEntryFiles()).categories.files, []);
   });
 
   test("homes naming no file (all in the base) : nothing split", async () => {
@@ -846,28 +854,30 @@ describe("the categories and the constants of the base configuration, split into
 });
 
 describe("the local categories and constants pushed : moved into the repository now used for them", () => {
-  let forms;
+  let local;
   let before;
   beforeEach(() => {
-    before = appConfig.formsFolderPath;
-    forms = fs.mkdtempSync(path.join(os.tmpdir(), "af-forms-"));
-    appConfig.formsFolderPath = forms;
+    before = [appConfig.categoriesPath, appConfig.constantsPath, appConfig.formsFolderPath];
+    local = fs.mkdtempSync(path.join(os.tmpdir(), "af-categories-"));
+    appConfig.categoriesPath = local;
+    appConfig.constantsPath = fs.mkdtempSync(path.join(os.tmpdir(), "af-constants-"));
+    appConfig.formsFolderPath = fs.mkdtempSync(path.join(os.tmpdir(), "af-forms-"));
     // the design repository just made for them, cloned
     fx.reset({ repositories: [{ id: 1, name: "access", use_for_roles: 1 }, { id: 2, name: "design", use_for_categories: 1 }], settings: [{ id: 1, config_yaml: null, config_source: null }] });
     fs.mkdirSync(path.join(fx.ROOT, "design", ".git"), { recursive: true });
   });
   afterEach(() => {
-    appConfig.formsFolderPath = before;
+    [appConfig.categoriesPath, appConfig.constantsPath, appConfig.formsFolderPath] = before;
   });
 
-  test("the local files giving them : each to the same path in the repository, then read from there", async () => {
-    fs.mkdirSync(path.join(forms, "teams"), { recursive: true });
-    fs.writeFileSync(path.join(forms, "categories.yaml"), YAML.stringify({ controller_categories: [{ name: "Ops" }] }));
-    fs.writeFileSync(path.join(forms, "teams/net.yaml"), YAML.stringify({ controller_categories: [{ name: "Network" }] }));
+  test("the local files giving them : each to the same path in its folder of the repository, then read from there", async () => {
+    fs.mkdirSync(path.join(local, "teams"), { recursive: true });
+    fs.writeFileSync(path.join(local, "categories.yaml"), YAML.stringify({ controller_categories: [{ name: "Ops" }] }));
+    fs.writeFileSync(path.join(local, "teams/net.yaml"), YAML.stringify({ controller_categories: [{ name: "Network" }] }));
     const moved = await keys.adoptKeyFiles("categories", "design");
-    assert.deepEqual(moved, { key: "categories", repository: "design", files: ["categories.yaml", "teams/net.yaml"] });
-    assert.deepEqual(readObj("design", "teams/net.yaml"), { controller_categories: [{ name: "Network" }] });
-    assert.equal(fs.existsSync(path.join(forms, "categories.yaml")), false, "the local files gone");
+    assert.deepEqual(moved, { key: "categories", repository: "design", files: ["categories/categories.yaml", "categories/teams/net.yaml"] });
+    assert.deepEqual(readObj("design", "categories/teams/net.yaml"), { controller_categories: [{ name: "Network" }] });
+    assert.equal(fs.existsSync(path.join(local, "categories.yaml")), false, "the local files gone");
     const doc = YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read));
     assert.deepEqual(doc.categories, [{ name: "Ops" }, { name: "Network" }]);
   });
@@ -887,9 +897,9 @@ describe("the local categories and constants pushed : moved into the repository 
     fs.rmSync(path.join(fx.ROOT, "design", ".git"), { recursive: true });
     await assert.rejects(keys.adoptKeyFiles("categories", "design"), /is not cloned yet/);
     fs.mkdirSync(path.join(fx.ROOT, "design", ".git"), { recursive: true });
-    fs.writeFileSync(path.join(forms, "categories.yaml"), YAML.stringify({ controller_categories: [{ name: "Ops" }] }));
-    writeRaw("design", "categories.yaml", "x: 1\n");
-    await assert.rejects(keys.adoptKeyFiles("categories", "design"), /has a file 'categories.yaml' already/);
-    assert.equal(fs.existsSync(path.join(forms, "categories.yaml")), true, "nothing moved");
+    fs.writeFileSync(path.join(local, "categories.yaml"), YAML.stringify({ controller_categories: [{ name: "Ops" }] }));
+    writeRaw("design", "categories/categories.yaml", "x: 1\n");
+    await assert.rejects(keys.adoptKeyFiles("categories", "design"), /has a file 'categories\/categories.yaml' already/);
+    assert.equal(fs.existsSync(path.join(local, "categories.yaml")), true, "nothing moved");
   });
 });

@@ -72,15 +72,18 @@ export const LEGACY_FILE = "config.yaml";
  */
 export const repositoryNewFileOf = (k) => (k.checked ? k.file : `${k.key}/${k.file}`);
 
-// the folder a key's files are in : its repository's, else the local forms folder (no repository
-// holding the categories or the constants : their files there, read and written as a repository's)
-const localRoot = () => appConfig.formsFolderPath;
-export const rootOf = (source) => (source.local ? localRoot() : Repo.folderOf(source.repository));
+// the folder a key's files are in : its repository's, else its own local folder (no repository
+// holding the categories or the constants : their files in CATEGORIES_PATH or CONSTANTS_PATH,
+// read and written as a repository's ; never the forms folder, whose files are forms)
+const LOCAL_FOLDER = { categories: "categoriesPath", constants: "constantsPath" };
+const localRoot = (key) => appConfig[LOCAL_FOLDER[key]] || "";
+export const rootOf = (source) => (source.local ? localRoot(source.key) : Repo.folderOf(source.repository));
 // where a key's files are, as the messages say it
-const labelOf = (source) => (source.local ? "the forms folder" : source.repository);
+const labelOf = (source) => (source.local ? `the local ${source.key} folder` : source.repository);
 
 /**
- * The local source of a key no repository holds : the files of the local forms folder giving it.
+ * The local source of a key no repository holds : the files of its local folder giving it
+ * (CATEGORIES_PATH, CONSTANTS_PATH).
  *
  * Args:
  *   k (object): the key (CONFIG_KEYS).
@@ -92,8 +95,13 @@ const labelOf = (source) => (source.local ? "the forms folder" : source.reposito
  *   object|null: the source (keySources' shape, local), or null.
  */
 function localSource(k, scans = new Map(), always = false) {
-  const dir = localRoot();
-  if (k.checked || !dir || !fs.existsSync(dir)) return null;
+  const dir = localRoot(k.key);
+  if (k.checked || !dir) return null;
+  // its folder made the first time a save puts its entries in files of their own
+  if (!fs.existsSync(dir)) {
+    if (!always) return null;
+    return { ...k, repository: null, local: true, file: k.file, path: path.join(dir, k.file), deprecated: false, exists: false };
+  }
   if (!scans.has(dir)) scans.set(dir, scanRepository(dir));
   const scan = scans.get(dir);
   const own = [...scan.holding(k.key).map((f) => f.file), ...scan.hinted(k.key).map((u) => u.file), ...scan.misfit(k.key)].sort();
@@ -103,7 +111,7 @@ function localSource(k, scans = new Map(), always = false) {
 
 /**
  * The local sources a save makes : each key no source gives yet whose entries the designer puts in
- * files of their own (homes naming a file), its files then in the local forms folder.
+ * files of their own (homes naming a file), its files then in its local folder.
  *
  * Args:
  *   sources (object[]): the keys' sources (keySources).
@@ -175,7 +183,7 @@ export async function keySources() {
   for (const k of CONFIG_KEYS) {
     const repo = (rows || []).find((r) => Number(r[k.flag]) && Repo.isValidName(r.name));
     if (!repo) {
-      // no repository : the files of the local forms folder giving it, when there are
+      // no repository : the files of its local folder giving it, when there are
       const local = localSource(k, scans);
       if (local) out.push(local);
       continue;
@@ -1017,7 +1025,7 @@ function moves(source, value, homes) {
  */
 export function homeFile(source, file, giving) {
   const rel = path.posix.normalize(String(file ?? "").replace(/\\/g, "/")).replace(/^\.\//, "");
-  if (!rel || rel.startsWith("../") || rel === ".." || path.posix.isAbsolute(rel) || rel.split("/").includes(".git")) throw new Errors.BadRequestError(`'${file}' is no file of ${source.local ? "the forms folder" : `repository '${source.repository}'`}`);
+  if (!rel || rel.startsWith("../") || rel === ".." || path.posix.isAbsolute(rel) || rel.split("/").includes(".git")) throw new Errors.BadRequestError(`'${file}' is no file of ${source.local ? `the local ${source.key} folder` : `repository '${source.repository}'`}`);
   if (!/\.ya?ml$/i.test(rel)) throw new Errors.BadRequestError(`'${file}' is no YAML file (.yaml or .yml)`);
   if (giving.has(rel)) return rel;
   if (fs.existsSync(path.join(rootOf(source), rel))) throw new Errors.BadRequestError(`${labelOf(source)}/${rel} is there and does not give the ${source.key}: put them in a file of their own`);
@@ -1123,7 +1131,7 @@ function writeItemsAcross(source, value, homes = {}) {
  *
  * Returns:
  *   Promise<object>: { categories, constants : { repository (null : the base configuration),
- *     path (the local forms folder, absolute, for local ones ; null otherwise),
+ *     path (their local folder, absolute, for local ones ; null otherwise),
  *     files (relative to the repository), first (where a new one goes), entries ({ name: file }),
  *     splittable, problem (why its files are not read, or null) } }.
  */
@@ -1133,10 +1141,10 @@ export async function keyEntryFiles() {
   for (const k of CONFIG_KEYS.filter((x) => !x.checked)) {
     const s = sources.find((x) => x.key === k.key);
     if (!s) {
-      // the base configuration's : split into files of the local forms folder on the first save
+      // the base configuration's : split into files of its local folder on the first save
       // putting one in a file (newLocalSources), '' standing for the base meanwhile
       const local = !!localSource(k, new Map(), true);
-      out[k.key] = { repository: null, local, path: local ? path.resolve(localRoot()) : null, files: [], first: local ? "" : null, entries: {}, splittable: local, problem: null };
+      out[k.key] = { repository: null, local, path: local ? path.resolve(localRoot(k.key)) : null, files: [], first: local ? "" : null, entries: {}, splittable: local, problem: null };
       continue;
     }
     const problem = absentProblem(s) || keyFileProblem(s);
@@ -1149,15 +1157,15 @@ export async function keyEntryFiles() {
       }
     });
     const entries = Object.fromEntries([...entriesWhere(s)].map(([name, at]) => [name, at.file]));
-    out[k.key] = { repository: s.repository, local: !!s.local, path: s.local ? path.resolve(localRoot()) : null, files, first: firstFileOf(s), entries, splittable: splittable(s) && !problem && !template, problem: problem || null };
+    out[k.key] = { repository: s.repository, local: !!s.local, path: s.local ? path.resolve(localRoot(s.key)) : null, files, first: firstFileOf(s), entries, splittable: splittable(s) && !problem && !template, problem: problem || null };
   }
   return out;
 }
 
 /**
  * Moves the categories or the constants no repository held into the repository now used for them
- * (the designer's Push of local ones) : the files of the local forms folder giving the key, each to
- * the same path in the repository, then removed ; with none, the key as it is served now (the base
+ * (the designer's Push of local ones) : the files of its local folder giving the key, each to the
+ * same path in the key's own folder of the repository (constants/), then removed ; with none, the key as it is served now (the base
  * configuration's) written to its own file there (categories/categories.yaml, constants/constants.yaml). The designer
  * then pushes the repository.
  *
@@ -1184,27 +1192,29 @@ export async function adoptKeyFiles(key, repository, opts = {}) {
   if (!row || !Number(row[k.flag]) || !Repo.isValidName(name)) throw new Errors.BadRequestError(`'${name}' is no repository used for the ${key}`);
   const dir = Repo.folderOf(name);
   if (!fs.existsSync(path.join(dir, ".git"))) throw new Errors.ConflictError(`Repository '${name}' is not cloned yet`);
-  // the local files giving it (localSource), relative to the local forms folder
+  // the local files giving it (localSource), relative to its local folder ; each to the same path in
+  // the key's own folder of the repository (its local folder is that folder : constants/aa.yaml)
   const local = localSource(k, new Map());
   const moving = local ? (local.files || [local.file]) : [];
+  const inRepository = (f) => `${k.key}/${f}`;
   const { default: Repository } = await import("../models/repository.model.js");
   const prior = await Repository.claimForWrite(name);
   try {
     if (moving.length) {
       // checked first, all of them : a move is whole or none
       for (const f of moving) {
-        const dest = path.resolve(dir, f);
+        const dest = path.resolve(dir, inRepository(f));
         if (!dest.startsWith(path.resolve(dir) + path.sep) || f.split("/").includes(".git")) throw new Errors.BadRequestError(`'${f}' is not a valid file path`);
-        if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${name}' has a file '${f}' already`);
+        if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${name}' has a file '${inRepository(f)}' already`);
       }
       for (const f of moving) {
-        const dest = path.resolve(dir, f);
+        const dest = path.resolve(dir, inRepository(f));
         fs.mkdirSync(path.dirname(dest), { recursive: true });
-        fs.copyFileSync(path.join(localRoot(), f), dest);
-        fs.unlinkSync(path.join(localRoot(), f));
+        fs.copyFileSync(path.join(localRoot(key), f), dest);
+        fs.unlinkSync(path.join(localRoot(key), f));
       }
-      logger.notice(`Moved the ${key} (${moving.join(", ")}) from the forms folder into repository '${name}'`);
-      return { key, repository: name, files: moving };
+      logger.notice(`Moved the ${key} (${moving.join(", ")}) from the local ${key} folder into repository '${name}'`);
+      return { key, repository: name, files: moving.map(inRepository) };
     }
     // none : the base configuration's, in a file of its own (nothing to write without a value)
     if (opts.served === undefined || opts.served === null) return { key, repository: name, files: [] };
