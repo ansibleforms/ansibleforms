@@ -101,7 +101,8 @@
 .af-data-tools > .af-tool-btn:not(.af-tool-icon) {
   border: 1px solid var(--af-field-border);
   border-radius: 0.5rem;
-  background: transparent;
+  /* halfway between the toolbar's grey and the page's background ; the page's under the mouse */
+  background: color-mix(in srgb, var(--bs-body-bg) 50%, var(--bs-tertiary-bg));
   &:hover {
     background: var(--bs-body-bg);
   }
