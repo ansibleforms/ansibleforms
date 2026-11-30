@@ -180,6 +180,29 @@ export const fieldProperties = [
     kind: 'switch',
   },
   {
+    key: 'childrenColumn',
+    kind: 'text',
+  },
+  {
+    key: 'selectableLevels',
+    kind: 'yaml',
+    init: [0],
+  },
+  {
+    key: 'detailView',
+    kind: 'select',
+    options: ['none', 'row', 'split'],
+  },
+  {
+    key: 'detailTemplate',
+    kind: 'text',
+  },
+  {
+    key: 'detailColumns',
+    kind: 'yaml',
+    init: [],
+  },
+  {
     key: 'allowDelete',
     kind: 'switch',
   },

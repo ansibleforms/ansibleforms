@@ -72,10 +72,47 @@ export function sortRows(rows, column, dir) {
 }
 
 /**
+ * The rows of a tree (an enum's childrenColumn) sorted by a column, each level on its own : the
+ * siblings sorted (sortRows), each row followed by its own children, sorted the same way.
+ *
+ * Args:
+ *   rows (object[]): the rows, depth first, each { index, value, parentIndex }.
+ *   column (string): the column ('' : the order they came in).
+ *   dir (number): 1 A to Z, -1 Z to A, 0 the order they came in.
+ *
+ * Returns:
+ *   object[]: a new list, the rows themselves unchanged.
+ */
+export function sortTreeRows(rows, column, dir) {
+  if (!column || !dir) return rows;
+  const present = new Set(rows.map((row) => row.index));
+  const children = new Map();
+  const roots = [];
+  for (const row of rows) {
+    if (present.has(row.parentIndex)) {
+      if (!children.has(row.parentIndex)) children.set(row.parentIndex, []);
+      children.get(row.parentIndex).push(row);
+    } else {
+      roots.push(row);
+    }
+  }
+  const out = [];
+  const walk = (list) => {
+    for (const row of sortRows(list, column, dir)) {
+      out.push(row);
+      walk(children.get(row.index) || []);
+    }
+  };
+  walk(roots);
+  return out;
+}
+
+/**
  * A table's sort by its headers.
  *
  * Args:
- *   rows (Ref|ComputedRef): the rows as shown before sorting (filtered), each { index, value }.
+ *   rows (Ref|ComputedRef): the rows as shown before sorting (filtered), each { index, value }
+ *     (a tree's also { level, parentIndex }).
  *   sortable (function): whether the headers sort (the field's sortable, true by default).
  *
  * Returns:
@@ -107,7 +144,13 @@ export function useColumnSort(rows, sortable = () => true) {
   const sortIcon = (column) =>
     sortColumn.value === column && sortDir.value ? (sortDir.value === 1 ? 'caret-up' : 'caret-down') : '';
 
-  const sorted = computed(() => (sortable() ? sortRows(unref(rows), sortColumn.value, sortDir.value) : unref(rows)));
+  // rows of a tree (a level below the top) sort level by level, children kept under their parent
+  const sorted = computed(() => {
+    const list = unref(rows);
+    if (!sortable()) return list;
+    const sort = list.some((row) => row.level > 0) ? sortTreeRows : sortRows;
+    return sort(list, sortColumn.value, sortDir.value);
+  });
 
   return { sortColumn, sortDir, toggleSort, sortIcon, sorted };
 }

@@ -171,7 +171,7 @@ describe('the tables and the field', () => {
     const table = read('src/components/BsInputSelectAdvancedTable.vue');
     expect(table).toMatch(/\.table th\.af-th-cell::after,\s*\.table td\.af-td-bar::after \{\s*display: none;/);
     expect(table).toMatch(/class="af-th-cell"/);
-    expect(table).toMatch(/<td v-if="isPctColumn\(l\)" :key="l \+ i" class="af-td-bar"/);
+    expect(table).toMatch(/<td\s+v-if="isPctColumn\(l\)"\s+:key="l \+ i"\s+class="af-td-bar"/);
   });
 
   it('says no data, or no match, under the header, where the rows would be', () => {

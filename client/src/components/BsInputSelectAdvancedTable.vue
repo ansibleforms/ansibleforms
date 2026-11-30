@@ -26,6 +26,20 @@
 /*      sortable: Boolean - a click on a column's header sorts the */
 /*                rows (A to Z, Z to A, then as they came) ;      */
 /*                true by default (composables/useColumnSort.js)  */
+/*      childrenColumn: String - the key holding a row's child    */
+/*                rows : the rows become a tree that folds open   */
+/*                (lib/enumTree.js) ; unset, a flat list          */
+/*      selectableLevels: Array - the levels of the tree a user   */
+/*                may select, 0 the top ; [0] by default. With    */
+/*                multiple, a row that may not be selected gets a */
+/*                box that selects the rows below it              */
+/*      detailView: String - none, row (a row's detail opens      */
+/*                under it) or split (the detail of the row       */
+/*                clicked on the right) ; lib/enumDetail.js       */
+/*      detailTemplate: String - the detail : markdown with       */
+/*                $(column) placeholders                          */
+/*      detailColumns: Array - without a template, the columns    */
+/*                the detail shows, the row on its side           */
 /*                                                                */
 /******************************************************************/
 
@@ -33,6 +47,15 @@ import { useTemplateRef, computed, toRaw } from 'vue';
 import Helpers from '@/lib/Helpers';
 import { useI18n } from 'vue-i18n';
 import { useColumnSort } from '@/composables/useColumnSort';
+import {
+  flattenTree,
+  treeLabels,
+  rowMatches,
+  visibleTreeRows,
+  ancestorsOf,
+  selectableBelow as rowsBelow,
+  groupState as stateOfGroup,
+} from '@/lib/enumTree';
 
 // INIT
 
@@ -49,6 +72,11 @@ const valueLabel = ref('');
 const previewLabel = ref('');
 const preview = ref('');
 const queryfilter = ref('');
+// a tree's rows unfolded by hand, { index: true }
+const expanded = ref({});
+// detailView row : the rows whose detail is open, { index: true } ; split : the row clicked last
+const openDetails = ref({});
+const detailIndex = ref(-1);
 // Plain variable, not a ref: this only needs to survive across recalc() calls within
 // this component instance, and must never itself be reactive (it's read/written inside
 // the same synchronous function, not rendered).
@@ -85,28 +113,88 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   // a click on a column's header sorts the rows ; false keeps the order they came in
   sortable: { type: Boolean, default: true },
+  // the key holding a row's child rows : the rows become a tree ; unset, a flat list as ever
+  childrenColumn: { type: String, default: '' },
+  // the levels of the tree a user may select, 0 the top ; the others only fold open and closed
+  selectableLevels: { type: Array, default: () => [0] },
+  // a row's detail : none, row (opened under it by its info icon) or split (the detail of the row
+  // clicked, on the right) ; its template (markdown, $(column)), else the columns it shows
+  detailView: { type: String, default: 'none' },
+  detailTemplate: { type: String, default: '' },
+  detailColumns: { type: Array, default: () => [] },
 });
 
 // COMPUTED
 
+const isTree = computed(() => !!props.childrenColumn);
+const isRowDetail = computed(() => props.detailView === 'row');
+const isSplit = computed(() => props.detailView === 'split');
+// split : the row whose detail shows, the one clicked last
+const detailRow = computed(() => (detailIndex.value >= 0 ? items.value[detailIndex.value] : undefined));
+// a tree laid out flat, depth first : each row one index across all levels (lib/enumTree.js)
+const treeRows = computed(() => (isTree.value ? flattenTree(props.values, props.childrenColumn) : []));
+// the rows the selection goes by, by their index : a tree's on all its levels, else the values
+const items = computed(() => (isTree.value ? treeRows.value.map((row) => row.value) : props.values));
 const selectedItems = computed(() => {
-  return props.values.filter((v, i) => selected.value[i]);
+  return items.value.filter((v, i) => selected.value[i]);
 });
+// whether a row may be selected : a tree's only on the levels allowed, a flat list's always
+function isSelectable(index) {
+  if (!isTree.value) return true;
+  const row = treeRows.value[index];
+  return !!row && (props.selectableLevels || [0]).includes(row.level);
+}
+// per row of a tree, the rows below it (on any level) that may be selected
+const selectableBelow = computed(() => rowsBelow(treeRows.value, isSelectable));
+// a multiple tree's row that may not be selected itself, with rows below it that may : its box
+// selects them all (a group of jobs, its jobs) ; the row itself never goes into the value
+function hasGroupBox(index) {
+  return props.multiple && isTree.value && !isSelectable(index) && (selectableBelow.value[index] || []).length > 0;
+}
+// the rows a group's box acts on : those below it that may be selected ; searching, those that match
+function groupTargets(index) {
+  const below = selectableBelow.value[index] || [];
+  const search = queryfilter.value;
+  if (!search) return below;
+  const cols = filterCols();
+  return below.filter((d) => rowMatches(items.value[d], cols, search));
+}
+// a group's box : 'all' its rows selected, 'some', or 'none'
+function groupState(index) {
+  return stateOfGroup(groupTargets(index), selected.value);
+}
+// a group's box clicked : all its rows selected, or, when they all are, none
+function toggleGroup(index) {
+  const targets = groupTargets(index);
+  if (targets.length === 0) return;
+  const all = targets.every((d) => selected.value[d]);
+  for (const d of targets) selected.value[d] = !all;
+  recalc();
+}
+function filterCols() {
+  if (props.filterColumns.length > 0) return props.filterColumns;
+  return previewLabel.value ? [previewLabel.value] : [];
+}
+// the rows the header's box acts on : the rows shown ; a tree's all rows that may be selected,
+// folded or not (searching, those that match) - the rows shown may all be groups that may not
+function checkAllTargets() {
+  if (!isTree.value) return filtered.value.map((row) => row.index);
+  const search = queryfilter.value;
+  const cols = filterCols();
+  return treeRows.value
+    .filter((row) => isSelectable(row.index) && (!search || rowMatches(row.value, cols, search)))
+    .map((row) => row.index);
+}
 const checkAll = computed(() => {
-  var all = true;
-  var BreakException = {};
-  try {
-    for (let i = 0; i < filtered.value.length; i++) {
-      if (!selected.value[filtered.value[i].index]) {
-        all = false;
-      }
-    }
-  } catch (e) {
-    if (e !== BreakException) throw e;
-  }
-  return all;
+  return checkAllTargets().every((index) => selected.value[index]);
 });
 const filtered = computed(() => {
+  if (isTree.value) {
+    // a tree : the rows whose ancestors are open ; searching, those that match and their ancestors
+    const search = queryfilter.value;
+    const cols = filterCols();
+    return visibleTreeRows(treeRows.value, expanded.value, search ? (value) => rowMatches(value, cols, search) : null);
+  }
   var cols = [];
   // if filtercolumns, use them
   if (props.filterColumns.length > 0) {
@@ -162,7 +250,11 @@ watch(
   (_val) => {
     queryfilter.value = '';
     selected.value = {};
+    expanded.value = {};
+    openDetails.value = {};
+    detailIndex.value = -1;
     getLabels();
+    expandSelected();
     emit('reset');
     // recalc() is what emits update:modelValue. getLabels() wraps its whole body in
     // `if (props.values.length > 0)`, so when the list went from N rows to ZERO nothing
@@ -177,11 +269,18 @@ watch(
 
 // initialValue can arrive after values already settled (e.g. a slower relaunch/store
 // fetch) - re-derive the selection then too, but only while nothing is picked yet so
-// this never overrides a real user click.
+// this never overrides a real user click. Only for a value that holds something : the user
+// deselecting the last row empties the field's value too, and that came back here with nothing
+// picked, so the default was put back (its rows toggled : the row just deselected came back,
+// with the default's others) - an emptied field stays empty.
 watch(
   () => props.initialValue,
-  (_val) => {
-    if (selectedItems.value.length === 0) getLabels();
+  (val) => {
+    const empty = val === undefined || val === null || val === '' || (Array.isArray(val) && val.length === 0);
+    if (!empty && selectedItems.value.length === 0) {
+      getLabels();
+      expandSelected();
+    }
   },
 );
 
@@ -302,6 +401,11 @@ function getProgressHtml(value) {
  * real click should move focus.
  */
 function select(i, fromUser = true) {
+  // a row of a tree on a level that may not be selected : a click folds it open or closed
+  if (!isSelectable(i)) {
+    if (fromUser) toggleExpand(i);
+    return;
+  }
   if (props.multiple) {
     selected.value[i] = !selected.value[i];
   } else {
@@ -375,16 +479,31 @@ function recalc() {
   emit('update:modelValue', { values: newValues, preview: preview.value });
 }
 function multicheck() {
-  if (!checkAll.value) {
-    for (let i = 0; i < filtered.value.length; i++) {
-      selected.value[filtered.value[i].index] = true;
-    }
-  } else {
-    for (let i = 0; i < filtered.value.length; i++) {
-      selected.value[filtered.value[i].index] = false;
-    }
-  }
+  const all = checkAll.value;
+  for (const index of checkAllTargets()) selected.value[index] = !all;
   recalc();
+}
+// detailView row : a row's detail opened or closed by its info icon
+function toggleDetail(index) {
+  openDetails.value[index] = !openDetails.value[index];
+}
+// a tree's row folded open or closed by hand
+function toggleExpand(index) {
+  expanded.value[index] = !expanded.value[index];
+}
+// a tree's rows selected without a click (a default, a restored value) : their ancestors open,
+// so they are seen
+function expandSelected() {
+  if (!isTree.value) return;
+  for (const index of Object.keys(selected.value)) {
+    if (!selected.value[index]) continue;
+    for (const p of ancestorsOf(treeRows.value, Number(index))) expanded.value[p] = true;
+  }
+}
+// a row's cell ; a row that is not an object (a text among a tree's children) is its first cell
+function cellOf(value, label, first = true) {
+  if (value && typeof value === 'object') return value[label];
+  return first ? value : undefined;
 }
 function reset() {
   for (let i = 0; i < filtered.value.length; i++) {
@@ -397,17 +516,23 @@ function getLabels() {
   preview.value = '';
   previewLabel.value = '';
   valueLabel.value = '';
-  if (props.values.length > 0) {
+  const values = items.value;
+  if (values.length > 0) {
     // `props.values[0] &&` : typeof null is "object", so a null first entry fell into
     // the else and Object.keys(null) threw - the exception escaped the values watcher
     // and the select rendered with no labels and no rows at all. A null entry is a real
     // possibility (`values: [~, a, b]` in the form yaml, or a jq/expression result with
     // a null), which is why the rest of this file guards every other access.
-    if (!props.values[0] || typeof props.values[0] !== 'object') {
+    if (isTree.value) {
+      // a tree : the columns of all its rows, on every level, its children's key left out
+      labels.value = treeLabels(treeRows.value, props.childrenColumn);
+      previewLabels = labels.value.filter((item) => item == props.previewColumn);
+      valueLabels = labels.value.filter((item) => item == props.valueColumn);
+    } else if (!props.values[0] || typeof props.values[0] !== 'object') {
       labels.value = [];
     } else {
       // get all labels
-      labels.value = Object.keys(props.values[0]);
+      labels.value = Object.keys(values[0]);
 
       // filter preview label
       previewLabels = labels.value.filter((item) => item == props.previewColumn);
@@ -438,11 +563,13 @@ function getLabels() {
     // shows as selected even though it never went through select().
     const effectiveValue =
       props.defaultValue !== undefined && props.defaultValue !== '__none__' ? props.defaultValue : props.initialValue;
-    if (props.defaultValue == '__auto__' && props.values.length > 0) {
-      select(0, false); // if __auto__ select the first
+    if (props.defaultValue == '__auto__' && values.length > 0) {
+      // if __auto__ select the first (of a tree : the first that may be selected)
+      const first = values.findIndex((v, i) => isSelectable(i));
+      if (first >= 0) select(first, false);
     } else if (props.defaultValue == '__all__' && props.multiple) {
-      // if all is set, we select all
-      for (let i = 0; i < props.values.length; i++) {
+      // if all is set, we select all (of a tree : all that may be selected)
+      for (let i = 0; i < values.length; i++) {
         select(i, false);
       }
     } else if (effectiveValue !== undefined) {
@@ -476,8 +603,8 @@ function getLabels() {
         // enum is of type object, we compare objects
         if (obj) {
           // loop all values
-          for (let i = 0; i < props.values.length; i++) {
-            if (objectEqual(obj, props.values[i])) {
+          for (let i = 0; i < values.length; i++) {
+            if (objectEqual(obj, values[i])) {
               select(i, false);
             }
           }
@@ -489,23 +616,20 @@ function getLabels() {
         typeof effectiveValue[0] == 'object'
       ) {
         // multiple enum of type object // compare objects
-        for (var i = 0; i < props.values.length; i++) {
+        for (var i = 0; i < values.length; i++) {
           for (var j = 0; j < effectiveValue.length; j++) {
-            if (objectEqual(props.values[i], effectiveValue[j])) {
+            if (objectEqual(values[i], effectiveValue[j])) {
               select(i, false);
             }
           }
         }
       } else {
         // we search for the value by string
-        for (let i = 0; i < props.values.length; i++) {
-          if (props.values[i] && effectiveValue == (props.values[i][valueLabel.value] || props.values[i])) {
+        for (let i = 0; i < values.length; i++) {
+          if (values[i] && effectiveValue == (values[i][valueLabel.value] || values[i])) {
             select(i, false);
           } else if (props.multiple && Array.isArray(effectiveValue) && effectiveValue.length > 0) {
-            if (
-              props.values[i] &&
-              effectiveValue.includes(props.values[i][valueLabel.value] || props.values[i] || false)
-            ) {
+            if (values[i] && effectiveValue.includes(values[i][valueLabel.value] || values[i] || false)) {
               select(i, false);
             }
           }
@@ -528,6 +652,7 @@ function getLabels() {
 onMounted(() => {
   reset();
   getLabels();
+  expandSelected();
 });
 
 // ON SHOW
@@ -551,79 +676,152 @@ onMounted(() => {
         />
       </div>
     </div>
-    <div class="table-container">
-      <table class="table table-hover mb-0">
-        <thead v-if="labels.length > 1">
-          <tr :class="sizeClass">
-            <th v-if="multiple" class="is-first">
-              <font-awesome-icon
-                v-show="checkAll"
-                @click="disabled ? null : multicheck()"
-                :icon="['far', 'check-square']"
-              />
-              <font-awesome-icon v-show="!checkAll" @click="disabled ? null : multicheck()" :icon="['far', 'square']" />
-            </th>
-            <th
-              :key="l"
-              v-for="l in labels"
-              class="af-th-cell"
-              :class="{ 'af-sortable': sortable }"
-              @click.stop="toggleSort(l)"
-            >
-              <!-- its text cut first (…), its arrow always shown -->
-              <span class="af-th">
-                <span class="af-th-text">{{ l }}</span>
-                <span v-if="sortable" class="af-th-sort ms-1">
-                  <font-awesome-icon v-if="sortIcon(l)" :icon="sortIcon(l)" />
-                  <font-awesome-icon v-else icon="sort" class="af-th-sort-idle" />
-                </span>
-              </span>
-            </th>
-          </tr>
-        </thead>
-        <thead v-if="labels.length <= 1 && multiple">
-          <tr :class="sizeClass">
-            <th v-if="multiple" class="is-first">
-              <font-awesome-icon
-                v-show="checkAll"
-                @click="disabled ? null : multicheck()"
-                :icon="['far', 'check-square']"
-              />
-              <font-awesome-icon v-show="!checkAll" @click="disabled ? null : multicheck()" :icon="['far', 'square']" />
-            </th>
-            <th>{{ t('common.name') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            :class="{
-              'table-primary': selected[v.index],
-              sizeClass: sizeClass,
-            }"
-            :key="v.index"
-            v-for="(v, i) in sorted"
-            @click="disabled ? null : select(v.index)"
-          >
-            <td v-if="multiple" class="is-first">
-              <font-awesome-icon v-show="selected[v.index]" :icon="['far', 'check-square']" />
-              <font-awesome-icon v-show="!selected[v.index]" :icon="['far', 'square']" />
-              <small class="ms-1 text-body-tertiary user-select-none">{{ v.index }}</small>
-            </td>
-            <template v-for="(l, i) in labels">
-              <td v-if="isPctColumn(l)" :key="l + i" class="af-td-bar" v-html="getProgressHtml(v.value[l])"></td>
-              <td v-else v-html="highlightFilter(v.value[l], l)" :key="l"></td>
-            </template>
-            <td v-if="labels.length == 0" v-html="highlightFilter(v.value)" :class="{ 'border-top': i === 0 }"></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <!-- nothing to show : said under the header and its line, where the rows would be, in line with
+    <!-- split : the rows on the left, the detail of the row clicked on the right -->
+    <div :class="{ 'af-split': isSplit }">
+      <div class="af-split-main">
+        <div class="table-container">
+          <table class="table table-hover mb-0">
+            <thead v-if="labels.length > 1">
+              <tr :class="sizeClass">
+                <th v-if="multiple" class="is-first">
+                  <font-awesome-icon
+                    v-show="checkAll"
+                    @click="disabled ? null : multicheck()"
+                    :icon="['far', 'check-square']"
+                  />
+                  <font-awesome-icon
+                    v-show="!checkAll"
+                    @click="disabled ? null : multicheck()"
+                    :icon="['far', 'square']"
+                  />
+                </th>
+                <th
+                  :key="l"
+                  v-for="l in labels"
+                  class="af-th-cell"
+                  :class="{ 'af-sortable': sortable }"
+                  @click.stop="toggleSort(l)"
+                >
+                  <!-- its text cut first (…), its arrow always shown -->
+                  <span class="af-th">
+                    <span class="af-th-text">{{ l }}</span>
+                    <span v-if="sortable" class="af-th-sort ms-1">
+                      <font-awesome-icon v-if="sortIcon(l)" :icon="sortIcon(l)" />
+                      <font-awesome-icon v-else icon="sort" class="af-th-sort-idle" />
+                    </span>
+                  </span>
+                </th>
+                <th v-if="isRowDetail" class="af-detail-toggle"></th>
+              </tr>
+            </thead>
+            <thead v-if="labels.length <= 1 && multiple">
+              <tr :class="sizeClass">
+                <th v-if="multiple" class="is-first">
+                  <font-awesome-icon
+                    v-show="checkAll"
+                    @click="disabled ? null : multicheck()"
+                    :icon="['far', 'check-square']"
+                  />
+                  <font-awesome-icon
+                    v-show="!checkAll"
+                    @click="disabled ? null : multicheck()"
+                    :icon="['far', 'square']"
+                  />
+                </th>
+                <th>{{ t('common.name') }}</th>
+                <th v-if="isRowDetail" class="af-detail-toggle"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template v-for="(v, i) in sorted" :key="v.index">
+                <tr
+                  :class="{
+                    'table-primary': selected[v.index],
+                    'af-tree-unselectable': !isSelectable(v.index),
+                    'af-detail-current': isSplit && detailIndex === v.index,
+                    sizeClass: sizeClass,
+                  }"
+                  @mousedown="detailIndex = v.index"
+                  @click="disabled ? null : select(v.index)"
+                >
+                  <td v-if="multiple" class="is-first">
+                    <!-- a tree's group : its box selects the rows below it that may be selected (all, some,
+                   none) ; its click stops there, the row's own click folds it -->
+                    <span
+                      v-if="hasGroupBox(v.index)"
+                      class="af-tree-groupbox"
+                      @click.stop="disabled ? null : toggleGroup(v.index)"
+                    >
+                      <font-awesome-icon v-show="groupState(v.index) === 'all'" :icon="['far', 'check-square']" />
+                      <font-awesome-icon v-show="groupState(v.index) === 'some'" :icon="['far', 'minus-square']" />
+                      <font-awesome-icon v-show="groupState(v.index) === 'none'" :icon="['far', 'square']" />
+                    </span>
+                    <!-- a tree's row that may not be selected : no box, its place kept -->
+                    <span v-else :class="{ invisible: !isSelectable(v.index) }">
+                      <font-awesome-icon v-show="selected[v.index]" :icon="['far', 'check-square']" />
+                      <font-awesome-icon v-show="!selected[v.index]" :icon="['far', 'square']" />
+                    </span>
+                    <small class="ms-1 text-body-tertiary user-select-none">{{ v.index }}</small>
+                  </td>
+                  <template v-for="(l, i) in labels">
+                    <td
+                      v-if="isPctColumn(l)"
+                      :key="l + i"
+                      class="af-td-bar"
+                      v-html="getProgressHtml(v.value?.[l])"
+                    ></td>
+                    <!-- a tree's first column : the row set in by its level, the caret that folds it open
+                   (only turned, never replaced : the dropdown's click-outside would find it gone) -->
+                    <td v-else-if="isTree && i === 0" :key="'tree' + l">
+                      <span class="af-tree-cell" :style="{ paddingLeft: v.level * 1.25 + 'em' }">
+                        <span
+                          class="af-tree-caret"
+                          :class="{ 'af-tree-open': v.open, invisible: !v.hasChildren }"
+                          @click.stop="toggleExpand(v.index)"
+                        >
+                          <font-awesome-icon icon="caret-right" />
+                        </span>
+                        <span v-html="highlightFilter(cellOf(v.value, l), l)"></span>
+                      </span>
+                    </td>
+                    <td v-else v-html="highlightFilter(cellOf(v.value, l, i === 0), l)" :key="l"></td>
+                  </template>
+                  <td
+                    v-if="labels.length == 0"
+                    v-html="highlightFilter(v.value)"
+                    :class="{ 'border-top': i === 0 }"
+                  ></td>
+                  <!-- detailView row : its info icon opens its detail under it ; its click stops there -->
+                  <td v-if="isRowDetail" class="af-detail-toggle" @click.stop="toggleDetail(v.index)">
+                    <font-awesome-icon icon="circle-info" :class="{ 'af-detail-open': openDetails[v.index] }" />
+                  </td>
+                </tr>
+                <tr v-if="isRowDetail && openDetails[v.index]" class="af-detail-row" @click.stop>
+                  <td class="af-detail-cell">
+                    <BsInputSelectAdvancedDetail :value="v.value" :template="detailTemplate" :columns="detailColumns" />
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <!-- nothing to show : said under the header and its line, where the rows would be, in line with
          the cells' text -->
-    <p v-if="values.length == 0" class="px-2 py-2 mb-0 text-center">{{ t('common.noData') }}</p>
-    <p v-if="values.length > 0 && filtered.length == 0" class="px-2 py-2 mb-0 text-center">
-      {{ t('common.noFilterMatch') }}
-    </p>
+        <p v-if="values.length == 0" class="px-2 py-2 mb-0 text-center">{{ t('common.noData') }}</p>
+        <p v-if="values.length > 0 && filtered.length == 0" class="px-2 py-2 mb-0 text-center">
+          {{ t('common.noFilterMatch') }}
+        </p>
+      </div>
+      <div v-if="isSplit" class="af-split-detail">
+        <BsInputSelectAdvancedDetail
+          v-if="detailRow !== undefined"
+          :value="detailRow"
+          :template="detailTemplate"
+          :columns="detailColumns"
+        />
+        <p v-else class="mb-0 text-body-secondary">{{ t('form.enumDetailHint') }}</p>
+      </div>
+    </div>
   </div>
 </template>
 <style scoped>
@@ -731,6 +929,75 @@ table thead + tbody {
 /* no line under the last row : the dropdown's (the table's) own edge ends it */
 table tbody tr:last-child > td {
   border-bottom-width: 0;
+}
+
+/* a tree's row : its caret before its text, turned down when it is open */
+.af-tree-caret {
+  display: inline-block;
+  width: 1.25em;
+  text-align: center;
+  color: var(--bs-secondary-color);
+  transition: transform 0.15s;
+}
+.af-tree-caret.af-tree-open {
+  transform: rotate(90deg);
+}
+/* detailView row : the info icon's column, narrow ; the icon muted, the theme's colour when open */
+table thead th.af-detail-toggle,
+table tbody td.af-detail-toggle {
+  width: 2.5em !important;
+  max-width: 2.5em !important;
+  text-align: center;
+}
+td.af-detail-toggle {
+  color: var(--bs-secondary-color);
+}
+td.af-detail-toggle .af-detail-open {
+  color: var(--bs-primary);
+}
+/* a row's detail : under it, set apart by the theme's tertiary background ; its text wraps */
+table tbody tr.af-detail-row {
+  cursor: auto;
+}
+table tbody tr.af-detail-row > td.af-detail-cell {
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+  background: var(--bs-tertiary-bg);
+  padding: 0.75rem 1rem;
+}
+table tbody tr.af-detail-row > td.af-detail-cell::after {
+  display: none;
+}
+/* split : the rows and the detail side by side, the detail scrolled on its own */
+.af-split {
+  display: flex;
+  align-items: stretch;
+}
+.af-split-main {
+  flex: 3 1 0;
+  min-width: 0;
+}
+.af-split-detail {
+  flex: 2 1 0;
+  min-width: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 0.5rem 1rem;
+  border-inline-start: var(--bs-border-width) solid var(--bs-border-color);
+}
+/* split : the row whose detail shows, marked on its edge */
+table tbody tr.af-detail-current > td:first-child {
+  box-shadow: inset 3px 0 0 var(--bs-primary);
+}
+
+/* a group's box : as a row's own, not muted with its text */
+table tbody tr.af-tree-unselectable > td .af-tree-groupbox {
+  color: var(--bs-body-color);
+}
+/* a tree's row on a level that may not be selected : its text muted, a click only folds it */
+table tbody tr.af-tree-unselectable > td {
+  color: var(--bs-secondary-color);
 }
 
 table thead th.is-first,
