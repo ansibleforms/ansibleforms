@@ -63,7 +63,7 @@ describe("a workflow file's key", () => {
 
 describe("a controller_workflows file", () => {
   test("is parsed as the workflow_job_templates one", () => {
-    const strip = (wfs) => wfs.map(({ name, ...rest }) => rest);
+    const strip = (wfs) => wfs.map(({ name: _name, ...rest }) => rest);
     const [wf] = workflowsOf(file("controller_workflows", "new-style"));
     expect(wf.name).toBe("new-style");
     expect(wf.nodes.map((n) => n.identifier)).toEqual(["build", "deploy"]);
