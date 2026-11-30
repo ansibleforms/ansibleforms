@@ -2457,6 +2457,61 @@
         short: Form description
         description: | 
           A short description, explaining what the form does.
+      - name: appVersion
+        type: string
+        allowed: a version range, as npm writes them
+        group: basic
+        version: 7.9.0
+        short: The versions of AnsibleForms the form is for
+        description: |
+          The versions of AnsibleForms this form is for. A version outside the range does not load the form: no tile,
+          no launch, no relaunch or schedule. Without it, a form is for every version.
+
+          * `>=7.9`: 7.9 and later
+          * `<8`: before 8.0 (a form being retired)
+          * `7.9.x`: any 7.9
+          * `7.9.2`: exactly that version
+          * `>=7.5 <7.9`: from 7.5, before 7.9
+          * `7.8.x || >=7.10`: one or the other
+
+          A release candidate counts as its release: `7.9.0-rc.12` is `7.9.0`.
+
+          **The same form, twice.** A form name can be defined more than once when each copy is for other versions:
+          a copy for the version running is loaded, the others are not. Copies whose ranges share a version are
+          duplicates, as before: the first one read is used.
+
+          **Versions before 7.9** do not know `appVersion` and reject a form that has it. For them, keep a copy
+          **without** `appVersion` and put it **first** (an earlier file, or higher in the same file): they load it
+          and skip the other copy as a duplicate. From 7.9 on, a copy with `appVersion` that fits the version wins over
+          the copy without.
+
+          The Designer shows every copy, its range next to its name. A copy that is not for the version running is
+          not validated by it (it cannot know what another version accepts): you can edit and save it, with a
+          warning that nothing checks it.
+        examples:
+          - name: A copy for the older versions and one for 7.9 and later
+            code: |
+              # first : the versions before 7.9 load this copy (and skip the other)
+              - name: Create VM
+                type: ansible
+                playbook: create_vm.yaml
+                fields: []
+              # 7.9 and later : this copy
+              - name: Create VM
+                type: ansible
+                appVersion: ">=7.9"
+                playbook: create_vm.yaml
+                fields: []
+          - name: A form being retired, a form only for newer versions
+            code: |
+              - name: Old cleanup
+                type: ansible
+                appVersion: "<8"
+                playbook: cleanup.yaml
+              - name: New report
+                type: ansible
+                appVersion: ">=7.10"
+                playbook: report.yaml
       - name: help
         type: string
         allowed: valid markdown

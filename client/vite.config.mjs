@@ -95,9 +95,9 @@ return {
   ],
   define: { 'process.env': {}, __CLIENT_BUILD__: JSON.stringify(clientBuildInfo()) },
   resolve: {
-    // yaml is deduped so the shared form engine (@engine, under server/) resolves it from
+    // yaml and semver are deduped so the shared form engine (@engine, under server/) resolves them from
     // client/node_modules - server/node_modules does not exist when the image builds the client
-    dedupe: ['vue', 'yaml'],
+    dedupe: ['vue', 'yaml', 'semver'],
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
       '~@': fileURLToPath(new URL('./src', import.meta.url)),

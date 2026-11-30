@@ -24,6 +24,7 @@
 /*      update:modelValue - the YAML, edited                      */
 /*                                                                */
 /******************************************************************/
+import { isValidRange } from '@engine/appVersion.js';
 import { ref, shallowRef, computed, watch, onMounted } from 'vue';
 import axios from 'axios';
 import { useI18n } from 'vue-i18n';
@@ -821,6 +822,22 @@ defineExpose({
               </option>
             </select>
           </div>
+        </div>
+        <!-- the versions of AnsibleForms the form is for (appVersion) : a range, as npm writes them -->
+        <div class="af-form-span2 af-form-newrow">
+          <label class="form-label fw-bold">{{ t('designer.formAppVersion') }}</label>
+          <div class="input-group">
+            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="code-compare" /></span>
+            <input
+              class="form-control font-monospace"
+              :class="{ 'is-invalid': setting('appVersion') !== '' && !isValidRange(String(setting('appVersion'))) }"
+              :value="setting('appVersion')"
+              :disabled="locked"
+              placeholder=">=7.9"
+              @change="setText('appVersion', $event.target.value)"
+            />
+          </div>
+          <div class="form-text">{{ t('designer.helpAppVersion') }}</div>
         </div>
         <div class="af-form-span2 af-form-newrow">
           <label class="form-label fw-bold">{{ t('designer.formDescription') }}</label>

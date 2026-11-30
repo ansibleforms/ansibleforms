@@ -2999,6 +2999,15 @@ export default {
     formCheck: '检查模式',
     formDiff: '差异模式',
     formAllowRelaunch: '允许重新运行',
+    formAppVersion: 'AnsibleForms 版本',
+    helpAppVersion:
+      '此表单适用的 AnsibleForms 版本范围:>=7.9、<8、7.9.x、>=7.5 <7.9。留空:所有版本。一个表单的多个副本可以分别适用于不同版本。',
+    appVersionOther:
+      '此表单适用于 AnsibleForms {range}:当前 AnsibleForms ({version}) 不会加载它,也无法验证它。您可以编辑并保存它,但这里不会检查它。',
+    appVersionReplaced:
+      '此副本没有 AnsibleForms 版本,而这里使用的是它带版本的另一个副本:当前 AnsibleForms ({version}) 不会加载它,也无法验证它。这是旧版本加载的副本。您可以编辑并保存它,但这里不会检查它。',
+    appVersionInvalid: "'{range}' 不是版本范围(例如 >=7.9、<8 或 7.9.x):没有任何 AnsibleForms 版本会加载此表单。",
+    warnFormAppVersion: '表单 {name}:其 AnsibleForms 版本',
     formChat: '在聊天助手中提供',
     formLaunchValidation: '运行验证',
     formLaunchValidationHelp: '每次启动均检查：log 记录，enforce 拒绝。',

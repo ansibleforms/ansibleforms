@@ -3161,6 +3161,16 @@ export default {
     formCheck: 'Check-Modus',
     formDiff: 'Diff-Modus',
     formAllowRelaunch: 'Neustart erlauben',
+    formAppVersion: 'AnsibleForms-Version',
+    helpAppVersion:
+      'Die Versionen von AnsibleForms, für die dieses Formular gedacht ist, als Bereich: >=7.9, <8, 7.9.x, >=7.5 <7.9. Leer: jede Version. Mehrere Kopien eines Formulars können jeweils für andere Versionen sein.',
+    appVersionOther:
+      'Dieses Formular ist für AnsibleForms {range}: dieses AnsibleForms ({version}) lädt es nicht und kann es nicht validieren. Sie können es bearbeiten und speichern, aber hier prüft es nichts.',
+    appVersionReplaced:
+      'Diese Kopie hat keine AnsibleForms-Version, und eine andere Kopie mit einer Version wird hier verwendet: dieses AnsibleForms ({version}) lädt sie nicht und kann sie nicht validieren. Es ist die Kopie, die ältere Versionen laden. Sie können sie bearbeiten und speichern, aber hier prüft sie nichts.',
+    appVersionInvalid:
+      "'{range}' ist kein Versionsbereich (wie >=7.9, <8 oder 7.9.x): keine Version von AnsibleForms lädt dieses Formular.",
+    warnFormAppVersion: 'Formular {name}: seine AnsibleForms-Version',
     formChat: 'Im Chat-Assistenten anbieten',
     formLaunchValidation: 'Start-Validierung',
     formLaunchValidationHelp: 'Jeder Start: log meldet, enforce lehnt ab.',

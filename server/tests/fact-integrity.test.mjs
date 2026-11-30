@@ -395,7 +395,8 @@ describe("forms live in files only (7.0.0)", () => {
     assert.match(load, /unvalidatedBase\.forms/);
     assert.match(load, /error\("The base config has a 'forms' section/);
     // the forms are the files' only
-    assert.match(load, /var unvalidatedForms = entries\.map\(\(e\) => e\.form\);/);
+    // (the copies used for this version : appVersion, issue #1609)
+    assert.match(load, /var unvalidatedForms = entries\.filter\(\(e, i\) => status\[i\] === USED \|\| !e\.form\?\.name\)\.map\(\(e\) => e\.form\);/);
   });
 
   test("the save refuses a form without a file, and writes the base config without forms", () => {
@@ -424,16 +425,21 @@ describe("a form name resolves to one definition on every path", () => {
     assert.match(loop, /checkFormRole/);
   });
 
+  // every name is resolved to its copy before the loop (copyStatuses, appVersion : issue #1609),
+  // so before any role check
+  const before = src.slice(src.indexOf("const entries = await collectForms(formsdirs, warn, error)"), src.indexOf("// Process all collected forms"));
+
   test("the name is claimed before the role check", () => {
-    const claim = loop.indexOf("firstOf.set(f.name, entry)");
-    const role = loop.indexOf("if(!checkFormRole(f,userRoles))");
-    assert.ok(claim > -1 && role > -1);
-    assert.ok(claim < role, "claiming after the role check makes the list and the loader disagree");
+    assert.match(before, /const status = statusesOf\(entries\)/);
+    assert.match(before, /entries\.forEach\(\(e, i\) => \{ if \(status\[i\] === USED\) firstOf\.set\(e\.form\.name, e\) \}\)/);
+    assert.ok(loop.indexOf("if(!checkFormRole(f,userRoles))") > -1);
   });
 
   test("the duplicate check still comes first of all", () => {
-    const dup = loop.indexOf("firstOf.has(f.name)");
-    assert.ok(dup > -1 && dup < loop.indexOf("firstOf.set(f.name, entry)"));
+    const dup = loop.indexOf("if(status[index] === DUPLICATE)");
+    const other = loop.indexOf("if(status[index] !== USED)");
+    const role = loop.indexOf("if(!checkFormRole(f,userRoles))");
+    assert.ok(dup > -1 && dup < other && other < role);
   });
 });
 

@@ -3146,6 +3146,16 @@ export default {
     formCheck: 'Modo verificación',
     formDiff: 'Modo diff',
     formAllowRelaunch: 'Permitir relanzamiento',
+    formAppVersion: 'Versión de AnsibleForms',
+    helpAppVersion:
+      'Las versiones de AnsibleForms para las que es este formulario, como rango: >=7.9, <8, 7.9.x, >=7.5 <7.9. Vacío: todas las versiones. Varias copias de un formulario pueden ser cada una para otras versiones.',
+    appVersionOther:
+      'Este formulario es para AnsibleForms {range}: este AnsibleForms ({version}) no lo carga y no puede validarlo. Puede editarlo y guardarlo, pero aquí nada lo comprueba.',
+    appVersionReplaced:
+      'Esta copia no tiene versión de AnsibleForms y aquí se usa otra copia que sí la tiene: este AnsibleForms ({version}) no la carga y no puede validarla. Es la copia que cargan las versiones anteriores. Puede editarla y guardarla, pero aquí nada la comprueba.',
+    appVersionInvalid:
+      "'{range}' no es un rango de versiones (como >=7.9, <8 o 7.9.x): ninguna versión de AnsibleForms carga este formulario.",
+    warnFormAppVersion: 'Formulario {name}: su versión de AnsibleForms',
     formChat: 'Ofrecer en el asistente de chat',
     formLaunchValidation: 'Validación al lanzar',
     formLaunchValidationHelp: 'Cada lanzamiento: log informa, enforce rechaza.',

@@ -3135,6 +3135,16 @@ export default {
     formCheck: 'Controlemodus',
     formDiff: 'Diff-modus',
     formAllowRelaunch: 'Herstart toestaan',
+    formAppVersion: 'AnsibleForms-versie',
+    helpAppVersion:
+      'De versies van AnsibleForms waarvoor dit formulier is, als bereik: >=7.9, <8, 7.9.x, >=7.5 <7.9. Leeg: elke versie. Meerdere kopieën van een formulier kunnen elk voor andere versies zijn.',
+    appVersionOther:
+      'Dit formulier is voor AnsibleForms {range}: deze AnsibleForms ({version}) laadt het niet en kan het niet valideren. Je kunt het bewerken en opslaan, maar niets hier controleert het.',
+    appVersionReplaced:
+      'Deze kopie heeft geen AnsibleForms-versie en een andere kopie ervan, met een versie, wordt hier gebruikt: deze AnsibleForms ({version}) laadt ze niet en kan ze niet valideren. Het is de kopie die oudere versies laden. Je kunt ze bewerken en opslaan, maar niets hier controleert ze.',
+    appVersionInvalid:
+      "'{range}' is geen versiebereik (zoals >=7.9, <8 of 7.9.x): geen enkele versie van AnsibleForms laadt dit formulier.",
+    warnFormAppVersion: 'Formulier {name}: zijn AnsibleForms-versie',
     formChat: 'Aanbieden in de chat-assistent',
     formLaunchValidation: 'Launch-validatie',
     formLaunchValidationHelp: 'Elke start: log meldt, enforce weigert.',
