@@ -11,6 +11,7 @@
 // workflow's graph laid out (workflowGraph). AppWorkflowEditor draws and edits it.
 import YAML from 'yaml';
 import { playbookChoices } from '@/lib/playbookChoices';
+import { newYamlText } from '@/lib/newYamlText';
 
 // ─── what a workflow file holds ───────────────────────────────────────────────
 
@@ -603,10 +604,13 @@ export function freeName(base, taken) {
  *   string: the file.
  */
 export function workflowSkeleton(name = 'my-workflow') {
-  return textOfDoc(
-    new YAML.Document({
-      [NEW_WORKFLOWS_KEY]: [{ name, description: '', extra_vars: {}, related: { workflow_nodes: [] } }],
-    }),
+  // a new file : it starts with the document start marker (---)
+  return newYamlText(
+    textOfDoc(
+      new YAML.Document({
+        [NEW_WORKFLOWS_KEY]: [{ name, description: '', extra_vars: {}, related: { workflow_nodes: [] } }],
+      }),
+    ),
   );
 }
 

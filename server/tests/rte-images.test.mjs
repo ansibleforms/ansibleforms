@@ -81,6 +81,8 @@ describe("in the repositories", () => {
   test("a new one goes to rte.yaml of a folder of its name ; a save keeps the file's comments and the other entries", async () => {
     await images.saveImage({ name: "rte-new" });
     assert.match(read("images", "rte-new/rte.yaml"), /runner_rte:\n\s+- name: rte-new/);
+    // a new file : it starts with the document start marker
+    assert.match(read("images", "rte-new/rte.yaml"), /^---\nrunner_rte:\n/);
     write("images", "teams/infra.yml", "# the infra team's images\nrunner_rte:\n  # vmware\n  - name: rte-vmware\n    base: rte-core\n  - name: rte-other\n");
     forgetScans();
     await images.saveImage({ ...VMWARE, description: "VMware playbooks" }, { original: "rte-vmware" });
@@ -88,6 +90,8 @@ describe("in the repositories", () => {
     assert.match(text, /# the infra team's images/);
     assert.match(text, /# vmware/);
     assert.match(text, /- name: rte-other/);
+    // an existing file without the document start marker : still without it
+    assert.ok(text.startsWith("# the infra team's images\n"));
     assert.deepEqual(YAML.parse(text).runner_rte[0].ansible_collections, [{ name: "community.vmware", version: "5.7.0" }]);
     // the base of before : gone, the python says it
     assert.equal(YAML.parse(text).runner_rte[0].base, undefined);

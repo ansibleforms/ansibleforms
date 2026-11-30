@@ -8,6 +8,7 @@ import appConfig from '../../config/app.config.js';
 import { MANAGED_ENV_PATH } from '../lib/envSettings.js';
 import Helpers from '../lib/common.js';
 import yaml from 'yaml';
+import { newYamlText } from '../lib/repoObjects/yamlFile.js';
 import { create as createTar } from 'tar';
 // the same parser load-env.js and envSettings.js read this file with, so the check below
 // cannot disagree with what the application actually sees
@@ -822,7 +823,8 @@ class BackupModel {
       }
       await this.backupFormsAndFolder(backupFolder);
       const meta = { description: description || '' };
-      await fs.writeFile(path.join(backupFolder, 'meta.yaml'), yaml.stringify(meta), 'utf8');
+      // a new file : it starts with the document start marker (---)
+      await fs.writeFile(path.join(backupFolder, 'meta.yaml'), newYamlText(yaml.stringify(meta)), 'utf8');
       return { backupFolder, backupFile, timestamp, description: meta.description };
     } catch (err) {
       logger.error(`Backup failed, removing the incomplete folder '${backupFolder}': ${err.message || err}`);

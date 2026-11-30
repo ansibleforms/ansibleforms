@@ -692,7 +692,7 @@ describe("the roles, categories and constants the app writes : block style, neve
     );
     // a new key file, a dictionary with a list : the same
     await keys.writeConfigKeys({ categories: [{ name: "Ops", icon: "bars" }], constants: { hosts: ["a", "b"], db: { port: 1 } } }, sources, { claim: false });
-    assert.equal(read(path.join(fx.ROOT, "design", "constants/constants.yaml")), "controller_constants:\n  hosts:\n    - a\n    - b\n  db:\n    port: 1\n");
+    assert.equal(read(path.join(fx.ROOT, "design", "constants/constants.yaml")), "---\ncontroller_constants:\n  hosts:\n    - a\n    - b\n  db:\n    port: 1\n");
   });
 
   test("shown as the file writes them ; saved from the editor's text in flow style, written in block style", async () => {

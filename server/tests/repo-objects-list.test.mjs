@@ -296,7 +296,7 @@ describe("the app's repositories to repositories.yaml", () => {
     await RepoObjects.activate(await desc(), "hub", { pull: false });
     assert.equal(
       fs.readFileSync(path.join(fx.ROOT, "hub", "repositories.yaml"), "utf8"),
-      "controller_repositories:\n  - name: forms\n    uri: https://git/forms.git\n    branch: main\n  - name: ops\n    uri: https://git/ops.git\n    branch: main\n",
+      "---\ncontroller_repositories:\n  - name: forms\n    uri: https://git/forms.git\n    branch: main\n  - name: ops\n    uri: https://git/ops.git\n    branch: main\n",
     );
   });
 

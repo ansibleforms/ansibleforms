@@ -105,7 +105,8 @@ const KEY_OF = {
 };
 // a type's map as text (provider: openai ...), written under its key, and read back so
 const wrapped = (key, text) => `${fileKeyOf(key)}:\n${String(text).split("\n").map((l) => (l ? `  ${l}` : l)).join("\n")}`;
-const unwrapped = (text) => text.split("\n").slice(1).map((l) => l.replace(/^ {2}/, "")).join("\n");
+// (a new file's document start marker, ---, left out with the key)
+const unwrapped = (text) => text.replace(/^---\n/, "").split("\n").slice(1).map((l) => l.replace(/^ {2}/, "")).join("\n");
 const writeRaw = (repo, file, content) => {
   fs.mkdirSync(path.dirname(path.join(fx.ROOT, repo, file)), { recursive: true });
   const key = KEY_OF[path.basename(file)];
@@ -279,6 +280,8 @@ describe("the chat assistant's switch (ENABLE_CHAT), enable_chat in its map as t
     fx.cloneEmpty("cfg");
     await RepoObjects.activate(await desc("chat_assistant"), "cfg", { pull: false });
     assert.equal(readFlat("cfg", "chat_assistant.yaml").split("\n")[0], "enable_chat: true");
+    // a new file : it starts with the document start marker
+    assert.match(fx.textOf("cfg", "chat_assistant.yaml"), /^---\ncontroller_chat_assistant:\n/);
     // switched off in git : saved as the page saves it, the chat off without a restart
     const { default: appConfig } = await import("./__mocks__/app.config.js");
     appConfig.enableChat = true;

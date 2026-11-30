@@ -23,7 +23,7 @@ import Errors from "./errors.js";
 import mysql from "../models/db.model.js";
 import Repo from "../models/repo.model.js";
 import _ from "lodash";
-import { updateMapFile, newMapFile, editedText, parseDocument, keptAsParsed, writtenText, editListEntry, appendListEntries, removeListEntry, editMapEntry } from "./repoObjects/yamlFile.js";
+import { updateMapFile, newMapFile, editedText, parseDocument, keptAsParsed, writtenText, editListEntry, appendListEntries, removeListEntry, editMapEntry, newYamlText, yamlTextLike } from "./repoObjects/yamlFile.js";
 import { servedRoles, missingReferences } from "./configRoles.js";
 import { scanRepository } from "./repoObjects/repoFiles.js";
 import { fileKeyOf, typeKeyOf } from "./repoObjects/types.js";
@@ -363,7 +363,8 @@ function withKeyOf(text, key, from, fromKey = key, written = true) {
       // an alias left without its anchor : the next way
     }
   }
-  return YAML.stringify(wanted, { lineWidth: 0 });
+  // the whole text written from its values : the start it had (---) kept, a new one given it
+  return yamlTextLike(YAML.stringify(wanted, { lineWidth: 0 }), original);
 }
 
 /**
@@ -878,6 +879,8 @@ export async function writeConfigKeys(doc, sources, opts = {}) {
         const key = fileKeyIn(s);
         if (saved) next = withKeyOf(text, key, saved, s.key);
         else next = text.trim() ? updateMapFile(text, { [key]: doc[s.key] }) : newMapFile({ [key]: doc[s.key] });
+        // a new file (none, or an empty one) : it starts with the document start marker
+        if (!text.trim()) next = newYamlText(next);
         if (next !== text) {
           // a first file in a folder of its own (repositoryNewFileOf) : the folder made with it
           fs.mkdirSync(path.dirname(s.path), { recursive: true });
@@ -1411,6 +1414,8 @@ export function splitBaseKey(baseText, key) {
     }
   }
   if (file === null) throw new Error(`the ${key} cannot be written to a file of their own`);
+  // a new file : it starts with the document start marker (newYamlText)
+  file = newYamlText(file);
 
   // ---- the base without the key : its header kept above the key that is first now ----
   const at = doc.contents.items.indexOf(pair);

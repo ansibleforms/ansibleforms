@@ -113,6 +113,8 @@ describe("doBackup leaves nothing behind when it fails", () => {
     assert.equal((await listFolders()).length, 1);
     const meta = await fs.readFile(path.join(result.backupFolder, "meta.yaml"), "utf8");
     assert.match(meta, /good one/);
+    // a new file : it starts with the document start marker
+    assert.equal(meta, "---\ndescription: good one\n");
     const copied = await fs.readFile(path.join(result.backupFolder, "config.yaml"), "utf8");
     assert.match(copied, /categories/);
   });

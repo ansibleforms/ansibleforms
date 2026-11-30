@@ -110,7 +110,7 @@ const backups = () => fs.readdirSync(realConfig.formsBackupPath).filter((f) => /
 describe("the base's key split into a file of its own", () => {
   test("the value as the base writes it, its comments with it ; the header and the other keys stay", () => {
     const { base, file, value } = keys.splitBaseKey(BASE_TEXT, "categories");
-    assert.equal(file, "# the categories of the forms\ncontroller_categories:\n  # the one every form without a category is in\n  - name: Default # required\n    icon: bars\n  - {name: Network, icon: wifi}\n");
+    assert.equal(file, "---\n# the categories of the forms\ncontroller_categories:\n  # the one every form without a category is in\n  - name: Default # required\n    icon: bars\n  - {name: Network, icon: wifi}\n");
     assert.deepEqual(value, [{ name: "Default", icon: "bars" }, { name: "Network", icon: "wifi" }]);
     assert.match(base, /^# AnsibleForms configuration\n/);
     assert.match(base, /# who may do what\nroles:\n/);
@@ -139,7 +139,7 @@ describe("moved from the CONFIG_PATH file", () => {
     ]);
     // the files, their comments kept
     assert.equal(read(categoriesFile()), keys.splitBaseKey(BASE_TEXT, "categories").file);
-    assert.equal(read(constantsFile()), "# values the forms share\ncontroller_constants:\n  env: prod # the environment\n  ports: [80, 443]\n");
+    assert.equal(read(constantsFile()), "---\n# values the forms share\ncontroller_constants:\n  env: prod # the environment\n  ports: [80, 443]\n");
     // the base : its header, the roles and their comment as they were
     assert.equal(read(BASE), "# AnsibleForms configuration\n\n# who may do what\nroles:\n  - name: admin\n    groups:\n      - local/admins\n  - name: default\n    groups: []\n");
     // the restore point : the file as it was

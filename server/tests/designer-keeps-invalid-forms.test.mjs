@@ -117,6 +117,40 @@ describe("a file of several forms, one of them failing validation", () => {
   });
 });
 
+describe("the start of the files a save writes (---)", () => {
+  const open = (name, source) => ({ name, type: "ansible", playbook: "x.yaml", roles: ["default"], categories: [], fields: [], source });
+  beforeEach(() => {
+    fs.rmSync(dirs.forms, { recursive: true, force: true });
+    fs.mkdirSync(dirs.forms, { recursive: true });
+    fs.rmSync(dirs.config, { force: true });
+  });
+
+  test("a new forms file and a new base config start with the document start marker", async () => {
+    await save([open("Fresh", "fresh.yaml")]);
+    expect(read("fresh.yaml")).toMatch(/^---\nname: Fresh\n/);
+    expect(fs.readFileSync(dirs.config, "utf8")).toMatch(/^---\n/);
+  });
+
+  test("an existing file keeps its start : without the marker stays without, with it stays with", async () => {
+    fs.writeFileSync(path.join(dirs.forms, "bare.yaml"), "name: Bare\ntype: ansible\nplaybook: x.yaml\nroles: [default]\ncategories: []\nfields: []\n");
+    fs.writeFileSync(path.join(dirs.forms, "marked.yaml"), "---\nname: Marked\ntype: ansible\nplaybook: x.yaml\nroles: [default]\ncategories: []\nfields: []\n");
+    fs.writeFileSync(dirs.config, yaml.stringify({ categories, roles, constants: {} }));
+    await save([{ ...open("Bare", "bare.yaml"), description: "edited" }, { ...open("Marked", "marked.yaml"), description: "edited" }]);
+    expect(read("bare.yaml")).toMatch(/^name: Bare\n/);
+    expect(read("marked.yaml")).toMatch(/^---\nname: Marked\n/);
+    expect(yaml.parse(read("marked.yaml")).description).toBe("edited");
+    expect(fs.readFileSync(dirs.config, "utf8")).not.toMatch(/^---/);
+  });
+
+  test("a file keeping a form that does not load : the marker it had kept", async () => {
+    fs.writeFileSync(path.join(dirs.forms, "deploy.yaml"), `---\n${fileText}`);
+    await save([deploy({ description: "edited" }), remove]);
+    const text = read("deploy.yaml");
+    expect(text.startsWith("---\n")).toBe(true);
+    expect(text).toContain(invalidEntry);
+  });
+});
+
 describe("the save endpoint", () => {
   test("answers that refusal as a 400 with its reason, not a 500", async () => {
     vi.resetModules();

@@ -28,6 +28,64 @@ const PARSED_FLOW = new WeakMap();
 // them
 const FLOW_PADDING = new WeakMap();
 
+// a document start marker (---) on its own or followed by a space, a tab or a comment, after the
+// byte order mark, the empty lines, the comments and the directives (%YAML 1.2) above it
+const DOC_START = /^\uFEFF?(?:[ \t]*(?:#[^\n]*)?\r?\n|%[^\n]*\r?\n)*---(?:[ \t]|\r?\n|$)/;
+
+// ===========================================================================
+// THE FILE : ITS START (---)
+// ===========================================================================
+
+/**
+ * Whether a YAML text starts its document with the start marker (---), as Ansible and yamllint
+ * want it : comments, empty lines and directives may come before it.
+ *
+ * Args:
+ *   text (string): the text.
+ *
+ * Returns:
+ *   boolean: true when it does.
+ */
+export function hasYamlStart(text) {
+  return DOC_START.test(String(text ?? ""));
+}
+
+/**
+ * The text of a YAML file the app creates : it starts with the document start marker (---), as
+ * Ansible and yamllint want it ; a text that has one already is left as it is. Never the end
+ * marker (...). An existing file the app edits keeps the start it has (editedText), with or
+ * without the marker.
+ *
+ * Args:
+ *   text (string): the file's text.
+ *
+ * Returns:
+ *   string: the text, starting with '---'.
+ */
+export function newYamlText(text) {
+  const body = String(text ?? "");
+  return hasYamlStart(body) ? body : `---\n${body}`;
+}
+
+/**
+ * The text of a YAML file the app rewrites whole (not entry by entry) : a new file (none before)
+ * starts with the document start marker (newYamlText), an existing one keeps the start it had,
+ * the marker when it had it, none when it had none.
+ *
+ * Args:
+ *   text (string): the file's new text.
+ *   before (string|null|undefined): the file's text before ; null, undefined or empty : a new
+ *     file.
+ *
+ * Returns:
+ *   string: the text to write.
+ */
+export function yamlTextLike(text, before) {
+  // none before, or an empty one : a new file
+  if (before === null || before === undefined || !String(before).trim() || hasYamlStart(before)) return newYamlText(text);
+  return String(text ?? "");
+}
+
 // ===========================================================================
 // THE FILE : PARSED
 // ===========================================================================
@@ -491,7 +549,8 @@ export function updateMapFile(text, edits, keyOrder = []) {
 }
 
 /**
- * A new map file : its keys in the type's key order, the others after them as given.
+ * A new map file : its keys in the type's key order, the others after them as given, the file
+ * starting with the document start marker (newYamlText).
  *
  * Args:
  *   obj (object): the fields.
@@ -503,7 +562,7 @@ export function updateMapFile(text, edits, keyOrder = []) {
 export function newMapFile(obj, keyOrder = []) {
   const rank = (k) => (keyOrder.includes(k) ? keyOrder.indexOf(k) : keyOrder.length);
   const sorted = Object.fromEntries(Object.entries(obj).sort(([a], [b]) => rank(a) - rank(b)));
-  return YAML.stringify(sorted, { lineWidth: 0 });
+  return newYamlText(YAML.stringify(sorted, { lineWidth: 0 }));
 }
 
 /**
@@ -833,7 +892,8 @@ export function editListEntry(text, key, name, mutate, opts = {}) {
     keepAliases(doc, anchors);
   } else if (opts.whole) seq.items.push(doc.createNode(sortedByOrder(opts.whole, opts.keyOrder || [])));
   else return text;
-  return editedText(doc, text);
+  // a new file (none, or an empty one) : it starts with the document start marker (newYamlText)
+  return String(text ?? "").trim() ? editedText(doc, text) : newYamlText(writtenText(doc));
 }
 
 /**
@@ -882,7 +942,8 @@ export function appendListEntries(text, key, entries, keyOrder = [], nameField =
     if (!entryOf(seq, name, nameField, doc)) seq.items.push(doc.createNode(sortedByOrder(entry, keyOrder)));
     else skipped.push(name);
   }
-  return String(text ?? "").trim() ? editedText(doc, text) : writtenText(doc);
+  // a new file (none, or an empty one) : it starts with the document start marker (newYamlText)
+  return String(text ?? "").trim() ? editedText(doc, text) : newYamlText(writtenText(doc));
 }
 
 /**
@@ -946,7 +1007,8 @@ export function editMapEntry(text, key, mutate) {
   if (!YAML.isMap(map)) throw new Error(`'${key}' must be a dictionary`);
   if (!map.items.length) map.flow = false;
   mutate(doc, map);
-  return String(text ?? "").trim() ? editedText(doc, text) : writtenText(doc);
+  // a new file (none, or an empty one) : it starts with the document start marker (newYamlText)
+  return String(text ?? "").trim() ? editedText(doc, text) : newYamlText(writtenText(doc));
 }
 
 /**

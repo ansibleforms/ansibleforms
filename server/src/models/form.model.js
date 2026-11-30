@@ -23,7 +23,7 @@ import { repoFolder } from "./repo.model.js";
 import { findOwner, formsSkipTest, realPathOf } from "../lib/repoObjects/ownedPaths.js";
 import { isInside } from "../lib/projectFiles.js";
 import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources } from "../lib/configKeys.js";
-import { updateMapFile } from "../lib/repoObjects/yamlFile.js";
+import { updateMapFile, yamlTextLike } from "../lib/repoObjects/yamlFile.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
 import { appVersion } from "../lib/version.js";
 import { copyStatuses, copyKey, clashingCopies, copiesClash, USED, DUPLICATE } from "../lib/formEngine/appVersion.js";
@@ -2181,7 +2181,10 @@ Form.save = async function(data, options = {}){
         logger.debug(`saving ${forms.length==1 ? `single form '${forms[0].name}'` : `forms ${forms.map(x => x.name)}`} to '${target}'`)
         // ensure parent directory exists for nested paths
         fse.ensureDirSync(path.dirname(target));
-        fs.writeFileSync(target, formsFileText(forms, kept));
+        // a new file starts with the document start marker (---) ; an existing one keeps the
+        // start it had, with or without it (yamlTextLike)
+        const before = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null
+        fs.writeFileSync(target, yamlTextLike(formsFileText(forms, kept), before));
       }
       // a dedicated forms folder is fully managed : the yaml files of deleted
       // forms are removed ; a repository ROOT serving forms can hold unrelated
@@ -2225,7 +2228,8 @@ Form.save = async function(data, options = {}){
               const kept = onDisk.forms.filter(f => f.notLoaded || (f.name && savedFormNames.has(f.name)))
               if (kept.length < onDisk.forms.length) {
                 logger.info(`Keeping ${kept.map(k => k.name ? `'${k.name}'` : '(a form with no name)').join(", ")} in '${existing}' : the designer never had it ; the other forms of the file were deleted`)
-                fs.writeFileSync(fullPath, kept.map(k => k.text).join(""))
+                // the start the file had (---) kept, with or without it (yamlTextLike)
+                fs.writeFileSync(fullPath, yamlTextLike(kept.map(k => k.text).join(""), fs.readFileSync(fullPath, 'utf8')))
               } else {
                 logger.warning(`Not removing '${existing}' from '${dirEntry.path}': its forms do not load or are skipped duplicates, so the designer never had them`)
               }
@@ -2246,11 +2250,15 @@ Form.save = async function(data, options = {}){
 
     // the base config only : categories, roles, constants - the forms are in their files
     delete formsConfig.forms
+    // the base as it is now : its database copy, or its file (none : null, a new one)
+    const baseNow = useDatabase ? configSettings.config_yaml : (fs.existsSync(targetConfigPath) ? fs.readFileSync(targetConfigPath, 'utf8') : null)
+    // written whole : a new base starts with the document start marker (---), one there keeps the
+    // start it had, with or without it (yamlTextLike)
+    let configYaml = yamlTextLike(yaml.stringify(formsConfig), baseNow)
     // the keys a repository holds : each written back to the file it was read from (its claim held
     // above), the rest into the base config, its other keys kept (lib/configKeys.js)
-    let configYaml = yaml.stringify(formsConfig)
     if (keySourcesHeld.length) {
-      const baseText = useDatabase ? configSettings.config_yaml : (fs.existsSync(targetConfigPath) ? fs.readFileSync(targetConfigPath, 'utf8') : '')
+      const baseText = baseNow ?? ''
       // the base's text first : a change it refuses (a ytt template) refused before a file is
       // written ; null : none of its keys changed, nothing to write
       configYaml = mergeIntoBase(baseText, withoutHeldKeys(formsConfig, keySourcesHeld), served)

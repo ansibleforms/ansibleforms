@@ -12,6 +12,7 @@
 /*                                                                */
 /******************************************************************/
 import YAML from 'yaml';
+import { newYamlText } from '@/lib/newYamlText';
 
 // the two sections and their key : the categories a list (named by name), the constants a map
 export const KEY_SECTIONS = Object.freeze({ Categories: 'categories', Constants: 'constants' });
@@ -105,12 +106,14 @@ export function valueIn(text, key, file = '') {
  *     a file's, whatever its name).
  *
  * Returns:
- *   string: the YAML text ; '' for none.
+ *   string: the YAML text ; '' for none. A file's starts with the document start marker (---) :
+ *     it is a new file's, or one written anew.
  */
 export function textOf(entries, key, file = '') {
   if (!entries.length) return '';
   const value = isList(key) ? entries.map(([, e]) => e) : Object.fromEntries(entries);
-  return YAML.stringify(isFileText(file) ? { [fileKeyOf(key)]: value } : value);
+  if (!isFileText(file)) return YAML.stringify(value);
+  return newYamlText(YAML.stringify({ [fileKeyOf(key)]: value }));
 }
 
 /**

@@ -35,6 +35,7 @@ import Helpers from '@/lib/Helpers';
 import { askToLeave } from '@/lib/unsavedPrompt';
 import { varsKind } from '@/config/varsFile';
 import { workflowSkeleton } from '@/config/workflowFile';
+import { newYamlText } from '@/lib/newYamlText';
 import {
   EXPLORER_WIDTH,
   explorerWidthAfterDrag,
@@ -195,7 +196,7 @@ function openVars({ role, name }) {
   if (file) open(file.path);
 }
 // a new inventory : its file and the variables of all its hosts
-const INVENTORY_SKELETON = 'all:\n  hosts: {}\n  children: {}\n';
+const INVENTORY_SKELETON = newYamlText('all:\n  hosts: {}\n  children: {}\n');
 // a key's name opens the YAML on its line : the designer shows the YAML tab, whose new
 // editor goes to the line once it is there (onEditorInit)
 const pendingLine = ref(null);
@@ -482,7 +483,7 @@ async function create() {
     try {
       // its inventory.yaml and group_vars/all.yaml, in the local inventories folder
       await postFile(`${name}/inventory.yaml`, INVENTORY_SKELETON);
-      await postFile(`${name}/group_vars/all.yaml`, '---\n');
+      await postFile(`${name}/group_vars/all.yaml`, newYamlText(''));
       creating.value = null;
       await loadList();
       await open(`${name}/inventory.yaml`, true);
@@ -500,7 +501,7 @@ async function create() {
     try {
       // web or web.yaml : web.yaml, never web.yaml.yaml
       const file = /\.ya?ml$/i.test(name) ? name : `${name}.yaml`;
-      const opened = await postFile(`${c.inventory}/${c.kind}/${file}`, '---\n');
+      const opened = await postFile(`${c.inventory}/${c.kind}/${file}`, newYamlText(''));
       creating.value = null;
       await loadList();
       await open(opened, true);
@@ -531,7 +532,7 @@ async function create() {
               .replace(/\.ya?ml$/i, ''),
           )
         : yaml
-          ? '---\n'
+          ? newYamlText('')
           : '';
     const result = await axios.post(`${api.value}/file`, { path, content });
     creating.value = null;
@@ -641,7 +642,7 @@ async function doImport({ fileName, text, value }) {
     if (isInventories.value) {
       const ext = inventoryFormatOf(fileName, text) === 'ini' ? 'ini' : 'yaml';
       opened = await postFile(`${value}/inventory.${ext}`, text);
-      await postFile(`${value}/group_vars/all.yaml`, '---\n');
+      await postFile(`${value}/group_vars/all.yaml`, newYamlText(''));
     } else {
       opened = await postFile(value, text);
     }

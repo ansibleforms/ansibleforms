@@ -5,7 +5,7 @@
 import { test, describe } from "vitest";
 import assert from "node:assert/strict";
 import YAML from "yaml";
-import { updateMapFile, editListEntry, editMapEntry, applyEdits, keepUntouchedLines, parseMapFile, appendListEntries, removeListEntry } from "../src/lib/repoObjects/yamlFile.js";
+import { updateMapFile, editListEntry, editMapEntry, applyEdits, keepUntouchedLines, parseMapFile, appendListEntries, removeListEntry, newMapFile, newYamlText, hasYamlStart, yamlTextLike } from "../src/lib/repoObjects/yamlFile.js";
 import { updateScheduleText } from "../src/lib/scheduleFiles.js";
 
 // an entry of a type's list edited field by field, as the engine writes an app edit
@@ -223,7 +223,8 @@ describe("the lists and maps the app writes : block style, never flow", () => {
       { name: "b", owners: ["dev", "qa"] },
     ];
     const block = "controller_credentials:\n  - name: a\n    owners:\n      - ops\n    extra:\n      k:\n        - 1\n        - 2\n  - name: b\n    owners:\n      - dev\n      - qa\n";
-    assert.equal(appendListEntries("", "controller_credentials", entries), block);
+    // a new file : it starts with the document start marker
+    assert.equal(appendListEntries("", "controller_credentials", entries), `---\n${block}`);
     assert.equal(appendListEntries("controller_credentials: []\n", "controller_credentials", entries), block);
     assert.equal(appendListEntries("# ours\nnotes: [kept]\n", "controller_credentials", entries), `# ours\nnotes: [kept]\n${block}`);
   });
@@ -236,5 +237,54 @@ describe("the lists and maps the app writes : block style, never flow", () => {
   test("flow style still read, and a file saved with nothing changed byte for byte", () => {
     assert.deepEqual(parseMapFile(FLOW).object, { controller_credentials: [{ name: "a", owners: ["ops", "dev"] }], labels: ["web", "db"], extra: { a: 1, b: ["x", "y"] } });
     assert.equal(updateListEntry(FLOW, "controller_credentials", "a", { owners: ["ops", "dev"] }), FLOW);
+  });
+});
+
+describe("the start of the files the app writes (---)", () => {
+  const entry = { name: "a", owners: ["ops"] };
+
+  test("the marker found after comments, empty lines and directives ; a key or a '---x' is none", () => {
+    for (const text of ["---\na: 1\n", "--- # start\na: 1\n", "# header\n\n---\na: 1\n", "%YAML 1.2\n---\na: 1\n", "\uFEFF---\r\na: 1\r\n", "---"]) assert.equal(hasYamlStart(text), true, text);
+    for (const text of ["", "a: 1\n", "# only a comment\n", "---x: 1\n", "a: 1\n---\nb: 2\n"]) assert.equal(hasYamlStart(text), false, text);
+  });
+
+  test("a new text gets the marker once, never the end marker (...)", () => {
+    assert.equal(newYamlText("a: 1\n"), "---\na: 1\n");
+    assert.equal(newYamlText("---\na: 1\n"), "---\na: 1\n");
+    assert.equal(newYamlText(""), "---\n");
+    assert.doesNotMatch(newYamlText("a: 1\n"), /\.\.\./);
+  });
+
+  test("a file rewritten whole : new or empty before gets it, one there keeps the start it had", () => {
+    assert.equal(yamlTextLike("a: 2\n", null), "---\na: 2\n");
+    assert.equal(yamlTextLike("a: 2\n", ""), "---\na: 2\n");
+    assert.equal(yamlTextLike("a: 2\n", "---\na: 1\n"), "---\na: 2\n");
+    assert.equal(yamlTextLike("a: 2\n", "a: 1\n"), "a: 2\n");
+  });
+
+  test("each way a new file is made starts with ---", () => {
+    assert.equal(newMapFile({ b: 1, a: 2 }, ["a", "b"]), "---\na: 2\nb: 1\n");
+    assert.equal(appendListEntries("", "controller_credentials", [entry]), "---\ncontroller_credentials:\n  - name: a\n    owners:\n      - ops\n");
+    assert.equal(editListEntry("", "controller_credentials", "a", () => {}, { whole: entry }), "---\ncontroller_credentials:\n  - name: a\n    owners:\n      - ops\n");
+    assert.equal(editMapEntry("", "controller_links", (doc, map) => applyEdits(doc, map, { show_designer: true })), "---\ncontroller_links:\n  show_designer: true\n");
+    assert.match(updateScheduleText("", "nightly", {}, { name: "nightly", form: "Deploy", cron: "0 1 * * *" }), /^---\ncontroller_schedules:\n {2}- name: nightly\n/);
+  });
+
+  test("an entry edited in a file without the marker : still without it", () => {
+    const text = "controller_credentials:\n  - name: a\n    owners:\n      - ops\n";
+    assert.equal(appendListEntries(text, "controller_credentials", [{ name: "b" }]), `${text}  - name: b\n`);
+    assert.doesNotMatch(updateListEntry(text, "controller_credentials", "a", { owners: ["dev"] }), /^---/);
+    assert.doesNotMatch(removeListEntry(`${text}  - name: b\n`, "controller_credentials", "b").text, /^---/);
+    assert.equal(editMapEntry("controller_links:\n  show_designer: false\n", "controller_links", (doc, map) => applyEdits(doc, map, { show_designer: true })), "controller_links:\n  show_designer: true\n");
+    assert.equal(updateMapFile("a: 1\n", { a: 2 }), "a: 2\n");
+  });
+
+  test("an entry edited in a file with the marker : still with it", () => {
+    const text = "---\ncontroller_credentials:\n  - name: a\n    owners:\n      - ops\n";
+    assert.equal(appendListEntries(text, "controller_credentials", [{ name: "b" }]), `${text}  - name: b\n`);
+    assert.match(updateListEntry(text, "controller_credentials", "a", { owners: ["dev"] }), /^---\ncontroller_credentials:\n/);
+    assert.match(removeListEntry(`${text}  - name: b\n`, "controller_credentials", "b").text, /^---\ncontroller_credentials:\n/);
+    assert.equal(editMapEntry("---\ncontroller_links:\n  show_designer: false\n", "controller_links", (doc, map) => applyEdits(doc, map, { show_designer: true })), "---\ncontroller_links:\n  show_designer: true\n");
+    assert.equal(updateMapFile("---\na: 1\n", { a: 2 }), "---\na: 2\n");
   });
 });
