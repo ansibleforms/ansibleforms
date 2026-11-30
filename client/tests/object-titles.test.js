@@ -31,6 +31,8 @@ describe("a list's New title and Add button", () => {
     for (const [lang, edit, del] of [
       ['fr', /^Modifier (le |la |l')/, /^Supprimer (le |la |l')/],
       ['ca', /^Edita (el |la |l')/, /^Suprimeix (el |la |l')/],
+      // Polish has no article but puts the noun in the accusative, as its Add button does
+      ['pl', /^Edytuj /, /^Usuń /],
     ]) {
       const common = (await import(`../src/locales/${lang}.js`)).default.settings.common;
       for (const key of keys) {
@@ -62,6 +64,13 @@ describe("a list's New title and Add button", () => {
       "Suprimeix l'usuari",
     ]);
     expect(ca.interface.addLink).toBe('Afegeix un enllaç');
+    const pl = (await import('../src/locales/pl.js')).default.settings.common;
+    expect([pl.editTitle.groups, pl.deleteTitle.groups, pl.editTitle.databases, pl.deleteTitle.registries]).toEqual([
+      'Edytuj grupę',
+      'Usuń grupę',
+      'Edytuj bazę danych',
+      'Usuń rejestr',
+    ]);
     expect((await import('../src/locales/de.js')).default.settings.common.addLabel.storedJobs).toBe(
       'Gespeicherten Job hinzufügen',
     );
