@@ -35,6 +35,7 @@ vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"
 // the running version : a release candidate of 7.9.0 (it counts as 7.9.0)
 vi.mock("../src/lib/version.js", () => ({ appVersion: "7.9.0-rc.12.3", majorMinor: (v) => String(v).split(".").slice(0, 2).join(".") }));
 
+const { isolateRealConfig } = await import("./helpers/realConfig.mjs");
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 const { default: Form } = await import("../src/models/form.model.js");
 const engine = await import("../src/lib/formEngine/appVersion.js");
@@ -66,6 +67,8 @@ beforeEach(() => {
   appConfig.configPath = BASE;
   appConfig.formsStagingPath = path.join(ROOT, "staging");
   appConfig.useYtt = false;
+  // the models that read the real config : its paths here too, never the instance's own files
+  isolateRealConfig(ROOT, BASE);
   formsRepos = ["forms-ops"];
   writeFile("vm.yaml", YAML.stringify([LEGACY, CURRENT, FUTURE]));
 });
