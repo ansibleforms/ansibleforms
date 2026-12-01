@@ -3,6 +3,7 @@
 // the one dialog every section opens.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
+import { designerSource } from './designerSource';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { SECTION_USAGE, repositoryOfFile, keyIsLocal, pushTargetChoices } from '@/lib/pushTarget';
@@ -59,7 +60,7 @@ describe('the repositories a section offers', () => {
 
 describe('one push dialog', () => {
   it('is the only one : no section keeps a dialog of its own', () => {
-    const designer = read('src/pages/designer.vue');
+    const designer = designerSource();
     expect(designer.match(/<AppPushTargetDialog/g)).toHaveLength(1);
     expect(designer).not.toMatch(/showPushModal/);
   });

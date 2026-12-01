@@ -120,14 +120,24 @@ describe('every Designer section on the one explorer', () => {
   const read = (f) => readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src', f), 'utf8');
 
   test('the forms, the categories and constants, the files and the RTE images draw AppFileExplorer', () => {
-    expect(read('pages/designer.vue').match(/<AppFileExplorer\b/g)).toHaveLength(2);
+    // the forms' (AppFormsSection), and the one the categories and the constants share (AppKeySection)
+    for (const f of ['components/AppFormsSection.vue', 'components/AppKeySection.vue']) {
+      expect(read(f).match(/<AppFileExplorer\b/g), f).toHaveLength(1);
+    }
+    expect(read('pages/designer.vue')).not.toMatch(/<AppFileExplorer\b/);
     for (const f of ['components/AppProjectFiles.vue', 'components/AppRteImages.vue']) {
       expect(read(f), f).toMatch(/<AppFileExplorer\b/);
     }
   });
 
   test('its look in one stylesheet, no copy left in a section', () => {
-    for (const f of ['pages/designer.vue', 'components/AppProjectFiles.vue', 'components/AppRteImages.vue']) {
+    for (const f of [
+      'pages/designer.vue',
+      'components/AppFormsSection.vue',
+      'components/AppKeySection.vue',
+      'components/AppProjectFiles.vue',
+      'components/AppRteImages.vue',
+    ]) {
       expect(read(f), f).not.toMatch(/^\.(file-tree-panel|tree-node|tree-add-btn) \{/m);
     }
     expect(read('styles/fileExplorer.scss')).toMatch(/^\.file-tree-panel \{/m);

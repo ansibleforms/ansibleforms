@@ -1,0 +1,102 @@
+/******************************************************************/
+/*                                                                */
+/*  The designer's sections : the editor's column, the line to    */
+/*  drag between it and the file explorer, the explorer folded    */
+/*  away, the explorer's column, and the icon grids of their      */
+/*  dialogs. Each section uses it in its scoped style             */
+/*  (@use '@/styles/designer'), the designer's page as well.      */
+/*                                                                */
+/******************************************************************/
+.designer-editor {
+  min-width: 0;
+}
+.designer-resize {
+  cursor: col-resize;
+  align-self: stretch;
+  // matches the editor column's own top offset, which is the 0.5rem bottom margin
+  // of the empty <label> BsInput renders above the ace box - so the handle, the
+  // tree and the editor all start on the same line
+  margin-top: 0.5rem;
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 1px;
+    background: transparent;
+    transition: background 0.15s;
+  }
+  &:hover::after {
+    background: var(--bs-border-color);
+  }
+}
+.designer-explorer-folded {
+  margin-top: 0.5rem;
+  display: flex;
+  justify-content: center;
+}
+.designer-tree {
+  // its height is the editor's column (AppExplorerColumn) : the panel scrolls its file list,
+  // not itself, the header with its buttons (and the search bar) staying in place
+  // see .designer-resize : aligns the panel's top edge with the ace box
+  margin-top: 0.5rem;
+  // its bottom edge already lines up : the editor's wrapper has no bottom margin here (see
+  // the global style block), so the grid row ends where the ace box ends
+}
+@media (max-width: 991.98px) {
+  .designer-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .designer-resize,
+  .designer-tree {
+    display: none;
+  }
+}
+.icon-section-header {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0;
+  margin-bottom: 0.25rem;
+  user-select: none;
+}
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.25rem;
+}
+.icon-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.85rem 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.icon-cell:hover {
+  background-color: var(--bs-tertiary-bg);
+}
+.icon-selected {
+  border-color: var(--bs-primary);
+  background-color: var(--bs-primary-bg-subtle);
+}
+.icon-label {
+  font-size: 0.85rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  color: var(--bs-secondary-color);
+}
+// a flex item defaults to min-width:auto, which keeps it from shrinking below
+// its content : without this the text-truncate inside never gets to ellipsis and
+// a long form/file name overflows the tree column (bootstrap has no such utility)
+.min-w-0 {
+  min-width: 0;
+}

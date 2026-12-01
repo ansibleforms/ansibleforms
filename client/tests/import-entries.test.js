@@ -7,6 +7,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import YAML from 'yaml';
 import { withoutComments } from './vueSource.js';
+import { DESIGNER_FILES } from './designerSource.js';
 import {
   yamlDocuments,
   keyEntriesFromYaml,
@@ -162,14 +163,24 @@ describe('a file uploaded as a new one', () => {
 // ─── every section offers it ──────────────────────────────────────────────────
 
 describe('Import in every section', () => {
-  const designer = read('pages/designer.vue');
+  // the designer's page, its sections and their configuration
+  const designer = DESIGNER_FILES.map(read).join('\n');
+  const forms = read('components/AppFormsSection.vue');
+  const keys = read('components/AppKeySection.vue');
   const files = read('components/AppProjectFiles.vue');
   const rte = read('components/AppRteImages.vue');
 
   test('the forms, the categories and the constants : the toolbar shows it for each', () => {
-    expect(designer).toMatch(
-      /key: 'import',\s+run: forms \? openImport : openKeyImport,\s+show: forms \|\| !!keyTab\.value/,
+    // each section's own actions : the forms', and the one the categories and the constants share
+    expect(forms).toMatch(/\{ key: 'import', run: openImport, disabled: busyOrTemplated\.value \}/);
+    expect(keys).toMatch(
+      /key: 'import',\s+run: openKeyImport,\s+disabled: busyOrTemplated\.value \|\| keyReadOnly\.value/,
     );
+    for (const section of ['components/AppCategoriesSection.vue', 'components/AppConstantsSection.vue']) {
+      expect(read(section), section).toMatch(/<AppKeySection ref="keySection"/);
+      expect(read(section), section).toContain('...(keySection.value?.actions || [])');
+    }
+    expect(read('pages/designer.vue')).toContain('...(configSection.value?.actions || [])');
   });
 
   test('the file sections : the toolbar runs their upload, off while they cannot write', () => {

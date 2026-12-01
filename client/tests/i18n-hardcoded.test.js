@@ -37,6 +37,11 @@ const FILES = [
   'components/BsPagination.vue',
   'components/BsNavBar.vue',
   'pages/designer.vue',
+  'components/AppFormsSection.vue',
+  'components/AppKeySection.vue',
+  'components/AppCategoriesSection.vue',
+  'components/AppConstantsSection.vue',
+  'components/AppAddConstantDialog.vue',
 ];
 
 // the attributes a user sees or a screen reader reads out

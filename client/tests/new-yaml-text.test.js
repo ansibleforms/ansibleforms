@@ -88,7 +88,8 @@ describe('a file saved : the editor shows the text the server wrote', () => {
     expect(source('components/AppRteImages.vue')).toMatch(
       /fileRead\.value = \{ text: res\.data\.text, hash: res\.data\.hash \};[\s\S]{0,300}fileText\.value = savedTexts\(sent, fileText\.value, res\.data\.text\)\.shown;/,
     );
-    const designer = source('pages/designer.vue');
+    // the categories' and the constants' files (useKeyFiles), saved by the configuration's save
+    const designer = source('composables/useKeyFiles.js') + source('composables/useDesignerConfig.js');
     expect(designer).toMatch(/savedTexts\(f\.text, keyBuffers\.value\[key\]\[f\.file\], res\.data\.text\)/);
     // the baseline reads the text written : the file is not seen as changed after its save
     expect(designer).toMatch(/withWrittenTexts\(baseline, await saveKeyTexts\(baseline\.raw\.keyBuffers\)\);/);

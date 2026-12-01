@@ -74,7 +74,7 @@ describe('designAllForms : every form in the designer, or only those of the role
     expect(src('pages/profile.vue')).toContain('roleOptionGroups');
     expect(src('components/AppRoleEditor.vue')).toContain('roleOptionGroups');
     // the designer shows a subform the user only uses read only
-    expect(src('pages/designer.vue')).toContain('!canDesignForms || formReadOnly');
+    expect(src('components/AppFormsSection.vue')).toContain('!canDesignForms || formReadOnly');
   });
 });
 

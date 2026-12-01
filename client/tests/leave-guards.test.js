@@ -70,7 +70,8 @@ describe('the leave guards', () => {
   });
 
   it('the designer and its file explorer ask in the same dialog', () => {
-    for (const file of ['pages/designer.vue', 'components/AppProjectFiles.vue']) {
+    // the designer's forms, categories and constants : their configuration's (useDesignerConfig)
+    for (const file of ['composables/useDesignerConfig.js', 'components/AppProjectFiles.vue']) {
       const text = read(file);
       expect(text, file).toMatch(/askToLeave\(/);
       expect(text, file).not.toMatch(/saveAndClose|closeWithoutSaving|leaveConfirm|unsavedConfirm/);
