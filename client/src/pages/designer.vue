@@ -1469,10 +1469,13 @@ provide('designer', {
           </template>
         </template>
         <template #default>
-          <!-- loading (the lock not read yet, or being taken) : the editor's lines as grey placeholders,
-               filling the card (which fills the page) -->
+          <!-- the lock not read yet : nothing in the card, no placeholders - with the designer off it
+               only ever shows its message, which comes as soon as the lock is read -->
+          <div v-if="!lockRead && !lockLoading"></div>
+          <!-- the lock being taken (Start designer) : the editor's lines as grey placeholders, filling
+               the card (which fills the page) -->
           <AppSkeleton
-            v-if="lockLoading || !lockRead"
+            v-else-if="lockLoading"
             shape="section"
             :count="40"
             toolbar
