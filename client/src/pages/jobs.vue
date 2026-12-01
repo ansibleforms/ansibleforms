@@ -2183,7 +2183,7 @@ onMounted(async () => {
             <!-- a running job : its status and Abort under the output, held at the window's bottom while
                  the output scrolls under it, as the form's page does (Abort at once, as there ; the
                  header's Abort asks first) -->
-            <div v-if="job.status === 'running'" class="af-job-run-actions">
+            <div v-if="job.status === 'running'" class="af-job-run-actions" data-af-bottom-bar>
               <button type="button" class="btn btn-primary text-white flex-fill" disabled>
                 <FaIcon icon="spinner" /><span class="ms-3">{{ t('form.running') }}</span>
               </button>

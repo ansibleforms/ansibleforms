@@ -45,7 +45,15 @@ function scrollerOf(el) {
  */
 function viewBottom(scroller) {
   const isPage = scroller === document.scrollingElement || scroller === document.documentElement;
-  return isPage ? window.innerHeight : scroller.getBoundingClientRect().bottom;
+  const bottom = isPage ? window.innerHeight : scroller.getBoundingClientRect().bottom;
+  // a bar held at the bottom over the output (a run's status and actions, data-af-bottom-bar)
+  // hides what lies under it : the view ends at its top
+  let top = bottom;
+  for (const bar of document.querySelectorAll('[data-af-bottom-bar]')) {
+    const r = bar.getBoundingClientRect();
+    if (r.height && r.top < bottom && r.bottom >= bottom - 2) top = Math.min(top, r.top);
+  }
+  return top;
 }
 
 /**
@@ -129,7 +137,27 @@ export function useFollowOutput(target, size, running) {
     await nextTick();
     follow();
   });
-  onBeforeUnmount(() => document.removeEventListener('scroll', onScroll, { capture: true }));
+  // the output drawn : its lines are laid out after the change that brought them (highlighted,
+  // grouped), so the size seen just after it may still be the old one. Followed again each time
+  // the output itself grows, while it is followed and live
+  let observer = null;
+  if (typeof ResizeObserver === 'function') {
+    observer = new ResizeObserver(() => {
+      if (following.value && live()) follow();
+    });
+    watch(
+      target,
+      (el, before) => {
+        if (before) observer.unobserve(before);
+        if (el) observer.observe(el);
+      },
+      { immediate: true },
+    );
+  }
+  onBeforeUnmount(() => {
+    document.removeEventListener('scroll', onScroll, { capture: true });
+    observer?.disconnect();
+  });
 
   // the button back down : while live and scrolled up (an ended job's output is only read)
   const paused = computed(() => !following.value && !!running());
