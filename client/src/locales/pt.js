@@ -3176,7 +3176,7 @@ export default {
     formVerbose: 'Detalhado',
     formKeepExtravars: 'Manter extravars',
     formUserExtravars: 'Dados do utilizador enviados para o playbook',
-    formUserExtravarsHelp: 'As chaves de ansibleforms_user que o playbook recebe.',
+    formUserExtravarsHelp: 'As chaves de __ansibleforms__.user que o playbook recebe.',
     userExtravarsDefault: 'Predefinição da instância',
     userExtravarsAll: 'Todas: todos os dados do utilizador',
     userExtravarsNone: 'Nenhuma: sem dados do utilizador',

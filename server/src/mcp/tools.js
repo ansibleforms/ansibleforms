@@ -446,7 +446,7 @@ export function createHandlers({ user, deps, policy = {} }) {
    * What launch_job submits for a complete resolution, and its hash. The hash covers the
    * form name, the modelled extravars and the credential names, computed over the REAL
    * values (passwords included) ; the preview a caller sees has the passwords masked.
-   * Job.launch adds ansibleforms_user and __jobid__ afterwards, and `verbose` adds
+   * Job.launch adds __ansibleforms__, ansibleforms_user and __jobid__ afterwards, and `verbose` adds
    * __verbose__ - none of those are part of the hash.
    */
   function launchPayload(res, formObj) {
@@ -770,6 +770,8 @@ export function createHandlers({ user, deps, policy = {} }) {
         fromClient: true,
         // resolved and validated above ; the REST launch guard need not do it again
         validated: true,
+        // __ansibleforms__.job.launch
+        launch: "mcp",
         // started from a stored job : Job.launch records its last use (lib/storedJobUse.js)
         ...(ready.storedJobId ? { storedJobId: ready.storedJobId } : {}),
       });

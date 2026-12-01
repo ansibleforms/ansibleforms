@@ -2012,16 +2012,16 @@
     type: string
     allowed: empty, all, none, or a comma separated list of keys
     short: User fields in the extravars
-    hint: Trims the ansibleforms_user object sent to the playbook.
+    hint: Trims the user object sent to the playbook (__ansibleforms__.user).
     default: ""
     description: |
-      Every job carries the launching user as `ansibleforms_user` in its extravars.  With an LDAP or Microsoft Entra ID login that is the user's full group membership plus every resolved role option, which for a directory user in a hundred groups is a hundred lines of extravars the playbook never reads - stored in the AWX job and in `jobs.extravars`, readable by anyone with access to the job.
+      Every job carries the launching user as `__ansibleforms__.user` in its extravars (and as `ansibleforms_user`, deprecated).  With an LDAP or Microsoft Entra ID login that is the user's full group membership plus every resolved role option, which for a directory user in a hundred groups is a hundred lines of extravars the playbook never reads - stored in the AWX job and in `jobs.extravars`, readable by anyone with access to the job.
 
-      Leave it empty (the default) and the whole object is sent, exactly as in every release before this one.  Set it to a comma separated list of top level keys, for example `username,email,type`, and only those are sent.  Set it to `none` and `ansibleforms_user` is not sent at all.  `all` is the default said out loud, useful for a form that must override a trimmed global setting.
+      Leave it empty (the default) and the whole object is sent, exactly as in every release before this one.  Set it to a comma separated list of top level keys, for example `username,email,type`, and only those are sent.  Set it to `none` and no user is sent at all.  `all` is the default said out loud, useful for a form that must override a trimmed global setting.
 
       A single form can override this with its `userExtravars` property.  The frontend `__user__` object comes from the login token and is not affected, and neither are role checks or the form's own `roles` list.
 
-      **Note**: the [FAQ](https://ansibleforms.com/faq) suggests asserting on `ansibleforms_user.groups` inside a playbook as a defence in depth check.  If you do that, keep `groups` in the list.
+      **Note**: the [FAQ](https://ansibleforms.com/faq) suggests asserting on `__ansibleforms__.user.groups` inside a playbook as a defence in depth check.  If you do that, keep `groups` in the list.
   - name: UPLOAD_PATH
     type: string
     version: 4.0.16
@@ -3705,7 +3705,7 @@
         description: |
           Overrides the `EXTRAVARS_USER_FIELDS` environment variable for this form, so one form can ask for the full user object while the rest of the instance stays trimmed, or the other way around.
 
-          Leave it out and the form follows the global setting.  `all` sends the whole `ansibleforms_user` object, `none` sends no `ansibleforms_user` at all, and a comma separated list such as `username,email,type` sends only those top level keys.
+          Leave it out and the form follows the global setting.  `all` sends the whole user object (`__ansibleforms__.user`, and `ansibleforms_user`, deprecated), `none` sends no user at all, and a comma separated list such as `username,email,type` sends only those top level keys.
 
           **Note**: a multistep applies the form's value to every step, including the partial extravars a step receives through `key`.
       - name: abortable
@@ -7883,9 +7883,9 @@
       <playbook_dir>/.joblogs/job_log_<jobid>.log
       ```
 
-      **AnsibleForms passes `__jobid__` automatically**, so you can assemble the path in your playbook without any extra configuration:
+      **AnsibleForms passes the job id automatically** (`__ansibleforms__.job.id`), so you can assemble the path in your playbook without any extra configuration:
       ```yaml
-      job_log_path: "{{ vars['playbook_dir'] }}/.joblogs/job_log_{{ __jobid__ }}.log"
+      job_log_path: "{{ vars['playbook_dir'] }}/.joblogs/job_log_{{ __ansibleforms__.job.id }}.log"
       ```
       Pass this variable to any role or custom module that should write progress to the file.
 
@@ -7930,10 +7930,10 @@
           action: create
           object: group-a
       ```
-      **AnsibleForms passes `__jobid__` automatically**, so the playbook can write it with:
+      **AnsibleForms passes the job id automatically** (`__ansibleforms__.job.id`), so the playbook can write it with:
       ```yaml
       - ansible.builtin.copy:
-          dest: "{{ playbook_dir }}/.joblogs/job_status_{{ __jobid__ }}.yml"
+          dest: "{{ playbook_dir }}/.joblogs/job_status_{{ __ansibleforms__.job.id }}.yml"
           content: "{{ {'status': 'attention', 'message': 'Waiting for dual control', 'detail': pending} | to_nice_yaml }}"
       ```
 
@@ -8179,18 +8179,43 @@
       A national cloud uses `ENTRA_AUTHORITY_URI` for the token and `ENTRA_GRAPH_URI` for Graph. **Send test** on the channel says what is missing
       when Microsoft refuses: the Mail.Send permission or its consent, a mailbox outside the app's scope, an unknown mailbox, an expired secret or
       certificate, or SMTP AUTH turned off for the mailbox.
+  - name: AnsibleForms info
+    short: What AnsibleForms tells the playbook about the job
+    description: |
+      AnsibleForms sends `__ansibleforms__` in the extravars of every job; you don't need to do anything.  It holds
+      the running version, the form, the job and the user who launched it.  The server always builds it itself:
+      a value with that name in the form, the request or a schedule's extra vars is replaced.
+
+      - `version`: the AnsibleForms version running the job (`7.9.0`, a release candidate as `7.9.0-rc.1`).
+      - `form.name`: the form that started the job; `form.repository`: the forms repository it is in (null: none).
+      - `job.id`: the job.  `job.parent_id`: the multistep or workflow job a step runs under (null otherwise).
+        `job.step`: the step's name (null otherwise).
+      - `job.launch`: how the job was started: `form`, `stored` (from a stored job), `schedule`, `relaunch`,
+        `mcp` (by an AI assistant through the MCP server) or `step` (a step of a multistep or a workflow).
+      - `user`: the user who launched it, as `EXTRAVARS_USER_FIELDS` (or the form's `userExtravars`) trims it; left
+        out under `none`.  A relaunch keeps the user who submitted the job.
+
+      It replaces `__jobid__` and `ansibleforms_user`, which are still sent and deprecated.
+    language: yaml
+    version: 7.9.0
+    code: |
+      - ansible.builtin.debug:
+          msg: >-
+            Job {{ __ansibleforms__.job.id }} of form {{ __ansibleforms__.form.name }},
+            launched by {{ __ansibleforms__.user.username | default('nobody') }}
+            on AnsibleForms {{ __ansibleforms__.version }}
   - name: Jobid
-    short: Pass the current jobid
+    short: Pass the current jobid (deprecated)
     description: |
       AnsibleForms automatically sends the current jobid in the extravars.  
-      You don't need to do anything.  
-      It is sent as `__jobid__`.
+      It is sent as `__jobid__`.  
+      **Deprecated**: read `__ansibleforms__.job.id` (see AnsibleForms info).
   - name: Userinfo
-    short: Pass the current user
+    short: Pass the current user (deprecated)
     description: |
       AnsibleForms automatically sends the userinformation in the extravars.  
-      You don't need to do anything.  
-      It is sent as `ansibleforms_user`.
+      It is sent as `ansibleforms_user`.  
+      **Deprecated**: read `__ansibleforms__.user` (see AnsibleForms info).
   - name: Userinfo Form
     short: Access current user info in the form
     description: |

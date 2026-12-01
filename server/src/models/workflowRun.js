@@ -317,7 +317,12 @@ export function nodeExtravars(parent, workflow, node, artifacts = {}) {
     else delete source.ansibleforms_user;
   }
   const own = Object.fromEntries(Object.entries(source).filter(([k]) => !/^__.*__$/.test(k)));
-  return { ...varsOf(node.extra_data), ...(artifacts || {}), ...varsOf(workflow.extra_vars), ...own };
+  // what AnsibleForms tells the playbook (__ansibleforms__) : the node's job builds its own from the
+  // workflow job's - never from the workflow's extra_vars, a node's extra_data or an artifact
+  const out = { ...varsOf(node.extra_data), ...(artifacts || {}), ...varsOf(workflow.extra_vars), ...own };
+  if (parent?.__ansibleforms__ !== undefined) out.__ansibleforms__ = parent.__ansibleforms__;
+  else delete out.__ansibleforms__;
+  return out;
 }
 
 /**

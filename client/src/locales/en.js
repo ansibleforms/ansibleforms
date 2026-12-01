@@ -3117,7 +3117,7 @@ export default {
     formVerbose: 'Verbose',
     formKeepExtravars: 'Keep extravars',
     formUserExtravars: 'User data sent to the playbook',
-    formUserExtravarsHelp: 'The ansibleforms_user keys the playbook gets.',
+    formUserExtravarsHelp: 'The __ansibleforms__.user keys the playbook gets.',
     userExtravarsDefault: 'Instance default',
     userExtravarsAll: 'All: the whole user data',
     userExtravarsNone: 'None: no user data',

@@ -3115,7 +3115,7 @@ export default {
     formVerbose: '詳細出力',
     formKeepExtravars: 'extravars を保持',
     formUserExtravars: 'playbook に送るユーザー情報',
-    formUserExtravarsHelp: 'playbook が受け取る ansibleforms_user のキー。',
+    formUserExtravarsHelp: 'playbook が受け取る __ansibleforms__.user のキー。',
     userExtravarsDefault: 'インスタンスの既定',
     userExtravarsAll: 'すべて：ユーザー情報全体',
     userExtravarsNone: 'なし：ユーザー情報なし',
