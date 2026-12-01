@@ -55,6 +55,7 @@ import { useSectionSave } from '@/composables/useSectionSave';
 import { rteDefinitionsFromYaml, pickEntries } from '@/lib/importEntries';
 import { useImportPick } from '@/composables/useImportPick';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
+import { useSectionTools } from '@/composables/useSectionTools';
 import { leavesDesignerSection } from '@/config/designerTabs';
 import { useAppStore } from '@/stores/app';
 import { explorerFolded, explorerColumns, openFirstExplorerItem } from '@/config/fileExplorer';
@@ -1188,8 +1189,32 @@ const actions = computed(() => [
     disabled: !draft.value || busy.value || props.readOnly,
   })),
   { key: 'reload', run: load, disabled: busy.value },
-  { key: 'revert', run: revert, disabled: !dirty.value || busy.value },
 ]);
+
+// ─── the text tools : Format, Diff, Download and Revert, as every section gives them ───
+// its name (a new one's as typed), '' with none open
+const openName = computed(() => (draft.value ? selected.value || draft.value.name || 'new' : ''));
+/**
+ * The runtime environment open as it was saved, as YAML : its file's text as read, a new one's
+ * entry as it was made (nothing for a new one).
+ *
+ * Returns:
+ *   string: the text.
+ */
+const savedText = () =>
+  fileMode.value ? fileRead.value?.text || '' : original.value ? YAML.stringify(JSON.parse(original.value)) : '';
+// the designer's toolbar calls them (useSectionTools) ; no setText : Format leaves the text of a
+// runtime environment as it is, as it always did here
+const tools = useSectionTools({
+  getText: () => yamlModel.value,
+  diffTexts: () => (openName.value ? { saved: savedText(), current: yamlModel.value || '' } : null),
+  downloadFile: () => (openName.value ? { text: yamlModel.value, name: `${openName.value}.yaml` } : null),
+  revert,
+  canFormat: () => !busy.value && !!openName.value && !props.readOnly,
+  canDiff: () => !busy.value && !!openName.value && dirty.value,
+  canDownload: () => !busy.value && !!openName.value,
+  canRevert: () => dirty.value && !busy.value,
+});
 
 // ===========================================================================
 // THE YAML TAB'S DIALOGS : A PART OF THE IMAGE SET OR ADDED, AS A FORM'S ICON OR ROLES
@@ -1326,7 +1351,7 @@ defineExpose({
   busy,
   readOnly: computed(() => props.readOnly),
   // its name (a new one's as typed), '' with none open
-  selected: computed(() => (draft.value ? selected.value || draft.value.name || 'new' : '')),
+  selected: openName,
   // the YAML tab's text : the file's whole (a new image : its entry), and whether it is a file's
   getText: () => yamlModel.value,
   isFile: fileMode,
@@ -1339,8 +1364,9 @@ defineExpose({
   shapeText,
   restoreText,
   // as it was saved, as YAML (a new one : nothing)
-  savedText: () =>
-    fileMode.value ? fileRead.value?.text || '' : original.value ? YAML.stringify(JSON.parse(original.value)) : '',
+  savedText,
+  // Format, Diff, Download and Revert (useSectionTools)
+  tools,
 });
 </script>
 

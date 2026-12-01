@@ -19,12 +19,13 @@
 import { ref, computed, inject } from 'vue';
 import { explorerFolded } from '@/config/fileExplorer';
 import { toast } from 'vue-sonner';
-import { namesIn, withEntry, valueIn, entriesOf, textOf } from '@/lib/keyFiles';
+import { namesIn, withEntry, valueIn, entriesOf, textOf, isFileText } from '@/lib/keyFiles';
 import { keyEntriesFromYaml, pickEntries } from '@/lib/importEntries';
 import { editorStyle } from '@/config/editorStyle';
 import { treeRows, treeFolders, explorerRoot, newItemFolder, SECTION_FOLDERS } from '@/lib/fileTree';
 import { useI18n } from 'vue-i18n';
 import { useImportPick } from '@/composables/useImportPick';
+import { useSectionTools } from '@/composables/useSectionTools';
 
 const { t } = useI18n();
 // the YAML file an import picks, read (useImportPick)
@@ -32,6 +33,7 @@ const { readYamlFile } = useImportPick();
 // what the designer gives its sections (pages/designer.vue, useDesignerConfig)
 const {
   action,
+  baselineRaw,
   busyOrTemplated,
   canDesignForms,
   configTemplated,
@@ -53,6 +55,8 @@ const {
   resetAction,
   saveForms,
   startResize,
+  textChangesOn,
+  textToolsOn,
   treeFilter,
 } = inject('designer');
 
@@ -444,7 +448,39 @@ const actions = computed(() => [
   },
 ]);
 
-defineExpose({ actions });
+// ─── the text tools : Format, Diff, Download and Revert, as every section gives them ───
+// the designer's toolbar calls them (useSectionTools). Format lays out the file open (or the one
+// text) ; Diff compares the file open as read and now, the section's whole text when it is not
+// over files ; Download saves the section's whole text ; Revert puts back its files as they were
+// read (the open one again when it is still there), else its one text.
+const tools = useSectionTools({
+  getText: () => editText.value,
+  setText: (text) => (editText.value = text),
+  diffTexts: () => {
+    const key = props.sectionKey;
+    const file = keySplit(key) ? keySelected.value[key] : '';
+    if (isFileText(file))
+      return { saved: baselineRaw.value.keyBuffers[key]?.[file] ?? '', current: keyBuffers.value[key][file] ?? '' };
+    return { saved: baselineRaw.value[key] || '', current: keyText(key).value };
+  },
+  downloadFile: () => ({ text: keyText(props.sectionKey).value, name: `${props.sectionKey}.yaml` }),
+  revert: () => {
+    const key = props.sectionKey;
+    if (keySplit(key)) {
+      keyBuffers.value[key] = { ...baselineRaw.value.keyBuffers[key] };
+      if (!(keySelected.value[key] in keyBuffers.value[key]))
+        keySelected.value[key] = Object.keys(keyBuffers.value[key]).sort()[0] || '';
+    } else {
+      keyText(key).value = baselineRaw.value[key];
+    }
+  },
+  canFormat: () => textToolsOn.value,
+  canDiff: () => textChangesOn.value,
+  canDownload: () => textToolsOn.value,
+  canRevert: () => textChangesOn.value,
+});
+
+defineExpose({ actions, tools });
 </script>
 <template>
   <div class="designer-editor">

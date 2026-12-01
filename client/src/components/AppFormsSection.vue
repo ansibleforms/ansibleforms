@@ -23,6 +23,7 @@ import { EVERYONE_ROLES } from '@/composables/useRoleSupport';
 import { treeRows, treeFolders, explorerRoot, newItemFolder, SECTION_FOLDERS } from '@/lib/fileTree';
 import { useI18n } from 'vue-i18n';
 import { useImportPick } from '@/composables/useImportPick';
+import { useSectionTools, downloadText } from '@/composables/useSectionTools';
 
 const { t } = useI18n();
 // the YAML file an import picks, read (useImportPick)
@@ -31,6 +32,7 @@ const { readYamlFile } = useImportPick();
 const {
   action,
   activeEditor,
+  baselineRaw,
   busy,
   busyOrTemplated,
   canDesignForms,
@@ -74,6 +76,8 @@ const {
   selectForm,
   showView,
   startResize,
+  textChangesOn,
+  textToolsOn,
   toggleCollapse,
   treeFilter,
 } = inject('designer');
@@ -1152,14 +1156,7 @@ function ctxDownloadFile() {
   closeContextMenu();
   const formIds = Object.keys(forms.value).filter((id) => formMeta.value[id]?.source === source);
   const content = formIds.map((id) => forms.value[id]).join('\n---\n');
-  if (!content) return;
-  const blob = new Blob([content], { type: 'text/yaml' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = source || 'forms.yaml';
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadText(content, source || 'forms.yaml');
 }
 
 const fileToDelete = ref(null);
@@ -1406,7 +1403,36 @@ onMounted(() => {
   if (editorView.value === 'preview') refreshPreview();
 });
 
-defineExpose({ actions, refreshPreview, visualEditor });
+// ─── the text tools : Format, Diff, Download and Revert, as every section gives them ───
+// the form open : its YAML laid out, compared with the form as read, saved as its file (by the
+// file's name), put back as read ; the designer's toolbar calls them (useSectionTools)
+const tools = useSectionTools({
+  getText: () => (currentForm.value ? forms.value[currentForm.value] : undefined),
+  setText: (text) => {
+    if (currentForm.value) forms.value[currentForm.value] = text;
+  },
+  diffTexts: () =>
+    currentForm.value
+      ? { saved: baselineRaw.value.forms[currentForm.value] || '', current: forms.value[currentForm.value] || '' }
+      : null,
+  downloadFile: () =>
+    currentForm.value
+      ? {
+          text: forms.value[currentForm.value] || '',
+          name: idmapping.value.find((x) => x.id === currentForm.value)?.source || 'form.yaml',
+        }
+      : null,
+  revert: () => {
+    if (currentForm.value && baselineRaw.value.forms[currentForm.value] !== undefined)
+      forms.value[currentForm.value] = baselineRaw.value.forms[currentForm.value];
+  },
+  canFormat: () => textToolsOn.value,
+  canDiff: () => textChangesOn.value,
+  canDownload: () => textToolsOn.value,
+  canRevert: () => textChangesOn.value,
+});
+
+defineExpose({ actions, refreshPreview, tools, visualEditor });
 </script>
 <template>
   <div class="designer-editor">

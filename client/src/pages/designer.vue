@@ -17,7 +17,6 @@ import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { usePushTarget } from '@/composables/usePushTarget';
 import { useVersions } from '@/composables/useVersions';
 import Helpers from '@/lib/Helpers';
-import { KEY_SECTIONS, isFileText } from '@/lib/keyFiles';
 import { RTE_KEY } from '@/lib/rteImageEdit';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -221,18 +220,13 @@ const {
   backupBeforeRestore,
   backupToRestore,
   backups,
-  baselineRaw,
   busy,
   busyOrTemplated,
   canDesignForms,
   canRestore,
-  categories,
-  categoriesEdit,
   categoriesObj,
   collapsedPaths,
   configTemplated,
-  constants,
-  constantsEdit,
   currentForm,
   currentFormName,
   editorTarget,
@@ -245,9 +239,6 @@ const {
   idmapping,
   isDirty,
   isValid,
-  keyBuffers,
-  keySelected,
-  keySplit,
   keyTab,
   loadBackups,
   loadConfigMode,
@@ -362,30 +353,6 @@ async function editorPaste() {
   }
   if (text) activeEditor.value.insert(text);
 }
-function editorFormat() {
-  const fmt = (val) => {
-    try {
-      return YAML.stringify(YAML.parse(val));
-    } catch {
-      return null;
-    }
-  };
-  if (currentTab.value === 'Categories') {
-    const r = fmt(categoriesEdit.value);
-    if (r) categoriesEdit.value = r;
-  } else if (currentTab.value === 'Constants') {
-    const r = fmt(constantsEdit.value);
-    if (r) constantsEdit.value = r;
-  } else if (currentTab.value === 'Forms' && currentForm.value) {
-    const r = fmt(forms.value[currentForm.value]);
-    if (r) forms.value[currentForm.value] = r;
-  } else if (FILE_SECTIONS[currentTab.value] && projectFiles.value?.selected) {
-    // a playbook, a vars file, an inventory's : its YAML laid out the same way
-    const r = fmt(projectFiles.value.getText());
-    if (r) projectFiles.value.setText(r);
-  }
-}
-
 const route = useRoute();
 const router = useRouter();
 const store = useAppStore();
@@ -393,64 +360,30 @@ const store = useAppStore();
 // the explorer's width of the forms, the categories and the constants (useExplorerResize)
 const { treeWidthPct, startResize } = useExplorerResize('.designer-layout');
 
-function editorRevert() {
-  if (KEY_SECTIONS[currentTab.value] && keySplit(KEY_SECTIONS[currentTab.value])) {
-    // its files as they were : the open one again when it is still there
-    const key = KEY_SECTIONS[currentTab.value];
-    keyBuffers.value[key] = { ...baselineRaw.value.keyBuffers[key] };
-    if (!(keySelected.value[key] in keyBuffers.value[key]))
-      keySelected.value[key] = Object.keys(keyBuffers.value[key]).sort()[0] || '';
-  } else if (currentTab.value === 'Categories') {
-    categories.value = baselineRaw.value.categories;
-  } else if (currentTab.value === 'Constants') {
-    constants.value = baselineRaw.value.constants;
-  } else if (currentTab.value === 'Forms' && currentForm.value) {
-    if (baselineRaw.value.forms[currentForm.value] !== undefined) {
-      forms.value[currentForm.value] = baselineRaw.value.forms[currentForm.value];
-    }
-  }
-}
-
+// ─── the section shown, and its text tools (useSectionTools) ──────────────────
+// every section component exposes Format, Diff, Download and Revert the same way (tools) : the
+// toolbar calls the shown one's, whatever section it is
+const activeSection = computed(() => configSection.value || projectFiles.value || rteSection.value);
 const showDiffModal = ref(false);
 const diffSaved = ref('');
 const diffCurrent = ref('');
+/**
+ * Diff : what the section has open, as read and as it is now, in the designer's dialog.
+ *
+ * Args:
+ *   texts (object|null): { saved, current } from the section's tools ; null : nothing open.
+ */
+function showDiff(texts) {
+  if (!texts) return;
+  diffSaved.value = texts.saved;
+  diffCurrent.value = texts.current;
+  showDiffModal.value = true;
+}
 
 // the icon dialog's folded parts (AppFormsSection's) : kept while the designer is open, whatever
 // section is shown in between
 const iconSections = ref({ icons: true, style: false, overlay: false });
 
-// Download YAML
-function downloadYaml() {
-  let content = '';
-  let filename = 'config.yaml';
-  if (currentTab.value === 'Categories') {
-    content = categories.value;
-    filename = 'categories.yaml';
-  } else if (currentTab.value === 'Constants') {
-    content = constants.value;
-    filename = 'constants.yaml';
-  } else if (currentTab.value === 'Forms' && currentForm.value) {
-    content = forms.value[currentForm.value] || '';
-    const mapping = idmapping.value.find((x) => x.id === currentForm.value);
-    filename = mapping?.source || 'form.yaml';
-  } else if (FILE_SECTIONS[currentTab.value] && projectFiles.value?.selected) {
-    // the file open, by its own name
-    content = projectFiles.value.getText();
-    filename = projectFiles.value.selected.split('/').pop();
-  } else if (RTE_SECTIONS.includes(currentTab.value) && rteSection.value?.selected) {
-    // the runtime environment open, by its name
-    content = rteSection.value.getText();
-    filename = `${rteSection.value.selected}.yaml`;
-  }
-  if (!content) return;
-  const blob = new Blob([content], { type: 'text/yaml' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
 // which tab shows : 'yaml' (the editor and its toolbar), 'visual' (the categories, the constants
 // or a form, as an outline) or 'preview' (the form, rendered) ; a link may open the visual one
 // a section still to build has its Visual tab too, empty for now
@@ -582,34 +515,6 @@ watch(currentForm, (form) => {
   if (!form) editorView.value = 'yaml';
   else if (editorView.value === 'preview') formsSection.value?.refreshPreview();
 });
-
-function editorDiff() {
-  const key = keyTab.value;
-  const file = key && keySplit(key) ? keySelected.value[key] : '';
-  if (key && isFileText(file)) {
-    // the file open, as it was read and as it is now
-    diffSaved.value = baselineRaw.value.keyBuffers[key]?.[file] ?? '';
-    diffCurrent.value = keyBuffers.value[key][file] ?? '';
-  } else if (currentTab.value === 'Categories') {
-    diffSaved.value = baselineRaw.value.categories || '';
-    diffCurrent.value = categories.value;
-  } else if (currentTab.value === 'Constants') {
-    diffSaved.value = baselineRaw.value.constants || '';
-    diffCurrent.value = constants.value;
-  } else if (currentTab.value === 'Forms' && currentForm.value) {
-    diffSaved.value = baselineRaw.value.forms[currentForm.value] || '';
-    diffCurrent.value = forms.value[currentForm.value] || '';
-  } else if (FILE_SECTIONS[currentTab.value] && projectFiles.value?.selected) {
-    diffSaved.value = projectFiles.value.savedText() || '';
-    diffCurrent.value = projectFiles.value.getText() || '';
-  } else if (RTE_SECTIONS.includes(currentTab.value) && rteSection.value?.selected) {
-    diffSaved.value = rteSection.value.savedText() || '';
-    diffCurrent.value = rteSection.value.getText() || '';
-  } else {
-    return;
-  }
-  showDiffModal.value = true;
-}
 
 const lockAge = computed(() => {
   if (lock.value?.lock) {
@@ -1055,27 +960,46 @@ const {
 // What the section shown offers : the actions of config/designerActions.js (their icons, titles
 // and order are its, the same in every section), each with what it does and when it is off.
 const toolbarActions = computed(() => {
+  const own = sectionActions();
+  // a section not there yet (its component still to mount) : no bar
+  if (!own) return [];
+  // Format, Diff, Download and Revert : the section's own handlers, each on as it says
+  const tools = activeSection.value?.tools || {};
+  return [
+    ...own,
+    { key: 'format', run: () => tools.format?.(), disabled: !tools.canFormat, show: editorView.value === 'yaml' },
+    { key: 'diff', run: () => showDiff(tools.diff?.()), disabled: !tools.canDiff },
+    { key: 'download', run: () => tools.download?.(), disabled: !tools.canDownload },
+    { key: 'revert', run: () => tools.revert?.(), disabled: !tools.canRevert },
+  ];
+});
+
+/**
+ * The actions of the section shown besides its text tools : its own, and the text editor's.
+ *
+ * Returns:
+ *   object[]|null: the actions ; null while the section's component is not there.
+ */
+function sectionActions() {
   const yaml = editorView.value === 'yaml';
   const visual = editorView.value === 'visual';
-  // the text editor's own : undo, redo, cut, copy, paste, format, find, compare
-  const textActions = (off, diffOff) => [
+  // the text editor's own : undo, redo, cut, copy, paste, find
+  const textActions = (off) => [
     { key: 'undo', run: editorUndo, disabled: off, show: yaml },
     { key: 'redo', run: editorRedo, disabled: off, show: yaml },
     { key: 'cut', run: editorCut, disabled: off, show: yaml },
     { key: 'copy', run: editorCopy, disabled: off, show: yaml },
     { key: 'paste', run: editorPaste, disabled: off, show: yaml },
-    { key: 'format', run: editorFormat, disabled: off, show: yaml },
     { key: 'find', run: editorFind, disabled: off, show: yaml },
-    { key: 'diff', run: editorDiff, disabled: diffOff },
   ];
 
   // the RTE images, their builds, the builders : their own (each component's actions)
   if (RTE_SECTIONS.includes(currentTab.value)) {
     const r = rteSection.value;
-    if (!r) return [];
+    if (!r) return null;
     const none = r.busy || !r.selected;
-    // its own (new, save, push, build, its inserts, reload, revert), and the YAML tab's text
-    // actions, validate and download, as every section with YAML has
+    // its own (new, save, push, build, its inserts, reload), and the YAML tab's text actions and
+    // validate, as every section with YAML has
     return [
       ...(r.actions || []),
       // an earlier version of the one open (the shared Restore dialog)
@@ -1086,15 +1010,14 @@ const toolbarActions = computed(() => {
         title: t('designer.versions.button'),
       },
       { key: 'validate', run: () => validateRte(r), disabled: none },
-      ...textActions(none || r.readOnly, none || !r.dirty),
-      { key: 'download', run: downloadYaml, disabled: none },
+      ...textActions(none || r.readOnly),
     ];
   }
 
   // the playbooks, the vars files, the inventories : the file open
   if (FILE_SECTIONS[currentTab.value]) {
     const f = projectFiles.value;
-    if (!f) return [];
+    if (!f) return null;
     const none = f.busy || !f.selected;
     const inventories = currentTab.value === 'Inventories';
     const workflows = currentTab.value === 'Workflows';
@@ -1147,7 +1070,7 @@ const toolbarActions = computed(() => {
         disabled: !canRestoreVersion.value,
         title: t('designer.versions.button'),
       },
-      ...textActions(none, none || !f.dirty),
+      ...textActions(none),
       // a variable added to the vars file open (its Visual tab) : the same Add as the other sections'
       {
         key: 'add',
@@ -1157,8 +1080,6 @@ const toolbarActions = computed(() => {
         title: t('designer.files.addKey'),
       },
       { key: 'reload', run: () => f.reload(), disabled: f.busy },
-      { key: 'download', run: downloadYaml, disabled: none },
-      { key: 'revert', run: () => f.revert(), disabled: !f.dirty || f.busy },
     ];
   }
 
@@ -1203,7 +1124,7 @@ const toolbarActions = computed(() => {
           title: syncing.value ? t('designer.syncing') : undefined,
         },
     { key: 'restore', run: restore, show: canRestore.value, disabled: busyOrTemplated.value },
-    ...textActions(busy.value || !editorTarget.value, busy.value || !isDirty.value || !editorTarget.value),
+    ...textActions(busy.value || !editorTarget.value),
     // the visual tab : a row added to its outline (a category, a constant, a field)
     {
       key: 'add',
@@ -1213,10 +1134,8 @@ const toolbarActions = computed(() => {
       title:
         tab === 'Categories' ? t('designer.addCategory') : forms ? t('designer.addField') : t('designer.addConstant'),
     },
-    { key: 'download', run: downloadYaml, disabled: busy.value || !editorTarget.value },
-    { key: 'revert', run: editorRevert, disabled: busy.value || !isDirty.value || !editorTarget.value },
   ];
-});
+}
 
 onMounted(async () => {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });

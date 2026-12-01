@@ -32,6 +32,7 @@ import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import Helpers from '@/lib/Helpers';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
+import { useSectionTools } from '@/composables/useSectionTools';
 import { leavesDesignerSection } from '@/config/designerTabs';
 import { varsKind } from '@/config/varsFile';
 import { workflowSkeleton } from '@/config/workflowFile';
@@ -763,6 +764,20 @@ function leave(go) {
   return false;
 }
 
+// ─── the text tools : Format, Diff, Download and Revert, as every section gives them ───
+// the file open, by its own name ; the designer's toolbar calls them (useSectionTools)
+const tools = useSectionTools({
+  getText: () => content.value,
+  setText: (text) => (content.value = text),
+  diffTexts: () => (selected.value ? { saved: loadedContent.value || '', current: content.value || '' } : null),
+  downloadFile: () => (selected.value ? { text: content.value, name: selected.value.split('/').pop() } : null),
+  revert,
+  canFormat: () => !busy.value && !!selected.value,
+  canDiff: () => !busy.value && !!selected.value && dirty.value,
+  canDownload: () => !busy.value && !!selected.value,
+  canRevert: () => dirty.value && !busy.value,
+});
+
 /**
  * Loads the files and opens the first the explorer lists (for the inventories, the first
  * inventory's inventory.yaml) : the section opens on a file rather than on nothing.
@@ -812,6 +827,8 @@ defineExpose({
   dirty,
   busy,
   selected,
+  // Format, Diff, Download and Revert (useSectionTools)
+  tools,
   repository: computed(() => listing.value.repository),
   unpushed: computed(() => listing.value.dirty),
   localInventory,

@@ -178,7 +178,10 @@ const actions = computed(() => {
   ];
 });
 
-defineExpose({ actions, visualEditor });
+// Format, Diff, Download and Revert : the files' own (AppKeySection), for the designer's toolbar
+const tools = computed(() => keySection.value?.tools);
+
+defineExpose({ actions, visualEditor, tools });
 </script>
 <template>
   <AppKeySection ref="keySection" sectionKey="constants">

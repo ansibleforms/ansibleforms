@@ -754,6 +754,11 @@ export function useDesignerConfig({
     if (isConfigTab.value) return true;
     return currentTab.value === 'Forms' && !!currentForm.value && forms.value[currentForm.value] !== undefined;
   });
+  // the text tools of the forms, the categories and the constants (useSectionTools) : Format and
+  // Download once an editor shows content and nothing is in flight, Diff and Revert while the
+  // configuration has changes too
+  const textToolsOn = computed(() => !busy.value && !!editorTarget.value);
+  const textChangesOn = computed(() => textToolsOn.value && isDirty.value);
   // repo mode with the base config in the database : a restore only affects the
   // config (categories/roles/constants), the forms stay in git
   const repoConfigMode = computed(() => configInDatabase.value && formsRepos.value.length > 0);
@@ -1269,6 +1274,8 @@ export function useDesignerConfig({
     configInDatabase,
     isConfigTab,
     editorTarget,
+    textToolsOn,
+    textChangesOn,
     repoConfigMode,
     canRestore,
     syncing,
