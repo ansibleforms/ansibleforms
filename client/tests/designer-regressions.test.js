@@ -202,7 +202,13 @@ describe('read-only offers no Save and leave', () => {
     const at = designer.indexOf('const canSaveForms');
     const line = designer.slice(at, designer.indexOf('\n', at));
     expect(line).toMatch(/lock\.value\?\.match/);
-    expect(designer).toMatch(/askToLeave\(canSaveForms\.value \? \(\) => saveForms\(\) : null/);
+    expect(designer).toMatch(
+      /useUnsavedGuard\(isDirty, \(\) => saveForms\(\), \{\s*canSave: \(\) => canSaveForms\.value,?\s*\}\)/,
+    );
+    // the guard offers the save only while canSave says so
+    expect(read('src/composables/useUnsavedGuard.js')).toMatch(
+      /askToLeave\(save && \(!canSave \|\| canSave\(\)\) \? save : null/,
+    );
   });
 });
 

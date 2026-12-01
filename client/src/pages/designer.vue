@@ -3,8 +3,8 @@ import { ref, onMounted, onBeforeUnmount, computed, nextTick, watch, provide } f
 import { slugOf, slugMatches, findBySlug } from '@/lib/formsPath';
 import { DESIGNER_TABS } from '@/config/designerTabs';
 import { designerViews } from '@/config/designerViews';
-import getSettings from '@/config/settings';
-import { EXPLORER_WIDTH, explorerWidthAfterDrag, explorerColumns } from '@/config/fileExplorer';
+import { explorerColumns } from '@/config/fileExplorer';
+import { useExplorerResize } from '@/composables/useExplorerResize';
 import Lock from '@/lib/Lock';
 import { useAppStore } from '@/stores/app';
 import { useLiveEvent } from '@/composables/useLiveEvent';
@@ -12,9 +12,11 @@ import Backup from '@/lib/Backup';
 import Profile from '@/lib/Profile';
 import YAML from 'yaml';
 import { toast } from 'vue-sonner';
-import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
+import { usePushTarget } from '@/composables/usePushTarget';
+import { useVersions } from '@/composables/useVersions';
 import Helpers from '@/lib/Helpers';
-import axios from 'axios';
 import { KEY_SECTIONS, isFileText } from '@/lib/keyFiles';
 import { RTE_KEY } from '@/lib/rteImageEdit';
 import dayjs from 'dayjs';
@@ -174,6 +176,18 @@ function canDesignFiles(kind) {
 // without them the dialog's lists answer 403, so it is neither mounted nor offered ; the user then
 // chooses among the repositories there are
 const canCreateRepositories = computed(() => mayOpen('/settings/repositories', store.profile?.options));
+// the Push dialog : its state, the repositories' New dialog over it, the clone awaited (usePushTarget)
+const {
+  pushTarget,
+  pushTargetBusy,
+  repoDialog,
+  repoDialogSettings,
+  openPushTarget,
+  onPushTarget,
+  onPushTargetAll,
+  onPushTargetNew,
+  onRepoCreated,
+} = usePushTarget({ canCreateRepositories });
 // the section components of the configuration (AppFormsSection, AppCategoriesSection,
 // AppConstantsSection) : their own toolbar actions, the form's preview, their Visual tab
 const formsSection = ref(null);
@@ -203,7 +217,7 @@ const config = useDesignerConfig({
   addressedForm,
 });
 const {
-  askToLeaveForms,
+  canSaveForms,
   backupBeforeRestore,
   backupToRestore,
   backups,
@@ -266,119 +280,6 @@ const {
 const canCreateInventories = computed(
   () => canDesignFiles('inventories') && mayOpen('/settings/repositories', store.profile?.options),
 );
-// the dialog open : { section, title, help, repositories, selected, canCreate, pushAll, usage,
-// name (a new repository's name preset), autoPush (pushed once its new repository is cloned),
-// push (name) => Promise, pushEvery () => Promise } ; null : closed
-const pushTarget = ref(null);
-// a new repository's clone, or a push, under way : the dialog waits
-const pushTargetBusy = ref(false);
-// the repositories' New dialog (Settings > Repositories), its usage preset and not to change here
-const repoDialog = ref(null);
-const repoDialogSettings = computed(() => {
-  const repositories = getSettings(t).repositories;
-  const inventories = pushTarget.value?.section === 'Inventories';
-  return {
-    ...repositories,
-    // the inventories' says what it makes : a new inventory (a repository, named as the section)
-    ...(inventories ? { label: t('designer.formInventory'), labelPlural: t('designer.inventories') } : {}),
-    fields: repositories.fields.map((f) => (f.step === 'usage' ? { ...f, readonly: true } : f)),
-  };
-});
-
-/**
- * Opens the push dialog.
- *
- * Args:
- *   target (object): what it pushes (pushTarget's shape, without the defaults).
- */
-function openPushTarget(target) {
-  pushTarget.value = {
-    title: t('designer.pushTarget.title'),
-    help: '',
-    repositories: [],
-    selected: '',
-    canCreate: false,
-    pushAll: false,
-    autoPush: false,
-    name: '',
-    ...target,
-  };
-}
-
-/**
- * Pushes into the repository chosen in the dialog : the section's own push, the dialog closed once
- * it is done (it stays open, its choice kept, when it failed).
- *
- * Args:
- *   name (string): the repository.
- */
-async function onPushTarget(name) {
-  const target = pushTarget.value;
-  if (!target || !name) return;
-  pushTargetBusy.value = true;
-  try {
-    const done = await target.push(name);
-    if (done !== false && pushTarget.value === target) pushTarget.value = null;
-  } finally {
-    pushTargetBusy.value = false;
-  }
-}
-
-/** The forms' Push all, from the dialog. */
-async function onPushTargetAll() {
-  const target = pushTarget.value;
-  if (!target?.pushEvery) return;
-  pushTarget.value = null;
-  await target.pushEvery();
-}
-
-/** The dialog's New repository : the repositories' New dialog, the section's usage preset. */
-function onPushTargetNew() {
-  const target = pushTarget.value;
-  if (!target || !canCreateRepositories.value) return;
-  repoDialog.value?.newItem({ [target.usage]: true, ...(target.name ? { name: target.name } : {}) });
-}
-
-/**
- * The new repository is created : once cloned, it is chosen in the dialog (a local inventory is
- * pushed into it at once : the repository is that inventory) ; a clone that failed is said.
- *
- * Args:
- *   name (string): the repository's name.
- */
-async function onRepoCreated(name) {
-  const target = pushTarget.value;
-  pushTargetBusy.value = true;
-  try {
-    for (let i = 0; i < 60; i++) {
-      let status;
-      try {
-        status = (await axios.get(`/api/v2/repository/${encodeURIComponent(name)}`)).data?.status;
-      } catch {
-        status = null;
-      }
-      if (status === 'success') {
-        // the dialog closed meanwhile : nothing more to do
-        if (!target || pushTarget.value !== target) return;
-        target.repositories = [...new Set([...target.repositories, name])];
-        target.selected = name;
-        if (target.autoPush) {
-          pushTargetBusy.value = false;
-          await onPushTarget(name);
-        }
-        return;
-      }
-      if (status === 'failed') {
-        // the content stays local
-        toast.error(t('designer.pushTarget.cloneFailed', { name }));
-        return;
-      }
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-  } finally {
-    pushTargetBusy.value = false;
-  }
-}
 
 /**
  * The Push of a files section's local content : a local inventory (into a new repository, named
@@ -489,30 +390,8 @@ const route = useRoute();
 const router = useRouter();
 const store = useAppStore();
 
-const treeWidthPct = ref(EXPLORER_WIDTH.start);
-function startResize(e) {
-  e.preventDefault();
-  const layout = e.target.closest('.designer-layout');
-  if (!layout) return;
-  const startX = e.clientX;
-  const layoutRect = layout.getBoundingClientRect();
-  const startPct = treeWidthPct.value;
-  function onMove(ev) {
-    const dx = ev.clientX - startX;
-    treeWidthPct.value = explorerWidthAfterDrag(startPct, dx, layoutRect.width);
-    layout.style.gridTemplateColumns = `1fr 1rem ${treeWidthPct.value}%`;
-  }
-  function onUp() {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
-  }
-  document.body.style.cursor = 'col-resize';
-  document.body.style.userSelect = 'none';
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
-}
+// the explorer's width of the forms, the categories and the constants (useExplorerResize)
+const { treeWidthPct, startResize } = useExplorerResize('.designer-layout');
 
 function editorRevert() {
   if (KEY_SECTIONS[currentTab.value] && keySplit(KEY_SECTIONS[currentTab.value])) {
@@ -1152,162 +1031,27 @@ async function loadAll() {
 }
 
 // Unsaved work : the designer keeps everything in memory until Save, so leaving
-// the page throws it away. Two guards, because they cover different exits.
-// 1. reload / tab close / external link : only the browser's own prompt can stop
-//    that, and it needs preventDefault (returnValue for the older engines).
-function onBeforeUnload(e) {
-  if (!isDirty.value) return;
-  e.preventDefault();
-  e.returnValue = '';
-}
-
-// ─── Restore : an earlier version of what is open (AppRestoreVersionDialog) ─────
-// The file sections and the runtime environments : the versions of the file open (its git history
-// in a repository, its snapshots in a local folder), read again when another one opens and after a
-// save or a push ; one picked goes into the editor, unsaved. The configuration's sections keep
-// their own Restore (the configuration backups : restore()).
-
-/**
- * What Restore works on in the section shown : the file or the runtime environment open, with the
- * addresses its versions are read from.
- *
- * Returns:
- *   object|null: { key (what is open, as a watch compares it), versionsUrl, versionUrl (one
- *     version, its id added), params (the file's path), rte (a runtime environment's) }, or null
- *     with nothing open (a new runtime environment not saved yet included).
- */
-const restoreTarget = computed(() => {
-  const kind = FILE_SECTIONS[currentTab.value];
-  if (kind) {
-    const f = projectFiles.value;
-    if (!f?.selected) return null;
-    const api = `/api/v2/files/${kind}`;
-    return {
-      key: `${kind}:${f.selected}`,
-      versionsUrl: `${api}/versions`,
-      versionUrl: `${api}/version`,
-      params: { path: f.selected },
-      rte: false,
-    };
-  }
-  if (RTE_SECTIONS.includes(currentTab.value)) {
-    const name = rteSection.value?.savedName;
-    if (!name) return null;
-    const api = `/api/v2/rte-images/${encodeURIComponent(name)}`;
-    return { key: `rte:${name}`, versionsUrl: `${api}/versions`, versionUrl: `${api}/version`, params: {}, rte: true };
-  }
-  return null;
+// the page throws it away. Two guards, because they cover different exits (useUnsavedGuard) :
+// 1. reload / tab close / external link : only the browser's own prompt can stop that.
+// 2. in-app navigation (navbar, sidebar, browser back) and releasing the lock : the app's
+//    Unsaved changes dialog (AppUnsavedDialog), as every page that saves : Save and leave,
+//    Leave without saving, or Cancel to stay. Save and leave only when the forms can be saved
+//    from here (canSaveForms : the lock ours, forms designable, not a ytt template) ; else it
+//    says so.
+const { ask: askToLeaveForms } = useUnsavedGuard(isDirty, () => saveForms(), {
+  canSave: () => canSaveForms.value,
 });
 
-// the versions of what is open ({ key, source, versions }), and the dialog shown
-const restoreVersions = ref({ key: '', source: 'git', versions: [] });
-const showRestoreVersion = ref(false);
-
-/**
- * Reads the versions of what is open (none : an empty list). A failure leaves Restore greyed out,
- * logged, never a toast : the toolbar asks on every file opened.
- */
-async function loadRestoreVersions() {
-  const target = restoreTarget.value;
-  if (!target) {
-    restoreVersions.value = { key: '', source: 'git', versions: [] };
-    return;
-  }
-  try {
-    const out = (await axios.get(target.versionsUrl, { params: target.params })).data || {};
-    // another one opened meanwhile : this answer is not its
-    if (restoreTarget.value?.key !== target.key) return;
-    restoreVersions.value = { key: target.key, source: out.source || 'git', versions: out.versions || [] };
-  } catch (e) {
-    console.warn(`The versions of ${target.key} could not be read`, e);
-    if (restoreTarget.value?.key === target.key)
-      restoreVersions.value = { key: target.key, source: 'git', versions: [] };
-  }
-}
-
-// read again when another one opens, and once a save or a push is done (not while it is edited) :
-// what is open, whether it is changed and whether it waits for a push, as one key
-watch(
-  () => {
-    const section = FILE_SECTIONS[currentTab.value]
-      ? projectFiles.value
-      : RTE_SECTIONS.includes(currentTab.value)
-        ? rteSection.value
-        : null;
-    return `${restoreTarget.value?.key || ''}|${section?.dirty ? 'dirty' : ''}|${section?.unpushed ? 'unpushed' : ''}`;
-  },
-  (key) => {
-    if (key.split('|')[1] === 'dirty') return;
-    loadRestoreVersions();
-  },
-  { immediate: true },
-);
-
-// Restore : on, with something open, nothing under way, the editor writable, and a version whose
-// text is not the one saved now
-const canRestoreVersion = computed(() => {
-  const kind = FILE_SECTIONS[currentTab.value];
-  const section = kind ? projectFiles.value : rteSection.value;
-  if (!restoreTarget.value || !section || section.busy) return false;
-  const writable = kind ? !!lock.value?.match && canDesignFiles(kind) : !section.readOnly;
-  return (
-    writable &&
-    restoreVersions.value.key === restoreTarget.value.key &&
-    restoreVersions.value.versions.some((v) => !v.current)
-  );
-});
-
-/** Restore : the versions read again (a push elsewhere may have added one), then the dialog. */
-async function openRestoreVersion() {
-  if (!canRestoreVersion.value) return;
-  await loadRestoreVersions();
-  showRestoreVersion.value = true;
-}
-
-/**
- * One version's text, as the dialog shows it : a runtime environment's entry written as its
- * YAML tab writes it ; a whole file (its entry not in that version) said so.
- *
- * Args:
- *   id (string): the version.
- *
- * Returns:
- *   Promise<object>: { content, whole }.
- */
-async function loadRestoreVersion(id) {
-  const target = restoreTarget.value;
-  if (!target) return { content: '', whole: false };
-  const out = (await axios.get(target.versionUrl, { params: { ...target.params, id } })).data || {};
-  if (!target.rte) return { content: out.content || '', whole: false };
-  if (!out.entry) return { content: out.content || '', whole: true };
-  return { content: rteSection.value?.shapeText(out.content || '') ?? out.content, whole: false };
-}
-
-// the text open, as the dialog compares a version with it
-const restoreCurrentText = computed(() => {
-  if (!showRestoreVersion.value) return '';
-  if (FILE_SECTIONS[currentTab.value]) return projectFiles.value?.getText() || '';
-  // a runtime environment : its entry, as its versions are given (its YAML tab shows its whole file)
-  return rteSection.value?.entryText() || '';
-});
-
-/**
- * Puts the version picked in the editor, unsaved : the user then saves it (and pushes it in a
- * repository).
- *
- * Args:
- *   text (string): the version's text.
- */
-function restoreVersion(text) {
-  try {
-    if (FILE_SECTIONS[currentTab.value]) projectFiles.value?.setText(text);
-    else rteSection.value?.restoreText(text);
-    showRestoreVersion.value = false;
-    toast.success(t('designer.versions.restored'));
-  } catch (e) {
-    toast.error(t('designer.versions.loadFailed', { error: e.message }));
-  }
-}
+// ─── Restore : an earlier version of what is open (useVersions, AppRestoreVersionDialog) ─────
+const {
+  restoreVersions,
+  showRestoreVersion,
+  canRestoreVersion,
+  openRestoreVersion,
+  loadRestoreVersion,
+  restoreCurrentText,
+  restoreVersion,
+} = useVersions({ currentTab, lock, projectFiles, rteSection, FILE_SECTIONS, RTE_SECTIONS, canDesignFiles });
 
 // ─── the toolbar ──────────────────────────────────────────────────────────────
 // What the section shown offers : the actions of config/designerActions.js (their icons, titles
@@ -1476,13 +1220,7 @@ const toolbarActions = computed(() => {
   ];
 });
 
-onBeforeRouteLeave(() => {
-  if (!isDirty.value) return true;
-  return askToLeaveForms();
-});
-
 onMounted(async () => {
-  window.addEventListener('beforeunload', onBeforeUnload);
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
   authenticated.value = !!(await Profile.load());
   if (!authenticated.value) {
@@ -1509,7 +1247,6 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener('beforeunload', onBeforeUnload);
   unmounted.value = true;
   if (lockInterval.value) clearInterval(lockInterval.value);
   themeObserver.disconnect();

@@ -29,7 +29,6 @@ import axios from 'axios';
 import { KEY_SECTIONS, isFileText, fileKeyOf } from '@/lib/keyFiles';
 import { skippedPulls } from '@/lib/pullResults';
 import { SECTION_USAGE, keyIsLocal, pushTargetChoices } from '@/lib/pushTarget';
-import { askToLeave } from '@/lib/unsavedPrompt';
 import { treeFolders } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
 import { useI18n } from 'vue-i18n';
@@ -1195,21 +1194,9 @@ export function useDesignerConfig({
     }
     return items.sort((a, b) => ((a.name || '').toLowerCase() > (b.name || '').toLowerCase() && 1) || -1);
   }
-  // 2. in-app navigation (navbar, sidebar, browser back) and releasing the lock : the app's
-  //    Unsaved changes dialog (AppUnsavedDialog), as every page that saves : Save and leave,
-  //    Leave without saving, or Cancel to stay. Save and leave only when the forms can be saved
-  //    from here (the lock ours, forms designable, not a ytt template) ; else it says so.
+  // the forms can be saved from here : the lock ours, forms designable, not a ytt template (the
+  // designer's Unsaved changes dialog offers Save and leave only then, useUnsavedGuard)
   const canSaveForms = computed(() => canDesignForms.value && !!lock.value?.match && !configTemplated.value);
-
-  /**
-   * Asks whether to leave the forms with their unsaved changes, in the app's dialog.
-   *
-   * Returns:
-   *   Promise<boolean>: true to leave (saved, or dropped), false to stay.
-   */
-  function askToLeaveForms() {
-    return askToLeave(canSaveForms.value ? () => saveForms() : null, () => isDirty.value);
-  }
 
   return {
     ...keyFiles,
@@ -1318,6 +1305,5 @@ export function useDesignerConfig({
     formIdsForSave,
     formnames,
     canSaveForms,
-    askToLeaveForms,
   };
 }

@@ -36,17 +36,12 @@ import { askToLeave } from '@/lib/unsavedPrompt';
 import { varsKind } from '@/config/varsFile';
 import { workflowSkeleton } from '@/config/workflowFile';
 import { newYamlText, savedTexts } from '@/lib/newYamlText';
-import {
-  EXPLORER_WIDTH,
-  explorerWidthAfterDrag,
-  explorerFolded,
-  explorerColumns,
-  openFirstExplorerItem,
-} from '@/config/fileExplorer';
+import { explorerFolded, explorerColumns, openFirstExplorerItem } from '@/config/fileExplorer';
 import { inventoryOf, inventoryFileRole, inInventory } from '@/config/inventoryTree';
 import { treeRows, emptyFolders, explorerRoot, newItemFolder, SECTION_FOLDERS } from '@/lib/fileTree';
 import { repositoryOfFile } from '@/lib/pushTarget';
 import { useExplorer } from '@/composables/useExplorer';
+import { useExplorerResize } from '@/composables/useExplorerResize';
 import {
   uploadPathProblem,
   inventoryNameProblem as nameProblemOf,
@@ -396,6 +391,15 @@ const localFile = computed(() =>
   isInventories.value ? '' : repositoryOfFile(selected.value, listing.value.repositories) ? '' : selected.value,
 );
 const createValue = computed(() => String((asksName.value ? creating.value?.name : creating.value?.path) || '').trim());
+// the field the dialog edits : the name asked (an inventory, a vars file), else the path
+const createField = computed({
+  get: () => (asksName.value ? creating.value?.name : creating.value?.path) ?? '',
+  set: (v) => {
+    if (!creating.value) return;
+    if (asksName.value) creating.value.name = v;
+    else creating.value.path = v;
+  },
+});
 const CREATE_LOOK = {
   // a new playbook or vars file : its file name as the placeholder
   file: { icon: 'file', title: 'designer.newFile', help: 'designer.files.pathHelp', placeholder: 'file.yaml' },
@@ -700,28 +704,8 @@ async function remove() {
   }
 }
 
-// ─── the explorer's width (as the forms') ─────────────────────────────────────
-const treeWidthPct = ref(EXPLORER_WIDTH.start);
-function startResize(e) {
-  e.preventDefault();
-  const layout = e.target.closest('.af-files');
-  const startX = e.clientX;
-  const width = layout.getBoundingClientRect().width;
-  const startPct = treeWidthPct.value;
-  const onMove = (ev) => {
-    treeWidthPct.value = explorerWidthAfterDrag(startPct, ev.clientX - startX, width);
-  };
-  const onUp = () => {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
-  };
-  document.body.style.cursor = 'col-resize';
-  document.body.style.userSelect = 'none';
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
-}
+// ─── the explorer's width (useExplorerResize, as every section's) ──────────────
+const { treeWidthPct, startResize } = useExplorerResize('.af-files');
 
 // ─── leaving with changes ─────────────────────────────────────────────────────
 // another file, another page, or another section or tab of the designer : asked first, in the
@@ -935,14 +919,9 @@ defineExpose({
       />
     </div>
     <!-- nothing in the section : no explorer at all -->
-    <div v-if="!sectionEmpty" class="af-files-resize" @mousedown="!explorerFolded && startResize($event)"></div>
-    <!-- folded away : only its < remains, to bring it back -->
-    <div v-if="!sectionEmpty && explorerFolded" class="af-explorer-folded">
-      <span role="button" class="tree-add-btn" :title="t('designer.files.showExplorer')" @click="explorerFolded = false"
-        ><FaIcon icon="chevron-left"
-      /></span>
-    </div>
-    <AppExplorerColumn v-else-if="!sectionEmpty" class="af-files-tree">
+    <!-- the line to drag, or the chevron of the explorer folded away (AppExplorerHandle) -->
+    <AppExplorerHandle v-if="!sectionEmpty" @resize="startResize" />
+    <AppExplorerColumn v-if="!sectionEmpty && !explorerFolded" class="af-files-tree">
       <AppFileExplorer
         :explorer="explorer"
         :rows="rows"
@@ -1044,43 +1023,23 @@ defineExpose({
       </AppFileExplorer>
     </AppExplorerColumn>
 
-    <!-- a new file or folder : its path in the section's folder -->
-    <BsModal v-if="creating" size="md" :icon="createLook.icon" @close="creating = null">
-      <template #title>{{ t(createLook.title) }}</template>
-      <template #default>
-        <!-- the label above a field of the usual height, as the designer's other dialogs -->
-        <BsInput
-          v-if="asksName"
-          :isFloating="false"
-          v-model="creating.name"
-          :label="t(createLook.label || 'designer.newFileLabel')"
-          :placeholder="createLook.placeholder || 'file.yaml'"
-          :icon="createLook.icon"
-          :help="createHelp"
-          :hasError="!!inventoryNameProblem"
-          :errors="inventoryNameProblem ? [inventoryNameProblem] : []"
-          @keyup_enter="create()"
-        />
-        <BsInput
-          v-else
-          :isFloating="false"
-          v-model="creating.path"
-          :label="t('designer.files.path')"
-          :placeholder="createLook.placeholder || ''"
-          :icon="createLook.icon"
-          :help="createHelp"
-          @keyup_enter="create()"
-        />
-      </template>
-      <template #footer>
-        <BsButton
-          :icon="createLook.icon"
-          :disabled="!createValue || !!inventoryNameProblem || working"
-          @click="create()"
-          >{{ t('designer.files.create') }}</BsButton
-        >
-      </template>
-    </BsModal>
+    <!-- a new file or folder : its path in the section's folder ; an inventory's or a vars file's
+         name (AppNameDialog) -->
+    <AppNameDialog
+      v-if="creating"
+      v-model="createField"
+      :title="t(createLook.title)"
+      :icon="createLook.icon"
+      :label="asksName ? t(createLook.label || 'designer.newFileLabel') : t('designer.files.path')"
+      :placeholder="asksName ? createLook.placeholder || 'file.yaml' : createLook.placeholder || ''"
+      :help="createHelp"
+      :problem="inventoryNameProblem"
+      :buttonIcon="createLook.icon"
+      :buttonText="t('designer.files.create')"
+      :disabled="!createValue || !!inventoryNameProblem || working"
+      @create="create()"
+      @close="creating = null"
+    />
     <!-- import : a file from the computer, its path (or its inventory's name) checked as typed -->
     <AppImportFileDialog
       v-if="importing"
@@ -1097,86 +1056,19 @@ defineExpose({
       @import="doImport"
       @close="importing = false"
     />
-    <!-- a delete, asked first -->
-    <BsModal v-if="deleting" size="md" icon="trash" @close="deleting = ''">
-      <template #title>{{ t('designer.deleteFile') }}</template>
-      <template #default>
-        <p class="mb-0 fs-6">
-          <i18n-t keypath="designer.files.deleteConfirm" scope="global">
-            <template #name
-              ><strong>{{ deleting }}</strong></template
-            >
-          </i18n-t>
-        </p>
-      </template>
-      <template #footer>
-        <BsButton icon="trash" :disabled="working" @click="remove()">{{ t('common.delete') }}</BsButton>
-      </template>
-    </BsModal>
+    <!-- a delete, asked first (AppDeleteDialog) -->
+    <AppDeleteDialog
+      v-if="deleting"
+      :title="t('designer.deleteFile')"
+      keypath="designer.files.deleteConfirm"
+      :name="deleting"
+      :busy="working"
+      @confirm="remove()"
+      @close="deleting = ''"
+    />
   </div>
 </template>
 <style lang="scss" scoped>
-/* the editor and, on its right, the explorer : as the forms' (designer.vue) */
-.af-files {
-  display: grid;
-  align-items: stretch;
-  flex: 1 1 auto;
-  min-height: 0;
-  /* one row, as tall as the card leaves : the Visual tab scrolls inside it, never the card */
-  grid-template-rows: minmax(0, 1fr);
-}
-.af-files-editor {
-  min-width: 0;
-  /* a column, so the empty message can fill it and sit in its middle */
-  display: flex;
-  flex-direction: column;
-}
-/* the Visual tab : the height the card leaves (whatever the banners above take), scrolling inside
-   itself ; room for a field's focus ring */
-.af-files-visual {
-  margin-top: 0.5rem;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
-  margin-left: -0.25rem;
-}
-.af-files-resize {
-  cursor: col-resize;
-  align-self: stretch;
-  margin-top: 0.5rem;
-  position: relative;
-  &::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    border-radius: 1px;
-    background: transparent;
-    transition: background 0.15s;
-  }
-  &:hover::after {
-    background: var(--bs-border-color);
-  }
-}
-.af-explorer-folded {
-  margin-top: 0.5rem;
-  display: flex;
-  justify-content: center;
-}
-/* its height is the editor's column (AppExplorerColumn), never more : a long list scrolls inside */
-.af-files-tree {
-  margin-top: 0.5rem;
-}
-@media (max-width: 991.98px) {
-  .af-files {
-    grid-template-columns: 1fr !important;
-  }
-  .af-files-resize {
-    display: none;
-  }
-}
+/* the editor and, on its right, the explorer, as every section's (styles/_designer.scss) */
+@use '@/styles/designer';
 </style>

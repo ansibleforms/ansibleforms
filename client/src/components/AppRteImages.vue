@@ -50,15 +50,12 @@ import {
   SECTION_FOLDERS,
 } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
-import { rteDefinitionsFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
+import { useExplorerResize } from '@/composables/useExplorerResize';
+import { useSectionSave } from '@/composables/useSectionSave';
+import { rteDefinitionsFromYaml, pickEntries } from '@/lib/importEntries';
+import { useImportPick } from '@/composables/useImportPick';
 import { useAppStore } from '@/stores/app';
-import {
-  EXPLORER_WIDTH,
-  explorerWidthAfterDrag,
-  explorerFolded,
-  explorerColumns,
-  openFirstExplorerItem,
-} from '@/config/fileExplorer';
+import { explorerFolded, explorerColumns, openFirstExplorerItem } from '@/config/fileExplorer';
 
 const props = defineProps({
   view: { type: String, default: 'visual' },
@@ -71,6 +68,10 @@ const { t } = useI18n();
 const router = useRouter();
 const store = useAppStore();
 const api = '/api/v2/rte-images';
+// the save of the file read whole, and the question before entries are taken out (useSectionSave)
+const { putHashed, confirmRemovals } = useSectionSave();
+// the YAML file an import picks, read (useImportPick)
+const { readYamlFile } = useImportPick();
 
 // the versions an image is made of, as the server knows them (lib/rteDockerfile.js versionsOf) :
 // the architectures an image is built for : both (one multi-architecture image), or one
@@ -417,34 +418,8 @@ const rows = computed(() => {
 // the folders and the files under the root, for Collapse all (the root stays open)
 const folders = computed(() => rows.value.filter((r) => r.type !== 'image' && !r.root).map((r) => r.key));
 const allFolded = computed(() => allCollapsed(folders.value));
-// the explorer's width, dragged by the line between it and the editor
-const treeWidthPct = ref(EXPLORER_WIDTH.start);
-/**
- * Drags the line between the editor and the explorer.
- *
- * Args:
- *   e (MouseEvent): the press on the line.
- */
-function startResize(e) {
-  e.preventDefault();
-  const layout = e.target.closest('.af-files');
-  const startX = e.clientX;
-  const width = layout.getBoundingClientRect().width;
-  const startPct = treeWidthPct.value;
-  const onMove = (ev) => {
-    treeWidthPct.value = explorerWidthAfterDrag(startPct, ev.clientX - startX, width);
-  };
-  const onUp = () => {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
-  };
-  document.body.style.cursor = 'col-resize';
-  document.body.style.userSelect = 'none';
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
-}
+// the explorer's width (useExplorerResize, as every section's)
+const { treeWidthPct, startResize } = useExplorerResize('.af-files');
 
 const byRepository = computed(() => {
   const groups = new Map();
@@ -791,22 +766,10 @@ function openImport() {
  *   event (Event): the file input's change.
  */
 async function onImportFile(event) {
-  const file = event.target.files?.[0];
-  // cleared, so the very same file picked again fires a change
-  event.target.value = '';
-  if (!file) return;
-  // Step 1 : a YAML file, read
-  if (!fileAccepted(file.name, ['yaml', 'yml'])) {
-    toast.error(t('designer.importNotYaml'));
-    return;
-  }
-  let text;
-  try {
-    text = await file.text();
-  } catch {
-    toast.error(t('designer.importReadFailed'));
-    return;
-  }
+  // Step 1 : a YAML file, read (useImportPick)
+  const picked = await readYamlFile(event);
+  if (!picked) return;
+  const { text } = picked;
   // Step 2 : its definitions, each with a name the server takes
   const read = rteDefinitionsFromYaml(text, NAME);
   if (read.error) {
@@ -1026,24 +989,18 @@ async function save() {
     if (gone.length) {
       busy.value = false;
       const question = t('designer.keyFiles.removeImages', { count: gone.length }, gone.length);
-      const yes = await askConfirm(question, {
-        title: t('designer.rte.remove'),
-        icon: 'trash',
-        details: [gone.join(', ')],
-      });
+      const yes = await confirmRemovals(gone, question, t('designer.rte.remove'));
       if (!yes) return;
       busy.value = true;
     }
-    let res;
     const sent = fileText.value;
-    try {
-      res = await axios.put(`${api}/file`, { text: sent, hash: fileRead.value.hash }, { params: at });
-    } catch (e) {
-      // changed since it was read (another tab, a pull) : said so
-      if (e?.response?.status === 409 && /changed meanwhile/.test(String(e.response.data?.error || '')))
-        throw new Error(t('designer.keyFiles.changedMeanwhile', { file: `${at.repository}/${at.file}` }), { cause: e });
-      throw e;
-    }
+    // changed since it was read (another tab, a pull) : said so (useSectionSave)
+    const res = await putHashed(
+      `${api}/file`,
+      { text: sent, hash: fileRead.value.hash },
+      at,
+      `${at.repository}/${at.file}`,
+    );
     fileRead.value = { text: res.data.text, hash: res.data.hash };
     // the text written (the document start marker, ---, given a file without it) : the editor's,
     // while it still has the text sent, so it shows it and the file is not seen as changed
@@ -1660,16 +1617,11 @@ defineExpose({
         </fieldset>
       </form>
     </div>
-    <!-- the line between the editor and the explorer : dragged, it sets the explorer's width -->
-    <div v-if="!sectionEmpty" class="af-files-resize" @mousedown="!explorerFolded && startResize($event)"></div>
-    <!-- folded away : only its < remains, to bring it back -->
-    <div v-if="!sectionEmpty && explorerFolded" class="af-explorer-folded">
-      <span role="button" class="tree-add-btn" :title="t('designer.files.showExplorer')" @click="explorerFolded = false"
-        ><FaIcon icon="chevron-left"
-      /></span>
-    </div>
+    <!-- the line between the editor and the explorer : dragged, it sets the explorer's width ; the
+         explorer folded away, its chevron (AppExplorerHandle) -->
+    <AppExplorerHandle v-if="!sectionEmpty" @resize="startResize" />
     <!-- the images, in the folders of their files -->
-    <AppExplorerColumn v-else-if="!sectionEmpty" class="af-files-tree">
+    <AppExplorerColumn v-if="!sectionEmpty && !explorerFolded" class="af-files-tree">
       <AppFileExplorer
         :explorer="explorer"
         :rows="rows"
@@ -1799,27 +1751,22 @@ defineExpose({
       </template>
     </BsModal>
     <!-- New folder : its path, checked as it is typed -->
-    <BsModal v-if="makingFolder" size="md" icon="folder" @close="makingFolder = null">
-      <template #title>{{ t('designer.newFolder') }}</template>
-      <template #default>
-        <BsInput
-          :isFloating="false"
-          v-model="makingFolder.path"
-          :label="t('designer.files.path')"
-          placeholder="teams/infra"
-          icon="folder"
-          :help="t('designer.files.folderHelp')"
-          :hasError="!!folderProblem"
-          :errors="folderProblem ? [folderProblem] : []"
-          @keyup_enter="makeFolder()"
-        />
-      </template>
-      <template #footer>
-        <BsButton icon="folder" :disabled="!makingFolder.path.trim() || !!folderProblem" @click="makeFolder()">{{
-          t('designer.files.create')
-        }}</BsButton>
-      </template>
-    </BsModal>
+    <!-- a new folder : its path, checked as typed (AppNameDialog) -->
+    <AppNameDialog
+      v-if="makingFolder"
+      v-model="makingFolder.path"
+      :title="t('designer.newFolder')"
+      icon="folder"
+      :label="t('designer.files.path')"
+      placeholder="teams/infra"
+      :help="t('designer.files.folderHelp')"
+      :problem="folderProblem"
+      buttonIcon="folder"
+      :buttonText="t('designer.files.create')"
+      :disabled="!makingFolder.path.trim() || !!folderProblem"
+      @create="makeFolder()"
+      @close="makingFolder = null"
+    />
     <!-- Import : the definitions of a YAML file, into a repository when there are several -->
     <input ref="importInput" type="file" accept=".yaml,.yml,text/yaml" class="d-none" @change="onImportFile" />
     <AppImportPickDialog
@@ -1957,66 +1904,8 @@ defineExpose({
 </template>
 
 <style lang="scss" scoped>
-/* the editor and, on its right, the explorer : as the other sections' (AppProjectFiles) */
-.af-files {
-  display: grid;
-  align-items: stretch;
-  flex: 1 1 auto;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-}
-.af-files-editor {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-/* the Visual and Dockerfile tabs : the height the card leaves, scrolling inside ; room for a
-   field's focus ring */
-.af-files-visual {
-  margin-top: 0.5rem;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
-  margin-left: -0.25rem;
-}
-.af-files-resize {
-  cursor: col-resize;
-  align-self: stretch;
-  margin-top: 0.5rem;
-  position: relative;
-  &::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    border-radius: 1px;
-    background: transparent;
-    transition: background 0.15s;
-  }
-  &:hover::after {
-    background: var(--bs-border-color);
-  }
-}
-.af-explorer-folded {
-  margin-top: 0.5rem;
-  display: flex;
-  justify-content: center;
-}
-.af-files-tree {
-  margin-top: 0.5rem;
-}
-@media (max-width: 991.98px) {
-  .af-files {
-    grid-template-columns: 1fr !important;
-  }
-  .af-files-resize {
-    display: none;
-  }
-}
+/* the editor and, on its right, the explorer, as every section's (styles/_designer.scss) */
+@use '@/styles/designer';
 /* a collection's version, a fixed tag : a short field beside another */
 .af-rte-version {
   max-width: 10rem;

@@ -20,12 +20,15 @@ import { ref, computed, inject } from 'vue';
 import { explorerFolded } from '@/config/fileExplorer';
 import { toast } from 'vue-sonner';
 import { namesIn, withEntry, valueIn, entriesOf, textOf } from '@/lib/keyFiles';
-import { keyEntriesFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
+import { keyEntriesFromYaml, pickEntries } from '@/lib/importEntries';
 import { editorStyle } from '@/config/editorStyle';
 import { treeRows, treeFolders, explorerRoot, newItemFolder, SECTION_FOLDERS } from '@/lib/fileTree';
 import { useI18n } from 'vue-i18n';
+import { useImportPick } from '@/composables/useImportPick';
 
 const { t } = useI18n();
+// the YAML file an import picks, read (useImportPick)
+const { readYamlFile } = useImportPick();
 // what the designer gives its sections (pages/designer.vue, useDesignerConfig)
 const {
   action,
@@ -105,23 +108,11 @@ function openKeyImport() {
  *   event (Event): the file input's change.
  */
 async function onKeyImportFile(event) {
-  const file = event.target.files?.[0];
-  // cleared, so the very same file picked again fires a change
-  event.target.value = '';
   const key = keyTab.value;
-  if (!file || !key) return;
-  // Step 1 : a YAML file, read
-  if (!fileAccepted(file.name, ['yaml', 'yml'])) {
-    toast.error(t('designer.importNotYaml'));
-    return;
-  }
-  let text;
-  try {
-    text = await file.text();
-  } catch {
-    toast.error(t('designer.importReadFailed'));
-    return;
-  }
+  // Step 1 : a YAML file, read (useImportPick)
+  const picked = await readYamlFile(event);
+  if (!picked || !key) return;
+  const { text } = picked;
   // Step 2 : its entries, and the file open as it is (a file not read takes none)
   const read = keyEntriesFromYaml(text, key);
   if (read.error) {
@@ -407,19 +398,17 @@ function confirmDeleteKeyFile(key, file) {
   action.value = 'deleteFile';
 }
 
-// ─── the New file dialog : a file of the section, its name checked on Create ───
+// ─── the New file dialog : a file of the section, its name checked on Create (AppNewFileDialog) ───
 const showNewFile = ref(false);
 const newFileName = ref('');
 
 /**
  * Makes the file named in the New file dialog, a new entry in it, and closes the dialog.
+ *
+ * Args:
+ *   name (string): the file, trimmed (a YAML file's name).
  */
-function addFile() {
-  const name = (newFileName.value || '').trim();
-  if (!/^[A-Za-z0-9._/-]+\.(yaml|yml)$/.test(name)) {
-    toast.error(t('designer.newFileInvalid'));
-    return;
-  }
+function addFile(name) {
   if (!addKeyFile(keyTab.value, name)) return;
   showNewFile.value = false;
   newFileName.value = '';
@@ -479,16 +468,11 @@ defineExpose({ actions });
       />
     </div>
   </div>
-  <div class="designer-resize" @mousedown="!explorerFolded && startResize($event)"></div>
-  <!-- folded away : only its < remains, to bring it back -->
-  <div v-if="explorerFolded" class="designer-explorer-folded">
-    <span role="button" class="tree-add-btn" :title="t('designer.files.showExplorer')" @click="explorerFolded = false"
-      ><FaIcon icon="chevron-left"
-    /></span>
-  </div>
+  <!-- the line to drag, or the chevron of the explorer folded away (AppExplorerHandle) -->
+  <AppExplorerHandle @resize="startResize" />
   <!-- the categories' or the constants' files : each file, its entries under it ; the file
        clicked is the one the editors show (lib/keyFiles.js) -->
-  <AppExplorerColumn v-else class="designer-tree">
+  <AppExplorerColumn v-if="!explorerFolded" class="designer-tree">
     <AppFileExplorer
       :explorer="keyExplorers[keyTab]"
       :key="keyTab"
@@ -533,49 +517,21 @@ defineExpose({ actions });
   <!-- the section's dialogs, where the designer's own are (pages/designer.vue) -->
   <Teleport defer :to="dialogsTo">
     <!-- Modal - delete file verify -->
-    <BsModal
+    <AppDeleteDialog
       v-if="action == 'deleteFile'"
-      size="md"
+      :title="t('designer.deleteFile')"
+      keypath="designer.deleteFileConfirm"
+      :name="fileToDelete"
+      @confirm="doDeleteFile()"
       @close="
         resetAction();
         fileToDelete = null;
         keyFileToDelete = null;
       "
-      icon="trash"
-    >
-      <template #title> {{ t('designer.deleteFile') }} </template>
-      <template #default>
-        <p class="mb-0 fs-6 user-select-none">
-          <i18n-t keypath="designer.deleteFileConfirm" scope="global">
-            <template #name
-              ><strong>{{ fileToDelete }}</strong></template
-            >
-          </i18n-t>
-        </p>
-      </template>
-      <template #footer>
-        <BsButton icon="trash" @click="doDeleteFile()">{{ t('common.delete') }}</BsButton>
-      </template>
-    </BsModal>
+    />
 
     <!-- Modal - new file -->
-    <BsModal v-if="showNewFile" size="md" @close="showNewFile = false" icon="file-circle-plus">
-      <template #title> {{ t('designer.newFileTitle') }} </template>
-      <template #default>
-        <BsInput
-          :isFloating="false"
-          v-model="newFileName"
-          :label="t('designer.newFileLabel')"
-          placeholder="my-forms.yaml"
-          icon="file"
-          :help="t('designer.newFileHelp')"
-          @keyup_enter="addFile()"
-        />
-      </template>
-      <template #footer>
-        <BsButton icon="plus" @click="addFile()">{{ t('common.create') }}</BsButton>
-      </template>
-    </BsModal>
+    <AppNewFileDialog v-if="showNewFile" v-model="newFileName" @create="addFile" @close="showNewFile = false" />
 
     <!-- Modal - import a yaml file : its categories or constants, into the file open -->
     <AppImportPickDialog

@@ -26,7 +26,7 @@ import {
   namesGone,
   fileTextProblem,
 } from '@/lib/keyFiles';
-import { askConfirm } from '@/lib/confirmPrompt';
+import { useSectionSave } from '@/composables/useSectionSave';
 import { savedTexts } from '@/lib/newYamlText';
 import { useI18n } from 'vue-i18n';
 
@@ -44,6 +44,8 @@ import { useI18n } from 'vue-i18n';
  */
 export function useKeyFiles({ categories, constants }) {
   const { t } = useI18n();
+  // the save of a file read whole, and the question before entries are taken out (useSectionSave)
+  const { putHashed, confirmRemovals } = useSectionSave();
 
   // the categories and the constants over the files of their repository (lib/keyFiles.js) : where they
   // are (GET /api/v2/config/keyfiles), each file's text, and the file open in each section. A section
@@ -182,18 +184,12 @@ export function useKeyFiles({ categories, constants }) {
       }
       // step 3 : each saved, its new hash kept ; one changed meanwhile said so
       for (const f of changed) {
-        let res;
-        try {
-          res = await axios.put(
-            '/api/v2/config/keyfiles/file',
-            { text: f.text, hash: f.was?.hash || '' },
-            { params: { key, repository: info?.repository || '', file: f.file } },
-          );
-        } catch (e) {
-          if (changedMeanwhile(e))
-            throw new Error(t('designer.keyFiles.changedMeanwhile', { file: f.file }), { cause: e });
-          throw e;
-        }
+        const res = await putHashed(
+          '/api/v2/config/keyfiles/file',
+          { text: f.text, hash: f.was?.hash || '' },
+          { key, repository: info?.repository || '', file: f.file },
+          f.file,
+        );
         if (res.data.removed) delete read[f.file];
         else read[f.file] = { text: res.data.text, hash: res.data.hash };
         // step 4 : the text written when the server changed it (the document start marker, ---) :
@@ -225,19 +221,6 @@ export function useKeyFiles({ categories, constants }) {
     for (const w of rewritten) if (snapshot.t?.[w.key]) snapshot.t[w.key][w.file] = w.text;
     baseline.snapshot = JSON.stringify(snapshot);
   }
-
-  /**
-   * Whether a file's save was refused because the file changed since it was read (another tab, a
-   * pull) : the server's 409 of its hash.
-   *
-   * Args:
-   *   e (Error): the axios error.
-   *
-   * Returns:
-   *   boolean: true for that refusal.
-   */
-  const changedMeanwhile = (e) =>
-    e?.response?.status === 409 && /changed meanwhile/.test(String(e.response.data?.error || ''));
 
   /**
    * What is wrong with a file's text as a whole (lib/keyFiles.js fileTextProblem), as the user reads
@@ -273,8 +256,7 @@ export function useKeyFiles({ categories, constants }) {
       if (!gone.length) continue;
       const ask = key === 'categories' ? 'designer.keyFiles.removeCategories' : 'designer.keyFiles.removeConstants';
       const question = t(ask, { count: gone.length }, gone.length);
-      if (!(await askConfirm(question, { title: t('common.remove'), icon: 'trash', details: [gone.join(', ')] })))
-        return false;
+      if (!(await confirmRemovals(gone, question, t('common.remove')))) return false;
     }
     return true;
   }
@@ -452,7 +434,6 @@ export function useKeyFiles({ categories, constants }) {
     readKeyTexts,
     saveKeyTexts,
     withWrittenTexts,
-    changedMeanwhile,
     fileTextMessage,
     confirmKeyRemovals,
     splitKey,
