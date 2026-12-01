@@ -23,6 +23,7 @@ import { jobTypeLabel, jobTypeName, hasArtifacts } from '@/lib/jobTypes';
 import { useNodeOutput } from '@/composables/useNodeOutput';
 import { mayApprove, mayDecide } from '@/lib/jobNotifications';
 import { relaunchActions, relaunchBody } from '@/lib/relaunchMenu';
+import { useStuckBar } from '@/composables/useStuckBar';
 
 // INIT
 
@@ -569,6 +570,9 @@ watch(filteredJobOutput, () => {
   if (outputSearch.value.trim()) nextTick(() => findInOutput(true));
 });
 onBeforeUnmount(clearRanges);
+// the run's bar held over the output : it then closes the output with its bottom line
+const barSentinel = ref(null);
+const barStuck = useStuckBar(barSentinel);
 const {
   paused: outputPaused,
   newLines: outputNewLines,
@@ -2183,7 +2187,12 @@ onMounted(async () => {
             <!-- a running job : its status and Abort under the output, held at the window's bottom while
                  the output scrolls under it, as the form's page does (Abort at once, as there ; the
                  header's Abort asks first) -->
-            <div v-if="job.status === 'running'" class="af-job-run-actions" data-af-bottom-bar>
+            <div
+              v-if="job.status === 'running'"
+              class="af-job-run-actions"
+              :class="{ 'af-bar-stuck': barStuck }"
+              data-af-bottom-bar
+            >
               <button type="button" class="btn btn-primary text-white flex-fill" disabled>
                 <FaIcon icon="spinner" /><span class="ms-3">{{ t('form.running') }}</span>
               </button>
@@ -2196,6 +2205,8 @@ onMounted(async () => {
                 <FaIcon icon="stop" /><span class="ms-3">{{ t('form.abort') }}</span>
               </button>
             </div>
+            <!-- right after the bar : out of view below while the bar is held over the output -->
+            <div ref="barSentinel" class="af-bar-sentinel"></div>
           </div>
         </div>
         <!-- the list's pager : the rows shown, the page size and boxes, under the card as every
@@ -2278,6 +2289,36 @@ onMounted(async () => {
   gap: 1rem;
   padding: 1rem 0 1.5rem;
   background: var(--bs-body-bg);
+}
+/* held over the output : the output's rounded bottom where the bar cuts it, as wide as the output
+   (its 0.5rem corners, .af-output-panel's) : the page's background outside the corners' curve
+   (::before), then the bottom line and the corners (::after), just above the bar */
+.af-job-run-actions.af-bar-stuck::before,
+.af-job-run-actions.af-bar-stuck::after {
+  content: '';
+  position: absolute;
+  top: -0.5rem;
+  left: 0;
+  right: 0;
+  height: 0.5rem;
+  pointer-events: none;
+}
+.af-job-run-actions.af-bar-stuck::before {
+  background:
+    radial-gradient(circle at 100% 0, transparent calc(0.5rem - 1px), var(--bs-body-bg) 0.5rem) left bottom / 0.5rem
+      0.5rem no-repeat,
+    radial-gradient(circle at 0 0, transparent calc(0.5rem - 1px), var(--bs-body-bg) 0.5rem) right bottom / 0.5rem
+      0.5rem no-repeat;
+}
+.af-job-run-actions.af-bar-stuck::after {
+  border: 1px solid var(--af-field-border);
+  border-top: 0;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+/* takes no room : it only says whether the bar is held over the output */
+.af-bar-sentinel {
+  height: 1px;
+  margin-top: -1px;
 }
 /* ─── a job's page : the summary on top ─────────────────────────────────────── */
 .af-job-summary {

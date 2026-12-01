@@ -144,10 +144,11 @@ defineExpose({ measure });
 }
 /* a bar held at the window's bottom (Running, Abort) : above it */
 .af-scroll-buttons-over-bar {
-  bottom: 6rem;
+  /* just above the bar (its button and its 1rem and 1.5rem paddings, about 4.9rem) */
+  bottom: 5.25rem;
 }
 .af-scroll-buttons-over-bar.af-scroll-buttons-lifted {
-  bottom: calc(6rem + 3.5rem + 0.75rem);
+  bottom: calc(5.25rem + 3.5rem + 0.75rem);
 }
 .af-scroll-button {
   /* an outline button (btn-outline-primary : its border, its blue, its hover), round ; over the

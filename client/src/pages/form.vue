@@ -21,6 +21,7 @@ import { useFollowOutput } from '@/composables/useFollowOutput';
 import Time from '@/lib/Time';
 import { storedJobOfLoad, withStoredJob, withPlannedStoredJob } from '@/lib/storedJobLaunch';
 import { unusedDaysWarning, removalOf, removalError, removalPayload } from '@/lib/storedJobUnused';
+import { useStuckBar } from '@/composables/useStuckBar';
 
 // use
 const route = useRoute();
@@ -790,6 +791,9 @@ const filteredSubJobOutput = computed(() => {
 
 // a running job's output followed down as it comes in, while the reader is at its end
 const outputPanel = ref(null);
+// the run's bar held over the output : it then closes the output with its bottom line
+const barSentinel = ref(null);
+const barStuck = useStuckBar(barSentinel);
 const {
   paused: outputPaused,
   newLines: outputNewLines,
@@ -2548,7 +2552,7 @@ onBeforeUnmount(() => {
 
           <!-- the run's status and its actions : under the output, held at the window's bottom while
                the output scrolls under it - Abort while it runs, Close output once it ended -->
-          <div class="af-form-actions" data-af-bottom-bar>
+          <div class="af-form-actions" :class="{ 'af-bar-stuck': barStuck }" data-af-bottom-bar>
             <!-- an ended run : its status, back to the form on a click, and the caret of Submit's
                  own menu (schedule it, run it later, store it) with the values it ran with -->
             <div v-if="runEnded" class="flex-fill">
@@ -2585,6 +2589,8 @@ onBeforeUnmount(() => {
               t('form.closeOutput')
             }}</BsButton>
           </div>
+          <!-- right after the bar : out of view below while the bar is held over the output -->
+          <div ref="barSentinel" class="af-bar-sentinel"></div>
         </div>
       </div>
       <!-- the form loading : its title and its fields as grey placeholders (lib/pageSkeleton.js) -->
@@ -2827,6 +2833,36 @@ onBeforeUnmount(() => {
   gap: 1rem;
   padding: 1rem 0 1.5rem;
   background: var(--bs-body-bg);
+}
+/* held over the output : the output's rounded bottom where the bar cuts it, as wide as the output
+   (its 0.5rem corners, .af-output-panel's) : the page's background outside the corners' curve
+   (::before), then the bottom line and the corners (::after), just above the bar */
+.af-form-actions.af-bar-stuck::before,
+.af-form-actions.af-bar-stuck::after {
+  content: '';
+  position: absolute;
+  top: -0.5rem;
+  left: 0;
+  right: 0;
+  height: 0.5rem;
+  pointer-events: none;
+}
+.af-form-actions.af-bar-stuck::before {
+  background:
+    radial-gradient(circle at 100% 0, transparent calc(0.5rem - 1px), var(--bs-body-bg) 0.5rem) left bottom / 0.5rem
+      0.5rem no-repeat,
+    radial-gradient(circle at 0 0, transparent calc(0.5rem - 1px), var(--bs-body-bg) 0.5rem) right bottom / 0.5rem
+      0.5rem no-repeat;
+}
+.af-form-actions.af-bar-stuck::after {
+  border: 1px solid var(--af-field-border);
+  border-top: 0;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+/* takes no room : it only says whether the bar is held over the output */
+.af-bar-sentinel {
+  height: 1px;
+  margin-top: -1px;
 }
 /* the form's controls under its title, 16px under it as the other pages' */
 .af-form-controls {
