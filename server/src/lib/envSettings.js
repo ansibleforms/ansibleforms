@@ -3,7 +3,7 @@ import path from 'path';
 import { promises as fs, constants as fsConstants } from 'fs';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
-import appConfig, { jobsListSize } from '../../config/app.config.js';
+import appConfig, { jobsListSize, awxWorkflowPollMaxSeconds } from '../../config/app.config.js';
 import { RTE_SETTINGS } from '../rte/socket/settings.js';
 import mysql from '../models/db.model.js';
 import logger, { logLevelOf, setLogLevel, setLogColor, setLogFormat, rebuildSyslogTransport, rebuildFileTransports } from './logger.js';
@@ -160,6 +160,8 @@ const LIVE = {
   JOBS_LIST_SIZE: { key: 'jobsListSize', parse: v => jobsListSize(v) },
   PROCESS_MAX_BUFFER: { key: 'processMaxBuffer', parse: v => parseInt(v, 10) || 50 * 1024 * 1024 },
   AWX_API_PREFIX: { key: 'awxApiPrefix', parse: v => v },
+  // the tracker reads it before every wait : a change applies to the workflows running already
+  AWX_WORKFLOW_POLL_MAX_SECONDS: { key: 'awxWorkflowPollMaxSeconds', parse: v => awxWorkflowPollMaxSeconds(v) },
   SHOW_DESIGNER: { key: 'showDesigner', parse: v => v == 1 },
   // the login page reads it per request, through /api/v2/auth/settings
   // app.js mounts the MCP server always, behind a gate reading this per request
