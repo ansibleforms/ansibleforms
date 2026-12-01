@@ -1917,7 +1917,7 @@
     short: Categories folder
     hint: The local categories files, edited in the designer.
     default: "%PERSISTENT_FOLDER%/categories"
-    version: 7.11.0
+    version: 7.9.0
     description: |
       The local categories folder: the files giving `controller_categories`, in any folder below
       it, edited in the designer's Categories section while no repository is used for categories.
@@ -1930,7 +1930,7 @@
     short: Constants folder
     hint: The local constants files, edited in the designer.
     default: "%PERSISTENT_FOLDER%/constants"
-    version: 7.11.0
+    version: 7.9.0
     description: |
       The local constants folder: the files giving `controller_constants`, in any folder below
       it, edited in the designer's Constants section while no repository is used for constants.

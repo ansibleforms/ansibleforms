@@ -54,7 +54,7 @@ describe('a workflow file key', () => {
 
 describe('a controller_workflows file', () => {
   it('is read as the workflow_job_templates one', () => {
-    const strip = (f) => ({ ...f, workflows: f.workflows.map(({ name, ...rest }) => rest) });
+    const strip = (f) => ({ ...f, workflows: f.workflows.map(({ name: _name, ...rest }) => rest) });
     const read = workflowFileOf(file('controller_workflows', 'new-style'));
     expect(read.kind).toBe('workflows');
     expect(read.workflows.map((w) => w.name)).toEqual(['new-style']);
