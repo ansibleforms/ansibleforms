@@ -245,7 +245,7 @@ describe("Resume of a playbook its runner lost", () => {
     expect(moved.params[0].tracker).toBeTruthy();
     expect(moved.params[2]).toEqual(["paused"]);
     const line = queries.find((q) => q.sql.startsWith("INSERT INTO AnsibleForms.`job_output`"));
-    expect(line.params[0].output).toMatch(/resumed by root: the playbook starts again at task register it in the cmdb/);
+    expect(line.params[0].output).toMatch(/Resumed by root: the playbook starts again at task register it in the cmdb/);
   });
 
   test("refused, with the reason, when it is not resumable or stopped where nothing can be restored", async () => {
@@ -257,5 +257,20 @@ describe("Resume of a playbook its runner lost", () => {
     expect(await Job.resumeRefusal({ id: 42, status: "paused", job_type: "ansible", host: null, resumable: 1 })).toMatch(/handler/);
     // its process alive (its RTE holds it) : nothing refuses it
     expect(await Job.resumeRefusal({ id: 43, status: "paused", job_type: "ansible", host: "rte-a", resumable: 0 })).toBeNull();
+  });
+});
+
+describe("an RTE that comes back without a resumable playbook", () => {
+  test("parks it and abandons only the others", async () => {
+    const { abandonJobs } = await import("../src/rte/abandon.js");
+    answer = (sql) => {
+      if (sql.startsWith("SELECT j.id, c.value AS progress")) return [{ id: 57, progress: JSON.stringify({ next: "four", blockers: [] }) }];
+      if (sql.startsWith("SELECT COALESCE(MAX(`order`),0)")) return [{ last: 1 }];
+      return { affectedRows: 1, changedRows: 0 };
+    };
+    await abandonJobs({ id: 57 });
+    const abandon = queries.find((q) => /SET status='abandoned'/.test(q.sql));
+    expect(abandon.sql).toMatch(/id NOT IN \(\?\)/);
+    expect(abandon.params).toEqual([57, [57]]);
   });
 });

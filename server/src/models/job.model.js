@@ -1142,11 +1142,13 @@ async function resumeFromCheckpoints(user, job) {
   const refused = await Job.resumeRefusal(job);
   if (refused) throw new Errors.ConflictError(`Job ${id} cannot resume: ${refused}. Abort it`);
   const progress = await checkpointProgress(id);
+  // the time it was paused, left out of its duration (the jobs page counts it from paused_seconds)
+  await Job.countPausedTime(id);
   const moved = await Job.transitionStatus(id, ["paused"], { status: "running", tracker: nodeId, paused_at: null, pause_requested: 0, paused_by: null });
   if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer paused`);
   // its process is gone : nothing else writes its output now
   await Job.printJobOutput(
-    `changed: [resumed by ${user.username}: the playbook starts again at ${progress?.next ? `task ${progress.next}` : "its start"}]`,
+    `changed: [Resumed by ${user.username}: the playbook starts again at ${progress?.next ? `task ${progress.next}` : "its start"}]`,
     "stdout",
     id,
     (await Job.lastOrder(id)) + 1

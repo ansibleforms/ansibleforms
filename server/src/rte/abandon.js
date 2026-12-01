@@ -88,7 +88,12 @@ export async function abandonJobs({ id, host, runner } = {}) {
   }
   // step 2 : a resumable playbook with its checkpoints is parked, paused, rather than abandoned
   // (a failure there never keeps the others from ending : they are abandoned as before)
-  await parkResumable(where.map((w) => w.replace(/^(status|id|host|runner)\b/, "j.$1")).join(" AND "), params).catch(() => []);
+  const parked = await parkResumable(where.map((w) => w.replace(/^(status|id|host|runner)\b/, "j.$1")).join(" AND "), params).catch(() => []);
+  // the ones parked are paused now : never abandoned in the same breath
+  if (parked.length) {
+    where.push("id NOT IN (?)");
+    params.push(parked);
+  }
   // step 3 : the others abandoned, the abort flag answered, the process and the RTE let go
   const res = await mysql.do(
     "UPDATE AnsibleForms.`jobs` SET status='abandoned', abort_requested=0, pause_requested=0, host=NULL, pid=NULL WHERE " + where.join(" AND "),
