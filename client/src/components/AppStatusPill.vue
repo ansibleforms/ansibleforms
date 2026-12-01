@@ -38,6 +38,8 @@ const STATUS_TONE = {
   error: 'red',
   // waiting on a person, not stopped : its own colour, apart from aborted's amber
   approve: 'orange',
+  // paused after a step, waiting for Resume or Abort : a person's turn as well
+  paused: 'orange',
   warning: 'amber',
   aborted: 'amber',
   rejected: 'amber',

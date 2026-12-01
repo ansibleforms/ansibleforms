@@ -33,6 +33,45 @@ const abortJob = async function(req, res) {
     }
   }
 };
+/**
+ * Answers a job action (pause, resume) : its result, or the error as its status says.
+ *
+ * Args:
+ *   req (object): the request.
+ *   res (object): the response.
+ *   action (function): (user, id) => Promise<object>, the model's action.
+ *   ok (function): (result) => the message on success.
+ *   failed (string): the i18n key of the message on an unexpected error.
+ *
+ * Returns:
+ *   Promise<void>
+ */
+async function jobAction(req, res, action, ok, failed) {
+  const jobid = req.params.id;
+  if (!jobid) {
+    res.status(409).json(RestResultv2.error(i18n.t(req, 'jobs.mustProvideJobId')));
+    return;
+  }
+  try {
+    const result = await action(req.user.user, jobid);
+    res.status(200).json(RestResultv2.single({ message: ok(result), ...result }));
+  } catch (err) {
+    if (err.name === 'NotFoundError') {
+      res.status(404).json(RestResultv2.error(err.message));
+    } else if (err.name === 'ConflictError') {
+      res.status(409).json(RestResultv2.error(err.message));
+    } else if (err.name === 'AccessDeniedError') {
+      res.status(403).json(RestResultv2.error(err.message));
+    } else {
+      res.status(500).json(RestResultv2.error(i18n.t(req, failed), publicMessage(req, err)));
+    }
+  }
+}
+// pause a running workflow or playbook job after its current step (same rights as abort)
+const pauseJob = (req, res) => jobAction(req, res, (u, id) => Job.pause(u, id), () => i18n.t(req, 'jobs.pauseRequested'), 'jobs.failedPause');
+// resume a paused job, or take back a pause not reached yet (same rights as abort)
+const resumeJob = (req, res) =>
+  jobAction(req, res, (u, id) => Job.resume(u, id), (r) => i18n.t(req, r?.withdrawn ? 'jobs.pauseWithdrawn' : 'jobs.resumed'), 'jobs.failedResume');
 const getJob = async function(req, res) {
   var user = req.user.user
   try {
@@ -54,7 +93,7 @@ const getJob = async function(req, res) {
     // an ended job : what its Relaunch offers besides a full relaunch (as GET .../relaunch-options),
     // read with it, so the job page draws its Relaunch with its other buttons ; null when this user
     // may not relaunch it or the choices cannot be read
-    if (!['running', 'approve'].includes(restData.status)) {
+    if (!['running', 'approve', 'paused'].includes(restData.status)) {
       restData.relaunchOptions = await Promise.resolve().then(() => Job.relaunchOptions(user, req.params.id)).catch(() => null)
     }
     res.status(200).json(RestResultv2.single(restData));
@@ -422,6 +461,8 @@ export default {
   getJobEvents,
   getJobEvent,
   abortJob,
+  pauseJob,
+  resumeJob,
   getJob,
   getWorkflowNode,
   findAllJobs,

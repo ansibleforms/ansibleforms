@@ -21,6 +21,7 @@ import { useFollowOutput } from '@/composables/useFollowOutput';
 import Time from '@/lib/Time';
 import { storedJobOfLoad, withStoredJob, withPlannedStoredJob } from '@/lib/storedJobLaunch';
 import { unusedDaysWarning, removalOf, removalError, removalPayload } from '@/lib/storedJobUnused';
+import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
 import { useStuckBar } from '@/composables/useStuckBar';
 
 // use
@@ -841,6 +842,16 @@ const formStatus = computed(() => {
       reload: true,
       abort: false,
     };
+  } else if (status.value == 'paused') {
+    // paused after a step : Resume or Abort ; the output may be closed meanwhile
+    return {
+      label: t('form.paused'),
+      color: 'secondary',
+      icon: 'pause',
+      disabled: false,
+      reload: false,
+      abort: true,
+    };
   } else if (status.value == 'approve') {
     return {
       label: t('form.waitingForApproval'),
@@ -1637,6 +1648,27 @@ async function download(id) {
   } catch (err) {
     // the server's reason (downloadFile decodes its error body), else a translated fallback
     toast.error(Helpers.parseAxiosResponseError(err, t('common.downloadFailed')));
+  }
+}
+/**
+ * Pauses the running job after its current step (a workflow) or task (a playbook), or resumes the
+ * paused one : asked of the server, the job's status follows on the next poll.
+ *
+ * Args:
+ *   id (number): the job.
+ *   action (string): pause or resume.
+ */
+async function pauseOrResume(id, action) {
+  if (!id) return;
+  try {
+    await axios.post(`/api/v2/job/${id}/${action}`, {});
+    toast.info(t(action === 'pause' ? 'form.pausingJob' : 'form.resumingJob', { id }));
+    // the button changes at once : the poll reads the rest
+    if (action === 'pause') job.value = { ...job.value, pause_requested: 1 };
+  } catch (err) {
+    toast.error(
+      Helpers.parseAxiosResponseError(err, t(action === 'pause' ? 'form.failedToPause' : 'form.failedToResume')),
+    );
   }
 }
 // get job output
@@ -2576,6 +2608,33 @@ onBeforeUnmount(() => {
               :disabled="formStatus.disabled"
             >
               <FaIcon :icon="formStatus.icon"></FaIcon><span class="ms-3">{{ formStatus.label }}</span>
+            </button>
+            <!-- Pause : between Running and Abort, orange as Resume, for a workflow or a playbook on an RTE ; once asked,
+                 it says so until the job stopped there -->
+            <button
+              v-if="jobId && !abortTriggered && pauseOffered(job)"
+              type="button"
+              class="btn btn-warning text-white flex-fill"
+              @click="pauseOrResume(jobId, 'pause')"
+            >
+              <FaIcon icon="pause"></FaIcon><span class="ms-3">{{ t(pauseLabelKey(job)) }}</span>
+            </button>
+            <button
+              v-else-if="jobId && status == 'running' && Number(job.pause_requested)"
+              type="button"
+              class="btn btn-secondary text-white flex-fill"
+              disabled
+            >
+              <FaIcon icon="pause"></FaIcon><span class="ms-3">{{ t('form.pauseRequested') }}</span>
+            </button>
+            <!-- Resume : orange, the job waits for it -->
+            <button
+              v-if="jobId && !abortTriggered && status == 'paused' && !job.resume_refused"
+              type="button"
+              class="btn btn-warning text-white flex-fill"
+              @click="pauseOrResume(jobId, 'resume')"
+            >
+              <FaIcon icon="play"></FaIcon><span class="ms-3">{{ t('form.resume') }}</span>
             </button>
             <button
               v-if="formStatus.abort && jobId && !abortTriggered && (currentForm.abortable || true)"

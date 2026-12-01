@@ -99,9 +99,10 @@ const MENU_STATUSES = {
     { status: 'rejected', icon: 'thumbs-down', label: () => t('jobs.menu.rejected') },
     { status: 'abandoned', icon: 'plug-circle-xmark', label: () => t('jobs.menu.abandoned') },
   ],
-  // what is going on now : running, or waiting for someone's approval
+  // what is going on now : running, paused after a step, or waiting for someone's approval
   present: [
     { status: 'running', icon: 'play', label: () => t('jobs.menu.running') },
+    { status: 'paused', icon: 'pause', label: () => t('jobs.menu.paused') },
     { status: 'approve', icon: 'hourglass-half', label: () => t('jobs.menu.approve') },
   ],
 };
@@ -135,8 +136,9 @@ const sections = computed(() => {
         icon: m.icon,
         badge: badgesShown.value ? count(m.status) : null,
         badgeLoading: !badgesShown.value,
-        // a job waiting for approval needs someone : its count stands out, in the orange of its status
-        badgeAlert: badgesShown.value && m.status === 'approve' && count(m.status) > 0,
+        // a job waiting for approval or paused needs someone (to approve it, to resume it) : its count
+        // stands out, in the orange of its status
+        badgeAlert: badgesShown.value && ['approve', 'paused'].includes(m.status) && count(m.status) > 0,
         active: isJobsList.value && props.status === m.status,
         action: () => pick(m.status),
       }));

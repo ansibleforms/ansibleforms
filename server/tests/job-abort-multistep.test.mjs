@@ -26,7 +26,7 @@ vi.mock("../src/models/db.model.js", () => ({
         return [{ abort_requested: row(params[0])?.abort_requested || 0 }];
       }
       // (a workflow job waiting for approval is flagged too : not one of these)
-      if (/set abort_requested=1 WHERE id=\? AND \(status='running'/.test(sql)) {
+      if (/set abort_requested=1 WHERE id=\? AND \(status IN \('running','paused'\)/.test(sql)) {
         const j = row(params[0]);
         if (j && j.status === "running" && !j.abort_requested) {
           j.abort_requested = 1;

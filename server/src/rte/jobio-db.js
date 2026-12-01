@@ -168,6 +168,44 @@ const dbJobIO = {
   resetAbortRequested: (jobId) => Job.resetAbortRequested(jobId),
 
   /**
+   * Whether the job's pause is wanted now (asked, or reached and not resumed), and who asked :
+   * polled with the abort flag, the playbook held before its next task while it is.
+   *
+   * Args:
+   *   jobId (number): the job.
+   *
+   * Returns:
+   *   Promise<object>: { paused, by }.
+   */
+  pauseWanted: (jobId) => Job.pauseWanted(jobId),
+
+  /**
+   * The playbook holds before its next task : the job is paused.
+   *
+   * Args:
+   *   jobId (number): the job.
+   *
+   * Returns:
+   *   Promise<void>
+   */
+  async paused(jobId) {
+    await Job.markPaused(jobId);
+  },
+
+  /**
+   * The playbook goes on : the job runs again (a resume usually moved it already).
+   *
+   * Args:
+   *   jobId (number): the job.
+   *
+   * Returns:
+   *   Promise<void>
+   */
+  async resumed(jobId) {
+    await Job.markResumed(jobId);
+  },
+
+  /**
    * Ends the job : its status, its last line, its artifacts, and its notifications.
    *
    * Args:

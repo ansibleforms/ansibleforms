@@ -67,7 +67,8 @@ function viewBottom(scroller) {
  * Returns:
  *   object: { following (a ref, false while the reader scrolled up), newLines (a ref, true once
  *   more came in while paused), paused (a computed : live and scrolled up - AppFollowButton
- *   shows), jumpToEnd (a function : back to the end, following again) }.
+ *   shows), jumpToEnd (a function : back to the end, following again), endWhenDrawn (a function :
+ *   opened at its end as it is drawn, a paused job's) }.
  */
 export function useFollowOutput(target, size, running) {
   const following = ref(true);
@@ -75,6 +76,8 @@ export function useFollowOutput(target, size, running) {
   // our own scroll : where it put the box, so its event does not pause it. A time window instead
   // (300 ms) also swallowed a reader's scroll that came within it
   let ownScroll = null;
+  // opened at its end (endWhenDrawn) : until when it is brought down again as it is drawn
+  let endUntil = 0;
 
   // the reader scrolled : following again at the output's end, paused above it. Heard in the
   // capture phase on the document, so whatever scrolls the output is heard : the box that
@@ -89,6 +92,8 @@ export function useFollowOutput(target, size, running) {
     const scroller = scrollerOf(target.value);
     if (ownScroll?.el === scroller && Math.abs(scroller.scrollTop - ownScroll.top) < 2) return;
     ownScroll = null;
+    // the reader scrolled while it was being opened at its end : left where they put it
+    endUntil = 0;
     const gap = target.value.getBoundingClientRect().bottom - viewBottom(scroller);
     following.value = gap < NEAR_END;
     if (following.value) newLines.value = false;
@@ -111,6 +116,16 @@ export function useFollowOutput(target, size, running) {
   async function jumpToEnd() {
     following.value = true;
     newLines.value = false;
+    await nextTick();
+    follow();
+  }
+
+  /**
+   * Opens the output at its end, whatever its job does : a paused job shows where it stopped.
+   * Brought down again as its lines are drawn, for a short while, or until the reader scrolls.
+   */
+  async function endWhenDrawn() {
+    endUntil = Date.now() + 2000;
     await nextTick();
     follow();
   }
@@ -143,7 +158,7 @@ export function useFollowOutput(target, size, running) {
   let observer = null;
   if (typeof ResizeObserver === 'function') {
     observer = new ResizeObserver(() => {
-      if (following.value && live()) follow();
+      if ((following.value && live()) || Date.now() < endUntil) follow();
     });
     watch(
       target,
@@ -162,7 +177,7 @@ export function useFollowOutput(target, size, running) {
   // the button back down : while live and scrolled up (an ended job's output is only read)
   const paused = computed(() => !following.value && !!running());
 
-  return { following, newLines, paused, jumpToEnd };
+  return { following, newLines, paused, jumpToEnd, endWhenDrawn };
 }
 
 export default useFollowOutput;

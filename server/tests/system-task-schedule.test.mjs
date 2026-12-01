@@ -100,6 +100,7 @@ const appConfig = (await import("./__mocks__/app.config.js")).default;
 const TASKS = {
   abandonedJobs: ["ABANDONED_JOBS_CRON", "0 * * * *"],
   deadNodes: ["DEAD_NODES_CRON", "* * * * *"],
+  pausedJobs: ["PAUSED_JOBS_CRON", "*/5 * * * *"],
   scheduleEnds: ["SCHEDULE_ENDS_CRON", "* * * * *"],
   scheduleResync: ["SCHEDULE_RESYNC_CRON", "*/5 * * * *"],
   tokenCleanup: ["TOKEN_CLEANUP_CRON", "0 3 * * *"],
@@ -158,7 +159,7 @@ describe("the cron settings", () => {
   test("documented in help.yaml with their default, applied live, shown on the task's page only", () => {
     const help = read("help.yaml");
     for (const [env, cron] of Object.values(TASKS)) {
-      assert.match(help, new RegExp(`- name: ${env}\\n    version: 7\\.8\\.0\\n    type: string\\n[\\s\\S]*?default: "${escapeRegex(cron)}"`), env);
+      assert.match(help, new RegExp(`- name: ${env}\\n    version: 7\\.\\d+\\.0\\n    type: string\\n[\\s\\S]*?default: "${escapeRegex(cron)}"`), env);
       assert.equal(EnvSettings.classify(env), "live", env);
       // not on Settings > System > General, nor in a General repository's file
       assert.ok(EnvSettings.OWNED_ELSEWHERE.test(env), env);

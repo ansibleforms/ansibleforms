@@ -281,6 +281,11 @@ export default {
     mustProvideJobId: "Vous devez fournir un jobid",
     abortRequested: "Arret de tache demande",
     failedAbort: "Echec de l'arret de la tache",
+    pauseRequested: "Pause demandée : la tâche s'arrête après l'étape en cours",
+    pauseWithdrawn: "Pause annulée : la tâche continue",
+    resumed: "Tâche reprise",
+    failedPause: "Échec de la mise en pause de la tâche",
+    failedResume: "Échec de la reprise de la tâche",
     failedRetrieve: "Echec de la recuperation de la tache",
     failedRetrieveJobs: "Echec de la recuperation des taches",
     failedRetrieveApprovals:

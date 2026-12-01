@@ -71,6 +71,10 @@ const sending = new Set();
 // the job yet, so dispatch sends it again once it claimed it ; the session closing forgets its
 // marks, so the next session sends them again)
 const cancelSent = new Map();
+// jobs whose pause reached the RTE holding them : jobId -> the session's entry it went on (dispatch
+// sends a resume once the pause is no longer wanted ; the session closing forgets its marks, and
+// the next session's hello says which jobs its RTE holds paused)
+const pauseSent = new Map();
 // jobs whose output masks this process registered
 const masked = new Set();
 // each job's items, written one after the other : jobId -> Promise
@@ -414,6 +418,10 @@ function adopt(session, runner, direction) {
       await abandonLost(entry, msg).catch((e) => logger.error(`Runner '${name}': ${e.message}`));
       if (!current()) return;
     }
+    // the jobs its RTE holds paused : resumed by dispatch once no longer wanted
+    for (const id of Array.isArray(msg.paused) ? msg.paused : []) {
+      if (Number.isInteger(Number(id))) pauseSent.set(Number(id), entry);
+    }
     // step 5 : its lease and its heartbeat kept, every RENEW_MS
     clearInterval(entry.renew);
     entry.renew = setInterval(() => renewTick(entry).catch((e) => logger.debug(`Runner '${name}': ${e.message}`)), RENEW_MS);
@@ -446,6 +454,7 @@ function adopt(session, runner, direction) {
     // the cancels sent on this socket : sent again on the next one (the RTE that comes back
     // may be a new container, or may have missed them)
     forgetCancels(entry);
+    for (const [jobId, sentOn] of pauseSent) if (sentOn === entry) pauseSent.delete(jobId);
     logger.warning(`Runner '${name}' disconnected (${code}${reason ? `: ${reason}` : ""})`);
     publish("runners");
   });
@@ -510,7 +519,7 @@ async function abandonLost(entry, hello) {
   const known = new Set([...(hello.running || []), ...(hello.spooled || [])].map(Number));
   const name = entry.runner.name;
   // only the jobs of its own runner : never another runner's, whatever id the RTE said
-  const rows = await mysql.do("SELECT id FROM AnsibleForms.`jobs` WHERE status='running' AND host=? AND runner=?", [entry.rteId, name]);
+  const rows = await mysql.do("SELECT id FROM AnsibleForms.`jobs` WHERE status IN ('running','paused') AND host=? AND runner=?", [entry.rteId, name]);
   for (const { id } of rows || []) {
     if (known.has(Number(id))) continue;
     if (await abandonJobs({ id, host: entry.rteId, runner: name })) logger.warning(`Job ${id}: runner '${name}' came back without it: abandoned`);
@@ -1525,6 +1534,7 @@ function forgetCancels(entry) {
 function forgetJob(jobId) {
   waiting.delete(jobId);
   cancelSent.delete(jobId);
+  pauseSent.delete(jobId);
   forgetJobSecrets(jobId);
   masked.delete(jobId);
 }
@@ -1542,7 +1552,7 @@ function forgetJob(jobId) {
  */
 async function pruneEnded() {
   // step 1 : every job this node keeps something of
-  const ids = new Set([...masked, ...cancelSent.keys(), ...waiting.keys()]);
+  const ids = new Set([...masked, ...cancelSent.keys(), ...waiting.keys(), ...pauseSent.keys()]);
   for (const e of sessions.values()) {
     for (const id of e.allowed.keys()) ids.add(id);
     for (const id of e.refused) ids.add(id);
@@ -1554,7 +1564,8 @@ async function pruneEnded() {
   const list = [...ids];
   const running = new Set();
   for (let i = 0; i < list.length; i += 500) {
-    const rows = await mysql.do("SELECT id FROM AnsibleForms.`jobs` WHERE id IN (?) AND status='running'", [list.slice(i, i + 500)], true);
+    // a paused playbook still runs on its RTE : what is kept of it stays
+    const rows = await mysql.do("SELECT id FROM AnsibleForms.`jobs` WHERE id IN (?) AND status IN ('running','paused')", [list.slice(i, i + 500)], true);
     for (const r of rows || []) running.add(Number(r.id));
   }
   // step 4 : the others forgotten, here and on every session
@@ -1701,7 +1712,7 @@ async function dispatch() {
   if (!ids.length) return;
   // a job's cancel goes to the RTE that holds it, of its own runner
   const aborts = await mysql.do(
-    "SELECT id, host, runner FROM AnsibleForms.`jobs` WHERE status='running' AND abort_requested=1 AND host IN (?) AND runner IN (?)",
+    "SELECT id, host, runner FROM AnsibleForms.`jobs` WHERE status IN ('running','paused') AND abort_requested=1 AND host IN (?) AND runner IN (?)",
     [ids, [...byName.keys()]],
     true
   );
@@ -1712,6 +1723,44 @@ async function dispatch() {
     if (handingOver(a.id)) continue;
     const entry = ready.find((e) => e.rteId === a.host && e.runner.name === a.runner);
     if (entry?.session.send({ t: "cancel", jobId: a.id })) cancelSent.set(a.id, entry);
+  }
+  await syncPauses(ready, ids, byName);
+}
+
+/**
+ * The pauses of the jobs on the RTEs this node holds, as the database wants them : a pause asked
+ * or reached is sent to the RTE that holds the job (once per session) ; one no longer wanted (a
+ * resume on any node, the job ended) is taken back. A pause asked on this node went at once
+ * (pause) ; this catches the ones asked on other nodes, and a socket that came back.
+ *
+ * Args:
+ *   ready (object[]): the sessions that may run jobs.
+ *   ids (string[]): their RTEs' ids.
+ *   byName (Map): runner name -> its session.
+ *
+ * Returns:
+ *   Promise<void>
+ */
+async function syncPauses(ready, ids, byName) {
+  const rows = await mysql.do(
+    "SELECT id, host, runner, paused_by FROM AnsibleForms.`jobs` WHERE (status='paused' OR (status='running' AND pause_requested=1)) " +
+      "AND job_type='ansible' AND host IN (?) AND runner IN (?)",
+    [ids, [...byName.keys()]],
+    true
+  );
+  const wanted = new Set();
+  for (const p of rows || []) {
+    const id = Number(p.id);
+    wanted.add(id);
+    const entry = ready.find((e) => e.rteId === p.host && e.runner.name === p.runner);
+    if (!entry || pauseSent.get(id) === entry) continue;
+    if (entry.session.send({ t: "pause", jobId: id, paused: true, by: p.paused_by || "" })) pauseSent.set(id, entry);
+  }
+  // no longer wanted : the RTE lets it go on (one of another node's sessions is that node's)
+  for (const [id, entry] of pauseSent) {
+    if (wanted.has(id) || !ready.includes(entry)) continue;
+    entry.session.send({ t: "pause", jobId: id, paused: false });
+    pauseSent.delete(id);
   }
 }
 
@@ -1728,6 +1777,27 @@ export function kick(jobId, runner) {
   if (canRun(entry) && !claims.has(jobId)) {
     sendJob(jobId, entry).catch((e) => logger.error(`Job ${jobId}: handing it to runner '${runner.name}' failed: ${e.message}`));
   }
+}
+
+/**
+ * Holds a job's playbook before its next task, or lets it go on, when this node holds its RTE's
+ * socket (else the holder hears it from the database within a dispatch pass, RUNNER_DISPATCH_SECONDS).
+ *
+ * Args:
+ *   jobId (number): the job.
+ *   runner (object): its runner.
+ *   paused (boolean): true to hold it, false to let it go on.
+ *   by (string): who asked the pause, or resumes it.
+ *
+ * Returns:
+ *   boolean: true when it was sent from here.
+ */
+export function pause(jobId, runner, paused, by = "") {
+  const entry = sessions.get(runner.name);
+  if (!canRun(entry) || !entry.session.send({ t: "pause", jobId: Number(jobId), paused: !!paused, by })) return false;
+  if (paused) pauseSent.set(Number(jobId), entry);
+  else pauseSent.delete(Number(jobId));
+  return true;
 }
 
 /**
@@ -1896,6 +1966,14 @@ async function storeItem(entry, jobId, item) {
       forgetJob(jobId);
       break;
     }
+    // the playbook holds before its next task (a pause reached), or goes on : its status moves
+    // (the plugin wrote the line that says so in the output)
+    case "paused":
+      if (await Job.markPaused(jobId)) logger.notice(`Job ${jobId}: paused after task ${item.after || "?"}`);
+      break;
+    case "resumed":
+      await Job.markResumed(jobId);
+      break;
     case "abandon":
       if (await abandonJobs({ id: jobId })) {
         await Job.printJobOutput(`[ERROR]: ${item.message || "the runner lost the job"}`, "stderr", jobId, (await Job.lastOrder(jobId)) + 1);
@@ -2025,6 +2103,6 @@ export function dropSocket(name, reason) {
   if (entry) entry.session.close(CLOSE.UNAUTHORIZED, reason);
 }
 
-export { filesMode, sendSettings, dialReports, sessions, waiting, cancelSent, claims, sending, masked, pruneEnded, ALLOWED_MAX, warnPlain, dialing, dispatch, dialInbound, storeItem, sendJob, onItem, onFetch, adopt, renewTick, abandonLost, NODE_DEAD_SECONDS };
+export { filesMode, sendSettings, dialReports, sessions, waiting, cancelSent, pauseSent, syncPauses, claims, sending, masked, pruneEnded, ALLOWED_MAX, warnPlain, dialing, dispatch, dialInbound, storeItem, sendJob, onItem, onFetch, adopt, renewTick, abandonLost, NODE_DEAD_SECONDS };
 
-export default { startRteHub, handleUpgrade, authenticate, registerHandler, kick, cancel, socketState, isSocketRunner, holdsSocket, pushSettings };
+export default { startRteHub, handleUpgrade, authenticate, registerHandler, kick, cancel, pause, socketState, isSocketRunner, holdsSocket, pushSettings };

@@ -703,6 +703,7 @@ const SCHEMA_MANIFEST = {
                                'schedule.ends', 'schedule.end_at', 'schedule.end_count', 'schedule.end_action',
                                'schedule.run_count', 'schedule.remove_after_run',
                                'jobs.schedule_id', 'system_task_runs.launched_by',
+                               'jobs.pause_requested', 'jobs.paused_by', 'jobs.paused_at', 'jobs.pause_state', 'jobs.paused_seconds',
                                ...ENABLED_TABLES.map((table) => `${table}.enabled`)],
                      indexes: ['jobs.idx_jobs_stored_job', 'jobs.idx_jobs_schedule'] },
   },
@@ -1370,6 +1371,15 @@ async function patchVersion7(messages, success, failed) {
   // who started a run with Run now (lib/systemTasks.js launcherName) : NULL for a timed run, also
   // for the runs from before
   await checkPromise(addColumn("system_task_runs", "launched_by", "varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", true, "NULL"), messages, success, failed);
+  // a running workflow or playbook job paused after its current node or task (Job.pause) : the
+  // pause asked and by whom, when it stopped (the pause time limit), and a workflow's state to run
+  // on from (models/workflowRun.js)
+  await checkPromise(addColumn("jobs", "pause_requested", "tinyint(4)", true, "0"), messages, success, failed);
+  await checkPromise(addColumn("jobs", "paused_by", "varchar(250)", true, "NULL"), messages, success, failed);
+  await checkPromise(addColumn("jobs", "paused_at", "datetime", true, "NULL"), messages, success, failed);
+  // the seconds it was paused before it ran again : left out of its duration
+  await checkPromise(addColumn("jobs", "paused_seconds", "int(11)", false, "0"), messages, success, failed);
+  await checkPromise(addColumn("jobs", "pause_state", "longtext", true, "NULL"), messages, success, failed);
   // the connections turned on or off (their page's Enabled) : one turned off is not used, its use
   // refused saying so (lib/enabledRecords.js) ; on for those from before
   for (const table of ENABLED_TABLES) {

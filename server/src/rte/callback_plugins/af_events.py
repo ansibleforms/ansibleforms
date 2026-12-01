@@ -12,11 +12,18 @@
 # (_ansible_*) are left out, the values of keys that look like a secret (password, secret, token,
 # key...) are masked, and it is cut when it is too large. A task with no_log has its result censored
 # by Ansible before it comes here, and the controller masks the job's own secret values when it stores it.
+#
+# It also holds the playbook between two tasks while the job is paused (7.10.0) : the RTE creates the
+# file AF_PAUSE_FILE names when the controller asks for a pause, and removes it on a resume. The task
+# running then finishes ; before the next one starts, the playbook waits here, its process alive (never
+# a SIGSTOP : ssh and remote commands would time out underneath), says so in the output and in a
+# "paused" event, and goes on once the file is gone. An abort stops it while it waits, as any time.
 from __future__ import annotations
 
 import json
 import os
 import re
+import sys
 import time
 
 from ansible.plugins.callback import CallbackBase
@@ -42,6 +49,10 @@ MAX_RESULT_ITEMS = 200
 # the keys a result never keeps, at any depth : the module's arguments as the task passed them
 # (a password, a token, a request's body and headers)
 DROPPED_KEYS = ("invocation",)
+# how often a paused playbook looks whether it may go on, in seconds
+PAUSE_POLL = 0.5
+# the task ansible adds to a play to gather its facts : a pause holds before the task after it
+GATHER_ACTIONS = ("gather_facts", "ansible.builtin.gather_facts")
 # the keys whose values are masked, at any depth : those that look like a secret, as the controller's
 # MASK_EXTRAVARS_REGEX (password|secret|token by default), with a request's own (authorization,
 # cookie) and keys ; the controller's own pattern added when the RTE passes it (AF_EVENTS_MASK_REGEX)
@@ -167,6 +178,10 @@ class CallbackModule(CallbackBase):
         self._task_uuid = ""
         # when each host started the current task : a result's duration
         self._started = {}
+        # the file whose presence holds the playbook before its next task (a pause), and the last
+        # task that started : the one it paused after
+        self._pause_path = os.environ.get("AF_PAUSE_FILE")
+        self._last_task = ""
         if self._path:
             try:
                 self._handle = open(self._path, "a", encoding="utf-8")
@@ -208,13 +223,88 @@ class CallbackModule(CallbackBase):
         self._task = ""
         self._emit("play")
 
+    def _pause_wanted(self):
+        """Whether the job is paused : the RTE created the pause file.
+
+        Returns:
+            The pause file's content (who paused it, as JSON) when it is there, else None.
+        """
+        if not self._pause_path:
+            return None
+        try:
+            with open(self._pause_path, "r", encoding="utf-8") as handle:
+                return handle.read()
+        except OSError:
+            return None
+
+    @staticmethod
+    def _who(text):
+        """Who a pause file names (its by field), when it names someone.
+
+        Args:
+            text: the file's content, JSON.
+
+        Returns:
+            The name, or an empty text.
+        """
+        try:
+            return str((json.loads(text or "{}") or {}).get("by") or "")
+        except (ValueError, AttributeError):
+            return ""
+
+    @staticmethod
+    def _flush_output():
+        """Flushes the playbook's stdout and stderr : a pipe holds what was written until a block
+        is full, and a paused playbook writes nothing more for a while."""
+        for stream in (sys.stdout, sys.stderr):
+            try:
+                stream.flush()
+            except (OSError, ValueError):
+                pass
+
+    def _hold(self, task):
+        """Waits before a task while the job is paused : says it once, in the output and as a paused
+        event, then looks every PAUSE_POLL seconds whether the pause file is gone, and says it goes on.
+
+        Args:
+            task: the task that waits to start.
+        """
+        text = self._pause_wanted()
+        if text is None:
+            return
+        # the implicit fact gathering of a play : it runs, the pause holds before the task after it
+        if getattr(task, "action", "") in GATHER_ACTIONS and getattr(task, "name", "") == "Gathering Facts":
+            return
+        by = self._who(text)
+        # who paused it, as Resumed by says who resumed it ; the event below carries where too
+        self._display.display(f"changed: [Paused{' by ' + by if by else ''}]")
+        self._emit("paused", data={"after": self._last_task, "next": (task.get_name() or "").strip(), "by": by or None})
+        # what the playbook wrote so far reaches the job's output now, not when it goes on (its
+        # stdout is a pipe, written in blocks)
+        self._flush_output()
+        while self._pause_wanted() is not None:
+            time.sleep(PAUSE_POLL)
+        # who resumed it, when the RTE said (a file beside the pause file)
+        resumed = ""
+        try:
+            with open(self._pause_path + ".resumed", "r", encoding="utf-8") as handle:
+                resumed = self._who(handle.read())
+            os.unlink(self._pause_path + ".resumed")
+        except OSError:
+            pass
+        self._display.display(f"changed: [Resumed{' by ' + resumed if resumed else ''}]")
+        self._flush_output()
+        self._emit("resumed", data={"by": resumed or None})
+
     def v2_playbook_on_task_start(self, task, is_conditional):
-        """A task starts on the play's hosts.
+        """A task starts on the play's hosts : first held there while the job is paused.
 
         Args:
             task: the task.
             is_conditional: whether it runs only on some hosts.
         """
+        self._hold(task)
+        self._last_task = task.get_name().strip()
         self._task = task.get_name().strip()
         self._task_uuid = task._uuid
         self._started = {}

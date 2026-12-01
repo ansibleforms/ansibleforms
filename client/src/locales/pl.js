@@ -586,6 +586,8 @@ export default {
       job_create: 'Uruchomiono zadanie',
       job_delete: 'Usunięto zadanie',
       job_abort_create: 'Przerwano zadanie',
+      job_pause_create: 'Wstrzymano zadanie',
+      job_resume_create: 'Wznowiono zadanie',
       job_approve: 'Zatwierdzono zadanie',
       job_approve_create: 'Przesłano zatwierdzenie zadania',
       job_reject: 'Odrzucono zadanie',
@@ -3395,6 +3397,7 @@ export default {
       aborted: 'Przerwane',
       rejected: 'Odrzucone',
       abandoned: 'Porzucone',
+      paused: 'Wstrzymane',
     },
     // the message in the table when no job is shown
     empty: {
@@ -3417,6 +3420,7 @@ export default {
       rejected: 'Zadania odrzucone przez zatwierdzającego: nigdy nie zostały uruchomione.',
       abandoned:
         'Zadania, które utraciły to, co je uruchamiało (zrestartowany lub zatrzymany runner albo węzeł kontrolera), i nie mogą się już zakończyć. Uruchom jedno ponownie, aby wykonać je jeszcze raz.',
+      paused: 'Zadania wstrzymane po kroku. Wznów je lub przerwij.',
     },
     title: 'Zadania',
     refresh: 'Odśwież',
@@ -3429,6 +3433,15 @@ export default {
     deleteSelectedConfirm:
       'Usunąć {count} zaznaczone zadanie? | Usunąć {count} zaznaczone zadania? | Usunąć {count} zaznaczonych zadań?',
     deletedSelected: 'Usunięto {count} zadanie | Usunięto {count} zadania | Usunięto {count} zadań',
+    resume: 'Wznów',
+    pauseJob: 'Wstrzymaj zadanie',
+    resumeJob: 'Wznów zadanie',
+    resumeSelected: 'Wznów ({count})',
+    abortSelected: 'Przerwij ({count})',
+    abortSelectedConfirm:
+      'Przerwać {count} zaznaczone wstrzymane zadanie? | Przerwać {count} zaznaczone wstrzymane zadania? | Przerwać {count} zaznaczonych wstrzymanych zadań?',
+    resumedSelected: 'Wznowiono {count} zadanie | Wznowiono {count} zadania | Wznowiono {count} zadań',
+    abortedSelected: 'Przerwano {count} zadanie | Przerwano {count} zadania | Przerwano {count} zadań',
     deleteConfirm: 'Usunąć zadanie {id}?',
     abortJob: 'Przerwij zadanie',
     abortConfirm: 'Przerwać zadanie {id}?',
@@ -3468,6 +3481,7 @@ export default {
     status: 'Stan',
     startTime: 'Czas rozpoczęcia',
     endTime: 'Czas zakończenia',
+    pauseTime: 'Czas wstrzymania',
     jobTitle: 'Zadanie {id}',
     output: 'Wynik',
     launchedBy: 'Uruchomione przez',
@@ -3624,6 +3638,10 @@ export default {
         nightlyBackup: {
           name: 'Utwórz kopię bazy danych',
           description: 'Tworzy kopię bazy danych, zachowując tylko najnowsze kopie nocne.',
+        },
+        pausedJobs: {
+          name: 'Przerwij wygasłe pauzy zadań',
+          description: 'Przerywa zadania wstrzymane dłużej niż limit czasu pauzy.',
         },
         storedJobsCleanup: {
           name: 'Usuń nieużywane zapisane zadania',
@@ -3817,6 +3835,15 @@ export default {
     savedFormsLoadFailed: 'Nie udało się wczytać zapisanych formularzy',
     formDataLoadFailed: 'Nie udało się wczytać danych formularza',
     abortingJob: 'Przerywanie zadania {id}',
+    pauseAfterStep: 'Wstrzymaj po bieżącym kroku',
+    pauseAfterTask: 'Wstrzymaj po bieżącym tasku',
+    pauseRequested: 'Zażądano pauzy',
+    paused: 'Wstrzymane',
+    resume: 'Wznów',
+    pausingJob: 'Zażądano pauzy zadania {id}',
+    resumingJob: 'Wznawianie zadania {id}',
+    failedToPause: 'Nie udało się wstrzymać zadania',
+    failedToResume: 'Nie udało się wznowić zadania',
     prefilled: 'Formularz wypełniono danymi z poprzedniego zadania #{id}',
     prefillFailed: 'Nie udało się wczytać danych poprzedniego zadania',
     launchFailed: 'Nie udało się uruchomić zadania.',

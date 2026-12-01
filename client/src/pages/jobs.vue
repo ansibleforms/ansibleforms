@@ -23,6 +23,7 @@ import { jobTypeLabel, jobTypeName, hasArtifacts } from '@/lib/jobTypes';
 import { useNodeOutput } from '@/composables/useNodeOutput';
 import { mayApprove, mayDecide } from '@/lib/jobNotifications';
 import { relaunchActions, relaunchBody } from '@/lib/relaunchMenu';
+import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
 import { useStuckBar } from '@/composables/useStuckBar';
 
 // INIT
@@ -158,6 +159,8 @@ watch(isJobPage, (now, before) => {
   // re-read that job, so the list still showed what it had when the job was opened (a job
   // relaunched there read as running after it ended)
   if (!now && before) refreshLive();
+  // a job's page left : a paused job opened again opens at its end again
+  if (!now) openedAtEnd = null;
 });
 
 // where a multistep job's caret goes : before the form, or after the checkbox when the form is
@@ -166,6 +169,8 @@ const caretBefore = computed(() => (visibleColumns.value.some((c) => c.key === '
 
 // how long a job ran (lib/jobTime.js), a running one counted up with the page's clock
 const durationSeconds = (j) => runSeconds(j, now.value);
+// the end a job shows : its end, or while it is paused the moment it paused (it stopped there)
+const shownEnd = (j) => (j?.status === 'paused' && j.paused_at ? j.paused_at : j?.end);
 
 /**
  * The status column's width : its widest pill, in the language shown, with the cell's padding
@@ -175,7 +180,9 @@ const durationSeconds = (j) => runSeconds(j, now.value);
  *   string: a CSS width in px.
  */
 function statusWidth() {
-  const labels = ['running', 'approve', 'success', 'warning', 'failed', 'aborted'].map((s) => t(`jobs.menu.${s}`));
+  const labels = ['running', 'paused', 'approve', 'success', 'warning', 'failed', 'aborted'].map((s) =>
+    t(`jobs.menu.${s}`),
+  );
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize || '16');
   return `${Math.max(pxOf(pillWidth(labels, 1.8 * rem)), pxOf(headerWidth(t('jobs.status'))))}px`;
 }
@@ -211,7 +218,8 @@ const columnDefs = computed(() => [
     filterable: true,
     sortable: true,
     keep: true,
-    render: (j) => formatTime(j.end),
+    // a paused job : where it stopped, its pause's time
+    render: (j) => formatTime(shownEnd(j)),
   },
   {
     // how long it ran : sorted by its seconds, not its text
@@ -344,6 +352,12 @@ const MENU_STATUSES = [
     icon: 'hourglass-half',
     label: () => t('jobs.menu.approve'),
     description: () => t('jobs.description.approve'),
+  },
+  {
+    status: 'paused',
+    icon: 'pause',
+    label: () => t('jobs.menu.paused'),
+    description: () => t('jobs.description.paused'),
   },
   {
     status: 'success',
@@ -576,6 +590,8 @@ watch(filteredJobOutput, () => {
   if (outputSearch.value.trim()) nextTick(() => findInOutput(true));
 });
 onBeforeUnmount(clearRanges);
+// the paused job last opened at the end of its output : once, not at each live reload of it
+let openedAtEnd = null;
 // the run's bar held over the output : it then closes the output with its bottom line
 const barSentinel = ref(null);
 const barStuck = useStuckBar(barSentinel);
@@ -583,6 +599,7 @@ const {
   paused: outputPaused,
   newLines: outputNewLines,
   jumpToEnd: jumpToOutputEnd,
+  endWhenDrawn: openOutputAtEnd,
 } = useFollowOutput(
   outputPanel,
   () => steps.value.reduce((n, step) => n + step.shown.length, filteredJobOutput.value?.length || 0),
@@ -651,8 +668,12 @@ onBeforeUnmount(() => clearInterval(clock));
 const jobDuration = computed(() => {
   const j = job.value;
   if (!j?.start) return '–';
-  if (j.end) return formatDuration(durationSeconds(j));
-  return formatDuration(Math.max(0, Math.round((now.value - new Date(j.start)) / 1000)));
+  // ended, or paused (standing still at its pause) : as the list says it
+  if (j.end || j.ran_before_pause != null) return formatDuration(durationSeconds(j));
+  // running : to now, without the time it was paused before
+  return formatDuration(
+    Math.max(0, Math.round((now.value - new Date(j.start)) / 1000) - (Number(j.paused_seconds) || 0)),
+  );
 });
 
 // the output's lines, beside its title
@@ -797,6 +818,11 @@ async function loadOutput(id, sub = false) {
     const data = result.data;
     if (!sub) {
       job.value = data;
+      // a paused job opened : at the end of its output, where it stopped (once per job opened)
+      if (data?.status === 'paused' && openedAtEnd !== String(id)) {
+        openedAtEnd = String(id);
+        openOutputAtEnd();
+      }
       loadEvents(id, data?.job_type);
       // every step, not only the last : a multistep job reads as its steps one after the other
       await Promise.all(subjobs.value.map((stepId) => loadOutput(stepId, true)));
@@ -994,6 +1020,8 @@ async function jobAction(id, action, method = 'post', uri_suffix = '', body = {}
 // ─── selection : the jobs ticked on the left, deleted together ───────────────
 const selected = ref(new Set());
 const showBulkDelete = ref(false);
+// the ticked paused jobs aborted together : asked first, as one abort is
+const showBulkAbort = ref(false);
 
 /**
  * Whether a job can be deleted : as its row's delete icon - not one waiting for approval, and
@@ -1013,8 +1041,25 @@ function canDelete(j) {
     ((j.status != 'running' && !j.abort_requested) || managesAllJobs.value)
   );
 }
+/**
+ * Whether a job can be ticked : deleted, or, a paused one, resumed and aborted together (the
+ * Paused list's Resume selected and Abort selected).
+ *
+ * Args:
+ *   j (object): the job.
+ *
+ * Returns:
+ *   boolean: it can be ticked.
+ */
+function canSelect(j) {
+  return canDelete(j) || (j.status === 'paused' && canManage(j));
+}
+// the ticked jobs that are paused and the user may act on : what Resume and Abort selected act on
+const selectedPaused = computed(() =>
+  parentJobs.value.filter((j) => selected.value.has(j.id) && j.status === 'paused' && canManage(j)),
+);
 // the jobs of the page that can be ticked, and whether they all are
-const pageSelectable = computed(() => displayedJobs.value.filter(canDelete));
+const pageSelectable = computed(() => displayedJobs.value.filter(canSelect));
 const pageAllSelected = computed(
   () => pageSelectable.value.length > 0 && pageSelectable.value.every((j) => selected.value.has(j.id)),
 );
@@ -1033,7 +1078,7 @@ function toggleSelected(id) {
 }
 
 // every job the list shows, on all its pages (the search applied), that can be ticked
-const allSelectable = computed(() => parentJobs.value.filter(canDelete));
+const allSelectable = computed(() => parentJobs.value.filter(canSelect));
 
 /**
  * Ticks every job of the list that can be deleted, on all its pages, as the other tables'
@@ -1074,6 +1119,37 @@ async function deleteSelected() {
   if (done) toast.success(t('jobs.deletedSelected', { count: done }, done));
   selected.value = new Set();
   await loadJobs();
+}
+
+/**
+ * Resumes or aborts the ticked paused jobs, one after another, and says how many were.
+ *
+ * Args:
+ *   action (string): resume or abort.
+ */
+async function actOnSelected(action) {
+  showBulkAbort.value = false;
+  let done = 0;
+  for (const j of selectedPaused.value) {
+    try {
+      await axios.post(`/api/v2/job/${j.id}/${action}`, {});
+      done++;
+    } catch (err) {
+      toast.error(Helpers.parseAxiosResponseError(err) || `Failed to ${action} job ${j.id}`);
+    }
+  }
+  if (done)
+    toast.success(t(action === 'resume' ? 'jobs.resumedSelected' : 'jobs.abortedSelected', { count: done }, done));
+  selected.value = new Set();
+  await loadJobs();
+}
+
+// pause a job after its current step or task ; resume a paused one
+async function pauseJob(id) {
+  await jobAction(id, 'pause', 'post', '/pause');
+}
+async function resumeJob(id) {
+  await jobAction(id, 'resume', 'post', '/resume');
 }
 
 // delete a job
@@ -1314,6 +1390,18 @@ onMounted(async () => {
         ><BsButton icon="trash" @click="deleteSelected()">{{ t('common.delete') }}</BsButton></template
       >
     </BsModal>
+    <!-- Modal - the ticked paused jobs aborted together -->
+    <BsModal v-if="showBulkAbort" size="lg" @close="showBulkAbort = false" icon="ban">
+      <template #title> {{ t('jobs.abortSelected', { count: selectedPaused.length }) }} </template>
+      <template #default
+        ><p class="py-3 fs-6 user-select-none">
+          {{ t('jobs.abortSelectedConfirm', { count: selectedPaused.length }, selectedPaused.length) }}
+        </p></template
+      >
+      <template #footer
+        ><BsButton icon="ban" @click="actOnSelected('abort')">{{ t('common.abort') }}</BsButton></template
+      >
+    </BsModal>
     <!-- Modal - abort verify -->
     <BsModal v-if="showAbort" @close="showAbort = false" icon="ban">
       <template #title> {{ t('jobs.abortJob') }} {{ tempJobId }} </template>
@@ -1490,6 +1578,7 @@ onMounted(async () => {
                 v-if="
                   job.status != 'running' &&
                   job.status != 'approve' &&
+                  job.status != 'paused' &&
                   canRelaunchJobs &&
                   canManage(job) &&
                   job.job_type !== 'build' &&
@@ -1515,8 +1604,23 @@ onMounted(async () => {
                   t('jobs.relaunchJob')
                 }}</BsButton>
               </template>
+              <!-- Pause : a running workflow or playbook that can pause, left of Abort, as in its bar -->
               <BsButton
-                v-if="job.status == 'running' && !job.abort_requested && canManage(job)"
+                v-if="pauseOffered(job) && canManage(job)"
+                icon="pause"
+                cssClass="text-nowrap"
+                @click="pauseJob(job.id)"
+                >{{ t('jobs.pauseJob') }}</BsButton
+              >
+              <BsButton
+                v-if="job.status == 'paused' && !job.resume_refused && canManage(job)"
+                icon="play"
+                cssClass="text-nowrap"
+                @click="resumeJob(job.id)"
+                >{{ t('jobs.resumeJob') }}</BsButton
+              >
+              <BsButton
+                v-if="(job.status == 'running' || job.status == 'paused') && !job.abort_requested && canManage(job)"
                 icon="ban"
                 cssClass="text-nowrap"
                 @click="
@@ -1561,10 +1665,29 @@ onMounted(async () => {
               @click="selectAll()"
               >{{ t('dataTable.selectAll', { count: allSelectable.length }) }}</BsButton
             >
+            <!-- the ticked paused jobs, resumed or aborted together -->
+            <BsButton
+              v-if="selectedPaused.length"
+              icon="play"
+              cssClass="me-2 text-nowrap"
+              @click="actOnSelected('resume')"
+              >{{ t('jobs.resumeSelected', { count: selectedPaused.length }) }}</BsButton
+            >
+            <BsButton
+              v-if="selectedPaused.length"
+              icon="ban"
+              cssClass="me-2 text-nowrap"
+              @click="showBulkAbort = true"
+              >{{ t('jobs.abortSelected', { count: selectedPaused.length }) }}</BsButton
+            >
             <!-- the ticked jobs, deleted together -->
-            <BsButton v-if="selected.size" icon="trash" cssClass="me-2 text-nowrap" @click="showBulkDelete = true">{{
-              t('jobs.deleteSelected', { count: selected.size })
-            }}</BsButton>
+            <BsButton
+              v-if="selected.size && canDeleteJobs"
+              icon="trash"
+              cssClass="me-2 text-nowrap"
+              @click="showBulkDelete = true"
+              >{{ t('jobs.deleteSelected', { count: selected.size }) }}</BsButton
+            >
             <!-- Column picker, with presets (BsColumnPicker, as the other tables) -->
             <BsColumnPicker
               class="me-2"
@@ -1731,6 +1854,7 @@ onMounted(async () => {
                               canRelaunchJobs &&
                               canManage(j)) ||
                             (j.status == 'running' && !j.abort_requested && canManage(j)) ||
+                            (j.status == 'paused' && canManage(j)) ||
                             (j.status == 'approve' && approvalAllowed(j))
                           "
                         >
@@ -1740,6 +1864,7 @@ onMounted(async () => {
                           v-if="
                             j.status != 'running' &&
                             j.status != 'approve' &&
+                            j.status != 'paused' &&
                             j.job_type !== 'build' &&
                             canRelaunchJobs &&
                             canManage(j)
@@ -1756,7 +1881,14 @@ onMounted(async () => {
                             ><font-awesome-icon icon="redo" class="me-2" />{{ t('jobs.relaunch') }}</a
                           >
                         </li>
-                        <li v-if="j.status == 'running' && !j.abort_requested && canManage(j)">
+                        <li v-if="j.status == 'paused' && canManage(j)">
+                          <a class="dropdown-item" href="#" @click.prevent="resumeJob(j.id)"
+                            ><font-awesome-icon icon="play" class="me-2" />{{ t('jobs.resume') }}</a
+                          >
+                        </li>
+                        <li
+                          v-if="(j.status == 'running' || j.status == 'paused') && !j.abort_requested && canManage(j)"
+                        >
                           <a
                             class="dropdown-item"
                             href="#"
@@ -1989,8 +2121,13 @@ onMounted(async () => {
                   <dd>{{ job.start ? formatTime(job.start) : '–' }}</dd>
                 </div>
                 <div class="af-job-fact">
-                  <dt><FaIcon icon="flag-checkered" />{{ t('jobs.endTime') }}</dt>
-                  <dd>{{ job.end ? formatTime(job.end) : '–' }}</dd>
+                  <!-- a paused job : the moment it paused, named so -->
+                  <dt v-if="job.status === 'paused' && job.paused_at">
+                    <FaIcon icon="pause" />{{ t('jobs.pauseTime') }}
+                  </dt>
+                  <dt v-else><FaIcon icon="flag-checkered" />{{ t('jobs.endTime') }}</dt>
+                  <!-- a paused job : where it stopped, its pause's time -->
+                  <dd>{{ shownEnd(job) ? formatTime(shownEnd(job)) : '–' }}</dd>
                 </div>
                 <div class="af-job-fact">
                   <dt><FaIcon icon="stopwatch" />{{ t('jobs.duration') }}</dt>
@@ -2184,7 +2321,7 @@ onMounted(async () => {
                   <AppFollowButton
                     :show="outputPaused"
                     :new-lines="outputNewLines"
-                    :bottom="job.status === 'running' ? '5.75rem' : '0.75rem'"
+                    :bottom="job.status === 'running' || job.status === 'paused' ? '5.75rem' : '0.75rem'"
                     @click="jumpToOutputEnd"
                   />
                 </div>
@@ -2194,13 +2331,48 @@ onMounted(async () => {
                  the output scrolls under it, as the form's page does (Abort at once, as there ; the
                  header's Abort asks first) -->
             <div
-              v-if="job.status === 'running'"
+              v-if="job.status === 'running' || job.status === 'paused'"
               class="af-job-run-actions"
               :class="{ 'af-bar-stuck': barStuck }"
               data-af-bottom-bar
             >
-              <button type="button" class="btn btn-primary text-white flex-fill" disabled>
+              <button
+                v-if="job.status === 'running'"
+                type="button"
+                class="btn btn-primary text-white flex-fill"
+                disabled
+              >
                 <FaIcon icon="spinner" /><span class="ms-3">{{ t('form.running') }}</span>
+              </button>
+              <button v-else type="button" class="btn btn-secondary text-white flex-fill" disabled>
+                <FaIcon icon="pause" /><span class="ms-3">{{ t('form.paused') }}</span>
+              </button>
+              <!-- Pause : between Running and Abort, orange as Resume, for a workflow or a playbook on an RTE ; once
+                   asked, it says so until the job stopped there -->
+              <button
+                v-if="pauseOffered(job) && canManage(job)"
+                type="button"
+                class="btn btn-warning text-white flex-fill"
+                @click="pauseJob(job.id)"
+              >
+                <FaIcon icon="pause" /><span class="ms-3">{{ t(pauseLabelKey(job)) }}</span>
+              </button>
+              <button
+                v-else-if="job.status === 'running' && Number(job.pause_requested)"
+                type="button"
+                class="btn btn-secondary text-white flex-fill"
+                disabled
+              >
+                <FaIcon icon="pause" /><span class="ms-3">{{ t('form.pauseRequested') }}</span>
+              </button>
+              <!-- Resume : orange, the job waits for it -->
+              <button
+                v-if="job.status === 'paused' && !job.resume_refused && canManage(job)"
+                type="button"
+                class="btn btn-warning text-white flex-fill"
+                @click="resumeJob(job.id)"
+              >
+                <FaIcon icon="play" /><span class="ms-3">{{ t('form.resume') }}</span>
               </button>
               <button
                 v-if="!job.abort_requested && canManage(job)"
@@ -2232,7 +2404,7 @@ onMounted(async () => {
         </template>
       </AppSettings>
       <!-- a long job's page : up to its top, down to its end (over the Running bar while it runs) -->
-      <AppScrollButtons v-if="isJobPage" :overBar="job?.status === 'running'" />
+      <AppScrollButtons v-if="isJobPage" :overBar="job?.status === 'running' || job?.status === 'paused'" />
     </main>
   </div>
 </template>

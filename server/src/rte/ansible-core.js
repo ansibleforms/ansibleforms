@@ -116,21 +116,145 @@ function configCallbackPaths(directory, env) {
  *   artifactsFile (string): the file the plugin writes.
  *   eventsFile (string): the file the events plugin writes a host's results to (its summary and
  *     its whole result, whatever the job's verbosity) ; none when empty.
+ *   pauseFile (string): the file whose presence holds the playbook before its next task (a
+ *     pause, setJobPaused) ; none when empty.
  *
  * Returns:
  *   object: the environment.
  */
-export function artifactsEnv(env, directory, artifactsFile, eventsFile = "") {
+export function artifactsEnv(env, directory, artifactsFile, eventsFile = "", pauseFile = "") {
   const named = env.ANSIBLE_CALLBACK_PLUGINS ? env.ANSIBLE_CALLBACK_PLUGINS.split(path.delimiter).filter(Boolean) : configCallbackPaths(directory, env);
   const paths = [CALLBACK_DIR, ...(named.length ? named : DEFAULT_CALLBACK_PATHS)];
   const out = { ...env, ANSIBLE_CALLBACK_PLUGINS: [...new Set(paths)].join(path.delimiter), AF_ARTIFACTS_FILE: artifactsFile };
   // the structured events (callback_plugins/af_events.py, loaded without enabling, as the
   // artifacts one) : one JSON line per play, task and host result, next to the usual text output
   if (eventsFile) out.AF_EVENTS_FILE = eventsFile;
+  // the file whose presence holds the playbook before its next task (a pause)
+  if (eventsFile && pauseFile) out.AF_PAUSE_FILE = pauseFile;
   // and the keys whose values a stored result masks : the controller's own pattern, the plugin adds it to
   // its built-in one when Python reads it
   if (eventsFile && appConfig.maskExtravarsRegex) out.AF_EVENTS_MASK_REGEX = String(appConfig.maskExtravarsRegex);
   return out;
+}
+
+// ─── a pause : the playbook held before its next task ──────────────────────────
+// The af_events callback plugin holds the playbook before its next task while the file AF_PAUSE_FILE
+// names is there (callback_plugins/af_events.py). The controller asks for a pause or a resume (a socket
+// message, or the database in database mode) : setJobPaused creates or removes the file. A pause
+// that comes before the playbook started is kept, and the file is made when it starts.
+
+// jobId -> the pause file of a running playbook (in its private events folder)
+const pauseFiles = new Map();
+// jobId -> who asked the pause : the pauses wanted now, the playbook started or not
+const pausesWanted = new Map();
+
+/**
+ * Holds a job's playbook before its next task, or lets it go on : its pause file made (with who
+ * asked, as JSON) or removed (who resumed it written beside it, for the line the plugin prints).
+ *
+ * Args:
+ *   jobId (number): the job.
+ *   paused (boolean): true to hold it, false to let it go on.
+ *   by (string): who asked (the pause), or who resumed it.
+ *
+ * Returns:
+ *   boolean: true when this changed what the job wants.
+ */
+export function setJobPaused(jobId, paused, by = "") {
+  const id = Number(jobId);
+  const was = pausesWanted.has(id);
+  const file = pauseFiles.get(id);
+  if (paused) {
+    pausesWanted.set(id, by || pausesWanted.get(id) || "");
+    if (file && !was) {
+      try {
+        writePrivateFile(file, JSON.stringify({ by: pausesWanted.get(id) || null }));
+      } catch (e) {
+        logger.error(`[Job ${id}] The pause could not be set: ${e.message}`);
+      }
+    }
+    return !was;
+  }
+  pausesWanted.delete(id);
+  if (file) {
+    try {
+      if (was) writePrivateFile(`${file}.resumed`, JSON.stringify({ by: by || null }));
+      fs.rmSync(file, { force: true });
+    } catch (e) {
+      logger.error(`[Job ${id}] The resume could not be set: ${e.message}`);
+    }
+  }
+  return was;
+}
+
+/**
+ * The jobs whose pause is wanted now : an RTE says them in its hello, so the controller node that
+ * holds its socket after a reconnect knows which to resume.
+ *
+ * Returns:
+ *   number[]: the jobs.
+ */
+export function pausedJobs() {
+  return [...pausesWanted.keys()];
+}
+
+/**
+ * Starts following a job's pause file : the pause wanted before its playbook started made at once.
+ *
+ * Args:
+ *   jobId (number): the job.
+ *   file (string): the file (in the job's private events folder).
+ */
+function watchPause(jobId, file) {
+  pauseFiles.set(Number(jobId), file);
+  if (pausesWanted.has(Number(jobId))) {
+    try {
+      writePrivateFile(file, JSON.stringify({ by: pausesWanted.get(Number(jobId)) || null }));
+    } catch (e) {
+      logger.error(`[Job ${jobId}] The pause could not be set: ${e.message}`);
+    }
+  }
+}
+
+/**
+ * Stops following a job's pause : its playbook ended.
+ *
+ * Args:
+ *   jobId (number): the job.
+ */
+function forgetPause(jobId) {
+  pauseFiles.delete(Number(jobId));
+  pausesWanted.delete(Number(jobId));
+}
+
+/**
+ * Hands a batch of events on, with the plugin's pause and resume taken out of it : they move the
+ * job's status (io.paused, io.resumed), in their place among the others.
+ *
+ * Args:
+ *   io (object): the job's I/O.
+ *   jobId (number): the job.
+ *   batch (object[]): the events, in order.
+ *
+ * Returns:
+ *   Promise<void>
+ */
+export async function writeEventsAndPauses(io, jobId, batch) {
+  let kept = [];
+  const flush = async () => {
+    if (kept.length) await io.writeEvents(jobId, kept);
+    kept = [];
+  };
+  for (const e of batch || []) {
+    if (e?.type === "paused" || e?.type === "resumed") {
+      await flush();
+      const said = e.type === "paused" ? io.paused : io.resumed;
+      if (said) await said.call(io, jobId, e.data || {});
+      continue;
+    }
+    kept.push(e);
+  }
+  await flush();
 }
 
 /**
@@ -693,6 +817,8 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
   var eventsWanted = !!cmd.events;
   var eventsFile = "";
   var eventsDir = "";
+  // the file that holds the playbook before its next task while the job is paused (setJobPaused)
+  var pauseFile = "";
   // the structured events, read from their file as the playbook writes them
   let events = null;
   // the abort flag lives in the database (Job.abort sets it), so whoever runs the process
@@ -729,6 +855,8 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
       if (settled) return false;
       settled = true;
       clearInterval(abortPoll);
+      // its pause, if any, goes with it
+      forgetPause(jobid);
       return true;
     };
     logger.debug(`${description}, ${directory} > ${Helpers.logSafe([file, ...args].join(" "))}`);
@@ -760,6 +888,11 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
 
       // the events file : made now, so it exists, private, before the plugin opens it
       if (eventsWanted) ({ dir: eventsDir, file: eventsFile } = makeEventsFile(jobid));
+      // and its pause file's name, in the same private folder (made only while it is paused)
+      if (eventsWanted) {
+        pauseFile = path.join(eventsDir, "pause");
+        watchPause(jobid, pauseFile);
+      }
       // and the artifacts file's folder, private as well
       if (artifactsFile) ({ dir: artifactsDir, file: artifactsFile } = makeArtifactsFile(jobid));
 
@@ -772,7 +905,7 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
         // the RTE's environment without AnsibleForms' own variables : a playbook never reads
         // ENCRYPTION_SECRET, the database password or a token through lookup('env')
         // and, for a playbook, the artifacts plugin that writes what set_stats gathered
-        env: { ...(artifactsFile ? artifactsEnv(playbookEnv(), directory, artifactsFile, eventsFile) : playbookEnv()), ...extraEnv },
+        env: { ...(artifactsFile ? artifactsEnv(playbookEnv(), directory, artifactsFile, eventsFile, pauseFile) : playbookEnv()), ...extraEnv },
       });
       child.stdout.setEncoding("utf8");
       child.stderr.setEncoding("utf8");
@@ -828,6 +961,12 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
         io.isAbortRequested(jobid)
           .then(stopIfAborted)
           .catch((e) => logger.debug(`[Job ${jobid}] Abort check failed: ${e.message}`));
+        // a pause read from the database (database mode : the socket modes hear it as a message)
+        if (pauseFile && io.pauseWanted) {
+          io.pauseWanted(jobid)
+            .then((w) => setJobPaused(jobid, !!w?.paused, w?.by || ""))
+            .catch((e) => logger.debug(`[Job ${jobid}] Pause check failed: ${e.message}`));
+        }
         syncJobLog();
       }, 2000);
 
@@ -846,7 +985,7 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
 
       // the structured events : read from their file every half second and sent on in order
       if (eventsFile && io.writeEvents) {
-        events = createEventTail({ file: eventsFile, dir: eventsDir, write: (batch) => io.writeEvents(jobid, batch) });
+        events = createEventTail({ file: eventsFile, dir: eventsDir, write: (batch) => writeEventsAndPauses(io, jobid, batch) });
       }
       // add output eventlistener to the process to save output
       // the abort flag is polled every 2 seconds (abortPoll) : no check per chunk any more

@@ -13,6 +13,7 @@
 const SLUGS = {
   running: 'running',
   approve: 'approval',
+  paused: 'paused',
   success: 'succeeded',
   warning: 'attention',
   failed: 'failed',

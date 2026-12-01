@@ -25,6 +25,9 @@ router.delete('/:id', jobControllerv2.deleteJob);
 router.post('/', jobControllerv2.launch);
 // abort a job
 router.post('/:id/abort/', jobControllerv2.abortJob);
+// pause a running workflow or playbook job after its current step, and resume it
+router.post('/:id/pause/', jobControllerv2.pauseJob);
+router.post('/:id/resume/', jobControllerv2.resumeJob);
 // what a relaunch can be besides a full one (the failed hosts of an ended job)
 router.get('/:id/relaunch-options', jobControllerv2.getRelaunchOptions);
 // relaunch a job
