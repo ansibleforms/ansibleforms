@@ -527,6 +527,79 @@ class CallbackModule(CallbackBase):
         self._flush_output()
         self._emit("resumed", data={"by": resumed or None})
 
+    def _pause_wanted(self):
+        """Whether the job is paused : the RTE created the pause file.
+
+        Returns:
+            The pause file's content (who paused it, as JSON) when it is there, else None.
+        """
+        if not self._pause_path:
+            return None
+        try:
+            with open(self._pause_path, "r", encoding="utf-8") as handle:
+                return handle.read()
+        except OSError:
+            return None
+
+    @staticmethod
+    def _who(text):
+        """Who a pause file names (its by field), when it names someone.
+
+        Args:
+            text: the file's content, JSON.
+
+        Returns:
+            The name, or an empty text.
+        """
+        try:
+            return str((json.loads(text or "{}") or {}).get("by") or "")
+        except (ValueError, AttributeError):
+            return ""
+
+    @staticmethod
+    def _flush_output():
+        """Flushes the playbook's stdout and stderr : a pipe holds what was written until a block
+        is full, and a paused playbook writes nothing more for a while."""
+        for stream in (sys.stdout, sys.stderr):
+            try:
+                stream.flush()
+            except (OSError, ValueError):
+                pass
+
+    def _hold(self, task):
+        """Waits before a task while the job is paused : says it once, in the output and as a paused
+        event, then looks every PAUSE_POLL seconds whether the pause file is gone, and says it goes on.
+
+        Args:
+            task: the task that waits to start.
+        """
+        text = self._pause_wanted()
+        if text is None:
+            return
+        # the implicit fact gathering of a play : it runs, the pause holds before the task after it
+        if getattr(task, "action", "") in GATHER_ACTIONS and getattr(task, "name", "") == "Gathering Facts":
+            return
+        by = self._who(text)
+        # who paused it, as Resumed by says who resumed it ; the event below carries where too
+        self._display.display(f"changed: [Paused{' by ' + by if by else ''}]")
+        self._emit("paused", data={"after": self._last_task, "next": (task.get_name() or "").strip(), "by": by or None})
+        # what the playbook wrote so far reaches the job's output now, not when it goes on (its
+        # stdout is a pipe, written in blocks)
+        self._flush_output()
+        while self._pause_wanted() is not None:
+            time.sleep(PAUSE_POLL)
+        # who resumed it, when the RTE said (a file beside the pause file)
+        resumed = ""
+        try:
+            with open(self._pause_path + ".resumed", "r", encoding="utf-8") as handle:
+                resumed = self._who(handle.read())
+            os.unlink(self._pause_path + ".resumed")
+        except OSError:
+            pass
+        self._display.display(f"changed: [Resumed{' by ' + resumed if resumed else ''}]")
+        self._flush_output()
+        self._emit("resumed", data={"by": resumed or None})
+
     def v2_playbook_on_task_start(self, task, is_conditional):
         """A task starts on the play's hosts : first held there while the job is paused.
 
