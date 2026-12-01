@@ -728,6 +728,8 @@ async function writableCheck() {
     ['vars', appConfig.varsFilesPath],
     ['inventories', appConfig.inventoryPath],
     ['workflows', appConfig.workflowsPath],
+    ['categories', appConfig.categoriesPath],
+    ['constants', appConfig.constantsPath],
     ['repositories', appConfig.repoPath],
     ['logs', logConfig.path],
   ].filter(([, dir]) => !!dir);

@@ -59,9 +59,28 @@ describe('a new inventory in git needs the repositories', () => {
     expect(local.slice(0, local.indexOf('\n}\n'))).toMatch(
       /canCreate: section === 'Inventories' \? canCreateInventories\.value : canCreateRepositories\.value/,
     );
-    // and the other sections' New folder and New file (the explorer's, AppFileExplorer) do not
-    // take its place
-    expect(files).toMatch(/:newFolder="!readOnly && !isInventories"/);
-    expect(files).toMatch(/:newFile="!readOnly && !isInventories"/);
+    // New folder and New file (the explorer's, AppFileExplorer) show beside it, greyed out until an
+    // inventory is selected ; they make theirs in it, the path typed relative to it
+    expect(files).toMatch(/:newFolder="!readOnly"/);
+    expect(files).toMatch(/:newFile="!readOnly"/);
+    expect(files).toMatch(
+      /:newDisabled="isInventories && !selectedInventory \? t\('designer\.files\.selectInventoryFirst'\) : ''"/,
+    );
+    expect(start.slice(0, start.indexOf('\n}\n'))).toMatch(
+      /if \(!selectedInventory\.value\) return;\s+creating\.value = \{ kind, path: '', inventory: selectedInventory\.value \};/,
+    );
+    const create = files.slice(files.indexOf('async function create()'));
+    expect(create.slice(0, create.indexOf('\n}\n'))).toMatch(/c\.inventory \? inInventory\(c\.inventory, c\.path\)/);
+  });
+
+  it("puts the section's own header buttons (New inventory) after New folder and New file", () => {
+    const explorer = read('src/components/AppFileExplorer.vue');
+    const header = explorer.slice(explorer.indexOf('<template>'), explorer.indexOf('tree-search-bar'));
+    expect(header.indexOf('<slot name="actions" />')).toBeGreaterThan(header.indexOf("clickNew('newFile')"));
+    expect(header.indexOf("clickNew('newFile')")).toBeGreaterThan(header.indexOf("clickNew('newFolder')"));
+    // a New that waits : greyed out, its tooltip the reason, a click emits nothing
+    expect(explorer).toMatch(/:title="newDisabled \|\| t\('designer\.newFile'\)"/);
+    const click = explorer.slice(explorer.indexOf('function clickNew'));
+    expect(click.slice(0, click.indexOf('\n}\n'))).toMatch(/if \(props\.newDisabled\) return;\s+emit\(name\);/);
   });
 });

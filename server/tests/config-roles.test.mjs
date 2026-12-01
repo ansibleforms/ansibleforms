@@ -114,7 +114,8 @@ describe("several files", () => {
     assert.deepEqual(readObj("teams/ops.yaml"), { controller_roles: [{ name: "ops", groups: ["local/ops", "local/oncall"] }] });
     // the first file : untouched roles and its comment kept, the new role at its end
     const first = fs.readFileSync(path.join(fx.ROOT, "access", "roles.yaml"), "utf8");
-    assert.match(first, /^# the platform\n/);
+    // changed by the save : it starts with the document start marker (---)
+    assert.match(first, /^---\n# the platform\n/);
     assert.deepEqual(YAML.parse(first).controller_roles.map((r) => r.name), ["admin", "default", "dev"]);
   });
 });

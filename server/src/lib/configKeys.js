@@ -23,7 +23,7 @@ import Errors from "./errors.js";
 import mysql from "../models/db.model.js";
 import Repo from "../models/repo.model.js";
 import _ from "lodash";
-import { updateMapFile, newMapFile, editedText, parseDocument, keptAsParsed, writtenText, editListEntry, appendListEntries, removeListEntry, editMapEntry } from "./repoObjects/yamlFile.js";
+import { updateMapFile, newMapFile, editedText, parseDocument, keptAsParsed, writtenText, editListEntry, appendListEntries, removeListEntry, editMapEntry, newYamlText, savedYamlText, yamlTextLike, isTemplate } from "./repoObjects/yamlFile.js";
 import { servedRoles, missingReferences } from "./configRoles.js";
 import { scanRepository } from "./repoObjects/repoFiles.js";
 import { fileKeyOf, typeKeyOf } from "./repoObjects/types.js";
@@ -58,15 +58,32 @@ export const CONFIG_KEYS = [
 // the one file the three keys were in before (use_for_config) : still read, deprecated
 export const LEGACY_FILE = "config.yaml";
 
-// the folder a key's files are in : its repository's, else the local forms folder (no repository
-// holding the categories or the constants : their files there, read and written as a repository's)
-const localRoot = () => appConfig.formsFolderPath;
-export const rootOf = (source) => (source.local ? localRoot() : Repo.folderOf(source.repository));
+/**
+ * The file a key's first entries go to in a repository holding none of its files yet : its own
+ * file in a folder of the key's name (categories/categories.yaml, constants/constants.yaml), as
+ * the designer's other sections put their first item in their folder ; the roles, checked, keep
+ * theirs at the root (roles.yaml).
+ *
+ * Args:
+ *   k (object): the key (CONFIG_KEYS).
+ *
+ * Returns:
+ *   string: the file, relative to the repository.
+ */
+export const repositoryNewFileOf = (k) => (k.checked ? k.file : `${k.key}/${k.file}`);
+
+// the folder a key's files are in : its repository's, else its own local folder (no repository
+// holding the categories or the constants : their files in CATEGORIES_PATH or CONSTANTS_PATH,
+// read and written as a repository's ; never the forms folder, whose files are forms)
+const LOCAL_FOLDER = { categories: "categoriesPath", constants: "constantsPath" };
+const localRoot = (key) => appConfig[LOCAL_FOLDER[key]] || "";
+export const rootOf = (source) => (source.local ? localRoot(source.key) : Repo.folderOf(source.repository));
 // where a key's files are, as the messages say it
-const labelOf = (source) => (source.local ? "the forms folder" : source.repository);
+const labelOf = (source) => (source.local ? `the local ${source.key} folder` : source.repository);
 
 /**
- * The local source of a key no repository holds : the files of the local forms folder giving it.
+ * The local source of a key no repository holds : the files of its local folder giving it
+ * (CATEGORIES_PATH, CONSTANTS_PATH).
  *
  * Args:
  *   k (object): the key (CONFIG_KEYS).
@@ -78,8 +95,13 @@ const labelOf = (source) => (source.local ? "the forms folder" : source.reposito
  *   object|null: the source (keySources' shape, local), or null.
  */
 function localSource(k, scans = new Map(), always = false) {
-  const dir = localRoot();
-  if (k.checked || !dir || !fs.existsSync(dir)) return null;
+  const dir = localRoot(k.key);
+  if (k.checked || !dir) return null;
+  // its folder made the first time a save puts its entries in files of their own
+  if (!fs.existsSync(dir)) {
+    if (!always) return null;
+    return { ...k, repository: null, local: true, file: k.file, path: path.join(dir, k.file), deprecated: false, exists: false };
+  }
   if (!scans.has(dir)) scans.set(dir, scanRepository(dir));
   const scan = scans.get(dir);
   const own = [...scan.holding(k.key).map((f) => f.file), ...scan.hinted(k.key).map((u) => u.file), ...scan.misfit(k.key)].sort();
@@ -89,7 +111,7 @@ function localSource(k, scans = new Map(), always = false) {
 
 /**
  * The local sources a save makes : each key no source gives yet whose entries the designer puts in
- * files of their own (homes naming a file), its files then in the local forms folder.
+ * files of their own (homes naming a file), its files then in its local folder.
  *
  * Args:
  *   sources (object[]): the keys' sources (keySources).
@@ -121,20 +143,9 @@ export function newLocalSources(sources, homes) {
  */
 export const fileKeyIn = (source) => (source.deprecated ? source.key : fileKeyOf(source.key));
 
-// a ytt template : a line starting (after spaces) with #@, the test the settings pages, the
-// designer and the health page use
-const YTT_DIRECTIVE = /^\s*#@/m;
-
-/**
- * Whether a configuration's text is a ytt template.
- *
- * Args:
- *   text (string): the text.
- *
- * Returns:
- *   boolean: true when a line of it is a ytt directive.
- */
-export const isTemplate = (text) => YTT_DIRECTIVE.test(String(text ?? ""));
+// a ytt template (lib/repoObjects/yamlFile.js isTemplate) : its test given from here as well, as
+// the settings pages, the designer and the health page import it
+export { isTemplate };
 
 /**
  * Where each key held by a repository is : its repository, the file it is read from (the one giving
@@ -161,7 +172,7 @@ export async function keySources() {
   for (const k of CONFIG_KEYS) {
     const repo = (rows || []).find((r) => Number(r[k.flag]) && Repo.isValidName(r.name));
     if (!repo) {
-      // no repository : the files of the local forms folder giving it, when there are
+      // no repository : the files of its local folder giving it, when there are
       const local = localSource(k, scans);
       if (local) out.push(local);
       continue;
@@ -189,7 +200,11 @@ export async function keySources() {
       // not taken (keyDocument) - never the base's in its place, the roles closed
       out.push({ ...k, repository: repo.name, path: named, deprecated: false, exists: true, notGiving: true });
     } else if (fs.existsSync(legacy)) out.push({ ...k, file: LEGACY_FILE, repository: repo.name, path: legacy, deprecated: true, exists: true });
-    else out.push({ ...k, repository: repo.name, path: named, deprecated: false, exists: false });
+    else {
+      // none yet : its first entries in its own folder (repositoryNewFileOf)
+      const file = repositoryNewFileOf(k);
+      out.push({ ...k, file, repository: repo.name, path: path.join(dir, file), deprecated: false, exists: false });
+    }
   }
   return out;
 }
@@ -319,9 +334,10 @@ function withKeyOf(text, key, from, fromKey = key, written = true) {
       if (YAML.isScalar(newKey)) newKey.value = key;
       doc.contents.items.push(doc.createPair(newKey, value));
     }
-    // shown : its flow lists and maps as `from` writes them ; saved : in block style (editedText)
+    // shown : its flow lists and maps as `from` writes them, the start as the text has it ;
+    // saved : in block style, the document start marker given a text it changes (editedText)
     if (!written) keptAsParsed(doc, value);
-    return original.trim() ? editedText(doc, original) : writtenText(doc);
+    return original.trim() ? editedText(doc, original, written) : writtenText(doc);
   };
   const readsAsWanted = (out) => {
     const doc = YAML.parseDocument(out);
@@ -337,7 +353,10 @@ function withKeyOf(text, key, from, fromKey = key, written = true) {
       // an alias left without its anchor : the next way
     }
   }
-  return YAML.stringify(wanted, { lineWidth: 0 });
+  // the whole text written from its values : saved, it starts with the document start marker
+  // (savedYamlText) ; shown, the start it had (---) kept, a new one given it (yamlTextLike)
+  const whole = YAML.stringify(wanted, { lineWidth: 0 });
+  return written ? savedYamlText(whole, original) : yamlTextLike(whole, original);
 }
 
 /**
@@ -503,7 +522,7 @@ const rolesOf = (source) => {
  * Returns:
  *   object[]: [{ file, path }].
  */
-const filesOf = (source) =>
+export const filesOf = (source) =>
   source.files ? source.files.map((file) => ({ file, path: path.join(rootOf(source), file) })) : [{ file: source.file || path.basename(source.path), path: source.path }];
 
 /**
@@ -852,7 +871,13 @@ export async function writeConfigKeys(doc, sources, opts = {}) {
         const key = fileKeyIn(s);
         if (saved) next = withKeyOf(text, key, saved, s.key);
         else next = text.trim() ? updateMapFile(text, { [key]: doc[s.key] }) : newMapFile({ [key]: doc[s.key] });
-        if (next !== text) fs.writeFileSync(s.path, next, "utf8");
+        // a new file (none, or an empty one) : it starts with the document start marker
+        if (!text.trim()) next = newYamlText(next);
+        if (next !== text) {
+          // a first file in a folder of its own (repositoryNewFileOf) : the folder made with it
+          fs.mkdirSync(path.dirname(s.path), { recursive: true });
+          fs.writeFileSync(s.path, next, "utf8");
+        }
         logger.info(`Saved the ${s.key} into ${repository}/${s.file}`);
       }
     } finally {
@@ -958,7 +983,7 @@ function entriesWhere(source) {
  * Returns:
  *   string: the file, relative to the repository.
  */
-const firstFileOf = (source) => (source.exists ? filesOf(source)[0].file : CONFIG_KEYS.find((k) => k.key === source.key)?.file);
+const firstFileOf = (source) => (source.exists ? filesOf(source)[0].file : source.file || CONFIG_KEYS.find((k) => k.key === source.key)?.file);
 
 /**
  * Whether a save puts an entry of a key in another file than the one it is in.
@@ -993,9 +1018,9 @@ function moves(source, value, homes) {
  * Raises:
  *   Errors.BadRequestError: a file it may not go to, named with why.
  */
-function homeFile(source, file, giving) {
+export function homeFile(source, file, giving) {
   const rel = path.posix.normalize(String(file ?? "").replace(/\\/g, "/")).replace(/^\.\//, "");
-  if (!rel || rel.startsWith("../") || rel === ".." || path.posix.isAbsolute(rel) || rel.split("/").includes(".git")) throw new Errors.BadRequestError(`'${file}' is no file of ${source.local ? "the forms folder" : `repository '${source.repository}'`}`);
+  if (!rel || rel.startsWith("../") || rel === ".." || path.posix.isAbsolute(rel) || rel.split("/").includes(".git")) throw new Errors.BadRequestError(`'${file}' is no file of ${source.local ? `the local ${source.key} folder` : `repository '${source.repository}'`}`);
   if (!/\.ya?ml$/i.test(rel)) throw new Errors.BadRequestError(`'${file}' is no YAML file (.yaml or .yml)`);
   if (giving.has(rel)) return rel;
   if (fs.existsSync(path.join(rootOf(source), rel))) throw new Errors.BadRequestError(`${labelOf(source)}/${rel} is there and does not give the ${source.key}: put them in a file of their own`);
@@ -1101,6 +1126,7 @@ function writeItemsAcross(source, value, homes = {}) {
  *
  * Returns:
  *   Promise<object>: { categories, constants : { repository (null : the base configuration),
+ *     path (their local folder, absolute, for local ones ; null otherwise),
  *     files (relative to the repository), first (where a new one goes), entries ({ name: file }),
  *     splittable, problem (why its files are not read, or null) } }.
  */
@@ -1110,10 +1136,10 @@ export async function keyEntryFiles() {
   for (const k of CONFIG_KEYS.filter((x) => !x.checked)) {
     const s = sources.find((x) => x.key === k.key);
     if (!s) {
-      // the base configuration's : split into files of the local forms folder on the first save
+      // the base configuration's : split into files of its local folder on the first save
       // putting one in a file (newLocalSources), '' standing for the base meanwhile
       const local = !!localSource(k, new Map(), true);
-      out[k.key] = { repository: null, local, files: [], first: local ? "" : null, entries: {}, splittable: local, problem: null };
+      out[k.key] = { repository: null, local, path: local ? path.resolve(localRoot(k.key)) : null, files: [], first: local ? "" : null, entries: {}, splittable: local, problem: null };
       continue;
     }
     const problem = absentProblem(s) || keyFileProblem(s);
@@ -1126,16 +1152,16 @@ export async function keyEntryFiles() {
       }
     });
     const entries = Object.fromEntries([...entriesWhere(s)].map(([name, at]) => [name, at.file]));
-    out[k.key] = { repository: s.repository, local: !!s.local, files, first: firstFileOf(s), entries, splittable: splittable(s) && !problem && !template, problem: problem || null };
+    out[k.key] = { repository: s.repository, local: !!s.local, path: s.local ? path.resolve(localRoot(s.key)) : null, files, first: firstFileOf(s), entries, splittable: splittable(s) && !problem && !template, problem: problem || null };
   }
   return out;
 }
 
 /**
  * Moves the categories or the constants no repository held into the repository now used for them
- * (the designer's Push of local ones) : the files of the local forms folder giving the key, each to
- * the same path in the repository, then removed ; with none, the key as it is served now (the base
- * configuration's) written to its own file there (categories.yaml, constants.yaml). The designer
+ * (the designer's Push of local ones) : the files of its local folder giving the key, each to the
+ * same path in the key's own folder of the repository (constants/), then removed ; with none, the key as it is served now (the base
+ * configuration's) written to its own file there (categories/categories.yaml, constants/constants.yaml). The designer
  * then pushes the repository.
  *
  * Args:
@@ -1161,35 +1187,40 @@ export async function adoptKeyFiles(key, repository, opts = {}) {
   if (!row || !Number(row[k.flag]) || !Repo.isValidName(name)) throw new Errors.BadRequestError(`'${name}' is no repository used for the ${key}`);
   const dir = Repo.folderOf(name);
   if (!fs.existsSync(path.join(dir, ".git"))) throw new Errors.ConflictError(`Repository '${name}' is not cloned yet`);
-  // the local files giving it (localSource), relative to the local forms folder
+  // the local files giving it (localSource), relative to its local folder ; each to the same path in
+  // the key's own folder of the repository (its local folder is that folder : constants/aa.yaml)
   const local = localSource(k, new Map());
   const moving = local ? (local.files || [local.file]) : [];
+  const inRepository = (f) => `${k.key}/${f}`;
   const { default: Repository } = await import("../models/repository.model.js");
   const prior = await Repository.claimForWrite(name);
   try {
     if (moving.length) {
       // checked first, all of them : a move is whole or none
       for (const f of moving) {
-        const dest = path.resolve(dir, f);
+        const dest = path.resolve(dir, inRepository(f));
         if (!dest.startsWith(path.resolve(dir) + path.sep) || f.split("/").includes(".git")) throw new Errors.BadRequestError(`'${f}' is not a valid file path`);
-        if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${name}' has a file '${f}' already`);
+        if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${name}' has a file '${inRepository(f)}' already`);
       }
       for (const f of moving) {
-        const dest = path.resolve(dir, f);
+        const dest = path.resolve(dir, inRepository(f));
         fs.mkdirSync(path.dirname(dest), { recursive: true });
-        fs.copyFileSync(path.join(localRoot(), f), dest);
-        fs.unlinkSync(path.join(localRoot(), f));
+        fs.copyFileSync(path.join(localRoot(key), f), dest);
+        fs.unlinkSync(path.join(localRoot(key), f));
       }
-      logger.notice(`Moved the ${key} (${moving.join(", ")}) from the forms folder into repository '${name}'`);
-      return { key, repository: name, files: moving };
+      logger.notice(`Moved the ${key} (${moving.join(", ")}) from the local ${key} folder into repository '${name}'`);
+      return { key, repository: name, files: moving.map(inRepository) };
     }
     // none : the base configuration's, in a file of its own (nothing to write without a value)
     if (opts.served === undefined || opts.served === null) return { key, repository: name, files: [] };
-    const dest = path.join(dir, k.file);
-    if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${name}' has a file '${k.file}' already`);
+    // its own folder in the repository (categories/categories.yaml)
+    const file = repositoryNewFileOf(k);
+    const dest = path.join(dir, file);
+    if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${name}' has a file '${file}' already`);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, newMapFile({ [fileKeyOf(key)]: opts.served }), "utf8");
-    logger.notice(`Wrote the ${key} of the base configuration into repository '${name}' (${k.file})`);
-    return { key, repository: name, files: [k.file] };
+    logger.notice(`Wrote the ${key} of the base configuration into repository '${name}' (${file})`);
+    return { key, repository: name, files: [file] };
   } finally {
     if (prior !== undefined) await Repository.releaseWrite(name, prior).catch((e) => logger.error(`Failed to release write-lock on '${name}': ${e.message}`));
   }
@@ -1266,4 +1297,201 @@ export function mergeIntoBase(baseText, rest, served, opts = {}) {
     // a base that is not a map of valid YAML : the keys alone, as before
     return YAML.stringify(rest);
   }
+}
+
+// ===========================================================================
+// THE BASE CONFIGURATION'S CATEGORIES AND CONSTANTS : MOVED INTO FILES OF THEIR OWN
+// ===========================================================================
+
+/**
+ * Splits the comment above a key into what stays where it is and what goes with the key : the
+ * paragraph right above it (its last lines, after the last blank line) goes with it, the
+ * paragraphs before it (a file's header above its first key) stay in the text it leaves.
+ *
+ * Args:
+ *   comment (string|undefined): the comment above the key, as the YAML parser keeps it.
+ *
+ * Returns:
+ *   object: { stays (string|undefined), goes (string|undefined) }.
+ */
+function splitCommentAbove(comment) {
+  if (!comment) return { stays: undefined, goes: undefined };
+  const at = comment.lastIndexOf("\n\n");
+  if (at < 0) return { stays: undefined, goes: comment };
+  const stays = comment.slice(0, at);
+  const goes = comment.slice(at + 2);
+  return { stays: stays.trim() ? stays : undefined, goes: goes.trim() ? goes : undefined };
+}
+
+/**
+ * Whether a key's value holds something worth a file of its own : a list or a dictionary with at
+ * least one entry.
+ *
+ * Args:
+ *   value (any): the key's value, as read.
+ *
+ * Returns:
+ *   boolean: true when it has an entry.
+ */
+const holdsEntries = (value) => (Array.isArray(value) ? value.length > 0 : !!value && typeof value === "object" && Object.keys(value).length > 0);
+
+/**
+ * The base configuration's categories or constants taken out into a file of their own : the file's
+ * text, its top key controller_categories: (controller_constants:) holding the base's value as the
+ * base writes it (its node moved, its comments and the comment above it with it), and the base's
+ * text without that key, its other lines and comments kept as they are (editedText). The file's
+ * header (the paragraphs above the key's own comment, when it is the first key) stays in the base.
+ *
+ * Args:
+ *   baseText (string): the base configuration's text (the CONFIG_PATH file, the database copy).
+ *   key (string): 'categories' or 'constants'.
+ *
+ * Returns:
+ *   object|null: { base (the base's new text), file (the new file's text), value (the key's
+ *     value) } ; null when the base holds no such key, or one without an entry.
+ *
+ * Raises:
+ *   Error: the base is not valid YAML or not a dictionary, or the base left would no longer read
+ *     as it did (an alias of another key naming an anchor in the value moved).
+ */
+export function splitBaseKey(baseText, key) {
+  const text = String(baseText ?? "");
+  const doc = mapDocument(text);
+  const all = doc.toJS() || {};
+  const pair = doc.contents.items.find((p) => keyOf(p) === key);
+  if (!pair || !holdsEntries(all[key])) return null;
+  const value = all[key];
+  const fileKey = fileKeyOf(key);
+  const { stays, goes } = splitCommentAbove(YAML.isNode(pair.key) ? pair.key.commentBefore : undefined);
+
+  // ---- the new file : the key renamed, its value's node as the base has it ----
+  // its flow lists and maps padded as the base pads them ({ a: 1 } or {a: 1}) : the first one's
+  let padded;
+  if (YAML.isNode(pair.value)) {
+    YAML.visit(pair.value, {
+      Collection(_key, n) {
+        if (padded !== undefined || !n.flow || !n.items.length || !n.range) return;
+        padded = /^[[{][ \t]/.test(text.slice(n.range[0]));
+      },
+    });
+  }
+  const laid = (valueOf) => {
+    const out = mapDocument("");
+    const node = valueOf(out);
+    const newKey = out.createNode(fileKey);
+    if (goes) newKey.commentBefore = goes;
+    out.contents.items.push(out.createPair(newKey, node));
+    // its flow lists and maps kept as the base writes them
+    keptAsParsed(out, node);
+    // written as the app writes (writtenText : block style where it made the nodes), then without
+    // the padding when the base has none
+    const written = writtenText(out);
+    return padded === false ? out.toString({ lineWidth: 0, flowCollectionPadding: false }) : written;
+  };
+  const readsAsValue = (out) => {
+    const parsed = YAML.parseDocument(out);
+    return !parsed.errors.length && _.isEqual(parsed.toJS(), { [fileKey]: value });
+  };
+  // the node as written ; the value it reads as when an alias in it names an anchor outside it
+  let file = null;
+  for (const valueOf of [() => (YAML.isNode(pair.value) ? pair.value.clone() : pair.value), (out) => out.createNode(value)]) {
+    try {
+      const out = laid(valueOf);
+      if (readsAsValue(out)) {
+        file = out;
+        break;
+      }
+    } catch {
+      // an alias left without its anchor : the next way
+    }
+  }
+  if (file === null) throw new Error(`the ${key} cannot be written to a file of their own`);
+  // a new file : it starts with the document start marker (newYamlText)
+  file = newYamlText(file);
+
+  // ---- the base without the key : its header kept above the key that is first now ----
+  const at = doc.contents.items.indexOf(pair);
+  doc.contents.items.splice(at, 1);
+  if (stays) {
+    const next = doc.contents.items[at];
+    if (next) {
+      if (!YAML.isNode(next.key)) next.key = doc.createNode(next.key);
+      next.key.commentBefore = next.key.commentBefore ? `${stays}\n\n${next.key.commentBefore}` : stays;
+    } else {
+      doc.comment = doc.comment ? `${doc.comment}\n\n${stays}` : stays;
+    }
+  }
+  // an empty map left : written as {} on its own line, never a key's line
+  if (!doc.contents.items.length) doc.contents.flow = true;
+  const refused = new Error(`the base configuration would no longer read as it does without its ${key} (an alias naming an anchor in them)`);
+  let base;
+  let left;
+  try {
+    // a move the app makes once (Settings.moveBaseKeysToFiles), no user's save : the base starts
+    // as it did, with or without the document start marker
+    base = editedText(doc, text, false);
+    left = YAML.parseDocument(base);
+  } catch {
+    // an alias left without its anchor : the text cannot even be written
+    throw refused;
+  }
+  if (left.errors.length || !_.isEqual(left.toJS() ?? {}, _.omit(all, key))) throw refused;
+  return { base, file, value };
+}
+
+/**
+ * What the base configuration's categories and constants become, each in a file of its own in its
+ * local folder (CATEGORIES_PATH/categories.yaml, CONSTANTS_PATH/constants.yaml) : the move
+ * Settings.moveBaseKeysToFiles makes once. A key is moved only when the base holds it with an
+ * entry and nothing gives it yet : no repository holds it (the base's is then not served) and its
+ * local folder has no file giving it (the base's then stays where it is, served as before). Nothing
+ * is written here.
+ *
+ * Args:
+ *   baseText (string): the base configuration's text, not a ytt template.
+ *
+ * Returns:
+ *   Promise<object>: { base (the base's text without the keys moved ; the same text when none is),
+ *     moves ([{ key, path (the new file), text (its text), value }]), skipped ([{ key, reason }] :
+ *     a key the base holds that stays there, and why) }.
+ */
+export async function baseKeyMoves(baseText) {
+  const sources = await keySources();
+  const moves = [];
+  const skipped = [];
+  let text = String(baseText ?? "");
+  for (const k of CONFIG_KEYS.filter((x) => !x.checked)) {
+    // the key taken out of the text as the previous key left it
+    let split;
+    try {
+      split = splitBaseKey(text, k.key);
+    } catch (e) {
+      skipped.push({ key: k.key, reason: e.message });
+      continue;
+    }
+    // the base holds none, or one without an entry : nothing to move
+    if (!split) continue;
+    const held = sources.find((s) => s.key === k.key);
+    if (held && !held.local) {
+      skipped.push({ key: k.key, reason: `repository '${held.repository}' holds them` });
+      continue;
+    }
+    if (held) {
+      skipped.push({ key: k.key, reason: `${labelOf(held)} has files giving them already` });
+      continue;
+    }
+    const dir = localRoot(k.key);
+    if (!dir) {
+      skipped.push({ key: k.key, reason: `no local ${k.key} folder is set` });
+      continue;
+    }
+    const dest = path.join(dir, k.file);
+    if (fs.existsSync(dest)) {
+      skipped.push({ key: k.key, reason: `${dest} is there already` });
+      continue;
+    }
+    moves.push({ key: k.key, path: dest, text: split.file, value: split.value });
+    text = split.base;
+  }
+  return { base: text, moves, skipped };
 }

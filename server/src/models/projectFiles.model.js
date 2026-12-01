@@ -19,6 +19,7 @@
 // designer's forms write it, checked.
 import fs from "fs";
 import path from "path";
+import YAML from "yaml";
 import logger from "../lib/logger.js";
 import Errors from "../lib/errors.js";
 import appConfig from "../../config/app.config.js";
@@ -26,10 +27,12 @@ import ansibleConfig from "../../config/ansible.config.js";
 import Repository from "./repository.model.js";
 import Repo from "./repo.model.js";
 import { configRepoFromPath } from "../lib/forms-git.js";
+import { workflowsKeyOf } from "../lib/workflowDefs.js";
 import { FILE_KINDS, MAX_FILE_BYTES, MAX_LISTED_FILES, safeRelativePath, isInside, isTextBuffer } from "../lib/projectFiles.js";
 import { ownerTest, assertNotOwned, assertContentNotOwned } from "../lib/repoObjects/ownedPaths.js";
 import Form from "./form.model.js";
 import { gitVersions, gitVersion, keepSnapshot, snapshotVersions, snapshotVersion } from "../lib/fileVersions.js";
+import { YAML_FILE, savedYamlText } from "../lib/repoObjects/yamlFile.js";
 
 const ProjectFiles = {};
 
@@ -224,7 +227,8 @@ const shown = (prefix, rel) => (prefix ? `${prefix}/${rel}` : rel);
  *   object: { repository (the repositories' names, comma separated, or null), repositories
  *     ([{ name, prefix, dirty }]), exists (a folder is there), truncated (more than
  *     MAX_LISTED_FILES), dirty (a repository has changes to push), roots (the prefixes, '' for
- *     one root), files: [{ path, size, modified }] }.
+ *     one root), path (the absolute folder of the kind's own root, prefix '' : the explorer's
+ *     root row names a local one by it), files: [{ path, size, modified }] }.
  */
 ProjectFiles.list = async function (kind) {
   const roots = await ProjectFiles.roots(kind);
@@ -293,6 +297,7 @@ ProjectFiles.list = async function (kind) {
     repository: repositories.length ? repositories.map((r) => r.name).join(", ") : null,
     repositories,
     roots: roots.map((r) => r.prefix),
+    path: roots.find((r) => !r.prefix)?.root || null,
     exists,
     truncated,
     dirty: repositories.some((r) => r.dirty),
@@ -418,7 +423,39 @@ async function withWriteClaim(repository, write) {
 }
 
 /**
- * Writes a file (a new one, or over the one there), its folders made as needed.
+ * Refuses a workflow file whose workflows are listed under both top keys it may give
+ * (controller_workflows and workflow_job_templates : lib/workflowDefs.js workflowsKeyOf) : which
+ * one the app would run is not to be guessed. A text that is not YAML, or not a map, is let through
+ * (the editor shows what is wrong in it).
+ *
+ * Args:
+ *   abs (string): the path written.
+ *   content (string): its text.
+ *   name (string): the path as the request names it.
+ *
+ * Raises:
+ *   Errors.BadRequestError: it gives both keys, the two named.
+ */
+function assertOneWorkflowsKey(abs, content, name) {
+  if (!/\.(yaml|yml)$/i.test(String(abs))) return;
+  let data;
+  try {
+    data = YAML.parse(content);
+  } catch {
+    // not YAML : nothing to tell apart
+    return;
+  }
+  try {
+    workflowsKeyOf(data);
+  } catch (e) {
+    throw new Errors.BadRequestError(`'${name}': ${e.message}`);
+  }
+}
+
+/**
+ * Writes a file (a new one, or over the one there), its folders made as needed. A YAML file (.yml,
+ * .yaml) a save changes starts with the document start marker (---), given it when it has none
+ * (savedYamlText) ; the answer gives the text written.
  *
  * Args:
  *   kind (string): 'playbooks', 'vars' or 'inventories'.
@@ -427,10 +464,11 @@ async function withWriteClaim(repository, write) {
  *   onlyNew (boolean): refuse when the file is there already (a new file, not a save).
  *
  * Returns:
- *   object: { path, repository }.
+ *   object: { path, repository, content (the text written) }.
  *
  * Raises:
- *   BadRequestError: the path or the content is not valid.
+ *   BadRequestError: the path or the content is not valid ; a workflow file giving both
+ *     controller_workflows and workflow_job_templates (assertOneWorkflowsKey).
  *   ConflictError: onlyNew and the file exists.
  *   AccessDeniedError: a usage type of its repository owns the file (lib/repoObjects/ownedPaths.js),
  *     its content would give a key of a type its repository holds (assertContentNotOwned), or it
@@ -445,21 +483,25 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
   await assertNotOwned(repository, file.abs, name);
   await assertContentNotOwned(file.abs, content, name);
   await assertNotFormsFile(file.abs, name);
+  if (kind === "workflows") assertOneWorkflowsKey(file.abs, content, name);
   return withWriteClaim(repository, async () => {
     if (fs.existsSync(file.abs)) {
       if (onlyNew) throw new Errors.ConflictError(`File '${name}' exists already`);
       if (!(await fs.promises.stat(file.abs)).isFile()) throw new Errors.BadRequestError(`'${name}' is not a file`);
     }
-    // a local file : the text it replaces kept as a snapshot (its Restore ; a repository's are
-    // its git history)
-    if (!repository && fs.existsSync(file.abs)) {
-      const previous = await fs.promises.readFile(file.abs, "utf8").catch(() => null);
-      await keepSnapshot(kind, name, previous, content);
-    }
+    // step 1 : the text it replaces (null : a new file)
+    const previous = fs.existsSync(file.abs) ? await fs.promises.readFile(file.abs, "utf8").catch(() => null) : null;
+    // step 2 : a YAML file (.yml, .yaml) the save changes starts with the document start marker
+    // (---), given it when it has none (savedYamlText : never a ytt template) ; a new file is
+    // written as sent (the designer gives it the marker), any other file as sent
+    const written = !onlyNew && YAML_FILE.test(file.abs) ? savedYamlText(content, previous) : content;
+    // step 3 : a local file : the text it replaces kept as a snapshot (its Restore ; a
+    // repository's are its git history)
+    if (!repository && previous !== null) await keepSnapshot(kind, name, previous, written);
     await fs.promises.mkdir(path.dirname(file.abs), { recursive: true });
-    await fs.promises.writeFile(file.abs, content, "utf8");
+    await fs.promises.writeFile(file.abs, written, "utf8");
     logger.notice(`Saved ${kind} file ${name}${repository ? ` in repository '${repository}'` : ""}`);
-    return { path: name, repository };
+    return { path: name, repository, content: written };
   });
 };
 

@@ -509,7 +509,8 @@ describe("an edit in the app goes to the file", () => {
     CrudModel.flushAllLocal();
     assert.equal(await RepoObjects.appUpdated("credentials", before, before.id), true);
     const text = fx.readText("creds", "credentials", "git.yaml");
-    assert.equal(text, original.replace("  - name: git # ours\n", "  - name: git # ours\n    description: edited\n"));
+    // changed by the user's edit : it starts with the document start marker (---)
+    assert.equal(text, `---\n${original.replace("  - name: git # ours\n", "  - name: git # ours\n    description: edited\n")}`);
     assert.ok(!text.includes("typed-in-app"));
   });
 
@@ -543,7 +544,8 @@ describe("an edit in the app goes to the file", () => {
     fx.writeFile("creds", ".", "mixed.yaml", `labels:\n  - name: kept\ncontroller_credentials:\n  - name: git\n    credential_type: git\n`);
     await RepoObjects.syncRepository(credentials, "creds");
     assert.equal(await RepoObjects.appDeleted("credentials", fx.rowNamed("credentials", "git")), true);
-    assert.equal(fx.textOf("creds", "mixed.yaml"), "labels:\n  - name: kept\n");
+    // changed by the user's edit : it starts with the document start marker (---)
+    assert.equal(fx.textOf("creds", "mixed.yaml"), "---\nlabels:\n  - name: kept\n");
   });
 
   test("no repository for the type : nothing is written", async () => {

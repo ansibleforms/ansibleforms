@@ -25,6 +25,9 @@
 /*      collapseAll: Boolean - Collapse all shows (by default)    */
 /*      newFolder: Boolean - the header's New folder shows        */
 /*      newFile: Boolean - the header's New file shows            */
+/*      newDisabled: String - why New folder and New file wait    */
+/*         (their tooltip) : both greyed out, a click does        */
+/*         nothing ; '' (by default) : both work                  */
 /*      even: Boolean - every row as tall as one with buttons     */
 /*      indent: Number - rem added to every folder row's left     */
 /*                                                                */
@@ -35,7 +38,8 @@
 /*      folderMenu: a folder row right-clicked (event, row)       */
 /*                                                                */
 /*  @slots:                                                       */
-/*      actions: the header's other buttons, after the search     */
+/*      actions: the header's other buttons, last (after New     */
+/*         folder and New file)                                   */
 /*      before: above the rows (a warning)                        */
 /*      folder-icon: a folder's icon ({ row }) ; the yellow       */
 /*         folder by default                                      */
@@ -57,6 +61,8 @@ const props = defineProps({
   collapseAll: { type: Boolean, default: true },
   newFolder: { type: Boolean, default: false },
   newFile: { type: Boolean, default: false },
+  // why New folder and New file wait ('' : they work) : greyed out, this as their tooltip
+  newDisabled: { type: String, default: '' },
   even: { type: Boolean, default: false },
   indent: { type: Number, default: 0 },
 });
@@ -65,6 +71,17 @@ const emit = defineEmits(['toggleAll', 'newFolder', 'newFile', 'folderMenu']);
 // the explorer's state, by name in the template : the explorer given never changes, so its refs
 // are taken once (the box's ref binds to its searchInput)
 const { toggle, searching, filter, searchInput, toggleSearch, clearSearch } = props.explorer;
+
+/**
+ * Emits a header New button's click, unless the section says they wait (newDisabled).
+ *
+ * Args:
+ *   name (string): 'newFolder' or 'newFile'.
+ */
+function clickNew(name) {
+  if (props.newDisabled) return;
+  emit(name);
+}
 </script>
 
 <template>
@@ -94,18 +111,29 @@ const { toggle, searching, filter, searchInput, toggleSearch, clearSearch } = pr
         <span role="button" class="tree-add-btn" @click="toggleSearch()" :title="t('designer.search')"
           ><FaIcon icon="magnifying-glass"
         /></span>
-        <slot name="actions" />
+        <!-- New folder and New file : greyed out while the section says they wait (newDisabled) -->
         <span
           v-if="newFolder"
           role="button"
           class="tree-add-btn"
-          @click="emit('newFolder')"
-          :title="t('designer.newFolder')"
+          :class="{ 'tree-btn-disabled': newDisabled }"
+          :aria-disabled="newDisabled ? 'true' : undefined"
+          @click="clickNew('newFolder')"
+          :title="newDisabled || t('designer.newFolder')"
           ><FaIcon icon="folder"
         /></span>
-        <span v-if="newFile" role="button" class="tree-add-btn" @click="emit('newFile')" :title="t('designer.newFile')"
+        <span
+          v-if="newFile"
+          role="button"
+          class="tree-add-btn"
+          :class="{ 'tree-btn-disabled': newDisabled }"
+          :aria-disabled="newDisabled ? 'true' : undefined"
+          @click="clickNew('newFile')"
+          :title="newDisabled || t('designer.newFile')"
           ><FaIcon icon="file"
         /></span>
+        <!-- the section's own buttons, last -->
+        <slot name="actions" />
       </span>
     </div>
     <div v-if="searching" class="tree-search-bar">

@@ -1,14 +1,11 @@
 // The designer's lock, address and save guards.
 //
-// Read from the page source, like the other designer tests : the guards live inside
-// <script setup> closures that depend on the whole designer state.
+// Read from the designer's source, like the other designer tests : the guards live inside
+// <script setup> closures and composables that depend on the whole designer state.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { designerSource, fnBody } from './designerSource';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const src = readFileSync(path.join(here, '..', 'src/pages/designer.vue'), 'utf8');
+const src = designerSource();
 const fnAt = (name, len) => src.slice(src.indexOf(name), src.indexOf(name) + len);
 
 describe('the designer lock', () => {
@@ -16,7 +13,8 @@ describe('the designer lock', () => {
     // they were read-only only for a templated config : losing the lock race left them editable
     const editors = src.match(/type="editor"\s*\n\s*:readonly="[^"]*"/g) || [];
     const yaml = editors.filter((e) => e.includes('canDesignForms'));
-    expect(yaml.length).toBe(3);
+    // the forms' (AppFormsSection), and the one the categories and the constants share (AppKeySection)
+    expect(yaml.length).toBe(2);
     yaml.forEach((e) => expect(e).toMatch(/!lock\?\.match/));
   });
 
@@ -45,7 +43,8 @@ describe('saving the forms', () => {
   it('has an in-flight flag that keeps a second save out', () => {
     expect(src).toMatch(/const saving = ref\(false\);/);
     expect(src).toMatch(/const busy = computed\(\(\) => [^)]*saving\.value\)/);
-    const save = fnAt('async function saveForms', 4000);
+    // the whole function (useDesignerConfig), whatever its length
+    const save = fnBody(src, 'async function saveForms');
     expect(save).toMatch(/if \(busy\.value\) return;/);
     expect(save).toMatch(/saving\.value = true;/);
     expect(save).toMatch(/finally \{\s*saving\.value = false;/);
@@ -59,10 +58,7 @@ describe('saving the forms', () => {
 describe('a read-only subform (designAllForms off)', () => {
   // the server keeps it as stored : a delete or a move in the designer would be said saved, and be
   // back on the next load
-  const body = (name) => {
-    const start = src.indexOf(name);
-    return src.slice(start, src.indexOf('\n}\n', start));
-  };
+  const body = (name) => fnBody(src, name);
 
   it('is never deleted nor moved, by its row, its menu or a drag', () => {
     expect(body('function deleteForm(')).toMatch(/refusedReadOnly\(readOnlyForm\(id\)\)/);

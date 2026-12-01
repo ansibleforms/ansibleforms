@@ -32,7 +32,7 @@ vi.mock("../src/models/repository.model.js", () => ({
   default: { getFormsFolders: async () => [], getConfigPath: async () => null, claimForWrite: async () => null, releaseWrite: async () => {} },
 }));
 vi.mock("../src/models/settings.model.js", () => ({
-  default: { findConfigYaml: async () => ({}), resolveConfigInDatabase: () => false, getActiveConfig: async () => "" },
+  default: { findConfigYaml: async () => ({}), resolveConfigInDatabase: () => false, moveBaseKeysToFilesQuietly: async () => [], getActiveConfig: async () => "" },
 }));
 
 const { default: Form } = await import("../src/models/form.model.js");
@@ -114,6 +114,55 @@ describe("a file of several forms, one of them failing validation", () => {
     const forms = yaml.parse(read("deploy.yaml"));
     expect(forms.map((f) => f.name)).toEqual(["Deploy", "Rows", "Remove"]);
     expect(forms[1].roles).toBeUndefined();
+  });
+});
+
+describe("the start of the files a save writes (---)", () => {
+  const open = (name, source) => ({ name, type: "ansible", playbook: "x.yaml", roles: ["default"], categories: [], fields: [], source });
+  beforeEach(() => {
+    fs.rmSync(dirs.forms, { recursive: true, force: true });
+    fs.mkdirSync(dirs.forms, { recursive: true });
+    fs.rmSync(dirs.config, { force: true });
+  });
+
+  test("a new forms file and a new base config start with the document start marker", async () => {
+    await save([open("Fresh", "fresh.yaml")]);
+    expect(read("fresh.yaml")).toMatch(/^---\nname: Fresh\n/);
+    expect(fs.readFileSync(dirs.config, "utf8")).toMatch(/^---\n/);
+  });
+
+  test("a file the save changes starts with the marker : given it when it has none, kept when it has it", async () => {
+    fs.writeFileSync(path.join(dirs.forms, "bare.yaml"), "name: Bare\ntype: ansible\nplaybook: x.yaml\nroles: [default]\ncategories: []\nfields: []\n");
+    fs.writeFileSync(path.join(dirs.forms, "marked.yaml"), "---\nname: Marked\ntype: ansible\nplaybook: x.yaml\nroles: [default]\ncategories: []\nfields: []\n");
+    fs.writeFileSync(dirs.config, yaml.stringify({ categories, roles, constants: {} }));
+    await save([{ ...open("Bare", "bare.yaml"), description: "edited" }, { ...open("Marked", "marked.yaml"), description: "edited" }]);
+    expect(read("bare.yaml")).toMatch(/^---\nname: Bare\n/);
+    expect(yaml.parse(read("bare.yaml")).description).toBe("edited");
+    expect(read("marked.yaml")).toMatch(/^---\nname: Marked\n/);
+    expect(read("marked.yaml")).not.toMatch(/^---\n---/);
+    expect(yaml.parse(read("marked.yaml")).description).toBe("edited");
+    // the base config the save does not change : not written, without the marker as it was
+    expect(fs.readFileSync(dirs.config, "utf8")).toBe(yaml.stringify({ categories, roles, constants: {} }));
+  });
+
+  test("a file the save does not change is not written : byte for byte, its comments and its start kept", async () => {
+    const same = "# ours, by hand\nname: Same\ntype: ansible\nplaybook: x.yaml   # the playbook\nroles: [default]\ncategories: []\nfields: []\n";
+    fs.writeFileSync(path.join(dirs.forms, "same.yaml"), same);
+    fs.writeFileSync(path.join(dirs.forms, "other.yaml"), "name: Other\ntype: ansible\nplaybook: x.yaml\nroles: [default]\ncategories: []\nfields: []\n");
+    fs.writeFileSync(dirs.config, yaml.stringify({ categories, roles, constants: {} }));
+    const before = fs.statSync(path.join(dirs.forms, "same.yaml")).mtimeMs;
+    await save([open("Same", "same.yaml"), { ...open("Other", "other.yaml"), description: "edited" }]);
+    expect(read("same.yaml")).toBe(same);
+    expect(fs.statSync(path.join(dirs.forms, "same.yaml")).mtimeMs).toBe(before);
+    expect(read("other.yaml")).toMatch(/^---\nname: Other\n/);
+  });
+
+  test("a file keeping a form that does not load : the marker it had kept", async () => {
+    fs.writeFileSync(path.join(dirs.forms, "deploy.yaml"), `---\n${fileText}`);
+    await save([deploy({ description: "edited" }), remove]);
+    const text = read("deploy.yaml");
+    expect(text.startsWith("---\n")).toBe(true);
+    expect(text).toContain(invalidEntry);
   });
 });
 

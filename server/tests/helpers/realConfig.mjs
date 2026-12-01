@@ -1,0 +1,38 @@
+// ─── the real app config, kept away from the instance's own files ─────────────
+// Most of src reads the config as "../../config/app.config.js", which vitest.config.js swaps for
+// tests/__mocks__/app.config.js. A few modules (models/form.model.js, models/settings.model.js)
+// spell it "./../../config/app.config.js", which the alias does not match : in a test they read
+// the REAL config, whose paths are the developer's instance (server/persistent, its config.yaml,
+// its forms, categories and constants folders). A test that loads or saves forms through them
+// would read and write those files. This points the real config's paths into the test's folder.
+import path from "node:path";
+import fs from "node:fs";
+// by its file URL : the alias matches the relative spelling only, so this is the real module
+const { default: realConfig } = await import(new URL("../../config/app.config.js", import.meta.url).href);
+
+/**
+ * Points the real app config's file paths at a test's own folder, as the mocked one's.
+ *
+ * Args:
+ *   root (string): the test's temporary folder.
+ *   base (string): the base configuration file the test writes (its config.yaml).
+ *
+ * Returns:
+ *   object: the real config, to set more on it when a test needs to.
+ */
+export function isolateRealConfig(root, base) {
+  const folder = (name) => {
+    const p = path.join(root, name);
+    fs.mkdirSync(p, { recursive: true });
+    return p;
+  };
+  realConfig.configPath = base;
+  realConfig.repoPath = root;
+  realConfig.formsFolderPath = folder("forms-local");
+  realConfig.formsBackupPath = folder("forms-backups");
+  realConfig.formsStagingPath = path.join(root, "staging");
+  realConfig.categoriesPath = folder("categories-local");
+  realConfig.constantsPath = folder("constants-local");
+  realConfig.useYtt = false;
+  return realConfig;
+}

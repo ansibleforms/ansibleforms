@@ -86,7 +86,8 @@ describe("an app edit of the launch options", () => {
   test("only the prompts that change rewritten, one no longer given removed, the rest byte for byte", () => {
     const text = "controller_schedules:\n  - name: Nightly        # ours\n    limit: webservers    # the web tier\n    job_tags: deploy\n    verbosity: 1\n    team_owner: platform # our key\n    form: Nightly\n    rrule: DTSTART;TZID=UTC:20261021T023000 RRULE:FREQ=DAILY;INTERVAL=1\n";
     const out = updateScheduleText(text, "Nightly", { launchOptions: { __limit__: "dbservers", __verbosity__: 1 } });
-    assert.equal(out, text.replace("limit: webservers    # the web tier", "limit: dbservers    # the web tier").replace("    job_tags: deploy\n", ""));
+    // changed by the user's edit : it starts with the document start marker (---)
+    assert.equal(out, `---\n${text.replace("limit: webservers    # the web tier", "limit: dbservers    # the web tier").replace("    job_tags: deploy\n", "")}`);
     // the same options : nothing rewritten
     assert.equal(updateScheduleText(text, "Nightly", { launchOptions: { __limit__: "webservers", __tags__: "deploy", __verbosity__: 1 } }), text);
   });

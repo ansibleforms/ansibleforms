@@ -18,6 +18,7 @@ import appConfig from "../../../config/app.config.js";
 import { fileURLToPath } from 'url';
 import Errors from '../../lib/errors.js';
 import { keyEntryFiles, adoptKeyFiles } from '../../lib/configKeys.js';
+import { readKeyedFile, writeKeyedFile } from '../../lib/keyedFiles.js';
 import Repository from '../../models/repository.model.js';
 import { configRepoFromPath } from '../../lib/forms-git.js';
 import { formLinks, formCredentials } from '../../lib/formLinks.js';
@@ -163,12 +164,58 @@ const adoptKeys = async function(req,res){
     Errors.ReturnError(res, err)
   }
 }
+/**
+ * A file of the categories or the constants as it is on disk, whole (the Designer's YAML tab of a
+ * file : its top key, every entry, its comments), with the hash its save sends back
+ * (lib/keyedFiles.js).
+ *
+ * Args:
+ *   req (object): the request ; query { key ('categories' or 'constants'), repository ('' : the
+ *     local forms folder), file }.
+ *   res (object): the response : { usage, repository, file, text, hash }.
+ */
+const keyFile = async function(req,res){
+  try{
+    const { key, repository, file } = req.query || {}
+    if(!['categories','constants'].includes(key)) throw new Errors.BadRequestError(`'${key}' is neither the categories nor the constants`)
+    res.json(RestResult.single(await readKeyedFile({ usage: key, repository, file })))
+  }catch(err){
+    Errors.ReturnError(res, err)
+  }
+}
+
+/**
+ * Writes a file of the categories or the constants whole, as the Designer's YAML tab has it, once
+ * checked (lib/keyedFiles.js writeKeyedFile) : only for the user holding the designer lock.
+ *
+ * Args:
+ *   req (object): the request ; query { key, repository, file } ; body { text (the file's text,
+ *     '' to remove it), hash (the hash its read gave, '' for a new file) }.
+ *   res (object): the response : { usage, repository, file, text, hash, removed }.
+ */
+const saveKeyFile = async function(req,res){
+  try{
+    const lock = await Lock.status(req.user.user)
+    if(!lock.match){
+      return res.status(423).json(RestResult.error(i18n.t(req, 'config.designerLocked'), lock.free ? 'Start the designer first' : i18n.t(req, 'config.designerLockedBy', { username: lock.lock.username })))
+    }
+    const { key, repository, file } = req.query || {}
+    if(!['categories','constants'].includes(key)) throw new Errors.BadRequestError(`'${key}' is neither the categories nor the constants`)
+    res.json(RestResult.single(await writeKeyedFile({ usage: key, repository, file }, req.body?.text, req.body?.hash)))
+  }catch(err){
+    Errors.ReturnError(res, err)
+  }
+}
 const findAll = async function(req,res){
   try{
     var user = req?.user?.user || {}
     if(!user.roles.includes("admin") && !user.options?.showDesigner){
       return res.status(403).json(RestResult.error(i18n.t(req, 'config.onlyAdminsOrDesigners')))
     }
+    // the base configuration's categories and constants into files of their own first, when the
+    // start could not move them yet (a config.yaml made from the template since) : the designer
+    // shows each file whole ; a failure is said, the read goes on
+    await Settings.moveBaseKeysToFilesQuietly()
     var forms = await Form.load(undefined,undefined,true) // true means load all forms, not just the ones for the user
     // without designAllForms : the forms of the user's roles, the subforms they use read only (lib/designerForms.js)
     res.json(RestResult.single(designsAllForms(user) ? forms : await designerConfig(forms, user, await Form.unloaded())))
@@ -660,6 +707,8 @@ const configTemplated = async function(req,res){
 }
 
 export default {
+  keyFile,
+  saveKeyFile,
   findList,
   formsLinked,
   formsCredentials,

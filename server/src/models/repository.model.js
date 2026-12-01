@@ -847,8 +847,8 @@ class Repository extends CrudModel {
     }
   }
 
-  // where the workflow files are (the AWX export syntax : job_templates and
-  // workflow_job_templates) : the local folder (WORKFLOWS_PATH), then each repository used for
+  // where the workflow files are (the AWX export syntax : job_templates, and the workflows under
+  // controller_workflows or workflow_job_templates) : the local folder (WORKFLOWS_PATH), then each repository used for
   // workflows, its files under its name
   static async getWorkflowsRoots() {
     const local = { repository: null, root: appConfig.workflowsPath }
@@ -1115,8 +1115,9 @@ class Repository extends CrudModel {
   }
 
   // the forms repositories with a 'dirty' flag (uncommitted or unpushed changes) and a 'forms' one,
-  // the config-origin repository name, and whether new forms are staged but not
-  // yet pushed (issue #414)
+  // the config-origin repository name, whether new forms are staged but not yet pushed (issue
+  // #414), and the forms folders ([{ repository (null : the local one), folder (in it : 'forms'
+  // or ''), path (absolute) }])
   static async formsRepoStatus() {
     const repositories = await Repository.findPushableRepositories()
     const configRepo = await Repository.getConfigRepoName()
@@ -1127,7 +1128,13 @@ class Repository extends CrudModel {
     for (const repo of repositories) {
       withDirty.push({ ...repo, forms: formsNames.has(repo.name), dirty: await Repo.hasChanges(repo.name) })
     }
-    return { repositories: withDirty, configRepo, staged: Repository.hasStagedForms() }
+    // where the forms are, for the explorer's root row : each forms repository's forms folder (its
+    // forms subfolder, else its root), or the local forms folder when none is used for forms
+    const folders = await Repository.getFormsFolders()
+    const formsFolders = folders.length
+      ? folders.map((d) => ({ repository: d.name, folder: d.dedicated ? "forms" : "", path: d.path }))
+      : [{ repository: null, folder: "", path: path.resolve(appConfig.formsFolderPath) }]
+    return { repositories: withDirty, configRepo, staged: Repository.hasStagedForms(), formsFolders }
   }
 
   // each repository with `unpushed` : its working tree has changes not committed, or commits not

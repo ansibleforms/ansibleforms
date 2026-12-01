@@ -4,9 +4,14 @@
 /*  The Designer's RTE images (server lib/rteImages.js) : the     */
 /*  definitions of the repositories used for them, each an entry  */
 /*  of a runner_rte: list. An explorer of them on the right, the  */
-/*  one open on the left : Visual (its fields), YAML (its entry)  */
-/*  and Preview (the Dockerfile a builder is handed, and its      */
-/*  files). Save writes it to its file, Push commits and pushes,  */
+/*  one open on the left : Visual (its fields), YAML (the whole   */
+/*  file holding it, as it is on disk : runner_rte:, every image, */
+/*  its comments) and Preview (the Dockerfile a builder is        */
+/*  handed, and its files). The file's text is what is edited :   */
+/*  the Visual tab reads the image from it and writes it back     */
+/*  into its entry, the rest of the file as it is. Save writes    */
+/*  the file whole (PUT /api/v2/rte-images/file), Push commits    */
+/*  and pushes,                                                   */
 /*  Build hands it to a builder (a job : its log on the job page).*/
 /*  Import adds definitions of a YAML file, each saved as a new   */
 /*  one (as Save writes a new one).                               */
@@ -24,7 +29,7 @@
 import 'ace-builds/src-noconflict/mode-dockerfile';
 import 'ace-builds/src-noconflict/mode-ini';
 import 'ace-builds/src-noconflict/mode-text';
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import axios from 'axios';
 import YAML from 'yaml';
@@ -33,18 +38,27 @@ import { useI18n } from 'vue-i18n';
 import { askConfirm } from '@/lib/confirmPrompt';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
-import { applyRteInsert } from '@/lib/rteImageEdit';
-import { treeRows } from '@/lib/fileTree';
-import { useExplorer } from '@/composables/useExplorer';
-import { rteDefinitionsFromYaml, pickEntries, fileAccepted } from '@/lib/importEntries';
-import { useAppStore } from '@/stores/app';
+import { applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
 import {
-  EXPLORER_WIDTH,
-  explorerWidthAfterDrag,
-  explorerFolded,
-  explorerColumns,
-  openFirstExplorerItem,
-} from '@/config/fileExplorer';
+  treeRows,
+  treeFolders,
+  folderPathProblem,
+  emptyFolders,
+  explorerRoot,
+  newItemFolder,
+  SECTION_FOLDERS,
+} from '@/lib/fileTree';
+import { useExplorer } from '@/composables/useExplorer';
+import { useExplorerResize } from '@/composables/useExplorerResize';
+import { useSectionSave } from '@/composables/useSectionSave';
+import { rteDefinitionsFromYaml, pickEntries } from '@/lib/importEntries';
+import { useImportPick } from '@/composables/useImportPick';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
+import { useSectionTools } from '@/composables/useSectionTools';
+import { useWholeFileYaml } from '@/composables/useWholeFileYaml';
+import { leavesDesignerSection } from '@/config/designerTabs';
+import { useAppStore } from '@/stores/app';
+import { explorerFolded, explorerColumns, openFirstExplorerItem } from '@/config/fileExplorer';
 
 const props = defineProps({
   view: { type: String, default: 'visual' },
@@ -57,6 +71,10 @@ const { t } = useI18n();
 const router = useRouter();
 const store = useAppStore();
 const api = '/api/v2/rte-images';
+// the save of the file read whole, and the question before entries are taken out (useSectionSave)
+const { putHashed, confirmRemovals } = useSectionSave();
+// the YAML file an import picks, read (useImportPick)
+const { readYamlFile } = useImportPick();
 
 // the versions an image is made of, as the server knows them (lib/rteDockerfile.js versionsOf) :
 // the architectures an image is built for : both (one multi-architecture image), or one
@@ -84,9 +102,35 @@ const original = ref('');
 const draft = ref(null);
 // a new image's repository, when there are several
 const newRepository = ref('');
-// its entry as YAML (the YAML tab), and why it does not read when it does not
+// the folder of the repository a new image's own folder goes in ('' : its root)
+const newFolder = ref('');
+// a new image's entry as YAML (its YAML tab, until it is saved to a file of its own), and why the
+// YAML tab's text does not read when it does not
 const yamlText = ref('');
 const yamlError = ref('');
+// the file holding the image open : where it is ({ repository, file })
+const fileAt = ref(null);
+// the image's place in the file's runner_rte: list : it stays the one open while its name is
+// typed in the YAML
+const entryIndex = ref(-1);
+// the file's text now (the YAML tab's, the one source of truth : the Visual tab reads the image
+// from it and writes it back into it, only the fields changed since it was read), and as read or
+// saved with its hash (what its save sends back) : the whole file's YAML (useWholeFileYaml)
+const rteFile = useWholeFileYaml({
+  // the image open, as its fields give it (imageOf) : a Visual edit is a change from it
+  entryOf: (text) => {
+    const read = rteListIn(text);
+    const entry = read.list?.[entryIndex.value];
+    if (!entry || typeof entry !== 'object') return { error: read.error || 'no entry' };
+    return { value: imageOf(draftOf(entry)) };
+  },
+  withEntry: (text, before, now) => withImageFields(text, entryIndex.value, before || {}, now),
+  // the text typed in (the YAML tab, a restore, the text saved) : the image open read from it again
+  onRead: (text) => {
+    if (fileMode.value) readEntry(text, selected.value, entryIndex.value);
+  },
+});
+const { text: fileText, read: fileRead } = rteFile;
 // what it builds (the Preview tab)
 const preview = ref(null);
 const previewError = ref('');
@@ -279,7 +323,12 @@ const baseChoice = computed({
 const packageRows = computed(() =>
   Math.max(1, ...['python_packages', 'os_packages'].map((k) => String(draft.value?.[k] || '').split('\n').length)),
 );
-const dirty = computed(() => !!draft.value && JSON.stringify(current.value) !== original.value);
+// the image open is in a file : its text is edited (a new one is not, until it is saved)
+const fileMode = computed(() => !!draft.value && !isNew.value && !!fileAt.value);
+// changed : the file's text since it was read (a new image : its fields since it was made)
+const dirty = computed(() =>
+  fileMode.value ? rteFile.dirty.value : !!draft.value && JSON.stringify(current.value) !== original.value,
+);
 // the images built for the app's release (tag app) whose last good build was for another one
 const stale = computed(() =>
   images.value
@@ -312,14 +361,45 @@ const onlineBuilders = computed(() => builders.value.filter((b) => b.online).len
 // ─── the explorer (as the other sections' file explorers, AppProjectFiles) ───
 // no repository used for RTE images : no explorer at all
 const sectionEmpty = computed(() => !repositories.value.length);
+// the section's first load done (its images read, the first one open) : until then its placeholders
+// (AppSkeleton), never its empty state ; a reload keeps what shows
+const firstLoaded = ref(false);
+// the folders made with New folder, still without a runtime environment : listed in the explorer
+// (and offered by the New dialog) until one is saved in them, let go of once one is
+const extraFolders = ref([]);
+watch(images, (list) => {
+  extraFolders.value = emptyFolders(
+    extraFolders.value,
+    list.map((i) => String(i.file || '')),
+  );
+});
 // the folders folded, and the search
 const explorer = useExplorer();
 const { collapsed, toggle, allCollapsed, toggleAll, filter, query } = explorer;
-// the explorer's rows, as the forms explorer's : the folders of the images' files, each file - the
-// image itself when it holds one (a folder of the image's name, its rte.yaml in it), else its
-// images under it -, each level its folders first then its files, by name (lib/fileTree.js) ;
-// the search keeps the images it finds, with their file and folders, all open. No folder for the
-// repository, as the forms explorer shows none either. Folders and files fold.
+// the file of an image in a folder of its own (<folder>/<name>/rte.yaml) : that folder is the image,
+// never a folder the images share
+const OWN_FILE = /\/rte\.yaml$/;
+
+/**
+ * The explorer's root row (lib/fileTree.js explorerRoot) : the deepest folder every runtime
+ * environment of the repository shares (rte), an image's own folder counted as the image ; the
+ * repository itself when they sit at its root. Several repositories have no folder in common :
+ * their names, joined.
+ */
+const root = computed(() => {
+  const files = images.value.map((i) => String(i.file || ''));
+  const names = [...new Set(images.value.map((i) => i.repository).filter(Boolean))];
+  const repository = (names.length ? names : repositories.value).join(', ');
+  const items = files.map((f) => (OWN_FILE.test(f) ? f.replace(OWN_FILE, '') : f));
+  return explorerRoot(items, { roots: [{ prefix: '', repository, folder: '' }], folders: extraFolders.value });
+});
+
+// the explorer's rows, as the forms explorer's : the root, then the folders of the images' files,
+// each file - the image itself when it holds one (a folder of the image's name, its rte.yaml in
+// it), else its images under it -, each level its folders first then its files, by name
+// (lib/fileTree.js) ; the search keeps the images it finds, with their file and folders, all open.
+// Folders and files fold ; the folders made with New folder are listed too, empty, while nothing
+// is searched.
 const rows = computed(() => {
   const f = query.value;
   const images = byRepository.value.flatMap((g) => g.list).filter((img) => !f || img.name.toLowerCase().includes(f));
@@ -338,8 +418,9 @@ const rows = computed(() => {
     depth,
     img,
   });
-  return treeRows([...byFile.keys()], { collapsed: f ? new Set() : collapsed.value }).flatMap((row) => {
-    if (row.type === 'folder') return [{ ...row, title: row.path }];
+  const shape = { collapsed: f ? new Set() : collapsed.value, folders: f ? [] : extraFolders.value, root: root.value };
+  return treeRows([...byFile.keys()], shape).flatMap((row) => {
+    if (row.type === 'folder') return [row.root ? row : { ...row, title: row.path }];
     const list = byFile.get(row.path);
     // a file of one image (each new image's rte.yaml, in its folder) : the file is the image
     if (list.length === 1) return [imageRow(list[0], row.name, row.depth)];
@@ -347,37 +428,11 @@ const rows = computed(() => {
     return [{ ...row, title: row.path }, ...under.map((img) => imageRow(img, img.name, row.depth + 1))];
   });
 });
-// the folders and the files, for Collapse all
-const folders = computed(() => rows.value.filter((r) => r.type !== 'image').map((r) => r.key));
+// the folders and the files under the root, for Collapse all (the root stays open)
+const folders = computed(() => rows.value.filter((r) => r.type !== 'image' && !r.root).map((r) => r.key));
 const allFolded = computed(() => allCollapsed(folders.value));
-// the explorer's width, dragged by the line between it and the editor
-const treeWidthPct = ref(EXPLORER_WIDTH.start);
-/**
- * Drags the line between the editor and the explorer.
- *
- * Args:
- *   e (MouseEvent): the press on the line.
- */
-function startResize(e) {
-  e.preventDefault();
-  const layout = e.target.closest('.af-files');
-  const startX = e.clientX;
-  const width = layout.getBoundingClientRect().width;
-  const startPct = treeWidthPct.value;
-  const onMove = (ev) => {
-    treeWidthPct.value = explorerWidthAfterDrag(startPct, ev.clientX - startX, width);
-  };
-  const onUp = () => {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
-  };
-  document.body.style.cursor = 'col-resize';
-  document.body.style.userSelect = 'none';
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
-}
+// the explorer's width (useExplorerResize, as every section's)
+const { treeWidthPct, startResize } = useExplorerResize('.af-files');
 
 const byRepository = computed(() => {
   const groups = new Map();
@@ -456,35 +511,203 @@ onBeforeUnmount(() => clearTimeout(buildsTimer));
  *   name (string): its name.
  */
 async function open(name) {
-  if (
-    dirty.value &&
-    !(await askConfirm(t('designer.rte.discard'), { title: t('designer.rte.unsaved'), icon: 'triangle-exclamation' }))
-  )
-    return;
   const found = images.value.find((i) => i.name === name);
   if (!found) return;
+  // another image of the file open : its text stays as it is typed ; another file : the changes
+  // asked about first (the app's Unsaved changes dialog, mayLeave)
+  const sameFile = fileMode.value && fileAt.value.repository === found.repository && fileAt.value.file === found.file;
+  if (!sameFile && !(await mayLeave())) return;
+  if (!(sameFile && dirty.value) && !(await readFile(found.repository, found.file))) return;
   selected.value = name;
   isNew.value = false;
-  draft.value = draftOf(found.image || {});
-  original.value = JSON.stringify(imageOf(draft.value));
+  showEntry(name);
 }
 
-/** A new image : its fields empty, the default python and its newest ansible-core, built for the app's release. */
-/** Starts a new image : its fields empty, its file rte.yaml of a folder of its name once saved. */
-async function newImage() {
-  if (
-    dirty.value &&
-    !(await askConfirm(t('designer.rte.discard'), { title: t('designer.rte.unsaved'), icon: 'triangle-exclamation' }))
-  )
-    return;
+// ===========================================================================
+// THE FILE OPEN : ITS TEXT, AND THE IMAGE READ FROM IT AND WRITTEN BACK INTO IT
+// ===========================================================================
+
+/**
+ * Reads a file of the images as it is on disk (GET /api/v2/rte-images/file).
+ *
+ * Args:
+ *   repository (string): its repository.
+ *   file (string): its path in it.
+ *
+ * Returns:
+ *   Promise<boolean>: false when it could not be read (said).
+ */
+async function readFile(repository, file) {
+  try {
+    const res = await axios.get(`${api}/file`, { params: { repository, file } });
+    fileAt.value = { repository, file };
+    rteFile.load(res.data);
+    return true;
+  } catch (e) {
+    toast.error(t('designer.rte.loadFailed', { error: why(e) }));
+    return false;
+  }
+}
+
+/**
+ * Puts an image of the file's text in the fields : the one at the place given while it is there
+ * (its name typed in the YAML), else the one of that name.
+ *
+ * Args:
+ *   text (string): the file's text.
+ *   name (string): the image's name.
+ *   index (number): its place in the list (-1 : by its name).
+ *
+ * Returns:
+ *   boolean: false when the text does not read or holds no such image (yamlError says why).
+ */
+function readEntry(text, name, index = -1) {
+  const read = rteListIn(text);
+  if (!read.list) {
+    yamlError.value = read.error || t('designer.rte.fileList');
+    return false;
+  }
+  let at = index >= 0 && read.list[index] && typeof read.list[index] === 'object' ? index : -1;
+  if (at < 0) at = read.list.findIndex((e) => e && typeof e === 'object' && e.name === name);
+  if (at < 0) {
+    yamlError.value = t('designer.rte.entryGone', { name });
+    return false;
+  }
+  entryIndex.value = at;
+  draft.value = draftOf(read.list[at]);
+  original.value = JSON.stringify(imageOf(draft.value));
+  yamlError.value = '';
+  return true;
+}
+
+/**
+ * Shows an image of the file open : its fields, and the YAML tab's cursor on its entry.
+ *
+ * Args:
+ *   name (string): its name.
+ */
+function showEntry(name) {
+  entryIndex.value = -1;
+  // a file that does not read : its name alone in the fields, the YAML tab saying why
+  if (!readEntry(fileText.value, name)) draft.value = draftOf({ name });
+  nextTick(goToEntry);
+}
+
+// the YAML tab's editor, to put its cursor on the image open
+let aceEditor = null;
+
+/**
+ * The YAML tab's editor made : the designer's toolbar told, its cursor on the image open.
+ *
+ * Args:
+ *   editor (object): the ace editor.
+ */
+function onEditorInit(editor) {
+  aceEditor = editor;
+  emit('init', editor);
+  nextTick(goToEntry);
+}
+
+/** Puts the YAML tab's cursor on the image open (a file of several images opens on its entry). */
+function goToEntry() {
+  if (!aceEditor || !fileMode.value || props.view !== 'yaml') return;
+  const line = rteEntryLine(fileText.value, entryIndex.value);
+  if (!line) return;
+  aceEditor.gotoLine(line, 0, false);
+  aceEditor.scrollToLine(line - 1, true, false, () => {});
+}
+
+/**
+ * Writes the fields' image back into its entry of the file's text : only the fields changed since
+ * it was read, each set in its place (the entry's other fields, its comments and the rest of the
+ * file as they are).
+ */
+function writeBack() {
+  // the text does not read (yamlError says it) : nothing written into it (useWholeFileYaml)
+  rteFile.writeEntry(current.value);
+}
+
+/**
+ * Starts a new image : its fields empty, its file rte.yaml of a folder of its name once saved, in
+ * the folder given (a folder row's New file), else the last one made with New folder while it is
+ * still there, else the repository's root.
+ *
+ * Args:
+ *   folder (string, optional): the folder its own folder goes in.
+ */
+async function newImage(folder) {
+  if (!(await mayLeave())) return;
   if (!repositories.value.length) {
     toast.error(t('designer.rte.noRepository'));
     return;
   }
-  // its name first, in a dialog : the name is its folder's (<name>/rte.yaml)
+  // its name first, in a dialog : the name is its folder's (<folder>/<name>/rte.yaml)
   newName.value = '';
   if (!repositories.value.includes(newRepository.value)) newRepository.value = repositories.value[0] || '';
+  // a folder row's own, else the last one made, else the default one (defaultFolder)
+  const wanted = typeof folder === 'string' ? folder : lastFolder.value || defaultFolder.value;
+  newFolder.value = folderChoices.value.includes(wanted) ? wanted : '';
   asking.value = true;
+}
+
+// ─── New folder : its path, kept in the explorer until a runtime environment is saved in it ───
+// the dialog open : { path } ; the last folder made, the New dialog's folder by default
+const makingFolder = ref(null);
+const lastFolder = ref('');
+
+/**
+ * The folders a new image may go in : those of the images' files (an image's own folder left out :
+ * a folder of its name holding its rte.yaml) and those made with New folder, by path.
+ */
+const folderChoices = computed(() => {
+  const files = images.value.map((i) => String(i.file || ''));
+  const own = new Set(files.filter((f) => f.endsWith('/rte.yaml')).map((f) => f.slice(0, -'/rte.yaml'.length)));
+  const found = treeFolders(files).filter((d) => !own.has(d));
+  const first = defaultFolder.value ? [defaultFolder.value] : [];
+  return [...new Set([...found, ...extraFolders.value, ...first])].sort((a, b) => a.localeCompare(b));
+});
+
+/**
+ * The folder a new runtime environment goes in by default (lib/fileTree.js newItemFolder) : beside
+ * the others, in the root's folder ; the first one of its repository in rte/ (rte/<name>/rte.yaml).
+ */
+const defaultFolder = computed(() => {
+  const repository = newRepository.value || repositories.value[0] || '';
+  const mine = images.value.filter((i) => i.repository === repository).map((i) => String(i.file || ''));
+  if (mine.length) return root.value.path;
+  return newItemFolder([], {
+    roots: [{ prefix: '', repository, folder: '' }],
+    folders: extraFolders.value,
+    convention: SECTION_FOLDERS.rte,
+  });
+});
+// why the folder's path is refused, as it is typed ('' : fine) : every folder listed is taken
+const folderProblem = computed(() => {
+  if (!makingFolder.value) return '';
+  const why = folderPathProblem(
+    makingFolder.value.path,
+    treeFolders(images.value.map((i) => String(i.file || ''))).concat(extraFolders.value),
+  );
+  if (why === 'invalid') return t('designer.rte.folderInvalid');
+  if (why === 'taken') return t('designer.rte.folderTaken');
+  return '';
+});
+
+/** New folder : its path asked, in a dialog. */
+function startFolder() {
+  if (props.readOnly || busy.value) return;
+  makingFolder.value = { path: '' };
+}
+
+/** Keeps the new folder in the explorer, and as the New dialog's folder from now on. */
+function makeFolder() {
+  const path = String(makingFolder.value?.path || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (!path || folderProblem.value) return;
+  extraFolders.value = [...new Set([...extraFolders.value, path])];
+  lastFolder.value = path;
+  makingFolder.value = null;
 }
 
 // ─── the New dialog : its name, and its repository when there are several ───
@@ -538,22 +761,10 @@ function openImport() {
  *   event (Event): the file input's change.
  */
 async function onImportFile(event) {
-  const file = event.target.files?.[0];
-  // cleared, so the very same file picked again fires a change
-  event.target.value = '';
-  if (!file) return;
-  // Step 1 : a YAML file, read
-  if (!fileAccepted(file.name, ['yaml', 'yml'])) {
-    toast.error(t('designer.importNotYaml'));
-    return;
-  }
-  let text;
-  try {
-    text = await file.text();
-  } catch {
-    toast.error(t('designer.importReadFailed'));
-    return;
-  }
+  // Step 1 : a YAML file, read (useImportPick)
+  const picked = await readYamlFile(event);
+  if (!picked) return;
+  const { text } = picked;
   // Step 2 : its definitions, each with a name the server takes
   const read = rteDefinitionsFromYaml(text, NAME);
   if (read.error) {
@@ -611,10 +822,12 @@ async function doImport() {
 // THE YAML AND THE PREVIEW
 // ===========================================================================
 
-// the YAML tab shows the entry as the fields make it ; typed in, it sets the fields when it reads
+// a new image (no file yet) : the YAML tab shows its entry as the fields make it ; typed in, it
+// sets the fields when it reads
 watch(
   () => [props.view, current.value],
   () => {
+    if (fileMode.value) return;
     if (props.view !== 'yaml' && current.value) {
       yamlText.value = YAML.stringify(current.value);
       yamlError.value = '';
@@ -625,7 +838,7 @@ watch(
 watch(
   () => props.view,
   (v) => {
-    if (v === 'yaml' && current.value) yamlText.value = YAML.stringify(current.value);
+    if (v === 'yaml' && current.value && !fileMode.value) yamlText.value = YAML.stringify(current.value);
     if (v === 'preview') refreshPreview();
   },
 );
@@ -635,13 +848,15 @@ watch(
   () => [selected.value, isNew.value],
   () => {
     if (!current.value) return;
-    yamlText.value = YAML.stringify(current.value);
-    yamlError.value = '';
+    if (!fileMode.value) {
+      yamlText.value = YAML.stringify(current.value);
+      yamlError.value = '';
+    }
     if (props.view === 'preview') refreshPreview();
   },
 );
 watch(yamlText, (text) => {
-  if (props.view !== 'yaml' || !draft.value) return;
+  if (props.view !== 'yaml' || !draft.value || fileMode.value) return;
   try {
     const parsed = YAML.parse(text);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(t('designer.rte.yamlMap'));
@@ -650,6 +865,24 @@ watch(yamlText, (text) => {
   } catch (e) {
     yamlError.value = e.message;
   }
+});
+
+// the fields edited (the Visual tab, a YAML tab dialog) : written back into the file's text
+watch(
+  current,
+  () => {
+    if (fileMode.value && !yamlError.value) writeBack();
+  },
+  { deep: true },
+);
+
+// the YAML tab's text : the file's whole, a new image's entry
+const yamlModel = computed({
+  get: () => (fileMode.value ? fileText.value : yamlText.value),
+  set: (v) => {
+    if (fileMode.value) fileText.value = v;
+    else yamlText.value = v;
+  },
 });
 
 /** The Files tab's files : the Dockerfile first, then the files it copies, by name. */
@@ -712,23 +945,69 @@ async function refreshPreview() {
 // THE ACTIONS
 // ===========================================================================
 
-/** Saves the image to its file (a new one to rte.yaml of its repository). */
+/**
+ * Saves : the file open whole, as its text is (PUT /api/v2/rte-images/file, the hash it was read
+ * with sent back) ; a new image to rte.yaml of a folder of its name (POST /api/v2/rte-images), then
+ * opened as its file.
+ */
 async function save() {
   if (!dirty.value || busy.value) return;
   busy.value = true;
   try {
-    const res = isNew.value
-      ? await axios.post(api, {
-          image: current.value,
-          repository: newRepository.value,
-        })
-      : await axios.put(`${api}/${encodeURIComponent(selected.value)}`, { image: current.value });
-    toast.success(t('designer.rte.saved', { name: res.data.name, file: `${res.data.repository}/${res.data.file}` }));
+    if (isNew.value) {
+      const res = await axios.post(api, {
+        image: current.value,
+        repository: newRepository.value,
+        folder: newFolder.value || undefined,
+      });
+      toast.success(t('designer.rte.saved', { name: res.data.name, file: `${res.data.repository}/${res.data.file}` }));
+      unpushed.value = true;
+      await load();
+      if (await readFile(res.data.repository, res.data.file)) {
+        selected.value = res.data.name;
+        isNew.value = false;
+        showEntry(res.data.name);
+      }
+      return;
+    }
+    const at = fileAt.value;
+    // images taken out of the file : asked first, named
+    const namesOf = (text) => (rteListIn(text).list || []).map((e) => String(e?.name ?? '')).filter(Boolean);
+    const kept = new Set(namesOf(fileText.value));
+    const gone = namesOf(fileRead.value.text).filter((name) => !kept.has(name));
+    if (gone.length) {
+      busy.value = false;
+      const question = t('designer.keyFiles.removeImages', { count: gone.length }, gone.length);
+      const yes = await confirmRemovals(gone, question, t('designer.rte.remove'));
+      if (!yes) return;
+      busy.value = true;
+    }
+    const sent = fileText.value;
+    // changed since it was read (another tab, a pull) : said so (useSectionSave)
+    const res = await putHashed(
+      `${api}/file`,
+      { text: sent, hash: fileRead.value.hash },
+      at,
+      `${at.repository}/${at.file}`,
+    );
+    // the text written (the document start marker, ---, given a file without it) : the file's from
+    // now on, and the editor's while it still has the text sent, so the file is not seen as changed
+    rteFile.applySaved(sent, res.data);
+    const name = draft.value?.name || selected.value;
+    toast.success(t('designer.rte.saved', { name, file: `${at.repository}/${at.file}` }));
     unpushed.value = true;
     await load();
-    selected.value = res.data.name;
-    isNew.value = false;
-    original.value = JSON.stringify(current.value);
+    // the image open : as it is named now (renamed in the YAML), else the first of its file
+    const inFile = images.value.filter((i) => i.repository === at.repository && i.file === at.file);
+    const next = inFile.find((i) => i.name === name) || inFile[0];
+    if (!next || res.data.removed) {
+      selected.value = null;
+      draft.value = null;
+      fileAt.value = null;
+      return;
+    }
+    selected.value = next.name;
+    readEntry(fileText.value, next.name, next.name === name ? entryIndex.value : -1);
   } catch (e) {
     toast.error(why(e));
   } finally {
@@ -744,6 +1023,17 @@ async function save() {
  */
 async function remove(name = selected.value) {
   if (!name || busy.value) return;
+  // an image of the file open while it has changes : they are saved first (its file changes)
+  const found = images.value.find((i) => i.name === name);
+  if (
+    dirty.value &&
+    fileMode.value &&
+    found?.repository === fileAt.value.repository &&
+    found?.file === fileAt.value.file
+  ) {
+    toast.warning(t('designer.syncSaveFirst'));
+    return;
+  }
   if (!(await askConfirm(t('designer.rte.removeAsk', { name }), { title: t('designer.rte.remove'), icon: 'trash' })))
     return;
   busy.value = true;
@@ -754,9 +1044,14 @@ async function remove(name = selected.value) {
     if (name === selected.value) {
       selected.value = null;
       draft.value = null;
+      fileAt.value = null;
       original.value = '';
     }
     await load();
+    // the file open lost an image : read again
+    if (fileMode.value && found?.repository === fileAt.value.repository && found?.file === fileAt.value.file) {
+      if (await readFile(fileAt.value.repository, fileAt.value.file)) showEntry(selected.value);
+    }
   } catch (e) {
     toast.error(why(e));
   } finally {
@@ -800,22 +1095,50 @@ function revert() {
     isNew.value = false;
     return;
   }
-  const found = images.value.find((i) => i.name === selected.value);
-  if (found) draft.value = draftOf(found.image || {});
+  // the file's text as it was read, the image open read from it again
+  if (!fileMode.value) return;
+  rteFile.revert();
+  readEntry(fileText.value, selected.value, entryIndex.value);
+}
+
+// ─── leaving with changes ─────────────────────────────────────────────────────
+// another file, a new runtime environment, another page, or another section of the designer :
+// asked first in the app's Unsaved changes dialog, as every section and every page that saves
+// (useUnsavedGuard) : Save and leave while the lock is held (not read only) and the YAML reads,
+// Leave without saving (the changes dropped : revert), or Cancel to stay. An address (Back,
+// Forward, a link) asks through the router, whose guard waits for the answer : the address and the
+// history stay as they were on Cancel ; its YAML, Visual and Preview tabs show the same runtime
+// environment, no question between them (leavesDesignerSection). Closing or reloading the tab
+// asks in the browser's own words.
+const { ask: askToLeaveImage } = useUnsavedGuard(dirty, () => save(), {
+  canSave: () => !props.readOnly && !yamlError.value,
+  discard: revert,
+  asksOnUpdate: leavesDesignerSection,
+});
+
+/**
+ * Asks before a step that closes the runtime environment open with changes ; without changes it
+ * goes on at once.
+ *
+ * Returns:
+ *   Promise<boolean>: true to go on (saved, or left without saving : the changes dropped), false
+ *     to stay.
+ */
+async function mayLeave() {
+  if (!dirty.value) return true;
+  // left without saving : the changes dropped (discard), so the step finds it clean
+  return askToLeaveImage();
 }
 
 /**
- * Asks before leaving an image with changes.
+ * Runs a step that closes the runtime environment open (another section or tab of the designer) :
+ * at once without changes, after the question with.
  *
  * Args:
  *   go (function): what to do once agreed.
  */
 async function leave(go) {
-  if (
-    !dirty.value ||
-    (await askConfirm(t('designer.rte.discard'), { title: t('designer.rte.unsaved'), icon: 'triangle-exclamation' }))
-  )
-    go();
+  if (await mayLeave()) go();
 }
 
 // the toolbar's actions (config/designerActions.js), as the Designer shows them
@@ -855,8 +1178,33 @@ const actions = computed(() => [
     disabled: !draft.value || busy.value || props.readOnly,
   })),
   { key: 'reload', run: load, disabled: busy.value },
-  { key: 'revert', run: revert, disabled: !dirty.value || busy.value },
 ]);
+
+// ─── the text tools : Format, Diff, Download and Revert, as every section gives them ───
+// its name (a new one's as typed), '' with none open
+const openName = computed(() => (draft.value ? selected.value || draft.value.name || 'new' : ''));
+/**
+ * The runtime environment open as it was saved, as YAML : its file's text as read, a new one's
+ * entry as it was made (nothing for a new one).
+ *
+ * Returns:
+ *   string: the text.
+ */
+const savedText = () =>
+  fileMode.value ? fileRead.value?.text || '' : original.value ? YAML.stringify(JSON.parse(original.value)) : '';
+// the designer's toolbar calls them (useSectionTools) ; Format lays out the file's YAML, as in
+// the other sections
+const tools = useSectionTools({
+  getText: () => yamlModel.value,
+  setText: (text) => (yamlModel.value = text),
+  diffTexts: () => (openName.value ? { saved: savedText(), current: yamlModel.value || '' } : null),
+  downloadFile: () => (openName.value ? { text: yamlModel.value, name: `${openName.value}.yaml` } : null),
+  revert,
+  canFormat: () => !busy.value && !!openName.value && !props.readOnly,
+  canDiff: () => !busy.value && !!openName.value && dirty.value,
+  canDownload: () => !busy.value && !!openName.value,
+  canRevert: () => dirty.value && !busy.value,
+});
 
 // ===========================================================================
 // THE YAML TAB'S DIALOGS : A PART OF THE IMAGE SET OR ADDED, AS A FORM'S ICON OR ROLES
@@ -908,8 +1256,11 @@ function applyInsert() {
     toast.warning(t(`designer.rte.${why}`));
     return;
   }
-  yamlText.value = YAML.stringify(current.value);
-  yamlError.value = '';
+  // a new image : its entry written again (a file's text is written by writeBack)
+  if (!fileMode.value) {
+    yamlText.value = YAML.stringify(current.value);
+    yamlError.value = '';
+  }
   insert.value = null;
 }
 
@@ -953,9 +1304,16 @@ function shapeText(text) {
 function restoreText(text) {
   const parsed = YAML.parse(text);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(t('designer.rte.yamlMap'));
+  // a whole file (its entry not in that version) : the file's text
+  if (fileMode.value && 'runner_rte' in parsed) {
+    fileText.value = text;
+    return;
+  }
   draft.value = draftOf({ ...parsed, name: draft.value?.name || parsed.name });
-  yamlText.value = YAML.stringify(current.value);
-  yamlError.value = '';
+  if (!fileMode.value) {
+    yamlText.value = YAML.stringify(current.value);
+    yamlError.value = '';
+  }
 }
 
 /**
@@ -969,6 +1327,7 @@ async function loadAndOpen() {
     paths: images.value.map((i) => `${i.repository}/${i.name}`),
     open: (path) => open(path.slice(path.indexOf('/') + 1)),
   });
+  firstLoaded.value = true;
 }
 
 onMounted(loadAndOpen);
@@ -982,8 +1341,12 @@ defineExpose({
   busy,
   readOnly: computed(() => props.readOnly),
   // its name (a new one's as typed), '' with none open
-  selected: computed(() => (draft.value ? selected.value || draft.value.name || 'new' : '')),
-  getText: () => yamlText.value,
+  selected: openName,
+  // the YAML tab's text : the file's whole (a new image : its entry), and whether it is a file's
+  getText: () => yamlModel.value,
+  isFile: fileMode,
+  // the image open as its entry, as an earlier version of it is compared (Restore)
+  entryText: () => (current.value ? YAML.stringify(current.value) : ''),
   // its name as saved ('' for a new one, not saved yet) : the one whose versions Restore lists
   savedName: computed(() => (draft.value && !isNew.value ? selected.value || '' : '')),
   // a save pushed since (its history in git changes then)
@@ -991,7 +1354,9 @@ defineExpose({
   shapeText,
   restoreText,
   // as it was saved, as YAML (a new one : nothing)
-  savedText: () => (original.value ? YAML.stringify(JSON.parse(original.value)) : ''),
+  savedText,
+  // Format, Diff, Download and Revert (useSectionTools)
+  tools,
 });
 </script>
 
@@ -1006,8 +1371,11 @@ defineExpose({
       t('designer.rte.rebuildAll')
     }}</BsButton>
   </div>
+  <!-- its first load : its editor and its explorer as grey placeholders (AppSkeleton), never its
+       empty state -->
+  <AppSkeleton v-if="!firstLoaded" shape="section" :count="40" :columns="explorerColumns(treeWidthPct)" />
   <!-- the editor and, on its right, the explorer, as the other sections' (AppProjectFiles) -->
-  <div class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
+  <div v-else class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
     <div class="af-files-editor">
       <AppDesignerEmpty
         v-if="!draft"
@@ -1048,15 +1416,15 @@ defineExpose({
           </div>
         </template>
       </div>
-      <!-- YAML : the entry, as the file holds it -->
+      <!-- YAML : the file holding it, whole, as it is on disk (a new one : its entry) -->
       <div v-else-if="view === 'yaml'">
         <div v-if="yamlError" class="alert alert-warning py-2 mb-2">{{ yamlError }}</div>
         <BsInput
           type="editor"
           :isFloating="false"
-          v-model="yamlText"
+          v-model="yamlModel"
           :readonly="readOnly"
-          @init="(editor) => emit('init', editor)"
+          @init="onEditorInit"
           lang="yaml"
           :theme="theme"
           :liveSync="true"
@@ -1292,16 +1660,11 @@ defineExpose({
         </fieldset>
       </form>
     </div>
-    <!-- the line between the editor and the explorer : dragged, it sets the explorer's width -->
-    <div v-if="!sectionEmpty" class="af-files-resize" @mousedown="!explorerFolded && startResize($event)"></div>
-    <!-- folded away : only its < remains, to bring it back -->
-    <div v-if="!sectionEmpty && explorerFolded" class="af-explorer-folded">
-      <span role="button" class="tree-add-btn" :title="t('designer.files.showExplorer')" @click="explorerFolded = false"
-        ><FaIcon icon="chevron-left"
-      /></span>
-    </div>
+    <!-- the line between the editor and the explorer : dragged, it sets the explorer's width ; the
+         explorer folded away, its chevron (AppExplorerHandle) -->
+    <AppExplorerHandle v-if="!sectionEmpty" @resize="startResize" />
     <!-- the images, in the folders of their files -->
-    <AppExplorerColumn v-else-if="!sectionEmpty" class="af-files-tree">
+    <AppExplorerColumn v-if="!sectionEmpty && !explorerFolded" class="af-files-tree">
       <AppFileExplorer
         :explorer="explorer"
         :rows="rows"
@@ -1309,12 +1672,22 @@ defineExpose({
         :collapseAll="folders.length > 0"
         even
         :indent="0.25"
+        :newFolder="!readOnly"
+        :newFile="!readOnly"
         @toggleAll="toggleAll(folders)"
+        @newFolder="startFolder()"
+        @newFile="newImage()"
       >
-        <template #actions>
-          <span v-if="!readOnly" role="button" class="tree-add-btn" @click="newImage()" :title="t('designer.rte.new')"
-            ><FaIcon icon="cube"
-          /></span>
+        <!-- a folder (not an image's own), the root too : a new runtime environment in it -->
+        <template #folder-actions="{ row: item }">
+          <span
+            v-if="!readOnly && (item.root || folderChoices.includes(item.path))"
+            class="d-flex gap-2 flex-shrink-0 ms-2"
+          >
+            <span role="button" class="tree-add-btn" @click.stop="newImage(item.path)" :title="t('designer.newFile')"
+              ><FaIcon icon="file"
+            /></span>
+          </span>
         </template>
         <template #row="{ row: item }">
           <!-- a file : its images under it -->
@@ -1364,7 +1737,7 @@ defineExpose({
           </div>
         </template>
         <template #after>
-          <div v-if="!rows.length" class="small text-body-secondary py-2">
+          <div v-if="!rows.some((r) => !r.root)" class="small text-body-secondary py-2">
             {{ filter ? t('common.noFilterMatch') : t('designer.rte.noImages') }}
           </div>
         </template>
@@ -1391,6 +1764,17 @@ defineExpose({
         </div>
         <div v-if="newNameError" class="invalid-feedback d-block">{{ newNameError }}</div>
         <div v-else class="form-text">{{ t('designer.rte.nameHelp') }}</div>
+        <template v-if="folderChoices.length">
+          <label class="form-label fw-bold mt-3" for="rte-new-folder">{{ t('designer.rte.folder') }}</label>
+          <div class="input-group">
+            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="folder" /></span>
+            <select id="rte-new-folder" v-model="newFolder" class="form-select">
+              <option value="">{{ t('designer.rte.rootFolder') }}</option>
+              <option v-for="f in folderChoices" :key="f" :value="f">{{ f }}</option>
+            </select>
+          </div>
+          <div class="form-text">{{ t('designer.rte.folderHelp') }}</div>
+        </template>
         <template v-if="repositories.length > 1">
           <label class="form-label fw-bold mt-3" for="rte-new-repo"
             >{{ t('designer.rte.repository') }}<span class="text-danger ms-1">*</span></label
@@ -1409,6 +1793,23 @@ defineExpose({
         }}</BsButton>
       </template>
     </BsModal>
+    <!-- New folder : its path, checked as it is typed -->
+    <!-- a new folder : its path, checked as typed (AppNameDialog) -->
+    <AppNameDialog
+      v-if="makingFolder"
+      v-model="makingFolder.path"
+      :title="t('designer.newFolder')"
+      icon="folder"
+      :label="t('designer.files.path')"
+      placeholder="teams/infra"
+      :help="t('designer.files.folderHelp')"
+      :problem="folderProblem"
+      buttonIcon="folder"
+      :buttonText="t('designer.files.create')"
+      :disabled="!makingFolder.path.trim() || !!folderProblem"
+      @create="makeFolder()"
+      @close="makingFolder = null"
+    />
     <!-- Import : the definitions of a YAML file, into a repository when there are several -->
     <input ref="importInput" type="file" accept=".yaml,.yml,text/yaml" class="d-none" @change="onImportFile" />
     <AppImportPickDialog
@@ -1546,66 +1947,8 @@ defineExpose({
 </template>
 
 <style lang="scss" scoped>
-/* the editor and, on its right, the explorer : as the other sections' (AppProjectFiles) */
-.af-files {
-  display: grid;
-  align-items: stretch;
-  flex: 1 1 auto;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-}
-.af-files-editor {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-/* the Visual and Dockerfile tabs : the height the card leaves, scrolling inside ; room for a
-   field's focus ring */
-.af-files-visual {
-  margin-top: 0.5rem;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
-  margin-left: -0.25rem;
-}
-.af-files-resize {
-  cursor: col-resize;
-  align-self: stretch;
-  margin-top: 0.5rem;
-  position: relative;
-  &::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    border-radius: 1px;
-    background: transparent;
-    transition: background 0.15s;
-  }
-  &:hover::after {
-    background: var(--bs-border-color);
-  }
-}
-.af-explorer-folded {
-  margin-top: 0.5rem;
-  display: flex;
-  justify-content: center;
-}
-.af-files-tree {
-  margin-top: 0.5rem;
-}
-@media (max-width: 991.98px) {
-  .af-files {
-    grid-template-columns: 1fr !important;
-  }
-  .af-files-resize {
-    display: none;
-  }
-}
+/* the editor and, on its right, the explorer, as every section's (styles/_designer.scss) */
+@use '@/styles/designer';
 /* a collection's version, a fixed tag : a short field beside another */
 .af-rte-version {
   max-width: 10rem;

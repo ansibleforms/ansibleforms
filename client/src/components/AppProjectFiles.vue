@@ -26,26 +26,23 @@
 /*      reveal: the Visual tab asks for the YAML (on a line)      */
 /*                                                                */
 /******************************************************************/
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import { useRouter, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
+import { ref, computed, watch, onMounted } from 'vue';
 import axios from 'axios';
 import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import Helpers from '@/lib/Helpers';
-import { askToLeave } from '@/lib/unsavedPrompt';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
+import { useSectionTools } from '@/composables/useSectionTools';
+import { leavesDesignerSection } from '@/config/designerTabs';
 import { varsKind } from '@/config/varsFile';
 import { workflowSkeleton } from '@/config/workflowFile';
-import {
-  EXPLORER_WIDTH,
-  explorerWidthAfterDrag,
-  explorerFolded,
-  explorerColumns,
-  openFirstExplorerItem,
-} from '@/config/fileExplorer';
-import { inventoryOf, inventoryFileRole } from '@/config/inventoryTree';
-import { treeRows } from '@/lib/fileTree';
+import { newYamlText, savedTexts } from '@/lib/newYamlText';
+import { explorerFolded, explorerColumns, openFirstExplorerItem } from '@/config/fileExplorer';
+import { inventoryOf, inventoryFileRole, inInventory } from '@/config/inventoryTree';
+import { treeRows, emptyFolders, explorerRoot, newItemFolder, SECTION_FOLDERS } from '@/lib/fileTree';
 import { repositoryOfFile } from '@/lib/pushTarget';
 import { useExplorer } from '@/composables/useExplorer';
+import { useExplorerResize } from '@/composables/useExplorerResize';
 import {
   uploadPathProblem,
   inventoryNameProblem as nameProblemOf,
@@ -54,7 +51,6 @@ import {
 } from '@/lib/importEntries';
 
 const { t } = useI18n();
-const router = useRouter();
 const emit = defineEmits(['init', 'reveal']);
 const props = defineProps({
   kind: { type: String, required: true },
@@ -80,34 +76,80 @@ const dirty = computed(() => !!selected.value && content.value !== loadedContent
 const busy = computed(() => loading.value || working.value);
 // listed at least once : until then, an empty listing only means not loaded yet
 const listed = ref(false);
+// the section's first load done (its list read, its first file open) : until then its placeholders
+// (AppSkeleton), never its empty state ; a reload keeps what shows
+const firstLoaded = ref(false);
 // a section with nothing in it shows no explorer (its New file is in the toolbar)
 const sectionEmpty = computed(() => listed.value && !listing.value.files.length && !extraFolders.value.length);
 
 // the dialogs : a new file, a new folder, a delete (leaving a file with changes : the app's
 // Unsaved changes dialog, see askThenGo)
-// { kind: 'file' | 'folder', path } ; an inventory's : { kind: 'inventory', name, repo }, or
+// { kind: 'file' | 'folder', path } (in the inventories, with the inventory the path is typed in :
+// { kind, path, inventory }) ; an inventory's : { kind: 'inventory', name, repo }, or
 // { kind: 'group_vars' | 'host_vars', inventory, name }
 const creating = ref(null);
 const deleting = ref('');
 
 // ─── the explorer ─────────────────────────────────────────────────────────────
+// one folder per inventory at the top (production/inventory.yaml, group_vars/, host_vars/) : a
+// folder of the local inventories folder, or a repository that is an inventory
+const isInventories = computed(() => props.kind === 'inventories');
 // the folders folded, and the search (its magnifying glass) : the files whose name or path has it
 const explorer = useExplorer();
 const { collapsed, allCollapsed, toggleAll, filter } = explorer;
 
 /**
- * The explorer's rows : the folders and files, a folder before its content, each with its
- * depth (lib/fileTree.js). A filter shows the files whose path has it, with their folders, all
- * open ; the folders made here without a file yet are listed while nothing is searched.
+ * The explorer's root row (lib/fileTree.js explorerRoot) : the folder the section's files are in,
+ * in reality. In a repository the deepest folder they all share (the playbooks folder of the
+ * first playbooks repository, a workflows repository's), or the repository at its root ; local,
+ * the local folder's own name. The inventories keep it at the top : each folder there is one.
+ */
+// the section's roots (explorerRoot's) : its own (its repository, the one of prefix '', else the
+// local folder), then each repository listed under its name
+const roots = computed(() => {
+  const repos = listing.value.repositories || [];
+  const own = repos.find((r) => !r.prefix);
+  return [
+    { prefix: '', repository: own?.name || null, folder: own?.folder || '', path: listing.value.path || '' },
+    ...repos.filter((r) => r.prefix).map((r) => ({ prefix: r.prefix, repository: r.name, folder: r.folder || '' })),
+  ];
+});
+const root = computed(() =>
+  explorerRoot(
+    listing.value.files.map((f) => f.path),
+    { roots: roots.value, folders: extraFolders.value, descend: !isInventories.value },
+  ),
+);
+/**
+ * Where a new file goes by default (lib/fileTree.js newItemFolder) : beside the section's files, in
+ * the root's folder ; the first one of a repository in the section's own folder there (playbooks/,
+ * workflows/) ; local, the local folder. The inventories make theirs their own way (one folder each).
+ */
+const newFolderPath = computed(() =>
+  isInventories.value
+    ? ''
+    : newItemFolder(
+        listing.value.files.map((f) => f.path),
+        { roots: roots.value, folders: extraFolders.value, convention: SECTION_FOLDERS[props.kind] },
+      ),
+);
+// a path in the default folder ('' : the top)
+const inNewFolder = (name) => (newFolderPath.value ? `${newFolderPath.value}/${name}` : name);
+
+/**
+ * The explorer's rows : the root, then the folders and files under it, a folder before its
+ * content, each with its depth (lib/fileTree.js). A filter shows the files whose path has it, with
+ * their folders, all open ; the folders made here without a file yet are listed while nothing is
+ * searched.
  */
 const rows = computed(() =>
   treeRows(
     listing.value.files.map((f) => f.path),
-    { collapsed: collapsed.value, filter: filter.value, folders: extraFolders.value },
+    { collapsed: collapsed.value, filter: filter.value, folders: extraFolders.value, root: root.value },
   ),
 );
-// the folders listed, for Collapse all
-const shownFolders = computed(() => rows.value.filter((r) => r.type === 'folder').map((r) => r.key));
+// the folders listed under the root, for Collapse all (the root stays open, its top level shown)
+const shownFolders = computed(() => rows.value.filter((r) => r.type === 'folder' && !r.root).map((r) => r.key));
 const allFolded = computed(() => allCollapsed(shownFolders.value));
 
 /** The editor's language for a file : YAML for .yml / .yaml, plain text otherwise. */
@@ -118,12 +160,11 @@ const lang = computed(() => (/\.ya?ml$/i.test(selected.value) ? 'yaml' : 'text')
 const fileKind = computed(() => (props.view === 'visual' && lang.value === 'yaml' ? varsKind(content.value) : null));
 
 // ─── the inventories ──────────────────────────────────────────────────────────
-// one folder per inventory at the top (production/inventory.yaml, group_vars/, host_vars/) : a
-// folder of the local inventories folder, or a repository that is an inventory
-const isInventories = computed(() => props.kind === 'inventories');
+
 // the workflows : a file is job templates and workflows (the AWX export syntax), drawn as a graph
 const isWorkflows = computed(() => props.kind === 'workflows');
-const inventoryDepth = computed(() => 0);
+// the inventories' folders : right under the root row
+const inventoryDepth = computed(() => 1);
 // the inventories that are repositories : their folder shows git's mark
 const repositoryInventories = computed(() => (listing.value.repositories || []).map((r) => r.name));
 // the repository the selected file is in : the one its first folder names (a workflow node's
@@ -136,6 +177,9 @@ const selectedRepository = computed(() => {
 const fileRole = computed(() => (isInventories.value ? inventoryFileRole(selected.value) : null));
 // the inventory file open : edited in the Visual tab, drawn as a tree in the Preview
 const isInventoryFile = computed(() => fileRole.value?.role === 'inventory');
+// the inventory selected : the one of the file open ('' : none) ; the header's New folder and New
+// file make theirs in it, and wait (greyed out) while there is none
+const selectedInventory = computed(() => fileRole.value?.inventory || '');
 const inventory = computed(() =>
   props.view === 'preview' && isInventoryFile.value ? inventoryOf(content.value) : null,
 );
@@ -154,7 +198,7 @@ function openVars({ role, name }) {
   if (file) open(file.path);
 }
 // a new inventory : its file and the variables of all its hosts
-const INVENTORY_SKELETON = 'all:\n  hosts: {}\n  children: {}\n';
+const INVENTORY_SKELETON = newYamlText('all:\n  hosts: {}\n  children: {}\n');
 // a key's name opens the YAML on its line : the designer shows the YAML tab, whose new
 // editor goes to the line once it is there (onEditorInit)
 const pendingLine = ref(null);
@@ -186,7 +230,7 @@ async function loadList() {
     listing.value = result.data;
     listed.value = true;
     const paths = new Set(result.data.files.map((f) => f.path));
-    extraFolders.value = extraFolders.value.filter((d) => ![...paths].some((p) => p.startsWith(`${d}/`)));
+    extraFolders.value = emptyFolders(extraFolders.value, [...paths]);
     if (selected.value && !paths.has(selected.value)) {
       selected.value = '';
       content.value = loadedContent.value = '';
@@ -211,6 +255,16 @@ async function open(path, force = false) {
     askThenGo(() => open(path, true));
     return;
   }
+  await readFile(path);
+}
+
+/**
+ * Reads a file into the editor, as it is saved : the one open, or another.
+ *
+ * Args:
+ *   path (string): the file's path.
+ */
+async function readFile(path) {
   loading.value = true;
   try {
     const result = await axios.get(`${api.value}/file`, { params: { path } });
@@ -223,13 +277,16 @@ async function open(path, force = false) {
   }
 }
 
-/** Loads the list and the file open again ; its changes are dropped. */
+/**
+ * Loads the list and the file open again ; its changes are dropped. The file stays on screen while
+ * it is read again (no placeholders, no empty section between).
+ */
 async function reload() {
   const path = selected.value;
-  selected.value = '';
-  content.value = loadedContent.value = '';
+  // the list : a file gone from it is closed (loadList)
   await loadList();
-  if (path && listing.value.files.some((f) => f.path === path)) await open(path, true);
+  // the file open, still there : read again
+  if (path && selected.value === path) await readFile(path);
 }
 
 /** Drops the changes of the file open : the file as saved. */
@@ -243,11 +300,16 @@ async function save() {
   if (!dirty.value || props.readOnly) return;
   working.value = true;
   try {
-    const res = await axios.put(`${api.value}/file`, { path: selected.value, content: content.value });
+    const sent = content.value;
+    const res = await axios.put(`${api.value}/file`, { path: selected.value, content: sent });
     // a workflow named as one in another file : said now, not when a form fails to start it
     const shared = res.data?.sharedNames || [];
     if (shared.length) toast.warning(t('designer.files.sharedWorkflowNames', { names: shared.join(', ') }));
-    loadedContent.value = content.value;
+    // the text written (a YAML file given the document start marker, ---) : the editor's, while it
+    // still has the text sent, so it shows it and the file is not seen as changed (savedTexts)
+    const after = savedTexts(sent, content.value, res.data?.content);
+    loadedContent.value = after.saved;
+    content.value = after.shown;
     toast.success(t('designer.files.saved', { path: selected.value }));
     await loadList();
   } catch (err) {
@@ -280,19 +342,27 @@ async function push() {
  * Opens the dialog of a new file or folder, in a folder.
  *
  * Args:
- *   kind (string): 'file' or 'folder'.
+ *   kind (string): 'file' or 'folder' ; 'inventory', 'group_vars' or 'host_vars' in the
+ *     inventories.
  *   folder (string): the folder it goes in ('' for the top).
  */
 function startCreate(kind, folder = '') {
   if (props.readOnly) return;
-  if (kind === 'inventory') {
+  if (isInventories.value && !folder && (kind === 'file' || kind === 'folder')) {
+    // the header's New folder or New file : in the inventory selected (none : they wait), its path
+    // typed relative to it (group_vars/, hosts.yaml), put under it by create (inInventory)
+    if (!selectedInventory.value) return;
+    creating.value = { kind, path: '', inventory: selectedInventory.value };
+  } else if (kind === 'inventory') {
     // a new inventory : a folder of the local inventories folder, its name asked first ; its Push
     // moves it into a new repository (the designer's pushLocalFiles, adoptInto)
     creating.value = { kind, name: '' };
   } else if (kind === 'group_vars' || kind === 'host_vars') {
     creating.value = { kind, name: '', inventory: folder };
   } else {
-    creating.value = { kind, path: folder ? `${folder}/` : '' };
+    // a folder row's own, else the default folder (newFolderPath)
+    const dir = folder || newFolderPath.value;
+    creating.value = { kind, path: dir ? `${dir}/` : '' };
   }
 }
 // what the dialog asks : a path, or a name (a group's, a host's)
@@ -337,6 +407,15 @@ const localFile = computed(() =>
   isInventories.value ? '' : repositoryOfFile(selected.value, listing.value.repositories) ? '' : selected.value,
 );
 const createValue = computed(() => String((asksName.value ? creating.value?.name : creating.value?.path) || '').trim());
+// the field the dialog edits : the name asked (an inventory, a vars file), else the path
+const createField = computed({
+  get: () => (asksName.value ? creating.value?.name : creating.value?.path) ?? '',
+  set: (v) => {
+    if (!creating.value) return;
+    if (asksName.value) creating.value.name = v;
+    else creating.value.path = v;
+  },
+});
 const CREATE_LOOK = {
   // a new playbook or vars file : its file name as the placeholder
   file: { icon: 'file', title: 'designer.newFile', help: 'designer.files.pathHelp', placeholder: 'file.yaml' },
@@ -359,6 +438,13 @@ const CREATE_LOOK = {
   },
 };
 const createLook = computed(() => CREATE_LOOK[creating.value?.kind] || CREATE_LOOK.file);
+// a path typed in an inventory : its help names the inventory (a group's or a host's has its own)
+const createHelp = computed(() => {
+  const c = creating.value;
+  if (c?.inventory && c.kind === 'file') return t('designer.files.inventoryPathHelp', { inventory: c.inventory });
+  if (c?.inventory && c.kind === 'folder') return t('designer.files.inventoryFolderHelp', { inventory: c.inventory });
+  return t(createLook.value.help, { inventory: c?.inventory });
+});
 
 /**
  * A local inventory moved into a repository just made for it, then pushed and opened : the
@@ -439,7 +525,7 @@ async function create() {
     try {
       // its inventory.yaml and group_vars/all.yaml, in the local inventories folder
       await postFile(`${name}/inventory.yaml`, INVENTORY_SKELETON);
-      await postFile(`${name}/group_vars/all.yaml`, '---\n');
+      await postFile(`${name}/group_vars/all.yaml`, newYamlText(''));
       creating.value = null;
       await loadList();
       await open(`${name}/inventory.yaml`, true);
@@ -457,7 +543,7 @@ async function create() {
     try {
       // web or web.yaml : web.yaml, never web.yaml.yaml
       const file = /\.ya?ml$/i.test(name) ? name : `${name}.yaml`;
-      const opened = await postFile(`${c.inventory}/${c.kind}/${file}`, '---\n');
+      const opened = await postFile(`${c.inventory}/${c.kind}/${file}`, newYamlText(''));
       creating.value = null;
       await loadList();
       await open(opened, true);
@@ -468,7 +554,8 @@ async function create() {
     }
     return;
   }
-  const path = (c.path || '').trim().replace(/^\/+|\/+$/g, '');
+  // a path typed in an inventory goes under its folder (group_vars/ : production/group_vars)
+  const path = c.inventory ? inInventory(c.inventory, c.path) : (c.path || '').trim().replace(/^\/+|\/+$/g, '');
   if (!path) return;
   if (c.kind === 'folder') {
     extraFolders.value = [...new Set([...extraFolders.value, path])];
@@ -488,7 +575,7 @@ async function create() {
               .replace(/\.ya?ml$/i, ''),
           )
         : yaml
-          ? '---\n'
+          ? newYamlText('')
           : '';
     const result = await axios.post(`${api.value}/file`, { path, content });
     creating.value = null;
@@ -571,7 +658,8 @@ function importProblem(value) {
 }
 
 /**
- * The path (or the inventory's name) the file imported starts with : its name.
+ * The path (or the inventory's name) the file imported starts with : its name, in the default
+ * folder (newFolderPath).
  *
  * Args:
  *   fileName (string): the file's name.
@@ -579,7 +667,7 @@ function importProblem(value) {
  * Returns:
  *   string: the path, or the name.
  */
-const importSuggest = (fileName) => (isInventories.value ? inventoryNameFrom(fileName) : fileName);
+const importSuggest = (fileName) => (isInventories.value ? inventoryNameFrom(fileName) : inNewFolder(fileName));
 
 /**
  * Creates the file imported, then opens it : a playbook, vars file or workflow file at its path
@@ -597,7 +685,7 @@ async function doImport({ fileName, text, value }) {
     if (isInventories.value) {
       const ext = inventoryFormatOf(fileName, text) === 'ini' ? 'ini' : 'yaml';
       opened = await postFile(`${value}/inventory.${ext}`, text);
-      await postFile(`${value}/group_vars/all.yaml`, '---\n');
+      await postFile(`${value}/group_vars/all.yaml`, newYamlText(''));
     } else {
       opened = await postFile(value, text);
     }
@@ -632,47 +720,31 @@ async function remove() {
   }
 }
 
-// ─── the explorer's width (as the forms') ─────────────────────────────────────
-const treeWidthPct = ref(EXPLORER_WIDTH.start);
-function startResize(e) {
-  e.preventDefault();
-  const layout = e.target.closest('.af-files');
-  const startX = e.clientX;
-  const width = layout.getBoundingClientRect().width;
-  const startPct = treeWidthPct.value;
-  const onMove = (ev) => {
-    treeWidthPct.value = explorerWidthAfterDrag(startPct, ev.clientX - startX, width);
-  };
-  const onUp = () => {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
-  };
-  document.body.style.cursor = 'col-resize';
-  document.body.style.userSelect = 'none';
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
-}
+// ─── the explorer's width (useExplorerResize, as every section's) ──────────────
+const { treeWidthPct, startResize } = useExplorerResize('.af-files');
 
 // ─── leaving with changes ─────────────────────────────────────────────────────
-// another file, another page, or another section or tab of the designer : asked first, in the
-// app's Unsaved changes dialog as every page that saves. The designer asks before it switches
-// (leave, exposed) ; an address asks through the router.
+// another file, another page, or another section of the designer : asked first, in the app's
+// Unsaved changes dialog as every section and every page that saves (useUnsavedGuard) : Save and
+// leave (unless the designer is read only : the dialog then says the changes cannot be saved here),
+// Leave without saving (the changes dropped), or Cancel to stay. The designer asks before it
+// switches (leave, exposed) ; an address (Back, Forward, a link) asks through the router, whose
+// guard waits for the answer : the address and the history stay as they were on Cancel. The YAML,
+// Visual and Preview tabs show the same file : no question between them (leavesDesignerSection).
+const { ask: askToLeaveFile } = useUnsavedGuard(dirty, () => save(), {
+  canSave: () => !props.readOnly,
+  discard: () => (content.value = loadedContent.value),
+  asksOnUpdate: leavesDesignerSection,
+});
 /**
- * Asks before a step that closes the file open with changes : Save and leave (unless the
- * designer is read only : the dialog then says the changes cannot be saved here), Leave
- * without saving (the changes dropped), or Cancel to stay.
+ * Asks before a step that closes the file open with changes, then runs it unless the answer is to
+ * stay ; left without saving, the changes are dropped first, so the step finds the file clean.
  *
  * Args:
  *   go (function): the step (open another file, switch the section, the tab, go to a page).
  */
 async function askThenGo(go) {
-  const leave = await askToLeave(props.readOnly ? null : save, () => dirty.value);
-  if (!leave) return;
-  // left without saving : the changes dropped, so the step finds the file clean
-  content.value = loadedContent.value;
-  go();
+  if (await askToLeaveFile()) go();
 }
 /**
  * Runs a step that closes the file open : at once without changes, after the question with.
@@ -691,22 +763,20 @@ function leave(go) {
   askThenGo(go);
   return false;
 }
-function guard(to, from) {
-  if (!dirty.value) return true;
-  // the YAML, Visual and Preview tabs of a section show the same file : only their address changes
-  // (/designer/inventories/yaml, /visual), so no question, and the tab never moves without it
-  const section = (r) => r.path.split('/')[2];
-  if (section(to) === section(from) && to.path.startsWith('/designer/')) return true;
-  askThenGo(() => router.push(to.fullPath));
-  return false;
-}
-onBeforeRouteUpdate(guard);
-onBeforeRouteLeave(guard);
-function onBeforeUnload(e) {
-  if (dirty.value) e.preventDefault();
-}
-window.addEventListener('beforeunload', onBeforeUnload);
-onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload));
+
+// ─── the text tools : Format, Diff, Download and Revert, as every section gives them ───
+// the file open, by its own name ; the designer's toolbar calls them (useSectionTools)
+const tools = useSectionTools({
+  getText: () => content.value,
+  setText: (text) => (content.value = text),
+  diffTexts: () => (selected.value ? { saved: loadedContent.value || '', current: content.value || '' } : null),
+  downloadFile: () => (selected.value ? { text: content.value, name: selected.value.split('/').pop() } : null),
+  revert,
+  canFormat: () => !busy.value && !!selected.value,
+  canDiff: () => !busy.value && !!selected.value && dirty.value,
+  canDownload: () => !busy.value && !!selected.value,
+  canRevert: () => dirty.value && !busy.value,
+});
 
 /**
  * Loads the files and opens the first the explorer lists (for the inventories, the first
@@ -720,6 +790,7 @@ async function loadAndOpen() {
     accept: isInventories.value ? (p) => inventoryFileRole(p).role === 'inventory' : undefined,
     open: (path) => open(path, true),
   });
+  firstLoaded.value = true;
 }
 
 watch(
@@ -728,6 +799,8 @@ watch(
     selected.value = '';
     content.value = loadedContent.value = '';
     extraFolders.value = [];
+    // another kind of file : its own first load, its placeholders meanwhile
+    firstLoaded.value = false;
     loadAndOpen();
   },
 );
@@ -754,6 +827,8 @@ defineExpose({
   dirty,
   busy,
   selected,
+  // Format, Diff, Download and Revert (useSectionTools)
+  tools,
   repository: computed(() => listing.value.repository),
   unpushed: computed(() => listing.value.dirty),
   localInventory,
@@ -765,7 +840,10 @@ defineExpose({
 });
 </script>
 <template>
-  <div class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
+  <!-- its first load : its editor and its explorer as grey placeholders (AppSkeleton), never its
+       empty state -->
+  <AppSkeleton v-if="!firstLoaded" shape="section" :count="40" :columns="explorerColumns(treeWidthPct)" />
+  <div v-else class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
     <div class="af-files-editor">
       <AppDesignerEmpty
         v-if="!selected"
@@ -867,28 +945,23 @@ defineExpose({
       />
     </div>
     <!-- nothing in the section : no explorer at all -->
-    <div v-if="!sectionEmpty" class="af-files-resize" @mousedown="!explorerFolded && startResize($event)"></div>
-    <!-- folded away : only its < remains, to bring it back -->
-    <div v-if="!sectionEmpty && explorerFolded" class="af-explorer-folded">
-      <span role="button" class="tree-add-btn" :title="t('designer.files.showExplorer')" @click="explorerFolded = false"
-        ><FaIcon icon="chevron-left"
-      /></span>
-    </div>
-    <AppExplorerColumn v-else-if="!sectionEmpty" class="af-files-tree">
+    <!-- the line to drag, or the chevron of the explorer folded away (AppExplorerHandle) -->
+    <AppExplorerHandle v-if="!sectionEmpty" @resize="startResize" />
+    <AppExplorerColumn v-if="!sectionEmpty && !explorerFolded" class="af-files-tree">
       <AppFileExplorer
         :explorer="explorer"
         :rows="rows"
-        :title="(!isInventories && listing.repository) || ''"
-        :titleTip="listing.repository || ''"
         :allCollapsed="allFolded"
-        :newFolder="!readOnly && !isInventories"
-        :newFile="!readOnly && !isInventories"
+        :newFolder="!readOnly"
+        :newFile="!readOnly"
+        :newDisabled="isInventories && !selectedInventory ? t('designer.files.selectInventoryFirst') : ''"
         even
         @toggleAll="toggleAll(shownFolders)"
         @newFolder="startCreate('folder')"
         @newFile="startCreate('file')"
       >
-        <!-- the inventories hold no loose folder nor file, with or without a new inventory -->
+        <!-- the inventories' New inventory, after New folder and New file (those in the inventory
+             selected) -->
         <template #actions>
           <span
             v-if="!readOnly && isInventories"
@@ -908,14 +981,15 @@ defineExpose({
              is a repository) -->
         <template #folder-icon="{ row: item }">
           <FaIcon
-            v-if="isInventories && item.depth === 0 && repositoryInventories.includes(item.name)"
+            v-if="isInventories && item.depth === inventoryDepth && repositoryInventories.includes(item.name)"
             icon="sitemap"
             class="text-secondary me-2 flex-shrink-0"
             :title="t('designer.files.inventoryRepository')"
           />
           <FaIcon v-else :icon="item.open ? 'folder-open' : 'folder'" class="tree-folder-icon me-2 flex-shrink-0" />
         </template>
-        <!-- an inventory's folder : its group vars and its host vars ; any other : a new file -->
+        <!-- an inventory's folder : its group vars and its host vars ; any other : a new file (the
+             inventories' root none : it holds inventories only, New inventory in the header) -->
         <template #folder-actions="{ row: item }">
           <span
             v-if="!readOnly && isInventories && item.depth === inventoryDepth"
@@ -936,7 +1010,7 @@ defineExpose({
               ><FaIcon icon="server"
             /></span>
           </span>
-          <span v-else-if="!readOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
+          <span v-else-if="!readOnly && !(isInventories && item.root)" class="d-flex gap-2 flex-shrink-0 ms-2">
             <span
               role="button"
               class="tree-add-btn"
@@ -975,43 +1049,23 @@ defineExpose({
       </AppFileExplorer>
     </AppExplorerColumn>
 
-    <!-- a new file or folder : its path in the section's folder -->
-    <BsModal v-if="creating" size="md" :icon="createLook.icon" @close="creating = null">
-      <template #title>{{ t(createLook.title) }}</template>
-      <template #default>
-        <!-- the label above a field of the usual height, as the designer's other dialogs -->
-        <BsInput
-          v-if="asksName"
-          :isFloating="false"
-          v-model="creating.name"
-          :label="t(createLook.label || 'designer.newFileLabel')"
-          :placeholder="createLook.placeholder || 'file.yaml'"
-          :icon="createLook.icon"
-          :help="t(createLook.help, { inventory: creating.inventory })"
-          :hasError="!!inventoryNameProblem"
-          :errors="inventoryNameProblem ? [inventoryNameProblem] : []"
-          @keyup_enter="create()"
-        />
-        <BsInput
-          v-else
-          :isFloating="false"
-          v-model="creating.path"
-          :label="t('designer.files.path')"
-          :placeholder="createLook.placeholder || ''"
-          :icon="createLook.icon"
-          :help="t(createLook.help)"
-          @keyup_enter="create()"
-        />
-      </template>
-      <template #footer>
-        <BsButton
-          :icon="createLook.icon"
-          :disabled="!createValue || !!inventoryNameProblem || working"
-          @click="create()"
-          >{{ t('designer.files.create') }}</BsButton
-        >
-      </template>
-    </BsModal>
+    <!-- a new file or folder : its path in the section's folder ; an inventory's or a vars file's
+         name (AppNameDialog) -->
+    <AppNameDialog
+      v-if="creating"
+      v-model="createField"
+      :title="t(createLook.title)"
+      :icon="createLook.icon"
+      :label="asksName ? t(createLook.label || 'designer.newFileLabel') : t('designer.files.path')"
+      :placeholder="asksName ? createLook.placeholder || 'file.yaml' : createLook.placeholder || ''"
+      :help="createHelp"
+      :problem="inventoryNameProblem"
+      :buttonIcon="createLook.icon"
+      :buttonText="t('designer.files.create')"
+      :disabled="!createValue || !!inventoryNameProblem || working"
+      @create="create()"
+      @close="creating = null"
+    />
     <!-- import : a file from the computer, its path (or its inventory's name) checked as typed -->
     <AppImportFileDialog
       v-if="importing"
@@ -1028,86 +1082,19 @@ defineExpose({
       @import="doImport"
       @close="importing = false"
     />
-    <!-- a delete, asked first -->
-    <BsModal v-if="deleting" size="md" icon="trash" @close="deleting = ''">
-      <template #title>{{ t('designer.deleteFile') }}</template>
-      <template #default>
-        <p class="mb-0 fs-6">
-          <i18n-t keypath="designer.files.deleteConfirm" scope="global">
-            <template #name
-              ><strong>{{ deleting }}</strong></template
-            >
-          </i18n-t>
-        </p>
-      </template>
-      <template #footer>
-        <BsButton icon="trash" :disabled="working" @click="remove()">{{ t('common.delete') }}</BsButton>
-      </template>
-    </BsModal>
+    <!-- a delete, asked first (AppDeleteDialog) -->
+    <AppDeleteDialog
+      v-if="deleting"
+      :title="t('designer.deleteFile')"
+      keypath="designer.files.deleteConfirm"
+      :name="deleting"
+      :busy="working"
+      @confirm="remove()"
+      @close="deleting = ''"
+    />
   </div>
 </template>
 <style lang="scss" scoped>
-/* the editor and, on its right, the explorer : as the forms' (designer.vue) */
-.af-files {
-  display: grid;
-  align-items: stretch;
-  flex: 1 1 auto;
-  min-height: 0;
-  /* one row, as tall as the card leaves : the Visual tab scrolls inside it, never the card */
-  grid-template-rows: minmax(0, 1fr);
-}
-.af-files-editor {
-  min-width: 0;
-  /* a column, so the empty message can fill it and sit in its middle */
-  display: flex;
-  flex-direction: column;
-}
-/* the Visual tab : the height the card leaves (whatever the banners above take), scrolling inside
-   itself ; room for a field's focus ring */
-.af-files-visual {
-  margin-top: 0.5rem;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
-  margin-left: -0.25rem;
-}
-.af-files-resize {
-  cursor: col-resize;
-  align-self: stretch;
-  margin-top: 0.5rem;
-  position: relative;
-  &::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    border-radius: 1px;
-    background: transparent;
-    transition: background 0.15s;
-  }
-  &:hover::after {
-    background: var(--bs-border-color);
-  }
-}
-.af-explorer-folded {
-  margin-top: 0.5rem;
-  display: flex;
-  justify-content: center;
-}
-/* its height is the editor's column (AppExplorerColumn), never more : a long list scrolls inside */
-.af-files-tree {
-  margin-top: 0.5rem;
-}
-@media (max-width: 991.98px) {
-  .af-files {
-    grid-template-columns: 1fr !important;
-  }
-  .af-files-resize {
-    display: none;
-  }
-}
+/* the editor and, on its right, the explorer, as every section's (styles/_designer.scss) */
+@use '@/styles/designer';
 </style>

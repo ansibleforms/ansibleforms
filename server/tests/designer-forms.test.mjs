@@ -31,9 +31,10 @@ vi.mock("../src/models/repo.model.js", () => {
   const folderOf = (name) => path.join(ROOT, name);
   return { default: { folderOf, isValidName: () => true }, repoFolder: folderOf };
 });
-vi.mock("../src/models/settings.model.js", () => ({ default: { findConfigYaml: async () => ({}), resolveConfigInDatabase: () => false, getActiveConfig: async () => fs.readFileSync(path.join(ROOT, "config.yaml"), "utf8") } }));
+vi.mock("../src/models/settings.model.js", () => ({ default: { findConfigYaml: async () => ({}), resolveConfigInDatabase: () => false, moveBaseKeysToFilesQuietly: async () => [], getActiveConfig: async () => fs.readFileSync(path.join(ROOT, "config.yaml"), "utf8") } }));
 vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"));
 
+const { isolateRealConfig } = await import("./helpers/realConfig.mjs");
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 const { default: Form, duplicateNotice } = await import("../src/models/form.model.js");
 const { designsAllForms, duplicateShown, designerConfig, designerSave, fileVisibility, designerListing, assertFileShown, assertWorkflowFileShown, designerGitOutput, designerRepositories } = await import("../src/lib/designerForms.js");
@@ -74,6 +75,8 @@ beforeEach(() => {
   appConfig.configPath = path.join(ROOT, "config.yaml");
   appConfig.formsStagingPath = path.join(ROOT, "staging");
   appConfig.useYtt = false;
+  // the models that read the real config : its paths here too, never the instance's own files
+  isolateRealConfig(ROOT, path.join(ROOT, "config.yaml"));
 });
 
 describe("with designAllForms on (the default), and always for an admin", () => {

@@ -23,7 +23,7 @@ import { repoFolder } from "./repo.model.js";
 import { findOwner, formsSkipTest, realPathOf } from "../lib/repoObjects/ownedPaths.js";
 import { isInside } from "../lib/projectFiles.js";
 import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources } from "../lib/configKeys.js";
-import { updateMapFile } from "../lib/repoObjects/yamlFile.js";
+import { updateMapFile, savedYamlText, withoutSaveMarker } from "../lib/repoObjects/yamlFile.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
 import { appVersion } from "../lib/version.js";
 import { copyStatuses, copyKey, clashingCopies, copiesClash, USED, DUPLICATE } from "../lib/formEngine/appVersion.js";
@@ -1922,7 +1922,8 @@ Form.restoreBackup = async function(backupName,configOnly=false){
     const toDatabase = configSource==='database' || (configSource==='active' && await resolveRestoreInDatabase())
     // an 'active' snapshot is the configuration as it was served : the keys a repository holds
     // now go back to their files, the rest to the base (null : the base unchanged)
-    const text = configSource==='active' ? await restoreHeldKeys(backupconfigfile, toDatabase) : undefined
+    // a restore is no user's save : the files it writes keep the start they have (withoutSaveMarker)
+    const text = configSource==='active' ? await withoutSaveMarker(() => restoreHeldKeys(backupconfigfile, toDatabase)) : undefined
     if(text === null){
       logger.debug(`The base config of '${backupconfigfile}' is the one there : not written`)
     }else if(toDatabase){
@@ -1996,7 +1997,7 @@ Form.save = async function(data, options = {}){
   assertUniqueFormNames(formsConfig.forms)
   const { configPath: targetConfigPath, formsDirs, repoMode, repoNames, keySources: keySourcesFound } = await getSaveTargets()
   // the categories or the constants of the base configuration the designer puts in files of their
-  // own : their files made in the local forms folder, their key taken out of the base (lib/configKeys.js)
+  // own : their files made in their local folder (CATEGORIES_PATH, CONSTANTS_PATH), their key taken out of the base (lib/configKeys.js)
   const splitOut = newLocalSources(keySourcesFound, options.homes)
   const keySourcesHeld = [...keySourcesFound, ...splitOut]
   // the configuration served now : a key a repository holds is written only when the save changes
@@ -2181,7 +2182,15 @@ Form.save = async function(data, options = {}){
         logger.debug(`saving ${forms.length==1 ? `single form '${forms[0].name}'` : `forms ${forms.map(x => x.name)}`} to '${target}'`)
         // ensure parent directory exists for nested paths
         fse.ensureDirSync(path.dirname(target));
-        fs.writeFileSync(target, formsFileText(forms, kept));
+        // step 1 : the file's text as the save makes it, and the one it has now (null : a new file)
+        const next = formsFileText(forms, kept)
+        const before = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null
+        // step 2 : a file whose forms the save does not change is not written at all : its text,
+        // its comments and its start stay as they are
+        if (before !== null && sameYaml(before, next)) continue
+        // step 3 : written, starting with the document start marker (---), given it when it has
+        // none : the save changes the file (savedYamlText)
+        fs.writeFileSync(target, savedYamlText(next, before));
       }
       // a dedicated forms folder is fully managed : the yaml files of deleted
       // forms are removed ; a repository ROOT serving forms can hold unrelated
@@ -2225,7 +2234,9 @@ Form.save = async function(data, options = {}){
               const kept = onDisk.forms.filter(f => f.notLoaded || (f.name && savedFormNames.has(f.name)))
               if (kept.length < onDisk.forms.length) {
                 logger.info(`Keeping ${kept.map(k => k.name ? `'${k.name}'` : '(a form with no name)').join(", ")} in '${existing}' : the designer never had it ; the other forms of the file were deleted`)
-                fs.writeFileSync(fullPath, kept.map(k => k.text).join(""))
+                // the save changes the file : it starts with the document start marker (---),
+                // given it when it has none (savedYamlText)
+                fs.writeFileSync(fullPath, savedYamlText(kept.map(k => k.text).join(""), fs.readFileSync(fullPath, 'utf8')))
               } else {
                 logger.warning(`Not removing '${existing}' from '${dirEntry.path}': its forms do not load or are skipped duplicates, so the designer never had them`)
               }
@@ -2246,11 +2257,15 @@ Form.save = async function(data, options = {}){
 
     // the base config only : categories, roles, constants - the forms are in their files
     delete formsConfig.forms
+    // the base as it is now : its database copy, or its file (none : null, a new one)
+    const baseNow = useDatabase ? configSettings.config_yaml : (fs.existsSync(targetConfigPath) ? fs.readFileSync(targetConfigPath, 'utf8') : null)
+    // written whole : a base the save changes starts with the document start marker (---), given
+    // it when it has none ; one it does not change stays as it is (savedYamlText)
+    let configYaml = savedYamlText(yaml.stringify(formsConfig), baseNow)
     // the keys a repository holds : each written back to the file it was read from (its claim held
     // above), the rest into the base config, its other keys kept (lib/configKeys.js)
-    let configYaml = yaml.stringify(formsConfig)
     if (keySourcesHeld.length) {
-      const baseText = useDatabase ? configSettings.config_yaml : (fs.existsSync(targetConfigPath) ? fs.readFileSync(targetConfigPath, 'utf8') : '')
+      const baseText = baseNow ?? ''
       // the base's text first : a change it refuses (a ytt template) refused before a file is
       // written ; null : none of its keys changed, nothing to write
       configYaml = mergeIntoBase(baseText, withoutHeldKeys(formsConfig, keySourcesHeld), served)
@@ -2259,7 +2274,9 @@ Form.save = async function(data, options = {}){
       await writeConfigKeys(formsConfig, keySourcesHeld, { claim: false, served, homes: options.homes })
     }
 
-    if (configYaml === null) {
+    // null, or the text the base has already : not written (a file the save does not change is
+    // never touched)
+    if (configYaml === null || (!useDatabase && configYaml === baseNow)) {
       logger.debug("The base config is unchanged: not written")
     } else if (useDatabase) {
       logger.debug("Writing base config to database")
@@ -2402,6 +2419,27 @@ function formsToKeep(onDisk, savedNames) {
   return onDisk.forms
     .map((f, index) => ({ ...f, index }))
     .filter(f => f.notLoaded && !(f.key && savedNames.has(f.key)))
+}
+
+/**
+ * Whether two texts of a forms file read as the same : a file the save would write with the forms
+ * it has already is not written (its comments and its start kept). A text that cannot be read is
+ * never the same.
+ *
+ * Args:
+ *   a (string): one text.
+ *   b (string): the other.
+ *
+ * Returns:
+ *   boolean: true when both read as the same value, in the same order.
+ */
+function sameYaml(a, b) {
+  try {
+    return JSON.stringify(yaml.parse(a)) === JSON.stringify(yaml.parse(b))
+  } catch {
+    // not read : a change, written as before
+    return false
+  }
 }
 
 /**

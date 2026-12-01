@@ -11,7 +11,8 @@
 /*                                                                */
 /*  @props:                                                       */
 /*      modelValue: String - the file's YAML (the AWX export      */
-/*         syntax : job_templates, workflow_job_templates)        */
+/*         syntax : its workflows under controller_workflows or   */
+/*         workflow_job_templates)                                */
 /*      readOnly: Boolean - shown, not editable                   */
 /*      preview: Boolean - a dry run : a click on a node that     */
 /*         runs makes it fail (or succeed again), the graph shows */

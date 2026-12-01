@@ -23,6 +23,9 @@ router.get('/templated', middleware.checkDesignerMiddleware, configController.co
 // where the categories and the constants are : their repository, its files and each one's file
 router.get('/keyfiles', middleware.checkDesignerMiddleware, configController.keyFiles);
 // the local categories or constants moved into the repository now used for them, before its push
+// one file of the categories or the constants, whole : read, and written as the designer's YAML tab has it
+router.get('/keyfiles/file', middleware.checkDesignerMiddleware, configController.keyFile);
+router.put('/keyfiles/file', middleware.checkDesignerMiddleware, middleware.checkFormDesignMiddleware, configController.saveKeyFile);
 router.post('/keyfiles/adopt', middleware.checkDesignerMiddleware, middleware.checkFormDesignMiddleware, configController.adoptKeys);
 // get the config (no admin)
 router.get('/', middleware.checkDesignerMiddleware, configController.findAll);

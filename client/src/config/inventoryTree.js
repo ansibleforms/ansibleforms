@@ -113,3 +113,23 @@ export function inventoryFileRole(path) {
   }
   return { inventory, role: 'other' };
 }
+
+/**
+ * A path typed in an inventory (New folder or New file of the inventories explorer), as the
+ * explorer shows it : the inventory's folder first, then the path, its slashes at either end
+ * dropped (group_vars/ in production : production/group_vars).
+ *
+ * Args:
+ *   inventory (string): the inventory's folder (inventoryFileRole's inventory).
+ *   path (string): the path typed, relative to the inventory.
+ *
+ * Returns:
+ *   string: the path in the explorer ; '' when the path or the inventory is empty.
+ */
+export function inInventory(inventory, path) {
+  const dir = String(inventory || '').replace(/^\/+|\/+$/g, '');
+  const rest = String(path || '')
+    .trim()
+    .replace(/^\/+|\/+$/g, '');
+  return dir && rest ? `${dir}/${rest}` : '';
+}

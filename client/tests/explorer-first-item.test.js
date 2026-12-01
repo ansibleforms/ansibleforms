@@ -20,7 +20,8 @@ describe('the first item a section opens on', () => {
     for (const f of ['components/AppProjectFiles.vue', 'components/AppRteImages.vue']) {
       expect(read(f), f).toContain('openFirstExplorerItem(');
     }
-    expect(read('pages/designer.vue')).toContain('firstExplorerFile(');
+    // the forms : the configuration's (useDesignerConfig, selectDefaultForm)
+    expect(read('composables/useDesignerConfig.js')).toContain('firstExplorerFile(');
   });
 
   it('opens nothing over an item open already, else the first through the section own open', async () => {

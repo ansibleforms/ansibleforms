@@ -108,7 +108,10 @@ const CATEGORY_OPTIONS = {
 };
 
 // the types a repository's YAML files hold by a top-level key (lib/repoObjects/repoFiles.js) : each
-// object type and each configuration key, by its type's key
+// object type and each configuration key, by its type's key ; never a content type the designer
+// edits (forms, playbooks, inventories, workflows) : a workflow file's controller_workflows:
+// (fileKeyOf('workflows'), lib/workflowDefs.js) is the designer's own, written in its Workflows
+// section, no key the owned-file checks refuse (lib/repoObjects/ownedPaths.js)
 export const CONTENT_KEYS = USAGE_TYPES.filter((t) => t.objects || t.config || t.file).map((t) => t.key);
 
 // the prefix of every top-level key a type is given by in a repository's files

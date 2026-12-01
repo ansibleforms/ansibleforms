@@ -70,11 +70,22 @@ describe('the leave guards', () => {
   });
 
   it('the designer and its file explorer ask in the same dialog', () => {
-    for (const file of ['pages/designer.vue', 'components/AppProjectFiles.vue']) {
+    // the designer's forms, categories and constants : the app's guard (useUnsavedGuard)
+    expect(read('pages/designer.vue')).toMatch(/useUnsavedGuard\(isDirty, /);
+    for (const file of ['composables/useUnsavedGuard.js', 'components/AppProjectFiles.vue']) {
       const text = read(file);
-      expect(text, file).toMatch(/askToLeave\(/);
       expect(text, file).not.toMatch(/saveAndClose|closeWithoutSaving|leaveConfirm|unsavedConfirm/);
     }
+    expect(read('composables/useUnsavedGuard.js')).toMatch(/askToLeave\(/);
+    // the file explorer : the same guard, Save and leave only while it is not read only
+    expect(read('components/AppProjectFiles.vue')).toMatch(
+      /useUnsavedGuard\(dirty, \(\) => save\(\), \{\s*canSave: \(\) => !props\.readOnly,/,
+    );
+    // the runtime environments : the same guard, Save and leave only while they can be saved
+    // (the lock held), no discard question of their own
+    const rte = read('components/AppRteImages.vue');
+    expect(rte).toMatch(/useUnsavedGuard\(dirty, \(\) => save\(\), \{\s*canSave: \(\) => !props\.readOnly/);
+    expect(rte).not.toMatch(/designer\.rte\.(discard|unsaved)/);
   });
 
   it('the dialog offers Save and leave, Leave without saving and Cancel', () => {
@@ -96,6 +107,8 @@ describe('the leave guards', () => {
       }
       expect(designer.files.leaveConfirm, lang).toBeUndefined();
       expect(designer.files.discard, lang).toBeUndefined();
+      expect(designer.rte.discard, lang).toBeUndefined();
+      expect(designer.rte.unsaved, lang).toBeUndefined();
     }
   });
 });

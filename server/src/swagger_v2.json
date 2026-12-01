@@ -181,7 +181,7 @@
           "designer"
         ],
         "summary": "Add a runtime environment",
-        "description": "Writes a new runtime environment to rte.yaml in a new folder of its name, in the repository given (the only one when there is one). Requires designer access; a change also requires the designer lock.",
+        "description": "Writes a new runtime environment to rte.yaml in a new folder of its name, in the repository given (the only one when there is one), at its root or in the folder given. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
             "description": "OK"
@@ -206,6 +206,10 @@
                   },
                   "repository": {
                     "type": "string"
+                  },
+                  "folder": {
+                    "type": "string",
+                    "description": "The folder of the repository the new folder goes in, a relative path without '..' (its root when not given)"
                   }
                 }
               }
@@ -379,6 +383,121 @@
           },
           "404": {
             "description": "No runtime environment of that name, or no such version of its file"
+          }
+        }
+      }
+    },
+    "/rte-images/file": {
+      "get": {
+        "tags": [
+          "designer"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One file of the runtime environments, whole",
+        "description": "The file as it is on disk (runner_rte:, every image, its comments) and its hash, sent back by its save. Requires designer access.",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "required": true,
+            "description": "A repository used for runtime environments",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to the repository",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not a file of theirs"
+          },
+          "404": {
+            "description": "No such file"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "designer"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save one file of the runtime environments, whole",
+        "description": "Writes the text as sent once checked: valid YAML, a map of runner_rte: only, each image a valid definition whose name no other image has. Requires designer access, allowRteDesign and the designer lock.",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "required": true,
+            "description": "A repository used for runtime environments",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to the repository",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text",
+                  "hash"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "The file's whole text, as saved ('' removes the file)"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "description": "The hash the read of the file gave ('' for a new file): a file changed since is refused (409)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not valid: broken YAML (its line and column), a top key other than the section's, an entry the checks refuse"
+          },
+          "409": {
+            "description": "The file changed meanwhile, or a name is taken"
+          },
+          "423": {
+            "description": "The designer lock is someone else's"
           }
         }
       }
@@ -5299,7 +5418,7 @@
           "config"
         ],
         "summary": "Where the categories and the constants are",
-        "description": "For categories and constants: the repository holding them (null: the base configuration), the files giving them, the file a new one goes to (first), the file of each by its name (entries), whether they may be put in files of their own (splittable) and why their files are not read (problem) ; and baseRepository, the repository the base configuration's file is in (null when it is local). Designer access is enough.",
+        "description": "For categories and constants: the repository holding them (null: the base configuration), the files giving them, the file a new one goes to (first), the file of each by its name (entries), whether they may be put in files of their own (splittable), the local forms folder for local ones (path) and why their files are not read (problem) ; and baseRepository, the repository the base configuration's file is in (null when it is local). Designer access is enough.",
         "security": [
           {
             "bearerAuth": []
@@ -5308,6 +5427,142 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/config/keyfiles/file": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One file of the categories or the constants, whole",
+        "description": "The file as it is on disk (its top key, every entry, its comments) and its hash, sent back by its save. Designer access is enough.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "description": "categories or constants",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "query",
+            "required": false,
+            "description": "The repository holding them ('' : the local forms folder)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to its folder",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not a file of theirs"
+          },
+          "404": {
+            "description": "No such file"
+          },
+          "409": {
+            "description": "Held elsewhere now"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "config"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save one file of the categories or the constants, whole",
+        "description": "Writes the text as sent once checked: valid YAML, a map of controller_categories: or controller_constants: only, each name given once over their files, the base schema passed (the Default category among them). Requires designer access, allowFormDesign and the designer lock.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "description": "categories or constants",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "query",
+            "required": false,
+            "description": "The repository holding them ('' : the local forms folder)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to its folder",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text",
+                  "hash"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "The file's whole text, as saved ('' removes the file)"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "description": "The hash the read of the file gave ('' for a new file): a file changed since is refused (409)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not valid: broken YAML (its line and column), a top key other than the section's, an entry the checks refuse"
+          },
+          "409": {
+            "description": "The file changed meanwhile, or a name is taken"
+          },
+          "423": {
+            "description": "The designer lock is someone else's"
           }
         }
       }
@@ -6643,7 +6898,7 @@
         "description": "Lists the repositories the designer can push, without credentials, each with a dirty flag. Requires designer access (SHOW_DESIGNER on and the showDesigner role option).",
         "responses": {
           "200": {
-            "description": "RestResult with data { count, repositories, configRepo, staged }"
+            "description": "RestResult with data { count, repositories, configRepo, staged, formsFolders: [{ repository, folder, path }] } ; formsFolders says where the forms are (each forms repository's forms folder, else the local one), the designer's explorer root."
           },
           "403": {
             "description": "No access (missing role option)"
@@ -6841,7 +7096,7 @@
         ],
         "responses": {
           "200": {
-            "description": "RestResult with data { repository, repositories: [{ name, prefix, folder, dirty }], exists, truncated, dirty, roots, files: [{ path, size, modified }] }. The playbooks are the first repository used for them, then each other one under its name (prefix) ; folder is where a root is inside its repository (playbooks, or empty for its root), as a form naming it with playbookRepository names its playbook."
+            "description": "RestResult with data { repository, repositories: [{ name, prefix, folder, dirty }], exists, truncated, dirty, roots, path, files: [{ path, size, modified }] } ; path is the absolute folder of the own root (prefix empty). The playbooks are the first repository used for them, then each other one under its name (prefix) ; folder is where a root is inside its repository (playbooks, or empty for its root), as a form naming it with playbookRepository names its playbook."
           },
           "400": {
             "description": "Unknown kind"
@@ -10420,7 +10675,7 @@
         "description": "Lists the repositories the designer can push, without credentials, each with a dirty flag. Requires designer access (SHOW_DESIGNER on and the showDesigner role option).",
         "responses": {
           "200": {
-            "description": "RestResult with data { count, repositories, configRepo, staged }"
+            "description": "RestResult with data { count, repositories, configRepo, staged, formsFolders: [{ repository, folder, path }] } ; formsFolders says where the forms are (each forms repository's forms folder, else the local one), the designer's explorer root."
           },
           "403": {
             "description": "No access (missing role option)"
@@ -10618,7 +10873,7 @@
         ],
         "responses": {
           "200": {
-            "description": "RestResult with data { repository, repositories: [{ name, prefix, folder, dirty }], exists, truncated, dirty, roots, files: [{ path, size, modified }] }. The playbooks are the first repository used for them, then each other one under its name (prefix) ; folder is where a root is inside its repository (playbooks, or empty for its root), as a form naming it with playbookRepository names its playbook."
+            "description": "RestResult with data { repository, repositories: [{ name, prefix, folder, dirty }], exists, truncated, dirty, roots, path, files: [{ path, size, modified }] } ; path is the absolute folder of the own root (prefix empty). The playbooks are the first repository used for them, then each other one under its name (prefix) ; folder is where a root is inside its repository (playbooks, or empty for its root), as a form naming it with playbookRepository names its playbook."
           },
           "400": {
             "description": "Unknown kind"

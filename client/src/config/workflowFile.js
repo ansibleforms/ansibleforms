@@ -1,5 +1,6 @@
-// A workflow file of the designer's Workflows section : the AWX export syntax, as `awx export`
-// writes its workflows (workflow_job_templates : nodes linked on success, failure or always). A
+// A workflow file of the designer's Workflows section : the AWX export syntax, its workflows
+// under controller_workflows (what a new file gives) or workflow_job_templates (as `awx export`
+// writes them, the files of before) : nodes linked on success, failure or always. A
 // job template node runs one of the designer's playbooks (unified_job_template.name), with the
 // node's own inventory, credentials, limit, tags... (AWX's node prompts). The awx.awx
 // collection's shape reads as well (workflow_nodes at the top of a workflow, credentials and
@@ -10,6 +11,7 @@
 // workflow's graph laid out (workflowGraph). AppWorkflowEditor draws and edits it.
 import YAML from 'yaml';
 import { playbookChoices } from '@/lib/playbookChoices';
+import { newYamlText } from '@/lib/newYamlText';
 
 // ─── what a workflow file holds ───────────────────────────────────────────────
 
@@ -39,6 +41,14 @@ export const NODE_RUN_KEYS = [
   'diff_mode',
   'job_type',
 ];
+
+// the top keys a workflow file lists its workflows under, as the server reads them
+// (lib/workflowDefs.js) : controller_workflows, what a new file gives, or workflow_job_templates
+// (AWX's export, the files of before) ; a file gives one of them, never both
+export const WORKFLOWS_KEYS = ['controller_workflows', 'workflow_job_templates'];
+
+// the key a new workflow file, or one that gives neither yet, lists its workflows under
+export const NEW_WORKFLOWS_KEY = 'controller_workflows';
 
 // an identifier : what AWX's export writes (a uuid) or a name a person types
 const IDENTIFIER = /^[A-Za-z0-9_.:-]+$/;
@@ -164,6 +174,34 @@ function credentialsOf(map) {
 }
 
 /**
+ * The top keys of WORKFLOWS_KEYS a document's root gives.
+ *
+ * Args:
+ *   doc (YAML.Document): the document.
+ *
+ * Returns:
+ *   string[]: the keys, in WORKFLOWS_KEYS' order ; none when its root is no map.
+ */
+function workflowsKeysIn(doc) {
+  return YAML.isMap(doc?.contents) ? WORKFLOWS_KEYS.filter((k) => doc.contents.has(k)) : [];
+}
+
+/**
+ * The top key a workflow file lists its workflows under : the one it gives, else the key a new
+ * file gives (NEW_WORKFLOWS_KEY). A file giving both is read and edited under the first of
+ * WORKFLOWS_KEYS (its problems say so, the server refuses to save it).
+ *
+ * Args:
+ *   doc (YAML.Document): the document.
+ *
+ * Returns:
+ *   string: controller_workflows or workflow_job_templates.
+ */
+export function workflowsKeyOf(doc) {
+  return workflowsKeysIn(doc)[0] || NEW_WORKFLOWS_KEY;
+}
+
+/**
  * What a workflow file holds : its workflows, each with the line it starts on.
  *
  * Args:
@@ -171,7 +209,8 @@ function credentialsOf(map) {
  *
  * Returns:
  *   object: { kind : 'workflows' (a workflow file), 'empty', or 'invalid' (with error and
- *     line), workflows : [{ name, description, line, nodes : [{ identifier, type, name
+ *     line), bothKeys (true when it gives both WORKFLOWS_KEYS, with bothKeysLine : the second
+ *     one's line), workflows : [{ name, description, line, nodes : [{ identifier, type, name
  *     (what it runs : a playbook's path for a job template), timeout, converge, success,
  *     failure, always, inventory, credentials, limit, job_tags, skip_tags, verbosity,
  *     diff_mode, job_type, line }] }] }.
@@ -188,7 +227,8 @@ export function workflowFileOf(text) {
     return { kind: 'empty', workflows: [] };
   }
   if (!YAML.isMap(root)) return { kind: 'invalid', error: 'A workflow file is a map', line: 1 };
-  const wfs = root.get('workflow_job_templates', true);
+  // its workflows under whichever key it gives (workflowsKeyOf)
+  const wfs = root.get(workflowsKeyOf(doc), true);
   const workflows = (YAML.isSeq(wfs) ? wfs.items : []).filter(YAML.isMap).map((wf) => {
     const seq = nodesSeqOf(wf);
     const nodes = (seq ? seq.items : []).filter(YAML.isMap).map((n) => {
@@ -224,11 +264,16 @@ export function workflowFileOf(text) {
       nodes,
     };
   });
+  const given = workflowsKeysIn(doc);
+  if (given.length > 1) {
+    const second = root.items.find((p) => textOf(p.key) === given[1]);
+    return { kind: 'workflows', workflows, bothKeys: true, bothKeysLine: lineOf(lineCounter, second?.key) };
+  }
   return { kind: 'workflows', workflows };
 }
 
 /**
- * Whether a text is a workflow file : a map with workflow_job_templates.
+ * Whether a text is a workflow file : a map with one of WORKFLOWS_KEYS.
  *
  * Args:
  *   text (string): the file.
@@ -238,7 +283,7 @@ export function workflowFileOf(text) {
  */
 export function isWorkflowFile(text) {
   const doc = YAML.parseDocument(text || '');
-  return YAML.isMap(doc.contents) && doc.contents.has('workflow_job_templates');
+  return workflowsKeysIn(doc).length > 0;
 }
 
 // ─── what is wrong in it ──────────────────────────────────────────────────────
@@ -346,6 +391,7 @@ export function workflowProblems(file, refs = {}) {
   const problems = [];
   const add = (key, values, line) => problems.push({ key, values, line });
   if (!file || file.kind !== 'workflows') return problems;
+  if (file.bothKeys) add('bothKeys', { first: WORKFLOWS_KEYS[0], second: WORKFLOWS_KEYS[1] }, file.bothKeysLine);
   const wfNames = new Set(file.workflows.map((w) => w.name).filter(Boolean));
   const seenWf = new Set();
   for (const wf of file.workflows) {
@@ -427,7 +473,7 @@ function textOfDoc(doc) {
  *
  * Args:
  *   doc (YAML.Document): the document.
- *   key (string): 'workflow_job_templates'.
+ *   key (string): the workflows' key (workflowsKeyOf).
  *
  * Returns:
  *   YAML.YAMLSeq: the list.
@@ -455,7 +501,7 @@ function rootSeq(doc, key) {
  *   Error: there is no workflow there.
  */
 function workflowAt(doc, wfIndex) {
-  const wf = rootSeq(doc, 'workflow_job_templates').items[wfIndex];
+  const wf = rootSeq(doc, workflowsKeyOf(doc)).items[wfIndex];
   if (!YAML.isMap(wf)) throw new Error(`No workflow at ${wfIndex}`);
   return wf;
 }
@@ -548,7 +594,8 @@ export function freeName(base, taken) {
 }
 
 /**
- * A new workflow file : one workflow, its nodes to add.
+ * A new workflow file : one workflow under controller_workflows (NEW_WORKFLOWS_KEY), its nodes to
+ * add.
  *
  * Args:
  *   name (string): the workflow's name.
@@ -557,10 +604,13 @@ export function freeName(base, taken) {
  *   string: the file.
  */
 export function workflowSkeleton(name = 'my-workflow') {
-  return textOfDoc(
-    new YAML.Document({
-      workflow_job_templates: [{ name, description: '', extra_vars: {}, related: { workflow_nodes: [] } }],
-    }),
+  // a new file : it starts with the document start marker (---)
+  return newYamlText(
+    textOfDoc(
+      new YAML.Document({
+        [NEW_WORKFLOWS_KEY]: [{ name, description: '', extra_vars: {}, related: { workflow_nodes: [] } }],
+      }),
+    ),
   );
 }
 
@@ -574,7 +624,7 @@ export function workflowSkeleton(name = 'my-workflow') {
  *   to (string): its new name.
  */
 function renameRefs(doc, type, from, to) {
-  for (const wf of rootSeq(doc, 'workflow_job_templates').items.filter(YAML.isMap)) {
+  for (const wf of rootSeq(doc, workflowsKeyOf(doc)).items.filter(YAML.isMap)) {
     const seq = nodesSeqOf(wf);
     for (const n of seq ? seq.items.filter(YAML.isMap) : []) {
       const ujt = n.get('unified_job_template', true);
@@ -597,7 +647,7 @@ function renameRefs(doc, type, from, to) {
  */
 export function editAddWorkflow(text, name) {
   const doc = docOf(text);
-  const seq = rootSeq(doc, 'workflow_job_templates');
+  const seq = rootSeq(doc, workflowsKeyOf(doc));
   const taken = seq.items.filter(YAML.isMap).map((m) => textOf(m.get('name', true)));
   seq.items.push(
     doc.createNode({
@@ -643,7 +693,7 @@ export function editWorkflow(text, wfIndex, key, value) {
  */
 export function editRemoveWorkflow(text, wfIndex) {
   const doc = docOf(text);
-  rootSeq(doc, 'workflow_job_templates').items.splice(wfIndex, 1);
+  rootSeq(doc, workflowsKeyOf(doc)).items.splice(wfIndex, 1);
   return textOfDoc(doc);
 }
 

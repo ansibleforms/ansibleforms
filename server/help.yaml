@@ -239,8 +239,10 @@
     short: config.yaml path
     default: "%PERSISTENT_FOLDER%/config.yaml"
     description: | 
-      The config.yaml file contains application configuration (categories, roles, constants).  
-      Forms are not in this file: they are stored in the forms folder (FORMS_FOLDER_PATH).
+      The config.yaml file contains the base configuration (the roles).  The categories and the
+      constants are in files of their own (CATEGORIES_PATH, CONSTANTS_PATH): the ones a config.yaml
+      of before holds move there on the start.  Forms are not in this file either: they are stored
+      in the forms folder (FORMS_FOLDER_PATH).
   - name: CONFIG_SEED_PATH
     version: 6.3.0
     type: string
@@ -1904,10 +1906,37 @@
     default: "%PERSISTENT_FOLDER%/workflows"
     version: 7.0.0
     description: |
-      The local workflows folder: workflow files in the AWX export syntax
-      (workflow_job_templates, a job template node running one of the designer's playbooks),
-      edited in the designer's Workflows section, next to the repositories used for workflows.
+      The local workflows folder: workflow files in the AWX export syntax (their workflows under
+      controller_workflows, the default for a new file, or workflow_job_templates as AWX exports
+      them; a job template node running one of the designer's playbooks), edited in the
+      designer's Workflows section, next to the repositories used for workflows.
       A workflow form runs one with `workflow: <name>`.
+  - name: CATEGORIES_PATH
+    type: string
+    allowed: a valid directory path
+    short: Categories folder
+    hint: The local categories files, edited in the designer.
+    default: "%PERSISTENT_FOLDER%/categories"
+    version: 7.9.0
+    description: |
+      The local categories folder: the files giving `controller_categories`, in any folder below
+      it, edited in the designer's Categories section while no repository is used for categories.
+      A Push moves them into the repository then used for them. The `categories` of config.yaml
+      (or of its database copy) move into `categories.yaml` here on the start, their comments kept,
+      after a restore point, while this folder has none of them yet and config.yaml is no ytt template.
+  - name: CONSTANTS_PATH
+    type: string
+    allowed: a valid directory path
+    short: Constants folder
+    hint: The local constants files, edited in the designer.
+    default: "%PERSISTENT_FOLDER%/constants"
+    version: 7.9.0
+    description: |
+      The local constants folder: the files giving `controller_constants`, in any folder below
+      it, edited in the designer's Constants section while no repository is used for constants.
+      A Push moves them into the repository then used for them. The `constants` of config.yaml
+      (or of its database copy) move into `constants.yaml` here on the start, their comments kept,
+      after a restore point, while this folder has none of them yet and config.yaml is no ytt template.
   - name: ENCRYPTION_SECRET
     type: string
     allowed: a strong encryption string
@@ -2059,7 +2088,7 @@
   itemName: attribute
   description: |
     AnsibleForms reads the forms configuration from the main `config.yaml` file.   
-    The config.yaml file contains the `categories`, `roles` and `constants`.  The forms themselves are not in it: each form lives in a file of its own in the `forms` folder (`FORMS_FOLDER_PATH`), or in a forms repository.  Below are the 3 main attributes of the config.yaml file.
+    The config.yaml file contains the `roles`.  The `categories` and the `constants` live in files of their own, under `controller_categories` and `controller_constants`: in the local folders (`CATEGORIES_PATH`, `CONSTANTS_PATH`) or in a repository used for them.  The ones a config.yaml of before holds move into `categories.yaml` and `constants.yaml` of those folders on the start.  The forms are not in it either: each form lives in a file of its own in the `forms` folder (`FORMS_FOLDER_PATH`), or in a forms repository.  Below are the 3 main attributes of the configuration.
   items:
   - name: categories
     type: array
@@ -2068,7 +2097,7 @@
     docsObjectLink: "#category-object"
     short: Categories
     description: | 
-      The categories group the forms together in a tree-like view.  The Default category is mandatory and holds all forms without a category. 
+      The categories group the forms together in a tree-like view.  The Default category is mandatory and holds all forms without a category.  They live in files of their own under `controller_categories` (`CATEGORIES_PATH/categories.yaml` for instance), edited in the designer's Categories section.
     changelog:
     - version: 3.1.0
       type: added
@@ -2076,7 +2105,7 @@
     examples:
     - name: Categories
       code: |
-        categories:
+        controller_categories:
         - name: Default          # is mandatory
           icon: bars
         - name: Provisioning
@@ -2182,11 +2211,11 @@
     allowed: Free object structure
     short: Constants
     description: | 
-      Sometimes you want to have global-like variables.  The constants section gives you all freedom.  Whether it are objects, arrays, strings, numbers or booleans.  They will be available in every form.  
+      Sometimes you want to have global-like variables.  The constants section gives you all freedom.  Whether it are objects, arrays, strings, numbers or booleans.  They will be available in every form.  They live in files of their own under `controller_constants` (`CONSTANTS_PATH/constants.yaml` for instance), edited in the designer's Constants section.
     examples:
     - name: Constants
       code: |
-        constants:
+        controller_constants:
           SERVERX: 172.16.0.1 # reference it later as $(SERVERX)
           VCENTER:
             fqdn: vcenter.demo.local  # reference it later as $(VCENTER.fqdn)
@@ -2226,7 +2255,7 @@
       - name: Categories
         language: YAML
         code: |
-          categories:
+          controller_categories:
           - name: Default          # is mandatory
             icon: bars
           - name: Provisioning
@@ -3159,9 +3188,10 @@
         short: Workflow
         version: 7.0.0
         description: |
-          The workflow a form of type `workflow` runs: a workflow_job_templates entry of a file in
-          the designer's Workflows section (the local workflows folder, WORKFLOWS_PATH, or a
-          repository used for workflows), in the AWX export syntax.
+          The workflow a form of type `workflow` runs: an entry under controller_workflows (or
+          workflow_job_templates, as AWX exports it) of a file in the designer's Workflows section
+          (the local workflows folder, WORKFLOWS_PATH, or a repository used for workflows), in the
+          AWX export syntax.
 
           Name it as a playbook is named, by its **file** with its subfolders
           (`team/deploy-app.yml`) - a file name alone is found in a subfolder too, when only one

@@ -64,10 +64,23 @@ const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null
       <!-- on a page without the card, in a card of its own -->
       <div v-if="part.card" class="card">
         <div class="card-body">
-          <AppSkeleton :shape="part.shape" :count="part.count" :delay="delay" :style="fieldWidth(part)" />
+          <AppSkeleton
+            :shape="part.shape"
+            :count="part.count"
+            :toolbar="!!part.toolbar"
+            :delay="delay"
+            :style="fieldWidth(part)"
+          />
         </div>
       </div>
-      <AppSkeleton v-else :shape="part.shape" :count="part.count" :delay="delay" :style="fieldWidth(part)" />
+      <AppSkeleton
+        v-else
+        :shape="part.shape"
+        :count="part.count"
+        :toolbar="!!part.toolbar"
+        :delay="delay"
+        :style="fieldWidth(part)"
+      />
     </template>
   </AppSettings>
 </template>

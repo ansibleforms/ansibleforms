@@ -44,6 +44,7 @@ vi.mock("./__mocks__/logger.js", async (importOriginal) => {
 });
 vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"));
 
+const { isolateRealConfig } = await import("./helpers/realConfig.mjs");
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 const { default: Form } = await import("../src/models/form.model.js");
 const { default: Repository, sortedByName, sortedById } = await import("../src/models/repository.model.js");
@@ -64,6 +65,8 @@ beforeEach(() => {
   appConfig.configPath = BASE;
   appConfig.formsStagingPath = path.join(ROOT, "staging");
   appConfig.useYtt = false;
+  // the models that read the real config : its paths here too, never the instance's own files
+  isolateRealConfig(ROOT, BASE);
   ids = { "forms-ops": 1, "forms-team": 2, "forms-alone": 3 };
   writeForm("forms-team", "deploy.yaml", form("Deploy", "team"));
   writeForm("forms-ops", "deploy.yaml", form("Deploy", "ops"));

@@ -17,6 +17,9 @@ router.get('/builds', rteImageController.builds);
 router.get('/builders', rteImageController.builders);
 // the images a form may run its jobs in, and which runners honor them (the Visual tab)
 router.get('/job-images', rteImageController.jobImages);
+// a file of them, whole (the designer's YAML tab) : before /:name, which would take 'file' for a name
+router.get('/file', rteImageController.file);
+router.put('/file', Middleware.checkRteDesignMiddleware, rteImageController.saveFile);
 router.post('/', Middleware.checkRteDesignMiddleware, rteImageController.create);
 router.get('/:name', rteImageController.get);
 // its earlier versions (the git history of its file) and its entry in one of them

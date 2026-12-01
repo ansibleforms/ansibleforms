@@ -1,6 +1,6 @@
 // The RTE images' YAML tab dialogs : each sets or adds its part of an image's draft.
 import { describe, it, expect } from 'vitest';
-import { withLines, applyRteInsert } from '@/lib/rteImageEdit';
+import { withLines, applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -93,5 +93,52 @@ describe('the RTE images YAML tab dialogs', () => {
       for (const k of ['fixYamlFirst', 'collectionName', 'signingHelp', 'registryPath'])
         expect(rte[k], `${lang} ${k}`).toBeTruthy();
     }
+  });
+});
+
+// ===========================================================================
+// the file open, edited whole : its runner_rte: list, an image written back into its entry
+// ===========================================================================
+
+describe('the file of the images, as its YAML tab edits it whole', () => {
+  const FILE =
+    '# the infra team\'s images\nrunner_rte:\n  # vmware\n  - name: rte-vmware\n    python: "3.14" # the newest\n    os_packages:\n      - sshpass\n\n  # netapp\n  - name: rte-netapp\n    python: "3.13"\n';
+
+  it('reads its list ; a text that does not read, or gives no list, said', () => {
+    expect(rteListIn(FILE).list.map((e) => e.name)).toEqual(['rte-vmware', 'rte-netapp']);
+    expect(rteListIn('runner_rte: [').error).toBeTruthy();
+    expect(rteListIn('other: 1\n').notList).toBe(true);
+  });
+
+  it('a field changed in the Visual tab : only it written, every comment of the file kept', () => {
+    const before = { name: 'rte-netapp', python: '3.13' };
+    const now = { name: 'rte-netapp', python: '3.13', description: 'NetApp' };
+    const next = withImageFields(FILE, 1, before, now);
+    expect(next).toContain("# the infra team's images");
+    expect(next).toContain('# vmware');
+    expect(next).toContain('# the newest');
+    expect(next).toContain('# netapp');
+    expect(rteListIn(next).list[1]).toEqual({ name: 'rte-netapp', python: '3.13', description: 'NetApp' });
+    // the other image as it was
+    expect(rteListIn(next).list[0]).toEqual(rteListIn(FILE).list[0]);
+  });
+
+  it('nothing changed : the text as it is, byte for byte ; no such entry : null', () => {
+    const image = { name: 'rte-vmware', python: '3.14' };
+    expect(withImageFields(FILE, 0, image, { ...image })).toBe(FILE);
+    expect(withImageFields(FILE, 5, image, { ...image, python: '3.13' })).toBeNull();
+    expect(withImageFields('runner_rte: [', 0, image, image)).toBeNull();
+  });
+
+  it('a field gone : taken out of its entry', () => {
+    const before = { name: 'rte-vmware', python: '3.14', os_packages: ['sshpass'] };
+    const next = withImageFields(FILE, 0, before, { name: 'rte-vmware', python: '3.14' });
+    expect(rteListIn(next).list[0]).toEqual({ name: 'rte-vmware', python: '3.14' });
+  });
+
+  it("the line an image's entry starts on : the YAML tab's cursor", () => {
+    expect(rteEntryLine(FILE, 0)).toBe(4);
+    expect(rteEntryLine(FILE, 1)).toBe(10);
+    expect(rteEntryLine(FILE, 2)).toBe(0);
   });
 });

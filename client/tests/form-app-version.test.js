@@ -7,6 +7,7 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { copyStatuses, clashingCopies, isValidRange } from '@engine/appVersion.js';
+import { designerSource } from './designerSource.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(path.join(here, '..', p), 'utf8');
@@ -38,7 +39,8 @@ describe('the rules, from the shared form engine', () => {
 });
 
 describe('the Designer', () => {
-  const designer = read('src/pages/designer.vue');
+  // the designer's source, whatever file each part lives in (page, sections, composables)
+  const designer = designerSource();
   const visual = read('src/components/AppFormVisualEditor.vue');
 
   it('its duplicate warning goes by clashing copies, not by name alone', () => {

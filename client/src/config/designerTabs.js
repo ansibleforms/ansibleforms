@@ -46,3 +46,20 @@ export function designerAddressExists({ view, item, editor } = {}) {
   if (editor) return false;
   return !item || tabs.includes(item);
 }
+
+/**
+ * Whether going from one address to another leaves the designer section shown : another section,
+ * or a page out of the designer. Its YAML, Visual and Preview tabs show the same file (only the
+ * address changes, /designer/inventories/yaml, /visual) : going between them leaves nothing.
+ *
+ * Args:
+ *   to (object): the route gone to (its path).
+ *   from (object): the route left (its path).
+ *
+ * Returns:
+ *   boolean: true when the section shown is left.
+ */
+export function leavesDesignerSection(to, from) {
+  const section = (r) => String(r?.path || '').split('/')[2];
+  return !(String(to?.path || '').startsWith('/designer/') && section(to) === section(from));
+}

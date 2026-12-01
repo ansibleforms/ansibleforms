@@ -35,15 +35,47 @@ export const NEW_FILE = "rte.yaml";
 
 /**
  * The file a new image goes to : rte.yaml of a folder of its name, the folder that holds the image
- * in its repository (its name is a valid folder name, NAME).
+ * in its repository (its name is a valid folder name, NAME), at the repository's root or in the
+ * folder given.
  *
  * Args:
  *   name (string): the image's name.
+ *   folder (string, optional): the folder its own folder goes in ('' : the repository's root).
  *
  * Returns:
  *   string: its file's path in the repository.
  */
-export const folderFileOf = (name) => `${name}/${NEW_FILE}`;
+export const folderFileOf = (name, folder = "") => (folder ? `${folder}/${name}/${NEW_FILE}` : `${name}/${NEW_FILE}`);
+
+// a folder's name, one part of the folder a new image goes in : no dot first (no hidden folder, no
+// '.' nor '..'), no slash nor space
+const FOLDER_PART = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
+
+/**
+ * The folder a new image goes in, as given (POST /api/v2/rte-images folder) : a path relative to the
+ * repository's root, its parts folder names, never leading out of it. A slash at its end goes.
+ *
+ * Args:
+ *   folder (string): the folder given ('' or nothing : the repository's root).
+ *
+ * Returns:
+ *   string: the folder, normalized ('' for the root).
+ *
+ * Raises:
+ *   BadRequestError: it is absolute, has '..', an empty part or a part that is no folder name.
+ */
+export function folderOfNew(folder) {
+  if (folder === undefined || folder === null) return "";
+  if (typeof folder !== "string") throw new Errors.BadRequestError("The folder must be a path");
+  // the slashes at its end dropped one by one : a regular expression on a given text could be slow
+  let f = folder.trim();
+  while (f.endsWith("/")) f = f.slice(0, -1);
+  if (!f) return "";
+  if (f.startsWith("/") || !f.split("/").every((part) => FOLDER_PART.test(part))) {
+    throw new Errors.BadRequestError(`'${folder}' is no folder of the repository: a relative path of folder names, without '..'`);
+  }
+  return f;
+}
 
 // the order an entry's keys are written in
 export const KEY_ORDER = ["name", "description", "arch", "python", "ansible_core", "ansible_collections", "python_packages", "os_packages", "registry", "sbom", "sign"];
@@ -312,24 +344,25 @@ function fileOf(repository, file) {
 /**
  * Saves an image : over its entry where its old name is (a rename included, its folder renamed with
  * it when the folder is its own), else as rte.yaml of a new folder of its name in the repository
- * given (the only one, when there is one).
+ * given (the only one, when there is one), at its root or in the folder given.
  *
  * Args:
  *   input (object): the definition.
  *   opts (object): { original (its name before, for an existing one), repository (where a new one
- *     goes) }.
+ *     goes), folder (the folder of the repository a new one's own folder goes in, '' : its root) }.
  *
  * Returns:
  *   Promise<object>: { name, repository, file }.
  *
  * Raises:
- *   BadRequestError: the definition is not valid, no repository is used for RTE images, or which one
- *     a new image goes to is not said.
+ *   BadRequestError: the definition is not valid, no repository is used for RTE images, which one
+ *     a new image goes to is not said, or its folder is not one of the repository.
  *   ConflictError: another image has its name.
  *   NotFoundError: the original is not there any more.
  */
 export async function saveImage(input, opts = {}) {
   const image = normalizeImage(input);
+  const folder = folderOfNew(opts.folder);
   const all = await listImages();
   const original = opts.original ? all.find((f) => f.name === opts.original) : null;
   if (opts.original && !original) throw new Errors.NotFoundError(`There is no runtime environment named '${opts.original}'`);
@@ -341,8 +374,9 @@ export async function saveImage(input, opts = {}) {
     if (!repos.length) throw new Errors.BadRequestError("No repository is used for runtime environments: turn the usage on for one first");
     repository = opts.repository || (repos.length === 1 ? repos[0] : "");
     if (!repos.includes(repository)) throw new Errors.BadRequestError(`Say which repository the runtime environment goes to: ${repos.join(", ")}`);
-    // a folder of its own, named after it : the image's folder in the repository
-    file = folderFileOf(image.name);
+    // a folder of its own, named after it : the image's folder in the repository (in the folder
+    // given, made with it)
+    file = folderFileOf(image.name, folder);
   }
   await withWriteClaim(repository, async () => {
     const { abs, text } = fileOf(repository, file);
@@ -360,15 +394,17 @@ export async function saveImage(input, opts = {}) {
     }
     await fs.promises.mkdir(path.dirname(abs), { recursive: true });
     await fs.promises.writeFile(abs, next, "utf8");
-    // renamed, in a folder of its own (its old name, holding only it) : the folder takes the new
-    // name, unless one of that name is there already
-    if (original && original.name !== image.name && file === folderFileOf(original.name)) {
+    // renamed, in a folder of its own (its old name, holding only it, at the root or in a folder) :
+    // the folder takes the new name, unless one of that name is there already
+    const parent = path.posix.dirname(path.posix.dirname(file));
+    const above = parent === "." ? "" : parent;
+    if (original && original.name !== image.name && file === folderFileOf(original.name, above)) {
       const alone = all.filter((f) => f.repository === repository && f.file === file).length === 1;
       // its name is a plain folder name (NAME : no slash, no leading dot), so it stays in the repository
       const target = path.join(path.dirname(path.dirname(abs)), image.name);
       if (alone && !fs.existsSync(target)) {
         await fs.promises.rename(path.dirname(abs), target);
-        file = folderFileOf(image.name);
+        file = folderFileOf(image.name, above);
       }
     }
   });
@@ -396,9 +432,14 @@ export async function removeImage(name) {
     const out = removeListEntry(text, RTE_KEY, name);
     if (out.empty) {
       await fs.promises.unlink(abs);
-      // its own folder goes with it, when nothing else is left in it
-      const dir = path.dirname(abs);
-      if (file.includes("/") && !(await fs.promises.readdir(dir)).length) await fs.promises.rmdir(dir);
+      // its own folder goes with it, when nothing else is left in it, and each folder above it
+      // left empty so (a folder it was made in), up to the repository's root
+      const root = path.resolve(Repo.folderOf(repository));
+      let dir = path.dirname(abs);
+      while (dir.startsWith(root + path.sep) && !(await fs.promises.readdir(dir)).length) {
+        await fs.promises.rmdir(dir);
+        dir = path.dirname(dir);
+      }
     } else await fs.promises.writeFile(abs, out.text, "utf8");
   });
   forgetScans();

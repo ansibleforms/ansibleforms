@@ -404,7 +404,7 @@ describe("forms live in files only (7.0.0)", () => {
     const refuse = save.indexOf("Every form must be saved");
     const write = save.indexOf("yaml.stringify(formsConfig)");
     assert.ok(refuse > -1 && write > refuse);
-    assert.match(save.slice(write - 400, write), /delete formsConfig\.forms/);
+    assert.match(save.slice(write - 800, write), /delete formsConfig\.forms/);
   });
 
   test("nothing reads forms.yaml or FORMS_PATH any more", () => {

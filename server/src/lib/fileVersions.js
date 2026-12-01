@@ -198,12 +198,17 @@ export async function gitVersion(directory, rel, id) {
 // IN A LOCAL FOLDER : THE SNAPSHOTS OF ITS SAVES
 // ===========================================================================
 
+// the kinds of files kept as snapshots without a section of files of their own : the categories'
+// and the constants' files of their local folders, saved whole by the Designer (lib/keyedFiles.js)
+export const SNAPSHOT_ONLY_KINDS = ["categories", "constants"];
+
 /**
  * The folder of a local file's snapshots : one per kind and file, named by a hash of its path
  * (any path fits in one folder name).
  *
  * Args:
- *   kind (string): the kind of files (playbooks, vars, inventories, workflows).
+ *   kind (string): the kind of files (playbooks, vars, inventories, workflows, categories,
+ *     constants).
  *   rel (string): the file's path, as the explorer shows it.
  *
  * Returns:
@@ -211,8 +216,9 @@ export async function gitVersion(directory, rel, id) {
  */
 export function snapshotFolder(kind, rel) {
   const hash = crypto.createHash("sha256").update(String(rel)).digest("hex");
-  // the kind as the app names it : a request's value never makes the path itself
-  const known = FILE_KINDS.find((k) => k === kind);
+  // the kind as the app names it : a request's value never makes the path itself ; the local
+  // files of the categories and the constants (lib/keyedFiles.js) keep theirs too
+  const known = [...FILE_KINDS, ...SNAPSHOT_ONLY_KINDS].find((k) => k === kind);
   if (!known) throw new Errors.BadRequestError(`Unknown kind of files '${kind}'`);
   return path.join(path.resolve(appConfig.formsBackupPath), SNAPSHOTS_FOLDER, known, hash);
 }

@@ -5,10 +5,14 @@ import { DESIGNER_TABS, designerAddressExists } from '@/config/designerTabs';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { designerSource, fnBody, readSource } from './designerSource';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(path.join(here, '..', p), 'utf8');
-const designer = read('src/pages/designer.vue');
+// the designer's source : the page, its sections and the configuration they share
+const designer = designerSource();
+// the page alone : its lock, its address
+const page = readSource('pages/designer.vue');
 
 describe('a save must not reorder the forms files', () => {
   // formsObj assembles what gets written. It used to call formnames(), the DISPLAY
@@ -33,7 +37,7 @@ describe('a save must not reorder the forms files', () => {
   });
 
   it('the display path may still sort alphabetically', () => {
-    const fn = designer.slice(designer.indexOf('function formnames'), designer.indexOf('async function loadAll'));
+    const fn = fnBody(designer, 'function formnames');
     expect(fn).toContain('toLowerCase');
   });
 });
@@ -42,10 +46,7 @@ describe('the drag order does not survive a reload', () => {
   // form ids are POSITIONAL (form_0, form_1, ...) so the next load reuses them. A stale
   // map therefore applied one document's ordering to a different one.
   it('loadForms resets formOrderMap', () => {
-    const fn = designer.slice(
-      designer.indexOf('async function loadForms'),
-      designer.indexOf('async function loadLock'),
-    );
+    const fn = fnBody(designer, 'async function loadForms');
     expect(fn).toMatch(/formOrderMap\.value\s*=\s*\{\}/);
   });
 });
@@ -53,8 +54,7 @@ describe('the drag order does not survive a reload', () => {
 describe('the roles are edited in settings, not in the designer', () => {
   // they are edited in Settings > Roles : the designer's copy, read at its start, must never
   // go back over a role changed there meanwhile
-  const start = designer.indexOf('async function saveForms');
-  const fn = designer.slice(start, designer.indexOf('\n}\n', start));
+  const fn = fnBody(designer, 'async function saveForms');
 
   it('found the function, so these assertions are not vacuous', () => {
     expect(fn).toContain('assembleForms()');
@@ -181,12 +181,12 @@ describe('the lock poll is not armed on a dead component', () => {
   // destroyed component: polling for the rest of the session, one per visit, firing
   // error toasts on unrelated pages and pinning the buffers in memory.
   it('onBeforeUnmount records that it ran', () => {
-    const fn = designer.slice(designer.lastIndexOf('onBeforeUnmount('));
+    const fn = page.slice(page.lastIndexOf('onBeforeUnmount('));
     expect(fn).toMatch(/unmounted\.value = true/);
   });
 
   it('and onMounted checks it before arming the interval', () => {
-    const fn = designer.slice(designer.indexOf('onMounted(async () =>'));
+    const fn = page.slice(page.indexOf('onMounted(async () =>'));
     const guard = fn.indexOf('if (unmounted.value) return;');
     const arm = fn.indexOf('lockInterval.value = setInterval');
     expect(guard).toBeGreaterThan(-1);
@@ -202,7 +202,13 @@ describe('read-only offers no Save and leave', () => {
     const at = designer.indexOf('const canSaveForms');
     const line = designer.slice(at, designer.indexOf('\n', at));
     expect(line).toMatch(/lock\.value\?\.match/);
-    expect(designer).toMatch(/askToLeave\(canSaveForms\.value \? \(\) => saveForms\(\) : null/);
+    expect(designer).toMatch(
+      /useUnsavedGuard\(isDirty, \(\) => saveForms\(\), \{\s*canSave: \(\) => canSaveForms\.value,?\s*\}\)/,
+    );
+    // the guard offers the save only while canSave says so
+    expect(read('src/composables/useUnsavedGuard.js')).toMatch(
+      /askToLeave\(save && \(!canSave \|\| canSave\(\)\) \? save : null/,
+    );
   });
 });
 

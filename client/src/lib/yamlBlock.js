@@ -103,3 +103,75 @@ export function yamlText(doc, options) {
   liftBlock(doc.contents);
   return doc.toString(options);
 }
+
+// ------------------------------------------------------------------
+// the designer's edits of a document in place (its forms, its categories)
+// ------------------------------------------------------------------
+
+/**
+ * Sets or removes a key on a YAML map or document node, keeping the place (and any trailing
+ * comment) of a key that is already there. The map, changed, is written one key per line.
+ *
+ * Args:
+ *   node (YAML.Document|YAML.YAMLMap): the document (its contents) or the map.
+ *   key (string): the key.
+ *   value (any): its value ; undefined removes the key.
+ */
+export function setDocValue(node, key, value) {
+  const map = YAML.isDocument(node) ? node.contents : node;
+  if (value === undefined) dropKey(map, key);
+  else putKey(map, key, value);
+}
+
+/**
+ * Same as setDocValue, but a value that did not change is left alone : node.set() REPLACES the
+ * value node, which drops its quoting style and any comment written next to it. Used by the
+ * editors that rewrite every property of a node they reuse, so an apply without edits is a real
+ * no-op.
+ *
+ * Args:
+ *   node (YAML.Document|YAML.YAMLMap): the document (its contents) or the map.
+ *   key (string): the key.
+ *   value (any): its value ; undefined removes the key.
+ */
+export function setDocValueIfChanged(node, key, value) {
+  if (node.get(key) === value) return;
+  setDocValue(node, key, value);
+}
+
+/**
+ * Moves the comment of a sequence onto its first item. A comment written between a key and the
+ * first '-' of its sequence belongs to the SEQUENCE, not to the first item (yaml puts it in
+ * seq.commentBefore) : an editor that rebuilds the item list would leave it pinned to the top,
+ * where it then documents whatever item ends up first (or survives the deletion of the item it
+ * described). On the first item it travels along on a reorder and disappears with a delete.
+ *
+ * Args:
+ *   seq (any): the sequence ; anything else is left as it is.
+ */
+export function hoistSeqComment(seq) {
+  if (!YAML.isSeq(seq) || !seq.commentBefore) return;
+  const first = seq.items[0];
+  if (!first || typeof first !== 'object') return;
+  first.commentBefore = first.commentBefore ? `${seq.commentBefore}\n${first.commentBefore}` : seq.commentBefore;
+  seq.commentBefore = null;
+}
+
+/**
+ * A YAML text read as a document (its node tree, its comments kept), or null when it cannot be
+ * read : the callers then stop rather than replace the text.
+ *
+ * Args:
+ *   raw (string): the YAML text.
+ *
+ * Returns:
+ *   YAML.Document|null: the document, or null.
+ */
+export function parseDocOrNull(raw) {
+  try {
+    const doc = YAML.parseDocument(raw || '');
+    return doc.errors.length > 0 ? null : doc;
+  } catch {
+    return null;
+  }
+}
