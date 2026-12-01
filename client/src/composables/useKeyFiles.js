@@ -27,7 +27,7 @@ import {
   fileTextProblem,
 } from '@/lib/keyFiles';
 import { useSectionSave } from '@/composables/useSectionSave';
-import { savedTexts } from '@/lib/newYamlText';
+import { useWholeFileYaml, savedFile } from '@/composables/useWholeFileYaml';
 import { useI18n } from 'vue-i18n';
 
 /**
@@ -190,13 +190,16 @@ export function useKeyFiles({ categories, constants }) {
           { key, repository: info?.repository || '', file: f.file },
           f.file,
         );
-        if (res.data.removed) delete read[f.file];
-        else read[f.file] = { text: res.data.text, hash: res.data.hash };
+        const after = savedFile(f.text, keyBuffers.value[key][f.file], res.data);
+        if (after.removed) {
+          delete read[f.file];
+          continue;
+        }
+        read[f.file] = after.read;
         // step 4 : the text written when the server changed it (the document start marker, ---) :
         // the baseline's, and the editor's while it still has the text sent, so the file shows it and
-        // is not seen as changed
-        if (!res.data.removed && res.data.text !== f.text) {
-          const after = savedTexts(f.text, keyBuffers.value[key][f.file], res.data.text);
+        // is not seen as changed (savedFile)
+        if (after.rewritten) {
           written.push({ key, file: f.file, sent: f.text, text: after.saved });
           now[f.file] = after.saved;
           if (f.file in keyBuffers.value[key]) keyBuffers.value[key][f.file] = after.shown;
@@ -379,6 +382,28 @@ export function useKeyFiles({ categories, constants }) {
   const keyEdits = { categories: categoriesEdit, constants: constantsEdit };
 
   /**
+   * The file open of a section as a whole file's YAML (useWholeFileYaml) : its text the section's
+   * buffer, its entries (the value under its top key) what the Visual tab reads and writes back.
+   *
+   * Args:
+   *   key (string): categories or constants.
+   *
+   * Returns:
+   *   object: the file's YAML (useWholeFileYaml).
+   */
+  const keyWholeFile = (key) =>
+    useWholeFileYaml({
+      text: keyEdits[key],
+      read: computed(() => keyRead.value[key][keySelected.value[key]] || null),
+      entryOf: (text) => valueIn(text, key, keySplit(key) ? keySelected.value[key] : ''),
+      // written back with withEntries : its comments, its other entries as they are
+      withEntry: (text, before, now) => withEntries(text, key, entriesOf(now, key)),
+      // two values with the same entries read the same (an empty list, none at all)
+      sameKey: (value) => JSON.stringify(entriesOf(value, key)),
+    });
+  const keyWholeFiles = { categories: keyWholeFile('categories'), constants: keyWholeFile('constants') };
+
+  /**
    * The text a section's Visual tab edits : the entries of the file open (its value, under its top
    * key), written back into the file's text (withEntries : its comments, its other entries as they
    * are) ; the base configuration's text as it is.
@@ -396,7 +421,7 @@ export function useKeyFiles({ categories, constants }) {
         const text = keyEdits[key].value;
         if (!isFileText(file)) return text;
         // a file not read : its text, so the Visual tab says why
-        const read = valueIn(text, key, file);
+        const read = keyWholeFiles[key].entry.value;
         if (read.error) return text;
         return read.value === undefined || read.value === null ? '' : YAML.stringify(read.value);
       },
@@ -410,11 +435,7 @@ export function useKeyFiles({ categories, constants }) {
         // the rows' entries laid into the file's text : nothing written when they are the same
         const read = valueIn(v, key);
         if (read.error) return;
-        const entries = entriesOf(read.value, key);
-        const now = valueIn(buffers[file], key, file);
-        if (!now.error && JSON.stringify(entriesOf(now.value, key)) === JSON.stringify(entries)) return;
-        const next = withEntries(buffers[file], key, entries);
-        if (next !== null && next !== buffers[file]) buffers[file] = next;
+        keyWholeFiles[key].writeEntry(read.value);
       },
     });
   const categoriesVisual = keyVisual('categories');

@@ -85,12 +85,18 @@ describe('a file saved : the editor shows the text the server wrote', () => {
     expect(source('components/AppProjectFiles.vue')).toMatch(
       /const after = savedTexts\(sent, content\.value, res\.data\?\.content\);\s+loadedContent\.value = after\.saved;\s+content\.value = after\.shown;/,
     );
-    expect(source('components/AppRteImages.vue')).toMatch(
-      /fileRead\.value = \{ text: res\.data\.text, hash: res\.data\.hash \};[\s\S]{0,300}fileText\.value = savedTexts\(sent, fileText\.value, res\.data\.text\)\.shown;/,
-    );
+    // a whole file's YAML (useWholeFileYaml) : the text written read from now on, and the editor's
+    const whole = source('composables/useWholeFileYaml.js');
+    expect(whole).toMatch(/const after = savedTexts\(sent, shown, data\?\.text\);/);
+    expect(whole).toMatch(/read\.value = after\.read;\s+text\.value = after\.shown;/);
+    // a runtime environment's file
+    expect(source('components/AppRteImages.vue')).toMatch(/rteFile\.applySaved\(sent, res\.data\);/);
     // the categories' and the constants' files (useKeyFiles), saved by the configuration's save
     const designer = source('composables/useKeyFiles.js') + source('composables/useDesignerConfig.js');
-    expect(designer).toMatch(/savedTexts\(f\.text, keyBuffers\.value\[key\]\[f\.file\], res\.data\.text\)/);
+    expect(designer).toMatch(/savedFile\(f\.text, keyBuffers\.value\[key\]\[f\.file\], res\.data\)/);
+    expect(designer).toMatch(
+      /if \(f\.file in keyBuffers\.value\[key\]\) keyBuffers\.value\[key\]\[f\.file\] = after\.shown;/,
+    );
     // the baseline reads the text written : the file is not seen as changed after its save
     expect(designer).toMatch(/withWrittenTexts\(baseline, await saveKeyTexts\(baseline\.raw\.keyBuffers\)\);/);
     expect(designer).toMatch(

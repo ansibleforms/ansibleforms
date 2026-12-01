@@ -36,7 +36,6 @@ import YAML from 'yaml';
 import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import { askConfirm } from '@/lib/confirmPrompt';
-import { savedTexts } from '@/lib/newYamlText';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
 import { applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
@@ -56,6 +55,7 @@ import { rteDefinitionsFromYaml, pickEntries } from '@/lib/importEntries';
 import { useImportPick } from '@/composables/useImportPick';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useSectionTools } from '@/composables/useSectionTools';
+import { useWholeFileYaml } from '@/composables/useWholeFileYaml';
 import { leavesDesignerSection } from '@/config/designerTabs';
 import { useAppStore } from '@/stores/app';
 import { explorerFolded, explorerColumns, openFirstExplorerItem } from '@/config/fileExplorer';
@@ -108,20 +108,29 @@ const newFolder = ref('');
 // YAML tab's text does not read when it does not
 const yamlText = ref('');
 const yamlError = ref('');
-// the file holding the image open : where it is ({ repository, file }), its text as read or saved
-// with its hash (what its save sends back), and its text now (the YAML tab's, the one source of
-// truth : the Visual tab reads the image from it and writes it back into it)
+// the file holding the image open : where it is ({ repository, file })
 const fileAt = ref(null);
-const fileRead = ref(null);
-const fileText = ref('');
 // the image's place in the file's runner_rte: list : it stays the one open while its name is
 // typed in the YAML
 const entryIndex = ref(-1);
-// the image as last read from the file's text or written into it (its JSON, as imageOf gives it) :
-// a Visual edit is a change from it, and only what changed is written into its entry
-let shownImage = '';
-// the text this component last wrote itself : not read back into the fields
-let lastWritten = null;
+// the file's text now (the YAML tab's, the one source of truth : the Visual tab reads the image
+// from it and writes it back into it, only the fields changed since it was read), and as read or
+// saved with its hash (what its save sends back) : the whole file's YAML (useWholeFileYaml)
+const rteFile = useWholeFileYaml({
+  // the image open, as its fields give it (imageOf) : a Visual edit is a change from it
+  entryOf: (text) => {
+    const read = rteListIn(text);
+    const entry = read.list?.[entryIndex.value];
+    if (!entry || typeof entry !== 'object') return { error: read.error || 'no entry' };
+    return { value: imageOf(draftOf(entry)) };
+  },
+  withEntry: (text, before, now) => withImageFields(text, entryIndex.value, before || {}, now),
+  // the text typed in (the YAML tab, a restore, the text saved) : the image open read from it again
+  onRead: (text) => {
+    if (fileMode.value) readEntry(text, selected.value, entryIndex.value);
+  },
+});
+const { text: fileText, read: fileRead } = rteFile;
 // what it builds (the Preview tab)
 const preview = ref(null);
 const previewError = ref('');
@@ -318,9 +327,7 @@ const packageRows = computed(() =>
 const fileMode = computed(() => !!draft.value && !isNew.value && !!fileAt.value);
 // changed : the file's text since it was read (a new image : its fields since it was made)
 const dirty = computed(() =>
-  fileMode.value
-    ? fileText.value !== fileRead.value?.text
-    : !!draft.value && JSON.stringify(current.value) !== original.value,
+  fileMode.value ? rteFile.dirty.value : !!draft.value && JSON.stringify(current.value) !== original.value,
 );
 // the images built for the app's release (tag app) whose last good build was for another one
 const stale = computed(() =>
@@ -534,9 +541,7 @@ async function readFile(repository, file) {
   try {
     const res = await axios.get(`${api}/file`, { params: { repository, file } });
     fileAt.value = { repository, file };
-    fileRead.value = { text: res.data.text, hash: res.data.hash };
-    lastWritten = res.data.text;
-    fileText.value = res.data.text;
+    rteFile.load(res.data);
     return true;
   } catch (e) {
     toast.error(t('designer.rte.loadFailed', { error: why(e) }));
@@ -570,8 +575,7 @@ function readEntry(text, name, index = -1) {
   }
   entryIndex.value = at;
   draft.value = draftOf(read.list[at]);
-  shownImage = JSON.stringify(imageOf(draft.value));
-  original.value = shownImage;
+  original.value = JSON.stringify(imageOf(draft.value));
   yamlError.value = '';
   return true;
 }
@@ -619,15 +623,8 @@ function goToEntry() {
  * file as they are).
  */
 function writeBack() {
-  const now = current.value;
-  const json = JSON.stringify(now);
-  if (json === shownImage) return;
-  const text = withImageFields(fileText.value, entryIndex.value, JSON.parse(shownImage || '{}'), now);
-  // the text does not read (yamlError says it) : nothing to write into
-  if (text === null) return;
-  shownImage = json;
-  lastWritten = text;
-  fileText.value = text;
+  // the text does not read (yamlError says it) : nothing written into it (useWholeFileYaml)
+  rteFile.writeEntry(current.value);
 }
 
 /**
@@ -870,12 +867,6 @@ watch(yamlText, (text) => {
   }
 });
 
-// the file's text typed in (the YAML tab, a revert, a restore) : the image open read from it again
-watch(fileText, (text) => {
-  if (!fileMode.value || text === lastWritten) return;
-  lastWritten = text;
-  readEntry(text, selected.value, entryIndex.value);
-});
 // the fields edited (the Visual tab, a YAML tab dialog) : written back into the file's text
 watch(
   current,
@@ -999,10 +990,9 @@ async function save() {
       at,
       `${at.repository}/${at.file}`,
     );
-    fileRead.value = { text: res.data.text, hash: res.data.hash };
-    // the text written (the document start marker, ---, given a file without it) : the editor's,
-    // while it still has the text sent, so it shows it and the file is not seen as changed
-    if (!res.data.removed) fileText.value = savedTexts(sent, fileText.value, res.data.text).shown;
+    // the text written (the document start marker, ---, given a file without it) : the file's from
+    // now on, and the editor's while it still has the text sent, so the file is not seen as changed
+    rteFile.applySaved(sent, res.data);
     const name = draft.value?.name || selected.value;
     toast.success(t('designer.rte.saved', { name, file: `${at.repository}/${at.file}` }));
     unpushed.value = true;
@@ -1107,8 +1097,7 @@ function revert() {
   }
   // the file's text as it was read, the image open read from it again
   if (!fileMode.value) return;
-  lastWritten = fileRead.value.text;
-  fileText.value = fileRead.value.text;
+  rteFile.revert();
   readEntry(fileText.value, selected.value, entryIndex.value);
 }
 
