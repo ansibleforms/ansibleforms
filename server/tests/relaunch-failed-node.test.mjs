@@ -312,7 +312,7 @@ describe("issue #1082 : Ascender's retries, carried over and forced nodes", () =
     ];
     vi.spyOn(axios, "get").mockImplementation(async (url) => {
       if (url.endsWith("/workflow_jobs/9/")) return { data: wfJob };
-      if (url.endsWith("/workflow_nodes/")) return { data: { results: nodes, next: null } };
+      if (/\/workflow_nodes\/(\?|$)/.test(url)) return { data: { results: nodes, next: null } };
       const id = Number(url.match(/\/jobs\/(\d+)\/$/)[1]);
       return { data: { id, status: id === 101 ? "failed" : "successful" } };
     });

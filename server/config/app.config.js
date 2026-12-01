@@ -40,6 +40,23 @@ export function rteFilesMaxMb(value) {
   return n;
 }
 
+/**
+ * AWX_WORKFLOW_POLL_MAX_SECONDS : the longest wait between two polls of a running AWX workflow
+ * while none of its nodes changes. 15 when unset or not a number ; at least 1 (every second, the
+ * tracker's pace before 7.9.1), at most 300, so a node's end is never seen minutes late.
+ *
+ * Args:
+ *   value (string): the variable.
+ *
+ * Returns:
+ *   number: the wait, in seconds.
+ */
+export function awxWorkflowPollMaxSeconds(value) {
+  const n = parseInt(value, 10);
+  if (Number.isNaN(n)) return 15;
+  return Math.min(300, Math.max(1, n));
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -213,6 +230,9 @@ var app_config = {
   adminUsername: process.env.ADMIN_USERNAME || "admin",
   adminPassword: process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD,
   awxApiPrefix: process.env.AWX_API_PREFIX || "/api/v2",
+  // the longest wait (seconds) between two polls of a running AWX workflow while none of its nodes
+  // changes (runners/awx/api.js trackWorkflowJob) ; 1 polls every second, as before 7.9.1
+  awxWorkflowPollMaxSeconds: awxWorkflowPollMaxSeconds(process.env.AWX_WORKFLOW_POLL_MAX_SECONDS),
   backupPath: process.env.BACKUP_PATH || path.resolve(__dirname + "/../persistent/backups"),
   mysqldumpCommand: process.env.MYSQLDUMP_COMMAND || "mariadb-dump --ssl-verify-server-cert=OFF",
   mysqlCommand: process.env.MYSQL_COMMAND || "mariadb --ssl-verify-server-cert=OFF",

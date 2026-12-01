@@ -2052,6 +2052,18 @@
       The prefix of the AWX / AAP API on the runners of type awx, typically `/api/v2`.
       It is added only to a runner whose uri has no API path of its own: a runner's uri may
       carry it, as `https://aap.example.com/api/controller/v2` for AAP 2.5 and later.
+  - name: AWX_WORKFLOW_POLL_MAX_SECONDS
+    type: number
+    version: 7.9.1
+    allowed: 1 to 300
+    default: 15
+    short: Longest wait between polls of an AWX workflow
+    hint: "1 polls every second, as before 7.9.1."
+    description: |
+      A running AWX / AAP workflow is polled every second while its nodes change, and less often
+      while none does: the wait grows up to this many seconds, and drops back to one second as soon
+      as a node changes. An abort is still noticed within a second. Applied without a restart, to
+      the workflows running already.
   - name: MYSQLDUMP_COMMAND
     short: Database dump command
     hint: Command used to dump the database for a backup.

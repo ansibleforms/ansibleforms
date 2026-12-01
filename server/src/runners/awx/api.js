@@ -1001,6 +1001,42 @@ export function attemptLabel(a) {
   return "";
 }
 
+/**
+ * A list url with its page size : AWX returns 25 items a page unless asked for more.
+ *
+ * Args:
+ *   url (string): the list's url, with or without a query.
+ *   size (number): the items a page.
+ *
+ * Returns:
+ *   string: the url with page_size set (a page_size it had replaced).
+ */
+export function withPageSize(url, size) {
+  const [path, query = ""] = String(url).split("?");
+  const params = query.split("&").filter((p) => p && !p.startsWith("page_size="));
+  params.push(`page_size=${size}`);
+  return `${path}?${params.join("&")}`;
+}
+
+/**
+ * The wait before the next poll of a running workflow (#1611) : one second while its nodes
+ * change, longer and longer (half as long again each time, rounded up) while none does, up to
+ * AWX_WORKFLOW_POLL_MAX_SECONDS.
+ *
+ * Args:
+ *   previous (number): the last wait, in seconds.
+ *   changed (boolean): the workflow (its status or a node's) changed since the last poll.
+ *   max (number): the longest wait, in seconds.
+ *
+ * Returns:
+ *   number: the next wait, in seconds.
+ */
+export function nextWorkflowPoll(previous, changed, max) {
+  const top = Math.max(1, Number(max) || 1);
+  if (changed) return 1;
+  return Math.min(top, Math.max(1, Math.ceil((Number(previous) || 1) * 1.5)));
+}
+
 // get the nodes of an awx workflow job, simplified to what we need for output and visualization
 Awx.getWorkflowNodes = async function (awx, job) {
   const awxConfig = awx;
@@ -1008,7 +1044,9 @@ Awx.getWorkflowNodes = async function (awx, job) {
   if (!job.related?.workflow_nodes) return [];
   const axiosConfig = getAuthorization(awxConfig);
   var results = [];
-  var url = job.related.workflow_nodes;
+  // up to 200 nodes a page : a workflow of more than AWX's default 25 costs one call, not two or
+  // more, on every poll (#1611)
+  var url = withPageSize(job.related.workflow_nodes, 200);
   // the node list is paginated, follow the next links
   while (url) {
     const axiosResult = await axios.get(serverOf(awxConfig) + url, axiosConfig);
@@ -1096,6 +1134,8 @@ Awx.trackWorkflowJob = async function (
   const printed = new Set((printedNodeIds || []).map(String));
   // AWX failing to answer, in a row (contactTolerance)
   const contact = contactTolerance();
+  // the wait before the next poll, in seconds (nextWorkflowPoll) : one, longer while nothing changes
+  let pollSeconds = 1;
   for (;;) {
     // taken over by another node (this one's heartbeat lapsed) : that node follows it now
     if (await takenOver(jobid)) return TAKEN_OVER;
@@ -1251,8 +1291,14 @@ Awx.trackWorkflowJob = async function (
         }
       }
       // not finished, try again : a loop, not a call per second, so a workflow that runs for
-      // hours does not hold one stack frame (and its node list) for every poll
-      await delay(1000);
+      // hours does not hold one stack frame (and its node list) for every poll. The wait grows
+      // while nothing changes (#1611), a second at a time, so an abort asked meanwhile is still
+      // seen within a second : the next poll sends it
+      pollSeconds = nextWorkflowPoll(pollSeconds, workflowJson != previousWorkflowJson, appConfig.awxWorkflowPollMaxSeconds);
+      for (let waited = 0; waited < pollSeconds; waited++) {
+        await delay(1000);
+        if (waited + 1 < pollSeconds && (await Job.isAbortRequested(jobid))) break;
+      }
       job = j;
       counter++;
       previousWorkflowJson = workflowJson;
