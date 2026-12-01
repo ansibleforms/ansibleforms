@@ -67,7 +67,9 @@ const FOLDER_PART = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
 export function folderOfNew(folder) {
   if (folder === undefined || folder === null) return "";
   if (typeof folder !== "string") throw new Errors.BadRequestError("The folder must be a path");
-  const f = folder.trim().replace(/\/+$/, "");
+  // the slashes at its end dropped one by one : a regular expression on a given text could be slow
+  let f = folder.trim();
+  while (f.endsWith("/")) f = f.slice(0, -1);
   if (!f) return "";
   if (f.startsWith("/") || !f.split("/").every((part) => FOLDER_PART.test(part))) {
     throw new Errors.BadRequestError(`'${folder}' is no folder of the repository: a relative path of folder names, without '..'`);

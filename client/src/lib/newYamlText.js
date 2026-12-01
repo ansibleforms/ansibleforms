@@ -10,8 +10,9 @@
 /******************************************************************/
 
 // a document start marker (---) on its own or followed by a space, a tab or a comment, after the
-// byte order mark, the empty lines, the comments and the directives (%YAML 1.2) above it
-const DOC_START = /^\uFEFF?(?:[ \t]*(?:#[^\n]*)?\r?\n|%[^\n]*\r?\n)*---(?:[ \t]|\r?\n|$)/;
+// byte order mark, the empty lines, the comments and the directives (%YAML 1.2) above it ; a
+// line's text never takes its \r, so each line is matched one way only (no slow backtracking)
+const DOC_START = /^\uFEFF?(?:[ \t]*(?:#[^\r\n]*)?\r?\n|%[^\r\n]*\r?\n)*---(?:[ \t]|\r?\n|$)/;
 
 /**
  * Whether a YAML text starts its document with the start marker (---) : comments, empty lines and
