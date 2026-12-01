@@ -101,6 +101,13 @@ the registry credentials.
 Actions → **Publish** → Run workflow → enter the tag (for example `6.3.1`). The workflow
 refuses when `server/package.json` at that tag names another version.
 
+## Building an existing release's bundles again
+
+A release attaches a ready-to-run bundle per architecture, and releases the installer once they
+are attached. Should the bundles fail: Actions → **Release** → Run workflow → enter the tag (for
+example `7.9.0`). It builds both bundles from the tag, attaches them to the release and releases
+the installer, and nothing else.
+
 ## The weekly refresh
 
 `refresh-images.yml` rebuilds the controller's image of the latest 7.x release every Monday and

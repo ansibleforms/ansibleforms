@@ -19,10 +19,21 @@ name: Release
 # default image (ansibleforms/helm-charts) and releases the installer, the RTE images, the RTE
 # builder and the RTE Runner with the same version (ansibleforms/installer, ansibleforms/rte,
 # ansibleforms/builder, ansibleforms/runner).
+#
+# Run by hand (Actions > Release > Run workflow) with the tag of a release that exists, it builds
+# that release's bundles again and releases the installer, and does nothing else : for a release
+# whose bundle failed. The workflow is taken from the branch it is run on, the bundle is built
+# from the tag.
 
 on:
   push:
     branches: [main, 'release/**']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release to build the bundles of again (for example 7.9.0)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -37,17 +48,34 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.rp.outputs.release_created }}
-      tag_name: ${{ steps.rp.outputs.tag_name }}
+      # run by hand : only the bundles and the installer, of the release named
+      bundle_only: ${{ steps.manual.outputs.bundle_only }}
+      tag_name: ${{ steps.rp.outputs.tag_name || steps.manual.outputs.tag_name }}
     steps:
+      # run by hand : the release must exist (the bundles are attached to it)
+      - name: The release named
+        id: manual
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "${{ github.repository }}" --json tagName --jq .tagName
+          echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
+          echo "bundle_only=true" >> "$GITHUB_OUTPUT"
+
       # RELEASE_APP_CLIENT_ID and RELEASE_APP_PRIVATE_KEY - see RELEASING.md
       - uses: actions/create-github-app-token@v3
         id: app
+        if: github.event_name == 'push'
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
       - uses: googleapis/release-please-action@v5
         id: rp
+        if: github.event_name == 'push'
         with:
           token: ${{ steps.app.outputs.token }}
           config-file: release-please-config.json
@@ -179,7 +207,7 @@ jobs:
   bundle:
     name: Bundle (${{ matrix.arch }})
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    if: needs.release-please.outputs.release_created == 'true' || needs.release-please.outputs.bundle_only == 'true'
     permissions:
       contents: write
     strategy:
@@ -205,7 +233,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/rte/rte-core" "$RUNNER_TEMP/rte/rte-full"
+          mkdir -p "$RUNNER_TEMP/rte/core" "$RUNNER_TEMP/rte/full"
           for f in core/Dockerfile core/requirements.txt full/requirements.txt full/collections.yml; do
             curl -fsSL -o "$RUNNER_TEMP/rte/$f" "https://raw.githubusercontent.com/ansibleforms/rte/main/$f"
           done
@@ -360,7 +388,12 @@ jobs:
   installer:
     name: Release the installer
     needs: [release-please, publish, bundle, docker]
-    if: needs.release-please.outputs.release_created == 'true'
+    # a release : once all of them passed ; run by hand : once the bundles did (the others skipped)
+    if: >-
+      !cancelled() && (
+        (needs.release-please.outputs.release_created == 'true' && needs.publish.result == 'success' && needs.bundle.result == 'success' && needs.docker.result == 'success') ||
+        (needs.release-please.outputs.bundle_only == 'true' && needs.bundle.result == 'success')
+      )
     runs-on: ubuntu-latest
     steps:
       - uses: actions/create-github-app-token@v3
