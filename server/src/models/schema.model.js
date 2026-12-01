@@ -622,7 +622,7 @@ const SCHEMA_MANIFEST = {
              'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
              'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
-             'system_task_runs'],
+             'system_task_runs', 'job_checkpoints'],
   },
   patches: {
     patchVersion4: { columns: ['ldap.groups_search_base', 'ldap.groups_attribute', 'ldap.group_class',
@@ -663,7 +663,7 @@ const SCHEMA_MANIFEST = {
     patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
-                              'system_task_runs'],
+                              'system_task_runs', 'job_checkpoints'],
                      columns: ['job_events.result', 'jobs.workflow_hash', 'jobs.image', 'stored_jobs.visibility', 'runners.rte_mode', 'runners.enabled', 'schedule.enabled', 'runners.pending', 'runners.pending_since', 'runners.pending_info', 'runners.rte_cert_sha256', 'runners.rte_max_jobs', 'runners.rte_cache_mb', 'runners.rte_files', 'runners.rte_drain_seconds', 'runners.rte_image', 'runners.rte_default_image', 'schedule.owner', 'credentials.secret_store', 'credentials.secret_ref', 'settings.vault_env_imported_at', 'settings.syslog_env_imported_at', 'jobs.runner', 'jobs.runner_kind', 'jobs.runner_job_url',
                                'runners.username', 'runners.password', 'runners.use_credentials', 'runners.node_id', 'jobs.job_log', 'jobs.status_message', 'jobs.status_detail',
                                'jobs.tracker', 'repositories.claim_node', 'repositories.claim_since',
@@ -703,7 +703,7 @@ const SCHEMA_MANIFEST = {
                                'schedule.ends', 'schedule.end_at', 'schedule.end_count', 'schedule.end_action',
                                'schedule.run_count', 'schedule.remove_after_run',
                                'jobs.schedule_id', 'system_task_runs.launched_by',
-                               'jobs.pause_requested', 'jobs.paused_by', 'jobs.paused_at', 'jobs.pause_state', 'jobs.paused_seconds',
+                               'jobs.pause_requested', 'jobs.paused_by', 'jobs.paused_at', 'jobs.pause_state', 'jobs.resumable', 'jobs.paused_seconds',
                                ...ENABLED_TABLES.map((table) => `${table}.enabled`)],
                      indexes: ['jobs.idx_jobs_stored_job', 'jobs.idx_jobs_schedule'] },
   },
@@ -1380,6 +1380,10 @@ async function patchVersion7(messages, success, failed) {
   // the seconds it was paused before it ran again : left out of its duration
   await checkPromise(addColumn("jobs", "paused_seconds", "int(11)", false, "0"), messages, success, failed);
   await checkPromise(addColumn("jobs", "pause_state", "longtext", true, "NULL"), messages, success, failed);
+  // a resumable playbook (resumable: true) : its checkpoints, and the flag that says it is one
+  await checkPromise(addColumn("jobs", "resumable", "tinyint(4)", true, "0"), messages, success, failed);
+  const checkpoints = fs.readFileSync(`${__dirname}/../db/create_job_checkpoints_table.sql`);
+  await checkPromise(addTable("job_checkpoints", checkpoints.toString()), messages, success, failed);
   // the connections turned on or off (their page's Enabled) : one turned off is not used, its use
   // refused saying so (lib/enabledRecords.js) ; on for those from before
   for (const table of ENABLED_TABLES) {

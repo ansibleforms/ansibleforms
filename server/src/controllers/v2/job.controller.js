@@ -93,6 +93,11 @@ const getJob = async function(req, res) {
     // an ended job : what its Relaunch offers besides a full relaunch (as GET .../relaunch-options),
     // read with it, so the job page draws its Relaunch with its other buttons ; null when this user
     // may not relaunch it or the choices cannot be read
+    // a paused job that cannot go on (a playbook whose process is gone, not resumable or stopped
+    // where nothing can be restored) : why, and the page offers Abort only ; null when it can
+    if (restData.status === 'paused') {
+      restData.resume_refused = await Promise.resolve().then(() => Job.pausedRefusal(req.params.id)).catch(() => null)
+    }
     if (!['running', 'approve', 'paused'].includes(restData.status)) {
       restData.relaunchOptions = await Promise.resolve().then(() => Job.relaunchOptions(user, req.params.id)).catch(() => null)
     }

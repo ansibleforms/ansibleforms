@@ -470,6 +470,9 @@ CREATE TABLE `jobs` (
   -- a paused workflow job : who launched it and what of its form its run reads, so a resume on
   -- any node runs it on (models/workflowRun.js) : JSON
   `pause_state` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  -- a playbook of a form with resumable: true : its RTE records checkpoints (job_checkpoints), and
+  -- it resumes from them when its process is gone (Job.resume)
+  `resumable` tinyint(4) DEFAULT 0,
   PRIMARY KEY (`id`),
   -- the retention sweep selects on (parent_id, status, end) ; without this it full
   -- scans the largest table in the schema on every batch. Keep in sync with the
@@ -964,6 +967,24 @@ CREATE TABLE `job_events` (
 
 -- a workflow job's nodes as they ended : their status and what they pass on, so a relaunch
 -- from the failed node carries the others over (models/workflowRun.js)
+-- a resumable playbook's checkpoints (lib/jobCheckpoints.js) : per host its facts and the variables
+-- it registered or set, and the playbook's progress (its first unfinished task) ; deleted when the
+-- job ends (keep in sync with src/db/create_job_checkpoints_table.sql ; it references jobs)
+DROP TABLE IF EXISTS `job_checkpoints`;
+CREATE TABLE `job_checkpoints` (
+  `job_id` int(11) NOT NULL,
+  -- the host it is of ('' : the playbook's own, its progress)
+  `host` varchar(255) NOT NULL DEFAULT '',
+  -- facts (a host's fact cache), var (a registered result, a set_fact, an include_vars) or progress
+  `kind` varchar(16) NOT NULL,
+  -- the variable's name (a var) ; '' for the others
+  `name` varchar(255) NOT NULL DEFAULT '',
+  -- its value as JSON, encrypted (a progress : plain JSON, task names only)
+  `value` longtext DEFAULT NULL,
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`job_id`, `host`, `kind`, `name`),
+  CONSTRAINT `FK_job_checkpoints_jobs` FOREIGN KEY (`job_id`) REFERENCES `jobs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- (keep in sync with src/db/create_workflow_node_runs_table.sql ; it references jobs, created above)
 DROP TABLE IF EXISTS `workflow_node_runs`;
 CREATE TABLE `workflow_node_runs` (

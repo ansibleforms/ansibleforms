@@ -23,6 +23,8 @@ let answer;
 vi.mock("../src/models/db.model.js", () => ({
   default: {
     do: async (sql, params) => {
+      // the parking of resumable playbooks (rte/abandon.js parkResumable) : a query of its own
+      if (/job_checkpoints/.test(sql)) return [];
       calls.push({ sql, params });
       return answer(sql, params);
     },

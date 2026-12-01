@@ -12,15 +12,16 @@
 /*    health   every 20 s : the jobs it runs, its free slots      */
 /*    claimed  it took a job ; refused : it did not (busy, ...)   */
 /*    item     one numbered item of a job : output, events, log,  */
-/*             started, exited, paused, resumed, end, abandon ;   */
-/*             kept on its disk                                   */
+/*             started, exited, paused, resumed, checkpoints,     */
+/*             end, abandon ; kept on its disk                    */
 /*             until the controller acks it, resent after a reconnect    */
 /*    fetch    the files of a job it has not cached (a hash)      */
 /*                                                                */
 /*  app -> RTE                                                    */
 /*    welcome  the hello accepted                                 */
 /*    run      a job : what it used to read in the database, its  */
-/*             secrets sealed for it, and its files' hashes       */
+/*             secrets sealed for it, and its files' hashes ; a   */
+/*             resumable playbook's checkpoints too (resume)      */
 /*    cancel   stop a job                                         */
 /*    pause    hold a job before its next task, or let it go on   */
 /*             (paused: true / false ; its hello says the jobs it */

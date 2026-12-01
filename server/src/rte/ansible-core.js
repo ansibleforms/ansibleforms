@@ -66,6 +66,8 @@ function currentIO() {
 // The callback plugin that writes what set_stats gathered to a file (callback_plugins/
 // af_artifacts.py) : the job stores it as its artifacts, a workflow passes it on (AWX's way).
 const CALLBACK_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "callback_plugins");
+// the fact cache of a resumable playbook (cache_plugins/af_facts.py)
+const CACHE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "cache_plugins");
 // where ansible looks for callback plugins when nothing says otherwise
 const DEFAULT_CALLBACK_PATHS = ["~/.ansible/plugins/callback", "/usr/share/ansible/plugins/callback"];
 
@@ -102,6 +104,55 @@ function configCallbackPaths(directory, env) {
     return [];
   }
   return [];
+}
+
+/**
+ * The environment of a playbook that records checkpoints (every one, in a socket mode) : the af_facts fact cache
+ * (its folder first in the cache plugins path, then the ones named before, else ansible's own), the
+ * file the plugins write its checkpoints to, and, when it resumes, the file they restore from.
+ *
+ * Args:
+ *   env (object): the playbook's environment so far.
+ *   checkpointFile (string): the checkpoints file (AF_CHECKPOINT_FILE).
+ *   resumeFile (string): what a resume restores (AF_RESUME_FILE) ; none when it starts afresh.
+ *
+ * Returns:
+ *   object: the environment.
+ */
+export function checkpointEnv(env, checkpointFile, resumeFile = "") {
+  const named = env.ANSIBLE_CACHE_PLUGINS ? env.ANSIBLE_CACHE_PLUGINS.split(path.delimiter).filter(Boolean) : ["~/.ansible/plugins/cache", "/usr/share/ansible/plugins/cache"];
+  const out = { ...env, ANSIBLE_CACHE_PLUGINS: [...new Set([CACHE_DIR, ...named])].join(path.delimiter), ANSIBLE_CACHE_PLUGIN: "af_facts", AF_CHECKPOINT_FILE: checkpointFile };
+  if (resumeFile) out.AF_RESUME_FILE = resumeFile;
+  return out;
+}
+
+/**
+ * The arguments of a resumed playbook : it starts at its first unfinished task (--start-at-task),
+ * without the hosts that had failed (left out of its limit, as ansible had left them out of the
+ * play). A resume that starts the playbook again from its start keeps the arguments as they are.
+ *
+ * Args:
+ *   args (string[]): the playbook's arguments (buildAnsibleArgs), its playbook last.
+ *   resume (object): { startAt, failed }.
+ *
+ * Returns:
+ *   string[]: the arguments.
+ */
+export function resumeArgs(args, resume) {
+  if (!resume) return args;
+  const out = [...args];
+  const playbook = out.pop();
+  const failed = (resume.failed || []).filter(isLiteralHost);
+  if (failed.length) {
+    const at = out.indexOf("--limit");
+    const exclude = failed.map((h) => `!${h}`).join(",");
+    // a limit from a file (a re-run on the failed hosts) is kept : its hosts were literal already
+    if (at >= 0 && !String(out[at + 1]).startsWith("@")) out[at + 1] = `${out[at + 1]},${exclude}`;
+    else if (at < 0) out.push("--limit", `all,${exclude}`);
+  }
+  if (resume.startAt) out.push("--start-at-task", String(resume.startAt));
+  out.push(playbook);
+  return out;
 }
 
 /**
@@ -573,7 +624,7 @@ export async function runAnsibleJob({ jobId, secrets }) {
   // (in the socket modes the controller masks what it writes, and this registers the RTE's own copy)
   await io.registerOutputSecrets(jobId, { form: job.form, extravars, credentials });
   try {
-    return await launchPlaybook(extravars, secrets, jobId, Number(job.lastOrder) || 0);
+    return await launchPlaybook(extravars, secrets, jobId, Number(job.lastOrder) || 0, job.resume || null);
   } finally {
     forgetJobSecrets(jobId);
   }
@@ -613,6 +664,8 @@ export function markUnsafe(value) {
  *   secrets (object): the job's secrets as the app resolved them : { credentials, ansible, vault }.
  *   jobid (number): the job.
  *   counter (number): the last output order of the job.
+ *   resume (object|null): a resumable playbook that starts again from its checkpoints : { startAt,
+ *     failed, facts, vars } ; null for a first run.
  *
  * Returns:
  *   Promise<boolean>: true when the playbook succeeded, false otherwise (the job row says why).
@@ -621,7 +674,7 @@ export function markUnsafe(value) {
  *   Error: a step before the playbook starts failed (its folder could not be found, its
  *     arguments could not be built) ; the private key is cleaned up first.
  */
-async function launchPlaybook(ev, secrets, jobid, counter) {
+async function launchPlaybook(ev, secrets, jobid, counter, resume = null) {
   const credentials = secrets.credentials || {};
   // we make a copy, we don't want to mutate the original
   var extravars = { ...ev };
@@ -738,7 +791,13 @@ async function launchPlaybook(ev, secrets, jobid, counter) {
       return false;
     }
     const limitFileName = rerun ? `limit_${jobid}.txt` : "";
-    const { args, inventory } = buildAnsibleArgs(extravars, { extravarsFileName, hiddenExtravarsFileName, vaultPassword, limitFileName });
+    const built = buildAnsibleArgs(extravars, { extravarsFileName, hiddenExtravarsFileName, vaultPassword, limitFileName });
+    const inventory = built.inventory;
+    // every playbook records checkpoints, where its job's I/O can store them (a socket mode)
+    const resumable = typeof currentIO().writeCheckpoints === "function";
+    // started again from its checkpoints : at its first unfinished task, without its failed hosts
+    const args = resumable && resume ? resumeArgs(built.args, resume) : built.args;
+    if (resumable && resume) logger.notice(`[Job ${jobid}] Resuming from its checkpoints${resume.startAt ? ` at task ${resume.startAt}` : ""}`);
     var cmdObj = {
       directory,
       file: "ansible-playbook",
@@ -765,6 +824,9 @@ async function launchPlaybook(ev, secrets, jobid, counter) {
       // private folder made when the playbook starts (makeEventsFile) ; a host's whole result with
       // them, whatever the playbook's verbosity, as on AWX
       events: true,
+      // a resumable playbook : its checkpoints recorded, and what a resume restores
+      checkpoints: resumable,
+      resume: resumable ? resume : null,
     };
 
     logger.notice("Running from directory: " + cmdObj.directory);
@@ -819,6 +881,11 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
   var eventsDir = "";
   // the file that holds the playbook before its next task while the job is paused (setJobPaused)
   var pauseFile = "";
+  // a resumable playbook : the file its plugins write checkpoints to, read as it grows ; and what
+  // a resume restores (both in the private events folder)
+  var checkpointFile = "";
+  var resumeFile = "";
+  let checkpoints = null;
   // the structured events, read from their file as the playbook writes them
   let events = null;
   // the abort flag lives in the database (Job.abort sets it), so whoever runs the process
@@ -893,6 +960,14 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
         pauseFile = path.join(eventsDir, "pause");
         watchPause(jobid, pauseFile);
       }
+      if (eventsWanted && cmd.checkpoints) {
+        checkpointFile = path.join(eventsDir, "checkpoints.jsonl");
+        fs.closeSync(fs.openSync(checkpointFile, "wx", 0o600));
+        if (cmd.resume) {
+          resumeFile = path.join(eventsDir, "resume.json");
+          writePrivateFile(resumeFile, JSON.stringify({ facts: cmd.resume.facts || {}, vars: cmd.resume.vars || {} }));
+        }
+      }
       // and the artifacts file's folder, private as well
       if (artifactsFile) ({ dir: artifactsDir, file: artifactsFile } = makeArtifactsFile(jobid));
 
@@ -905,7 +980,12 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
         // the RTE's environment without AnsibleForms' own variables : a playbook never reads
         // ENCRYPTION_SECRET, the database password or a token through lookup('env')
         // and, for a playbook, the artifacts plugin that writes what set_stats gathered
-        env: { ...(artifactsFile ? artifactsEnv(playbookEnv(), directory, artifactsFile, eventsFile, pauseFile) : playbookEnv()), ...extraEnv },
+        env: {
+          ...(artifactsFile ? artifactsEnv(playbookEnv(), directory, artifactsFile, eventsFile, pauseFile) : playbookEnv()),
+          ...extraEnv,
+          // a resumable playbook : its fact cache and its checkpoints
+          ...(checkpointFile ? checkpointEnv({ ANSIBLE_CACHE_PLUGINS: playbookEnv().ANSIBLE_CACHE_PLUGINS }, checkpointFile, resumeFile) : {}),
+        },
       });
       child.stdout.setEncoding("utf8");
       child.stderr.setEncoding("utf8");
@@ -987,6 +1067,10 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
       if (eventsFile && io.writeEvents) {
         events = createEventTail({ file: eventsFile, dir: eventsDir, write: (batch) => writeEventsAndPauses(io, jobid, batch) });
       }
+      // and a resumable playbook's checkpoints, the same way (the folder is the events tail's to remove)
+      if (checkpointFile && io.writeCheckpoints) {
+        checkpoints = createEventTail({ file: checkpointFile, write: (batch) => io.writeCheckpoints(jobid, batch) });
+      }
       // add output eventlistener to the process to save output
       // the abort flag is polled every 2 seconds (abortPoll) : no check per chunk any more
       child.stdout.on("data", (data) => output.add("stdout", data));
@@ -1011,6 +1095,7 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
         if (!settle()) return;
         // what the playbook wrote last, before the end line
         await output.flush();
+        if (checkpoints) await checkpoints.stop();
         if (events) await events.stop();
         removeEventsDir(eventsDir);
         // first : ansible-playbook is gone, nothing reads them any more, and the database
@@ -1094,6 +1179,7 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
       const onError = async function (data) {
         if (!settle()) return;
         await output.flush();
+        if (checkpoints) await checkpoints.stop();
         if (events) await events.stop();
         removeEventsDir(eventsDir);
         removeExtravarsFiles();
@@ -1118,7 +1204,8 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
       takeArtifacts(artifactsFile);
       removeEventsDir(artifactsDir);
       // the tail's last read before its folder goes
-      if (events) events.stop().finally(() => removeEventsDir(eventsDir));
+      const tails = [checkpoints, events].filter(Boolean).map((t) => t.stop());
+      if (tails.length) Promise.allSettled(tails).finally(() => removeEventsDir(eventsDir));
       else removeEventsDir(eventsDir);
       io.end(jobid, ++counter, "stderr", "failed", `[ERROR]: ${task} failed: ${e.message || e}`)
         .catch((err) => logger.error(`[Job ${jobid}] Failed to end the job: ${err.message}`))

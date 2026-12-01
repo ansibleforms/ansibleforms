@@ -26,7 +26,8 @@ import { safeParse } from "../lib/safejson.js";
 import { safeEqual } from "../lib/safeEqual.js";
 import { compileTrustProxy } from "../lib/trustProxy.js";
 import { resolveJobSecrets } from "../lib/jobSecrets.js";
-import { sealJobSecrets } from "../lib/sealedSecrets.js";
+import { sealJobSecrets, openJobSecrets } from "../lib/sealedSecrets.js";
+import { storeCheckpoints, loadCheckpoints, resumeRefusal } from "../lib/jobCheckpoints.js";
 import { forgetJobSecrets } from "../lib/outputMask.js";
 import { publish } from "../lib/liveEvents.js";
 import { bundleOf, bundleByHash, readChunks } from "../lib/jobFiles.js";
@@ -1234,7 +1235,7 @@ function settleClaim(jobId, result, entry = null) {
  *   Promise<object>: the message.
  */
 async function runMessage(jobId, entry) {
-  const rows = await mysql.do("SELECT form, extravars, credentials FROM AnsibleForms.`jobs` WHERE id=?", [jobId]);
+  const rows = await mysql.do("SELECT form, extravars, credentials, resumable FROM AnsibleForms.`jobs` WHERE id=?", [jobId]);
   if (!rows?.length) throw new Error(`job ${jobId} does not exist`);
   const extravars = safeParse(rows[0].extravars, {}, `job.extravars id=${jobId}`);
   const creds = safeParse(rows[0].credentials, {}, `job.credentials id=${jobId}`);
@@ -1263,6 +1264,18 @@ async function runMessage(jobId, entry) {
     paths: { playbookRepo, inventoryRepos, ...(playbookRepository ? { playbookRoot: true } : {}) },
     ...(image ? { image: image.ref } : {}),
   };
+  // a resumable playbook that ran before (its process is gone, Job.resume) : its checkpoints, sealed
+  // for this RTE, which starts it again at its first unfinished task with them
+  if (Number(rows[0].resumable)) {
+    const kept = await loadCheckpoints(jobId);
+    if (kept.progress && !resumeRefusal(kept.progress)) {
+      msg.resume = sealJobSecrets(
+        { startAt: kept.progress.restart ? "" : kept.progress.next || "", failed: kept.progress.failed || [], facts: kept.facts, vars: kept.vars },
+        entry.runner.token,
+        jobId
+      );
+    }
+  }
   // an RTE without files of its own : the folders, packed, by their hashes
   if (filesMode(entry) === "transfer") {
     msg.files = await jobFileHashes(inventoryRepos, playbookRepository);
@@ -1973,6 +1986,11 @@ async function storeItem(entry, jobId, item) {
       break;
     case "resumed":
       await Job.markResumed(jobId);
+      break;
+    // a resumable playbook's checkpoints : sealed by the RTE for its runner's token, stored
+    // encrypted (lib/jobCheckpoints.js), never shown
+    case "checkpoints":
+      await storeCheckpoints(jobId, openJobSecrets(item.sealed, entry.runner.token, jobId));
       break;
     case "abandon":
       if (await abandonJobs({ id: jobId })) {

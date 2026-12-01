@@ -32,6 +32,8 @@ import { nodeId } from "../lib/role.js";
 import { NODE_DEAD_SECONDS } from "../lib/nodes.js";
 import { SOCKET_MODES, queueMinutes } from "../rte/socket/protocol.js";
 import { runWorkflow, findWorkflow, canceledGraph } from "./workflowRun.js";
+import { parkResumable } from "../rte/abandon.js";
+import { checkpointProgress, resumeRefusal, removeCheckpoints, removeEndedCheckpoints } from "../lib/jobCheckpoints.js";
 import { workflowHash, fromFailedNodeCheck } from "../lib/workflowRelaunch.js";
 import { jobTypeOf } from "../lib/jobTypes.js";
 import { hostsFromEvents, hostsFromRecap, ranHostsFromRecap, rerunDiffers, rerunLimit, fallbackLimit } from "../lib/failedHosts.js";
@@ -73,7 +75,9 @@ function pushForminfoToExtravars(formObj, extravars, creds = {}) {
     "playbookRepository",
     // a workflow node's run (models/workflowRun.js) : AWX's skip_tags and verbosity level
     "skipTags",
-    "verbosity"
+    "verbosity",
+    // a playbook that resumes from its checkpoints when its RTE restarted (7.10.0)
+    "resumable"
   ];
   for (const fieldName of topFields) {
     // Check if the field exists in formObj and if the property is not present in extravars
@@ -374,6 +378,8 @@ var Job = function (job) {
     if (job.stored_job_id) this.stored_job_id = job.stored_job_id;
     // the schedule that started it (Schedule.launch), only when there is one
     if (job.schedule_id) this.schedule_id = job.schedule_id;
+    // a playbook of a form with resumable: true (its RTE records checkpoints), only when it is one
+    if (job.resumable) this.resumable = 1;
   }
   if (job.step && job.step != "") {
     // allow single step update
@@ -497,7 +503,16 @@ Job.abandonDeadNodes = async function (self = nodeId) {
   const rteRecent = minutes
     ? " AND EXISTS (SELECT 1 FROM AnsibleForms.`nodes` rn WHERE rn.id=j.host AND rn.role='rte' AND rn.last_seen > (NOW() - INTERVAL ? SECOND))"
     : "";
-  // step 3 : the dead-node rule, but for the jobs of a socket-mode RTE still in its window
+  // step 3 : a resumable playbook with its checkpoints on such an RTE : parked, paused, rather than
+  // abandoned (rte/abandon.js parkResumable : a Resume starts it again at its first unfinished task)
+  const deadHost =
+    `(j.status IN ('running','paused')) and j.host IS NOT NULL and j.host<>? ` +
+    "and NOT EXISTS (SELECT 1 FROM AnsibleForms.`nodes` n WHERE n.id=j.host AND n.last_seen > (NOW() - INTERVAL ? SECOND)) " +
+    `and NOT (${onSocketRte}${rteRecent})`;
+  await parkResumable(deadHost, [self, NODE_DEAD_SECONDS, SOCKET_MODES, ...(minutes ? [minutes * 60] : [])]).catch((e) =>
+    logger.warning(`The resumable playbooks of stopped runners were not parked: ${e.message}`)
+  );
+  // step 4 : the dead-node rule, but for the jobs of a socket-mode RTE still in its window
   const res = await mysql.do(
     "UPDATE AnsibleForms.`jobs` j set j.status='abandoned',j.abort_requested=0 " +
     // and a playbook paused on that RTE : its process is gone with it (a paused workflow job is
@@ -653,6 +668,8 @@ Job.endJobStatus = async (
       logger.debug(`Job ${jobid} has ended already: not ending it again as ${status}`);
       return;
     }
+    // a resumable playbook's checkpoints : of no use any more
+    await removeCheckpoints(jobid).catch((e) => logger.debug(`Job ${jobid}: its checkpoints were not removed: ${e.message}`));
     await Job.createOutput({
       output: message,
       output_type: stream,
@@ -1075,6 +1092,79 @@ async function endPausedAbort(id, user, reason = "") {
 }
 
 /**
+ * Why a paused playbook cannot go on, if it cannot : its process is gone (no RTE holds it) and it
+ * is not resumable (resumable: true), kept no checkpoint, or stopped where nothing can be restored
+ * (a pending handler, a dynamic include before it ...). The job page then offers Abort only.
+ *
+ * Args:
+ *   job (object): { status, job_type, host, resumable, id }.
+ *
+ * Returns:
+ *   Promise<string|null>: the reason, null when it can resume (or is no paused playbook).
+ */
+Job.resumeRefusal = async function (job) {
+  if (job?.status !== "paused" || job.job_type !== "ansible" || job.host) return null;
+  if (!Number(job.resumable)) return "its runner no longer runs it, and it kept no checkpoint (it started before 7.10.0)";
+  return resumeRefusal(await checkpointProgress(job.id));
+};
+
+/**
+ * Why a paused job cannot go on, by its id (the job page hides Resume then, Abort is left).
+ *
+ * Args:
+ *   id (number): the job.
+ *
+ * Returns:
+ *   Promise<string|null>: the reason, null when it can resume.
+ */
+Job.pausedRefusal = async function (id) {
+  const rows = await mysql.do("SELECT id, status, job_type, host, resumable FROM AnsibleForms.`jobs` WHERE id=?", [id]);
+  return rows?.[0] ? Job.resumeRefusal(rows[0]) : null;
+};
+
+/**
+ * Resumes a resumable playbook whose process is gone (its RTE restarted) : running again, its
+ * runner runs it once more from its first unfinished task, with the facts and the variables its
+ * checkpoints kept (runners/rteHub.js runMessage), followed by this node.
+ *
+ * Args:
+ *   user (object): who resumes it.
+ *   job (object): the job's row.
+ *
+ * Returns:
+ *   Promise<object>: { id }.
+ *
+ * Raises:
+ *   ConflictError: it cannot resume (Job.resumeRefusal says why).
+ */
+async function resumeFromCheckpoints(user, job) {
+  const id = job.id;
+  const refused = await Job.resumeRefusal(job);
+  if (refused) throw new Errors.ConflictError(`Job ${id} cannot resume: ${refused}. Abort it`);
+  const progress = await checkpointProgress(id);
+  // the time it was paused, left out of its duration (the jobs page counts it from paused_seconds)
+  await Job.countPausedTime(id);
+  const moved = await Job.transitionStatus(id, ["paused"], { status: "running", tracker: nodeId, paused_at: null, pause_requested: 0, paused_by: null });
+  if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer paused`);
+  // its process is gone : nothing else writes its output now
+  await Job.printJobOutput(
+    `changed: [Resumed by ${user.username}: the playbook starts again at ${progress?.next ? `task ${progress.next}` : "its start"}]`,
+    "stdout",
+    id,
+    (await Job.lastOrder(id)) + 1
+  );
+  // its runner takes it again : this node at once when it holds the runner's socket, another
+  // within seconds (runners/rteHub.js dispatch)
+  const rows = await mysql.do("SELECT runner FROM AnsibleForms.`jobs` WHERE id=?", [id]);
+  const row = rows?.[0]?.runner ? await Runner.findByName(rows[0].runner) : null;
+  if (row && SOCKET_MODES.includes(row.rte_mode)) {
+    const { kick } = await import("../runners/rteHub.js");
+    kick(id, row);
+  }
+  return { id };
+}
+
+/**
  * Aborts the jobs paused longer than the pause time limit (JOB_PAUSE_MAX_HOURS, the Paused jobs
  * system task) : a workflow job, or a playbook whose process is gone, ends at once ; a playbook its
  * RTE holds ends once the RTE stopped it, as any abort.
@@ -1085,6 +1175,9 @@ async function endPausedAbort(id, user, reason = "") {
  * Returns:
  *   Promise<number>: the jobs aborted.
  */
+// the checkpoints of the jobs no longer under way (lib/jobCheckpoints.js), for the Paused jobs task
+Job.removeEndedCheckpoints = () => removeEndedCheckpoints();
+
 Job.abortPausedTooLong = async function (hours) {
   const rows = await mysql.do(
     "SELECT id FROM AnsibleForms.`jobs` WHERE status='paused' AND paused_at IS NOT NULL AND paused_at < (UTC_TIMESTAMP() - INTERVAL ? HOUR)",
@@ -1120,7 +1213,7 @@ Job.resume = async function (user, id) {
   logger.notice(`Resuming job ${id}`);
   await assertManages(user, id);
   const rows = await mysql.do(
-    "SELECT id, form, status, job_type, parent_id, runner, runner_kind, host, extravars, credentials, pause_requested, pause_state, workflow_hash FROM AnsibleForms.`jobs` WHERE id=?",
+    "SELECT id, form, status, job_type, parent_id, runner, runner_kind, host, resumable, extravars, credentials, pause_requested, pause_state, workflow_hash FROM AnsibleForms.`jobs` WHERE id=?",
     [id]
   );
   const job = rows?.[0];
@@ -1197,7 +1290,7 @@ async function resumeWorkflow(user, job) {
  */
 async function resumePlaybook(user, job) {
   const id = job.id;
-  if (!job.host) throw new Errors.ConflictError(`Job ${id} cannot resume: its runner no longer runs it. Abort it`);
+  if (!job.host) return resumeFromCheckpoints(user, job);
   // the time it was paused, left out of its duration (the jobs page counts it from paused_seconds)
   await Job.countPausedTime(id);
   const moved = await Job.transitionStatus(id, ["paused"], { status: "running", paused_at: null, pause_requested: 0, paused_by: null });
@@ -1998,6 +2091,8 @@ Job.launch = async function ({
         stored_job_id: fromStoredJob,
         // the schedule that started it ; none for a step, nor a launch of another kind
         schedule_id: isStep ? null : scheduleId,
+        // every playbook : its RTE records checkpoints, to resume from after a restart
+        resumable: jobtype === "ansible",
       })
     );
   } catch (err) {

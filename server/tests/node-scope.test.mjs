@@ -25,6 +25,8 @@ beforeEach(() => {
   calls = [];
   lockRow = null;
   mysql.do = async (sql, params) => {
+    // the parking of resumable playbooks (rte/abandon.js parkResumable) : a query of its own
+    if (/job_checkpoints/.test(sql)) return [];
     calls.push({ sql, params });
     // the designer_lock row : one row, its data the holder as JSON
     const holderIs = (u, t) => lockRow && (() => { try { const d = JSON.parse(lockRow.data); return d.username === u && d.type === t; } catch { return false; } })();

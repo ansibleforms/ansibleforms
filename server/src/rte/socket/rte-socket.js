@@ -25,7 +25,7 @@ import appConfig from "../../../config/app.config.js";
 import ansibleConfig from "../../../config/ansible.config.js";
 import { nodeId } from "../../lib/role.js";
 import { appVersion as version } from "../../lib/version.js";
-import { openJobSecrets } from "../../lib/sealedSecrets.js";
+import { openJobSecrets, sealJobSecrets } from "../../lib/sealedSecrets.js";
 import { collectSecrets, registerJobSecrets, maskOutput } from "../../lib/outputMask.js";
 import { installFatalHandlers } from "../../lib/fatal.js";
 import { safeEqual, bearerToken } from "../../lib/safeEqual.js";
@@ -298,7 +298,8 @@ const socketJobIO = {
   async load(jobId) {
     const entry = jobs.get(jobId);
     if (!entry) return null;
-    return { form: entry.job?.form || "", extravars: entry.job?.extravars ?? {}, lastOrder: Number(entry.job?.lastOrder) || 0 };
+    // resume : what a resumable playbook restores when it starts again from its checkpoints
+    return { form: entry.job?.form || "", extravars: entry.job?.extravars ?? {}, lastOrder: Number(entry.job?.lastOrder) || 0, resume: entry.resume || null };
   },
   // the controller masks what it stores ; this keeps the credentials' secrets out of the spool too
   async registerOutputSecrets(jobId, { credentials = {} } = {}) {
@@ -360,6 +361,11 @@ const socketJobIO = {
   async resumed(jobId) {
     emit(jobId, { kind: "resumed" });
   },
+  // a resumable playbook's checkpoints (facts, variables, progress) : sealed for this RTE's token
+  // before the spool, so no secret value they hold sits on its disk ; the controller opens them
+  async writeCheckpoints(jobId, entries) {
+    emit(jobId, { kind: "checkpoints", sealed: sealJobSecrets(entries, process.env.RTE_TOKEN || "", jobId) });
+  },
 };
 
 // ─── messages from the controller ────────────────────────────────────────────────────
@@ -409,8 +415,11 @@ async function onRun(msg) {
   const cap = capacity();
   if (cap.maxJobs && cap.running >= cap.maxJobs) return refuse(`this runner runs ${cap.running} jobs already (RTE_MAX_JOBS)`, true);
   let secrets;
+  // and a resumable playbook's checkpoints, when it starts again from them
+  let resume = null;
   try {
     secrets = openJobSecrets(msg.sealed, process.env.RTE_TOKEN || "", jobId);
+    if (msg.resume) resume = openJobSecrets(msg.resume, process.env.RTE_TOKEN || "", jobId);
   } catch (err) {
     return refuse(err.message);
   }
@@ -419,6 +428,7 @@ async function onRun(msg) {
     job: msg.job || {},
     paths: msg.paths || {},
     files: msg.files || {},
+    resume,
     dirs: null,
     folder: null,
     abort: false,
