@@ -55,6 +55,7 @@ import { useSectionSave } from '@/composables/useSectionSave';
 import { rteDefinitionsFromYaml, pickEntries } from '@/lib/importEntries';
 import { useImportPick } from '@/composables/useImportPick';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
+import { leavesDesignerSection } from '@/config/designerTabs';
 import { useAppStore } from '@/stores/app';
 import { explorerFolded, explorerColumns, openFirstExplorerItem } from '@/config/fileExplorer';
 
@@ -1114,10 +1115,15 @@ function revert() {
 // another file, a new runtime environment, another page, or another section of the designer :
 // asked first in the app's Unsaved changes dialog, as every section and every page that saves
 // (useUnsavedGuard) : Save and leave while the lock is held (not read only) and the YAML reads,
-// Leave without saving (the changes dropped), or Cancel to stay. Closing or reloading the tab
+// Leave without saving (the changes dropped : revert), or Cancel to stay. An address (Back,
+// Forward, a link) asks through the router, whose guard waits for the answer : the address and the
+// history stay as they were on Cancel ; its YAML, Visual and Preview tabs show the same runtime
+// environment, no question between them (leavesDesignerSection). Closing or reloading the tab
 // asks in the browser's own words.
 const { ask: askToLeaveImage } = useUnsavedGuard(dirty, () => save(), {
   canSave: () => !props.readOnly && !yamlError.value,
+  discard: revert,
+  asksOnUpdate: leavesDesignerSection,
 });
 
 /**
@@ -1130,10 +1136,8 @@ const { ask: askToLeaveImage } = useUnsavedGuard(dirty, () => save(), {
  */
 async function mayLeave() {
   if (!dirty.value) return true;
-  if (!(await askToLeaveImage())) return false;
-  // left without saving : the changes dropped, so the step finds the runtime environment clean
-  if (dirty.value) revert();
-  return true;
+  // left without saving : the changes dropped (discard), so the step finds it clean
+  return askToLeaveImage();
 }
 
 /**

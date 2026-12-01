@@ -26,13 +26,13 @@
 /*      reveal: the Visual tab asks for the YAML (on a line)      */
 /*                                                                */
 /******************************************************************/
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import { useRouter, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
+import { ref, computed, watch, onMounted } from 'vue';
 import axios from 'axios';
 import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import Helpers from '@/lib/Helpers';
-import { askToLeave } from '@/lib/unsavedPrompt';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
+import { leavesDesignerSection } from '@/config/designerTabs';
 import { varsKind } from '@/config/varsFile';
 import { workflowSkeleton } from '@/config/workflowFile';
 import { newYamlText, savedTexts } from '@/lib/newYamlText';
@@ -50,7 +50,6 @@ import {
 } from '@/lib/importEntries';
 
 const { t } = useI18n();
-const router = useRouter();
 const emit = defineEmits(['init', 'reveal']);
 const props = defineProps({
   kind: { type: String, required: true },
@@ -724,23 +723,27 @@ async function remove() {
 const { treeWidthPct, startResize } = useExplorerResize('.af-files');
 
 // ─── leaving with changes ─────────────────────────────────────────────────────
-// another file, another page, or another section or tab of the designer : asked first, in the
-// app's Unsaved changes dialog as every page that saves. The designer asks before it switches
-// (leave, exposed) ; an address asks through the router.
+// another file, another page, or another section of the designer : asked first, in the app's
+// Unsaved changes dialog as every section and every page that saves (useUnsavedGuard) : Save and
+// leave (unless the designer is read only : the dialog then says the changes cannot be saved here),
+// Leave without saving (the changes dropped), or Cancel to stay. The designer asks before it
+// switches (leave, exposed) ; an address (Back, Forward, a link) asks through the router, whose
+// guard waits for the answer : the address and the history stay as they were on Cancel. The YAML,
+// Visual and Preview tabs show the same file : no question between them (leavesDesignerSection).
+const { ask: askToLeaveFile } = useUnsavedGuard(dirty, () => save(), {
+  canSave: () => !props.readOnly,
+  discard: () => (content.value = loadedContent.value),
+  asksOnUpdate: leavesDesignerSection,
+});
 /**
- * Asks before a step that closes the file open with changes : Save and leave (unless the
- * designer is read only : the dialog then says the changes cannot be saved here), Leave
- * without saving (the changes dropped), or Cancel to stay.
+ * Asks before a step that closes the file open with changes, then runs it unless the answer is to
+ * stay ; left without saving, the changes are dropped first, so the step finds the file clean.
  *
  * Args:
  *   go (function): the step (open another file, switch the section, the tab, go to a page).
  */
 async function askThenGo(go) {
-  const leave = await askToLeave(props.readOnly ? null : save, () => dirty.value);
-  if (!leave) return;
-  // left without saving : the changes dropped, so the step finds the file clean
-  content.value = loadedContent.value;
-  go();
+  if (await askToLeaveFile()) go();
 }
 /**
  * Runs a step that closes the file open : at once without changes, after the question with.
@@ -759,22 +762,6 @@ function leave(go) {
   askThenGo(go);
   return false;
 }
-function guard(to, from) {
-  if (!dirty.value) return true;
-  // the YAML, Visual and Preview tabs of a section show the same file : only their address changes
-  // (/designer/inventories/yaml, /visual), so no question, and the tab never moves without it
-  const section = (r) => r.path.split('/')[2];
-  if (section(to) === section(from) && to.path.startsWith('/designer/')) return true;
-  askThenGo(() => router.push(to.fullPath));
-  return false;
-}
-onBeforeRouteUpdate(guard);
-onBeforeRouteLeave(guard);
-function onBeforeUnload(e) {
-  if (dirty.value) e.preventDefault();
-}
-window.addEventListener('beforeunload', onBeforeUnload);
-onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload));
 
 /**
  * Loads the files and opens the first the explorer lists (for the inventories, the first

@@ -74,9 +74,13 @@ describe('the leave guards', () => {
     expect(read('pages/designer.vue')).toMatch(/useUnsavedGuard\(isDirty, /);
     for (const file of ['composables/useUnsavedGuard.js', 'components/AppProjectFiles.vue']) {
       const text = read(file);
-      expect(text, file).toMatch(/askToLeave\(/);
       expect(text, file).not.toMatch(/saveAndClose|closeWithoutSaving|leaveConfirm|unsavedConfirm/);
     }
+    expect(read('composables/useUnsavedGuard.js')).toMatch(/askToLeave\(/);
+    // the file explorer : the same guard, Save and leave only while it is not read only
+    expect(read('components/AppProjectFiles.vue')).toMatch(
+      /useUnsavedGuard\(dirty, \(\) => save\(\), \{\s*canSave: \(\) => !props\.readOnly,/,
+    );
     // the runtime environments : the same guard, Save and leave only while they can be saved
     // (the lock held), no discard question of their own
     const rte = read('components/AppRteImages.vue');
