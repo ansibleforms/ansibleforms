@@ -136,9 +136,9 @@ const sections = computed(() => {
         icon: m.icon,
         badge: badgesShown.value ? count(m.status) : null,
         badgeLoading: !badgesShown.value,
-        // a job waiting for approval or paused needs someone (to approve it, to resume it) : its count
-        // stands out, in the orange of its status
-        badgeAlert: badgesShown.value && ['approve', 'paused'].includes(m.status) && count(m.status) > 0,
+        // what is going on now (running, paused, waiting for an approval) : its count stands out, in
+        // orange, while there is any
+        badgeAlert: badgesShown.value && ['running', 'paused', 'approve'].includes(m.status) && count(m.status) > 0,
         active: isJobsList.value && props.status === m.status,
         action: () => pick(m.status),
       }));
