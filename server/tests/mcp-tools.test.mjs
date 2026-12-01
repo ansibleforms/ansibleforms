@@ -145,6 +145,8 @@ describe("MCP tools", () => {
       user,
       fromClient: true,
       validated: true,
+      // __ansibleforms__.job.launch
+      launch: "mcp",
       credentials: { cred: "cluster_c1" },
       extravars: {
         cluster: "c1",

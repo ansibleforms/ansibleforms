@@ -38,6 +38,7 @@ import { hostsFromEvents, hostsFromRecap, ranHostsFromRecap, rerunDiffers, rerun
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
 import { storedJobOfLaunch, markStoredJobUsed } from "../lib/storedJobUse.js";
 import { attentionFromArtifacts, withoutAttention, MESSAGE_MAX } from "../lib/jobAttention.js";
+import { setAnsibleformsExtravars, withJobId, storedUser } from "../lib/ansibleformsExtravars.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -92,8 +93,6 @@ function pushForminfoToExtravars(formObj, extravars, creds = {}) {
   if (extravars.__scmBranch__ === undefined && formObj.scm_branch !== undefined) extravars.__scmBranch__ = formObj.scm_branch;
   // `job:` is `template:` in a Rundeck's or a Jenkins' words : the runners read __template__
   if (extravars.__template__ === undefined && formObj.job !== undefined) extravars.__template__ = formObj.job;
-  // the form that started the job, for the playbook to read as `__formname__`
-  if (extravars.__formname__ === undefined && formObj.name !== undefined) extravars.__formname__ = formObj.name;
   extravars["__credentials__"] = { ...extravars["__credentials__"], ...creds };
   // console.log(extravars)
 }
@@ -345,7 +344,8 @@ async function assertLaunchScope(user, jobType, extravars, creds, formType) {
  * precisely the claim the FAQ tells playbook authors to assert on.
  */
 function setUserExtravars(extravars, user, formObj, replay = false) {
-  const source = replay ? extravars.ansibleforms_user : user;
+  // a stored job's submitter : in __ansibleforms__.user, or ansibleforms_user of a job stored before it
+  const source = replay ? storedUser(extravars) : user;
   delete extravars.ansibleforms_user;
   if (source === undefined || source === null) return extravars;
   const trimmed = Helpers.userForExtravars(source, formObj?.userExtravars);
@@ -1497,7 +1497,11 @@ Job.launch = async function ({
   // Set ONLY by a schedule's launch (Schedule.launch) : the schedule that starts it, kept by the
   // job (jobs.schedule_id) for the schedule's Runs tab ; a step of a multistep never names one,
   // its parent job does
-  scheduleId = null
+  scheduleId = null,
+  // how it was started (__ansibleforms__.job.launch, lib/ansibleformsExtravars.js) : set by a
+  // caller the others do not tell apart (a relaunch with changes, the MCP server) ; else from
+  // replay, scheduleId and storedJobId
+  launch = null
 }) {
   let creds = credentials; // Alias for backward compatibility internally
 
@@ -1542,6 +1546,9 @@ Job.launch = async function ({
   if (serverExtravars && typeof serverExtravars === "object") Object.assign(extravars, serverExtravars);
 
   if (!isStep) setUserExtravars(extravars, user, formObj, replay);
+  // what AnsibleForms tells the playbook about the job (__ansibleforms__), built here, never taken
+  // from the extravars : a step's starts from its parent's
+  setAnsibleformsExtravars(extravars, { form, formObj, parentId, launch: isStep ? "step" : launch ?? (replay ? "relaunch" : scheduleId ? "schedule" : storedJobId ? "stored" : "form") });
 
   pushForminfoToExtravars(formObj, extravars, creds);
 
@@ -1594,7 +1601,7 @@ Job.launch = async function ({
   }
 
   logger.debug(`Job id ${jobid} is created`);
-  extravars["__jobid__"] = jobid;
+  withJobId(extravars, jobid);
 
   // launched from a stored job : it was used just now (stored_jobs.last_used_at)
   if (fromStoredJob) await markStoredJobUsed(fromStoredJob, jobid);
@@ -1724,7 +1731,7 @@ Job.continue = async function ({ form, user, credentials = {}, extravars = {}, j
   formObj = formConfig.forms[0]; // we take the first one, as it should be the only one
 
   pushForminfoToExtravars(formObj, extravars, creds);
-  extravars["__jobid__"] = jobid;
+  withJobId(extravars, jobid);
 
   // console.log(formObj)
   // we have form and we have access
@@ -1772,6 +1779,7 @@ Job.continue = async function ({ form, user, credentials = {}, extravars = {}, j
   // pushForminfoToExtravars above may have added what the form gained since the launch.
   const storedExtravars = { ...extravars };
   delete storedExtravars.__jobid__;
+  if (storedExtravars.__ansibleforms__?.job) storedExtravars.__ansibleforms__ = { ...storedExtravars.__ansibleforms__, job: { ...storedExtravars.__ansibleforms__.job, id: null } };
   await mysql.do("UPDATE AnsibleForms.`jobs` SET extravars=? WHERE id=?", [JSON.stringify(storedExtravars), jobid]);
 
   // Launch job in background and return immediately
@@ -2017,7 +2025,7 @@ Job.relaunchWithValues = async function ({ user, id, values = {}, verbose = fals
   if (verbose) extravars.__verbose__ = true;
   logger.notice(`Relaunching job ${id} with form ${job.form}, with ${Object.keys(values || {}).length} changed field(s)`);
   const launched = await Job.launch({
-    form: job.form, user, credentials, extravars, rawFormData, fromClient: true, validated: true, serverExtravars,
+    form: job.form, user, credentials, extravars, rawFormData, fromClient: true, validated: true, serverExtravars, launch: "relaunch",
     // launched from a stored job : so is its relaunch, with or without changes, as a launch of
     // the form after Load is with values changed. Checked again as the relauncher (a stored job
     // deleted since, or not theirs to see, is skipped) before the new job keeps it and its last
@@ -3090,6 +3098,9 @@ Multistep.launch = async function ({
               } else {
                 delete ev.ansibleforms_user;
               }
+              // and what AnsibleForms tells the playbook : the step's own is built from it
+              if (extravars.__ansibleforms__ !== undefined) ev.__ansibleforms__ = extravars.__ansibleforms__;
+              else delete ev.__ansibleforms__;
             }
             // wait the promise of step
             if (!finalSuccessStatus) {

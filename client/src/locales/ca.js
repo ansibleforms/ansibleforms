@@ -3246,7 +3246,7 @@ export default {
     formVerbose: 'Detallat',
     formKeepExtravars: 'Conserva les extravars',
     formUserExtravars: "Dades de l'usuari enviades al playbook",
-    formUserExtravarsHelp: "Les claus d'ansibleforms_user que rep el playbook.",
+    formUserExtravarsHelp: "Les claus d'__ansibleforms__.user que rep el playbook.",
     userExtravarsDefault: 'Predeterminat de la instància',
     userExtravarsAll: "Totes: totes les dades de l'usuari",
     userExtravarsNone: "Cap: sense dades de l'usuari",

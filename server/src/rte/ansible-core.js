@@ -19,6 +19,7 @@ import logger from "../lib/logger.js";
 import Cmd from "../lib/cmd.js";
 import Helpers from "../lib/common.js";
 import { safeParse } from "../lib/safejson.js";
+import { withJobId } from "../lib/ansibleformsExtravars.js";
 import ansibleConfig from "../../config/ansible.config.js";
 import appConfig from "../../config/app.config.js";
 import { nodeId } from "../lib/role.js";
@@ -441,8 +442,8 @@ export async function runAnsibleJob({ jobId, secrets }) {
   const job = await io.load(jobId);
   if (!job) throw new Error(`Job ${jobId} does not exist`);
   const extravars = typeof job.extravars === "string" ? safeParse(job.extravars, {}, `job.extravars id=${jobId}`) : { ...(job.extravars || {}) };
-  // stored before the id was known
-  extravars.__jobid__ = jobId;
+  // stored before the id was known : __ansibleforms__.job.id (and __jobid__, deprecated)
+  withJobId(extravars, jobId);
   const credentials = secrets.credentials || {};
   // what the output must not show : the credentials' secrets and the password fields' values
   // (in the socket modes the controller masks what it writes, and this registers the RTE's own copy)

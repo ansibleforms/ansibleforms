@@ -3248,7 +3248,7 @@ export default {
     formVerbose: 'Verbeux',
     formKeepExtravars: 'Conserver extravars',
     formUserExtravars: "Données de l'utilisateur envoyées au playbook",
-    formUserExtravarsHelp: 'Les clés de ansibleforms_user reçues par le playbook.',
+    formUserExtravarsHelp: 'Les clés de __ansibleforms__.user reçues par le playbook.',
     userExtravarsDefault: "Par défaut de l'instance",
     userExtravarsAll: "Toutes : toutes les données de l'utilisateur",
     userExtravarsNone: "Aucune : aucune donnée de l'utilisateur",
