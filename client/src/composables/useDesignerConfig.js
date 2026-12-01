@@ -554,31 +554,34 @@ export function useDesignerConfig({
     loadFailed.value = false;
     try {
       const formConfig = await Form.loadAll();
-      forms.value = {};
-      formMeta.value = {};
+      categories.value = YAML.stringify(formConfig.categories);
+      roles.value = YAML.stringify(formConfig.roles);
+      // none in the configuration : none here either (a reload keeps nothing of the text before)
+      constants.value = formConfig.constants ? YAML.stringify(formConfig.constants) : '';
+      // where the categories and the constants are, each file's text (before the baseline : a load is
+      // never a change)
+      await loadKeyFiles();
+      // the forms, read whole before they take the place of the ones on screen : a reload keeps
+      // those on screen while the files of the categories and the constants are read
+      const nextForms = {};
+      const nextMeta = {};
+      formConfig.forms.forEach((f, i) => {
+        const id = `form_${i}`;
+        // readOnly : a subform a form of the user's uses, none of their roles in its own (the role
+        // option designAllForms off) - shown, not saved (the server refuses it)
+        nextMeta[id] = { source: f.source, repository: f.repository, readOnly: !!f.readOnly };
+        delete f.source;
+        delete f.repository;
+        delete f.readOnly;
+        nextForms[id] = YAML.stringify(f);
+      });
       // Drag order belongs to the document that was on screen, and form ids are POSITIONAL
       // (form_0, form_1, ...) so they are reused by the next load. Keeping the map across a
       // reload therefore applied one document's ordering to a different one - silently
       // rearranging forms the user never touched, including after a discard.
       formOrderMap.value = {};
-      categories.value = YAML.stringify(formConfig.categories);
-      roles.value = YAML.stringify(formConfig.roles);
-      if (formConfig.constants) {
-        constants.value = YAML.stringify(formConfig.constants);
-      }
-      // where the categories and the constants are, each file's text (before the baseline : a load is
-      // never a change)
-      await loadKeyFiles();
-      formConfig.forms.forEach((f, i) => {
-        const id = `form_${i}`;
-        // readOnly : a subform a form of the user's uses, none of their roles in its own (the role
-        // option designAllForms off) - shown, not saved (the server refuses it)
-        formMeta.value[id] = { source: f.source, repository: f.repository, readOnly: !!f.readOnly };
-        delete f.source;
-        delete f.repository;
-        delete f.readOnly;
-        forms.value[id] = YAML.stringify(f);
-      });
+      formMeta.value = nextMeta;
+      forms.value = nextForms;
       selectDefaultForm();
       for (const source of files.value) {
         collapsedPaths.value.add(`file:${source || '__base__'}`);
@@ -837,12 +840,9 @@ export function useDesignerConfig({
 
   // re-read the forms from disk (working trees + staging) into the designer,
   // discarding any in-memory edits
+  // (what shows stays on screen until the new content takes its place : loadForms replaces every
+  // text, none is emptied first)
   async function reloadFromDisk() {
-    forms.value = {};
-    categories.value = '';
-    roles.value = '';
-    constants.value = '';
-    currentForm.value = null;
     await loadForms(); // sets a fresh baseline => isDirty false
   }
 

@@ -1554,7 +1554,13 @@ provide('designer', {
         <template #default>
           <!-- loading (the lock not read yet, or being taken) : the editor's lines as grey placeholders,
                filling the card (which fills the page) -->
-          <AppSkeleton v-if="lockLoading || !lockRead" shape="editor" :count="40" />
+          <AppSkeleton
+            v-if="lockLoading || !lockRead"
+            shape="section"
+            :count="40"
+            toolbar
+            :columns="explorerColumns(treeWidthPct)"
+          />
           <!-- someone else holds the lock : nothing shown, only who, as when the designer is off -->
           <div
             v-else-if="lock && lock.lock && !lock.match"
@@ -1577,7 +1583,14 @@ provide('designer', {
             <p class="fs-6 mb-3">{{ t('designer.loadFailedHint') }}</p>
             <BsButton icon="rotate-right" @click="loadForms()">{{ t('designer.retry') }}</BsButton>
           </div>
-          <AppSkeleton v-else-if="lock && !lock.free && !loaded" shape="editor" :count="40" />
+          <!-- the configuration read : the section's toolbar, editor and explorer as grey placeholders -->
+          <AppSkeleton
+            v-else-if="lock && !lock.free && !loaded"
+            shape="section"
+            :count="40"
+            toolbar
+            :columns="explorerColumns(treeWidthPct)"
+          />
           <div
             v-else-if="lock && lock.free"
             class="d-flex flex-column align-items-center justify-content-center py-5 text-muted"

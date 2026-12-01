@@ -239,13 +239,13 @@ function jobsPage(words, section, t) {
  *   options (object): the user's role options (the profile's menu).
  *
  * Returns:
- *   Object|null: { frame, crumbs, tabs, buttons, parts: [{ shape, count, card, wide }], bare, fill } - frame the left
+ *   Object|null: { frame, crumbs, tabs, buttons, parts: [{ shape, count, card, wide, toolbar }], bare, fill } - frame the left
  *     menu beside it ('settings', 'jobs', 'form', 'profile', 'designer'), crumbs the title's
  *     steps (the section first), tabs how many tabs above the card, buttons the widths of those
  *     on the title line, parts the content's
  *     placeholders (card : in a card of their own, on a page without the card ; wide : fields
- *     across the card) ; fill : the page fills the window (af-fill-page) ; null when the address
- *     names no known page.
+ *     across the card ; toolbar : a designer section's toolbar above it) ; fill : the page fills
+ *     the window (af-fill-page) ; null when the address names no known page.
  */
 export function pageSkeleton(path, { t, locale }, options) {
   const clean = path.replace(/\/+$/, '') || '/';
@@ -278,9 +278,15 @@ export function pageSkeleton(path, { t, locale }, options) {
       parts: [{ shape: 'detail', count: 4, card: true }],
     };
   }
-  // the designer : its title until it is started, its editor's lines
+  // the designer : its title until it is started, a section's toolbar, editor and explorer (as the
+  // designer shows them while it reads its configuration)
   if (words[0] === 'designer') {
-    return { frame: 'designer', crumbs: [section], parts: [{ shape: 'editor', count: 40 }], fill: true };
+    return {
+      frame: 'designer',
+      crumbs: [section],
+      parts: [{ shape: 'section', count: 40, toolbar: true }],
+      fill: true,
+    };
   }
   return null;
 }

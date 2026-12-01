@@ -54,6 +54,11 @@ function followsShown(path) {
 /*                      numbered lines                            */
 /*             'editor' lines beside a gutter (the designer, the  */
 /*                      server log)                               */
+/*             'section' a designer section : its editor's lines  */
+/*                      (count) and, on its right, its file       */
+/*                      explorer's heading and rows, sized as the */
+/*                      section's own (toolbar : its toolbar's    */
+/*                      buttons above)                            */
 /*             'tabs'   a row of tabs, the first one open         */
 /*             'inline' one bar in a line of text (a title that   */
 /*                      is not known yet)                         */
@@ -71,6 +76,12 @@ function followsShown(path) {
 /*      delay: Number - milliseconds before anything shows (0 :   */
 /*             at once, as the start-up screen)                   */
 /*      width: String - the bar's width, for 'inline'             */
+/*      toolbar: Boolean - for 'section' : its toolbar's row of   */
+/*              buttons above (the designer's own while it reads  */
+/*              its configuration)                                */
+/*      columns: String - for 'section' : its editor's, its line's */
+/*              and its explorer's widths (config/fileExplorer.js */
+/*              explorerColumns) ; none : as a section opens      */
 /*      widths: Array - the buttons' widths in pixels, for        */
 /*              'buttons' (as their labels make them), 'search'   */
 /*              for a table's search box ; none : count buttons   */
@@ -84,6 +95,7 @@ function followsShown(path) {
 
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { EXPLORER_WIDTH, explorerColumns, explorerFolded } from '@/config/fileExplorer';
 
 // INIT
 
@@ -97,6 +109,8 @@ const props = defineProps({
   delay: { type: Number, default: 150 },
   width: { type: String, default: '8em' },
   widths: { type: Array, default: null },
+  toolbar: { type: Boolean, default: false },
+  columns: { type: String, default: '' },
 });
 
 // ------------------------------------------------------------------
@@ -145,6 +159,14 @@ const buttonWidths = computed(() =>
 // a code line's indent, in steps of two characters : the nesting of yaml
 const INDENTS = [0, 1, 1, 2, 2, 2, 1, 2, 3, 3, 1, 0, 1, 1, 2, 2];
 const indent = (i) => `${INDENTS[i % INDENTS.length] * 1.5}rem`;
+
+// a designer section : its grid as the section lays it out (its explorer's width, folded or not),
+// a toolbar's icon buttons, its explorer's rows nested as files in folders
+const sectionColumns = computed(() => props.columns || explorerColumns(EXPLORER_WIDTH.start));
+const TOOLBAR_BUTTONS = 14;
+const TREE_ROWS = 9;
+const TREE_DEPTHS = [0, 1, 2, 2, 1, 2, 2, 2, 1];
+const treeIndent = (i) => `${0.75 + TREE_DEPTHS[(i - 1) % TREE_DEPTHS.length] * 1.25}rem`;
 
 // 'inline' and 'badge' sit in a line of text (a title, a menu entry) : a span, the others a block
 const inline = computed(() => ['inline', 'badge'].includes(props.shape));
@@ -242,6 +264,32 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         <div class="af-sk af-sk-mono" :style="{ marginLeft: indent(i), width: `calc(${share(i * 5)} * 0.55)` }"></div>
       </div>
     </div>
+    <!-- a designer section : its toolbar's buttons, then its editor and, on its right, its file
+         explorer (the line between them, the explorer folded away), as the section lays them out -->
+    <template v-else-if="shape === 'section'">
+      <div v-if="toolbar" class="af-sk-section-bar">
+        <span v-for="i in TOOLBAR_BUTTONS" :key="i" class="af-sk af-sk-tool"></span>
+      </div>
+      <div class="af-sk-section-grid" :style="{ gridTemplateColumns: sectionColumns }">
+        <div class="af-sk-editor af-sk-lines af-sk-section-editor">
+          <div v-for="i in count" :key="i" class="af-sk-code">
+            <div class="af-sk-gutter"><div class="af-sk af-sk-number"></div></div>
+            <div
+              class="af-sk af-sk-mono"
+              :style="{ marginLeft: indent(i), width: `calc(${share(i * 5)} * 0.55)` }"
+            ></div>
+          </div>
+        </div>
+        <div></div>
+        <div v-if="!explorerFolded" class="af-sk-section-tree">
+          <div class="af-sk-tree-head"><div class="af-sk af-sk-mono" style="width: 7rem"></div></div>
+          <div v-for="i in TREE_ROWS" :key="i" class="af-sk-tree-row" :style="{ paddingLeft: treeIndent(i) }">
+            <div class="af-sk af-sk-tree-icon"></div>
+            <div class="af-sk af-sk-mono" :style="{ width: `calc(${share(i * 3)} * 0.6)` }"></div>
+          </div>
+        </div>
+      </div>
+    </template>
     <!-- buttons : on the title line, each one of its controls (the box itself takes no room) -->
     <template v-else-if="shape === 'buttons'">
       <span
@@ -553,6 +601,74 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
 /* ------------------------------------------------------------------ */
 .af-skeleton-buttons {
   display: contents;
+}
+/* ------------------------------------------------------------------ */
+/* a designer section : the card's height, its toolbar, its grid      */
+/* ------------------------------------------------------------------ */
+.af-skeleton-section {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* the toolbar's row : icon buttons, the 9px under them the designer leaves (pages/designer.vue) */
+.af-sk-section-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding-bottom: 9px;
+}
+.af-sk-tool {
+  display: inline-block;
+  width: calc(1.5rem + 0.75rem + 2px);
+  height: calc(1.5rem + 0.75rem + 2px);
+}
+.af-sk-section-grid {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+/* the editor and the explorer start where the section's do : under the editor's empty label */
+.af-sk-section-editor,
+.af-sk-section-tree {
+  margin-top: 0.5rem;
+  min-width: 0;
+}
+/* the explorer's panel (styles/fileExplorer.scss .file-tree-panel) : its heading, its rows */
+.af-sk-section-tree {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+.af-sk-tree-head {
+  display: flex;
+  align-items: center;
+  height: calc(1.5rem + 1rem + 1px);
+  padding: 0 0.75rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+.af-sk-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2rem;
+  padding-right: 0.75rem;
+}
+.af-sk-tree-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
+  border-radius: 0.2rem;
+}
+/* one column (the designer's breakpoint) : the editor alone */
+@media (max-width: 991.98px) {
+  .af-sk-section-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .af-sk-section-tree {
+    display: none;
+  }
 }
 .af-sk-button {
   display: inline-block;

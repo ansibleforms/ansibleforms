@@ -351,6 +351,9 @@ const onlineBuilders = computed(() => builders.value.filter((b) => b.online).len
 // ─── the explorer (as the other sections' file explorers, AppProjectFiles) ───
 // no repository used for RTE images : no explorer at all
 const sectionEmpty = computed(() => !repositories.value.length);
+// the section's first load done (its images read, the first one open) : until then its placeholders
+// (AppSkeleton), never its empty state ; a reload keeps what shows
+const firstLoaded = ref(false);
 // the folders made with New folder, still without a runtime environment : listed in the explorer
 // (and offered by the New dialog) until one is saved in them, let go of once one is
 const extraFolders = ref([]);
@@ -1289,6 +1292,7 @@ async function loadAndOpen() {
     paths: images.value.map((i) => `${i.repository}/${i.name}`),
     open: (path) => open(path.slice(path.indexOf('/') + 1)),
   });
+  firstLoaded.value = true;
 }
 
 onMounted(loadAndOpen);
@@ -1331,8 +1335,11 @@ defineExpose({
       t('designer.rte.rebuildAll')
     }}</BsButton>
   </div>
+  <!-- its first load : its editor and its explorer as grey placeholders (AppSkeleton), never its
+       empty state -->
+  <AppSkeleton v-if="!firstLoaded" shape="section" :count="40" :columns="explorerColumns(treeWidthPct)" />
   <!-- the editor and, on its right, the explorer, as the other sections' (AppProjectFiles) -->
-  <div class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
+  <div v-else class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
     <div class="af-files-editor">
       <AppDesignerEmpty
         v-if="!draft"

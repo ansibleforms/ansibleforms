@@ -76,6 +76,9 @@ const dirty = computed(() => !!selected.value && content.value !== loadedContent
 const busy = computed(() => loading.value || working.value);
 // listed at least once : until then, an empty listing only means not loaded yet
 const listed = ref(false);
+// the section's first load done (its list read, its first file open) : until then its placeholders
+// (AppSkeleton), never its empty state ; a reload keeps what shows
+const firstLoaded = ref(false);
 // a section with nothing in it shows no explorer (its New file is in the toolbar)
 const sectionEmpty = computed(() => listed.value && !listing.value.files.length && !extraFolders.value.length);
 
@@ -252,6 +255,16 @@ async function open(path, force = false) {
     askThenGo(() => open(path, true));
     return;
   }
+  await readFile(path);
+}
+
+/**
+ * Reads a file into the editor, as it is saved : the one open, or another.
+ *
+ * Args:
+ *   path (string): the file's path.
+ */
+async function readFile(path) {
   loading.value = true;
   try {
     const result = await axios.get(`${api.value}/file`, { params: { path } });
@@ -264,13 +277,16 @@ async function open(path, force = false) {
   }
 }
 
-/** Loads the list and the file open again ; its changes are dropped. */
+/**
+ * Loads the list and the file open again ; its changes are dropped. The file stays on screen while
+ * it is read again (no placeholders, no empty section between).
+ */
 async function reload() {
   const path = selected.value;
-  selected.value = '';
-  content.value = loadedContent.value = '';
+  // the list : a file gone from it is closed (loadList)
   await loadList();
-  if (path && listing.value.files.some((f) => f.path === path)) await open(path, true);
+  // the file open, still there : read again
+  if (path && selected.value === path) await readFile(path);
 }
 
 /** Drops the changes of the file open : the file as saved. */
@@ -772,6 +788,7 @@ async function loadAndOpen() {
     accept: isInventories.value ? (p) => inventoryFileRole(p).role === 'inventory' : undefined,
     open: (path) => open(path, true),
   });
+  firstLoaded.value = true;
 }
 
 watch(
@@ -780,6 +797,8 @@ watch(
     selected.value = '';
     content.value = loadedContent.value = '';
     extraFolders.value = [];
+    // another kind of file : its own first load, its placeholders meanwhile
+    firstLoaded.value = false;
     loadAndOpen();
   },
 );
@@ -817,7 +836,10 @@ defineExpose({
 });
 </script>
 <template>
-  <div class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
+  <!-- its first load : its editor and its explorer as grey placeholders (AppSkeleton), never its
+       empty state -->
+  <AppSkeleton v-if="!firstLoaded" shape="section" :count="40" :columns="explorerColumns(treeWidthPct)" />
+  <div v-else class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
     <div class="af-files-editor">
       <AppDesignerEmpty
         v-if="!selected"
