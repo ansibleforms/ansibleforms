@@ -1192,10 +1192,11 @@ const openName = computed(() => (draft.value ? selected.value || draft.value.nam
  */
 const savedText = () =>
   fileMode.value ? fileRead.value?.text || '' : original.value ? YAML.stringify(JSON.parse(original.value)) : '';
-// the designer's toolbar calls them (useSectionTools) ; no setText : Format leaves the text of a
-// runtime environment as it is, as it always did here
+// the designer's toolbar calls them (useSectionTools) ; Format lays out the file's YAML, as in
+// the other sections
 const tools = useSectionTools({
   getText: () => yamlModel.value,
+  setText: (text) => (yamlModel.value = text),
   diffTexts: () => (openName.value ? { saved: savedText(), current: yamlModel.value || '' } : null),
   downloadFile: () => (openName.value ? { text: yamlModel.value, name: `${openName.value}.yaml` } : null),
   revert,
