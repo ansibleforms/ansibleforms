@@ -54,6 +54,7 @@ import { useExplorerResize } from '@/composables/useExplorerResize';
 import { useSectionSave } from '@/composables/useSectionSave';
 import { rteDefinitionsFromYaml, pickEntries } from '@/lib/importEntries';
 import { useImportPick } from '@/composables/useImportPick';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useAppStore } from '@/stores/app';
 import { explorerFolded, explorerColumns, openFirstExplorerItem } from '@/config/fileExplorer';
 
@@ -503,14 +504,10 @@ onBeforeUnmount(() => clearTimeout(buildsTimer));
 async function open(name) {
   const found = images.value.find((i) => i.name === name);
   if (!found) return;
-  // another image of the file open : its text stays as it is typed
+  // another image of the file open : its text stays as it is typed ; another file : the changes
+  // asked about first (the app's Unsaved changes dialog, mayLeave)
   const sameFile = fileMode.value && fileAt.value.repository === found.repository && fileAt.value.file === found.file;
-  if (
-    dirty.value &&
-    !sameFile &&
-    !(await askConfirm(t('designer.rte.discard'), { title: t('designer.rte.unsaved'), icon: 'triangle-exclamation' }))
-  )
-    return;
+  if (!sameFile && !(await mayLeave())) return;
   if (!(sameFile && dirty.value) && !(await readFile(found.repository, found.file))) return;
   selected.value = name;
   isNew.value = false;
@@ -640,11 +637,7 @@ function writeBack() {
  *   folder (string, optional): the folder its own folder goes in.
  */
 async function newImage(folder) {
-  if (
-    dirty.value &&
-    !(await askConfirm(t('designer.rte.discard'), { title: t('designer.rte.unsaved'), icon: 'triangle-exclamation' }))
-  )
-    return;
+  if (!(await mayLeave())) return;
   if (!repositories.value.length) {
     toast.error(t('designer.rte.noRepository'));
     return;
@@ -1117,18 +1110,41 @@ function revert() {
   readEntry(fileText.value, selected.value, entryIndex.value);
 }
 
+// ─── leaving with changes ─────────────────────────────────────────────────────
+// another file, a new runtime environment, another page, or another section of the designer :
+// asked first in the app's Unsaved changes dialog, as every section and every page that saves
+// (useUnsavedGuard) : Save and leave while the lock is held (not read only) and the YAML reads,
+// Leave without saving (the changes dropped), or Cancel to stay. Closing or reloading the tab
+// asks in the browser's own words.
+const { ask: askToLeaveImage } = useUnsavedGuard(dirty, () => save(), {
+  canSave: () => !props.readOnly && !yamlError.value,
+});
+
 /**
- * Asks before leaving an image with changes.
+ * Asks before a step that closes the runtime environment open with changes ; without changes it
+ * goes on at once.
+ *
+ * Returns:
+ *   Promise<boolean>: true to go on (saved, or left without saving : the changes dropped), false
+ *     to stay.
+ */
+async function mayLeave() {
+  if (!dirty.value) return true;
+  if (!(await askToLeaveImage())) return false;
+  // left without saving : the changes dropped, so the step finds the runtime environment clean
+  if (dirty.value) revert();
+  return true;
+}
+
+/**
+ * Runs a step that closes the runtime environment open (another section or tab of the designer) :
+ * at once without changes, after the question with.
  *
  * Args:
  *   go (function): what to do once agreed.
  */
 async function leave(go) {
-  if (
-    !dirty.value ||
-    (await askConfirm(t('designer.rte.discard'), { title: t('designer.rte.unsaved'), icon: 'triangle-exclamation' }))
-  )
-    go();
+  if (await mayLeave()) go();
 }
 
 // the toolbar's actions (config/designerActions.js), as the Designer shows them

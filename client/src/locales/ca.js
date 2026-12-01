@@ -2736,8 +2736,6 @@ export default {
       build: 'Compila',
       remove: 'Elimina',
       loadFailed: "No s'han pogut llegir els entorns d'execució: {error}",
-      unsaved: 'Canvis sense desar',
-      discard: 'Aquest entorn té canvis sense desar. Els vols descartar?',
       noRepository: "Cap repositori s'usa per a entorns d'execució: activa'n primer l'ús en un.",
       noneOpen: 'Cap entorn obert',
       pickOne: "Tria un entorn a la dreta, o crea'n un de nou.",

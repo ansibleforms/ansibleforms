@@ -682,12 +682,10 @@ function selectTab(name) {
     projectFiles.value.leave(() => selectTab(name));
     return;
   }
-  // an RTE image with changes : asked first too
+  // a runtime environment with changes : asked first too (saved, or its changes dropped, it is
+  // clean once the question lets the switch go on)
   if (rteSection.value?.dirty && name !== currentTab.value) {
-    rteSection.value.leave(() => {
-      rteSection.value = null;
-      selectTab(name);
-    });
+    rteSection.value.leave(() => selectTab(name));
     return;
   }
   currentTab.value = name;

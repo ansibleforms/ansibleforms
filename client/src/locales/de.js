@@ -2684,8 +2684,6 @@ export default {
       build: 'Bauen',
       remove: 'Entfernen',
       loadFailed: 'Die Laufzeitumgebungen konnten nicht gelesen werden: {error}',
-      unsaved: 'Ungespeicherte Änderungen',
-      discard: 'Diese Laufzeitumgebung hat ungespeicherte Änderungen. Verwerfen?',
       noRepository: 'Kein Repository dient Laufzeitumgebungen: aktivieren Sie zuerst die Nutzung für eines.',
       noneOpen: 'Keine Laufzeitumgebung geöffnet',
       pickOne: 'Wählen Sie rechts eine Laufzeitumgebung oder legen Sie eine neue an.',

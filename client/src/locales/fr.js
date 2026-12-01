@@ -2738,8 +2738,6 @@ export default {
       build: 'Construire',
       remove: 'Supprimer',
       loadFailed: "Impossible de lire les environnements d'exécution : {error}",
-      unsaved: 'Modifications non enregistrées',
-      discard: 'Cet environnement a des modifications non enregistrées. Les abandonner ?',
       noRepository: "Aucun dépôt ne sert aux environnements d'exécution : activez d'abord cet usage sur l'un d'eux.",
       noneOpen: 'Aucun environnement ouvert',
       pickOne: 'Choisissez un environnement à droite, ou créez-en un nouveau.',

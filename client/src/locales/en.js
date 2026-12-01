@@ -2612,8 +2612,6 @@ export default {
       build: 'Build',
       remove: 'Remove',
       loadFailed: 'The runtime environments could not be read: {error}',
-      unsaved: 'Unsaved changes',
-      discard: 'This runtime environment has unsaved changes. Discard them?',
       noRepository: 'No repository is used for runtime environments: turn the usage on for one first.',
       noneOpen: 'No runtime environment open',
       pickOne: 'Pick a runtime environment on the right, or make a new one.',

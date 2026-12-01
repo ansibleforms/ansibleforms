@@ -2538,8 +2538,6 @@ export default {
       build: '构建',
       remove: '移除',
       loadFailed: '无法读取运行时环境：{error}',
-      unsaved: '未保存的更改',
-      discard: '此运行时环境有未保存的更改。要放弃吗？',
       noRepository: '没有仓库用于运行时环境：请先在某个仓库上开启此用途。',
       noneOpen: '未打开运行时环境',
       pickOne: '在右侧选择一个运行时环境，或新建一个。',

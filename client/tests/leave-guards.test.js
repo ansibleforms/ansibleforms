@@ -77,6 +77,11 @@ describe('the leave guards', () => {
       expect(text, file).toMatch(/askToLeave\(/);
       expect(text, file).not.toMatch(/saveAndClose|closeWithoutSaving|leaveConfirm|unsavedConfirm/);
     }
+    // the runtime environments : the same guard, Save and leave only while they can be saved
+    // (the lock held), no discard question of their own
+    const rte = read('components/AppRteImages.vue');
+    expect(rte).toMatch(/useUnsavedGuard\(dirty, \(\) => save\(\), \{\s*canSave: \(\) => !props\.readOnly/);
+    expect(rte).not.toMatch(/designer\.rte\.(discard|unsaved)/);
   });
 
   it('the dialog offers Save and leave, Leave without saving and Cancel', () => {
@@ -98,6 +103,8 @@ describe('the leave guards', () => {
       }
       expect(designer.files.leaveConfirm, lang).toBeUndefined();
       expect(designer.files.discard, lang).toBeUndefined();
+      expect(designer.rte.discard, lang).toBeUndefined();
+      expect(designer.rte.unsaved, lang).toBeUndefined();
     }
   });
 });

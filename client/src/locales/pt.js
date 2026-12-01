@@ -2667,8 +2667,6 @@ export default {
       build: 'Compilar',
       remove: 'Remover',
       loadFailed: 'Não foi possível ler os ambientes de execução: {error}',
-      unsaved: 'Alterações não guardadas',
-      discard: 'Este ambiente tem alterações não guardadas. Descartá-las?',
       noRepository: 'Nenhum repositório é usado para ambientes de execução: ative primeiro essa utilização num.',
       noneOpen: 'Nenhum ambiente aberto',
       pickOne: 'Escolha um ambiente à direita, ou crie um novo.',

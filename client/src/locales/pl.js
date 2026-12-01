@@ -2713,8 +2713,6 @@ export default {
       build: 'Zbuduj',
       remove: 'Usuń',
       loadFailed: 'Nie udało się odczytać środowisk uruchomieniowych: {error}',
-      unsaved: 'Niezapisane zmiany',
-      discard: 'To środowisko ma niezapisane zmiany. Odrzucić je?',
       noRepository: 'Żadne repozytorium nie służy środowiskom uruchomieniowym: najpierw włącz to użycie.',
       noneOpen: 'Brak otwartego środowiska',
       pickOne: 'Wybierz środowisko po prawej lub utwórz nowe.',

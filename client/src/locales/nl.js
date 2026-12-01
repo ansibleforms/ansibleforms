@@ -2660,8 +2660,6 @@ export default {
       build: 'Bouwen',
       remove: 'Verwijderen',
       loadFailed: 'De runtime-omgevingen konden niet worden gelezen: {error}',
-      unsaved: 'Niet-opgeslagen wijzigingen',
-      discard: 'Deze runtime-omgeving heeft niet-opgeslagen wijzigingen. Verwerpen?',
       noRepository: 'Geen repository wordt gebruikt voor runtime-omgevingen: zet dat gebruik eerst aan voor een.',
       noneOpen: 'Geen runtime-omgeving open',
       pickOne: 'Kies rechts een runtime-omgeving, of maak een nieuwe.',

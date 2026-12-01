@@ -2662,8 +2662,6 @@ export default {
       build: 'Build',
       remove: 'Rimuovi',
       loadFailed: 'Impossibile leggere gli ambienti di esecuzione: {error}',
-      unsaved: 'Modifiche non salvate',
-      discard: 'Questo ambiente ha modifiche non salvate. Scartarle?',
       noRepository: 'Nessun repository è usato per gli ambienti di esecuzione: attiva prima questo uso su uno.',
       noneOpen: 'Nessun ambiente aperto',
       pickOne: 'Scegli un ambiente a destra, o creane uno nuovo.',

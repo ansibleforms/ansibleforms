@@ -2672,8 +2672,6 @@ export default {
       build: 'Compilar',
       remove: 'Quitar',
       loadFailed: 'No se pudieron leer los entornos de ejecución: {error}',
-      unsaved: 'Cambios sin guardar',
-      discard: 'Este entorno tiene cambios sin guardar. ¿Descartarlos?',
       noRepository: 'Ningún repositorio se usa para entornos de ejecución: activa antes ese uso en uno.',
       noneOpen: 'Ningún entorno abierto',
       pickOne: 'Elige un entorno a la derecha, o crea uno nuevo.',
