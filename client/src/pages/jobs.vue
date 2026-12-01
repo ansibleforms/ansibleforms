@@ -180,7 +180,9 @@ const shownEnd = (j) => (j?.status === 'paused' && j.paused_at ? j.paused_at : j
  *   string: a CSS width in px.
  */
 function statusWidth() {
-  const labels = ['running', 'paused', 'approve', 'success', 'warning', 'failed', 'aborted'].map((s) => t(`jobs.menu.${s}`));
+  const labels = ['running', 'paused', 'approve', 'success', 'warning', 'failed', 'aborted'].map((s) =>
+    t(`jobs.menu.${s}`),
+  );
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize || '16');
   return `${Math.max(pxOf(pillWidth(labels, 1.8 * rem)), pxOf(headerWidth(t('jobs.status'))))}px`;
 }
