@@ -153,7 +153,13 @@ function backToJobs() {
 }
 // a job's page and the list open at the top
 // to the top when a job opens or closes : the page scrolls in #app, below the header
-watch(isJobPage, () => document.getElementById('app')?.scrollTo({ top: 0 }));
+watch(isJobPage, (now, before) => {
+  document.getElementById('app')?.scrollTo({ top: 0 });
+  // back on the list from a job : read again, quietly. On a job's page the live changes only
+  // re-read that job, so the list still showed what it had when the job was opened (a job
+  // relaunched there read as running after it ended)
+  if (!now && before) refreshLive();
+});
 
 // where a multistep job's caret goes : before the form, or after the checkbox when the form is
 // hidden (the column picker)
