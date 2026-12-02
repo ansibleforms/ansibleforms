@@ -278,13 +278,14 @@ export function pageSkeleton(path, { t, locale }, options) {
       parts: [{ shape: 'detail', count: 4, card: true }],
     };
   }
-  // the designer : its title until it is started, a section's toolbar, editor and explorer (as the
-  // designer shows them while it reads its configuration)
+  // the designer : its frame and title, its card with the message it shows while off
+  // (AppPageSkeleton, AppDesignerOff) - it is off most of the time, and never shows an editor's
+  // placeholders then
   if (words[0] === 'designer') {
     return {
       frame: 'designer',
       crumbs: [section],
-      parts: [{ shape: 'section', count: 40, toolbar: true }],
+      parts: [],
       fill: true,
     };
   }

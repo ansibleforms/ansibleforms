@@ -20,11 +20,11 @@ describe('a designer section while it first loads', () => {
     expect(skeleton).toMatch(/<div v-if="!explorerFolded" class="af-sk-section-tree">/);
   });
 
-  it('shows the same placeholders from the start-up screen on', () => {
+  it('the start-up screen draws its frame with an empty card : started or off is not known yet', () => {
     const t = (k) => k;
     const look = pageSkeleton('/designer/forms', { t, locale: 'en' }, {});
-    expect(look.parts).toEqual([{ shape: 'section', count: 40, toolbar: true }]);
-    expect(readSource('components/AppPageSkeleton.vue')).toContain(':toolbar="!!part.toolbar"');
+    expect(look.frame).toBe('designer');
+    expect(look.parts).toEqual([]);
   });
 
   it('the designer shows them while it reads its lock and its configuration, at the explorer width', () => {

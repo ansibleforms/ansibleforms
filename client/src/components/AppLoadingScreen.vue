@@ -116,7 +116,10 @@ const designerMenu = computed(() => [
         :sections="designerMenu"
         storageKey="af_designer_sidebar_collapsed"
       />
-      <AppPageSkeleton :page="look" :delay="0" />
+      <!-- the designer : its page while off, all of it (it is off most of the time), as the designer
+           page shows it until it has read the lock -->
+      <AppDesignerOffPage v-if="look.frame === 'designer'" />
+      <AppPageSkeleton v-else :page="look" :delay="0" />
     </main>
   </div>
   <AppPageLoading v-else />

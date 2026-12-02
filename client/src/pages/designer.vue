@@ -4,6 +4,7 @@ import { slugOf, slugMatches, findBySlug } from '@/lib/formsPath';
 import { DESIGNER_TABS } from '@/config/designerTabs';
 import { designerViews } from '@/config/designerViews';
 import { explorerColumns } from '@/config/fileExplorer';
+import { useSectionCounts, sectionChange } from '@/composables/useSectionCounts';
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import Lock from '@/lib/Lock';
 import { useAppStore } from '@/stores/app';
@@ -265,6 +266,21 @@ const {
   warnings,
   withReloadConfirm,
 } = config;
+
+// ─── each section's count, beside its entry in the left menu, once the designer is started ───
+const sectionCounts = useSectionCounts({
+  loaded,
+  forms: config.forms,
+  categories: config.categoriesObj,
+  constants: config.constantsObj,
+});
+// read as the page opens, the designer off too, so they are there at once when it is started ;
+// again whenever a section opens (a file made or removed in one shows once another opens)
+watch(currentTab, () => sectionCounts.refresh(), { immediate: true });
+// a section said its list changed (made, imported, saved, removed) : its count read again at once
+watch(sectionChange, (change) => {
+  if (change?.section) sectionCounts.refresh(change.section);
+});
 
 // a local inventory goes only into a new repository (each IS one inventory) : with the inventories'
 // role option and the repositories ; the existing inventories stay open to edit
@@ -645,6 +661,9 @@ const sidebarSections = computed(() => {
         icon: tab.icon,
         active: started && isCurrentTab(tab.name),
         disabled: !started,
+        // its count once the designer is started ; a grey pill while it is read, never a false 0
+        badge: started ? sectionCounts.countOf(tab.name) : null,
+        badgeLoading: started && !sectionCounts.ready.value,
         action: () => selectTab(tab.name),
       })),
     },
@@ -1419,60 +1438,63 @@ provide('designer', {
                it marks what it finds in the YAML open. Disabled while the designer is off or someone
                else's, and on the Visual and Preview tabs -->
           <BsSearch v-model="editorSearch" :disabled="!lock?.match || editorView !== 'yaml'" />
-          <template v-if="lock">
-            <popper v-if="lock.lock && !lock.match">
-              <!-- someone else's : the switch on and disabled, the lock is theirs until they
+          <!-- shown from the start : off, disabled until the lock is read (lock false meanwhile) -->
+          <popper v-if="lock && lock.lock && !lock.match">
+            <!-- someone else's : the switch on and disabled, the lock is theirs until they
                    turn the designer off -->
-              <div class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0 designer-switch-other">
-                <input class="form-check-input" type="checkbox" :checked="true" disabled />
-                <label class="form-check-label" style="margin-left: 0.75rem">
-                  <font-awesome-icon icon="lock" size="sm" class="me-1" />{{
-                    t('designer.lockedByUser', { user: lock.lock.username })
-                  }}
-                </label>
-              </div>
-              <template #content>
-                {{ t('designer.user') }}: {{ lock.lock.username }}<br />
-                {{ t('designer.type') }}: {{ lock.lock.type }}<br />
-                {{ t('designer.created') }}: {{ lockAge }}
-              </template>
-            </popper>
-            <!-- an admin releases somebody else's lock (one its holder cannot release any more) -->
-            <BsButton
-              v-if="lock.lock && !lock.match && store.isAdmin"
-              icon="unlock"
-              cssClass="designer-release"
-              colorClass="danger"
-              @click="forceRelease()"
-              >{{ t('designer.release') }}</BsButton
-            >
-            <div v-else class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                :checked="lock.match"
-                @change="onLockToggle"
-                role="button"
-              />
-              <label
-                class="form-check-label"
-                :class="lock.match ? 'text-success' : ''"
-                style="margin-left: 0.75rem"
-                role="button"
-                @click="onLockToggle"
-              >
-                <font-awesome-icon :icon="lock.match ? 'lock' : 'unlock'" size="sm" class="me-1" />{{
-                  lock.match ? t('designer.lockedByMe') : t('designer.startDesigner')
+            <div class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0 designer-switch-other">
+              <input class="form-check-input" type="checkbox" :checked="true" disabled />
+              <label class="form-check-label" style="margin-left: 0.75rem">
+                <font-awesome-icon icon="lock" size="sm" class="me-1" />{{
+                  t('designer.lockedByUser', { user: lock.lock.username })
                 }}
               </label>
             </div>
-          </template>
+            <template #content>
+              {{ t('designer.user') }}: {{ lock.lock.username }}<br />
+              {{ t('designer.type') }}: {{ lock.lock.type }}<br />
+              {{ t('designer.created') }}: {{ lockAge }}
+            </template>
+          </popper>
+          <!-- an admin releases somebody else's lock (one its holder cannot release any more) -->
+          <BsButton
+            v-if="lock && lock.lock && !lock.match && store.isAdmin"
+            icon="unlock"
+            cssClass="designer-release"
+            colorClass="danger"
+            @click="forceRelease()"
+            >{{ t('designer.release') }}</BsButton
+          >
+          <div v-else class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              :checked="lock.match"
+              :disabled="!lockRead"
+              @change="onLockToggle"
+              role="button"
+            />
+            <label
+              class="form-check-label"
+              :class="lock.match ? 'text-success' : ''"
+              style="margin-left: 0.75rem"
+              role="button"
+              @click="lockRead && onLockToggle()"
+            >
+              <font-awesome-icon :icon="lock.match ? 'lock' : 'unlock'" size="sm" class="me-1" />{{
+                lock.match ? t('designer.lockedByMe') : t('designer.startDesigner')
+              }}
+            </label>
+          </div>
         </template>
         <template #default>
-          <!-- loading (the lock not read yet, or being taken) : the editor's lines as grey placeholders,
-               filling the card (which fills the page) -->
+          <!-- the lock not read yet : the designer is off most of the time, so its message from the
+               first frame ; it gives way if the lock turns out the user's or somebody else's -->
+          <AppDesignerOff v-if="!lockRead && !lockLoading" />
+          <!-- the lock being taken (Start designer) : the editor's lines as grey placeholders, filling
+               the card (which fills the page) -->
           <AppSkeleton
-            v-if="lockLoading || !lockRead"
+            v-else-if="lockLoading"
             shape="section"
             :count="40"
             toolbar
@@ -1508,14 +1530,7 @@ provide('designer', {
             toolbar
             :columns="explorerColumns(treeWidthPct)"
           />
-          <div
-            v-else-if="lock && lock.free"
-            class="d-flex flex-column align-items-center justify-content-center py-5 text-muted"
-          >
-            <FaIcon icon="unlock" style="font-size: 2.5rem; opacity: 0.3" class="mb-3" />
-            <p class="mb-3 fw-semibold" style="font-size: 1.2rem">{{ t('designer.notLocked') }}</p>
-            <p class="fs-6 mb-0">{{ t('designer.notLockedHint') }}</p>
-          </div>
+          <AppDesignerOff v-else-if="lock && lock.free" />
           <div v-else>
             <!-- Every gap in the card matches its side padding : the card's 1px border plus
                  the body's 16px = 17px from the card edge. Above the buttons that is all there
@@ -1628,8 +1643,9 @@ provide('designer', {
           </div>
         </template>
       </AppSettings>
-      <!-- the user being checked : the title and placeholders where the designer comes -->
-      <AppPageSkeleton v-else />
+      <!-- the user being checked : the designer's page while off, all of it, as the start-up screen
+           shows it (AppDesignerOffPage) - the page then reads the lock and stays so when off -->
+      <AppDesignerOffPage v-else />
     </main>
   </div>
 </template>
