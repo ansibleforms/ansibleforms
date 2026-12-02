@@ -3585,8 +3585,8 @@ export default {
       notFound: 'Ninguna tarea del sistema se llama {key}.',
       tasks: {
         abandonedJobs: {
-          name: 'Terminar jobs abandonados',
-          description: 'Termina los jobs sin runner que no escriben salida desde hace un día.',
+          name: 'Terminar trabajos abandonados',
+          description: 'Termina los trabajos sin runner que no escriben salida desde hace un día.',
         },
         deadNodes: {
           name: 'Liberar nodos detenidos',
@@ -3605,36 +3605,36 @@ export default {
           description: 'Elimina las entradas de auditoría más antiguas que su retención.',
         },
         jobCleanup: {
-          name: 'Eliminar jobs antiguos',
-          description: 'Elimina los jobs terminados más antiguos que la retención, con su salida.',
+          name: 'Eliminar trabajos antiguos',
+          description: 'Elimina los trabajos terminados más antiguos que la retención, con su salida.',
         },
         nightlyBackup: {
           name: 'Copiar la base de datos',
           description: 'Copia la base de datos y conserva solo las copias nocturnas más recientes.',
         },
         pausedJobs: {
-          name: 'Abortar jobs en pausa vencidos',
-          description: 'Aborta los jobs en pausa más allá del límite de tiempo de pausa.',
+          name: 'Abortar trabajos en pausa vencidos',
+          description: 'Aborta los trabajos en pausa más allá del límite de tiempo de pausa.',
         },
         storedJobsCleanup: {
-          name: 'Eliminar jobs guardados sin uso',
-          description: 'Elimina jobs guardados caducados o sin uso y olvida nodos antiguos.',
+          name: 'Purgar trabajos guardados sin uso',
+          description: 'Elimina trabajos guardados caducados o sin uso y olvida nodos antiguos.',
         },
         scheduleResync: {
           name: 'Sincronizar programaciones',
           description: 'Ajusta el planificador a las programaciones y pulls de repositorio guardados.',
         },
         runnerDispatch: {
-          name: 'Enviar jobs a los runners',
-          description: 'Entrega los jobs en espera y las peticiones de aborto a sus runners.',
+          name: 'Enviar trabajos a los runners',
+          description: 'Entrega los trabajos en espera y las peticiones de aborto a sus runners.',
         },
         runnerDial: {
           name: 'Llamar a runners entrantes',
           description: 'Se conecta a los runners entrantes de los que se ocupa este nodo.',
         },
         runnerPrune: {
-          name: 'Purgar jobs de runner obsoletos',
-          description: 'Descarta lo que este nodo guardaba de jobs de runner terminados en otro.',
+          name: 'Purgar trabajos de runner caducos',
+          description: 'Descarta lo que este nodo guardaba de trabajos de runner terminados en otro.',
         },
         configSeedReload: {
           name: 'Reaplicar el config seed',

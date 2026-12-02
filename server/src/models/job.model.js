@@ -378,7 +378,7 @@ var Job = function (job) {
     if (job.stored_job_id) this.stored_job_id = job.stored_job_id;
     // the schedule that started it (Schedule.launch), only when there is one
     if (job.schedule_id) this.schedule_id = job.schedule_id;
-    // a playbook of a form with resumable: true (its RTE records checkpoints), only when it is one
+    // a playbook (job_type ansible, every one since 7.10.0 : its RTE records checkpoints), only when it is one
     if (job.resumable) this.resumable = 1;
   }
   if (job.step && job.step != "") {
@@ -1093,7 +1093,7 @@ async function endPausedAbort(id, user, reason = "") {
 
 /**
  * Why a paused playbook cannot go on, if it cannot : its process is gone (no RTE holds it) and it
- * is not resumable (resumable: true), kept no checkpoint, or stopped where nothing can be restored
+ * is not resumable (it started before 7.10.0), kept no checkpoint, or stopped where nothing can be restored
  * (a pending handler, a dynamic include before it ...). The job page then offers Abort only.
  *
  * Args:

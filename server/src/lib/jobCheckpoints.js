@@ -1,4 +1,4 @@
-// A resumable playbook's checkpoints (a form with resumable: true, 7.10.0) : what its RTE recorded
+// A resumable playbook's checkpoints (every playbook, job_type ansible, since 7.10.0) : what its RTE recorded
 // as it ran, so a paused playbook whose process is gone (its RTE restarted) starts again at its
 // first unfinished task with what it had.
 //

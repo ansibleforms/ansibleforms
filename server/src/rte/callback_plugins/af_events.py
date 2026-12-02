@@ -19,7 +19,7 @@
 # a SIGSTOP : ssh and remote commands would time out underneath), says so in the output and in a
 # "paused" event, and goes on once the file is gone. An abort stops it while it waits, as any time.
 #
-# A resumable playbook (a form with resumable: true) gets more : when AF_CHECKPOINT_FILE is set, it
+# A resumable playbook (every playbook since 7.10.0) gets more : when AF_CHECKPOINT_FILE is set, it
 # writes there, as JSON lines, per host the variables a resume needs (registered results, set_fact,
 # include_vars) and, before each task, the playbook's progress : that task is its first unfinished
 # one, and what would keep a resume from starting there (a pending handler, an add_host, a dynamic
