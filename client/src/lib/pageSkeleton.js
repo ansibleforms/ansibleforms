@@ -287,8 +287,10 @@ export function pageSkeleton(path, { t, locale }, options) {
       frame: 'designer',
       crumbs: [section],
       parts: wasHeld() ? [{ shape: 'section', count: 40, toolbar: true }] : [],
-      // its search and its switch beside the title, grey in their place
+      // its search and its switch beside the title, grey in their place ; the editor's tabs (YAML,
+      // Visual, Preview) when the sections' placeholders show
       headerActions: ['search', 150],
+      tabs: wasHeld() ? 3 : null,
       fill: true,
     };
   }

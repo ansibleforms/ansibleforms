@@ -6,8 +6,6 @@ import { designerViews } from '@/config/designerViews';
 import { explorerColumns } from '@/config/fileExplorer';
 import { useSectionCounts, sectionChange } from '@/composables/useSectionCounts';
 import { wasHeld, rememberHeld } from '@/lib/designerHeld';
-// the designer was the user's the last time this browser read its lock : drawn so until read
-const heldBefore = wasHeld();
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import Lock from '@/lib/Lock';
 import { useAppStore } from '@/stores/app';
@@ -29,6 +27,17 @@ import { mayOpen } from '@/lib/routePermission';
 import { SECTION_USAGE, pushTargetChoices } from '@/lib/pushTarget';
 import { useI18n } from 'vue-i18n';
 import { useDesignerConfig } from '@/composables/useDesignerConfig';
+
+// the designer was the user's the last time this browser read its lock : drawn so until read
+const heldBefore = wasHeld();
+// the sections' placeholders shown (before the lock is read when it was the user's, while it is
+// taken, while the configuration is read) : the editor's tabs too, grey (YAML, Visual, Preview)
+const sectionPlaceholders = computed(
+  () =>
+    (!lockRead.value && !lockLoading.value && heldBefore) ||
+    lockLoading.value ||
+    (!!lock.value?.match && !loaded.value && !loadFailed.value),
+);
 dayjs.extend(relativeTime);
 
 const { t, locale } = useI18n();
@@ -1385,7 +1394,11 @@ provide('designer', {
       >
         <!-- the item's views, on top of its card, once the designer runs : its YAML ; the categories
              and constants as tables (Visual) ; a form's preview -->
-        <template v-if="lock && lock.match && loaded" #tabs>
+        <!-- while the sections' placeholders show : the editor's tabs as grey ones, in their place -->
+        <template v-if="sectionPlaceholders" #tabs>
+          <AppSkeleton shape="tabs" :count="3" />
+        </template>
+        <template v-else-if="lock && lock.match && loaded" #tabs>
           <ul class="nav nav-tabs mb-0 designer-tabs">
             <li v-if="hasYaml(currentTab)" class="nav-item">
               <a class="nav-link" :class="{ active: editorView === 'yaml' }" href="#" @click.prevent="showView('yaml')">
