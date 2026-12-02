@@ -70,6 +70,6 @@ describe("the field, on the repository's page and in its dialog", () => {
         expect(r[key].length, `${code} ${key}`).toBeLessThanOrEqual(90);
       }
     }
-    expect(en.settings.repositories.helpFolder).toContain('prod');
+    expect(en.settings.repositories.helpFolder).toContain('folder down');
   });
 });
