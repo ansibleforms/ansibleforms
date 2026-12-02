@@ -17,6 +17,7 @@ import { statusFromSlug, ALL_JOBS } from '@/lib/jobsPath';
 import { recordButtons } from '@/lib/recordButtons';
 import { listControls } from '@/lib/listControls';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
+import { wasHeld } from '@/lib/designerHeld';
 
 // ------------------------------------------------------------------
 // the settings pages, by the first word of their address
@@ -278,14 +279,14 @@ export function pageSkeleton(path, { t, locale }, options) {
       parts: [{ shape: 'detail', count: 4, card: true }],
     };
   }
-  // the designer : its frame and title, its card with the message it shows while off
-  // (AppPageSkeleton, AppDesignerOff) - it is off most of the time, and never shows an editor's
-  // placeholders then
+  // the designer : its frame and title ; the sections' placeholders when it was the user's the
+  // last time its lock was read (lib/designerHeld.js), else an empty card (the start-up screen
+  // then shows its page while off, AppDesignerOffPage)
   if (words[0] === 'designer') {
     return {
       frame: 'designer',
       crumbs: [section],
-      parts: [],
+      parts: wasHeld() ? [{ shape: 'section', count: 40, toolbar: true }] : [],
       fill: true,
     };
   }

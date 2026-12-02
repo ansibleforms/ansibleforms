@@ -5,6 +5,9 @@ import { DESIGNER_TABS } from '@/config/designerTabs';
 import { designerViews } from '@/config/designerViews';
 import { explorerColumns } from '@/config/fileExplorer';
 import { useSectionCounts, sectionChange } from '@/composables/useSectionCounts';
+import { wasHeld, rememberHeld } from '@/lib/designerHeld';
+// the designer was the user's the last time this browser read its lock : drawn so until read
+const heldBefore = wasHeld();
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import Lock from '@/lib/Lock';
 import { useAppStore } from '@/stores/app';
@@ -583,6 +586,8 @@ async function loadLock() {
     lockError.value = '';
     // the header's Designer link shows the lock too : keep it in step with this poll
     store.designerLock = lock.value;
+    // what the next reload draws before it reads the lock (lib/designerHeld.js)
+    rememberHeld(!!lock.value?.match);
   } catch (err) {
     if (err?.response?.status === 403 && err?.response?.data?.error) {
       lockError.value = err.response.data.error;
@@ -1488,9 +1493,16 @@ provide('designer', {
           </div>
         </template>
         <template #default>
-          <!-- the lock not read yet : the designer is off most of the time, so its message from the
-               first frame ; it gives way if the lock turns out the user's or somebody else's -->
-          <AppDesignerOff v-if="!lockRead && !lockLoading" />
+          <!-- the lock not read yet : what it was the last time (lib/designerHeld.js) - the user's, the
+               sections' placeholders ; else its message, from the first frame. The read corrects it -->
+          <AppSkeleton
+            v-if="!lockRead && !lockLoading && heldBefore"
+            shape="section"
+            :count="40"
+            toolbar
+            :columns="explorerColumns(treeWidthPct)"
+          />
+          <AppDesignerOff v-else-if="!lockRead && !lockLoading" />
           <!-- the lock being taken (Start designer) : the editor's lines as grey placeholders, filling
                the card (which fills the page) -->
           <AppSkeleton
@@ -1645,7 +1657,8 @@ provide('designer', {
       </AppSettings>
       <!-- the user being checked : the designer's page while off, all of it, as the start-up screen
            shows it (AppDesignerOffPage) - the page then reads the lock and stays so when off -->
-      <AppDesignerOffPage v-else />
+      <AppDesignerOffPage v-else-if="!heldBefore" />
+      <AppPageSkeleton v-else />
     </main>
   </div>
 </template>

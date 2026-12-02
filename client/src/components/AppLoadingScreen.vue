@@ -30,6 +30,7 @@ import { ssoReturning } from '@/lib/ssoReturn';
 import { useAppStore } from '@/stores/app';
 import State from '@/lib/State';
 import { pageSkeleton } from '@/lib/pageSkeleton';
+import { wasHeld } from '@/lib/designerHeld';
 import { statusFromSlug } from '@/lib/jobsPath';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
 import { designerViews } from '@/config/designerViews';
@@ -118,7 +119,7 @@ const designerMenu = computed(() => [
       />
       <!-- the designer : its page while off, all of it (it is off most of the time), as the designer
            page shows it until it has read the lock -->
-      <AppDesignerOffPage v-if="look.frame === 'designer'" />
+      <AppDesignerOffPage v-if="look.frame === 'designer' && !wasHeld()" />
       <AppPageSkeleton v-else :page="look" :delay="0" />
     </main>
   </div>
