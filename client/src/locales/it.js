@@ -1399,6 +1399,7 @@ export default {
       helpUri: 'Sono consentite solo URI SSH o HTTPS.',
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'Cartella',
+      helpBranch: 'Il branch da cui legge e su cui fa il push.',
       helpFolder: 'Letta come radice del repository, ad esempio prod. Vuota: tutto il repository.',
       folderInvalid: 'Una cartella del repository, ad esempio envs/prod: niente / iniziale, né .. né //.',
       placeholderPassword: 'Password o token',

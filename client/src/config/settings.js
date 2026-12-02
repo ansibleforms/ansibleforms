@@ -1322,6 +1322,7 @@ export default function getSettings(t) {
           placeholder: 'main',
           readonly: false,
           required: true,
+          help: t('settings.repositories.helpBranch'),
         },
         // a commit's 7 characters
         { key: 'head', label: t('settings.fields.head'), noInput: true, hideBelow: 900 },

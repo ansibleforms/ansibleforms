@@ -1461,6 +1461,7 @@ export default {
       helpUri: 'Dozwolone są tylko adresy uri ssh lub https.',
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'Folder',
+      helpBranch: 'Gałąź, z której pobiera i do której wypycha.',
       helpFolder: 'Czytany jako katalog główny repozytorium, np. prod. Pusty: całe repozytorium.',
       folderInvalid: 'Folder repozytorium, np. envs/prod: bez / na początku, bez .. i bez //.',
       placeholderPassword: 'Hasło lub token',
