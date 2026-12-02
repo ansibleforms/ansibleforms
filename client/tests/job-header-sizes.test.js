@@ -16,7 +16,8 @@ const rule = (src, selector) => {
 describe("a job page's headers", () => {
   it('are 1rem each', () => {
     const jobs = read('pages/jobs.vue');
-    expect(rule(jobs, '.af-job-number')).toMatch(/font-size: 1rem;/);
+    // the job's title : its facts' card's header (styles/jobFacts.scss)
+    expect(rule(read('styles/jobFacts.scss'), '.af-job-number')).toMatch(/font-size: 1rem;/);
     expect(rule(jobs, '\n.af-job-title')).toMatch(/font-size: 1rem;/);
     expect(rule(read('styles/jobOutput.scss'), '.af-output-label')).toMatch(/font-size: 1rem;/);
     const graph = read('components/AppAwxWorkflow.vue');

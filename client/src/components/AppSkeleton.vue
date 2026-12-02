@@ -52,6 +52,9 @@ function followsShown(path) {
 /*             'facts'  a job's heading and its framed facts      */
 /*             'output' a job's output panel : its toolbar, then  */
 /*                      numbered lines                            */
+/*             'graph'  a workflow job's graph panel : its        */
+/*                      toolbar, then the graph's room (height),  */
+/*                      count nodes in a row in its middle        */
 /*             'editor' lines beside a gutter (the designer, the  */
 /*                      server log)                               */
 /*             'section' a designer section : its editor's lines  */
@@ -76,6 +79,8 @@ function followsShown(path) {
 /*      delay: Number - milliseconds before anything shows (0 :   */
 /*             at once, as the start-up screen)                   */
 /*      width: String - the bar's width, for 'inline'             */
+/*      height: Number - the graph's room in pixels, for 'graph'  */
+/*              (lib/workflowLayout.js workflowViewportHeight)    */
 /*      toolbar: Boolean - for 'section' : its toolbar's row of   */
 /*              buttons above (the designer's own while it reads  */
 /*              its configuration)                                */
@@ -109,6 +114,7 @@ const props = defineProps({
   count: { type: Number, default: 6 },
   delay: { type: Number, default: 150 },
   width: { type: String, default: '8em' },
+  height: { type: Number, default: 194 },
   widths: { type: Array, default: null },
   toolbar: { type: Boolean, default: false },
   columns: { type: String, default: '' },
@@ -260,6 +266,19 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
           <div class="af-sk-gutter"><div class="af-sk af-sk-number"></div></div>
           <div class="af-sk af-sk-mono" :style="{ width: `calc(${share(i * 3)} * 0.9)` }"></div>
         </div>
+      </div>
+    </div>
+    <!-- a workflow's graph : its panel, the toolbar on top (its title, its legend and zoom), then
+         the graph's room with a row of nodes in its middle, as tall as the graph will be -->
+    <div v-else-if="shape === 'graph'" class="af-sk-panel af-sk-graph">
+      <div class="af-sk-toolbar af-sk-graph-toolbar">
+        <div class="af-sk af-sk-cell" style="width: 9rem"></div>
+        <div class="af-sk af-sk-cell ms-auto" style="width: 12rem"></div>
+        <div class="af-sk af-sk-cell" style="width: 7rem"></div>
+      </div>
+      <div class="af-sk-graph-area" :style="{ height: `${height}px` }">
+        <div class="af-sk af-sk-graph-start"></div>
+        <div v-for="i in count" :key="i" class="af-sk af-sk-graph-node"></div>
       </div>
     </div>
     <!-- code : a gutter of line numbers, the lines indented as yaml nests -->
@@ -530,6 +549,34 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
 .af-sk-mono {
   height: 0.65rem;
   border-radius: 0.2rem;
+}
+/* a workflow's graph : as its panel (AppAwxWorkflow) - its toolbar as tall as every header of a
+   job's page, the graph's room under it, the start and the nodes at the graph's sizes
+   (lib/workflowLayout.js : 70 by 32, 170 by 52, 60 apart) */
+.af-sk-graph {
+  margin-bottom: 1.25rem;
+  border-color: var(--af-field-border);
+}
+.af-sk-graph-toolbar {
+  height: 2.875rem;
+  border-bottom-color: var(--af-field-border);
+}
+.af-sk-graph-area {
+  display: flex;
+  align-items: center;
+  gap: 60px;
+  padding: 0 31px;
+  overflow: hidden;
+}
+.af-sk-graph-start {
+  flex: 0 0 70px;
+  height: 32px;
+  border-radius: 16px;
+}
+.af-sk-graph-node {
+  flex: 0 0 170px;
+  height: 52px;
+  border-radius: 0.5rem;
 }
 /* the designer's editor : the card's height, the lines cut at its bottom */
 .af-sk-editor {

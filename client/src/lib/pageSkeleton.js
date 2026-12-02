@@ -176,11 +176,18 @@ function jobsListTitle(status, t) {
  */
 function jobsPage(words, section, t) {
   const [first, id] = words;
-  // a job : its number is its title ; its facts, then its output
+  // a job : its number is its title, the page's line under it its info ; no card around it all
+  // (its facts, its graph and its output each a card of their own), its search on the title line
+  // (pages/jobs.vue) ; its facts, then its output. The start-up screen reads the job itself (job,
+  // its id) and draws its facts instead of their placeholders (AppLoadingScreen)
   if (/^\d+$/.test(first || '')) {
     return {
       frame: 'jobs',
+      job: first,
+      bare: true,
+      description: t('jobs.description.job'),
       crumbs: [section, { title: t('jobs.jobTitle', { id: '#' + first }), icon: 'file-lines', to: `/jobs/${first}` }],
+      buttons: ['search'],
       parts: [
         { shape: 'facts', count: 6 },
         { shape: 'output', count: 14 },
@@ -245,13 +252,15 @@ export const DESIGNER_TAB_WIDTHS = [67, 66, 82];
  *   options (object): the user's role options (the profile's menu).
  *
  * Returns:
- *   Object|null: { frame, crumbs, tabs, buttons, parts: [{ shape, count, card, wide, toolbar }], bare, fill } - frame the left
+ *   Object|null: { frame, crumbs, tabs, buttons, parts: [{ shape, count, card, wide, toolbar }], bare, fill,
+ *     description, job } - frame the left
  *     menu beside it ('settings', 'jobs', 'form', 'profile', 'designer'), crumbs the title's
  *     steps (the section first), tabs how many tabs above the card, buttons the widths of those
  *     on the title line, parts the content's
  *     placeholders (card : in a card of their own, on a page without the card ; wide : fields
  *     across the card ; toolbar : a designer section's toolbar above it) ; fill : the page fills
- *     the window (af-fill-page) ; null when the address names no known page.
+ *     the window (af-fill-page) ; description the line under the title (its info) ; job a job's
+ *     id, on a job's page ; null when the address names no known page.
  */
 export function pageSkeleton(path, { t, locale }, options) {
   const clean = path.replace(/\/+$/, '') || '/';

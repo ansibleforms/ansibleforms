@@ -1,12 +1,13 @@
 // An RTE build's page : its first row of facts names the image it builds, the builder it ran on and
-// who launched it ; its second row when it started, ended and how long it took.
+// who launched it ; its second row when it started, ended and how long it took. The facts are a
+// component of their own (AppJobFacts), the job's page and the start-up screen draw it.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const page = readFileSync(path.join(here, '../src/pages/jobs.vue'), 'utf8');
+const page = readFileSync(path.join(here, '../src/components/AppJobFacts.vue'), 'utf8');
 const LANGS = ['en', 'de', 'fr', 'it', 'es', 'nl', 'ca', 'pt', 'ja', 'zh', 'pl'];
 
 describe("an RTE build's facts", () => {

@@ -14,6 +14,11 @@
 /*      delay: Number - milliseconds before the placeholders show */
 /*             (AppSkeleton) ; 0 at start-up                      */
 /*                                                                */
+/*  @slots:                                                       */
+/*      default - the content, in place of the parts' placeholders */
+/*            : what the caller already has of the page (the      */
+/*            start-up screen's job, its facts read)              */
+/*                                                                */
 /******************************************************************/
 
 import { computed } from 'vue';
@@ -53,6 +58,7 @@ const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null
     :icon="last.icon || 'circle'"
     :crumbs="crumbs"
     :bare="!!look.bare"
+    :description="look.description || ''"
   >
     <template v-if="look.buttons" #actions>
       <AppSkeleton shape="buttons" :widths="look.buttons" :delay="delay" />
@@ -64,27 +70,31 @@ const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null
     <template v-if="look.tabs" #tabs>
       <AppSkeleton shape="tabs" :count="look.tabs" :widths="look.tabWidths" :delay="delay" />
     </template>
-    <template v-for="(part, i) in look.parts" :key="i">
-      <!-- on a page without the card, in a card of its own -->
-      <div v-if="part.card" class="card">
-        <div class="card-body">
-          <AppSkeleton
-            :shape="part.shape"
-            :count="part.count"
-            :toolbar="!!part.toolbar"
-            :delay="delay"
-            :style="fieldWidth(part)"
-          />
+    <!-- the content the caller already has : drawn instead of the placeholders -->
+    <slot v-if="$slots.default"></slot>
+    <template v-else>
+      <template v-for="(part, i) in look.parts" :key="i">
+        <!-- on a page without the card, in a card of its own -->
+        <div v-if="part.card" class="card">
+          <div class="card-body">
+            <AppSkeleton
+              :shape="part.shape"
+              :count="part.count"
+              :toolbar="!!part.toolbar"
+              :delay="delay"
+              :style="fieldWidth(part)"
+            />
+          </div>
         </div>
-      </div>
-      <AppSkeleton
-        v-else
-        :shape="part.shape"
-        :count="part.count"
-        :toolbar="!!part.toolbar"
-        :delay="delay"
-        :style="fieldWidth(part)"
-      />
+        <AppSkeleton
+          v-else
+          :shape="part.shape"
+          :count="part.count"
+          :toolbar="!!part.toolbar"
+          :delay="delay"
+          :style="fieldWidth(part)"
+        />
+      </template>
     </template>
   </AppSettings>
 </template>

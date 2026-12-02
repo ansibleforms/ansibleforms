@@ -20,9 +20,16 @@
 /*    - any other : the pages' loading indicator (AppPageLoading) */
 /*  so nothing changes on screen but the content filling in.      */
 /*                                                                */
+/*  A job's page (/jobs/42) with a session : the job is read at   */
+/*  once, without its output (lib/jobSummaryCache.js), and its    */
+/*  facts drawn as the page draws them (AppJobFacts) ; only its   */
+/*  output and its workflow graph stay placeholders. The page     */
+/*  then takes that read, its first frame the same facts. A read  */
+/*  that fails keeps the placeholders.                            */
+/*                                                                */
 /******************************************************************/
 
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TokenStorage from '@/lib/TokenStorage';
 import BaseUrl from '@/lib/BaseUrl';
@@ -35,6 +42,8 @@ import { slugOf } from '@/lib/formsPath';
 import { statusFromSlug } from '@/lib/jobsPath';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
 import { designerViews } from '@/config/designerViews';
+import { askJobSummary } from '@/lib/jobSummaryCache';
+import { hasGraph, workflowViewportHeight } from '@/lib/workflowLayout';
 
 // INIT
 
@@ -64,6 +73,25 @@ const toForms = !!formsMatch;
 const category = formsMatch?.[1] && formsMatch[1] !== 'all' ? decodeURIComponent(formsMatch[1]) : '';
 // any other page known by its address
 const look = hasSession && !toForms ? pageSkeleton(path, i18n, store.profile?.options) : null;
+
+// ------------------------------------------------------------------
+// a job's page : the job read now, without its output, its facts drawn from it
+// ------------------------------------------------------------------
+const job = ref(null);
+// only with a token of the user's own (not on the way back from a sign-on : its tokens come
+// later) ; the app's token goes with the read (plugins/index.js)
+if (look?.job && TokenStorage.isAuthenticated() && !ssoReturning) {
+  askJobSummary(look.job)
+    .then((data) => {
+      if (data && typeof data === 'object') job.value = data;
+    })
+    .catch(() => {
+      // not read (an expired token, a job gone) : its placeholders stay, the page says why
+    });
+}
+// its workflow graph's placeholder, as tall as the graph will be (lib/workflowLayout.js)
+const graphShown = computed(() => hasGraph(job.value));
+const graphHeight = computed(() => workflowViewportHeight(job.value?.awx_workflow, window.innerHeight));
 
 // ------------------------------------------------------------------
 // the left menus of the pages that build their own
@@ -129,7 +157,19 @@ const designerMenu = computed(() => [
       <!-- the designer : its page while off, all of it (it is off most of the time), as the designer
            page shows it until it has read the lock -->
       <AppDesignerOffPage v-if="look.frame === 'designer' && !wasHeld()" />
-      <AppPageSkeleton v-else :page="look" :delay="0" />
+      <AppPageSkeleton v-else :page="look" :delay="0">
+        <!-- a job read : its facts as its page draws them, placeholders only for its graph and its
+             output (pages/jobs.vue, the same order) -->
+        <template v-if="job" #default>
+          <div class="row af-job-output">
+            <div class="col">
+              <AppJobFacts :job="job" />
+              <AppSkeleton v-if="graphShown" shape="graph" :count="3" :height="graphHeight" :delay="0" />
+              <AppSkeleton shape="output" :count="14" :delay="0" />
+            </div>
+          </div>
+        </template>
+      </AppPageSkeleton>
     </main>
   </div>
   <AppPageLoading v-else />

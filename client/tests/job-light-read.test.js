@@ -15,13 +15,18 @@ const jobs = read('src/pages/jobs.vue');
 // the page's script and its template, each looked at on its own
 const script = jobs.slice(0, jobs.indexOf('<template>'));
 const template = jobs.slice(jobs.indexOf('<template>'));
+const cache = read('src/lib/jobSummaryCache.js');
+const facts = read('src/components/AppJobFacts.vue');
+const loading = read('src/components/AppLoadingScreen.vue');
+const skeletonPage = read('src/components/AppPageSkeleton.vue');
 
 // ------------------------------------------------------------------
 // the reads : the light one beside the full one, the light one only filling an empty page
 // ------------------------------------------------------------------
 describe("a job's page reads the job light first", () => {
-  it('asks for the job without its output', () => {
-    expect(script).toMatch(/axios\.get\(`\/api\/v2\/job\/\$\{id\}`, \{ params: \{ output: 0 \} \}\)/);
+  it('asks for the job without its output (lib/jobSummaryCache.js)', () => {
+    expect(cache).toMatch(/axios\.get\(`\/api\/v2\/job\/\$\{id\}`, \{ params: \{ output: 0 \} \}\)/);
+    expect(script).toMatch(/const data = await readJobSummary\(id\);/);
   });
 
   it('asks for it when a job opens (none of it shown), not on a live re-read of the job shown', () => {
@@ -32,7 +37,7 @@ describe("a job's page reads the job light first", () => {
   });
 
   it('an answer after the full read, or for a job left meanwhile, is dropped', () => {
-    expect(script).toMatch(/String\(jobId\.value\) === String\(id\) && !job\.value\) job\.value = result\.data;/);
+    expect(script).toMatch(/if \(data && String\(jobId\.value\) === String\(id\) && !job\.value\) job\.value = data;/);
   });
 
   it('the full read keeps its ordering guard, so a late answer never puts back an older one', () => {
@@ -81,12 +86,74 @@ describe("a job's page placeholders", () => {
     );
   });
 
-  it("the start-up screen's job page : its facts and its output, nothing more", () => {
+  it("the start-up screen's job page : its facts and its output until the job is read, bare as the page", () => {
     const look = pageSkeleton('/jobs/42', { t: (k) => k, locale: 'en' }, {});
     expect(look.frame).toBe('jobs');
+    expect(look.job).toBe('42');
+    expect(look.bare).toBe(true);
+    expect(look.description).toBe('jobs.description.job');
     expect(look.parts).toEqual([
       { shape: 'facts', count: 6 },
       { shape: 'output', count: 14 },
     ]);
+  });
+
+  it("a workflow job's graph not known yet : its placeholder in its place until the full read", () => {
+    expect(template).toMatch(
+      /<AppSkeleton\s+v-else-if="!outputRead && hasGraph\(job\)"\s+shape="graph"[\s\S]*?:height="workflowViewportHeight\(job\.awx_workflow, windowHeight\)"/,
+    );
+  });
+});
+
+// ------------------------------------------------------------------
+// the facts : one component, the job's page and the start-up screen draw it
+// ------------------------------------------------------------------
+describe("a job's facts (AppJobFacts)", () => {
+  it('the job page draws them with the component, none of the facts its own', () => {
+    expect(template).toMatch(/<AppJobFacts v-model:collapsed="summaryCollapsed" :job="job" @open="getJob" \/>/);
+    expect(template).not.toMatch(/class="af-job-facts"/);
+    expect(script).not.toMatch(/const jobHosts = /);
+  });
+
+  it('the start-up screen draws the same component', () => {
+    expect(loading).toMatch(/<AppJobFacts :job="job" \/>/);
+  });
+
+  it('the component takes the job and keeps the collapse as a model', () => {
+    expect(facts).toMatch(/job: \{ type: Object, required: true \}/);
+    expect(facts).toMatch(/defineModel\('collapsed'/);
+    expect(facts).toMatch(/class="af-job-facts"/);
+  });
+});
+
+// ------------------------------------------------------------------
+// the start-up screen : the job read at once, its facts drawn, no facts placeholder after
+// ------------------------------------------------------------------
+describe("the start-up screen's job page", () => {
+  const setup = loading.slice(0, loading.indexOf('<template>'));
+  const markup = loading.slice(loading.indexOf('<template>'));
+
+  it('reads the job without its output right away, with a session of its own', () => {
+    expect(setup).toMatch(
+      /if \(look\?\.job && TokenStorage\.isAuthenticated\(\) && !ssoReturning\) \{\s*askJobSummary\(look\.job\)/,
+    );
+    // a failed read keeps the placeholders
+    expect(setup).toMatch(/\.catch\(\(\) => \{/);
+  });
+
+  it('once read : its facts, the graph placeholder for a workflow, then the output placeholder', () => {
+    const read = markup.slice(markup.indexOf('<template v-if="job" #default>'));
+    expect(read.indexOf('<AppJobFacts')).toBeGreaterThan(-1);
+    expect(read).toMatch(/<AppSkeleton v-if="graphShown" shape="graph"[^>]*:height="graphHeight"/);
+    expect(read.indexOf('shape="graph"')).toBeGreaterThan(read.indexOf('<AppJobFacts'));
+    expect(read.indexOf('shape="output"')).toBeGreaterThan(read.indexOf('shape="graph"'));
+    // no facts placeholder once the job is read
+    expect(read.slice(0, read.indexOf('</template>'))).not.toMatch(/shape="facts"/);
+  });
+
+  it("the page's placeholders replaced by the content the caller has (AppPageSkeleton's slot)", () => {
+    expect(skeletonPage).toMatch(
+      /<slot v-if="\$slots\.default"><\/slot>\s*<template v-else>\s*<template v-for="\(part, i\) in look\.parts"/,
+    );
   });
 });
