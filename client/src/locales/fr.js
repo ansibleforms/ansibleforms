@@ -1469,7 +1469,7 @@ export default {
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'Dossier',
       helpBranch: "La branche qu'il tire et sur laquelle il pousse.",
-      helpFolder: 'Lu comme la racine du dépôt, par exemple prod. Vide : tout le dépôt.',
+      helpFolder: 'Le dossier utilisé comme racine du dépôt, par exemple prod. Vide : tout le dépôt.',
       folderInvalid: 'Un dossier du dépôt, par exemple envs/prod : pas de / au début, ni .. ni //.',
       placeholderPassword: 'Mot de passe ou jeton',
       helpCloneOnStart: "Le dépôt est mis à jour (cloné la première fois) à chaque démarrage de l'application.",

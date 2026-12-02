@@ -1462,7 +1462,7 @@ export default {
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'Folder',
       helpBranch: 'Gałąź, z której pobiera i do której wypycha.',
-      helpFolder: 'Czytany jako katalog główny repozytorium, np. prod. Pusty: całe repozytorium.',
+      helpFolder: 'Folder używany jako katalog główny repozytorium, np. prod. Pusty: całe repozytorium.',
       folderInvalid: 'Folder repozytorium, np. envs/prod: bez / na początku, bez .. i bez //.',
       placeholderPassword: 'Hasło lub token',
       helpCloneOnStart: 'Repozytorium jest pobierane (za 1. razem klonowane) przy każdym starcie aplikacji.',

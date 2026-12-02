@@ -1348,7 +1348,7 @@ export default {
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: '文件夹',
       helpBranch: '拉取和推送所用的分支。',
-      helpFolder: '作为仓库根目录读取的文件夹，例如 prod。留空则读取整个仓库。',
+      helpFolder: '用作仓库根目录的文件夹，例如 prod。留空则读取整个仓库。',
       folderInvalid: '仓库中的文件夹，例如 envs/prod：不能以 / 开头，不能含 .. 或 //。',
       placeholderPassword: '密码或 token',
       helpCloneOnStart: '每次应用启动时拉取仓库（首次为克隆）。',

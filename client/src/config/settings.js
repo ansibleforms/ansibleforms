@@ -1402,7 +1402,6 @@ export default function getSettings(t) {
           key: 'path',
           icon: 'folder',
           label: t('settings.repositories.folder'),
-          placeholder: 'prod',
           hidden: true,
           help: t('settings.repositories.helpFolder'),
           validator: (value) => repositoryFolderError(t, value),

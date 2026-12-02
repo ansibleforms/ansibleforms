@@ -592,7 +592,6 @@ onMounted(async () => {
               v-model="edit.path"
               v-show="fieldShown('path')"
               icon="folder"
-              placeholder="prod"
               :readonly="sourceLocked"
               :isFloating="false"
               :hasError="!!folderError"
