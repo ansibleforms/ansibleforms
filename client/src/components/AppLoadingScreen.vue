@@ -98,7 +98,8 @@ const graphShown = computed(() => hasGraph(job.value));
 const graphHeight = computed(() => workflowViewportHeight(job.value?.awx_workflow, window.innerHeight));
 // its Relaunch as the page draws it from the same read : once its choices are in it (an ended
 // job's read carries them, GET /api/v2/job/:id), a split button when there is a second choice
-const relaunchReady = computed(() => !!job.value && 'relaunchOptions' in job.value);
+// a build has no relaunch choices (it is built again as it is) : ready at once
+const relaunchReady = computed(() => !!job.value && (job.value.job_type === 'build' || 'relaunchOptions' in job.value));
 const relaunchMenu = computed(() => relaunchActions(job.value?.relaunchOptions, t));
 
 // ------------------------------------------------------------------

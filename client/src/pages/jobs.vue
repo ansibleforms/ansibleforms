@@ -1565,7 +1565,7 @@ onMounted(async () => {
             <AppJobActions
               v-if="job"
               :job="job"
-              :relaunchReady="relaunchOptionsFor === String(job.id)"
+              :relaunchReady="job.job_type === 'build' || relaunchOptionsFor === String(job.id)"
               :relaunchMenu="relaunchMenu"
               @relaunch="askRelaunch"
               @pause="pauseJob"
