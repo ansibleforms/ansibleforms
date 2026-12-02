@@ -22,7 +22,7 @@ import mysql from "../models/db.model.js";
  *   Error: neither id nor host given (it would abandon every running job).
  */
 /**
- * Parks the resumable playbooks among the jobs an RTE lost (a form with resumable: true, its
+ * Parks the resumable playbooks among the jobs an RTE lost (every playbook since 7.10.0, its
  * checkpoints kept) : paused, no process and no RTE on them, so a Resume starts them again at their
  * first unfinished task - rather than abandoned. Each says so in its output, or says why it cannot
  * resume (only Abort is left then).

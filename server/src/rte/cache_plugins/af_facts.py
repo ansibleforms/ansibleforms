@@ -1,4 +1,4 @@
-# AnsibleForms : the fact cache of a resumable playbook (a form with resumable: true, 7.10.0). Each
+# AnsibleForms : the fact cache of a resumable playbook (every playbook since 7.10.0). Each
 # host's facts - gathered, and set by set_fact or include_vars with cacheable - are kept in memory as
 # ansible's own memory cache does, and each change is written as a JSON line to the checkpoints file
 # AF_CHECKPOINT_FILE names : the RTE reads it as it grows and sends it to the controller, which keeps

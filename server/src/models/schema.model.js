@@ -1381,7 +1381,7 @@ async function patchVersion7(messages, success, failed) {
   // the seconds it was paused before it ran again : left out of its duration
   await checkPromise(addColumn("jobs", "paused_seconds", "int(11)", false, "0"), messages, success, failed);
   await checkPromise(addColumn("jobs", "pause_state", "longtext", true, "NULL"), messages, success, failed);
-  // a resumable playbook (resumable: true) : its checkpoints, and the flag that says it is one
+  // a resumable playbook (every playbook since 7.10.0) : its checkpoints, and the flag that says it is one
   await checkPromise(addColumn("jobs", "resumable", "tinyint(4)", true, "0"), messages, success, failed);
   const checkpoints = fs.readFileSync(`${__dirname}/../db/create_job_checkpoints_table.sql`);
   await checkPromise(addTable("job_checkpoints", checkpoints.toString()), messages, success, failed);

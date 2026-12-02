@@ -392,7 +392,7 @@ export default {
       allowJobDeletion:
         'Eliminar tarefas: as próprias, ou as de todos os utilizadores com Gerir as tarefas de todos os utilizadores (ou como administrador). Sem isso: o histórico fica completo.',
       manageAllJobs:
-        'Abortar, eliminar e relançar as tarefas de todos os utilizadores, não só as próprias. Eliminar e relançar também precisam das suas opções.',
+        'Interromper, eliminar e relançar as tarefas de todos os utilizadores, não só as próprias. Eliminar e relançar também precisam das suas opções.',
       allowVerboseMode: 'Executar tarefas em modo detalhado.',
       allowScheduledJobs: 'Criar e gerir agendamentos na página Agendamentos, recorrentes ou pontuais.',
       allowStoredJobs: 'Guardar os dados de um formulário e voltar a carregá-los mais tarde.',
@@ -3608,7 +3608,7 @@ export default {
           description: 'Faz cópia da base de dados e guarda só as cópias noturnas mais recentes.',
         },
         pausedJobs: {
-          name: 'Abortar tarefas em pausa vencidas',
+          name: 'Interromper pausas vencidas',
           description: 'Aborta as tarefas em pausa além do limite de tempo da pausa.',
         },
         storedJobsCleanup: {
@@ -3621,7 +3621,7 @@ export default {
         },
         runnerDispatch: {
           name: 'Enviar tarefas aos runners',
-          description: 'Entrega as tarefas em espera e os pedidos de abortar aos seus runners.',
+          description: 'Entrega as tarefas em espera e os pedidos de interrupção aos seus runners.',
         },
         runnerDial: {
           name: 'Ligar a runners de entrada',
@@ -3789,7 +3789,7 @@ export default {
     wizardSummaryPending: 'não concluído',
     wizardMissingSubform: 'O passo do assistente referencia um subformulário desconhecido',
     failedToGetJob: 'Falha ao ler a tarefa',
-    failedToAbort: 'Não foi possível abortar a tarefa',
+    failedToAbort: 'Não foi possível interromper a tarefa',
     outputFailed: 'Não foi possível gerar a saída JSON. Contacte o programador. {error}',
     fileUploaded: 'Ficheiro {name} carregado',
     scheduleCreated: 'Agendamento "{name}" criado',
@@ -3800,7 +3800,7 @@ export default {
     formDataSaveFailed: 'Não foi possível guardar os dados do formulário',
     savedFormsLoadFailed: 'Não foi possível carregar os formulários guardados',
     formDataLoadFailed: 'Não foi possível carregar os dados do formulário',
-    abortingJob: 'A abortar a tarefa {id}',
+    abortingJob: 'A interromper a tarefa {id}',
     pauseAfterStep: 'Pausar após o passo atual',
     pauseAfterTask: 'Pausar após a tarefa Ansible atual',
     pauseRequested: 'Pausa pedida',

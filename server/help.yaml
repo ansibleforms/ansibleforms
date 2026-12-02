@@ -267,7 +267,7 @@
     short: Config seed reload schedule (cron)
     default: "* * * * *"
     description: |
-      When the Config seed reload system task runs: it checks the config seed file (CONFIG_SEED_PATH) and applies it again when its content has changed.
+      When the Reapply the config seed system task runs: it checks the config seed file (CONFIG_SEED_PATH) and applies it again when its content has changed.
       This is what lets a seed edited in git take effect without restarting: on kubernetes a ConfigMap
       is remounted under the running pod within about a minute and the change is picked up from there.
       A reload that fails is never fatal, unlike the one at startup: the configuration already in
@@ -284,7 +284,7 @@
     short: Config seed reload on
     default: true
     description: |
-      Whether the Config seed reload system task runs on its schedule (CONFIG_SEED_RELOAD_CRON). Turned off, the seed applies at startup only; it replaces CONFIG_SEED_RELOAD_SECONDS=0, deprecated.
+      Whether the Reapply the config seed system task runs on its schedule (CONFIG_SEED_RELOAD_CRON). Turned off, the seed applies at startup only; it replaces CONFIG_SEED_RELOAD_SECONDS=0, deprecated.
       Turned off, Run now on the task's page still runs it. false or 0 turns it off.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -662,7 +662,7 @@
     hint: A job paused this long is aborted (0 never).
     description: |
       A paused job (Pause on a running workflow job, or on a playbook on an AnsibleForms runner)
-      is aborted once it stayed paused for this many hours, by the Paused jobs system task
+      is aborted once it stayed paused for this many hours, by the Abort expired paused jobs system task
       (PAUSED_JOBS_CRON, every 5 minutes by default). A paused playbook still holds a slot of its
       runner (RTE_MAX_JOBS), its memory and its connections, and long pauses can let its tokens
       expire ; a paused workflow job holds nothing, but waits for nobody. 0 never aborts one.
@@ -746,7 +746,7 @@
     short: Job cleanup schedule (cron)
     default: "30 2 * * *"
     description: |
-      When the Job cleanup system task runs: it removes the finished jobs older than JOB_RETENTION_DAYS.
+      When the Remove old jobs system task runs: it removes the finished jobs older than JOB_RETENTION_DAYS.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every day at 2:30 AM.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -758,7 +758,7 @@
     short: Job cleanup on
     default: true
     description: |
-      Whether the Job cleanup system task runs on its schedule (JOB_CLEANUP_CRON). Turn it off to keep every finished job, or where they are cleaned up another way.
+      Whether the Remove old jobs system task runs on its schedule (JOB_CLEANUP_CRON). Turn it off to keep every finished job, or where they are cleaned up another way.
       Turned off, Run now on the task's page still runs it. false or 0 turns it off.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -770,7 +770,7 @@
     short: Audit log cleanup schedule (cron)
     default: "30 3 * * *"
     description: |
-      When the Audit log cleanup system task runs: it removes the audit entries older than AUDIT_RETENTION_DAYS.
+      When the Remove old audit entries system task runs: it removes the audit entries older than AUDIT_RETENTION_DAYS.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every day at 3:30 AM.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -782,7 +782,7 @@
     short: Audit log cleanup on
     default: true
     description: |
-      Whether the Audit log cleanup system task runs on its schedule (AUDIT_CLEANUP_CRON). Turn it off to keep the audit log forever (shipped to a syslog server, for instance).
+      Whether the Remove old audit entries system task runs on its schedule (AUDIT_CLEANUP_CRON). Turn it off to keep the audit log forever (shipped to a syslog server, for instance).
       Turned off, Run now on the task's page still runs it. false or 0 turns it off.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -794,7 +794,7 @@
     short: Expired tokens cleanup schedule (cron)
     default: "0 3 * * *"
     description: |
-      When the Expired tokens system task runs: it removes the expired sign-in tokens, revocations and API tokens.
+      When the Remove expired tokens system task runs: it removes the expired sign-in tokens, revocations and API tokens.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every day at 3:00 AM.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -806,7 +806,7 @@
     short: Expired tokens on
     default: true
     description: |
-      Whether the Expired tokens system task runs on its schedule (TOKEN_CLEANUP_CRON). Only housekeeping: an expired token is refused anyway.
+      Whether the Remove expired tokens system task runs on its schedule (TOKEN_CLEANUP_CRON). Only housekeeping: an expired token is refused anyway.
       Turned off, Run now on the task's page still runs it. false or 0 turns it off.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -818,7 +818,7 @@
     short: Stored jobs cleanup schedule (cron)
     default: "0 4 * * *"
     description: |
-      When the Stored jobs cleanup system task runs: it removes the stored jobs past their expiry date or unused for STORED_JOB_UNUSED_DAYS, and forgets the nodes gone for a day.
+      When the Remove unused stored jobs system task runs: it removes the stored jobs past their expiry date or unused for STORED_JOB_UNUSED_DAYS, and forgets the nodes gone for a day.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every day at 4:00 AM.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -830,7 +830,7 @@
     short: Paused jobs check schedule (cron)
     default: "*/5 * * * *"
     description: |
-      When the Paused jobs system task runs: it aborts the jobs paused for longer than JOB_PAUSE_MAX_HOURS.
+      When the Abort expired paused jobs system task runs: it aborts the jobs paused for longer than JOB_PAUSE_MAX_HOURS.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every 5 minutes.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -842,7 +842,7 @@
     short: Stored jobs cleanup on
     default: true
     description: |
-      Whether the Stored jobs cleanup system task runs on its schedule (STORED_JOB_CLEANUP_CRON). Turn it off to keep every stored job until it is deleted.
+      Whether the Remove unused stored jobs system task runs on its schedule (STORED_JOB_CLEANUP_CRON). Turn it off to keep every stored job until it is deleted.
       Turned off, Run now on the task's page still runs it. false or 0 turns it off.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -854,7 +854,7 @@
     short: Nightly backup schedule (cron)
     default: "0 0 * * *"
     description: |
-      When the Nightly backup system task runs: it backs up the database and removes the oldest nightly backups beyond NIGHTLY_BACKUP_RETENTION.
+      When the Back up the database system task runs: it backs up the database and removes the oldest nightly backups beyond NIGHTLY_BACKUP_RETENTION.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every day at midnight.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -866,7 +866,7 @@
     short: Nightly backup on
     default: true
     description: |
-      Whether the Nightly backup system task runs on its schedule (NIGHTLY_BACKUP_CRON). Turn it off where the instance is backed up another way (volume snapshots, a managed database with its own backups).
+      Whether the Back up the database system task runs on its schedule (NIGHTLY_BACKUP_CRON). Turn it off where the instance is backed up another way (volume snapshots, a managed database with its own backups).
       Turned off, Run now on the task's page still runs it. false or 0 turns it off.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -878,7 +878,7 @@
     short: Abandoned jobs schedule (cron)
     default: "0 * * * *"
     description: |
-      When the Abandoned jobs system task runs: it ends the jobs that ran a day without output and that no runner took.
+      When the End abandoned jobs system task runs: it ends the jobs that ran a day without output and that no runner took.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every hour.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -890,7 +890,7 @@
     short: Stopped nodes schedule (cron)
     default: "* * * * *"
     description: |
-      When the Stopped nodes system task runs: it frees the jobs, claims and runners held by nodes and RTEs that stopped answering.
+      When the Release stopped nodes system task runs: it frees the jobs, claims and runners held by nodes and RTEs that stopped answering.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every minute.
       Running it less often leaves the work of a stopped node waiting longer before another takes it.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
@@ -903,7 +903,7 @@
     short: Schedule resync schedule (cron)
     default: "*/5 * * * *"
     description: |
-      When the Schedule resync system task runs: the worker reads the schedules and the repository pulls from the database again.
+      When the Sync schedules system task runs: the worker reads the schedules and the repository pulls from the database again.
       Each change already reaches it at once; this is the safety net for a change notice it missed.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every 5 minutes.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
@@ -916,7 +916,7 @@
     short: Schedule ends schedule (cron)
     default: "* * * * *"
     description: |
-      When the Schedule ends system task runs: it turns off or removes the schedules that reached their end.
+      When the End finished schedules system task runs: it turns off or removes the schedules that reached their end.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every minute.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -928,7 +928,7 @@
     short: Runner dispatch interval (seconds)
     default: "2"
     description: |
-      How often the Runner dispatch loop of the runner hub runs, in seconds: it hands the waiting jobs and the cancels to their runners.
+      How often the Send jobs to runners loop of the runner hub runs, in seconds: it hands the waiting jobs and the cancels to their runners.
       A job or a cancel launched on another node reaches its runner at the next round; the default runs it every 2 seconds.
       Changed on the loop's own page, Jobs > System > the loop > Schedule, which saves it to the
       managed settings file and applies it at once on every node that runs the hub, without a
@@ -940,7 +940,7 @@
     short: Runner inbound dial interval (seconds)
     default: "10"
     description: |
-      How often the Runner inbound dial loop of the runner hub runs, in seconds: it dials the inbound runners this node may hold.
+      How often the Dial inbound runners loop of the runner hub runs, in seconds: it dials the inbound runners this node may hold.
       An inbound runner that lost its socket is dialed again at the next round; the default runs it every 10 seconds.
       Changed on the loop's own page, Jobs > System > the loop > Schedule, which saves it to the
       managed settings file and applies it at once on every node that runs the hub, without a
@@ -952,7 +952,7 @@
     short: Runner ended jobs prune interval (seconds)
     default: "60"
     description: |
-      How often the Runner ended jobs prune loop of the runner hub runs, in seconds: it lets go what a node kept of jobs that ended elsewhere.
+      How often the Prune stale runner jobs loop of the runner hub runs, in seconds: it lets go what a node kept of jobs that ended elsewhere.
       The default runs it every 60 seconds.
       Changed on the loop's own page, Jobs > System > the loop > Schedule, which saves it to the
       managed settings file and applies it at once on every node that runs the hub, without a
@@ -3179,17 +3179,6 @@
             
           **Note**: You can also dynamically set the template by using a field called `__template__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static template name.  
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.
-
-          **Pause and resume (7.10.0)**: a playbook on an AnsibleForms runner can be paused between two tasks (Pause after the current task on the job's page) and resumed. It also survives a restart of its runner: as it runs, the runner records checkpoints - each host's facts (gathered, and `set_fact` or `include_vars` with `cacheable`), the results it registered, its other `set_fact` and `include_vars` values, and its first unfinished task. They are stored in the database, encrypted, never shown, and removed when the job ends. When the runner restarted, the job stays paused; Resume starts the playbook again with `--start-at-task` at its first unfinished task, with those facts and variables set back, without the hosts that had failed.
-
-          Write a playbook so that a resume works:
-
-          - **Unique task names.** Every task has a `name`, without Jinja, used by no other task of the playbook (a role's included). `--start-at-task` finds the resume point by its name.
-          - **No dynamic includes before a resume point.** `include_tasks` and `include_role` are only known once they ran; use `import_tasks` and `import_role`. No `add_host` or `group_by` either: the inventory they change is not restored.
-          - **Idempotent tasks.** A task that was running when the runner stopped runs again from its start, on every host.
-          - The play runs with the `linear` strategy, without `serial` batches or `vars_prompt`.
-
-          A resume is refused (only Abort is left, the job's output says why) when it would start inside a block with `rescue` or `always`, while a notified handler has not run yet, during a handler or a play's fact gathering, or after a dynamic include, an `add_host`, a `group_by` or a `run_once` task. A restored variable has the precedence it had (a registered result, a `set_fact`); a fact cache named in the playbook's `ansible.cfg` is not used (the runner's own keeps its facts). Checkpoints need a runner in a socket mode (outbound or inbound); a runner in the deprecated database mode pauses the playbook, but ends it as abandoned when it restarts.                    
         examples:
         - name: Run AWX Template Helloworld
           code: |
@@ -3273,6 +3262,17 @@
             
           **Note**: You can also dynamically set the playbook by using a field called `__playbook__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static playbook name.  
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.        
+
+          **Pause and resume (7.10.0)**: a playbook on an AnsibleForms runner can be paused between two tasks (Pause after the current task on the job's page) and resumed. It also survives a restart of its runner: as it runs, the runner records checkpoints - each host's facts (gathered, and `set_fact` or `include_vars` with `cacheable`), the results it registered, its other `set_fact` and `include_vars` values, and its first unfinished task. They are stored in the database, encrypted, never shown, and removed when the job ends. When the runner restarted, the job stays paused; Resume starts the playbook again with `--start-at-task` at its first unfinished task, with those facts and variables set back, without the hosts that had failed.
+
+          Write a playbook so that a resume works:
+
+          - **Unique task names.** Every task has a `name`, without Jinja, used by no other task of the playbook (a role's included). `--start-at-task` finds the resume point by its name.
+          - **No dynamic includes before a resume point.** `include_tasks` and `include_role` are only known once they ran; use `import_tasks` and `import_role`. No `add_host` or `group_by` either: the inventory they change is not restored.
+          - **Idempotent tasks.** A task that was running when the runner stopped runs again from its start, on every host.
+          - The play runs with the `linear` strategy, without `serial` batches or `vars_prompt`.
+
+          A resume is refused (only Abort is left, the job's output says why) when it would start inside a block with `rescue` or `always`, while a notified handler has not run yet, during a handler or a play's fact gathering, or after a dynamic include, an `add_host`, a `group_by` or a `run_once` task. A restored variable has the precedence it had (a registered result, a `set_fact`); a fact cache named in the playbook's `ansible.cfg` is not used (the runner's own keeps its facts). Checkpoints need a runner in a socket mode (outbound or inbound); a runner in the deprecated database mode pauses the playbook, but ends it as abandoned when it restarts.
         examples:
         - name: Run foobar playbook
           code: |

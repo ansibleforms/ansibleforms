@@ -470,7 +470,7 @@ CREATE TABLE `jobs` (
   -- a paused workflow job : who launched it and what of its form its run reads, so a resume on
   -- any node runs it on (models/workflowRun.js) : JSON
   `pause_state` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  -- a playbook of a form with resumable: true : its RTE records checkpoints (job_checkpoints), and
+  -- a playbook (job_type ansible, every one since 7.10.0) : its RTE records checkpoints (job_checkpoints), and
   -- it resumes from them when its process is gone (Job.resume)
   `resumable` tinyint(4) DEFAULT 0,
   PRIMARY KEY (`id`),
