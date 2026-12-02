@@ -638,6 +638,14 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   margin-top: 0.5rem;
   min-width: 0;
 }
+/* the editor's place : a grey area with the editor's frame, its lines in it, so the space the
+   YAML will fill reads as a text area, not as lines on the card */
+.af-sk-section-editor {
+  padding: 0.5rem 0;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.375rem;
+  background: var(--bs-tertiary-bg);
+}
 /* the explorer's panel (styles/fileExplorer.scss .file-tree-panel) : its heading, its rows */
 .af-sk-section-tree {
   border: 1px solid var(--bs-border-color);
