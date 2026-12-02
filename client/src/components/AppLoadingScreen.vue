@@ -31,6 +31,7 @@ import { useAppStore } from '@/stores/app';
 import State from '@/lib/State';
 import { pageSkeleton } from '@/lib/pageSkeleton';
 import { wasHeld } from '@/lib/designerHeld';
+import { slugOf } from '@/lib/formsPath';
 import { statusFromSlug } from '@/lib/jobsPath';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
 import { designerViews } from '@/config/designerViews';
@@ -93,7 +94,15 @@ const designerMenu = computed(() => [
     title: '',
     items: [...designerViews(t)]
       .sort((a, b) => a.label().localeCompare(b.label(), locale.value))
-      .map((v) => ({ title: v.label(), icon: v.icon, disabled: true, action: () => {} })),
+      .map((v) => ({
+        title: v.label(),
+        icon: v.icon,
+        // as the designer was the last time its lock was read here (lib/designerHeld.js) : its
+        // sections usable, the one the address names open ; greyed out while it was off
+        disabled: !wasHeld(),
+        active: wasHeld() && slugOf(v.name) === path.split('/')[2],
+        action: () => {},
+      })),
   },
 ]);
 </script>

@@ -667,8 +667,10 @@ const tabDescription = computed(() => {
 // the left menu : one entry per view ; until the designer is started (locked) the entries
 // are shown greyed out, so it is clear what the designer holds but nothing can be opened
 const sidebarSections = computed(() => {
-  // started : the lock is ours ; free or somebody else's, the sections are greyed out
-  const started = !!lock.value?.match;
+  // started : the lock is ours ; free or somebody else's, the sections are greyed out. Before the
+  // lock is read (a reload), as it was the last time here (lib/designerHeld.js) : not greyed when
+  // it was the user's, so the menu does not turn grey and back
+  const started = !!lock.value?.match || (!lockRead.value && heldBefore);
   return [
     {
       title: '',
