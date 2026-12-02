@@ -2,6 +2,7 @@
 import Cmd from "../lib/cmd.js";
 import { spawn } from "child_process";
 import { playbookEnv } from "../lib/playbookEnv.js";
+import { stripTrailingSlashes } from "../lib/url.js";
 import logger from "../lib/logger.js";
 import path from "path";
 import fs from "fs";
@@ -97,7 +98,7 @@ function normalizeRepoPath(value) {
   if (value === null || value === undefined) return "";
   if (typeof value !== "string") throw new Error("Invalid repository folder: it must be a text, such as dev or envs/prod.");
   // step 1 : trimmed, its trailing slashes dropped (prod/ is prod)
-  const text = value.trim().replace(/\/+$/, "");
+  const text = stripTrailingSlashes(value.trim());
   if (!text) return "";
   // step 2 : relative, each folder a plain name
   if (text.startsWith("/")) throw new Error(`Invalid repository folder: ${text}. It is relative to the repository: no leading /.`);
