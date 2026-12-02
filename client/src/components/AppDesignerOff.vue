@@ -15,9 +15,18 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div class="d-flex flex-column align-items-center justify-content-center py-5 text-muted">
+  <!-- as tall as the card's body, its message in the middle, wherever it is shown : the designer
+       page makes the body a column (designer-page), the start-up screen does not -->
+  <div class="af-designer-off d-flex flex-column align-items-center justify-content-center py-5 text-muted">
     <FaIcon icon="unlock" style="font-size: 2.5rem; opacity: 0.3" class="mb-3" />
     <p class="mb-3 fw-semibold" style="font-size: 1.2rem">{{ t('designer.notLocked') }}</p>
     <p class="fs-6 mb-0">{{ t('designer.notLockedHint') }}</p>
   </div>
 </template>
+
+<style scoped>
+.af-designer-off {
+  flex: 1 1 auto;
+  height: 100%;
+}
+</style>
