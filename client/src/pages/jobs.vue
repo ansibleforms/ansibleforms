@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/lib/confirmPrompt';
 import { ref, onMounted, onBeforeUnmount, onUpdated, computed, watch, nextTick } from 'vue';
 import { useJobEvents } from '@/composables/useJobEvents';
 import { findRanges, showRanges, clearRanges } from '@/lib/findInText';
@@ -1167,11 +1168,38 @@ async function relaunchJob(id, verbose = false, scope = 'all') {
  *   scope (string): 'all' a full relaunch, 'failedHosts' the failed hosts only, 'failedNode' a
  *     workflow from its failed node.
  */
-function askRelaunch(scope = 'all') {
+async function askRelaunch(scope = 'all') {
+  // a runtime environment's build : built again (its definition as it is now, on a builder), asked
+  // first ; the new build's job opened
+  if (job.value?.job_type === 'build') {
+    await relaunchBuild(job.value);
+    return;
+  }
   tempJobId.value = job.value?.id;
   relaunchScope.value = scope;
   relaunchWithEdit.value = false;
   showRelaunch.value = true;
+}
+/**
+ * Relaunches a runtime environment's build : asked first, then built again from its definition
+ * (POST /api/v2/rte-images/<name>/build, as the Designer's Build), and the new build's job opened.
+ *
+ * Args:
+ *   built (object): the build's job, its runtime environment's name in target.
+ */
+async function relaunchBuild(built) {
+  if (!(await askConfirm(t('jobs.relaunchAsk', { id: built.id }), { title: t('jobs.relaunchJob'), icon: 'redo' })))
+    return;
+  try {
+    const result = await axios.post(`/api/v2/rte-images/${encodeURIComponent(built.target)}/build`);
+    const started = result.data?.data ?? result.data ?? {};
+    const id = started.jobId;
+    // as the Designer's Build says it
+    toast.success(t('designer.rte.buildStarted', { ref: started.ref, builder: started.builder }));
+    if (id) getJob(id);
+  } catch (err) {
+    toast.error(Helpers.parseAxiosResponseError(err));
+  }
 }
 // the Relaunch menu's entries : none without a second choice (the plain button then)
 const relaunchMenu = computed(() => relaunchActions(relaunchOptions.value, t));

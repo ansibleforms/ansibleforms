@@ -3479,6 +3479,7 @@ export default {
     abortJob: 'Arrêter le job',
     abortConfirm: 'Arrêter le job {id} ?',
     relaunchJob: 'Relancer le job',
+    relaunchAsk: 'Relancer le job {id} ?',
     relaunchChoose: 'Choisissez comment relancer le job',
     relaunchVerbose: 'Mode verbeux',
     relaunchEdit: 'Modifier les valeurs avant de relancer',

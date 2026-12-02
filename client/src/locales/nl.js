@@ -3402,6 +3402,7 @@ export default {
     abortJob: 'Job afbreken',
     abortConfirm: 'Job {id} afbreken?',
     relaunchJob: 'Job herstarten',
+    relaunchAsk: 'Job {id} herstarten?',
     relaunchChoose: 'Kies hoe u job wilt herstarten',
     relaunchVerbose: 'Uitgebreide modus',
     relaunchEdit: 'Waarden bewerken voor herstarten',

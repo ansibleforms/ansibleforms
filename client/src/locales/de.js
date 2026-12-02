@@ -3431,6 +3431,7 @@ export default {
     abortJob: 'Job abbrechen',
     abortConfirm: 'Job {id} abbrechen?',
     relaunchJob: 'Job neu starten',
+    relaunchAsk: 'Job {id} neu starten?',
     relaunchChoose: 'Wählen Sie, wie der Job neu gestartet werden soll',
     relaunchVerbose: 'Verbose-Modus',
     relaunchEdit: 'Werte vor dem Neustart bearbeiten',

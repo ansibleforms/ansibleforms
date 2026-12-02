@@ -101,8 +101,9 @@ export function canDeleteJob(job, profile, admin = false) {
 
 /**
  * Whether a job's Relaunch is offered : an ended job (not running, waiting for approval or
- * paused), the role option allowJobRelaunch, a job the user may act on, and not an RTE image's
- * build (built again from the Designer).
+ * paused) the user may act on, with the role option allowJobRelaunch ; a runtime environment's
+ * build (job_type build, its image in target) with allowRteBuild instead, as the Designer's
+ * Build : it builds that runtime environment again, as its definition is now.
  *
  * Args:
  *   job (object): the job, { status, job_type, user, user_type }.
@@ -118,9 +119,10 @@ export function canRelaunchJob(job, profile, admin = false) {
     job.status != 'running' &&
     job.status != 'approve' &&
     job.status != 'paused' &&
-    !!profile?.options?.allowJobRelaunch &&
     canManageJob(job, profile, admin) &&
-    job.job_type !== 'build'
+    (job.job_type === 'build'
+      ? !!profile?.options?.allowRteBuild && !!job.target
+      : !!profile?.options?.allowJobRelaunch)
   );
 }
 

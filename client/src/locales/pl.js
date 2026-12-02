@@ -3457,6 +3457,7 @@ export default {
     abortJob: 'Przerwij zadanie',
     abortConfirm: 'Przerwać zadanie {id}?',
     relaunchJob: 'Uruchom zadanie ponownie',
+    relaunchAsk: 'Uruchomić ponownie zadanie {id}?',
     relaunchChoose: 'Wybierz sposób ponownego uruchomienia zadania',
     relaunchVerbose: 'Tryb szczegółowy (verbose)',
     relaunchEdit: 'Edytuj wartości przed ponownym uruchomieniem',

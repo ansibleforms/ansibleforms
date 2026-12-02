@@ -130,3 +130,23 @@ describe("a job's buttons from the first frame", () => {
     expect(actions).not.toMatch(/disabled/);
   });
 });
+
+describe("a runtime environment's build : Relaunch job builds it again", () => {
+  it('offered with allowRteBuild, ended, its image known ; not with allowJobRelaunch alone', async () => {
+    const { canRelaunchJob } = await import('@/lib/jobActions');
+    const build = {
+      id: 7,
+      status: 'success',
+      job_type: 'build',
+      target: 'rte-netapp',
+      user: 'admin',
+      user_type: 'local',
+    };
+    const builder = { username: 'admin', type: 'local', roles: ['admin'], options: { allowRteBuild: true } };
+    const relauncher = { username: 'admin', type: 'local', roles: ['admin'], options: { allowJobRelaunch: true } };
+    expect(canRelaunchJob(build, builder, true)).toBe(true);
+    expect(canRelaunchJob(build, relauncher, true)).toBe(false);
+    expect(canRelaunchJob({ ...build, target: '' }, builder, true)).toBe(false);
+    expect(canRelaunchJob({ ...build, status: 'running' }, builder, true)).toBe(false);
+  });
+});

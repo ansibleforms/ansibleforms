@@ -3342,6 +3342,7 @@ export default {
     abortJob: 'ジョブを中止',
     abortConfirm: 'ジョブ {id} を中止しますか？',
     relaunchJob: 'ジョブを再起動',
+    relaunchAsk: 'ジョブ {id} を再起動しますか?',
     relaunchChoose: 'ジョブの再起動方法を選択',
     relaunchVerbose: '詳細モード',
     relaunchEdit: '再起動する前に値を編集',

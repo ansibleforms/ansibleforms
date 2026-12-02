@@ -3477,6 +3477,7 @@ export default {
     abortJob: 'Avorta la tasca',
     abortConfirm: 'Avortar la tasca {id}?',
     relaunchJob: 'Rellança la tasca',
+    relaunchAsk: 'Rellançar la tasca {id}?',
     relaunchChoose: 'Tria com vols rellançar la tasca',
     relaunchVerbose: 'Mode detallat',
     relaunchEdit: 'Edita els valors abans de rellançar',
