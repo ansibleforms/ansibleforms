@@ -4,6 +4,7 @@ import { slugOf, slugMatches, findBySlug } from '@/lib/formsPath';
 import { DESIGNER_TABS } from '@/config/designerTabs';
 import { designerViews } from '@/config/designerViews';
 import { explorerColumns } from '@/config/fileExplorer';
+import { useSectionCounts } from '@/composables/useSectionCounts';
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import Lock from '@/lib/Lock';
 import { useAppStore } from '@/stores/app';
@@ -265,6 +266,24 @@ const {
   warnings,
   withReloadConfirm,
 } = config;
+
+// ─── each section's count, beside its entry in the left menu, once the designer is started ───
+const sectionCounts = useSectionCounts({
+  started: () => !!lock.value?.match,
+  loaded,
+  forms: config.forms,
+  categories: config.categoriesObj,
+  constants: config.constantsObj,
+});
+// read when the designer starts and whenever a section opens : a file made or removed in one
+// shows in its count once another opens
+watch(
+  [() => !!lock.value?.match, currentTab],
+  ([started]) => {
+    if (started) sectionCounts.refresh();
+  },
+  { immediate: true },
+);
 
 // a local inventory goes only into a new repository (each IS one inventory) : with the inventories'
 // role option and the repositories ; the existing inventories stay open to edit
@@ -645,6 +664,9 @@ const sidebarSections = computed(() => {
         icon: tab.icon,
         active: started && isCurrentTab(tab.name),
         disabled: !started,
+        // its count once the designer is started ; a grey pill while it is read, never a false 0
+        badge: started ? sectionCounts.countOf(tab.name) : null,
+        badgeLoading: started && sectionCounts.countOf(tab.name) == null,
         action: () => selectTab(tab.name),
       })),
     },
