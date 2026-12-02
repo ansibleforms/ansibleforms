@@ -1206,7 +1206,7 @@ export default function getSettings(t) {
       selectable: false,
       // the list's Branch and Head right after the name, before the description ; the dialog and
       // the page keep the fields' order
-      columnOrder: ['name', 'branch', 'head', 'description'],
+      columnOrder: ['name', 'branch', 'path', 'head', 'description'],
       // a row opens the repository's page
       openPage: (item) => `/settings/repositories/${item.id}`,
       // Scheduled pull off : no schedule ; the switch itself is not stored, nor the Usage column
@@ -1402,7 +1402,8 @@ export default function getSettings(t) {
           key: 'path',
           icon: 'folder',
           label: t('settings.repositories.folder'),
-          hidden: true,
+          // a column right of the branch (columnOrder), left out on a narrow table as it
+          hideBelow: 740,
           help: t('settings.repositories.helpFolder'),
           validator: (value) => repositoryFolderError(t, value),
         },
