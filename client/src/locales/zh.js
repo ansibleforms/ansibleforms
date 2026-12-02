@@ -1347,7 +1347,7 @@ export default {
       helpUri: '只允许 ssh 或 https URI。',
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: '文件夹',
-      helpBranch: '拉取和推送所用的分支。',
+      helpBranch: '此仓库拉取和推送所用的分支。',
       helpFolder: '从此文件夹往下读取所有内容。留空则读取整个仓库。',
       folderInvalid: '仓库中的文件夹，例如 envs/prod：不能以 / 开头，不能含 .. 或 //。',
       placeholderPassword: '密码或 token',

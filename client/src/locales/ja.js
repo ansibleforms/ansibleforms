@@ -1370,7 +1370,7 @@ export default {
       helpUri: 'ssh または https の URI のみ使用できます。',
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'フォルダー',
-      helpBranch: 'プルとプッシュに使うブランチ。',
+      helpBranch: 'このリポジトリがプルとプッシュに使うブランチ。',
       helpFolder: 'このフォルダー以下をすべて読みます。空ならリポジトリ全体。',
       folderInvalid: 'リポジトリ内のフォルダー（例: envs/prod）。先頭の /、..、// は使えません。',
       placeholderPassword: 'パスワードまたはトークン',

@@ -1370,7 +1370,7 @@ export default {
       helpUri: "Only ssh or https uri's are allowed.",
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'Folder',
-      helpBranch: 'The branch it pulls from and pushes to.',
+      helpBranch: 'The branch this repository pulls from and pushes to.',
       helpFolder: 'Everything is read from this folder down. Empty: the whole repository.',
       folderInvalid: 'A folder of the repository, such as envs/prod: no leading /, no .. and no //.',
       placeholderPassword: 'Password or token',
