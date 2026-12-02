@@ -253,9 +253,14 @@ const auditMiddleware = function (req, res, next) {
       // NEVER the body : it carries passwords, tokens and whole config documents.
       // NEVER the query string either (see pathOnly). Method, path and status are the
       // safe summary ; a model that wants to say more logs its own entry.
-      detail: aborted
-        ? { method: req.method, url: pathOnly(req.originalUrl), aborted: true }
-        : { method: req.method, url: pathOnly(req.originalUrl), status },
+      // a request made with a token of a JWT authentication provider (#1619) : the provider
+      // too, so the entry says through which one the user came
+      detail: {
+        ...(aborted
+          ? { method: req.method, url: pathOnly(req.originalUrl), aborted: true }
+          : { method: req.method, url: pathOnly(req.originalUrl), status }),
+        ...(req.user?.external && { via: 'jwt', provider: req.user.provider }),
+      },
     }));
   };
   res.on('finish', () => record(false));

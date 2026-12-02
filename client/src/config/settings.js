@@ -268,8 +268,24 @@ export function scheduleTiming(kind, item) {
 }
 
 // ─── SSO providers (Access > SSO) ────────────────────────────────────────────
-// the types a provider can be, in the order the wizard offers them
-export const SSO_TYPES = ['azuread', 'oidc'];
+// the types a provider can be, in the order the wizard offers them : the two sign-in ones, then
+// JWT Authentication (#1619), which signs no one in : the API accepts its issuer's bearer tokens
+export const SSO_TYPES = ['azuread', 'oidc', 'jwt'];
+// the fields of a JWT Authentication provider, on its Credentials tab (no credential, no client) :
+// [key, label, help, icon, placeholder] ; the issuer and the audience required
+export const JWT_FIELDS = [
+  [
+    'issuer',
+    'settings.oauth2.issuerUrl',
+    'settings.oauth2.issuerUrlHelp',
+    'globe',
+    'https://idp.example.com/realms/main',
+  ],
+  ['audience', 'settings.oauth2.audience', 'settings.oauth2.audienceHelp', 'bullseye', 'ansibleforms'],
+  ['username_claim', 'settings.oauth2.usernameClaim', 'settings.oauth2.usernameClaimHelp', 'user', 'email'],
+  ['groups_claim', 'settings.oauth2.groupsClaim', 'settings.oauth2.groupsClaimHelp', 'users', 'groups'],
+];
+export const JWT_REQUIRED = ['issuer', 'audience'];
 
 // ─── notification channels (Connections > Notifications) ─────────────────────
 // the types a channel can be, in the order the wizard offers them, and each one's icon
@@ -1467,6 +1483,8 @@ export default function getSettings(t) {
               title: t('admin.oauth2.groupMembership'),
               items: [t('admin.oauth2.groupsFromGraph'), t('admin.oauth2.groupsRoleMapping')],
             },
+            // the groups of its tokens' groups claim, named as an Open ID sign-in's
+            item.provider === 'jwt' && { text: t('admin.oauth2.jwtGroupsRoleMapping') },
           ],
         },
       ],
@@ -1526,14 +1544,22 @@ export default function getSettings(t) {
           hidden: true,
           noTable: true,
         },
-        {
-          // in its credential now (an oidc one) ; kept on the record for the providers that still
-          // have one
-          key: 'issuer',
-          noInput: true,
+        // a JWT Authentication provider's : its tokens' issuer and audience, the claims of its user
+        // and groups (JWT_FIELDS) ; an Open ID provider's issuer is in its credential now, kept on
+        // the record for the providers that still have one
+        ...JWT_FIELDS.map(([key, label, help, icon, placeholder]) => ({
+          key,
+          step: 'credentials',
+          label: t(label),
+          help: t(help),
+          icon,
+          placeholder,
+          required: JWT_REQUIRED.includes(key),
+          dependency: 'provider',
+          dependencyValues: ['jwt'],
           hidden: true,
           noTable: true,
-        },
+        })),
         {
           // in its credential now ; kept on the record for the providers that still have one
           key: 'client_secret',

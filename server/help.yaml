@@ -1306,6 +1306,10 @@
       they are now, within 30 seconds: the roles in the config, a local user's groups as an admin
       sets them, an LDAP or SSO user's groups as their last sign-in recorded them (a group change
       in the directory or identity provider reaches the token when they sign in again).
+
+      An integration that already holds its user's token from an OpenID Connect provider needs no
+      API token: an SSO provider of type JWT Authentication (Settings > Access > SSO) makes the API
+      accept that token as is, checked against the provider's keys, issuer and audience.
   - name: PASSWORD_MIN_LENGTH
     version: 7.0.0
     type: number

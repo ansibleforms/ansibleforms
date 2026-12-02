@@ -6,11 +6,13 @@
 /*  kept in the url -                                             */
 /*    Details     its name, description, and whether users sign   */
 /*                in with it                                      */
-/*    Type        Entra ID or Open ID (fixed), as radio buttons   */
+/*    Type        Entra ID, Open ID or JWT Authentication (fixed) */
 /*    Credentials where and as whom : a credential of its type,   */
 /*                its app registration (Entra ID : tenant, client */
 /*                id, secret, redirect URL ; Open ID : issuer,    */
-/*                client id, secret, redirect URL)                */
+/*                client id, secret, redirect URL) ; JWT          */
+/*                Authentication : its tokens' issuer, audience,  */
+/*                username and groups claims, no credential       */
 /*    Groups      the group filter, and its help                  */
 /*  Details' Enabled switch makes it the one its type signs in    */
 /*  with ; Delete and Save top right ; the search of the title    */
@@ -23,7 +25,7 @@ import axios from 'axios';
 import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import Profile from '@/lib/Profile';
-import getSettings, { SSO_TYPES, noCredentialsText } from '@/config/settings';
+import getSettings, { SSO_TYPES, JWT_FIELDS, JWT_REQUIRED, noCredentialsText } from '@/config/settings';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { recordButtons } from '@/lib/recordButtons';
@@ -46,10 +48,14 @@ const edit = ref(null); // as edited
 // what this page edits : the secret has its own dialog (Change secret)
 // its client is its credential's (Connections > Credentials) : a client id of its own, from before
 // credentials, is kept on the record and shown, not edited
-const EDITED = ['name', 'description', 'credential', 'groupfilter'];
+// a JWT Authentication provider (#1619) : its issuer, audience and claims instead of a credential
+const isJwt = computed(() => provider.value?.provider === 'jwt');
+const EDITED_COMMON = ['name', 'description', 'groupfilter'];
+const edited = () => [...EDITED_COMMON, ...(isJwt.value ? JWT_FIELDS.map(([key]) => key) : ['credential'])];
 // its switches, edited as the rest and saved with Save : sent only when turned (turned on, each
 // makes the others stop, oauth2.model)
-const SWITCHES = ['enable', 'auto_login'];
+// (a JWT Authentication provider has no login page to skip : Enabled only)
+const switchKeys = () => (isJwt.value ? ['enable'] : ['enable', 'auto_login']);
 // the sso credentials of Connections > Credentials, none first : its own client id and secret
 const credentials = ref([{ name: '' }]);
 async function loadCredentials() {
@@ -61,7 +67,7 @@ async function loadCredentials() {
   credentials.value = [{ name: '' }, ...all.filter((c) => c.credential_type === type)];
 }
 
-const TYPES = { azuread: 'Microsoft Entra ID', oidc: 'Open ID' };
+const TYPES = { azuread: 'Microsoft Entra ID', oidc: 'Open ID', jwt: 'JWT Authentication' };
 
 /**
  * The switches turned and not saved yet.
@@ -69,11 +75,11 @@ const TYPES = { azuread: 'Microsoft Entra ID', oidc: 'Open ID' };
  * Returns:
  *   string[]: their keys (enable, auto_login).
  */
-const turnedSwitches = () => SWITCHES.filter((k) => !!edit.value[k] !== !!Number(provider.value[k]));
+const turnedSwitches = () => switchKeys().filter((k) => !!edit.value[k] !== !!Number(provider.value[k]));
 const dirty = computed(
   () =>
     !!provider.value &&
-    (EDITED.some((k) => (edit.value[k] ?? '') !== (provider.value[k] ?? '')) || turnedSwitches().length > 0),
+    (edited().some((k) => (edit.value[k] ?? '') !== (provider.value[k] ?? '')) || turnedSwitches().length > 0),
 );
 
 // leaving with the provider changed and unsaved asks first
@@ -89,8 +95,8 @@ async function load() {
     provider.value = record || null;
     edit.value = record
       ? {
-          ...Object.fromEntries(EDITED.map((k) => [k, record[k] ?? ''])),
-          ...Object.fromEntries(SWITCHES.map((k) => [k, !!Number(record[k])])),
+          ...Object.fromEntries(edited().map((k) => [k, record[k] ?? ''])),
+          ...Object.fromEntries(switchKeys().map((k) => [k, !!Number(record[k])])),
         }
       : null;
   } catch {
@@ -137,6 +143,9 @@ const switches = computed(() => {
   const e = edit.value;
   if (!p || !e) return [];
   const type = TYPES[p.provider] || p.provider;
+  // a JWT Authentication provider : on, the API accepts its tokens ; several may be on
+  if (isJwt.value)
+    return [{ key: 'enable', label: t('settings.oauth2.active'), help: t('settings.oauth2.activeHelpJwt') }];
   return [
     { key: 'enable', label: t('settings.oauth2.active'), help: t('settings.oauth2.activeHelp', { type }) },
     {
@@ -202,12 +211,14 @@ const tabFields = computed(() => ({
     t(`settings.oauth2.type_${kind}`),
     t(`settings.oauth2.typeHint_${kind}`),
   ]),
-  credentials: [
-    ['credential', t('settings.oauth2.credential'), t('settings.oauth2.credentialHelp')],
-    ...(provider.value?.client_id && !edit.value?.credential
-      ? [['ownClient', t('settings.oauth2.ownClient', { client: provider.value.client_id })]]
-      : []),
-  ],
+  credentials: isJwt.value
+    ? JWT_FIELDS.map(([key, label, help]) => [key, t(label), t(help)])
+    : [
+        ['credential', t('settings.oauth2.credential'), t('settings.oauth2.credentialHelp')],
+        ...(provider.value?.client_id && !edit.value?.credential
+          ? [['ownClient', t('settings.oauth2.ownClient', { client: provider.value.client_id })]]
+          : []),
+      ],
   groups: [['groupfilter', t('settings.oauth2.groupFilter')]],
 }));
 // the fields that match, per tab
@@ -229,8 +240,13 @@ async function save() {
     toast.warning(t('settings.groups.nameRequired'));
     return;
   }
+  // a JWT Authentication provider's issuer and audience : both needed
+  if (isJwt.value && JWT_REQUIRED.some((key) => !String(edit.value[key] ?? '').trim())) {
+    toast.warning(t('settings.oauth2.jwtRequired'));
+    return;
+  }
   const data = Object.fromEntries(
-    EDITED.map((k) => [k, typeof edit.value[k] === 'string' ? edit.value[k].trim() : edit.value[k]]),
+    edited().map((k) => [k, typeof edit.value[k] === 'string' ? edit.value[k].trim() : edit.value[k]]),
   );
   for (const k of turnedSwitches()) data[k] = edit.value[k] ? 1 : 0;
   if (await update(data)) {
@@ -263,8 +279,8 @@ onMounted(async () => {
   authenticated.value = !!(await Profile.load());
   if (!authenticated.value) return;
   await load();
-  // its type's credentials : known once the provider is read
-  loadCredentials();
+  // its type's credentials : known once the provider is read (a JWT Authentication one has none)
+  if (!isJwt.value) loadCredentials();
 });
 </script>
 <template>
@@ -431,7 +447,24 @@ onMounted(async () => {
                 <li v-for="(line, l) in note.items" :key="l">{{ line }}</li>
               </ul>
             </div>
+            <!-- a JWT Authentication provider : its tokens' issuer, audience and claims -->
+            <template v-if="isJwt">
+              <BsInput
+                v-for="[key, label, help, icon, placeholder] in JWT_FIELDS"
+                :key="key"
+                class="af-provider-field"
+                v-model="edit[key]"
+                v-show="fieldShown(key)"
+                :icon="icon"
+                :isFloating="false"
+                :required="JWT_REQUIRED.includes(key)"
+                :placeholder="placeholder"
+                :help="t(help)"
+                :label="t(label)"
+              />
+            </template>
             <BsInput
+              v-else
               class="af-provider-field"
               v-model="edit.credential"
               v-show="fieldShown('credential')"
@@ -445,7 +478,11 @@ onMounted(async () => {
               :help="t('settings.oauth2.credentialHelp')"
               :label="t('settings.oauth2.credential')"
             />
-            <p v-if="provider.client_id && !edit.credential" v-show="fieldShown('ownClient')" class="form-text">
+            <p
+              v-if="!isJwt && provider.client_id && !edit.credential"
+              v-show="fieldShown('ownClient')"
+              class="form-text"
+            >
               {{ t('settings.oauth2.ownClient', { client: provider.client_id }) }}
             </p>
           </template>
@@ -485,7 +522,7 @@ onMounted(async () => {
       <template v-if="provider" #actions>
         <!-- Credentials : a new credential of its type, chosen once made -->
         <AppNewCredentialButton
-          v-if="tabShown('credentials')"
+          v-if="tabShown('credentials') && !isJwt"
           :type="provider.provider === 'azuread' ? 'entraid' : 'oidc'"
           @created="onCredentialCreated"
         />

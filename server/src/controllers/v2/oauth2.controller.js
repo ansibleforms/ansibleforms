@@ -8,6 +8,7 @@ import { SECRET_MASK } from '../../lib/secretMask.js';
 import auth_entraid from '../../auth/auth_entraid.js';
 import auth_oidc from '../../auth/auth_oidc.js';
 import RepoObjects from '../../lib/repoObjects/index.js';
+import { resetExternalJwt } from '../../lib/externalJwt.js';
 
 const oauth2Controller = {
   // List all OAuth2 providers or filter by name
@@ -42,6 +43,8 @@ const oauth2Controller = {
       const created = await RepoObjects.following('sso', () => OAuth2.create(req.body));
       await auth_entraid.initialize(); // we wait for Entra ID to be ready
       await auth_oidc.initialize(); // we wait for the oidc to be ready
+      // the JWT authentication providers read again at the next external token, their keys too
+      resetExternalJwt();
       return res.status(201).json(RestResult.single(i18n.t(req, 'resources.oauth2Added'), created));
     } catch (err) {
       Errors.ReturnError(res, err);
@@ -66,7 +69,9 @@ const oauth2Controller = {
       // others' it turned off
       const updated = await RepoObjects.following('sso', () => OAuth2.update(req.body, req.params.id));
       await auth_entraid.initialize(); // we wait for Entra ID to be ready
-      await auth_oidc.initialize(); // we wait for the oidc to be ready      
+      await auth_oidc.initialize(); // we wait for the oidc to be ready
+      // the JWT authentication providers read again at the next external token, their keys too
+      resetExternalJwt();
       return res.json(RestResult.single(updated));
     } catch (err) {
       Errors.ReturnError(res, err);
@@ -85,6 +90,8 @@ const oauth2Controller = {
       }, before);
       await auth_entraid.initialize(); // we wait for Entra ID to be ready
       await auth_oidc.initialize(); // we wait for the oidc to be ready
+      // the JWT authentication providers read again at the next external token, their keys too
+      resetExternalJwt();
       return res.json(RestResult.single(deleted));
     } catch (err) {
       Errors.ReturnError(res, err);

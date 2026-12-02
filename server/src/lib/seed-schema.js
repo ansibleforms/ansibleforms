@@ -443,8 +443,13 @@ const oauth2Item = {
   type: "object",
   additionalProperties: false,
   required: ["name", "provider"],
-  // its client : its own id and secret, or a credential of the credentials section
-  anyOf: [{ required: ["client_id", "client_secret"] }, { required: ["credential"] }],
+  // its client : its own id and secret, or a credential of the credentials section ; a JWT
+  // authentication provider has none (#1619), its issuer and audience instead
+  anyOf: [
+    { required: ["client_id", "client_secret"] },
+    { required: ["credential"] },
+    { properties: { provider: { const: "jwt" } }, required: ["provider", "issuer", "audience"] },
+  ],
   properties: {
     name: str,
     description: str,
@@ -458,6 +463,11 @@ const oauth2Item = {
     // the login page goes straight to it (one provider at most)
     auto_login: bool,
     groupfilter: str,
+    // a JWT authentication provider's : the audience of its tokens, the claims that name the user
+    // and its groups
+    audience: str,
+    username_claim: str,
+    groups_claim: str,
     redirect_uri: str,
     scope: str,
     auth_url: str,
@@ -1058,7 +1068,8 @@ function assertSingletonFlags(doc) {
   const byProvider = {};
   // by the provider's type as stored (entraid and azuread are one), named as a file says it
   for (const item of doc.sso?.items || []) {
-    if (!item.enable) continue;
+    // several JWT authentication providers may be enabled (#1619)
+    if (!item.enable || item.provider === "jwt") continue;
     const provider = fileValuesOf(storedValuesOf(item, OAUTH2_VALUES).object, OAUTH2_VALUES).provider;
     (byProvider[provider] = byProvider[provider] || []).push(item.name);
   }

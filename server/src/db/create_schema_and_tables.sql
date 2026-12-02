@@ -556,6 +556,11 @@ CREATE TABLE `oauth2_providers` (
   `auth_url` TEXT DEFAULT NULL,
   `token_url` TEXT DEFAULT NULL,
   `userinfo_url` TEXT DEFAULT NULL,
+  -- a JWT authentication provider's (#1619) : the audience its tokens are issued for, the claims
+  -- that name the user and its groups (its issuer : issuer)
+  `audience` TEXT DEFAULT NULL,
+  `username_claim` VARCHAR(250) DEFAULT NULL,
+  `groups_claim` VARCHAR(250) DEFAULT NULL,
   `extra` JSON DEFAULT NULL, -- for any additional provider-specific config
   `managed` tinyint(4) DEFAULT 0,
   -- the repository and the file (sso/<file>.yaml) it comes from ; NULL for one kept in the
