@@ -65,10 +65,13 @@ const stage = ref(null);
 const view = ref({ x: 0, y: 0, k: 1 });
 // the room kept around the graph : on the page (as its padding was), full screen (a dialog's)
 const VIEW_PAD = 16;
+// the room above and under the graph on the page, besides that padding : space to grab and move
+// it, as much above as under (the graph opens centred in the panel's height)
+const VIEW_ROOM = 40;
 const FULL_PAD = 24;
 // the panel's height on the page : the graph's and its room, a tall one at most 60% of the window
 const viewportHeight = computed(() =>
-  Math.min(graph.value.height + 2 * VIEW_PAD, Math.round(window.innerHeight * 0.6)),
+  Math.min(graph.value.height + 2 * (VIEW_PAD + VIEW_ROOM), Math.round(window.innerHeight * 0.6)),
 );
 // the view set for the graph shown (a panel hidden as the page loads gets it once it shows)
 let viewReady = false;
