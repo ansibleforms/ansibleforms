@@ -1307,8 +1307,6 @@ export default {
       form: 'Formularz',
       workflow: 'Workflow',
       usesItAs: 'Używa jako',
-      dynamicForms:
-        'Te formularze tworzą nazwę poświadczenia podczas uruchomienia, więc mogą też używać tego: {forms}.',
       secretStore: 'Magazyn sekretów',
       notificationChannel: 'Kanał powiadomień',
       repository: 'Repozytorium',

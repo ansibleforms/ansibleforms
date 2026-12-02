@@ -1195,7 +1195,6 @@ export default {
       form: '表单',
       workflow: '工作流',
       usesItAs: '用作',
-      dynamicForms: '这些表单在运行时才组成凭据名称,因此也可能使用此凭据:{forms}。',
       secretStore: '密钥库',
       notificationChannel: '通知通道',
       repository: '仓库',

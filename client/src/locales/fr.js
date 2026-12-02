@@ -1312,8 +1312,6 @@ export default {
       form: 'Formulaire',
       workflow: 'Workflow',
       usesItAs: "L'utilise comme",
-      dynamicForms:
-        "Ces formulaires construisent un nom d'identifiant à l'exécution, ils peuvent donc aussi utiliser celui-ci : {forms}.",
       secretStore: 'Coffre de secrets',
       notificationChannel: 'Canal de notification',
       repository: 'Dépôt',

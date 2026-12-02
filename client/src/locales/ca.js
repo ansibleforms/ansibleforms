@@ -1308,8 +1308,6 @@ export default {
       form: 'Formulari',
       workflow: 'Workflow',
       usesItAs: "L'usa com a",
-      dynamicForms:
-        "Aquests formularis construeixen el nom d'una credencial quan s'executen, així que també poden usar aquesta: {forms}.",
       secretStore: 'Magatzem de secrets',
       notificationChannel: 'Canal de notificació',
       repository: 'Repositori',

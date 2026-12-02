@@ -1254,8 +1254,6 @@ export default {
       form: 'Formular',
       workflow: 'Workflow',
       usesItAs: 'Verwendet als',
-      dynamicForms:
-        'Diese Formulare bilden einen Credential-Namen erst beim Ausführen und können daher auch dieses verwenden: {forms}.',
       secretStore: 'Secret Store',
       notificationChannel: 'Benachrichtigungskanal',
       repository: 'Repository',
