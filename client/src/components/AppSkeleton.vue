@@ -254,12 +254,30 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
       </div>
     </div>
     <!-- an output : its panel, the toolbar on top, then numbered lines in a gutter -->
-    <div v-else-if="shape === 'output'" class="af-sk-panel">
-      <div class="af-sk-toolbar">
-        <div class="af-sk af-sk-cell" style="width: 6rem"></div>
-        <div class="af-sk af-sk-cell ms-auto" style="width: 5rem"></div>
-        <div class="af-sk af-sk-cell" style="width: 5rem"></div>
-        <div class="af-sk af-sk-cell" style="width: 6rem"></div>
+    <!-- a job's output : its panel as the page draws it (measured) - the toolbar, 46px, its title
+         and its six buttons (Apply filter, Show extravars, Show artifacts, Hosts and tasks, Copy,
+         Download : 155 by 33, 8px apart), the run's first line, then the playbook's section head,
+         46px, its name, count and status, its two buttons (Copy, Download : 151 by 33), then its
+         lines -->
+    <div v-else-if="shape === 'output'" class="af-sk-panel af-sk-output">
+      <div class="af-sk-out-bar">
+        <div class="af-sk af-sk-cell" style="width: 9rem"></div>
+        <span v-for="i in 6" :key="i" class="af-sk af-sk-out-btn" :class="{ 'ms-auto': i === 1 }"></span>
+      </div>
+      <div class="af-sk-lines af-sk-out-first">
+        <div class="af-sk-code">
+          <div class="af-sk-gutter"><div class="af-sk af-sk-number"></div></div>
+          <div class="af-sk af-sk-mono" style="width: 22rem"></div>
+        </div>
+      </div>
+      <div class="af-sk-out-bar af-sk-out-section">
+        <div class="af-sk af-sk-cell" style="width: 14rem"></div>
+        <span
+          v-for="i in 2"
+          :key="i"
+          class="af-sk af-sk-out-btn af-sk-out-btn-sm"
+          :class="{ 'ms-auto': i === 1 }"
+        ></span>
       </div>
       <div class="af-sk-lines">
         <div v-for="i in count" :key="i" class="af-sk-code">
@@ -514,6 +532,32 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   border: 1px solid var(--bs-border-color);
   border-radius: 0.5rem;
   overflow: hidden;
+}
+/* a job's output's bars : the toolbar and a section's head, 46px each as the page's (measured),
+   their buttons framed as the page's (af-frame-btn), 33px high */
+.af-sk-out-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 0.5rem 0 1rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  background: var(--bs-tertiary-bg);
+}
+.af-sk-out-section {
+  border-top: 1px solid var(--bs-border-color);
+}
+.af-sk-out-btn {
+  flex: 0 0 auto;
+  width: 155px;
+  height: 33px;
+  border-radius: 0.5rem;
+}
+.af-sk-out-btn-sm {
+  width: 151px;
+}
+.af-sk-out-first {
+  padding: 0.5rem 0;
 }
 .af-sk-toolbar {
   display: flex;
