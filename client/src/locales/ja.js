@@ -1216,8 +1216,6 @@ export default {
       form: 'フォーム',
       workflow: 'ワークフロー',
       usesItAs: '用途',
-      dynamicForms:
-        'これらのフォームは実行時に認証情報名を組み立てるため、この認証情報も使う可能性があります: {forms}。',
       secretStore: 'シークレットストア',
       notificationChannel: '通知チャネル',
       repository: 'リポジトリ',

@@ -1244,8 +1244,6 @@ export default {
       form: 'Formulario',
       workflow: 'Workflow',
       usesItAs: 'La usa como',
-      dynamicForms:
-        'Estos formularios construyen el nombre de una credencial al ejecutarse, así que también pueden usar esta: {forms}.',
       secretStore: 'Almacén de secretos',
       notificationChannel: 'Canal de notificación',
       repository: 'Repositorio',

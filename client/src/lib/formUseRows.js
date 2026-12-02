@@ -59,6 +59,56 @@ export function formRows(forms, kind = 'form') {
   return rows;
 }
 
+/**
+ * The Used by rows of a credential for the forms that build its name when they run (#1620) : one
+ * per form whose built name ($(field), {{ var }}, ${var} in it) fits the credential's, in the
+ * shape formRows gives, its how the places and the patterns that fit.
+ *
+ * Args:
+ *   forms (object[]): the forms, with dynamic [{ where, pattern }] (/api/v2/config/formscredentials).
+ *   credentialName (string): the credential's name.
+ *
+ * Returns:
+ *   object[]: the rows, as formRows.
+ */
+export function dynamicFormRows(forms, credentialName) {
+  if (!credentialName) return [];
+  const rows = [];
+  for (const f of forms) {
+    const places = (f.dynamic || []).filter((d) => fitsPattern(d.pattern, credentialName));
+    if (!places.length) continue;
+    rows.push({
+      name: f.name,
+      description: f.description,
+      credential: credentialName,
+      how: places.map((d) => `${d.where}: ${d.pattern}`).join(', '),
+      kind: 'form',
+      to: `/designer/forms/${slugOf(f.name)}`,
+    });
+  }
+  return rows;
+}
+
+/**
+ * Rows joined by their link : a form that names a credential and builds it too is one row, its
+ * hows together (AppLinkedTable keys its rows by their link).
+ *
+ * Args:
+ *   rows (object[]): the rows, each with to and how.
+ *
+ * Returns:
+ *   object[]: the rows, one per link, in their first order.
+ */
+export function joinRowsByLink(rows) {
+  const byLink = new Map();
+  for (const r of rows) {
+    const seen = byLink.get(r.to);
+    if (!seen) byLink.set(r.to, { ...r });
+    else if (r.how) seen.how = [seen.how, r.how].filter(Boolean).join(', ');
+  }
+  return [...byLink.values()];
+}
+
 // where a form names a database : a field's dbConfig (lib/formLinks.js credentialsOfForm says
 // "field <name> (dbConfig)")
 const DB_CONFIG = /\(dbConfig\)$/;

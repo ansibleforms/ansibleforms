@@ -51,7 +51,7 @@ import {
   keepSignInWritable,
   keepWritableStore,
 } from '@/config/settings';
-import { formRows, fitsPattern } from '@/lib/formUseRows';
+import { formRows, dynamicFormRows, joinRowsByLink } from '@/lib/formUseRows';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { recordButtons } from '@/lib/recordButtons';
@@ -441,9 +441,16 @@ const users = ref([]);
 // when its name fits their pattern
 const dynamicForms = ref([]);
 
+// what names it, and the forms whose built name fits it (#1620) : rows of the same table, counted
+// in the tab's badge, a form doing both one row
 const usedBy = computed(() =>
   credential.value
-    ? users.value.filter((u) => [u.credential, u.token_credential, u.pvwa_credential].includes(credential.value.name))
+    ? joinRowsByLink([
+        ...users.value.filter((u) =>
+          [u.credential, u.token_credential, u.pvwa_credential].includes(credential.value.name),
+        ),
+        ...dynamicFormRows(dynamicForms.value, credential.value.name),
+      ])
     : [],
 );
 const usedByColumns = computed(() => [
@@ -453,16 +460,6 @@ const usedByColumns = computed(() => [
   // where a form names it ; the other records name it in their own credential field
   { key: 'how', label: t('settings.linked.usesItAs'), value: (u) => u.how || '' },
 ]);
-// the forms that may use it : their credential's name, built when they run, fits this one's
-const dynamicNote = computed(() => {
-  const name = credential.value?.name;
-  if (!name) return '';
-  const forms = dynamicForms.value
-    .map((f) => ({ name: f.name, places: (f.dynamic || []).filter((d) => fitsPattern(d.pattern, name)) }))
-    .filter((f) => f.places.length)
-    .map((f) => `${f.name} (${f.places.map((d) => `${d.where}: ${d.pattern}`).join(', ')})`);
-  return forms.length ? t('settings.linked.dynamicForms', { forms: forms.join('; ') }) : '';
-});
 
 // ─── tabs ─────────────────────────────────────────────────────────────────────
 // the dialog's steps : Store not for a CyberArk's ; then what uses it. Where an SSH or a database
@@ -1546,7 +1543,6 @@ onMounted(async () => {
             :to="(u) => u.to"
             :empty="t('settings.linked.noUse')"
           />
-          <p v-if="dynamicNote" class="form-text mt-3 mb-0">{{ dynamicNote }}</p>
         </div>
         <div v-if="searching && !shownTabs.length" class="text-body-secondary fst-italic">
           {{ t('settings.settingsPage.searchNone') }}
