@@ -230,9 +230,10 @@ function jobsPage(words, section, t) {
 // the page of an address
 // ------------------------------------------------------------------
 
-// the designer's grey tabs : as wide as YAML, Visual and Preview, their icon (1rem and its gap)
-// included, so the real tabs take the same room (the start-up screen and pages/designer.vue)
-export const DESIGNER_TAB_WIDTHS = [74, 80, 92];
+// the designer's grey tabs : as wide as YAML, Visual and Preview, their icon and its gap included
+// (measured on the page : 63, 66 and 82px inside the tab's padding), so the real tabs take the
+// same room (the start-up screen and pages/designer.vue)
+export const DESIGNER_TAB_WIDTHS = [63, 66, 82];
 
 /**
  * The look of the page at an address, while it loads.
