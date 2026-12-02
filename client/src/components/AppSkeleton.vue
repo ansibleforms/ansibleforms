@@ -656,10 +656,12 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   border-radius: 0.375rem;
   background: var(--bs-tertiary-bg);
 }
-/* the explorer's panel (styles/fileExplorer.scss .file-tree-panel) : its heading, its rows */
+/* the explorer's panel (styles/fileExplorer.scss .file-tree-panel) : its heading, its rows, on the
+   same grey as the editor's place, so both read as the areas they will be */
 .af-sk-section-tree {
   border: 1px solid var(--bs-border-color);
   border-radius: 0.375rem;
+  background: var(--bs-tertiary-bg);
   overflow: hidden;
 }
 .af-sk-tree-head {
