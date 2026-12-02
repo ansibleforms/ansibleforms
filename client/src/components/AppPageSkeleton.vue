@@ -60,8 +60,6 @@ const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null
     <template v-if="look.tabs" #tabs>
       <AppSkeleton shape="tabs" :count="look.tabs" :delay="delay" />
     </template>
-    <!-- the designer : its message while off, from the first frame (it is off most of the time) -->
-    <AppDesignerOff v-if="look.frame === 'designer'" />
     <template v-for="(part, i) in look.parts" :key="i">
       <!-- on a page without the card, in a card of its own -->
       <div v-if="part.card" class="card">

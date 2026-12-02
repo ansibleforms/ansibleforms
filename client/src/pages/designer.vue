@@ -1438,54 +1438,54 @@ provide('designer', {
                it marks what it finds in the YAML open. Disabled while the designer is off or someone
                else's, and on the Visual and Preview tabs -->
           <BsSearch v-model="editorSearch" :disabled="!lock?.match || editorView !== 'yaml'" />
-          <template v-if="lock">
-            <popper v-if="lock.lock && !lock.match">
-              <!-- someone else's : the switch on and disabled, the lock is theirs until they
+          <!-- shown from the start : off, disabled until the lock is read (lock false meanwhile) -->
+          <popper v-if="lock && lock.lock && !lock.match">
+            <!-- someone else's : the switch on and disabled, the lock is theirs until they
                    turn the designer off -->
-              <div class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0 designer-switch-other">
-                <input class="form-check-input" type="checkbox" :checked="true" disabled />
-                <label class="form-check-label" style="margin-left: 0.75rem">
-                  <font-awesome-icon icon="lock" size="sm" class="me-1" />{{
-                    t('designer.lockedByUser', { user: lock.lock.username })
-                  }}
-                </label>
-              </div>
-              <template #content>
-                {{ t('designer.user') }}: {{ lock.lock.username }}<br />
-                {{ t('designer.type') }}: {{ lock.lock.type }}<br />
-                {{ t('designer.created') }}: {{ lockAge }}
-              </template>
-            </popper>
-            <!-- an admin releases somebody else's lock (one its holder cannot release any more) -->
-            <BsButton
-              v-if="lock.lock && !lock.match && store.isAdmin"
-              icon="unlock"
-              cssClass="designer-release"
-              colorClass="danger"
-              @click="forceRelease()"
-              >{{ t('designer.release') }}</BsButton
-            >
-            <div v-else class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                :checked="lock.match"
-                @change="onLockToggle"
-                role="button"
-              />
-              <label
-                class="form-check-label"
-                :class="lock.match ? 'text-success' : ''"
-                style="margin-left: 0.75rem"
-                role="button"
-                @click="onLockToggle"
-              >
-                <font-awesome-icon :icon="lock.match ? 'lock' : 'unlock'" size="sm" class="me-1" />{{
-                  lock.match ? t('designer.lockedByMe') : t('designer.startDesigner')
+            <div class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0 designer-switch-other">
+              <input class="form-check-input" type="checkbox" :checked="true" disabled />
+              <label class="form-check-label" style="margin-left: 0.75rem">
+                <font-awesome-icon icon="lock" size="sm" class="me-1" />{{
+                  t('designer.lockedByUser', { user: lock.lock.username })
                 }}
               </label>
             </div>
-          </template>
+            <template #content>
+              {{ t('designer.user') }}: {{ lock.lock.username }}<br />
+              {{ t('designer.type') }}: {{ lock.lock.type }}<br />
+              {{ t('designer.created') }}: {{ lockAge }}
+            </template>
+          </popper>
+          <!-- an admin releases somebody else's lock (one its holder cannot release any more) -->
+          <BsButton
+            v-if="lock && lock.lock && !lock.match && store.isAdmin"
+            icon="unlock"
+            cssClass="designer-release"
+            colorClass="danger"
+            @click="forceRelease()"
+            >{{ t('designer.release') }}</BsButton
+          >
+          <div v-else class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              :checked="lock.match"
+              :disabled="!lockRead"
+              @change="onLockToggle"
+              role="button"
+            />
+            <label
+              class="form-check-label"
+              :class="lock.match ? 'text-success' : ''"
+              style="margin-left: 0.75rem"
+              role="button"
+              @click="lockRead && onLockToggle()"
+            >
+              <font-awesome-icon :icon="lock.match ? 'lock' : 'unlock'" size="sm" class="me-1" />{{
+                lock.match ? t('designer.lockedByMe') : t('designer.startDesigner')
+              }}
+            </label>
+          </div>
         </template>
         <template #default>
           <!-- the lock not read yet : the designer is off most of the time, so its message from the
@@ -1643,9 +1643,9 @@ provide('designer', {
           </div>
         </template>
       </AppSettings>
-      <!-- the user being checked : the start-up screen's frame, the designer's message in its card
-           (AppDesignerOff), so it stays on screen from the first frame on -->
-      <AppPageSkeleton v-else />
+      <!-- the user being checked : the designer's page while off, all of it, as the start-up screen
+           shows it (AppDesignerOffPage) - the page then reads the lock and stays so when off -->
+      <AppDesignerOffPage v-else />
     </main>
   </div>
 </template>
