@@ -26,6 +26,7 @@
 /*    editorStyle   the editors' size                             */
 /*                                                                */
 /******************************************************************/
+import { noteSectionChange } from '@/composables/useSectionCounts';
 import 'ace-builds/src-noconflict/mode-dockerfile';
 import 'ace-builds/src-noconflict/mode-ini';
 import 'ace-builds/src-noconflict/mode-text';
@@ -464,6 +465,8 @@ async function load() {
     versions.value = (await axios.get(`${api}/versions`)).data;
     builds.value = (await axios.get(`${api}/builds`).catch(() => ({ data: { records: [] } }))).data.records || [];
     images.value = list.data.records || [];
+    // the designer's menu counts the runtime environments : read again now (useSectionCounts)
+    noteSectionChange('RteImages');
     repositories.value = repos.data.records || [];
     const all = creds.data.records || creds.data || [];
     // the registries by name, as a runtime environment's registry: names one

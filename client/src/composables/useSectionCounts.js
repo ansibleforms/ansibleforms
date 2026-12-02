@@ -34,6 +34,28 @@ const LISTS = {
   RteImages: { url: '/api/v2/rte-images/', count: (d) => recordsOf(d).length },
 };
 
+// ─── a section's list changed : its count read again at once ──────────────────
+// The last change a section said, { section, at } : the designer watches it and reads that
+// section's count again, so a file made, imported or removed counts at once
+export const sectionChange = ref(null);
+// a files section's kind (AppProjectFiles) : its section's name
+const SECTION_OF_KIND = {
+  playbooks: 'Playbooks',
+  vars: 'VarsFiles',
+  inventories: 'Inventories',
+  workflows: 'Workflows',
+};
+
+/**
+ * Says a section's list changed (a file or an element made, imported, saved or removed).
+ *
+ * Args:
+ *   section (string): the section's name (RteImages), or a files section's kind (playbooks).
+ */
+export function noteSectionChange(section) {
+  sectionChange.value = { section: SECTION_OF_KIND[section] || section, at: Date.now() };
+}
+
 /**
  * The files of a files section's list answer.
  *
@@ -110,12 +132,15 @@ export function useSectionCounts({ loaded, forms, categories, constants }) {
   const ready = ref(false);
 
   /**
-   * Reads the lists again : the configuration's only until the designer has read it itself. A
+   * Reads the lists again, or one section's (only) : the configuration's only until the designer
+   * has read it itself. A
    * count kept while it is read again, so nothing blinks ; a list that cannot be read leaves its
    * count unknown.
    */
-  async function refresh() {
-    const sections = Object.entries(LISTS).filter(([section]) => !(section === 'Config' && loaded.value));
+  async function refresh(only = null) {
+    const sections = Object.entries(LISTS).filter(
+      ([section]) => !(section === 'Config' && loaded.value) && (!only || section === only),
+    );
     await Promise.all(
       sections.map(async ([section, list]) => {
         try {

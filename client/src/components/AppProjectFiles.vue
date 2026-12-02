@@ -26,6 +26,7 @@
 /*      reveal: the Visual tab asks for the YAML (on a line)      */
 /*                                                                */
 /******************************************************************/
+import { noteSectionChange } from '@/composables/useSectionCounts';
 import { ref, computed, watch, onMounted } from 'vue';
 import axios from 'axios';
 import { toast } from 'vue-sonner';
@@ -229,6 +230,8 @@ async function loadList() {
     const result = await axios.get(api.value);
     listing.value = result.data;
     listed.value = true;
+    // the designer's menu counts this section's files : read again now (useSectionCounts)
+    noteSectionChange(props.kind);
     const paths = new Set(result.data.files.map((f) => f.path));
     extraFolders.value = emptyFolders(extraFolders.value, [...paths]);
     if (selected.value && !paths.has(selected.value)) {
@@ -310,6 +313,8 @@ async function save() {
     const after = savedTexts(sent, content.value, res.data?.content);
     loadedContent.value = after.saved;
     content.value = after.shown;
+    // a workflow added to or taken out of the file : the menu's count read again
+    if (isWorkflows.value) noteSectionChange(props.kind);
     toast.success(t('designer.files.saved', { path: selected.value }));
     await loadList();
   } catch (err) {

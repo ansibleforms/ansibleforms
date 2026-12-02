@@ -4,7 +4,7 @@ import { slugOf, slugMatches, findBySlug } from '@/lib/formsPath';
 import { DESIGNER_TABS } from '@/config/designerTabs';
 import { designerViews } from '@/config/designerViews';
 import { explorerColumns } from '@/config/fileExplorer';
-import { useSectionCounts } from '@/composables/useSectionCounts';
+import { useSectionCounts, sectionChange } from '@/composables/useSectionCounts';
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import Lock from '@/lib/Lock';
 import { useAppStore } from '@/stores/app';
@@ -277,6 +277,10 @@ const sectionCounts = useSectionCounts({
 // read as the page opens, the designer off too, so they are there at once when it is started ;
 // again whenever a section opens (a file made or removed in one shows once another opens)
 watch(currentTab, () => sectionCounts.refresh(), { immediate: true });
+// a section said its list changed (made, imported, saved, removed) : its count read again at once
+watch(sectionChange, (change) => {
+  if (change?.section) sectionCounts.refresh(change.section);
+});
 
 // a local inventory goes only into a new repository (each IS one inventory) : with the inventories'
 // role option and the repositories ; the existing inventories stay open to edit
