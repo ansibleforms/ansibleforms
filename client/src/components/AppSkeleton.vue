@@ -85,7 +85,8 @@ function followsShown(path) {
 /*      widths: Array - the buttons' widths in pixels, for        */
 /*              'buttons' (as their labels make them), 'search'   */
 /*              for a table's search box ; none : count buttons   */
-/*              of usual widths                                   */
+/*              of usual widths. For 'tabs' : each tab's word's   */
+/*              width in pixels ; none : usual widths             */
 /*                                                                */
 /*  The fields of 'form' are at most 40rem wide, as the settings  */
 /*  pages' ; --af-sk-field-max on a parent changes it (a form's   */
@@ -147,6 +148,8 @@ const share = (i) => WIDTHS[i % WIDTHS.length];
 // a label is a word or two : a width in rem rather than a share of the row
 const LABELS = ['7rem', '10rem', '6rem', '9rem', '12rem', '8rem', '5.5rem', '11rem'];
 const label = (i) => LABELS[i % LABELS.length];
+// a tab's word : its width in pixels when given (widths, as its label makes it), else a usual one
+const tabWidth = (i) => (props.widths?.[i - 1] ? `${props.widths[i - 1]}px` : label(i + 5));
 // a title line's buttons : Save last, Delete before it, the page's own actions first (Test
 // connection, Change password) wider
 const button = (i) => (i === props.count ? '5.5rem' : i === props.count - 1 ? '6.5rem' : '10.5rem');
@@ -304,7 +307,7 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
     <ul v-else-if="shape === 'tabs'" class="nav nav-tabs mb-0">
       <li v-for="i in count" :key="i" class="nav-item">
         <span class="nav-link af-sk-tab" :class="{ active: i === 1 }">
-          <span class="af-sk af-sk-inline" :style="{ width: label(i + 5) }"></span>
+          <span class="af-sk af-sk-inline" :style="{ width: tabWidth(i) }"></span>
         </span>
       </li>
     </ul>

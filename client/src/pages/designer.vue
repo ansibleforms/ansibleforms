@@ -30,6 +30,8 @@ import { useDesignerConfig } from '@/composables/useDesignerConfig';
 
 // the designer was the user's the last time this browser read its lock : drawn so until read
 const heldBefore = wasHeld();
+// the grey tabs' words : as wide as YAML, Visual and Preview with their icons (lib/pageSkeleton.js)
+const DESIGNER_TAB_WIDTHS = [52, 58, 70];
 // the sections' placeholders shown (before the lock is read when it was the user's, while it is
 // taken, while the configuration is read) : the editor's tabs too, grey (YAML, Visual, Preview)
 const sectionPlaceholders = computed(
@@ -1396,7 +1398,7 @@ provide('designer', {
              and constants as tables (Visual) ; a form's preview -->
         <!-- while the sections' placeholders show : the editor's tabs as grey ones, in their place -->
         <template v-if="sectionPlaceholders" #tabs>
-          <AppSkeleton shape="tabs" :count="3" />
+          <AppSkeleton shape="tabs" :count="3" :widths="DESIGNER_TAB_WIDTHS" />
         </template>
         <template v-else-if="lock && lock.match && loaded" #tabs>
           <ul class="nav nav-tabs mb-0 designer-tabs">

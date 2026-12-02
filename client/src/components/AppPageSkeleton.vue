@@ -62,7 +62,7 @@ const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null
       <AppSkeleton shape="buttons" :widths="look.headerActions" :delay="delay" />
     </template>
     <template v-if="look.tabs" #tabs>
-      <AppSkeleton shape="tabs" :count="look.tabs" :delay="delay" />
+      <AppSkeleton shape="tabs" :count="look.tabs" :widths="look.tabWidths" :delay="delay" />
     </template>
     <template v-for="(part, i) in look.parts" :key="i">
       <!-- on a page without the card, in a card of its own -->

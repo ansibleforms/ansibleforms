@@ -291,6 +291,8 @@ export function pageSkeleton(path, { t, locale }, options) {
       // Visual, Preview) when the sections' placeholders show
       headerActions: ['search', 150],
       tabs: wasHeld() ? 3 : null,
+      // as wide as YAML, Visual and Preview with their icons (pages/designer.vue, the same)
+      tabWidths: [52, 58, 70],
       fill: true,
     };
   }
