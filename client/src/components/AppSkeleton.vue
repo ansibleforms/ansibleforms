@@ -618,9 +618,10 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   max-height: 100%;
   overflow: hidden;
 }
-/* the card around it does not scroll either while it holds only the placeholders */
-.card-body:has(> .af-skeleton-section),
-.card-body:has(> div > .af-skeleton-section) {
+/* the card around it does not scroll either while it holds only the placeholders (global : the
+   card is the page's, outside this component) */
+:global(.card-body:has(> .af-skeleton-section)),
+:global(.card-body:has(> div > .af-skeleton-section)) {
   overflow: hidden;
 }
 /* the toolbar's row : icon buttons, the 9px under them the designer leaves (pages/designer.vue) */
