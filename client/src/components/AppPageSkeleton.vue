@@ -57,6 +57,10 @@ const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null
     <template v-if="look.buttons" #actions>
       <AppSkeleton shape="buttons" :widths="look.buttons" :delay="delay" />
     </template>
+    <!-- the controls beside the title (the designer's search and switch) : grey, in their place -->
+    <template v-if="look.headerActions" #headerActions>
+      <AppSkeleton shape="buttons" :widths="look.headerActions" :delay="delay" />
+    </template>
     <template v-if="look.tabs" #tabs>
       <AppSkeleton shape="tabs" :count="look.tabs" :delay="delay" />
     </template>

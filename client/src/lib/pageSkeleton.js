@@ -287,6 +287,8 @@ export function pageSkeleton(path, { t, locale }, options) {
       frame: 'designer',
       crumbs: [section],
       parts: wasHeld() ? [{ shape: 'section', count: 40, toolbar: true }] : [],
+      // its search and its switch beside the title, grey in their place
+      headerActions: ['search', 150],
       fill: true,
     };
   }
