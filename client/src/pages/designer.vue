@@ -1488,9 +1488,9 @@ provide('designer', {
           </template>
         </template>
         <template #default>
-          <!-- the lock not read yet : nothing in the card, no placeholders - with the designer off it
-               only ever shows its message, which comes as soon as the lock is read -->
-          <div v-if="!lockRead && !lockLoading"></div>
+          <!-- the lock not read yet : the designer is off most of the time, so its message from the
+               first frame ; it gives way if the lock turns out the user's or somebody else's -->
+          <AppDesignerOff v-if="!lockRead && !lockLoading" />
           <!-- the lock being taken (Start designer) : the editor's lines as grey placeholders, filling
                the card (which fills the page) -->
           <AppSkeleton
@@ -1530,14 +1530,7 @@ provide('designer', {
             toolbar
             :columns="explorerColumns(treeWidthPct)"
           />
-          <div
-            v-else-if="lock && lock.free"
-            class="d-flex flex-column align-items-center justify-content-center py-5 text-muted"
-          >
-            <FaIcon icon="unlock" style="font-size: 2.5rem; opacity: 0.3" class="mb-3" />
-            <p class="mb-3 fw-semibold" style="font-size: 1.2rem">{{ t('designer.notLocked') }}</p>
-            <p class="fs-6 mb-0">{{ t('designer.notLockedHint') }}</p>
-          </div>
+          <AppDesignerOff v-else-if="lock && lock.free" />
           <div v-else>
             <!-- Every gap in the card matches its side padding : the card's 1px border plus
                  the body's 16px = 17px from the card edge. Above the buttons that is all there
@@ -1650,8 +1643,9 @@ provide('designer', {
           </div>
         </template>
       </AppSettings>
-      <!-- the user being checked : nothing, no placeholders ; the page and its card come once known
-           (with the designer off, only its message) -->
+      <!-- the user being checked : the start-up screen's frame, the designer's message in its card
+           (AppDesignerOff), so it stays on screen from the first frame on -->
+      <AppPageSkeleton v-else />
     </main>
   </div>
 </template>

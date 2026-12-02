@@ -278,8 +278,9 @@ export function pageSkeleton(path, { t, locale }, options) {
       parts: [{ shape: 'detail', count: 4, card: true }],
     };
   }
-  // the designer : its frame and title, its card empty - whether it is started is not known yet,
-  // and while it is off it shows only its message, never an editor's placeholders
+  // the designer : its frame and title, its card with the message it shows while off
+  // (AppPageSkeleton, AppDesignerOff) - it is off most of the time, and never shows an editor's
+  // placeholders then
   if (words[0] === 'designer') {
     return {
       frame: 'designer',
