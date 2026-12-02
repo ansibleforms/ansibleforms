@@ -27,7 +27,8 @@ export default seedType({
   // one provider of a type used for sign-in ; one provider of all the login page skips to (the
   // model turns it off on every other provider on save, whatever their type)
   oneOnly: [
-    { field: "enable", label: "used for sign-in", by: "provider" },
+    // not a JWT authentication provider : several are enabled at once (#1619)
+    { field: "enable", label: "used for sign-in", by: "provider", when: (o) => o.provider !== "jwt" },
     { field: "auto_login", label: "the provider the login page skips to" },
   ],
 });

@@ -5,6 +5,16 @@ import { Strategy as JWTstrategy, ExtractJwt as ExtractJWT } from 'passport-jwt'
 import { isRevoked } from '../lib/tokenRevocation.js';
 import { withGroups, rolesOf } from '../lib/userGroups.js';
 import ApiToken from '../models/apiToken.model.js';
+// the external bearer tokens' strategy, registered with this one : every route that names
+// API_STRATEGIES has both
+import { EXTERNAL_JWT_STRATEGY } from './auth_external_jwt.js';
+
+// The strategies an api request is authenticated with, in order (#1619) : AnsibleForms' own token
+// (jwt : a session's access token, an api token), then a token of a JWT authentication provider
+// (external-jwt, auth/auth_external_jwt.js). Passport tries the second only when the first failed,
+// and the second never tries a token of ours (HS256, our issuer) : an expired or revoked token of
+// AnsibleForms stays refused. Both failed : 401, as with jwt alone.
+export const API_STRATEGIES = ['jwt', EXTERNAL_JWT_STRATEGY];
 
 passport.use(
   new JWTstrategy(

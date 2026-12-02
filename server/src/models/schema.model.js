@@ -704,6 +704,7 @@ const SCHEMA_MANIFEST = {
                                'schedule.run_count', 'schedule.remove_after_run',
                                'jobs.schedule_id', 'system_task_runs.launched_by',
                                'jobs.pause_requested', 'jobs.paused_by', 'jobs.paused_at', 'jobs.pause_state', 'jobs.resumable', 'jobs.paused_seconds',
+                               'oauth2_providers.audience', 'oauth2_providers.username_claim', 'oauth2_providers.groups_claim',
                                ...ENABLED_TABLES.map((table) => `${table}.enabled`)],
                      indexes: ['jobs.idx_jobs_stored_job', 'jobs.idx_jobs_schedule'] },
   },
@@ -1384,6 +1385,11 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("jobs", "resumable", "tinyint(4)", true, "0"), messages, success, failed);
   const checkpoints = fs.readFileSync(`${__dirname}/../db/create_job_checkpoints_table.sql`);
   await checkPromise(addTable("job_checkpoints", checkpoints.toString()), messages, success, failed);
+  // a JWT authentication provider (#1619, lib/externalJwt.js) : the audience its tokens are issued
+  // for, the claims that name the user and its groups ; NULL for the other providers
+  await checkPromise(addColumn("oauth2_providers", "audience", "TEXT", true, "NULL"), messages, success, failed);
+  await checkPromise(addColumn("oauth2_providers", "username_claim", "varchar(250)", true, "NULL"), messages, success, failed);
+  await checkPromise(addColumn("oauth2_providers", "groups_claim", "varchar(250)", true, "NULL"), messages, success, failed);
   // the connections turned on or off (their page's Enabled) : one turned off is not used, its use
   // refused saying so (lib/enabledRecords.js) ; on for those from before
   for (const table of ENABLED_TABLES) {

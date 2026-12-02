@@ -33,7 +33,7 @@ import appConfig from "../config/app.config.js";
 import auth_entraid from "./auth/auth_entraid.js";
 import auth_oidc from "./auth/auth_oidc.js";
 import "./auth/auth_basic.js";
-import "./auth/auth_jwt.js";
+import { API_STRATEGIES } from "./auth/auth_jwt.js";
 
 // API route handlers
 // V1 routes (DEPRECATED - not following REST standards)
@@ -177,8 +177,9 @@ const load = async (app) => {
   // the jwtauthentication strategy from passport (/auth/auth.js)
   // is used as a middleware.  Every route will check the token for validity
   // the token, then the gate of a user who still has the default password : every
-  // authenticated route mounts both
-  const authobj = [passport.authenticate("jwt", { session: false }), Middleware.passwordChangeGate, Middleware.disclaimerGate];
+  // authenticated route mounts both. The token : AnsibleForms' own (jwt), else one of a JWT
+  // authentication provider (external-jwt, #1619) ; neither : 401 (auth/auth_jwt.js API_STRATEGIES)
+  const authobj = [passport.authenticate(API_STRATEGIES, { session: false }), Middleware.passwordChangeGate, Middleware.disclaimerGate];
 
   // api docs for v1 and v2
   // note : the swagger paths must include the base url (subpath hosting, issue #106)

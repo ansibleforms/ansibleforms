@@ -2,12 +2,14 @@ import express from 'express';
 import passport from 'passport';
 import logoController from '../../controllers/v2/logo.controller.js';
 import Middleware from '../../lib/middleware.js';
+import { API_STRATEGIES } from '../../auth/auth_jwt.js';
 
 const router = express.Router();
 
 // the logo is branding, shown in the header and on the login page - before anyone signs in -
 // so reading it is public. Changing it needs an authenticated user with settings access.
-const authenticate = passport.authenticate("jwt", { session: false });
+// AnsibleForms' own token, else one of a JWT authentication provider, as every api route
+const authenticate = passport.authenticate(API_STRATEGIES, { session: false });
 
 // get the custom logo, or the default one (public : the login page shows it)
 router.get('/', logoController.get);

@@ -19,6 +19,11 @@ const crudConfigs = {
       // the login page goes straight to it (Skip the login page) : one provider at most
       { name: 'auto_login', isBoolean: true },
       { name: 'groupfilter' },
+      // a JWT authentication provider's (#1619) : the audience of its tokens, the claims that name
+      // the user and its groups (OAuth2.assertJwtProvider)
+      { name: 'audience' },
+      { name: 'username_claim' },
+      { name: 'groups_claim' },
       { name: 'redirect_uri' },
       { name: 'scope' },
       { name: 'auth_url' },
