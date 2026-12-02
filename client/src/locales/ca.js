@@ -1467,7 +1467,7 @@ export default {
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'Carpeta',
       helpBranch: 'La branca de la qual fa pull i a la qual fa push.',
-      helpFolder: 'La carpeta usada com a arrel del repositori, per exemple prod. Buida: tot el repositori.',
+      helpFolder: 'Tot es llegeix des d’aquesta carpeta cap avall, per exemple prod. Buida: tot el repositori.',
       folderInvalid: 'Una carpeta del repositori, per exemple envs/prod: sense / inicial, ni .. ni //.',
       placeholderPassword: 'Contrasenya o token',
       helpCloneOnStart: "Es fa pull del repositori (es clona la primera vegada) a cada inici de l'aplicació.",

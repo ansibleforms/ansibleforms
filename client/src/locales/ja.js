@@ -1371,7 +1371,7 @@ export default {
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'フォルダー',
       helpBranch: 'プルとプッシュに使うブランチ。',
-      helpFolder: 'リポジトリのルートとして使うフォルダー（例: prod）。空ならリポジトリ全体。',
+      helpFolder: 'このフォルダー以下をすべて読みます（例: prod）。空ならリポジトリ全体。',
       folderInvalid: 'リポジトリ内のフォルダー（例: envs/prod）。先頭の /、..、// は使えません。',
       placeholderPassword: 'パスワードまたはトークン',
       helpCloneOnStart: 'アプリケーションの起動ごとにリポジトリをプルします（初回はクローン）。',

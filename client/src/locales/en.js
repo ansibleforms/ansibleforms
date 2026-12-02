@@ -1371,7 +1371,7 @@ export default {
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'Folder',
       helpBranch: 'The branch it pulls from and pushes to.',
-      helpFolder: "The folder used as the repository's root, such as prod. Empty: the whole repository.",
+      helpFolder: 'Everything is read from this folder down, such as prod. Empty: the whole repository.',
       folderInvalid: 'A folder of the repository, such as envs/prod: no leading /, no .. and no //.',
       placeholderPassword: 'Password or token',
       helpCloneOnStart: 'The repository is pulled (cloned the first time) at every application start.',

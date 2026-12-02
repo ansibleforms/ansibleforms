@@ -1411,7 +1411,7 @@ export default {
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'Ordner',
       helpBranch: 'Der Branch, aus dem es zieht und in den es pusht.',
-      helpFolder: 'Der Ordner, der als Wurzel des Repositorys dient, etwa prod. Leer: das ganze Repository.',
+      helpFolder: 'Alles wird ab diesem Ordner abwärts gelesen, etwa prod. Leer: das ganze Repository.',
       folderInvalid: 'Ein Ordner des Repositorys, etwa envs/prod: kein / am Anfang, kein .. und kein //.',
       placeholderPassword: 'Passwort oder Token',
       helpCloneOnStart: 'Das Repository wird bei jedem Start der Anwendung gepullt (beim ersten Mal geklont).',
