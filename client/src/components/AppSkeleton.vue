@@ -613,6 +613,15 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
+  /* never taller than the card it fills : its lines past the bottom are cut, so the card shows no
+     scrollbar while it waits (the start-up screen's card is no flex column : the height too) */
+  max-height: 100%;
+  overflow: hidden;
+}
+/* the card around it does not scroll either while it holds only the placeholders */
+.card-body:has(> .af-skeleton-section),
+.card-body:has(> div > .af-skeleton-section) {
+  overflow: hidden;
 }
 /* the toolbar's row : icon buttons, the 9px under them the designer leaves (pages/designer.vue) */
 .af-sk-section-bar {
