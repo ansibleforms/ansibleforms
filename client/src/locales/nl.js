@@ -1400,7 +1400,7 @@ export default {
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'Map',
       helpBranch: 'De branch waaruit het pullt en waarnaar het pusht.',
-      helpFolder: 'Alles wordt vanaf deze map gelezen, bijvoorbeeld prod. Leeg: de hele repository.',
+      helpFolder: 'Alles wordt vanaf deze map gelezen. Leeg: de hele repository.',
       folderInvalid: 'Een map van de repository, bijvoorbeeld envs/prod: geen / vooraan, geen .. of //.',
       placeholderPassword: 'Wachtwoord of token',
       helpCloneOnStart: 'De repository wordt bij elke start van de applicatie gepulld (de eerste keer gekloond).',

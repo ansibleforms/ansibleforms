@@ -1400,7 +1400,7 @@ export default {
       // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
       folder: 'Cartella',
       helpBranch: 'Il branch da cui legge e su cui fa il push.',
-      helpFolder: 'Tutto viene letto da questa cartella in giù, ad esempio prod. Vuota: tutto il repository.',
+      helpFolder: 'Tutto viene letto da questa cartella in giù. Vuota: tutto il repository.',
       folderInvalid: 'Una cartella del repository, ad esempio envs/prod: niente / iniziale, né .. né //.',
       placeholderPassword: 'Password o token',
       helpCloneOnStart: "Il repository viene aggiornato con un pull (clonato la prima volta) a ogni avvio dell'app.",
