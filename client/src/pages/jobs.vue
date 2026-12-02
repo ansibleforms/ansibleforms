@@ -26,6 +26,7 @@ import { useNodeOutput } from '@/composables/useNodeOutput';
 import { mayApprove, mayDecide } from '@/lib/jobNotifications';
 import { relaunchActions, relaunchBody } from '@/lib/relaunchMenu';
 import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
+import { mayDeleteJobs, canManageJob, canDeleteJob } from '@/lib/jobActions';
 import { useStuckBar } from '@/composables/useStuckBar';
 
 // INIT
@@ -274,9 +275,8 @@ function toggleColumn(key) {
 // Check if user can relaunch jobs
 // deleting jobs is a role option (allowJobDeletion, on unless a role turns it off) : without it,
 // no Delete and no ticking of jobs to delete
-const canDeleteJobs = computed(() => store?.profile?.options?.allowJobDeletion !== false);
-// every user's jobs acted on (abort, delete, relaunch) : an admin, or a role with manageAllJobs
-const managesAllJobs = computed(() => !!store.isAdmin || !!store?.profile?.options?.manageAllJobs);
+// (lib/jobActions.js : the rules the job's buttons share with the start-up screen, AppJobActions)
+const canDeleteJobs = computed(() => mayDeleteJobs(store?.profile));
 
 /**
  * Whether the user may act on a job (abort it) : theirs, or every job with manageAllJobs.
@@ -288,8 +288,7 @@ const managesAllJobs = computed(() => !!store.isAdmin || !!store?.profile?.optio
  *   boolean: true when they may.
  */
 function canManage(j) {
-  const me = store?.profile;
-  return managesAllJobs.value || (j?.user === me?.username && (j?.user_type || 'local') === (me?.type || 'local'));
+  return canManageJob(j, store?.profile, store.isAdmin);
 }
 const canRelaunchJobs = computed(() => {
   return store?.profile?.options?.allowJobRelaunch;
@@ -1031,12 +1030,7 @@ const showBulkAbort = ref(false);
  *   boolean: it can be deleted.
  */
 function canDelete(j) {
-  return (
-    canDeleteJobs.value &&
-    canManage(j) &&
-    j.status != 'approve' &&
-    ((j.status != 'running' && !j.abort_requested) || managesAllJobs.value)
-  );
+  return canDeleteJob(j, store?.profile, store.isAdmin);
 }
 /**
  * Whether a job can be ticked : deleted, or, a paused one, resumed and aborted together (the
@@ -1538,83 +1532,31 @@ onMounted(async () => {
             :title="t('jobs.findInOutputHint')"
             @keydown.enter.prevent="nextInOutput()"
           />
-          <div v-if="isJobPage" class="d-flex justify-content-end align-items-center gap-2">
-            <template v-if="job">
-              <!-- shown once its choices are read, so the button and its caret come together -->
-              <template
-                v-if="
-                  job.status != 'running' &&
-                  job.status != 'approve' &&
-                  job.status != 'paused' &&
-                  canRelaunchJobs &&
-                  canManage(job) &&
-                  job.job_type !== 'build' &&
-                  relaunchOptionsFor === String(job.id)
-                "
-              >
-                <!-- a second choice (the failed hosts) : the split button the form's Submit is, its
-                     main part a full relaunch ; none : the plain Relaunch button -->
-                <!-- outline-primary : the plain Relaunch's look (BsButton), only a caret more -->
-                <BsDropdownButton
-                  v-if="relaunchMenu.length"
-                  colorClass="outline-primary"
-                  icon="redo"
-                  :label="t('jobs.relaunchJob')"
-                  cssClass="text-nowrap"
-                  :actions="relaunchMenu"
-                  :fullWidth="false"
-                  :menuEnd="true"
-                  @click="askRelaunch('all')"
-                  @action="askRelaunch"
-                />
-                <BsButton v-else icon="redo" cssClass="text-nowrap" @click="askRelaunch('all')">{{
-                  t('jobs.relaunchJob')
-                }}</BsButton>
-              </template>
-              <!-- Pause : a running workflow or playbook that can pause, left of Abort, as in its bar -->
-              <BsButton
-                v-if="pauseOffered(job) && canManage(job)"
-                icon="pause"
-                cssClass="text-nowrap"
-                @click="pauseJob(job.id)"
-                >{{ t('jobs.pauseJob') }}</BsButton
-              >
-              <BsButton
-                v-if="job.status == 'paused' && !job.resume_refused && canManage(job)"
-                icon="play"
-                cssClass="text-nowrap"
-                @click="resumeJob(job.id)"
-                >{{ t('jobs.resumeJob') }}</BsButton
-              >
-              <BsButton
-                v-if="(job.status == 'running' || job.status == 'paused') && !job.abort_requested && canManage(job)"
-                icon="ban"
-                cssClass="text-nowrap"
-                @click="
-                  tempJobId = job.id;
+          <!-- its buttons (AppJobActions, as the start-up screen draws them from its first frame) -->
+          <template v-if="isJobPage">
+            <AppJobActions
+              v-if="job"
+              :job="job"
+              :relaunchReady="relaunchOptionsFor === String(job.id)"
+              :relaunchMenu="relaunchMenu"
+              @relaunch="askRelaunch"
+              @pause="pauseJob"
+              @resume="resumeJob"
+              @abort="
+                (id) => {
+                  tempJobId = id;
                   showAbort = true;
-                "
-                >{{ t('jobs.abortJob') }}</BsButton
-              >
-              <BsButton
-                v-if="canDelete(job)"
-                icon="trash-alt"
-                cssClass="text-nowrap"
-                @click="
-                  tempJobId = job.id;
+                }
+              "
+              @delete="
+                (id) => {
+                  tempJobId = id;
                   showDelete = true;
-                "
-                >{{ t('jobs.deleteJob') }}</BsButton
-              >
-              <BsButton
-                v-if="job.status == 'approve' && approvalAllowed(job)"
-                icon="clipboard-check"
-                cssClass="text-nowrap"
-                @click="openReview(job.id)"
-                >{{ t('jobs.reviewApproval') }}</BsButton
-              >
-            </template>
-          </div>
+                }
+              "
+              @review="openReview"
+            />
+          </template>
           <div v-else class="d-flex justify-content-end align-items-center">
             <!-- the search, as every table's on the title line -->
             <BsSearch v-model="search" class="af-table-search me-2" />

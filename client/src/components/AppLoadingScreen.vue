@@ -23,9 +23,12 @@
 /*  A job's page (/jobs/42) with a session : the job is read at   */
 /*  once, without its output (lib/jobSummaryCache.js), and its    */
 /*  facts drawn as the page draws them (AppJobFacts) ; only its   */
-/*  output and its workflow graph stay placeholders. The page     */
-/*  then takes that read, its first frame the same facts. A read  */
-/*  that fails keeps the placeholders.                            */
+/*  output and its workflow graph stay placeholders. Its title    */
+/*  line too : its search and its buttons (AppJobActions), by the */
+/*  same rules from the job and the token's user, inert until the */
+/*  page takes their place. The page then takes that read, its    */
+/*  first frame the same facts and buttons. A read that fails     */
+/*  keeps the placeholders.                                       */
 /*                                                                */
 /******************************************************************/
 
@@ -43,6 +46,7 @@ import { statusFromSlug } from '@/lib/jobsPath';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
 import { designerViews } from '@/config/designerViews';
 import { askJobSummary } from '@/lib/jobSummaryCache';
+import { relaunchActions } from '@/lib/relaunchMenu';
 import { hasGraph, workflowViewportHeight } from '@/lib/workflowLayout';
 
 // INIT
@@ -92,6 +96,10 @@ if (look?.job && TokenStorage.isAuthenticated() && !ssoReturning) {
 // its workflow graph's placeholder, as tall as the graph will be (lib/workflowLayout.js)
 const graphShown = computed(() => hasGraph(job.value));
 const graphHeight = computed(() => workflowViewportHeight(job.value?.awx_workflow, window.innerHeight));
+// its Relaunch as the page draws it from the same read : once its choices are in it (an ended
+// job's read carries them, GET /api/v2/job/:id), a split button when there is a second choice
+const relaunchReady = computed(() => !!job.value && 'relaunchOptions' in job.value);
+const relaunchMenu = computed(() => relaunchActions(job.value?.relaunchOptions, t));
 
 // ------------------------------------------------------------------
 // the left menus of the pages that build their own
@@ -158,6 +166,12 @@ const designerMenu = computed(() => [
            page shows it until it has read the lock -->
       <AppDesignerOffPage v-if="look.frame === 'designer' && !wasHeld()" />
       <AppPageSkeleton v-else :page="look" :delay="0">
+        <!-- a job read : its title line as its page draws it (pages/jobs.vue), its search and its
+             buttons, inert (no click, no focus) but looking as usual - the page replaces them -->
+        <template v-if="job" #headerActions>
+          <BsSearch inert :title="t('jobs.findInOutputHint')" />
+          <AppJobActions :job="job" :relaunchReady="relaunchReady" :relaunchMenu="relaunchMenu" inert />
+        </template>
         <!-- a job read : its facts as its page draws them, placeholders only for its graph and its
              output (pages/jobs.vue, the same order) -->
         <template v-if="job" #default>

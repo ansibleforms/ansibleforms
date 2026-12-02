@@ -81,9 +81,7 @@ describe("a job's page placeholders", () => {
     expect(graph).toBeGreaterThan(facts);
     expect(outputSkeleton).toBeGreaterThan(graph);
     // the title line's buttons wait for the job, not for its output
-    expect(template).toMatch(
-      /<div v-if="isJobPage" class="d-flex justify-content-end align-items-center gap-2">\s*<template v-if="job">/,
-    );
+    expect(template).toMatch(/<template v-if="isJobPage">\s*<AppJobActions\s+v-if="job"/);
   });
 
   it("the start-up screen's job page : its facts and its output until the job is read, bare as the page", () => {
