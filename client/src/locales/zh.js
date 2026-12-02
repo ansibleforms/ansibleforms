@@ -3256,6 +3256,7 @@ export default {
     abortJob: '中止作业',
     abortConfirm: '中止作业 {id}？',
     relaunchJob: '重新运行作业',
+    relaunchAsk: '重新运行作业 {id}?',
     relaunchChoose: '选择重新运行作业的方式',
     relaunchVerbose: '详细模式',
     relaunchEdit: '重新运行前编辑值',

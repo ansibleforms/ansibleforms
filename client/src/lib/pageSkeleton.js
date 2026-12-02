@@ -17,6 +17,7 @@ import { statusFromSlug, ALL_JOBS } from '@/lib/jobsPath';
 import { recordButtons } from '@/lib/recordButtons';
 import { listControls } from '@/lib/listControls';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
+import { wasHeld } from '@/lib/designerHeld';
 
 // ------------------------------------------------------------------
 // the settings pages, by the first word of their address
@@ -175,11 +176,18 @@ function jobsListTitle(status, t) {
  */
 function jobsPage(words, section, t) {
   const [first, id] = words;
-  // a job : its number is its title ; its facts, then its output
+  // a job : its number is its title, the page's line under it its info ; no card around it all
+  // (its facts, its graph and its output each a card of their own), its search on the title line
+  // (pages/jobs.vue) ; its facts, then its output. The start-up screen reads the job itself (job,
+  // its id) and draws its facts instead of their placeholders (AppLoadingScreen)
   if (/^\d+$/.test(first || '')) {
     return {
       frame: 'jobs',
+      job: first,
+      bare: true,
+      description: t('jobs.description.job'),
       crumbs: [section, { title: t('jobs.jobTitle', { id: '#' + first }), icon: 'file-lines', to: `/jobs/${first}` }],
+      buttons: ['search'],
       parts: [
         { shape: 'facts', count: 6 },
         { shape: 'output', count: 14 },
@@ -229,6 +237,11 @@ function jobsPage(words, section, t) {
 // the page of an address
 // ------------------------------------------------------------------
 
+// the designer's grey tabs : as wide as YAML, Visual and Preview, their icon and its gap included
+// (measured on the page : 63, 66 and 82px inside the tab's padding ; YAML 4px more, as the open
+// tab looks), so the real tabs take the same room (the start-up screen and pages/designer.vue)
+export const DESIGNER_TAB_WIDTHS = [67, 66, 82];
+
 /**
  * The look of the page at an address, while it loads.
  *
@@ -239,13 +252,15 @@ function jobsPage(words, section, t) {
  *   options (object): the user's role options (the profile's menu).
  *
  * Returns:
- *   Object|null: { frame, crumbs, tabs, buttons, parts: [{ shape, count, card, wide, toolbar }], bare, fill } - frame the left
+ *   Object|null: { frame, crumbs, tabs, buttons, parts: [{ shape, count, card, wide, toolbar }], bare, fill,
+ *     description, job } - frame the left
  *     menu beside it ('settings', 'jobs', 'form', 'profile', 'designer'), crumbs the title's
  *     steps (the section first), tabs how many tabs above the card, buttons the widths of those
  *     on the title line, parts the content's
  *     placeholders (card : in a card of their own, on a page without the card ; wide : fields
  *     across the card ; toolbar : a designer section's toolbar above it) ; fill : the page fills
- *     the window (af-fill-page) ; null when the address names no known page.
+ *     the window (af-fill-page) ; description the line under the title (its info) ; job a job's
+ *     id, on a job's page ; null when the address names no known page.
  */
 export function pageSkeleton(path, { t, locale }, options) {
   const clean = path.replace(/\/+$/, '') || '/';
@@ -278,14 +293,19 @@ export function pageSkeleton(path, { t, locale }, options) {
       parts: [{ shape: 'detail', count: 4, card: true }],
     };
   }
-  // the designer : its frame and title, its card with the message it shows while off
-  // (AppPageSkeleton, AppDesignerOff) - it is off most of the time, and never shows an editor's
-  // placeholders then
+  // the designer : its frame and title ; the sections' placeholders when it was the user's the
+  // last time its lock was read (lib/designerHeld.js), else an empty card (the start-up screen
+  // then shows its page while off, AppDesignerOffPage)
   if (words[0] === 'designer') {
     return {
       frame: 'designer',
       crumbs: [section],
-      parts: [],
+      parts: wasHeld() ? [{ shape: 'section', count: 40, toolbar: true }] : [],
+      // its search and its switch beside the title, grey in their place ; the editor's tabs (YAML,
+      // Visual, Preview) when the sections' placeholders show
+      headerActions: ['search', 150],
+      tabs: wasHeld() ? 3 : null,
+      tabWidths: DESIGNER_TAB_WIDTHS,
       fill: true,
     };
   }

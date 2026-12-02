@@ -52,6 +52,9 @@ function followsShown(path) {
 /*             'facts'  a job's heading and its framed facts      */
 /*             'output' a job's output panel : its toolbar, then  */
 /*                      numbered lines                            */
+/*             'graph'  a workflow job's graph panel : its        */
+/*                      toolbar, then the graph's room (height),  */
+/*                      count nodes in a row in its middle        */
 /*             'editor' lines beside a gutter (the designer, the  */
 /*                      server log)                               */
 /*             'section' a designer section : its editor's lines  */
@@ -76,6 +79,8 @@ function followsShown(path) {
 /*      delay: Number - milliseconds before anything shows (0 :   */
 /*             at once, as the start-up screen)                   */
 /*      width: String - the bar's width, for 'inline'             */
+/*      height: Number - the graph's room in pixels, for 'graph'  */
+/*              (lib/workflowLayout.js workflowViewportHeight)    */
 /*      toolbar: Boolean - for 'section' : its toolbar's row of   */
 /*              buttons above (the designer's own while it reads  */
 /*              its configuration)                                */
@@ -85,7 +90,8 @@ function followsShown(path) {
 /*      widths: Array - the buttons' widths in pixels, for        */
 /*              'buttons' (as their labels make them), 'search'   */
 /*              for a table's search box ; none : count buttons   */
-/*              of usual widths                                   */
+/*              of usual widths. For 'tabs' : each tab's word's   */
+/*              width in pixels ; none : usual widths             */
 /*                                                                */
 /*  The fields of 'form' are at most 40rem wide, as the settings  */
 /*  pages' ; --af-sk-field-max on a parent changes it (a form's   */
@@ -108,6 +114,7 @@ const props = defineProps({
   count: { type: Number, default: 6 },
   delay: { type: Number, default: 150 },
   width: { type: String, default: '8em' },
+  height: { type: Number, default: 194 },
   widths: { type: Array, default: null },
   toolbar: { type: Boolean, default: false },
   columns: { type: String, default: '' },
@@ -147,6 +154,8 @@ const share = (i) => WIDTHS[i % WIDTHS.length];
 // a label is a word or two : a width in rem rather than a share of the row
 const LABELS = ['7rem', '10rem', '6rem', '9rem', '12rem', '8rem', '5.5rem', '11rem'];
 const label = (i) => LABELS[i % LABELS.length];
+// a tab's word : its width in pixels when given (widths, as its label makes it), else a usual one
+const tabWidth = (i) => (props.widths?.[i - 1] ? `${props.widths[i - 1]}px` : label(i + 5));
 // a title line's buttons : Save last, Delete before it, the page's own actions first (Test
 // connection, Change password) wider
 const button = (i) => (i === props.count ? '5.5rem' : i === props.count - 1 ? '6.5rem' : '10.5rem');
@@ -163,7 +172,9 @@ const indent = (i) => `${INDENTS[i % INDENTS.length] * 1.5}rem`;
 // a designer section : its grid as the section lays it out (its explorer's width, folded or not),
 // a toolbar's icon buttons, its explorer's rows nested as files in folders
 const sectionColumns = computed(() => props.columns || explorerColumns(EXPLORER_WIDTH.start));
-const TOOLBAR_BUTTONS = 14;
+// a designer section's toolbar : as many buttons as its own (19, a form's YAML), each as wide
+// (measured on the page : 46px wide, 38px high, 4px apart)
+const TOOLBAR_BUTTONS = 19;
 const TREE_ROWS = 9;
 const TREE_DEPTHS = [0, 1, 2, 2, 1, 2, 2, 2, 1];
 const treeIndent = (i) => `${0.75 + TREE_DEPTHS[(i - 1) % TREE_DEPTHS.length] * 1.25}rem`;
@@ -243,18 +254,49 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
       </div>
     </div>
     <!-- an output : its panel, the toolbar on top, then numbered lines in a gutter -->
-    <div v-else-if="shape === 'output'" class="af-sk-panel">
-      <div class="af-sk-toolbar">
-        <div class="af-sk af-sk-cell" style="width: 6rem"></div>
-        <div class="af-sk af-sk-cell ms-auto" style="width: 5rem"></div>
-        <div class="af-sk af-sk-cell" style="width: 5rem"></div>
-        <div class="af-sk af-sk-cell" style="width: 6rem"></div>
+    <!-- a job's output : its panel as the page draws it (measured) - the toolbar, 46px, its title
+         and its six buttons (Apply filter, Show extravars, Show artifacts, Hosts and tasks, Copy,
+         Download : 155 by 33, 8px apart), the run's first line, then the playbook's section head,
+         46px, its name, count and status, its two buttons (Copy, Download : 151 by 33), then its
+         lines -->
+    <div v-else-if="shape === 'output'" class="af-sk-panel af-sk-output">
+      <div class="af-sk-out-bar">
+        <div class="af-sk af-sk-cell" style="width: 9rem"></div>
+        <span v-for="i in 6" :key="i" class="af-sk af-sk-out-btn" :class="{ 'ms-auto': i === 1 }"></span>
+      </div>
+      <div class="af-sk-lines af-sk-out-first">
+        <div class="af-sk-code">
+          <div class="af-sk-gutter"><div class="af-sk af-sk-number"></div></div>
+          <div class="af-sk af-sk-mono" style="width: 22rem"></div>
+        </div>
+      </div>
+      <div class="af-sk-out-bar af-sk-out-section">
+        <div class="af-sk af-sk-cell" style="width: 14rem"></div>
+        <span
+          v-for="i in 2"
+          :key="i"
+          class="af-sk af-sk-out-btn af-sk-out-btn-sm"
+          :class="{ 'ms-auto': i === 1 }"
+        ></span>
       </div>
       <div class="af-sk-lines">
         <div v-for="i in count" :key="i" class="af-sk-code">
           <div class="af-sk-gutter"><div class="af-sk af-sk-number"></div></div>
           <div class="af-sk af-sk-mono" :style="{ width: `calc(${share(i * 3)} * 0.9)` }"></div>
         </div>
+      </div>
+    </div>
+    <!-- a workflow's graph : its panel, the toolbar on top (its title, its legend and zoom), then
+         the graph's room with a row of nodes in its middle, as tall as the graph will be -->
+    <div v-else-if="shape === 'graph'" class="af-sk-panel af-sk-graph">
+      <div class="af-sk-toolbar af-sk-graph-toolbar">
+        <div class="af-sk af-sk-cell" style="width: 9rem"></div>
+        <div class="af-sk af-sk-cell ms-auto" style="width: 12rem"></div>
+        <div class="af-sk af-sk-cell" style="width: 7rem"></div>
+      </div>
+      <div class="af-sk-graph-area" :style="{ height: `${height}px` }">
+        <div class="af-sk af-sk-graph-start"></div>
+        <div v-for="i in count" :key="i" class="af-sk af-sk-graph-node"></div>
       </div>
     </div>
     <!-- code : a gutter of line numbers, the lines indented as yaml nests -->
@@ -304,7 +346,7 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
     <ul v-else-if="shape === 'tabs'" class="nav nav-tabs mb-0">
       <li v-for="i in count" :key="i" class="nav-item">
         <span class="nav-link af-sk-tab" :class="{ active: i === 1 }">
-          <span class="af-sk af-sk-inline" :style="{ width: label(i + 5) }"></span>
+          <span class="af-sk af-sk-inline" :style="{ width: tabWidth(i) }"></span>
         </span>
       </li>
     </ul>
@@ -491,6 +533,32 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   border-radius: 0.5rem;
   overflow: hidden;
 }
+/* a job's output's bars : the toolbar and a section's head, 46px each as the page's (measured),
+   their buttons framed as the page's (af-frame-btn), 33px high */
+.af-sk-out-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 0.5rem 0 1rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  background: var(--bs-tertiary-bg);
+}
+.af-sk-out-section {
+  border-top: 1px solid var(--bs-border-color);
+}
+.af-sk-out-btn {
+  flex: 0 0 auto;
+  width: 155px;
+  height: 33px;
+  border-radius: 0.5rem;
+}
+.af-sk-out-btn-sm {
+  width: 151px;
+}
+.af-sk-out-first {
+  padding: 0.5rem 0;
+}
 .af-sk-toolbar {
   display: flex;
   align-items: center;
@@ -525,6 +593,34 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
 .af-sk-mono {
   height: 0.65rem;
   border-radius: 0.2rem;
+}
+/* a workflow's graph : as its panel (AppAwxWorkflow) - its toolbar as tall as every header of a
+   job's page, the graph's room under it, the start and the nodes at the graph's sizes
+   (lib/workflowLayout.js : 70 by 32, 170 by 52, 60 apart) */
+.af-sk-graph {
+  margin-bottom: 1.25rem;
+  border-color: var(--af-field-border);
+}
+.af-sk-graph-toolbar {
+  height: 2.875rem;
+  border-bottom-color: var(--af-field-border);
+}
+.af-sk-graph-area {
+  display: flex;
+  align-items: center;
+  gap: 60px;
+  padding: 0 31px;
+  overflow: hidden;
+}
+.af-sk-graph-start {
+  flex: 0 0 70px;
+  height: 32px;
+  border-radius: 16px;
+}
+.af-sk-graph-node {
+  flex: 0 0 170px;
+  height: 52px;
+  border-radius: 0.5rem;
 }
 /* the designer's editor : the card's height, the lines cut at its bottom */
 .af-sk-editor {
@@ -610,6 +706,16 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
+  /* never taller than the card it fills : its lines past the bottom are cut, so the card shows no
+     scrollbar while it waits (the start-up screen's card is no flex column : the height too) */
+  max-height: 100%;
+  overflow: hidden;
+}
+/* the card around it does not scroll either while it holds only the placeholders (global : the
+   card is the page's, outside this component) */
+:global(.card-body:has(> .af-skeleton-section)),
+:global(.card-body:has(> div > .af-skeleton-section)) {
+  overflow: hidden;
 }
 /* the toolbar's row : icon buttons, the 9px under them the designer leaves (pages/designer.vue) */
 .af-sk-section-bar {
@@ -620,7 +726,8 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
 }
 .af-sk-tool {
   display: inline-block;
-  width: calc(1.5rem + 0.75rem + 2px);
+  /* a toolbar's icon button : 46px wide (its icon, its padding, its border), a button's height */
+  width: 46px;
   height: calc(1.5rem + 0.75rem + 2px);
 }
 .af-sk-section-grid {
@@ -635,10 +742,20 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   margin-top: 0.5rem;
   min-width: 0;
 }
-/* the explorer's panel (styles/fileExplorer.scss .file-tree-panel) : its heading, its rows */
+/* the editor's place : a grey area with the editor's frame, its lines in it, so the space the
+   YAML will fill reads as a text area, not as lines on the card */
+.af-sk-section-editor {
+  padding: 0.5rem 0;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.375rem;
+  background: var(--bs-tertiary-bg);
+}
+/* the explorer's panel (styles/fileExplorer.scss .file-tree-panel) : its heading, its rows, on the
+   same grey as the editor's place, so both read as the areas they will be */
 .af-sk-section-tree {
   border: 1px solid var(--bs-border-color);
   border-radius: 0.375rem;
+  background: var(--bs-tertiary-bg);
   overflow: hidden;
 }
 .af-sk-tree-head {
@@ -676,11 +793,28 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   height: calc(1.5rem + 0.75rem + 2px);
   min-width: 6rem;
 }
-/* a table's search box on the title line : as .af-table-search (styles/tables.scss) */
+/* a search box on the title line (a table's, the designer's) : as .af-table-search
+   (styles/tables.scss), drawn as the box it will be - the field's frame and its icon's part on
+   the left grey, the rest of it empty - not a grey bar */
 .af-sk-search {
   flex: 1 1 8rem;
   max-width: 20rem;
   min-width: 8rem;
+  position: relative;
+  border: 1px solid var(--af-field-border, var(--bs-border-color));
+  background: var(--bs-body-bg);
+  animation: none;
+  overflow: hidden;
+}
+.af-sk-search::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2.5rem;
+  border-right: 1px solid var(--af-field-border, var(--bs-border-color));
+  background: linear-gradient(90deg, var(--bs-secondary-bg) 0%, var(--bs-tertiary-bg) 40%, var(--bs-secondary-bg) 80%);
+  background-size: 300% 100%;
+  animation: af-sk-shimmer 1.4s ease-in-out infinite;
 }
 /* ------------------------------------------------------------------ */
 /* a tab and a word of a title                                        */

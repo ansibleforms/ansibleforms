@@ -3413,6 +3413,7 @@ export default {
     abortJob: 'Abortar trabajo',
     abortConfirm: '¿Abortar el trabajo {id}?',
     relaunchJob: 'Relanzar trabajo',
+    relaunchAsk: '¿Relanzar el trabajo {id}?',
     relaunchChoose: 'Elija cómo relanzar el trabajo',
     relaunchVerbose: 'Modo detallado',
     relaunchEdit: 'Editar valores antes de relanzar',

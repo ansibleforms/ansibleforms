@@ -5,6 +5,8 @@ import { DESIGNER_TABS } from '@/config/designerTabs';
 import { designerViews } from '@/config/designerViews';
 import { explorerColumns } from '@/config/fileExplorer';
 import { useSectionCounts, sectionChange } from '@/composables/useSectionCounts';
+import { wasHeld, rememberHeld } from '@/lib/designerHeld';
+import { DESIGNER_TAB_WIDTHS } from '@/lib/pageSkeleton';
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import Lock from '@/lib/Lock';
 import { useAppStore } from '@/stores/app';
@@ -26,6 +28,17 @@ import { mayOpen } from '@/lib/routePermission';
 import { SECTION_USAGE, pushTargetChoices } from '@/lib/pushTarget';
 import { useI18n } from 'vue-i18n';
 import { useDesignerConfig } from '@/composables/useDesignerConfig';
+
+// the designer was the user's the last time this browser read its lock : drawn so until read
+const heldBefore = wasHeld();
+// the sections' placeholders shown (before the lock is read when it was the user's, while it is
+// taken, while the configuration is read) : the editor's tabs too, grey (YAML, Visual, Preview)
+const sectionPlaceholders = computed(
+  () =>
+    (!lockRead.value && !lockLoading.value && heldBefore) ||
+    lockLoading.value ||
+    (!!lock.value?.match && !loaded.value && !loadFailed.value),
+);
 dayjs.extend(relativeTime);
 
 const { t, locale } = useI18n();
@@ -583,6 +596,8 @@ async function loadLock() {
     lockError.value = '';
     // the header's Designer link shows the lock too : keep it in step with this poll
     store.designerLock = lock.value;
+    // what the next reload draws before it reads the lock (lib/designerHeld.js)
+    rememberHeld(!!lock.value?.match);
   } catch (err) {
     if (err?.response?.status === 403 && err?.response?.data?.error) {
       lockError.value = err.response.data.error;
@@ -651,8 +666,10 @@ const tabDescription = computed(() => {
 // the left menu : one entry per view ; until the designer is started (locked) the entries
 // are shown greyed out, so it is clear what the designer holds but nothing can be opened
 const sidebarSections = computed(() => {
-  // started : the lock is ours ; free or somebody else's, the sections are greyed out
-  const started = !!lock.value?.match;
+  // started : the lock is ours ; free or somebody else's, the sections are greyed out. Before the
+  // lock is read (a reload), as it was the last time here (lib/designerHeld.js) : not greyed when
+  // it was the user's, so the menu does not turn grey and back
+  const started = !!lock.value?.match || (!lockRead.value && heldBefore);
   return [
     {
       title: '',
@@ -1380,7 +1397,11 @@ provide('designer', {
       >
         <!-- the item's views, on top of its card, once the designer runs : its YAML ; the categories
              and constants as tables (Visual) ; a form's preview -->
-        <template v-if="lock && lock.match && loaded" #tabs>
+        <!-- while the sections' placeholders show : the editor's tabs as grey ones, in their place -->
+        <template v-if="sectionPlaceholders" #tabs>
+          <AppSkeleton shape="tabs" :count="3" :widths="DESIGNER_TAB_WIDTHS" />
+        </template>
+        <template v-else-if="lock && lock.match && loaded" #tabs>
           <ul class="nav nav-tabs mb-0 designer-tabs">
             <li v-if="hasYaml(currentTab)" class="nav-item">
               <a class="nav-link" :class="{ active: editorView === 'yaml' }" href="#" @click.prevent="showView('yaml')">
@@ -1488,9 +1509,16 @@ provide('designer', {
           </div>
         </template>
         <template #default>
-          <!-- the lock not read yet : the designer is off most of the time, so its message from the
-               first frame ; it gives way if the lock turns out the user's or somebody else's -->
-          <AppDesignerOff v-if="!lockRead && !lockLoading" />
+          <!-- the lock not read yet : what it was the last time (lib/designerHeld.js) - the user's, the
+               sections' placeholders ; else its message, from the first frame. The read corrects it -->
+          <AppSkeleton
+            v-if="!lockRead && !lockLoading && heldBefore"
+            shape="section"
+            :count="40"
+            toolbar
+            :columns="explorerColumns(treeWidthPct)"
+          />
+          <AppDesignerOff v-else-if="!lockRead && !lockLoading" />
           <!-- the lock being taken (Start designer) : the editor's lines as grey placeholders, filling
                the card (which fills the page) -->
           <AppSkeleton
@@ -1645,7 +1673,8 @@ provide('designer', {
       </AppSettings>
       <!-- the user being checked : the designer's page while off, all of it, as the start-up screen
            shows it (AppDesignerOffPage) - the page then reads the lock and stays so when off -->
-      <AppDesignerOffPage v-else />
+      <AppDesignerOffPage v-else-if="!heldBefore" />
+      <AppPageSkeleton v-else />
     </main>
   </div>
 </template>

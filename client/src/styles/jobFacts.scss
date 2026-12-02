@@ -1,0 +1,150 @@
+// A job at a glance : the card on top of a job's page (components/AppJobFacts.vue), its header
+// (the job's name, its status and its type) and its facts in a grid. Shared by the job's page
+// (pages/jobs.vue) and the start-up screen (AppLoadingScreen), which draws the same card before
+// the page is loaded ; the approval review's user tag (af-job-fact-note) too.
+
+/* ─── a job that needs attention : the message kept whole, the detail scrolled when long ───── */
+.af-job-attention-message {
+  white-space: pre-line;
+}
+.af-job-attention-detail {
+  max-height: 20rem;
+  overflow: auto;
+  white-space: pre;
+  font-size: 0.85em;
+}
+
+/* ─── a job's page : the summary on top ─────────────────────────────────────── */
+.af-job-summary {
+  margin-bottom: 1.25rem;
+  container-type: inline-size;
+  border: 1px solid var(--af-field-border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--bs-body-bg);
+}
+/* its header, as the graph's and the output's toolbars : the job's name, its status and its type
+   on one line, the pills on the middle of the name */
+.af-job-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 1.125rem;
+  /* every header of a job's page one height : the output toolbar's, with its buttons */
+  min-height: 2.875rem;
+  border-bottom: 1px solid var(--af-field-border);
+  background: var(--bs-tertiary-bg);
+  /* over the facts : their hairline on top (a box-shadow 1px up) would cover its border's colour */
+  position: relative;
+  z-index: 1;
+}
+/* the collapse : as far in as the output's, as wide ; no line under a collapsed header */
+.af-job-collapse {
+  margin-left: calc(-0.5rem - 1px);
+  svg {
+    width: 0.75rem;
+    /* 1px lower than its box's middle : an up or down caret reads high beside a mostly lowercase
+       title (its weight in its point, the title's in its x-height) */
+    position: relative;
+    top: 1px;
+  }
+}
+.af-job-summary-collapsed .af-job-heading {
+  border-bottom: 0;
+}
+.af-job-heading-icon {
+  color: var(--bs-secondary-color);
+}
+.af-job-number {
+  margin: 0;
+  /* the page's headers one size : the job's, the output's, its sections' (AppAnsibleOutput) */
+  font-size: 1rem;
+  font-weight: 600;
+}
+/* the facts in a grid of three, the card's body : what ran and who launched it on the first row,
+   when and how long on the second ; two columns, then one, as the page narrows. A hairline
+   between them */
+.af-job-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+@container (max-width: 44rem) {
+  .af-job-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 28rem) {
+  .af-job-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.af-job-fact {
+  min-width: 0;
+  padding: 0.75rem 1.125rem;
+  /* the hairline at each fact's left and top : the outer ones hidden under the frame */
+  box-shadow:
+    -1px 0 0 var(--bs-border-color),
+    0 -1px 0 var(--bs-border-color);
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+    svg {
+      width: 0.8rem;
+      opacity: 0.8;
+    }
+  }
+  dd {
+    /* as wide as its value, cut short at the fact's width : its tooltip (title) shows over the
+       value only, not over the room beside it */
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+/* a value and its note on one line : the value cut short, the note whole */
+.af-job-fact dd.af-job-fact-split {
+  display: flex;
+  align-items: baseline;
+  .af-job-fact-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .af-job-fact-note {
+    flex-shrink: 0;
+    svg {
+      font-size: 0.65rem;
+    }
+  }
+}
+/* the kind of user, after the name : a quiet tag */
+.af-job-fact-note {
+  margin-left: 0.375rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.25rem;
+  /* a note (local, 20 nodes, implicit) a little smaller than its value ; one that is a link (the
+     job's #number in the product it ran on) at the value's size, to tell them apart */
+  font-size: 0.8125rem;
+  font-weight: 400;
+  background: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+}
+.af-job-fact-note:has(a) {
+  font-size: 1rem;
+}
+.af-job-duration {
+  font-variant-numeric: tabular-nums;
+}

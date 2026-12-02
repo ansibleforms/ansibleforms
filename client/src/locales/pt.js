@@ -3408,6 +3408,7 @@ export default {
     abortJob: 'Interromper tarefa',
     abortConfirm: 'Interromper a tarefa {id}?',
     relaunchJob: 'Relançar tarefa',
+    relaunchAsk: 'Relançar a tarefa {id}?',
     relaunchChoose: 'Escolha como relançar a tarefa',
     relaunchVerbose: 'Modo detalhado',
     relaunchEdit: 'Editar os valores antes de relançar',

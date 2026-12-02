@@ -4,7 +4,17 @@ import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n';
 // the node's link : Font Awesome's external link (a square with an arrow), drawn as a path in the graph
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
-import { workflowEdges, conditionText } from '@/lib/workflowEdges';
+import { conditionText } from '@/lib/workflowEdges';
+import {
+  workflowLayout,
+  viewportHeightOf,
+  NODE_W,
+  NODE_H,
+  MARGIN,
+  START_W,
+  START_H,
+  VIEW_PAD,
+} from '@/lib/workflowLayout';
 import {
   zoomAround,
   wheelZoom,
@@ -63,13 +73,11 @@ const { t } = useI18n();
 // zoom stay across the page's refreshes ; a new layout (more nodes) opens at its start again.
 const stage = ref(null);
 const view = ref({ x: 0, y: 0, k: 1 });
-// the room kept around the graph : on the page (as its padding was), full screen (a dialog's)
-const VIEW_PAD = 16;
+// the room kept full screen around the graph (a dialog's) ; on the page lib/workflowLayout.js's
 const FULL_PAD = 24;
 // the panel's height on the page : the graph's and its room, a tall one at most 60% of the window
-const viewportHeight = computed(() =>
-  Math.min(graph.value.height + 2 * VIEW_PAD, Math.round(window.innerHeight * 0.6)),
-);
+// (lib/workflowLayout.js, the start-up screen's placeholder of the graph as tall)
+const viewportHeight = computed(() => viewportHeightOf(graph.value.height, window.innerHeight));
 // the view set for the graph shown (a panel hidden as the page loads gets it once it shows)
 let viewReady = false;
 
@@ -286,15 +294,6 @@ const { fullscreen } = useFullscreen({ onOpen: () => nextTick(fitView) });
 // the graph hidden under its toolbar (the collapse at the toolbar's left), the page's output closer
 const collapsed = ref(false);
 
-// layout constants
-const NODE_W = 170;
-const NODE_H = 52;
-const GAP_X = 60;
-const GAP_Y = 24;
-const MARGIN = 15;
-const START_W = 70;
-const START_H = 32;
-
 // node colors by awx job status
 const statusColors = {
   successful: 'var(--bs-success)',
@@ -390,12 +389,6 @@ function retriesX(n, x) {
  */
 function retriesText(n) {
   return n?.max_retries > 0 && n.retry_attempts > 0 ? `↻ ${n.retry_attempts}/${n.max_retries}` : '';
-}
-
-// a smooth bezier link between 2 points
-function linkPath(x1, y1, x2, y2) {
-  const dx = Math.max(30, (x2 - x1) / 2);
-  return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
 }
 
 function truncate(s, len = 20) {
@@ -505,101 +498,8 @@ const linkCard = computed(() => {
 // the conditional links, each with its diamond ; the legend shows them only when there are some
 const conditionLinks = computed(() => graph.value.links.filter((l) => l.type === 'condition'));
 
-// compute the graph layout (layered DAG, like the awx workflow visualizer)
-const graph = computed(() => {
-  const nodes = props.workflow?.nodes || [];
-  const byId = {};
-  nodes.forEach((n) => {
-    byId[n.id] = n;
-  });
-  // collect the links
-  const edges = workflowEdges(nodes);
-  // roots are nodes without incoming links
-  const hasParent = new Set(edges.map((e) => e.to));
-  const roots = nodes.filter((n) => !hasParent.has(n.id));
-  // depth = longest path from a root (relaxation, awx guarantees a DAG)
-  const depth = {};
-  nodes.forEach((n) => {
-    depth[n.id] = 0;
-  });
-  for (let i = 0; i < nodes.length; i++) {
-    let changed = false;
-    edges.forEach((e) => {
-      if (depth[e.from] + 1 > depth[e.to]) {
-        depth[e.to] = depth[e.from] + 1;
-        changed = true;
-      }
-    });
-    if (!changed) break;
-  }
-  // group the nodes in columns by depth
-  const columns = {};
-  nodes.forEach((n) => {
-    (columns[depth[n.id]] = columns[depth[n.id]] || []).push(n);
-  });
-  const maxDepth = Math.max(0, ...Object.keys(columns).map(Number));
-  const maxRows = Math.max(1, ...Object.values(columns).map((c) => c.length));
-  const height = MARGIN * 2 + maxRows * NODE_H + (maxRows - 1) * GAP_Y;
-  const width = MARGIN * 2 + START_W + GAP_X + (maxDepth + 1) * NODE_W + maxDepth * GAP_X;
-  // position the nodes, each column vertically centered
-  const pos = {};
-  Object.entries(columns).forEach(([d, list]) => {
-    list.sort((a, b) => a.id - b.id);
-    const colH = list.length * NODE_H + (list.length - 1) * GAP_Y;
-    const y0 = (height - colH) / 2;
-    list.forEach((n, i) => {
-      pos[n.id] = {
-        x: MARGIN + START_W + GAP_X + Number(d) * (NODE_W + GAP_X),
-        y: y0 + i * (NODE_H + GAP_Y),
-      };
-    });
-  });
-  const start = { x: MARGIN, y: height / 2 - START_H / 2 };
-  // build the link paths : a link over the columns between its nodes arcs above them, higher the
-  // more it skips, so it never runs through a node and hides the links that end there (the
-  // graph moved down by the room the arcs take above the top row)
-  const arcTop = (e) => Math.min(pos[e.from].y, pos[e.to].y) - 16 - 10 * (depth[e.to] - depth[e.from] - 2);
-  const skipping = edges.filter((e) => depth[e.to] - depth[e.from] > 1);
-  const lift = Math.max(0, ...skipping.map((e) => MARGIN - arcTop(e)));
-  if (lift) {
-    Object.values(pos).forEach((p) => (p.y += lift));
-    start.y += lift;
-  }
-  const links = edges.map((e) => {
-    const x1 = pos[e.from].x + NODE_W;
-    const y1 = pos[e.from].y + NODE_H / 2;
-    const x2 = pos[e.to].x;
-    const y2 = pos[e.to].y + NODE_H / 2;
-    // a conditional link : its trigger and condition, and its middle (where its diamond is)
-    const extra = { type: e.type, trigger: e.trigger, condition: e.condition, from: e.from, to: e.to };
-    if (depth[e.to] - depth[e.from] <= 1)
-      return { ...extra, d: linkPath(x1, y1, x2, y2), mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
-    const top = arcTop(e);
-    return {
-      ...extra,
-      mx: (x1 + x2) / 2,
-      my: top,
-      d:
-        `M ${x1} ${y1} C ${x1 + GAP_X * 0.6} ${y1}, ${x1 + GAP_X * 0.4} ${top}, ${x1 + GAP_X} ${top} ` +
-        `L ${x2 - GAP_X} ${top} C ${x2 - GAP_X * 0.4} ${top}, ${x2 - GAP_X * 0.6} ${y2}, ${x2} ${y2}`,
-    };
-  });
-  roots.forEach((r) => {
-    links.push({
-      type: 'start',
-      from: 'start',
-      to: r.id,
-      d: linkPath(start.x + START_W, start.y + START_H / 2, pos[r.id].x, pos[r.id].y + NODE_H / 2),
-    });
-  });
-  return {
-    nodes: nodes.map((n) => ({ ...n, ...pos[n.id] })),
-    links,
-    width,
-    height: height + lift,
-    start,
-  };
-});
+// the graph's layout (lib/workflowLayout.js : a layered DAG, like the awx workflow visualizer)
+const graph = computed(() => workflowLayout(props.workflow?.nodes));
 
 // ─── a running workflow : the graph follows its work ──────────────────────────
 // While the workflow runs, the graph slides sideways to keep the node running now in sight (the

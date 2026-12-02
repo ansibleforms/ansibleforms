@@ -18,6 +18,20 @@ export function jobTypeLabel(j) {
   return type === 'ansible' ? 'playbook' : type;
 }
 
+/**
+ * The playbook a job ran, when it ran one (its __playbook__) : a job's facts and its output's
+ * title name it.
+ *
+ * Args:
+ *   j (object|null): the job (extravars).
+ *
+ * Returns:
+ *   string: the playbook, '' for none.
+ */
+export function playbookOf(j) {
+  return j?.extravars?.__playbook__ || '';
+}
+
 // a job type as its badge says it : the product's own spelling, as the other badges capitalized
 export const JOB_TYPE_NAMES = {
   playbook: 'Playbook',
@@ -61,4 +75,4 @@ export function hasArtifacts(j) {
   return !!j;
 }
 
-export default { jobTypeLabel, jobTypeName, hasArtifacts, JOB_TYPE_NAMES };
+export default { jobTypeLabel, jobTypeName, hasArtifacts, playbookOf, JOB_TYPE_NAMES };

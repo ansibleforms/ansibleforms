@@ -606,6 +606,15 @@ textarea:focus::placeholder {
   min-width: 8rem;
   margin-right: auto !important;
 }
+// the placeholders of the row (AppSkeleton shape buttons, the start-up screen's) : laid out as the
+// controls they stand for, a search's at the row's left as the search, the rest pushed right
+.af-title-controls > .af-skeleton-buttons {
+  display: contents !important;
+}
+.af-title-controls .af-sk-search {
+  order: -1;
+  margin-right: auto !important;
+}
 // a page's filters (the audit's) : at the row's left as a search, the buttons after them pushed
 // right ; the forms' toolbar (pages/index.vue) laid out as its own controls, its view button at
 // the right

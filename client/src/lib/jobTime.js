@@ -51,3 +51,17 @@ export function formatDuration(seconds) {
   if (m) return `${m}m ${two(sec)}s`;
   return `${sec}s`;
 }
+
+/**
+ * The end a job shows : its end, or while it is paused the moment it paused (it stopped there).
+ * The jobs list's End column and a job's facts (AppJobFacts) say the same.
+ *
+ * Args:
+ *   j (object|null): the job, { status, end, paused_at }.
+ *
+ * Returns:
+ *   string|null|undefined: the time shown as its end ; none while it has none.
+ */
+export function shownEnd(j) {
+  return j?.status === 'paused' && j.paused_at ? j.paused_at : j?.end;
+}

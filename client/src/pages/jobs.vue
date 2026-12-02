@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/lib/confirmPrompt';
 import { ref, onMounted, onBeforeUnmount, onUpdated, computed, watch, nextTick } from 'vue';
 import { useJobEvents } from '@/composables/useJobEvents';
 import { findRanges, showRanges, clearRanges } from '@/lib/findInText';
@@ -12,18 +13,21 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import YAML from 'yaml';
 import Time from '@/lib/Time';
-import { durationSeconds as runSeconds, formatDuration } from '@/lib/jobTime';
+import { durationSeconds as runSeconds, formatDuration, shownEnd } from '@/lib/jobTime';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { useFollowOutput } from '@/composables/useFollowOutput';
 import BsColumnPicker from '@/components/BsColumnPicker.vue';
 import { headerWidth, pillWidth, pxOf } from '@/lib/tableCells';
 import { jobsPath, statusFromSlug } from '@/lib/jobsPath';
 import { formPath } from '@/lib/formsPath';
-import { jobTypeLabel, jobTypeName, hasArtifacts } from '@/lib/jobTypes';
+import { jobTypeLabel, jobTypeName, hasArtifacts, playbookOf } from '@/lib/jobTypes';
+import { answeredJobSummary, readJobSummary } from '@/lib/jobSummaryCache';
+import { hasGraph, workflowViewportHeight } from '@/lib/workflowLayout';
 import { useNodeOutput } from '@/composables/useNodeOutput';
 import { mayApprove, mayDecide } from '@/lib/jobNotifications';
 import { relaunchActions, relaunchBody } from '@/lib/relaunchMenu';
 import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
+import { mayDeleteJobs, canManageJob, canDeleteJob } from '@/lib/jobActions';
 import { useStuckBar } from '@/composables/useStuckBar';
 
 // INIT
@@ -40,35 +44,14 @@ dayjs.extend(utc);
 const jobs = ref([]);
 // the jobs loaded once : until then the menu shows the counts it had
 const jobsLoaded = ref(false);
-const job = ref(null);
+// the job of the page : at once the light read the start-up screen already has of it, when it
+// has (lib/jobSummaryCache.js) - the page then draws its title line, its buttons and its facts
+// from its first frame, as that screen drew them, with no blank moment between the two
+const job = ref(route.params.id ? answeredJobSummary(route.params.id) : null);
 // the job of the page could not be read (gone, not visible) : no placeholders for it
 const jobMissing = ref(false);
 // the summary's facts hidden under its header (the collapse at the header's left)
 const summaryCollapsed = ref(false);
-// the facts' grid, and the empty cells its last row is filled with : the lines between the facts
-// are each fact's own (its left and top), an empty cell would have none
-const factsList = ref(null);
-const blankFacts = ref(0);
-/**
- * Counts the empty cells the facts' last row needs : its columns (three, two, one as the page
- * narrows) less the facts in it.
- */
-function measureFacts() {
-  const dl = factsList.value;
-  if (!dl || !dl.offsetParent) return;
-  const columns = getComputedStyle(dl).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
-  const facts = dl.querySelectorAll(':scope > .af-job-fact:not(.af-job-fact-blank)').length;
-  const blanks = (columns - (facts % columns)) % columns;
-  if (blanks !== blankFacts.value) blankFacts.value = blanks;
-}
-// measured again when the grid changes width (its columns) and when its facts change
-const factsObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measureFacts) : null;
-watch(factsList, (el, before) => {
-  if (before) factsObserver?.unobserve(before);
-  if (el) factsObserver?.observe(el);
-});
-onUpdated(measureFacts);
-onBeforeUnmount(() => factsObserver?.disconnect());
 // a multistep job's steps, by id, as read with the job : each step's output under the main job's
 const stepJobs = ref({});
 // the outputs of a multistep job folded away by their title : 'main', or a step's id
@@ -169,8 +152,6 @@ const caretBefore = computed(() => (visibleColumns.value.some((c) => c.key === '
 
 // how long a job ran (lib/jobTime.js), a running one counted up with the page's clock
 const durationSeconds = (j) => runSeconds(j, now.value);
-// the end a job shows : its end, or while it is paused the moment it paused (it stopped there)
-const shownEnd = (j) => (j?.status === 'paused' && j.paused_at ? j.paused_at : j?.end);
 
 /**
  * The status column's width : its widest pill, in the language shown, with the cell's padding
@@ -295,9 +276,8 @@ function toggleColumn(key) {
 // Check if user can relaunch jobs
 // deleting jobs is a role option (allowJobDeletion, on unless a role turns it off) : without it,
 // no Delete and no ticking of jobs to delete
-const canDeleteJobs = computed(() => store?.profile?.options?.allowJobDeletion !== false);
-// every user's jobs acted on (abort, delete, relaunch) : an admin, or a role with manageAllJobs
-const managesAllJobs = computed(() => !!store.isAdmin || !!store?.profile?.options?.manageAllJobs);
+// (lib/jobActions.js : the rules the job's buttons share with the start-up screen, AppJobActions)
+const canDeleteJobs = computed(() => mayDeleteJobs(store?.profile));
 
 /**
  * Whether the user may act on a job (abort it) : theirs, or every job with manageAllJobs.
@@ -309,8 +289,7 @@ const managesAllJobs = computed(() => !!store.isAdmin || !!store?.profile?.optio
  *   boolean: true when they may.
  */
 function canManage(j) {
-  const me = store?.profile;
-  return managesAllJobs.value || (j?.user === me?.username && (j?.user_type || 'local') === (me?.type || 'local'));
+  return canManageJob(j, store?.profile, store.isAdmin);
 }
 const canRelaunchJobs = computed(() => {
   return store?.profile?.options?.allowJobRelaunch;
@@ -501,17 +480,6 @@ const steps = computed(() =>
 
 // ─── the job at a glance (its page's summary) ─────────────────────────────────
 // the extravars or the artifacts, when one of them is shown (one at a time)
-// what a job that needs attention gives to follow up (jobs.status_detail, JSON) : as YAML ; none when
-// there is none or it cannot be read
-const statusDetailYaml = computed(() => {
-  const raw = job.value?.status_detail;
-  if (!raw) return '';
-  try {
-    return YAML.stringify(JSON.parse(raw)).trimEnd();
-  } catch {
-    return '';
-  }
-});
 const dataShown = computed(() => {
   if (!job.value) return null;
   if (showExtraVars.value) return { value: job.value.extravars ?? {} };
@@ -619,7 +587,6 @@ function toggleFoldAll() {
 // ─── a workflow node's output, from its graph (composables/useNodeOutput.js) ──
 const { nodeShown, openNodeOutput } = useNodeOutput(mainOutput);
 
-// the playbook it ran, when it ran one
 // a Rundeck job calls what the form sent its payload ; the others, Ansible's word, extravars
 // what the form's values went as : a Rundeck job's payload (its options), a Jenkins build's
 // parameters, else extravars - the toolbar's button and the data's title say it
@@ -631,31 +598,15 @@ const SENT_LABELS = {
   parameters: { show: 'jobs.showParameters', hide: 'jobs.hideParameters', title: 'jobs.parameters' },
   extravars: { show: 'jobs.showExtravars', hide: 'jobs.hideExtravars', title: 'jobs.extravars' },
 };
-const jobPlaybook = computed(() => job.value?.extravars?.__playbook__ || '');
+// the playbook it ran, when it ran one : the output's title says it (lib/jobTypes.js)
+const jobPlaybook = computed(() => playbookOf(job.value));
 
-// the hosts an ansible job ran on : its limit (--limit), else all of its inventories, else the
-// localhost ansible falls back to without one ; null for any other job (AWX decides its own)
-const jobHosts = computed(() => {
-  const j = job.value;
-  if (!j || (j.job_type && j.job_type != 'ansible')) return null;
-  const list = (v) => (Array.isArray(v) ? v.join(', ') : String(v ?? '').trim());
-  // a re-run on the failed hosts : those hosts (its __limit__ is only an older RTE's)
-  if (Array.isArray(j.extravars?.__limitHosts__) && j.extravars.__limitHosts__.length) {
-    return { value: list(j.extravars.__limitHosts__), note: t('jobs.failedHostsNote') };
-  }
-  const limit = list(j.extravars?.__limit__);
-  if (limit) return { value: limit, note: '' };
-  const inventory = list(j.extravars?.__inventory__);
-  if (inventory) return { value: inventory, note: t('jobs.allHosts') };
-  return { value: 'localhost', note: t('jobs.implicit') };
-});
-
-// a clock for a job still running (the job shown, or one in the list) : its duration counts up
-// every second, till it ends
+// a clock for a job still running in the list : its duration counts up every second, till it
+// ends (the job shown counts its own, AppJobFacts)
 const now = ref(Date.now());
 let clock = null;
 watch(
-  () => !!(job.value?.start && !job.value?.end) || (jobs.value || []).some((j) => j.status === 'running' && !j.end),
+  () => (jobs.value || []).some((j) => j.status === 'running' && !j.end),
   (running) => {
     clearInterval(clock);
     clock = running ? setInterval(() => (now.value = Date.now()), 1000) : null;
@@ -663,18 +614,6 @@ watch(
   { immediate: true },
 );
 onBeforeUnmount(() => clearInterval(clock));
-
-// how long it ran : start to end, or to now while it runs
-const jobDuration = computed(() => {
-  const j = job.value;
-  if (!j?.start) return '–';
-  // ended, or paused (standing still at its pause) : as the list says it
-  if (j.end || j.ran_before_pause != null) return formatDuration(durationSeconds(j));
-  // running : to now, without the time it was paused before
-  return formatDuration(
-    Math.max(0, Math.round((now.value - new Date(j.start)) / 1000) - (Number(j.paused_seconds) || 0)),
-  );
-});
 
 // the output's lines, beside its title
 const outputLines = computed(() => {
@@ -792,6 +731,41 @@ function childJobs(id) {
 
 // the newest read of the job's own output (loadOutput)
 let outputSeq = 0;
+// the job whose light read (loadSummary) is on its way : a job opened twice at once (the address
+// and the list's first read) is asked for once
+let summaryFor = null;
+/**
+ * The job's first, light read (GET /api/v2/job/:id?output=0) : its row without its output, so the
+ * page draws its title line, its buttons, its facts and its workflow graph at once, its output
+ * placeholders until the full read (loadOutput) brings it. An answer that comes after the full
+ * read, or for a job left meanwhile, is dropped : it only ever fills an empty page. The start-up
+ * screen's own light read of the job, still on its way, is waited for rather than asked again
+ * (lib/jobSummaryCache.js readJobSummary).
+ *
+ * Args:
+ *   id (number|string): the job opened.
+ *
+ * Returns:
+ *   Promise<void>: settles once answered ; a failure is the full read's to say.
+ */
+async function loadSummary(id) {
+  if (summaryFor === String(id)) return;
+  summaryFor = String(id);
+  try {
+    const data = await readJobSummary(id);
+    // the job still opened, nothing of it shown yet : drawn without its output
+    if (data && String(jobId.value) === String(id) && !job.value) job.value = data;
+  } catch {
+    // the full read, asked at the same time, says what went wrong
+  } finally {
+    if (summaryFor === String(id)) summaryFor = null;
+  }
+}
+// the window's height, for the graph's placeholder (as tall as the graph, lib/workflowLayout.js)
+const windowHeight = window.innerHeight;
+// whether the job shown came with its output : its light read alone (loadSummary) has none, and
+// its output panel shows placeholders until the full read brings it
+const outputRead = computed(() => !!job.value && 'output' in job.value);
 // load job output
 async function loadOutput(id, sub = false) {
   if (!id) {
@@ -801,6 +775,10 @@ async function loadOutput(id, sub = false) {
   if (!sub) {
     jobId.value = id;
     jobMissing.value = false;
+    // a job opened (none of it shown yet : the address emptied it for another job) : its light
+    // read beside the full one, so its facts do not wait for its output ; a live re-read of the
+    // job shown does not ask for it
+    if (!job.value) loadSummary(id);
   }
   let result;
   // the job's own read : numbered, so an older one that answers late (a big output, the live
@@ -810,7 +788,12 @@ async function loadOutput(id, sub = false) {
   try {
     result = await axios.get(`/api/v2/job/${id}`);
   } catch (err) {
-    if (!sub && seq === outputSeq) jobMissing.value = true;
+    if (!sub && seq === outputSeq) {
+      jobMissing.value = true;
+      // shown from its light read alone : its output never comes, the page says it is missing
+      // as it did before the light read (rather than placeholders that never go)
+      if (job.value && !('output' in job.value)) job.value = null;
+    }
     throw err;
   }
   if (!sub && seq !== outputSeq) return;
@@ -1048,12 +1031,7 @@ const showBulkAbort = ref(false);
  *   boolean: it can be deleted.
  */
 function canDelete(j) {
-  return (
-    canDeleteJobs.value &&
-    canManage(j) &&
-    j.status != 'approve' &&
-    ((j.status != 'running' && !j.abort_requested) || managesAllJobs.value)
-  );
+  return canDeleteJob(j, store?.profile, store.isAdmin);
 }
 /**
  * Whether a job can be ticked : deleted, or, a paused one, resumed and aborted together (the
@@ -1190,11 +1168,38 @@ async function relaunchJob(id, verbose = false, scope = 'all') {
  *   scope (string): 'all' a full relaunch, 'failedHosts' the failed hosts only, 'failedNode' a
  *     workflow from its failed node.
  */
-function askRelaunch(scope = 'all') {
+async function askRelaunch(scope = 'all') {
+  // a runtime environment's build : built again (its definition as it is now, on a builder), asked
+  // first ; the new build's job opened
+  if (job.value?.job_type === 'build') {
+    await relaunchBuild(job.value);
+    return;
+  }
   tempJobId.value = job.value?.id;
   relaunchScope.value = scope;
   relaunchWithEdit.value = false;
   showRelaunch.value = true;
+}
+/**
+ * Relaunches a runtime environment's build : asked first, then built again from its definition
+ * (POST /api/v2/rte-images/<name>/build, as the Designer's Build), and the new build's job opened.
+ *
+ * Args:
+ *   built (object): the build's job, its runtime environment's name in target.
+ */
+async function relaunchBuild(built) {
+  if (!(await askConfirm(t('jobs.relaunchAsk', { id: built.id }), { title: t('jobs.relaunchJob'), icon: 'redo' })))
+    return;
+  try {
+    const result = await axios.post(`/api/v2/rte-images/${encodeURIComponent(built.target)}/build`);
+    const started = result.data?.data ?? result.data ?? {};
+    const id = started.jobId;
+    // as the Designer's Build says it
+    toast.success(t('designer.rte.buildStarted', { ref: started.ref, builder: started.builder }));
+    if (id) getJob(id);
+  } catch (err) {
+    toast.error(Helpers.parseAxiosResponseError(err));
+  }
 }
 // the Relaunch menu's entries : none without a second choice (the plain button then)
 const relaunchMenu = computed(() => relaunchActions(relaunchOptions.value, t));
@@ -1243,36 +1248,6 @@ watch(
   },
   { immediate: true },
 );
-// where a job came from : a re-run of another job (its __relaunchOf__), for its facts
-const relaunchOrigin = computed(() => {
-  const origin = job.value?.extravars?.__relaunchOf__;
-  return origin && typeof origin === 'object' && origin.id ? origin : null;
-});
-// a re-run's scope : where it started again (the failed node, the failed hosts, else the first
-// node) and what it had to run - the nodes the run it re-ran had still pending (all but those
-// carried over) of the workflow's, the hosts it ran on again (named in its tooltip)
-const rerunScope = computed(() => {
-  const origin = relaunchOrigin.value;
-  if (origin?.scope === 'failedHosts') {
-    const hosts = Array.isArray(job.value?.extravars?.__limitHosts__) ? job.value.extravars.__limitHosts__ : [];
-    return {
-      from: t('jobs.rerunFromFailedHosts'),
-      icon: 'server',
-      label: t('jobs.rerunHosts'),
-      text: hosts.length ? String(hosts.length) : '–',
-      title: hosts.join(', '),
-    };
-  }
-  const nodes = job.value?.awx_workflow?.nodes || [];
-  const pending = nodes.filter((n) => !n.carried).length;
-  return {
-    from: origin?.scope === 'failedNode' ? t('jobs.rerunFromFailedNode') : t('jobs.rerunFromFirstNode'),
-    icon: 'hourglass-half',
-    label: t('jobs.pendingNodes'),
-    text: nodes.length ? t('jobs.countOf', { n: pending, total: nodes.length }) : '–',
-    title: '',
-  };
-});
 // edit and relaunch - navigate to form with pre-filled data
 async function editAndRelaunchJob(id) {
   relaunchWithEdit.value = false;
@@ -1585,83 +1560,31 @@ onMounted(async () => {
             :title="t('jobs.findInOutputHint')"
             @keydown.enter.prevent="nextInOutput()"
           />
-          <div v-if="isJobPage" class="d-flex justify-content-end align-items-center gap-2">
-            <template v-if="job">
-              <!-- shown once its choices are read, so the button and its caret come together -->
-              <template
-                v-if="
-                  job.status != 'running' &&
-                  job.status != 'approve' &&
-                  job.status != 'paused' &&
-                  canRelaunchJobs &&
-                  canManage(job) &&
-                  job.job_type !== 'build' &&
-                  relaunchOptionsFor === String(job.id)
-                "
-              >
-                <!-- a second choice (the failed hosts) : the split button the form's Submit is, its
-                     main part a full relaunch ; none : the plain Relaunch button -->
-                <!-- outline-primary : the plain Relaunch's look (BsButton), only a caret more -->
-                <BsDropdownButton
-                  v-if="relaunchMenu.length"
-                  colorClass="outline-primary"
-                  icon="redo"
-                  :label="t('jobs.relaunchJob')"
-                  cssClass="text-nowrap"
-                  :actions="relaunchMenu"
-                  :fullWidth="false"
-                  :menuEnd="true"
-                  @click="askRelaunch('all')"
-                  @action="askRelaunch"
-                />
-                <BsButton v-else icon="redo" cssClass="text-nowrap" @click="askRelaunch('all')">{{
-                  t('jobs.relaunchJob')
-                }}</BsButton>
-              </template>
-              <!-- Pause : a running workflow or playbook that can pause, left of Abort, as in its bar -->
-              <BsButton
-                v-if="pauseOffered(job) && canManage(job)"
-                icon="pause"
-                cssClass="text-nowrap"
-                @click="pauseJob(job.id)"
-                >{{ t('jobs.pauseJob') }}</BsButton
-              >
-              <BsButton
-                v-if="job.status == 'paused' && !job.resume_refused && canManage(job)"
-                icon="play"
-                cssClass="text-nowrap"
-                @click="resumeJob(job.id)"
-                >{{ t('jobs.resumeJob') }}</BsButton
-              >
-              <BsButton
-                v-if="(job.status == 'running' || job.status == 'paused') && !job.abort_requested && canManage(job)"
-                icon="ban"
-                cssClass="text-nowrap"
-                @click="
-                  tempJobId = job.id;
+          <!-- its buttons (AppJobActions, as the start-up screen draws them from its first frame) -->
+          <template v-if="isJobPage">
+            <AppJobActions
+              v-if="job"
+              :job="job"
+              :relaunchReady="job.job_type === 'build' || relaunchOptionsFor === String(job.id)"
+              :relaunchMenu="relaunchMenu"
+              @relaunch="askRelaunch"
+              @pause="pauseJob"
+              @resume="resumeJob"
+              @abort="
+                (id) => {
+                  tempJobId = id;
                   showAbort = true;
-                "
-                >{{ t('jobs.abortJob') }}</BsButton
-              >
-              <BsButton
-                v-if="canDelete(job)"
-                icon="trash-alt"
-                cssClass="text-nowrap"
-                @click="
-                  tempJobId = job.id;
+                }
+              "
+              @delete="
+                (id) => {
+                  tempJobId = id;
                   showDelete = true;
-                "
-                >{{ t('jobs.deleteJob') }}</BsButton
-              >
-              <BsButton
-                v-if="job.status == 'approve' && approvalAllowed(job)"
-                icon="clipboard-check"
-                cssClass="text-nowrap"
-                @click="openReview(job.id)"
-                >{{ t('jobs.reviewApproval') }}</BsButton
-              >
-            </template>
-          </div>
+                }
+              "
+              @review="openReview"
+            />
+          </template>
           <div v-else class="d-flex justify-content-end align-items-center">
             <!-- the search, as every table's on the title line -->
             <BsSearch v-model="search" class="af-table-search me-2" />
@@ -1989,186 +1912,17 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
-        <!-- the job being read : its facts and its output as grey placeholders -->
+        <!-- the job being read : its facts and its output as grey placeholders, until its light read
+             (loadSummary) draws the page around its output -->
         <template v-if="isJobPage && !job && !jobMissing">
           <AppSkeleton shape="facts" :count="6" />
           <AppSkeleton shape="output" :count="14" />
         </template>
         <div v-if="job && isJobPage" class="row af-job-output">
           <div class="col">
-            <!-- the job at a glance : its number and state, then what ran, who launched it, when
-                 and for how long -->
-            <!-- a card as the graph's and the output's : the job's name and pills its header, the
-                 facts its body -->
-            <div class="af-job-summary" :class="{ 'af-job-summary-collapsed': summaryCollapsed }">
-              <div class="af-job-heading">
-                <!-- hide or show the facts, as the graph's and the output's collapse : the header stays -->
-                <button
-                  type="button"
-                  class="af-tool-btn af-tool-icon af-job-collapse"
-                  :title="summaryCollapsed ? t('jobs.showDetails') : t('jobs.hideDetails')"
-                  :aria-label="summaryCollapsed ? t('jobs.showDetails') : t('jobs.hideDetails')"
-                  :aria-expanded="!summaryCollapsed"
-                  @click="summaryCollapsed = !summaryCollapsed"
-                >
-                  <FaIcon :icon="summaryCollapsed ? 'angle-down' : 'angle-up'" />
-                </button>
-                <!-- the job's icon, as the page's title (Job #404) has it -->
-                <FaIcon icon="file-lines" class="af-job-heading-icon" />
-                <h3 class="af-job-number">{{ job.form || t('jobs.jobTitle', { id: '#' + jobId }) }}</h3>
-                <AppStatusPill :status="job.status" />
-                <AppStatusPill :label="jobTypeName(job)" tone="grey" />
-              </div>
-              <!-- a job that needs attention : why, and what to follow up, seen even with the details folded -->
-              <div
-                v-if="job.status === 'warning' && job.status_message"
-                class="alert alert-warning af-job-attention mt-2 mb-0"
-                role="status"
-              >
-                <FaIcon icon="triangle-exclamation" class="me-2" /><span class="af-job-attention-message">{{
-                  job.status_message
-                }}</span>
-                <details v-if="statusDetailYaml" class="mt-2">
-                  <summary>{{ t('jobs.attentionDetail') }}</summary>
-                  <pre class="mb-0 mt-2 af-job-attention-detail">{{ statusDetailYaml }}</pre>
-                </details>
-              </div>
-              <dl v-show="!summaryCollapsed" ref="factsList" class="af-job-facts">
-                <!-- an ansible job : the hosts it ran on (its limit, else its inventories, else the
-                     implicit localhost) ; any other job : its form -->
-                <div v-if="jobHosts" class="af-job-fact">
-                  <dt><FaIcon icon="server" />{{ t('jobs.hosts') }}</dt>
-                  <!-- one line : the hosts cut short when long, their note always seen -->
-                  <dd :title="jobHosts.value" class="af-job-fact-split">
-                    <span class="af-job-fact-text">{{ jobHosts.value }}</span><span
-                      v-if="jobHosts.note"
-                      class="af-job-fact-note"
-                      >{{ jobHosts.note }}</span
-                    >
-                  </dd>
-                </div>
-                <!-- an RTE build : the image it builds and the builder it ran on, where a job's form is -->
-                <template v-else-if="job.job_type == 'build'">
-                  <div class="af-job-fact">
-                    <dt><FaIcon icon="cube" />{{ t('jobs.rteName') }}</dt>
-                    <dd :title="job.target">{{ job.target || '–' }}</dd>
-                  </div>
-                  <div class="af-job-fact">
-                    <dt><FaIcon icon="hammer" />{{ t('jobs.rteBuilder') }}</dt>
-                    <dd :title="job.runner">{{ job.runner || '–' }}</dd>
-                  </div>
-                </template>
-                <div v-else class="af-job-fact">
-                  <dt><FaIcon icon="pen-to-square" />{{ t('jobs.form') }}</dt>
-                  <dd :title="job.form">{{ job.form || '–' }}</dd>
-                </div>
-                <!-- an AWX job : the job template it launched, and its job's number in AWX -->
-                <div v-if="job.job_type == 'awx'" class="af-job-fact">
-                  <dt><FaIcon icon="scroll" />{{ t('jobs.template') }}</dt>
-                  <!-- the template cut short when long, its #id always seen -->
-                  <dd :title="job.target" class="af-job-fact-split">
-                    <span class="af-job-fact-text">{{ job.target || '–' }}</span>
-                    <span v-if="job.awx_id" class="af-job-fact-note">
-                      <a
-                        v-if="job.runner_job_url"
-                        :href="job.runner_job_url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        :title="t('jobs.openInRunner', { id: job.awx_id, product: jobTypeName(job) })"
-                        >#{{ job.awx_id }}<FaIcon icon="arrow-up-right-from-square" class="ms-1"
-                      /></a>
-                      <template v-else>#{{ job.awx_id }}</template>
-                    </span>
-                  </dd>
-                </div>
-                <!-- a workflow job : the workflow it ran, and how many nodes (where a playbook job's playbook is) -->
-                <div v-else-if="job.job_type == 'workflow' && job.awx_workflow" class="af-job-fact">
-                  <dt><FaIcon icon="diagram-project" />{{ t('workflow.title') }}</dt>
-                  <!-- one line : the workflow cut short when long, its node count always seen -->
-                  <dd :title="job.awx_workflow.name" class="af-job-fact-split">
-                    <span class="af-job-fact-text">{{ job.awx_workflow.name }}</span><span class="af-job-fact-note">{{
-                      t('workflow.nodes', { count: job.awx_workflow.nodes?.length || 0 })
-                    }}</span>
-                  </dd>
-                </div>
-                <div v-else-if="jobPlaybook" class="af-job-fact">
-                  <dt><FaIcon icon="scroll" />{{ t('jobs.playbook') }}</dt>
-                  <dd :title="jobPlaybook">{{ jobPlaybook }}</dd>
-                </div>
-                <!-- a job of a runner that runs each job in a container of its own : the image it ran in -->
-                <div v-if="job.image" class="af-job-fact">
-                  <dt><FaIcon icon="cube" />{{ t('jobs.image') }}</dt>
-                  <dd :title="job.image">{{ job.image }}</dd>
-                </div>
-                <div class="af-job-fact">
-                  <dt><FaIcon icon="user" />{{ t('jobs.launchedBy') }}</dt>
-                  <!-- one line : the user cut short when long, how it signs in always seen -->
-                  <dd :title="job.user" class="af-job-fact-split">
-                    <span class="af-job-fact-text">{{ job.user || '–' }}</span><span
-                      v-if="job.user_type"
-                      class="af-job-fact-note"
-                      >{{ job.user_type }}</span
-                    >
-                  </dd>
-                </div>
-                <!-- a re-run : the job it re-ran, where it started again, and what it had to run ; a row of
-                     its own under what ran, the times last -->
-                <div v-if="relaunchOrigin" class="af-job-fact">
-                  <dt><FaIcon icon="redo" />{{ t('jobs.relaunchOf') }}</dt>
-                  <!-- its name (a re-run runs the same form), its number a link to it, as a template's AWX number -->
-                  <dd :title="job.form" class="af-job-fact-split">
-                    <span class="af-job-fact-text">{{ job.form || '–' }}</span><span class="af-job-fact-note"
-                      ><a href="#" @click.prevent="getJob(relaunchOrigin.id)">#{{ relaunchOrigin.id }}</a></span
-                    >
-                  </dd>
-                </div>
-                <div v-if="relaunchOrigin" class="af-job-fact">
-                  <dt><FaIcon icon="forward-step" />{{ t('jobs.rerunFrom') }}</dt>
-                  <dd>{{ rerunScope.from }}</dd>
-                </div>
-                <div v-if="relaunchOrigin" class="af-job-fact">
-                  <dt><FaIcon :icon="rerunScope.icon" />{{ rerunScope.label }}</dt>
-                  <dd :title="rerunScope.title">{{ rerunScope.text }}</dd>
-                </div>
-                <div class="af-job-fact">
-                  <dt><FaIcon icon="play" />{{ t('jobs.startTime') }}</dt>
-                  <dd>{{ job.start ? formatTime(job.start) : '–' }}</dd>
-                </div>
-                <div class="af-job-fact">
-                  <!-- a paused job : the moment it paused, named so -->
-                  <dt v-if="job.status === 'paused' && job.paused_at">
-                    <FaIcon icon="pause" />{{ t('jobs.pauseTime') }}
-                  </dt>
-                  <dt v-else><FaIcon icon="flag-checkered" />{{ t('jobs.endTime') }}</dt>
-                  <!-- a paused job : where it stopped, its pause's time -->
-                  <dd>{{ shownEnd(job) ? formatTime(shownEnd(job)) : '–' }}</dd>
-                </div>
-                <div class="af-job-fact">
-                  <dt><FaIcon icon="stopwatch" />{{ t('jobs.duration') }}</dt>
-                  <dd class="af-job-duration">{{ jobDuration }}</dd>
-                </div>
-                <!-- a re-run of another job : which one, and on what -->
-                <!-- launched from a stored job : its name, a link to its page ; none when this user
-                     does not see it, or it was deleted since (the server sends none then) -->
-                <div v-if="job.storedJob" class="af-job-fact">
-                  <dt><FaIcon icon="floppy-disk" />{{ t('settings.storedJobs.label') }}</dt>
-                  <dd :title="job.storedJob.name">
-                    <router-link :to="`/jobs/stored/${job.storedJob.id}`">{{ job.storedJob.name }}</router-link>
-                  </dd>
-                </div>
-                <div v-if="job.job_type == 'multistep' && job.subjobs?.length" class="af-job-fact">
-                  <dt><FaIcon icon="layer-group" />{{ t('jobs.steps') }}</dt>
-                  <dd>{{ job.subjobs.length }}</dd>
-                </div>
-                <!-- the last row's empty cells : their lines drawn as the others' -->
-                <div
-                  v-for="i in blankFacts"
-                  :key="'blank' + i"
-                  class="af-job-fact af-job-fact-blank"
-                  aria-hidden="true"
-                />
-              </dl>
-            </div>
+            <!-- the job at a glance (AppJobFacts) : the start-up screen draws the same card, so the page
+                 takes its place unchanged ; a re-run's origin opens the job it re-ran -->
+            <AppJobFacts v-model:collapsed="summaryCollapsed" :job="job" @open="getJob" />
 
             <!-- awx workflow graph (only for awx workflow jobs) -->
             <div class="row" v-if="job.awx_workflow?.nodes?.length">
@@ -2176,10 +1930,21 @@ onMounted(async () => {
                 <AppAwxWorkflow :workflow="job.awx_workflow" :product="jobTypeName(job)" @node="openNodeOutput" />
               </div>
             </div>
+            <!-- a workflow job whose graph is not known yet (its light read without its nodes) : the
+                 graph's placeholder in its place, as the start-up screen shows it, until the full read -->
+            <AppSkeleton
+              v-else-if="!outputRead && hasGraph(job)"
+              shape="graph"
+              :count="3"
+              :height="workflowViewportHeight(job.awx_workflow, windowHeight)"
+            />
 
+            <!-- the output still on its way (the job drawn from its light read) : its panel as grey
+                 placeholders, the page around it already there -->
+            <AppSkeleton v-if="!outputRead" shape="output" :count="14" />
             <!-- the output, in a panel : its toolbar on top - what is shown at the left, what to
                  do with it at the right -->
-            <div ref="outputPanel" class="af-output-panel">
+            <div v-else ref="outputPanel" class="af-output-panel">
               <div class="af-output-toolbar">
                 <div class="af-output-label">
                   <!-- fold or unfold every section, PLAY and TASK of the output -->
@@ -2423,16 +2188,6 @@ onMounted(async () => {
   </div>
 </template>
 <style scoped lang="scss">
-/* a job that needs attention : the message kept whole, the detail scrolled when long */
-.af-job-attention-message {
-  white-space: pre-line;
-}
-.af-job-attention-detail {
-  max-height: 20rem;
-  overflow: auto;
-  white-space: pre;
-  font-size: 0.85em;
-}
 /* the relaunch dialog's body : 1rem above and below it, as the other dialogs' sentence (py-3), its
    last line without a margin of its own, whichever lines it shows */
 .af-relaunch-body {
@@ -2511,142 +2266,6 @@ onMounted(async () => {
 .af-bar-sentinel {
   height: 1px;
   margin-top: -1px;
-}
-/* ─── a job's page : the summary on top ─────────────────────────────────────── */
-.af-job-summary {
-  margin-bottom: 1.25rem;
-  container-type: inline-size;
-  border: 1px solid var(--af-field-border);
-  border-radius: 0.5rem;
-  overflow: hidden;
-  background: var(--bs-body-bg);
-}
-/* its header, as the graph's and the output's toolbars : the job's name, its status and its type
-   on one line, the pills on the middle of the name */
-.af-job-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 1.125rem;
-  /* every header of a job's page one height : the output toolbar's, with its buttons */
-  min-height: 2.875rem;
-  border-bottom: 1px solid var(--af-field-border);
-  background: var(--bs-tertiary-bg);
-  /* over the facts : their hairline on top (a box-shadow 1px up) would cover its border's colour */
-  position: relative;
-  z-index: 1;
-}
-/* the collapse : as far in as the output's, as wide ; no line under a collapsed header */
-.af-job-collapse {
-  margin-left: calc(-0.5rem - 1px);
-  svg {
-    width: 0.75rem;
-    /* 1px lower than its box's middle : an up or down caret reads high beside a mostly lowercase
-       title (its weight in its point, the title's in its x-height) */
-    position: relative;
-    top: 1px;
-  }
-}
-.af-job-summary-collapsed .af-job-heading {
-  border-bottom: 0;
-}
-.af-job-heading-icon {
-  color: var(--bs-secondary-color);
-}
-.af-job-number {
-  margin: 0;
-  /* the page's headers one size : the job's, the output's, its sections' (AppAnsibleOutput) */
-  font-size: 1rem;
-  font-weight: 600;
-}
-/* the facts in a grid of three, the card's body : what ran and who launched it on the first row,
-   when and how long on the second ; two columns, then one, as the page narrows. A hairline
-   between them */
-.af-job-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-}
-@container (max-width: 44rem) {
-  .af-job-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@container (max-width: 28rem) {
-  .af-job-facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.af-job-fact {
-  min-width: 0;
-  padding: 0.75rem 1.125rem;
-  /* the hairline at each fact's left and top : the outer ones hidden under the frame */
-  box-shadow:
-    -1px 0 0 var(--bs-border-color),
-    0 -1px 0 var(--bs-border-color);
-  dt {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    margin-bottom: 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--bs-secondary-color);
-    svg {
-      width: 0.8rem;
-      opacity: 0.8;
-    }
-  }
-  dd {
-    /* as wide as its value, cut short at the fact's width : its tooltip (title) shows over the
-       value only, not over the room beside it */
-    width: fit-content;
-    max-width: 100%;
-    margin: 0;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-/* a value and its note on one line : the value cut short, the note whole */
-.af-job-fact dd.af-job-fact-split {
-  display: flex;
-  align-items: baseline;
-  .af-job-fact-text {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .af-job-fact-note {
-    flex-shrink: 0;
-    svg {
-      font-size: 0.65rem;
-    }
-  }
-}
-/* the approval review (openReview) : its question and facts are shared with the runners' review
-   (styles/facts.scss) */
-/* the kind of user, after the name : a quiet tag */
-.af-job-fact-note {
-  margin-left: 0.375rem;
-  padding: 0.05rem 0.4rem;
-  border-radius: 0.25rem;
-  /* a note (local, 20 nodes, implicit) a little smaller than its value ; one that is a link (the
-     job's #number in the product it ran on) at the value's size, to tell them apart */
-  font-size: 0.8125rem;
-  font-weight: 400;
-  background: var(--bs-secondary-bg);
-  color: var(--bs-secondary-color);
-}
-.af-job-fact-note:has(a) {
-  font-size: 1rem;
-}
-.af-job-duration {
-  font-variant-numeric: tabular-nums;
 }
 /* approve and reject on a job waiting for approval : in the light theme the app darkens
    green and red text (textColors.scss), which made these two icons heavy ; they keep

@@ -28,8 +28,10 @@ describe('a designer section while it first loads', () => {
   });
 
   it('the designer shows them while it reads its lock and its configuration, at the explorer width', () => {
+    // before the lock is read when the designer was the user's last time, while the lock is taken,
+    // and while the configuration is read
     const shown = page.match(/<AppSkeleton\s+v-(?:else-)?if="[^"]*"\s+shape="section"[^>]*>/g) || [];
-    expect(shown).toHaveLength(2);
+    expect(shown).toHaveLength(3);
     shown.forEach((s) => expect(s).toMatch(/toolbar\s+:columns="explorerColumns\(treeWidthPct\)"/));
     expect(page).not.toMatch(/shape="editor"/);
   });
@@ -65,5 +67,19 @@ describe('a reload keeps what shows', () => {
     expect(load.indexOf('forms.value = nextForms;')).toBeGreaterThan(load.indexOf('await loadKeyFiles();'));
     expect(load).not.toMatch(/forms\.value = \{\};/);
     expect(load).toMatch(/constants\.value = formConfig\.constants \? YAML\.stringify\(formConfig\.constants\) : '';/);
+  });
+});
+
+describe('the designer before its lock is read', () => {
+  it("guesses from what it was the last time here : the sections while it was the user's, else off", async () => {
+    const { wasHeld, rememberHeld } = await import('@/lib/designerHeld');
+    rememberHeld(true);
+    expect(wasHeld()).toBe(true);
+    expect(pageSkeleton('/designer/forms', { t: (k) => k, locale: 'en' }, {}).parts).toEqual([
+      { shape: 'section', count: 40, toolbar: true },
+    ]);
+    rememberHeld(false);
+    expect(wasHeld()).toBe(false);
+    expect(pageSkeleton('/designer/forms', { t: (k) => k, locale: 'en' }, {}).parts).toEqual([]);
   });
 });

@@ -20,9 +20,19 @@
 /*    - any other : the pages' loading indicator (AppPageLoading) */
 /*  so nothing changes on screen but the content filling in.      */
 /*                                                                */
+/*  A job's page (/jobs/42) with a session : the job is read at   */
+/*  once, without its output (lib/jobSummaryCache.js), and its    */
+/*  facts drawn as the page draws them (AppJobFacts) ; only its   */
+/*  output and its workflow graph stay placeholders. Its title    */
+/*  line too : its search and its buttons (AppJobActions), by the */
+/*  same rules from the job and the token's user, inert until the */
+/*  page takes their place. The page then takes that read, its    */
+/*  first frame the same facts and buttons. A read that fails     */
+/*  keeps the placeholders.                                       */
+/*                                                                */
 /******************************************************************/
 
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TokenStorage from '@/lib/TokenStorage';
 import BaseUrl from '@/lib/BaseUrl';
@@ -30,9 +40,14 @@ import { ssoReturning } from '@/lib/ssoReturn';
 import { useAppStore } from '@/stores/app';
 import State from '@/lib/State';
 import { pageSkeleton } from '@/lib/pageSkeleton';
+import { wasHeld } from '@/lib/designerHeld';
+import { slugOf } from '@/lib/formsPath';
 import { statusFromSlug } from '@/lib/jobsPath';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
 import { designerViews } from '@/config/designerViews';
+import { askJobSummary } from '@/lib/jobSummaryCache';
+import { relaunchActions } from '@/lib/relaunchMenu';
+import { hasGraph, workflowViewportHeight } from '@/lib/workflowLayout';
 
 // INIT
 
@@ -64,6 +79,30 @@ const category = formsMatch?.[1] && formsMatch[1] !== 'all' ? decodeURIComponent
 const look = hasSession && !toForms ? pageSkeleton(path, i18n, store.profile?.options) : null;
 
 // ------------------------------------------------------------------
+// a job's page : the job read now, without its output, its facts drawn from it
+// ------------------------------------------------------------------
+const job = ref(null);
+// only with a token of the user's own (not on the way back from a sign-on : its tokens come
+// later) ; the app's token goes with the read (plugins/index.js)
+if (look?.job && TokenStorage.isAuthenticated() && !ssoReturning) {
+  askJobSummary(look.job)
+    .then((data) => {
+      if (data && typeof data === 'object') job.value = data;
+    })
+    .catch(() => {
+      // not read (an expired token, a job gone) : its placeholders stay, the page says why
+    });
+}
+// its workflow graph's placeholder, as tall as the graph will be (lib/workflowLayout.js)
+const graphShown = computed(() => hasGraph(job.value));
+const graphHeight = computed(() => workflowViewportHeight(job.value?.awx_workflow, window.innerHeight));
+// its Relaunch as the page draws it from the same read : once its choices are in it (an ended
+// job's read carries them, GET /api/v2/job/:id), a split button when there is a second choice
+// a build has no relaunch choices (it is built again as it is) : ready at once
+const relaunchReady = computed(() => !!job.value && (job.value.job_type === 'build' || 'relaunchOptions' in job.value));
+const relaunchMenu = computed(() => relaunchActions(job.value?.relaunchOptions, t));
+
+// ------------------------------------------------------------------
 // the left menus of the pages that build their own
 // ------------------------------------------------------------------
 // the jobs list's status, highlighted in its menu
@@ -92,7 +131,15 @@ const designerMenu = computed(() => [
     title: '',
     items: [...designerViews(t)]
       .sort((a, b) => a.label().localeCompare(b.label(), locale.value))
-      .map((v) => ({ title: v.label(), icon: v.icon, disabled: true, action: () => {} })),
+      .map((v) => ({
+        title: v.label(),
+        icon: v.icon,
+        // as the designer was the last time its lock was read here (lib/designerHeld.js) : its
+        // sections usable, the one the address names open ; greyed out while it was off
+        disabled: !wasHeld(),
+        active: wasHeld() && slugOf(v.name) === path.split('/')[2],
+        action: () => {},
+      })),
   },
 ]);
 </script>
@@ -118,8 +165,26 @@ const designerMenu = computed(() => [
       />
       <!-- the designer : its page while off, all of it (it is off most of the time), as the designer
            page shows it until it has read the lock -->
-      <AppDesignerOffPage v-if="look.frame === 'designer'" />
-      <AppPageSkeleton v-else :page="look" :delay="0" />
+      <AppDesignerOffPage v-if="look.frame === 'designer' && !wasHeld()" />
+      <AppPageSkeleton v-else :page="look" :delay="0">
+        <!-- a job read : its title line as its page draws it (pages/jobs.vue), its search and its
+             buttons, inert (no click, no focus) but looking as usual - the page replaces them -->
+        <template v-if="job" #headerActions>
+          <BsSearch inert :title="t('jobs.findInOutputHint')" />
+          <AppJobActions :job="job" :relaunchReady="relaunchReady" :relaunchMenu="relaunchMenu" inert />
+        </template>
+        <!-- a job read : its facts as its page draws them, placeholders only for its graph and its
+             output (pages/jobs.vue, the same order) -->
+        <template v-if="job" #default>
+          <div class="row af-job-output">
+            <div class="col">
+              <AppJobFacts :job="job" />
+              <AppSkeleton v-if="graphShown" shape="graph" :count="3" :height="graphHeight" :delay="0" />
+              <AppSkeleton shape="output" :count="14" :delay="0" />
+            </div>
+          </div>
+        </template>
+      </AppPageSkeleton>
     </main>
   </div>
   <AppPageLoading v-else />

@@ -72,10 +72,13 @@ const pauseJob = (req, res) => jobAction(req, res, (u, id) => Job.pause(u, id), 
 // resume a paused job, or take back a pause not reached yet (same rights as abort)
 const resumeJob = (req, res) =>
   jobAction(req, res, (u, id) => Job.resume(u, id), (r) => i18n.t(req, r?.withdrawn ? 'jobs.pauseWithdrawn' : 'jobs.resumed'), 'jobs.failedResume');
+// ?output=false (or 0) : the job without its output, the same fields and rights otherwise (the
+// job page's first read, its facts drawn while the full read brings the output)
+const withoutOutput = (value) => ["false", "0"].includes(String(value ?? "").toLowerCase());
 const getJob = async function(req, res) {
   var user = req.user.user
   try {
-    const job = await Job.findById(user, req.params.id, (req.query.text == "true"), true)
+    const job = await Job.findById(user, req.params.id, (req.query.text == "true"), true, !withoutOutput(req.query.output))
     var restData = job
     restData.extravars = JSON.parse(job.extravars || "{}")
     // `payload` : the same, the word a Rundeck job uses
