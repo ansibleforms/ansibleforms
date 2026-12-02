@@ -99,7 +99,8 @@ describe("a job's buttons from the first frame", () => {
 
   it('the page draws it on its title line, with its own handlers', () => {
     const tag = jobs.slice(jobs.indexOf('<AppJobActions'), jobs.indexOf('/>', jobs.indexOf('<AppJobActions')));
-    expect(tag).toMatch(/:relaunchReady="relaunchOptionsFor === String\(job\.id\)"/);
+    // a build has no relaunch choices : ready at once ; another job once its choices are read
+    expect(tag).toMatch(/:relaunchReady="job\.job_type === 'build' \|\| relaunchOptionsFor === String\(job\.id\)"/);
     expect(tag).toMatch(/@relaunch="askRelaunch"/);
     expect(tag).toMatch(/@pause="pauseJob"/);
     expect(tag).toMatch(/@resume="resumeJob"/);
