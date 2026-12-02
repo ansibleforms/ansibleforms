@@ -230,6 +230,10 @@ function jobsPage(words, section, t) {
 // the page of an address
 // ------------------------------------------------------------------
 
+// the designer's grey tabs : as wide as YAML, Visual and Preview, their icon (1rem and its gap)
+// included, so the real tabs take the same room (the start-up screen and pages/designer.vue)
+export const DESIGNER_TAB_WIDTHS = [74, 80, 92];
+
 /**
  * The look of the page at an address, while it loads.
  *
@@ -291,8 +295,7 @@ export function pageSkeleton(path, { t, locale }, options) {
       // Visual, Preview) when the sections' placeholders show
       headerActions: ['search', 150],
       tabs: wasHeld() ? 3 : null,
-      // as wide as YAML, Visual and Preview with their icons (pages/designer.vue, the same)
-      tabWidths: [52, 58, 70],
+      tabWidths: DESIGNER_TAB_WIDTHS,
       fill: true,
     };
   }

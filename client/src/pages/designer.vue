@@ -6,6 +6,7 @@ import { designerViews } from '@/config/designerViews';
 import { explorerColumns } from '@/config/fileExplorer';
 import { useSectionCounts, sectionChange } from '@/composables/useSectionCounts';
 import { wasHeld, rememberHeld } from '@/lib/designerHeld';
+import { DESIGNER_TAB_WIDTHS } from '@/lib/pageSkeleton';
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import Lock from '@/lib/Lock';
 import { useAppStore } from '@/stores/app';
@@ -30,8 +31,6 @@ import { useDesignerConfig } from '@/composables/useDesignerConfig';
 
 // the designer was the user's the last time this browser read its lock : drawn so until read
 const heldBefore = wasHeld();
-// the grey tabs' words : as wide as YAML, Visual and Preview with their icons (lib/pageSkeleton.js)
-const DESIGNER_TAB_WIDTHS = [52, 58, 70];
 // the sections' placeholders shown (before the lock is read when it was the user's, while it is
 // taken, while the configuration is read) : the editor's tabs too, grey (YAML, Visual, Preview)
 const sectionPlaceholders = computed(
