@@ -309,7 +309,7 @@ const tabFields = computed(() => ({
     ['push', t('settings.fields.push')],
     ['head', t('settings.fields.head'), repo.value?.head],
     ['name', t('settings.fields.name'), t('settings.repositories.helpName')],
-    ['branch', t('settings.fields.branch')],
+    ['branch', t('settings.fields.branch'), t('settings.repositories.helpBranch')],
     ['path', t('settings.repositories.folder'), t('settings.repositories.helpFolder')],
     ['uri', t('settings.fields.uri'), t('settings.repositories.helpUri')],
     ['description', t('settings.fields.description')],
@@ -582,6 +582,7 @@ onMounted(async () => {
               :readonly="sourceLocked"
               :isFloating="false"
               :required="true"
+              :help="t('settings.repositories.helpBranch')"
               :label="t('settings.fields.branch')"
             />
             <!-- the folder of it read as its root (dev, envs/prod) : empty, the whole repository ;
