@@ -1,10 +1,20 @@
 <script setup>
 import { useFullscreen } from '@/composables/useFullscreen';
-import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue';
+import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 // the node's link : Font Awesome's external link (a square with an arrow), drawn as a path in the graph
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
 import { workflowEdges, conditionText } from '@/lib/workflowEdges';
+import {
+  zoomAround,
+  wheelZoom,
+  pinchZoom,
+  isDrag,
+  fitViewOf,
+  initialViewOf,
+  nodeSide,
+  centerNodeX,
+} from '@/lib/workflowView';
 
 /******************************************************************/
 /*                                                                */
@@ -45,33 +55,60 @@ const props = defineProps({
 
 const { t } = useI18n();
 
-// the graph at its size (scrolled sideways when wider than the panel), or shrunk to its width
-const fit = ref(false);
-
-// ─── full screen : zoom and pan ───────────────────────────────────────────────
-// the graph's place and zoom in the window : moved by x, y and scaled by k
+// ─── zoom and pan : on the page and full screen ───────────────────────────────
+// The graph is drawn in a fixed panel (its viewport), moved by x, y and scaled by k (a group's
+// transform), as AWX's workflow visualizer : a drag pans it, the wheel zooms around the pointer
+// (the page scrolls with the wheel anywhere else), two fingers pinch it ; the toolbar zooms out,
+// in, back to actual size, or fits the whole graph (lib/workflowView.js). The reader's pan and
+// zoom stay across the page's refreshes ; a new layout (more nodes) opens at its start again.
 const stage = ref(null);
 const view = ref({ x: 0, y: 0, k: 1 });
-const MIN_ZOOM = 0.2;
-const MAX_ZOOM = 4;
-const clampZoom = (k) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k));
+// the room kept around the graph : on the page (as its padding was), full screen (a dialog's)
+const VIEW_PAD = 16;
+const FULL_PAD = 24;
+// the panel's height on the page : the graph's and its room, a tall one at most 60% of the window
+const viewportHeight = computed(() =>
+  Math.min(graph.value.height + 2 * VIEW_PAD, Math.round(window.innerHeight * 0.6)),
+);
+// the view set for the graph shown (a panel hidden as the page loads gets it once it shows)
+let viewReady = false;
 
 /**
- * Zooms around a point of the window, which stays where it is (the pointer, or the middle).
+ * The viewport's size, as drawn now.
+ *
+ * Returns:
+ *   DOMRect|null: its box, null when not drawn (collapsed, or a hidden tab).
+ */
+function stageBox() {
+  const r = stage.value?.getBoundingClientRect();
+  return r && r.width > 0 && r.height > 0 ? r : null;
+}
+
+/**
+ * The reader changed the view : a slide under way stops, and the graph follows the running node
+ * again only when it is still in sight.
+ *
+ * Args:
+ *   next (object): the new view ({ x, y, k }).
+ */
+function userView(next) {
+  stopSlide();
+  view.value = next;
+  checkFollow();
+}
+
+/**
+ * Zooms around a point of the viewport, which stays where it is (the pointer, or the middle).
  *
  * Args:
  *   k (number): the new zoom.
- *   px (number): the point's x in the svg, by default its middle.
- *   py (number): the point's y in the svg, by default its middle.
+ *   px (number): the point's x in the viewport, by default its middle.
+ *   py (number): the point's y in the viewport, by default its middle.
  */
 function zoomTo(k, px, py) {
-  const r = stage.value?.getBoundingClientRect();
+  const r = stageBox();
   if (!r) return;
-  const x0 = px ?? r.width / 2;
-  const y0 = py ?? r.height / 2;
-  const { x, y, k: k0 } = view.value;
-  const k1 = clampZoom(k);
-  view.value = { k: k1, x: x0 - ((x0 - x) * k1) / k0, y: y0 - ((y0 - y) * k1) / k0 };
+  userView(zoomAround(view.value, k, px ?? r.width / 2, py ?? r.height / 2));
 }
 
 /**
@@ -85,69 +122,130 @@ function zoomBy(factor) {
 }
 
 /**
- * The whole graph in the window, in its middle : at actual size, or smaller when it is larger.
+ * The whole graph in the viewport, in its middle : at actual size, or smaller when it is larger.
  */
 function fitView() {
-  const r = stage.value?.getBoundingClientRect();
+  const r = stageBox();
   if (!r) return;
-  const k = clampZoom(Math.min(1, (r.width - 48) / graph.value.width, (r.height - 48) / graph.value.height));
-  view.value = { k, x: (r.width - graph.value.width * k) / 2, y: (r.height - graph.value.height * k) / 2 };
+  userView(fitViewOf(graph.value, r.width, r.height, fullscreen.value ? FULL_PAD : VIEW_PAD));
 }
 
 /**
- * The wheel zooms, around the pointer (full screen only : the page scrolls otherwise).
+ * The view the graph opens with : on the page at actual size from its start (the whole graph
+ * when it fits), a running node out of sight brought to the middle ; full screen, the whole graph.
+ */
+function initialView() {
+  const r = stageBox();
+  if (!r) return;
+  viewReady = true;
+  if (fullscreen.value) {
+    view.value = fitViewOf(graph.value, r.width, r.height, FULL_PAD);
+    return;
+  }
+  view.value = initialViewOf(graph.value, r.width, r.height, VIEW_PAD);
+  if (following.value && runningSide() !== 'in') {
+    view.value = { ...view.value, x: centerNodeX(view.value, runningRight.value, NODE_W, r.width) };
+  }
+}
+
+/**
+ * The wheel zooms, around the pointer ; turned sideways (a touchpad's swipe, Shift and the
+ * wheel), it pans the graph sideways instead.
  *
  * Args:
  *   e (WheelEvent): the wheel turned.
  */
 function onWheel(e) {
-  if (!fullscreen.value) return;
+  const r = stageBox();
+  if (!r) return;
+  // over the graph, the wheel is the graph's : the page does not scroll
   e.preventDefault();
-  const r = stage.value.getBoundingClientRect();
-  zoomTo(view.value.k * Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+    userView({ ...view.value, x: view.value.x - e.deltaX });
+    return;
+  }
+  zoomTo(wheelZoom(view.value.k, e.deltaY), e.clientX - r.left, e.clientY - r.top);
 }
 
 // a drag moves the graph : where it started, and where the graph was then
 const dragging = ref(false);
 let dragStart = null;
+// the pointers down on the graph (two : a pinch), and the pinch's start
+const pointers = new Map();
+let pinch = null;
 
 /**
- * Starts a drag (full screen only).
+ * The two pointers of a pinch : their distance, and their middle in the viewport.
+ *
+ * Returns:
+ *   object: { dist, mx, my }.
+ */
+function pinchPoints() {
+  const [a, b] = [...pointers.values()];
+  const r = stage.value.getBoundingClientRect();
+  return { dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
+}
+
+/**
+ * Starts a drag, or a pinch with a second finger.
  *
  * Args:
- *   e (PointerEvent): the button pressed.
+ *   e (PointerEvent): the button pressed (or the screen touched).
  */
 function onPointerDown(e) {
-  if (!fullscreen.value || e.button !== 0) return;
-  dragStart = { px: e.clientX, py: e.clientY, x: view.value.x, y: view.value.y };
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  // the first finger (or the mouse) starts a new gesture : none left over from one lost outside
+  if (e.isPrimary) pointers.clear();
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    // two fingers : a pinch zooms, no drag meanwhile
+    pinch = { k0: view.value.k, dist0: pinchPoints().dist };
+    dragStart = null;
+    dragging.value = true;
+    return;
+  }
+  if (pointers.size === 1) dragStart = { px: e.clientX, py: e.clientY, x: view.value.x, y: view.value.y };
 }
 
 /**
  * Moves the graph with the pointer : a drag once it went a few pixels (less is a click, on a
- * node it opens the node's output).
+ * node it opens the node's output) ; two fingers zoom around their middle.
  *
  * Args:
  *   e (PointerEvent): the pointer moved.
  */
 function onPointerMove(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pointers.size === 2) {
+    const { dist, mx, my } = pinchPoints();
+    userView(zoomAround(view.value, pinchZoom(pinch.k0, pinch.dist0, dist), mx, my));
+    return;
+  }
   if (!dragStart) return;
   const dx = e.clientX - dragStart.px;
   const dy = e.clientY - dragStart.py;
   if (!dragging.value) {
-    if (Math.hypot(dx, dy) < 4) return;
+    if (!isDrag(dx, dy)) return;
     dragging.value = true;
     e.currentTarget.setPointerCapture(e.pointerId);
   }
-  view.value = { ...view.value, x: dragStart.x + dx, y: dragStart.y + dy };
+  userView({ ...view.value, x: dragStart.x + dx, y: dragStart.y + dy });
 }
 
 // the click a drag ends with : not a click on a node
 let justDragged = false;
 
 /**
- * Ends a drag.
+ * Ends a drag, or a pinch (the finger left on the screen moves nothing until lifted).
+ *
+ * Args:
+ *   e (PointerEvent): the button released (or the finger lifted, or the pointer lost).
  */
-function onPointerUp() {
+function onPointerUp(e) {
+  pointers.delete(e?.pointerId);
+  if (pointers.size > 0) return;
+  pinch = null;
   justDragged = dragging.value;
   setTimeout(() => (justDragged = false));
   dragging.value = false;
@@ -505,53 +603,73 @@ const graph = computed(() => {
 
 // ─── a running workflow : the graph follows its work ──────────────────────────
 // While the workflow runs, the graph slides sideways to keep the node running now in sight (the
-// rightmost one, when several run at once) : the run reads left to right on its own. Scrolled
-// away from it by the reader, it stays where it is put, a button at its right to follow again
-// (as the server log's while scrolled up) ; scrolled back to it, it follows again. An ended
-// workflow stays where the reader left it ; at its width (Fit to screen) or full screen, nothing
-// to slide.
-const scrollBox = ref(null);
+// rightmost one, when several run at once) : the run reads left to right on its own. Moved away
+// from it by the reader (a drag, the wheel, the zoom), it stays where it is put, a button on the
+// side the running node is on to follow again (as the server log's while scrolled up) ; moved
+// back to it, it follows again. An ended workflow stays where the reader left it.
 const following = ref(true);
+// the side of the panel the running node is on, while out of sight : the button sits there
+const followSide = ref('right');
 const isRunning = computed(() => props.workflow?.status === 'running');
 const runningRight = computed(() => {
   if (!isRunning.value) return null;
   const running = graph.value.nodes.filter((n) => n.status === 'running' || n.status === 'retrying');
   return running.length ? Math.max(...running.map((n) => n.x)) : null;
 });
-// a slide the graph makes itself : its scroll events are not the reader's
-let sliding = false;
-let slideTimer = 0;
+// a slide the graph makes itself (its frames), not the reader's
+let slideFrame = 0;
+const SLIDE_MS = 300;
 
 /**
- * Whether the running node is in sight in the panel, with room around it.
+ * Where the running node is, relative to what the panel shows (lib/workflowView.js).
  *
  * Returns:
- *   boolean: true when it is (or when none runs).
+ *   string: 'left', 'right', or 'in' (in sight, or none running, or the panel not drawn).
  */
-function runningInSight() {
-  const box = scrollBox.value;
-  const x = runningRight.value;
-  if (!box || x == null) return true;
-  return x >= box.scrollLeft + MARGIN && x + NODE_W <= box.scrollLeft + box.clientWidth - MARGIN;
+function runningSide() {
+  const r = stageBox();
+  if (!r || runningRight.value == null) return 'in';
+  return nodeSide(view.value, runningRight.value, NODE_W, r.width, MARGIN);
 }
 
 /**
- * Brings the running node to the middle of the panel.
+ * Stops a slide under way (the reader took the graph).
  */
-function slideToRunning() {
-  const box = scrollBox.value;
-  const x = runningRight.value;
-  if (!box || x == null) return;
-  sliding = true;
-  clearTimeout(slideTimer);
-  slideTimer = setTimeout(() => (sliding = false), 700);
-  box.scrollTo({ left: Math.max(0, x + NODE_W / 2 - box.clientWidth / 2), behavior: 'smooth' });
+function stopSlide() {
+  cancelAnimationFrame(slideFrame);
+  slideFrame = 0;
 }
 
-// the reader scrolled the graph : away from the running node, it stays put ; back to it, it follows
-function onGraphScroll() {
-  if (sliding || !isRunning.value) return;
-  following.value = runningInSight();
+/**
+ * Brings the running node to the middle of the panel, sliding the graph sideways (at once when
+ * the reader asks for less motion).
+ */
+function slideToRunning() {
+  const r = stageBox();
+  if (!r || runningRight.value == null) return;
+  stopSlide();
+  const from = view.value.x;
+  const to = centerNodeX(view.value, runningRight.value, NODE_W, r.width);
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    view.value = { ...view.value, x: to };
+    return;
+  }
+  const t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / SLIDE_MS);
+    // ease out : fast first, slowing down on the node
+    view.value = { ...view.value, x: from + (to - from) * (1 - (1 - p) ** 3) };
+    slideFrame = p < 1 ? requestAnimationFrame(step) : 0;
+  };
+  slideFrame = requestAnimationFrame(step);
+}
+
+// the reader moved the graph : away from the running node, it stays put ; back to it, it follows
+function checkFollow() {
+  if (!isRunning.value) return;
+  const side = runningSide();
+  following.value = side === 'in';
+  if (side !== 'in') followSide.value = side;
 }
 
 // the button : follows the running node again
@@ -561,19 +679,49 @@ function followRunning() {
 }
 
 watch(runningRight, async (x) => {
-  if (x == null || fit.value || fullscreen.value || !following.value) return;
+  if (x == null) return;
   await nextTick();
-  if (!runningInSight()) slideToRunning();
+  const side = runningSide();
+  // not followed : the button moves to the side the node went to, the graph stays put
+  if (!following.value) {
+    if (side !== 'in') followSide.value = side;
+    return;
+  }
+  if (side !== 'in') slideToRunning();
 });
 // a new run (relaunched) : followed again
 watch(isRunning, (now) => {
   if (now) following.value = true;
 });
-onBeforeUnmount(() => clearTimeout(slideTimer));
+
+// ─── the view's start : once the panel is drawn, and for each new layout ──────
+// a panel drawn late (hidden as the page loaded) gets its view when it shows
+let resizer = null;
+onMounted(() => {
+  nextTick(initialView);
+  if (typeof ResizeObserver === 'undefined') return;
+  resizer = new ResizeObserver(() => {
+    if (!viewReady) initialView();
+  });
+  if (stage.value) resizer.observe(stage.value);
+});
+// more nodes (or fewer) : a new layout, opened at its start again
+watch(
+  () => props.workflow?.nodes?.length || 0,
+  () => nextTick(initialView),
+);
+// back from full screen : the page's view again
+watch(fullscreen, (on) => {
+  if (!on) nextTick(initialView);
+});
+onBeforeUnmount(() => {
+  stopSlide();
+  resizer?.disconnect();
+});
 </script>
 <template>
   <!-- a panel as the job's output : its toolbar on top - what it is at the left, the legend and
-       the fit at the right - and the graph under it, scrolled sideways when it is wider -->
+       the zoom at the right - and the graph under it, moved by a drag and zoomed by the wheel -->
   <!-- full screen : the panel lifted over the page (teleported, so no card clips it), a dimmed
        backdrop under it -->
   <Teleport to="body" :disabled="!fullscreen">
@@ -622,46 +770,35 @@ onBeforeUnmount(() => clearTimeout(slideTimer));
             ><span class="legend-line legend-dashed"></span>{{ t('workflow.conditional') }}</span
           >
           <span class="awx-tool-sep" />
-          <!-- full screen : zoom out, the zoom (a click : actual size), zoom in, the whole graph -->
-          <template v-if="fullscreen">
-            <button
-              type="button"
-              class="awx-tool-btn af-frame-btn awx-tool-icon"
-              :aria-label="t('workflow.zoomOut')"
-              :title="t('workflow.zoomOut')"
-              @click="zoomBy(1 / 1.25)"
-            >
-              <FaIcon icon="minus" />
-            </button>
-            <button
-              type="button"
-              class="awx-tool-btn af-frame-btn awx-zoom"
-              :title="t('workflow.actualSize')"
-              @click="zoomTo(1)"
-            >
-              {{ Math.round(view.k * 100) }}%
-            </button>
-            <button
-              type="button"
-              class="awx-tool-btn af-frame-btn awx-tool-icon"
-              :aria-label="t('workflow.zoomIn')"
-              :title="t('workflow.zoomIn')"
-              @click="zoomBy(1.25)"
-            >
-              <FaIcon icon="plus" />
-            </button>
-            <button type="button" class="awx-tool-btn af-frame-btn awx-fit" @click="fitView()">
-              <FaIcon icon="arrows-left-right-to-line" />{{ t('workflow.fitScreen') }}
-            </button>
-          </template>
+          <!-- zoom out, the zoom (a click : actual size), zoom in, the whole graph : on the page and
+               full screen -->
           <button
-            v-else
             type="button"
-            class="awx-tool-btn af-frame-btn"
-            :class="{ active: fit }"
-            :aria-pressed="fit"
-            @click="fit = !fit"
+            class="awx-tool-btn af-frame-btn awx-tool-icon"
+            :aria-label="t('workflow.zoomOut')"
+            :title="t('workflow.zoomOut')"
+            @click="zoomBy(1 / 1.25)"
           >
+            <FaIcon icon="minus" />
+          </button>
+          <button
+            type="button"
+            class="awx-tool-btn af-frame-btn awx-zoom"
+            :title="t('workflow.actualSize')"
+            @click="zoomTo(1)"
+          >
+            {{ Math.round(view.k * 100) }}%
+          </button>
+          <button
+            type="button"
+            class="awx-tool-btn af-frame-btn awx-tool-icon"
+            :aria-label="t('workflow.zoomIn')"
+            :title="t('workflow.zoomIn')"
+            @click="zoomBy(1.25)"
+          >
+            <FaIcon icon="plus" />
+          </button>
+          <button type="button" class="awx-tool-btn af-frame-btn awx-fit" @click="fitView()">
             <FaIcon icon="arrows-left-right-to-line" />{{ t('workflow.fitScreen') }}
           </button>
           <!-- full screen : its icon and its words, as Fit to width -->
@@ -672,33 +809,32 @@ onBeforeUnmount(() => clearTimeout(slideTimer));
           </button>
         </div>
       </div>
-      <!-- the room around the graph, outside its scrolling box : the scrollbar (when it shows)
-         as far from the panel's edge as the graph is from its top -->
       <div v-show="!collapsed || fullscreen" class="awx-workflow-body">
-        <!-- scrolled away from the running node : a button to follow it again -->
-        <div v-if="isRunning && !following && !fit && !fullscreen" class="awx-follow">
-          <!-- its arrow after the words : it points where the running node is -->
+        <!-- moved away from the running node : a button to follow it again, on the side the node is
+             on, its arrow pointing there (before the words on the left, after them on the right) -->
+        <div v-if="isRunning && !following" class="awx-follow" :class="`awx-follow-${followSide}`">
           <BsButton colorClass="primary" @click="followRunning"
-            >{{ t('workflow.followRunning') }}<FaIcon icon="arrow-right" class="ms-2"
+            ><FaIcon v-if="followSide === 'left'" icon="arrow-left" class="me-2" />{{ t('workflow.followRunning')
+            }}<FaIcon v-if="followSide === 'right'" icon="arrow-right" class="ms-2"
           /></BsButton>
         </div>
-        <div ref="scrollBox" class="awx-workflow-scroll" :class="{ 'awx-fit': fit }" @scroll="onGraphScroll">
-          <!-- full screen : the svg the window's size, the graph in it moved and zoomed (a
-               group's transform) - the wheel zooms around the pointer, a drag moves it -->
+        <!-- the viewport : a fixed panel (on the page the graph's height, at most 60% of the
+             window ; full screen the window's), the graph in it moved and zoomed (a group's
+             transform) - the wheel zooms around the pointer, a drag moves it -->
+        <div class="awx-workflow-viewport" :style="{ height: fullscreen ? null : viewportHeight + 'px' }">
           <svg
             ref="stage"
-            :class="{ 'awx-stage': fullscreen, 'awx-dragging': dragging }"
-            :width="fullscreen || fit ? '100%' : graph.width"
-            :height="fullscreen ? '100%' : fit ? null : graph.height"
-            :viewBox="fullscreen ? null : `0 0 ${graph.width} ${graph.height}`"
-            preserveAspectRatio="xMinYMid meet"
+            class="awx-stage"
+            :class="{ 'awx-dragging': dragging }"
+            width="100%"
+            height="100%"
             @wheel="onWheel"
             @pointerdown="onPointerDown"
             @pointermove="onPointerMove"
             @pointerup="onPointerUp"
             @pointercancel="onPointerUp"
           >
-            <g :transform="fullscreen ? `translate(${view.x} ${view.y}) scale(${view.k})` : null">
+            <g :transform="`translate(${view.x} ${view.y}) scale(${view.k})`">
               <!-- links -->
               <path
                 v-for="(l, i) in graph.links"
@@ -964,24 +1100,9 @@ onBeforeUnmount(() => clearTimeout(slideTimer));
     min-height: 0;
     display: flex;
   }
-  /* the graph : the whole of the panel's body, moved by a drag and zoomed by the wheel */
-  .awx-workflow-body {
-    padding: 0;
-  }
-  .awx-workflow-scroll {
+  /* the graph : the whole of the panel's body */
+  .awx-workflow-viewport {
     flex: 1 1 auto;
-    overflow: hidden;
-    padding: 0;
-    background: none;
-  }
-  .awx-stage {
-    display: block;
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-    &.awx-dragging {
-      cursor: grabbing;
-    }
   }
   /* its header : a dialog's, larger than the panel's on the page */
   .awx-workflow-toolbar {
@@ -997,15 +1118,6 @@ onBeforeUnmount(() => clearTimeout(slideTimer));
   /* its buttons the size of the page's toolbars (the job output's) */
   .awx-workflow-tools {
     font-size: 0.8125rem;
-  }
-  /* the zoom's buttons a group, the fit apart from it */
-  .awx-fit {
-    margin-left: 1rem;
-  }
-  .awx-zoom {
-    min-width: 3.5rem;
-    justify-content: center;
-    font-variant-numeric: tabular-nums;
   }
 }
 .awx-workflow {
@@ -1083,6 +1195,15 @@ onBeforeUnmount(() => clearTimeout(slideTimer));
   .awx-tool-icon {
     padding: 0.3rem 0.5rem;
   }
+  /* the zoom's buttons a group, the fit apart from it */
+  .awx-fit {
+    margin-left: 1rem;
+  }
+  .awx-zoom {
+    min-width: 3.5rem;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
   .awx-tool-btn {
     display: inline-flex;
     align-items: center;
@@ -1097,21 +1218,14 @@ onBeforeUnmount(() => clearTimeout(slideTimer));
     color: var(--bs-body-color);
   }
 
-  /* the graph : scrolled sideways, a soft shade at an edge with more of it beyond (the shades
-     ride on the content's edges : they show only where it is cut) */
-  /* the room around the graph : as much under it (above the scrollbar) as over it, and the
-     scrollbar, when it shows, as far again from the panel's edge */
-  .awx-workflow-body {
-    padding: 1rem;
-  }
-  /* the button to follow the running node again : at the graph's right, over it, as the server
-     log's while it is scrolled up */
+  /* the panel's body : the follow button placed over the graph */
   .awx-workflow-body {
     position: relative;
   }
+  /* the button to follow the running node again : over the graph, on the side the node is on, as
+     the server log's while it is scrolled up */
   .awx-follow {
     position: absolute;
-    right: 1rem;
     top: 50%;
     transform: translateY(-50%);
     z-index: 3;
@@ -1120,19 +1234,25 @@ onBeforeUnmount(() => clearTimeout(slideTimer));
       box-shadow: var(--bs-box-shadow-sm);
     }
   }
-  .awx-workflow-scroll {
-    overflow-x: auto;
-    padding-bottom: 1rem;
-    background:
-      linear-gradient(to right, var(--bs-body-bg), transparent) left / 2.5rem 100% no-repeat local,
-      linear-gradient(to left, var(--bs-body-bg), transparent) right / 2.5rem 100% no-repeat local,
-      radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.14), transparent) left / 0.75rem 100% no-repeat scroll,
-      radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.14), transparent) right / 0.75rem 100% no-repeat scroll;
-    svg {
-      display: block;
-    }
-    &.awx-fit {
-      overflow-x: hidden;
+  .awx-follow-right {
+    right: 1rem;
+  }
+  .awx-follow-left {
+    left: 1rem;
+  }
+  /* the viewport : a fixed panel, what of the graph is moved out of it cut ; a drag pans the
+     graph (the grab hand), the wheel zooms it, a finger pans it and two pinch it (no page
+     scroll nor browser zoom over it) */
+  .awx-workflow-viewport {
+    overflow: hidden;
+    touch-action: none;
+  }
+  .awx-stage {
+    display: block;
+    cursor: grab;
+    user-select: none;
+    &.awx-dragging {
+      cursor: grabbing;
     }
   }
 
