@@ -6,7 +6,9 @@
 /*  forms, categories and constants come from the configuration   */
 /*  the designer has read ; the others from the lists their own   */
 /*  sections read (the files' list, the workflows' names, the     */
-/*  runtime environments), read again whenever a section opens.  */
+/*  runtime environments). All are read once the page opens, the  */
+/*  designer off too, so they show together, at once, when it is  */
+/*  started ; the lists again whenever a section opens.           */
 /*                                                                */
 /******************************************************************/
 import { ref, computed } from 'vue';
@@ -14,6 +16,15 @@ import axios from 'axios';
 
 // the sections whose count comes from a list of their own, and how it is counted
 const LISTS = {
+  // the configuration, before the designer has read it itself : its forms, categories, constants
+  Config: {
+    url: '/api/v2/config',
+    count: (d) => ({
+      Forms: Array.isArray(d?.forms) ? d.forms.length : 0,
+      Categories: categoriesCount(d?.categories),
+      Constants: Object.keys(d?.constants || {}).length,
+    }),
+  },
   Playbooks: { url: '/api/v2/files/playbooks', count: (d) => filesOf(d).length },
   VarsFiles: { url: '/api/v2/files/vars', count: (d) => filesOf(d).length },
   // an inventory is a folder of its own : the first part of its files' paths, once each
@@ -83,27 +94,34 @@ export function categoriesCount(list) {
  *
  * Args:
  *   options (object):
- *     started (function): whether the designer is started (the lock is the user's).
- *     loaded (Ref<boolean>): the configuration is read.
+ * *     loaded (Ref<boolean>): the configuration is read.
  *     forms (Ref<object>): the forms, by id.
  *     categories (Ref<object[]>): the categories, parsed.
  *     constants (Ref<object>): the constants, parsed.
  *
  * Returns:
- *   object: countOf(section) (a number, or null while unknown), refresh() (reads the lists again).
+ *   object: countOf(section) (a number, or null while unknown), ready (Ref : every list answered
+     once), refresh() (reads the lists again).
  */
-export function useSectionCounts({ started, loaded, forms, categories, constants }) {
+export function useSectionCounts({ loaded, forms, categories, constants }) {
   // the lists' counts, by section ; a section absent is not read yet
   const listed = ref({});
+  // every list answered once (read or not readable) : the counts show together, never in turns
+  const ready = ref(false);
 
-  /** Reads every list again ; a list that cannot be read leaves its count unknown. */
+  /**
+   * Reads the lists again : the configuration's only until the designer has read it itself. A
+   * count kept while it is read again, so nothing blinks ; a list that cannot be read leaves its
+   * count unknown.
+   */
   async function refresh() {
-    if (!started()) return;
+    const sections = Object.entries(LISTS).filter(([section]) => !(section === 'Config' && loaded.value));
     await Promise.all(
-      Object.entries(LISTS).map(async ([section, list]) => {
+      sections.map(async ([section, list]) => {
         try {
           const res = await axios.get(list.url);
-          listed.value = { ...listed.value, [section]: list.count(res.data?.data ?? res.data) };
+          const counted = list.count(res.data?.data ?? res.data);
+          listed.value = { ...listed.value, ...(section === 'Config' ? counted : { [section]: counted }) };
         } catch {
           // not readable (no right to it, the server down) : no count rather than a false 0
           const rest = { ...listed.value };
@@ -112,6 +130,7 @@ export function useSectionCounts({ started, loaded, forms, categories, constants
         }
       }),
     );
+    ready.value = true;
   }
 
   // the configuration's own : known once it is read
@@ -135,9 +154,10 @@ export function useSectionCounts({ started, loaded, forms, categories, constants
    *   number|null: its count, null while unknown.
    */
   function countOf(section) {
+    if (!ready.value) return null;
     if (section in fromConfig.value) return fromConfig.value[section];
     return section in listed.value ? listed.value[section] : null;
   }
 
-  return { countOf, refresh };
+  return { countOf, ready, refresh };
 }

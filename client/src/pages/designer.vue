@@ -269,21 +269,14 @@ const {
 
 // ─── each section's count, beside its entry in the left menu, once the designer is started ───
 const sectionCounts = useSectionCounts({
-  started: () => !!lock.value?.match,
   loaded,
   forms: config.forms,
   categories: config.categoriesObj,
   constants: config.constantsObj,
 });
-// read when the designer starts and whenever a section opens : a file made or removed in one
-// shows in its count once another opens
-watch(
-  [() => !!lock.value?.match, currentTab],
-  ([started]) => {
-    if (started) sectionCounts.refresh();
-  },
-  { immediate: true },
-);
+// read as the page opens, the designer off too, so they are there at once when it is started ;
+// again whenever a section opens (a file made or removed in one shows once another opens)
+watch(currentTab, () => sectionCounts.refresh(), { immediate: true });
 
 // a local inventory goes only into a new repository (each IS one inventory) : with the inventories'
 // role option and the repositories ; the existing inventories stay open to edit
@@ -666,7 +659,7 @@ const sidebarSections = computed(() => {
         disabled: !started,
         // its count once the designer is started ; a grey pill while it is read, never a false 0
         badge: started ? sectionCounts.countOf(tab.name) : null,
-        badgeLoading: started && sectionCounts.countOf(tab.name) == null,
+        badgeLoading: started && !sectionCounts.ready.value,
         action: () => selectTab(tab.name),
       })),
     },
