@@ -1324,6 +1324,17 @@ export default function getSettings(t) {
           required: true,
           help: t('settings.repositories.helpBranch'),
         },
+        {
+          // the folder of it read as its root (dev, envs/prod) : empty, the whole repository ;
+          // checked as it is typed, as the server checks it (lib/repositoryFolder.js)
+          key: 'path',
+          icon: 'folder',
+          label: t('settings.repositories.folder'),
+          // a column right of the branch (columnOrder), left out on a narrow table as it
+          hideBelow: 740,
+          help: t('settings.repositories.helpFolder'),
+          validator: (value) => repositoryFolderError(t, value),
+        },
         // a commit's 7 characters
         { key: 'head', label: t('settings.fields.head'), noInput: true, hideBelow: 900 },
         // its last pull (clone or reset) : running, success or failed (pull_status ; the column
@@ -1395,17 +1406,6 @@ export default function getSettings(t) {
           required: true,
           hidden: true,
           help: t('settings.repositories.helpUri'),
-        },
-        {
-          // the folder of it read as its root (dev, envs/prod) : empty, the whole repository ;
-          // checked as it is typed, as the server checks it (lib/repositoryFolder.js)
-          key: 'path',
-          icon: 'folder',
-          label: t('settings.repositories.folder'),
-          // a column right of the branch (columnOrder), left out on a narrow table as it
-          hideBelow: 740,
-          help: t('settings.repositories.helpFolder'),
-          validator: (value) => repositoryFolderError(t, value),
         },
         {
           // pulled on a schedule or not : not stored, read from the schedule (beforeSave clears
