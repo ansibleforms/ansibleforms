@@ -27,6 +27,7 @@ vi.mock("../src/models/repo.model.js", () => ({
       return true;              // a tree was actually moved
     },
     delete: async () => {},
+    assertFolder: () => {}, setPath: () => {}, setPaths: () => {}, pathOf: () => "", normalizePath: (v) => String(v ?? "").trim().replace(/\/+$/, ""), isValidPath: () => true,
     // the real name check (Repo.isValidName) : the names these tests use are valid
     isValidName: (name) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(String(name || "")) && !String(name).includes(".."),
   },

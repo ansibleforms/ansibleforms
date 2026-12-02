@@ -687,7 +687,7 @@ const SCHEMA_MANIFEST = {
                                'credentials.url', 'settings.encryption_check', 'credentials.key_passphrase',
                                'repositories.use_for_schedules', 'schedule.description', 'schedule.rrule',
                                'schedule.repository', 'schedule.repo_file', 'schedule.launch_options',
-                               'repositories.use_for_credentials', 'repositories.use_for_secret_stores', 'repositories.use_for_registries', 'repositories.use_for_databases', 'repositories.use_for_runners', 'repositories.use_for_notifications', 'repositories.use_for_sso', 'repositories.use_for_ldap', 'repositories.use_for_syslog', 'repositories.use_for_chat_assistant', 'repositories.use_for_disclaimer', 'repositories.use_for_defaults', 'repositories.use_for_logo', 'repositories.use_for_icon', 'repositories.use_for_name', 'repositories.use_for_links', 'repositories.use_for_roles', 'repositories.use_for_categories', 'repositories.use_for_constants', 'repositories.use_for_repositories', 'repositories.repository', 'repositories.repo_file', 'repositories.use_for_labels', 'repositories.use_for_announcements', 'repositories.use_for_general', 'repositories.use_for_mcp', 'repositories.use_for_groups', 'repositories.use_for_users', 'repositories.use_for_ssh',
+                               'repositories.use_for_credentials', 'repositories.use_for_secret_stores', 'repositories.use_for_registries', 'repositories.use_for_databases', 'repositories.use_for_runners', 'repositories.use_for_notifications', 'repositories.use_for_sso', 'repositories.use_for_ldap', 'repositories.use_for_syslog', 'repositories.use_for_chat_assistant', 'repositories.use_for_disclaimer', 'repositories.use_for_defaults', 'repositories.use_for_logo', 'repositories.use_for_icon', 'repositories.use_for_name', 'repositories.use_for_links', 'repositories.use_for_roles', 'repositories.use_for_categories', 'repositories.use_for_constants', 'repositories.use_for_repositories', 'repositories.repository', 'repositories.repo_file', 'repositories.use_for_labels', 'repositories.use_for_announcements', 'repositories.use_for_general', 'repositories.use_for_mcp', 'repositories.use_for_groups', 'repositories.use_for_users', 'repositories.use_for_ssh', 'repositories.path',
                                'credentials.repository', 'credentials.repo_file', 'runners.repository', 'runners.repo_file',
                                'announcements.name', 'announcements.repository', 'announcements.repo_file', 'settings.seed_managed_fields',
                                'disclaimer_versions.repository', 'disclaimer_versions.repo_file',
@@ -1390,6 +1390,9 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("oauth2_providers", "audience", "TEXT", true, "NULL"), messages, success, failed);
   await checkPromise(addColumn("oauth2_providers", "username_claim", "varchar(250)", true, "NULL"), messages, success, failed);
   await checkPromise(addColumn("oauth2_providers", "groups_claim", "varchar(250)", true, "NULL"), messages, success, failed);
+  // a repository may read one of its folders as its root (#1634, models/repo.model.js folderOf) :
+  // NULL for the whole repository, as every one of before
+  await checkPromise(addColumn("repositories", "path", "varchar(250)", true, "NULL"), messages, success, failed);
   // the connections turned on or off (their page's Enabled) : one turned off is not used, its use
   // refused saying so (lib/enabledRecords.js) ; on for those from before
   for (const table of ENABLED_TABLES) {

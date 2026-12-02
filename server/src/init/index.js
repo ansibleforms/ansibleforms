@@ -265,6 +265,10 @@ const initOnce = async function({ boot = false } = {}){
       logger.warning("Failed to generate ssh keys: " + err)
     })
 
+  // the folder each repository reads as its root (models/repo.model.js folderOf) : known before
+  // the seed, the boot pulls and the read of the objects below
+  await Repository.refreshPaths()
+
   const startBackground = !backgroundStarted
   if(startBackground){
     backgroundStarted = true

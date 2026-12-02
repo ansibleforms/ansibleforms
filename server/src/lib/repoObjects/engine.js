@@ -129,7 +129,8 @@ const holdingOf = (desc) => (desc.single ? titleOf(desc) : `the ${titleOf(desc).
 const fileKey = (desc) => fileKeyOf(desc.key);
 
 /**
- * Whether a repository's working tree is there.
+ * Whether a repository's working tree is there : the folder it reads as its root (its whole
+ * checkout without one).
  *
  * Args:
  *   name (string): the repository.
@@ -227,8 +228,15 @@ export function asHolding(repository, run) {
  *
  * Returns:
  *   object: the scan (scanRepository's) ; an empty one when it is not cloned.
+ *
+ * Raises:
+ *   Error: its checkout is there and the folder it reads as its root is not (Repo.assertFolder).
  */
-export const scanOf = (name) => scanRepository(Repo.folderOf(name));
+export const scanOf = (name) => {
+  // the folder it reads as its root missing from its checkout : refused, never read as empty
+  Repo.assertFolder(name);
+  return scanRepository(Repo.folderOf(name));
+};
 
 /**
  * A repository's files read whole (scanOf) : a folder of it that cannot be read (no access, a file
@@ -1312,7 +1320,8 @@ function headOf(dir) {
  */
 function treeStamp(name, scan = null) {
   try {
-    const dir = Repo.folderOf(name);
+    // its commit from its checkout, its files from the folder it reads as its root
+    const dir = Repo.checkoutOf(name);
     return [headOf(dir), (scan || scanOf(name)).stamp].join("\n");
   } catch {
     return null;
@@ -1824,7 +1833,8 @@ export async function preview(desc, name) {
  */
 async function pullFor(desc, name, why) {
   try {
-    if (fs.existsSync(Repo.folderOf(name))) {
+    // its checkout there : pulled, else cloned
+    if (fs.existsSync(Repo.checkoutOf(name))) {
       await Repository.pull(name);
       return "pulled";
     }

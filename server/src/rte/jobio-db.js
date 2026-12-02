@@ -63,6 +63,9 @@ const dbJobIO = {
    *   Error: the repository named is not one used for playbooks.
    */
   async playbookDirectory(jobId, playbookSubPath = "", playbookRepository = "") {
+    // the folder each repository reads as its root, as the database says it now (this process may
+    // follow no change notice)
+    await Repository.refreshPaths();
     const directory = playbookRepository
       ? await Repository.playbookRepositoryRoot(playbookRepository)
       : (await Repository.getAnsiblePath()) || ansibleConfig.path;
@@ -70,12 +73,17 @@ const dbJobIO = {
   },
 
   /**
-   * Where the inventories a form names are (lib/inventories.js).
+   * Where the inventories a form names are (lib/inventories.js) : each repository's from the folder
+   * it reads as its root.
    *
    * Returns:
    *   Promise<object[]>: [{ repository, root }].
    */
-  inventoryRoots: () => Repository.getInventoryRoots(),
+  inventoryRoots: async () => {
+    // the folder each repository reads as its root, as the database says it now
+    await Repository.refreshPaths();
+    return Repository.getInventoryRoots();
+  },
 
   /**
    * Stores an output row, masked (Job.createOutput).

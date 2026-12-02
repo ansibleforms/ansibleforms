@@ -1186,7 +1186,8 @@ export async function adoptKeyFiles(key, repository, opts = {}) {
   const row = (rows || []).find((r) => r.name === name);
   if (!row || !Number(row[k.flag]) || !Repo.isValidName(name)) throw new Errors.BadRequestError(`'${name}' is no repository used for the ${key}`);
   const dir = Repo.folderOf(name);
-  if (!fs.existsSync(path.join(dir, ".git"))) throw new Errors.ConflictError(`Repository '${name}' is not cloned yet`);
+  // its checkout cloned, and the folder it reads as its root there
+  if (!fs.existsSync(path.join(Repo.checkoutOf(name), ".git")) || !fs.existsSync(dir)) throw new Errors.ConflictError(`Repository '${name}' is not cloned yet`);
   // the local files giving it (localSource), relative to its local folder ; each to the same path in
   // the key's own folder of the repository (its local folder is that folder : constants/aa.yaml)
   const local = localSource(k, new Map());

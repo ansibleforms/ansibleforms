@@ -19,7 +19,7 @@ import { resolveTargetDir, configRepoFromPath, claimAllOrRollback } from "../lib
 import Helpers from "../lib/common.js";
 import Settings from './settings.model.js';
 import AJVErrorParser from './ajvErrorParser.model.js';
-import { repoFolder } from "./repo.model.js";
+import Repo, { repoFolder } from "./repo.model.js";
 import { findOwner, formsSkipTest, realPathOf } from "../lib/repoObjects/ownedPaths.js";
 import { isInside } from "../lib/projectFiles.js";
 import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources } from "../lib/configKeys.js";
@@ -241,6 +241,7 @@ async function getSaveTargets() {
   const repoFolders = await Repository.getFormsFolders()
   const repoMode = repoFolders.length > 0
   for (const folder of repoFolders) {
+    // its checkout : cloned or not
     const repoDir = repoFolder(folder.name)
     if (!fs.existsSync(path.join(repoDir, ".git"))) {
       throw new Error(`The forms repository '${folder.name}' is not cloned yet ; clone it from the repositories settings first`)
@@ -257,8 +258,9 @@ async function getSaveTargets() {
   if (repoConfigPath) {
     targetConfigPath = repoConfigPath
   } else if (repoMode && repoFolders.length === 1) {
-    // no config in any repository yet : adopt the single forms repository root
-    targetConfigPath = path.join(repoFolder(repoFolders[0].name), "config.yaml")
+    // no config in any repository yet : adopt the single forms repository root (the folder it
+    // reads as its root)
+    targetConfigPath = path.join(Repo.folderOf(repoFolders[0].name), "config.yaml")
   }
   // staging is the default target for new files in repository mode ; it is
   // listed last so an existing repository file is always matched first
@@ -789,7 +791,8 @@ async function formsFolders() {
  *   string: the place.
  */
 function formPlace(dir, source) {
-  if (dir.name) return `${dir.name}/${path.relative(repoFolder(dir.name), path.join(dir.path, source)).split(path.sep).join("/")}`
+  // in the folder the repository reads as its root, as every path of it the app shows
+  if (dir.name) return `${dir.name}/${path.relative(Repo.folderOf(dir.name), path.join(dir.path, source)).split(path.sep).join("/")}`
   if (dir.staging) return `staging/${source}`
   return source
 }
@@ -1305,7 +1308,8 @@ export function resolveSelfRepository(form, repository, error = () => {}) {
  *   repository (string|null): the repository the form is read from ; null : none.
  */
 export function attachOwnRepository(form, repository) {
-  const own = { name: repository || "", path: repository ? path.resolve(repoFolder(repository)) : "" }
+  // its folder : the one the repository reads as its root (its whole checkout without one)
+  const own = { name: repository || "", path: repository ? path.resolve(Repo.folderOf(repository)) : "" }
   form.ownRepository = own
   for (const sub of Array.isArray(form.subforms) ? form.subforms : []) if (sub && typeof sub === "object") sub.ownRepository = own
 }

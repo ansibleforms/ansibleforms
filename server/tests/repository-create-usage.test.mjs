@@ -11,7 +11,7 @@ process.env.DB_USER ||= "test";
 process.env.DB_PASSWORD ||= "test";
 
 vi.mock("../src/models/repo.model.js", () => ({
-  default: { isValidName: (name) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(String(name || "")) },
+  default: { isValidName: (name) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(String(name || "")), assertFolder: () => {}, setPath: () => {}, setPaths: () => {}, pathOf: () => "", normalizePath: (v) => String(v ?? "").trim().replace(/\/+$/, ""), isValidPath: () => true, },
 }));
 
 vi.mock("../src/models/crud.model.js", () => {

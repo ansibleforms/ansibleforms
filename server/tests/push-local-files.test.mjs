@@ -39,6 +39,7 @@ beforeAll(async () => {
   const { default: Repository } = await import("../src/models/repository.model.js");
   const { default: Repo } = await import("../src/models/repo.model.js");
   Repo.folderOf = (name) => repo(name);
+  Repo.checkoutOf = (name) => repo(name);
   Repo.hasChanges = vi.fn(async () => true);
   const of = (usage) => Object.keys(used).filter((n) => used[n].includes(usage));
   Repository.playbooksRepositories = async () => of("playbooks").map((name, i) => ({ id: i + 1, name }));

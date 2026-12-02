@@ -55,6 +55,7 @@ export function reset(tables = {}) {
   state.busy = {};
   fs.rmSync(ROOT, { recursive: true, force: true });
   fs.mkdirSync(ROOT, { recursive: true });
+  paths.clear();
 }
 
 /**
@@ -256,9 +257,30 @@ export const db = {
 // the repositories' working trees
 export const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "af-repo-objects-"));
 
+// the folder each repository reads as its root (models/repo.model.js folderOf), by name : none, its
+// whole checkout ; a test sets one with repo.setPath
+const paths = new Map();
+
 export const repo = {
-  folderOf: (name) => path.join(ROOT, name),
+  // the content root : the checkout and its folder ; the checkout : what git would run in
+  folderOf: (name) => path.join(ROOT, name, paths.get(name) || ""),
+  checkoutOf: (name) => path.join(ROOT, name),
   isValidName: (name) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(name || ""),
+  pathOf: (name) => paths.get(name) || "",
+  setPath: (name, value) => (value ? paths.set(name, value) : paths.delete(name)),
+  setPaths: (rows) => {
+    paths.clear();
+    for (const r of rows || []) if (r?.path) paths.set(r.name, r.path);
+  },
+  normalizePath: (value) => String(value ?? "").trim().replace(/\/+$/, ""),
+  isValidPath: () => true,
+  // as the model : its checkout there and its folder not, refused
+  assertFolder: (name) => {
+    const rel = paths.get(name);
+    if (rel && fs.existsSync(path.join(ROOT, name)) && !fs.existsSync(path.join(ROOT, name, rel))) {
+      throw new Error(`Repository '${name}' reads its folder '${rel}', which is not in the branch it pulled`);
+    }
+  },
 };
 
 export const repository = {
@@ -283,6 +305,16 @@ export const repository = {
   releaseWrite: async (name) => {
     state.calls.push(`release:${name}`);
   },
+  // the folder a repository reads as its root, as a save gives it : kept as given (the model's own
+  // tests check it, tests/repository-path-model.test.mjs)
+  preparePath: async (data, before) => data.path !== undefined && (data.path || "") !== (before?.path || ""),
+  keepPath: (data, name) => {
+    if (data?.path !== undefined) repo.setPath(name, data.path);
+  },
+  rereadAfterPathChange: async (before, data, name) => {
+    state.calls.push(`reread:${name}`);
+  },
+  refreshPaths: async () => repo.setPaths(state.tables.repositories || []),
   // the forms repositories' forms folders, as the model gives them : the forms subfolder when there
   // is one (dedicated), else the root
   getFormsFolders: async () =>

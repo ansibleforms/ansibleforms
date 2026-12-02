@@ -8,6 +8,7 @@ import { scheduleCell } from '@/lib/scheduleCell';
 import { cronValidationMessage } from './cron';
 import { rruleValidationMessage, defaultRrule } from './rrule';
 import { USAGE_FLAGS, confirmUsageChange, confirmUsageDelete, holdsObjects, usageToast } from '@/lib/repositoryUsage';
+import { repositoryFolderError } from '@/lib/repositoryFolder';
 import { isEnabled } from '@/lib/enabledRecords';
 import { PILL, pill, esc } from '@/lib/tableCells';
 import { defineAsyncComponent, h } from 'vue';
@@ -1393,6 +1394,17 @@ export default function getSettings(t) {
           required: true,
           hidden: true,
           help: t('settings.repositories.helpUri'),
+        },
+        {
+          // the folder of it read as its root (dev, envs/prod) : empty, the whole repository ;
+          // checked as it is typed, as the server checks it (lib/repositoryFolder.js)
+          key: 'path',
+          icon: 'folder',
+          label: t('settings.repositories.folder'),
+          placeholder: 'prod',
+          hidden: true,
+          help: t('settings.repositories.helpFolder'),
+          validator: (value) => repositoryFolderError(t, value),
         },
         {
           // pulled on a schedule or not : not stored, read from the schedule (beforeSave clears

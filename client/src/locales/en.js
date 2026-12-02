@@ -1368,6 +1368,10 @@ export default {
       description: 'Git repositories for storing forms, playbooks, config and variable files.',
       helpName: 'Alphanumeric with dash and underscore.',
       helpUri: "Only ssh or https uri's are allowed.",
+      // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
+      folder: 'Folder',
+      helpFolder: "Read as the repository's root, such as prod. Empty: the whole repository.",
+      folderInvalid: 'A folder of the repository, such as envs/prod: no leading /, no .. and no //.',
       placeholderPassword: 'Password or token',
       helpCloneOnStart: 'The repository is pulled (cloned the first time) at every application start.',
       cloneOnStartShort: 'Pull on start',

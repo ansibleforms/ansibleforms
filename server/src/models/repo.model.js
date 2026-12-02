@@ -35,9 +35,10 @@ function isValidRepoName(name) {
 }
 
 /**
- * A repository's folder : its name checked, and the folder resolved inside the repositories
- * folder (REPO_PATH). Every place that reads or writes a repository's files gets it from here,
- * so a name can never reach a folder outside it.
+ * A repository's checkout, its git working tree : its name checked, and the folder resolved inside
+ * the repositories folder (REPO_PATH), so a name can never reach a folder outside it. git runs
+ * here (Repo.checkoutOf) ; what the app reads and writes is under its content root (Repo.folderOf,
+ * contentFolder), the same folder unless the repository reads one of its folders as its root.
  *
  * Args:
  *   name (string): the repository's name.
@@ -56,6 +57,172 @@ function repoFolder(name) {
     throw new Error(`Invalid repository name: ${name}. Its folder would be outside the repositories folder.`);
   }
   return folder;
+}
+
+// ─── the folder a repository is read from ───────────────────────────────────────
+// A repository may read one of its folders as its root (its `path` : dev, envs/prod) : the app
+// then treats <checkout>/<path> as if it were the whole repository - its forms, playbooks,
+// inventories, workflows and the objects it holds are read from there, and everything the app
+// writes back goes there. git itself still works on the whole checkout (clone, pull, push,
+// status, the history). Two roots, then :
+//   checkoutOf(name)  the git working tree, REPO_PATH/<name> : what git runs in
+//   folderOf(name)    the content root, the checkout and its path : what everything else reads
+// The path of each repository is kept here, in memory, by the repository model (every read of a
+// record, every save, pull, clone and push sets it, and every process refreshes it on a change
+// notice, models/repository.model.js rememberPaths) : folderOf is synchronous and called
+// everywhere, it never waits for the database.
+
+// one folder of the path : as a repository's name, never starting with a dot (.git, a hidden one)
+const SAFE_SEGMENT_REGEX = /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/;
+// the longest path kept (the column's size)
+const MAX_PATH_LENGTH = 250;
+// the path of each repository, by its name ; none : its whole checkout
+const contentPaths = new Map();
+
+/**
+ * A repository's path as it is stored : trimmed, without a trailing slash ; empty for its whole
+ * checkout. Refused when it is not a folder inside the repository : absolute, `..` or `.` in it, an
+ * empty folder (a//b), a hidden one (.git), or characters a folder name of the app never has.
+ *
+ * Args:
+ *   value (any): the path given (null, undefined or '' : the whole checkout).
+ *
+ * Returns:
+ *   string: the path, normalised ('' : none).
+ *
+ * Raises:
+ *   Error: a path that is not a folder inside the repository, saying why.
+ */
+function normalizeRepoPath(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value !== "string") throw new Error("Invalid repository folder: it must be a text, such as dev or envs/prod.");
+  // step 1 : trimmed, its trailing slashes dropped (prod/ is prod)
+  const text = value.trim().replace(/\/+$/, "");
+  if (!text) return "";
+  // step 2 : relative, each folder a plain name
+  if (text.startsWith("/")) throw new Error(`Invalid repository folder: ${text}. It is relative to the repository: no leading /.`);
+  if (text.length > MAX_PATH_LENGTH) throw new Error(`Invalid repository folder: it is longer than ${MAX_PATH_LENGTH} characters.`);
+  for (const part of text.split("/")) {
+    if (!part) throw new Error(`Invalid repository folder: ${text}. It has an empty folder (//).`);
+    if (part === ".." || part === ".") throw new Error(`Invalid repository folder: ${text}. It must stay inside the repository: no . nor .. in it.`);
+    if (!SAFE_SEGMENT_REGEX.test(part) || part.includes("..")) {
+      throw new Error(`Invalid repository folder: ${text}. Each folder has letters, digits, dots, dashes and underscores only, not starting with a dot.`);
+    }
+  }
+  return text;
+}
+
+/**
+ * Whether a path is one a repository can read as its root (normalizeRepoPath accepts it).
+ *
+ * Args:
+ *   value (any): the path.
+ *
+ * Returns:
+ *   boolean: true when it is (an empty one too : the whole checkout).
+ */
+function isValidRepoPath(value) {
+  try {
+    normalizeRepoPath(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The path a repository reads as its root, as kept in memory : '' for its whole checkout (and for
+ * a repository this process has not read yet).
+ *
+ * Args:
+ *   name (string): the repository.
+ *
+ * Returns:
+ *   string: its path.
+ */
+function contentPathOf(name) {
+  return contentPaths.get(String(name ?? "")) || "";
+}
+
+/**
+ * Keeps a repository's path in memory : what folderOf reads from now on. A path that is not valid
+ * (a row written by hand) is kept as none, said in the log : never a folder outside the checkout.
+ *
+ * Args:
+ *   name (string): the repository.
+ *   value (any): its path, as stored (null or '' : its whole checkout).
+ */
+function setContentPath(name, value) {
+  if (!isValidRepoName(name)) return;
+  let normalized = "";
+  try {
+    normalized = normalizeRepoPath(value);
+  } catch (e) {
+    logger.error(`Repository '${name}': its folder is not valid, its whole checkout is read meanwhile: ${e.message}`);
+  }
+  if (normalized) contentPaths.set(name, normalized);
+  else contentPaths.delete(name);
+}
+
+/**
+ * Keeps the paths of every repository in memory at once, from the rows of the repositories table :
+ * a repository no longer there is forgotten.
+ *
+ * Args:
+ *   rows (object[]): every repository ({ name, path }).
+ */
+function setContentPaths(rows) {
+  contentPaths.clear();
+  for (const row of rows || []) setContentPath(row?.name, row?.path);
+}
+
+/**
+ * A repository's content root : its checkout, and its path in it when it reads one of its folders
+ * as its root. Every read and write of its files (forms, playbooks, objects, the designer's
+ * explorers) goes through here ; git runs in its checkout (checkoutOf).
+ *
+ * Args:
+ *   name (string): the repository.
+ *   sub (string): its path, when the caller has it (an RTE told by the controller) ; the one kept
+ *     in memory by default.
+ *
+ * Returns:
+ *   string: the folder.
+ *
+ * Raises:
+ *   Error: an invalid name or path, or a folder outside the checkout.
+ */
+function contentFolder(name, sub = contentPathOf(name)) {
+  const checkout = repoFolder(name);
+  const rel = normalizeRepoPath(sub);
+  if (!rel) return checkout;
+  const folder = path.resolve(checkout, rel);
+  if (!folder.startsWith(checkout + path.sep)) {
+    throw new Error(`Invalid repository folder: ${rel}. It would be outside the repository.`);
+  }
+  return folder;
+}
+
+/**
+ * Refuses to read a repository whose folder is not in its checkout : a pull that worked on a branch
+ * without that folder (a typo, a folder renamed in git) is never read as an empty repository, which
+ * would remove every object it holds. A repository not cloned yet, or read whole, passes.
+ *
+ * Args:
+ *   name (string): the repository.
+ *
+ * Raises:
+ *   Error: its checkout is there and its folder is not, naming both.
+ */
+function assertContentFolder(name) {
+  const rel = contentPathOf(name);
+  if (!rel) return;
+  const checkout = repoFolder(name);
+  if (!fs.existsSync(checkout)) return;
+  const folder = contentFolder(name);
+  if (!fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error(`Repository '${name}' reads its folder '${rel}', which is not in the branch it pulled: nothing was read, its objects stay as they are. Add the folder in git, or change the repository's folder.`);
+  }
 }
 
 function validateBranch(branch) {
@@ -83,8 +250,17 @@ const Repo={
 
 }
 
-Repo.folderOf = repoFolder;
+// the content root (what the app reads and writes) and the checkout (what git runs in)
+Repo.folderOf = contentFolder;
+Repo.checkoutOf = repoFolder;
 Repo.isValidName = isValidRepoName;
+// the folder a repository reads as its root : checked, kept, read back
+Repo.normalizePath = normalizeRepoPath;
+Repo.isValidPath = isValidRepoPath;
+Repo.pathOf = contentPathOf;
+Repo.setPath = setContentPath;
+Repo.setPaths = setContentPaths;
+Repo.assertFolder = assertContentFolder;
 
 // ─── signing in to git ──────────────────────────────────────────────────────────
 // A repository's address is cloned as it is : no user and no token in it, so none in its
@@ -206,6 +382,8 @@ Repo.rename = function (oldName, newName) {
     }
     logger.notice(`Moving repository working tree ${oldName} -> ${newName}`);
     fs.renameSync(from, to);
+    // the folder it reads as its root goes with it
+    setContentPath(newName, contentPathOf(oldName));
     return true;
 };
 
@@ -385,6 +563,21 @@ Repo.pull = async function (name, auth = null, uri = null) {
       return await Cmd.executeSilentCommand({directory:directory,command:command,description:"Pulling from git",env:Repo.authEnv(auth)},true)
 };
 
+/**
+ * The pathspec a git command that stages or lists changes is given : the folder a repository reads
+ * as its root, quoted, after `--` ; nothing for one read whole.
+ *
+ * Args:
+ *   name (string): the repository.
+ *
+ * Returns:
+ *   string: ' -- <path>', or ''.
+ */
+function pathspecOf(name) {
+  const rel = contentPathOf(name);
+  return rel ? ` -- ${quote([rel])}` : "";
+}
+
 // does the working tree have uncommitted changes, or local commits not yet
 // pushed to the remote ? (issue #414, used to flag unpushed designer work)
 Repo.hasChanges = async function (name) {
@@ -398,7 +591,9 @@ Repo.hasChanges = async function (name) {
     // `false` skips the guard and runs `git pull` over a working tree the designer has
     // uncommitted work in, which is exactly the race it was added for (issue #414). It
     // also made the settings page report a dirty repository as clean.
-    const dirty = await Cmd.executeSilentCommand({ directory, command: "git status --porcelain", description: "Checking status" }, true)
+    // a repository reading one of its folders as its root : the changes in that folder only, the
+    // only ones its Push stages (Repo.sync)
+    const dirty = await Cmd.executeSilentCommand({ directory, command: `git status --porcelain${pathspecOf(name)}`, description: "Checking status" }, true)
     if (clean(dirty).length > 0) return true
     try {
       // count commits ahead of the upstream. THIS one is genuinely allowed to fail: a
@@ -426,8 +621,10 @@ Repo.sync = async function (name, message, auth = null, uri = null) {
     const safeMessage = quote([message || "AnsibleForms forms sync"])
     const gitCommit = `git -c user.name="AnsibleForms" -c user.email="ansibleforms@localhost" commit -m ${safeMessage}`
 
-    // stage everything (the working tree of a forms repo is fully managed by AnsibleForms)
-    out.push(await Cmd.executeSilentCommand({ command: "git add -A", directory, description: "Staging changes" }, true))
+    // stage everything (the working tree of a forms repo is fully managed by AnsibleForms) ; of a
+    // repository reading one of its folders as its root, that folder only : the app never commits
+    // another one
+    out.push(await Cmd.executeSilentCommand({ command: `git add -A${pathspecOf(name)}`, directory, description: "Staging changes" }, true))
 
     // commit ; "nothing to commit" is not an error, the push may still be needed
     try {
@@ -575,4 +772,4 @@ Repo.git = function (directory, args, opts = {}) {
 };
 
 export default  Repo;
-export { validateRepoName, isValidRepoName, repoFolder, validateBranch, validateUri, validateHostname };
+export { validateRepoName, isValidRepoName, repoFolder, contentFolder, normalizeRepoPath, isValidRepoPath, validateBranch, validateUri, validateHostname };

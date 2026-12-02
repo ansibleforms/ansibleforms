@@ -131,6 +131,9 @@ export async function startApp(){
       .then(({ abandoned }) => { if (abandoned) logger.warning(`Abandoned ${abandoned} jobs this node followed before it restarted`); })
       .catch((err) => logger.error('Failed to abandon jobs: ' + (err.message || err)));
   }
+  // the folder each repository reads as its root (models/repo.model.js folderOf), before a request
+  // reads one : the worker read them already, an app node reads them here
+  if (!worker) await (await import('./models/repository.model.js')).default.refreshPaths();
   await ansibleforms.load(app);
 
   if (getExpressionMode() === 'legacy') {

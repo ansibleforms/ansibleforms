@@ -42,6 +42,7 @@ import { useRecordSearch } from '@/composables/useRecordSearch';
 import Helpers from '@/lib/Helpers';
 import { useAppStore } from '@/stores/app';
 import { isEnabled } from '@/lib/enabledRecords';
+import { normalizeRepositoryFolder, repositoryFolderError } from '@/lib/repositoryFolder';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -69,6 +70,8 @@ const credentials = ref([]); // the credentials it can use
 const EDITED = [
   'name',
   'branch',
+  // the folder of it read as its root : none, the whole repository
+  'path',
   'uri',
   'description',
   'credential',
@@ -107,6 +110,8 @@ const toSave = computed(() => {
     EDITED.map((k) => [k, typeof edit.value[k] === 'string' ? edit.value[k].trim() : edit.value[k]]),
   );
   if (!edit.value.pull_scheduled) data.cron = '';
+  // the folder as it is stored : without a trailing slash
+  data.path = normalizeRepositoryFolder(data.path);
   for (const k of Object.keys(data)) if (typeof data[k] === 'boolean') data[k] = data[k] ? 1 : 0;
   return data;
 });
@@ -181,6 +186,8 @@ const canPush = computed(() => usedFor(repo.value).length > 0);
 // the other repositories, as saved : who already has a one-only usage
 const otherRepos = computed(() => others.value.filter((r) => r.name !== repo.value?.name));
 const cronError = computed(() => (edit.value?.pull_scheduled ? cronValidationMessage(t, edit.value.cron) : null));
+// the folder it reads as its root : checked as it is typed, as the server checks it
+const folderError = computed(() => (edit.value ? repositoryFolderError(t, edit.value.path) : ''));
 
 /**
  * Reads the name of the repository the address numbers, from the repositories list.
@@ -303,6 +310,7 @@ const tabFields = computed(() => ({
     ['head', t('settings.fields.head'), repo.value?.head],
     ['name', t('settings.fields.name'), t('settings.repositories.helpName')],
     ['branch', t('settings.fields.branch')],
+    ['path', t('settings.repositories.folder'), t('settings.repositories.helpFolder')],
     ['uri', t('settings.fields.uri'), t('settings.repositories.helpUri')],
     ['description', t('settings.fields.description')],
     ['enabled', t('settings.common.enabled'), t('settings.repositories.enabledHelp')],
@@ -347,6 +355,10 @@ async function save() {
   }
   if (cronError.value) {
     toast.warning(cronError.value);
+    return;
+  }
+  if (folderError.value) {
+    toast.warning(folderError.value);
     return;
   }
   // its object usages turned on or off : one question first, a section per type (Cancel saves
@@ -571,6 +583,21 @@ onMounted(async () => {
               :isFloating="false"
               :required="true"
               :label="t('settings.fields.branch')"
+            />
+            <!-- the folder of it read as its root (dev, envs/prod) : empty, the whole repository ;
+                 changed, the repository is read again from it once saved -->
+            <BsInput
+              class="af-repo-field"
+              v-model="edit.path"
+              v-show="fieldShown('path')"
+              icon="folder"
+              placeholder="prod"
+              :readonly="sourceLocked"
+              :isFloating="false"
+              :hasError="!!folderError"
+              :errors="folderError ? [folderError] : []"
+              :help="t('settings.repositories.helpFolder')"
+              :label="t('settings.repositories.folder')"
             />
             <!-- where it stands : its pull, push and head, each a field of the column, read only ; after
                  its name, description, branch and uri, as every record page's Details -->

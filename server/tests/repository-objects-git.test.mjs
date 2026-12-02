@@ -26,6 +26,8 @@ const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "af-repository-git-"));
 vi.mock("../src/models/repo.model.js", () => ({
   default: {
     folderOf: (name) => path.join(ROOT, name),
+    checkoutOf: (name) => path.join(ROOT, name),
+    assertFolder: () => {}, setPath: () => {}, setPaths: () => {}, pathOf: () => "", normalizePath: (v) => String(v ?? "").trim().replace(/\/+$/, ""), isValidPath: () => true,
     isValidName: (name) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(String(name || "")),
     clone: async (uri, name) => {
       fs.mkdirSync(path.join(ROOT, name), { recursive: true });

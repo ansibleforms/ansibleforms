@@ -27,6 +27,8 @@ vi.mock("../src/models/repo.model.js", () => {
   const nodePath = require("path");
   const Repo = {
     folderOf: (name) => nodePath.join(state.root, name),
+    checkoutOf: (name) => nodePath.join(state.root, name),
+    assertFolder: () => {}, setPath: () => {}, setPaths: () => {}, pathOf: () => "", normalizePath: (v) => String(v ?? "").trim().replace(/\/+$/, ""), isValidPath: () => true,
     isValidName: () => true,
     hasChanges: vi.fn(async (name) => state.dirty.has(name)),
     pull: vi.fn(async () => "Already up to date."),

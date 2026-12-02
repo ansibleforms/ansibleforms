@@ -140,11 +140,16 @@ const listSections = [
     // ... yet the rules of its usages as the app's save : one repository at most per object type
     // (refused, naming the one in use), and a usage turned on or off followed (its objects taken,
     // or unlinked and kept in the app)
+    // ... and its folder (its path) as the app's save takes it : checked and normalised, kept in
+    // memory, and the repository read again from it when it changed
     update: async (d, row) => {
       const RepoObjects = (await import("./repoObjects/index.js")).default;
       await RepoObjects.assertUsageAllowed(d, row.name, row);
+      const pathChanged = await Repository.preparePath(d, row, row.name);
       const res = await CrudModel.update("repositories", d, row.id, seedOpts);
+      Repository.keepPath(d, d.name ?? row.name);
       await Repository.afterUsageChange(row, d.name ?? row.name, seedOpts);
+      if (pathChanged) await Repository.rereadAfterPathChange(row, d, d.name ?? row.name);
       return res;
     },
     remove: (row) => Repository.delete(row.name, seedOpts),

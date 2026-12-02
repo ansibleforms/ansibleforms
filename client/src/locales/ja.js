@@ -1368,6 +1368,10 @@ export default {
       description: 'フォーム、playbook、設定、変数ファイルを保存する Git リポジトリです。',
       helpName: '英数字、ハイフン、アンダースコア。',
       helpUri: 'ssh または https の URI のみ使用できます。',
+      // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
+      folder: 'フォルダー',
+      helpFolder: 'リポジトリのルートとして読むフォルダー（例: prod）。空ならリポジトリ全体。',
+      folderInvalid: 'リポジトリ内のフォルダー（例: envs/prod）。先頭の /、..、// は使えません。',
       placeholderPassword: 'パスワードまたはトークン',
       helpCloneOnStart: 'アプリケーションの起動ごとにリポジトリをプルします（初回はクローン）。',
       cloneOnStartShort: '起動時にプル',

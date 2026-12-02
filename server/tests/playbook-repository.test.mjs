@@ -73,6 +73,26 @@ describe("the folder a playbook runs from, on a socket RTE", async () => {
     jobs.set(83, { paths: { playbookRepo: "first" }, dirs: { playbooks: sent } });
     assert.equal(await socketJobIO.playbookDirectory(83, ""), sent);
   });
+
+  test("files of its own : the folder the controller says each repository reads as its root (#1634)", async () => {
+    // its own clone of infra, in the repositories folder (tests/__mocks__/app.config.js)
+    const own = path.join("/tmp/test-repos", `infra-${process.pid}`);
+    const name = path.basename(own);
+    fs.mkdirSync(path.join(own, "prod", "playbooks"), { recursive: true });
+    try {
+      jobs.set(84, { paths: { playbookRepo: name, playbookRoot: true, folders: { [name]: "prod" } }, dirs: null });
+      assert.equal(await socketJobIO.playbookDirectory(84, ""), path.join(own, "prod"));
+      // without a form naming it : its playbooks folder in that folder
+      jobs.set(85, { paths: { playbookRepo: name, folders: { [name]: "prod" } }, dirs: null });
+      assert.equal(await socketJobIO.playbookDirectory(85, ""), path.join(own, "prod", "playbooks"));
+      // its inventories too, and a repository the controller names no folder for : its whole clone
+      jobs.set(86, { paths: { inventoryRepos: [name, "other"], folders: { [name]: "prod" } }, dirs: null });
+      const roots = await socketJobIO.inventoryRoots(86);
+      assert.deepEqual(roots.slice(1), [{ repository: name, root: path.join(own, "prod") }, { repository: "other", root: "/tmp/test-repos/other" }]);
+    } finally {
+      fs.rmSync(own, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("the Designer's Playbooks section", () => {

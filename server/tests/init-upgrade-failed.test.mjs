@@ -53,7 +53,7 @@ vi.mock("../src/models/settings.model.js", () => ({ default: { getLogo: async ()
 vi.mock("../src/models/ssh.model.js", () => ({ default: { generate: async () => {} } }));
 vi.mock("../src/models/form.model.js", () => ({ default: { initBackupFolder: () => {} } }));
 vi.mock("../src/models/job.model.js", () => ({ default: {} }));
-vi.mock("../src/models/repository.model.js", () => ({ default: { releaseStaleClaims: async () => 0, clone: async () => {} } }));
+vi.mock("../src/models/repository.model.js", () => ({ default: { releaseStaleClaims: async () => 0, clone: async () => {}, refreshPaths: async () => {} } }));
 vi.mock("../src/models/schedule.model.js", () => ({ default: { releaseStale: async () => 0, launch: async () => {} } }));
 vi.mock("../src/models/backup.model.js", () => ({ default: {} }));
 vi.mock("../src/models/user.model.js", () => ({ default: { findByUsername: async () => ({ id: 1 }) } }));

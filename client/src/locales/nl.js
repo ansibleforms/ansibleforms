@@ -1397,6 +1397,10 @@ export default {
       description: 'Git-repositories voor formulieren, playbooks, configuratie en variabelenbestanden.',
       helpName: 'Alfanumeriek met streepje en underscore.',
       helpUri: "Alleen ssh of https uri's zijn toegestaan.",
+      // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
+      folder: 'Map',
+      helpFolder: 'Gelezen als de root van de repository, bijvoorbeeld prod. Leeg: de hele repository.',
+      folderInvalid: 'Een map van de repository, bijvoorbeeld envs/prod: geen / vooraan, geen .. of //.',
       placeholderPassword: 'Wachtwoord of token',
       helpCloneOnStart: 'De repository wordt bij elke start van de applicatie gepulld (de eerste keer gekloond).',
       cloneOnStartShort: 'Pullen bij start',
