@@ -676,11 +676,28 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   height: calc(1.5rem + 0.75rem + 2px);
   min-width: 6rem;
 }
-/* a table's search box on the title line : as .af-table-search (styles/tables.scss) */
+/* a search box on the title line (a table's, the designer's) : as .af-table-search
+   (styles/tables.scss), drawn as the box it will be - the field's frame and its icon's part on
+   the left grey, the rest of it empty - not a grey bar */
 .af-sk-search {
   flex: 1 1 8rem;
   max-width: 20rem;
   min-width: 8rem;
+  position: relative;
+  border: 1px solid var(--af-field-border, var(--bs-border-color));
+  background: var(--bs-body-bg);
+  animation: none;
+  overflow: hidden;
+}
+.af-sk-search::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2.5rem;
+  border-right: 1px solid var(--af-field-border, var(--bs-border-color));
+  background: linear-gradient(90deg, var(--bs-secondary-bg) 0%, var(--bs-tertiary-bg) 40%, var(--bs-secondary-bg) 80%);
+  background-size: 300% 100%;
+  animation: af-sk-shimmer 1.4s ease-in-out infinite;
 }
 /* ------------------------------------------------------------------ */
 /* a tab and a word of a title                                        */
