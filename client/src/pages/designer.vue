@@ -1650,8 +1650,8 @@ provide('designer', {
           </div>
         </template>
       </AppSettings>
-      <!-- the user being checked : the title and placeholders where the designer comes -->
-      <AppPageSkeleton v-else />
+      <!-- the user being checked : nothing, no placeholders ; the page and its card come once known
+           (with the designer off, only its message) -->
     </main>
   </div>
 </template>
