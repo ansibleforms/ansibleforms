@@ -369,11 +369,10 @@ Repo.color = function(t){
  *   a move that never happened would be a second no-op at best, and misleading at worst.
  */
 Repo.rename = function (oldName, newName) {
-    validateRepoName(oldName);
-    validateRepoName(newName);
-    const directory = config.repoPath;
-    const from = path.join(directory, oldName);
-    const to = path.join(directory, newName);
+    // both folders as every other : the names checked and the folders kept inside the
+    // repositories folder (repoFolder), so neither can reach a folder outside it
+    const from = repoFolder(oldName);
+    const to = repoFolder(newName);
     if (!fs.existsSync(from)) {
         logger.notice(`Repository '${oldName}' has no working tree to move`);
         return false;
