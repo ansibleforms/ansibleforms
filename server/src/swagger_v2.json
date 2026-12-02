@@ -2874,7 +2874,10 @@
         "security": [ { "bearerAuth": [] } ],
         "tags": ["job"],
         "summary": "Get job by ID",
-        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "output", "in": "query", "required": false, "schema": { "type": "boolean", "default": true }, "description": "false (or 0): the job without its output field, its other fields and rights the same; a quick first read" }
+        ],
         "responses": { "200": { "description": "Job object. Its storedJob is { id, name } of the stored job it was launched from (POST /job with a storedJobId), when the caller may read that stored job (as GET /stored-jobs/{id}); null otherwise, or once that stored job is deleted" }, "404": { "description": "Not found" } }
       },
       "delete": {

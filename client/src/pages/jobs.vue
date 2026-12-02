@@ -792,6 +792,37 @@ function childJobs(id) {
 
 // the newest read of the job's own output (loadOutput)
 let outputSeq = 0;
+// the job whose light read (loadSummary) is on its way : a job opened twice at once (the address
+// and the list's first read) is asked for once
+let summaryFor = null;
+/**
+ * The job's first, light read (GET /api/v2/job/:id?output=0) : its row without its output, so the
+ * page draws its title line, its buttons, its facts and its workflow graph at once, its output
+ * placeholders until the full read (loadOutput) brings it. An answer that comes after the full
+ * read, or for a job left meanwhile, is dropped : it only ever fills an empty page.
+ *
+ * Args:
+ *   id (number|string): the job opened.
+ *
+ * Returns:
+ *   Promise<void>: settles once answered ; a failure is the full read's to say.
+ */
+async function loadSummary(id) {
+  if (summaryFor === String(id)) return;
+  summaryFor = String(id);
+  try {
+    const result = await axios.get(`/api/v2/job/${id}`, { params: { output: 0 } });
+    // the job still opened, nothing of it shown yet : drawn without its output
+    if (result.status === 200 && String(jobId.value) === String(id) && !job.value) job.value = result.data;
+  } catch {
+    // the full read, asked at the same time, says what went wrong
+  } finally {
+    if (summaryFor === String(id)) summaryFor = null;
+  }
+}
+// whether the job shown came with its output : its light read alone (loadSummary) has none, and
+// its output panel shows placeholders until the full read brings it
+const outputRead = computed(() => !!job.value && 'output' in job.value);
 // load job output
 async function loadOutput(id, sub = false) {
   if (!id) {
@@ -801,6 +832,10 @@ async function loadOutput(id, sub = false) {
   if (!sub) {
     jobId.value = id;
     jobMissing.value = false;
+    // a job opened (none of it shown yet : the address emptied it for another job) : its light
+    // read beside the full one, so its facts do not wait for its output ; a live re-read of the
+    // job shown does not ask for it
+    if (!job.value) loadSummary(id);
   }
   let result;
   // the job's own read : numbered, so an older one that answers late (a big output, the live
@@ -810,7 +845,12 @@ async function loadOutput(id, sub = false) {
   try {
     result = await axios.get(`/api/v2/job/${id}`);
   } catch (err) {
-    if (!sub && seq === outputSeq) jobMissing.value = true;
+    if (!sub && seq === outputSeq) {
+      jobMissing.value = true;
+      // shown from its light read alone : its output never comes, the page says it is missing
+      // as it did before the light read (rather than placeholders that never go)
+      if (job.value && !('output' in job.value)) job.value = null;
+    }
     throw err;
   }
   if (!sub && seq !== outputSeq) return;
@@ -1989,7 +2029,8 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
-        <!-- the job being read : its facts and its output as grey placeholders -->
+        <!-- the job being read : its facts and its output as grey placeholders, until its light read
+             (loadSummary) draws the page around its output -->
         <template v-if="isJobPage && !job && !jobMissing">
           <AppSkeleton shape="facts" :count="6" />
           <AppSkeleton shape="output" :count="14" />
@@ -2177,9 +2218,12 @@ onMounted(async () => {
               </div>
             </div>
 
+            <!-- the output still on its way (the job drawn from its light read) : its panel as grey
+                 placeholders, the page around it already there -->
+            <AppSkeleton v-if="!outputRead" shape="output" :count="14" />
             <!-- the output, in a panel : its toolbar on top - what is shown at the left, what to
                  do with it at the right -->
-            <div ref="outputPanel" class="af-output-panel">
+            <div v-else ref="outputPanel" class="af-output-panel">
               <div class="af-output-toolbar">
                 <div class="af-output-label">
                   <!-- fold or unfold every section, PLAY and TASK of the output -->

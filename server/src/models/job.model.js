@@ -1743,8 +1743,28 @@ Job.registerOutputSecrets = async function (jobId, { form = "", extravars = {}, 
   registerJobSecrets(jobId, secrets);
 };
 
-Job.findById = async function (user, id, asText, logSafe = false) {
-  logger.info(`Finding job ${id}`);
+/**
+ * Reads one job as the caller may see it (who sees every job, the job's owner, or an approver
+ * while it waits for their approval), with its output or without it.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   id (number|string): the job.
+ *   asText (boolean): the output as plain text, else as the page's html.
+ *   logSafe (boolean): the extravars with their passwords masked.
+ *   withOutput (boolean): its output read too ; false : the job's own row alone, without
+ *     `output` (the job page's first, light read : its facts, its buttons and its workflow
+ *     graph, which is a column of the row, while the output may take a while to read).
+ *
+ * Returns:
+ *   Promise<object>: the job.
+ *
+ * Raises:
+ *   Errors.NotFoundError: no such job.
+ *   Errors.AccessDeniedError: the user may not read it.
+ */
+Job.findById = async function (user, id, asText, logSafe = false, withOutput = true) {
+  logger.info(`Finding job ${id}${withOutput ? "" : " (without its output)"}`);
   var query;
   var params;
   await Job.checkExists(id);
@@ -1775,6 +1795,9 @@ Job.findById = async function (user, id, asText, logSafe = false) {
     // form by its definition - a password field whose key the regex does not catch (`pw`)
     // was returned readable
     if (logSafe) job.extravars = await maskPasswordFields(job.form, Helpers.logSafe(job.extravars));
+    // the light read : the row alone, no `output` at all (an empty one would read as an output
+    // with nothing in it)
+    if (!withOutput) return { ...job, job_log: job.job_log ?? null };
     // get output summary
     res = await mysql.do(
       `SELECT 
