@@ -166,7 +166,9 @@ const indent = (i) => `${INDENTS[i % INDENTS.length] * 1.5}rem`;
 // a designer section : its grid as the section lays it out (its explorer's width, folded or not),
 // a toolbar's icon buttons, its explorer's rows nested as files in folders
 const sectionColumns = computed(() => props.columns || explorerColumns(EXPLORER_WIDTH.start));
-const TOOLBAR_BUTTONS = 14;
+// a designer section's toolbar : as many buttons as its own (19, a form's YAML), each as wide
+// (measured on the page : 46px wide, 38px high, 4px apart)
+const TOOLBAR_BUTTONS = 19;
 const TREE_ROWS = 9;
 const TREE_DEPTHS = [0, 1, 2, 2, 1, 2, 2, 2, 1];
 const treeIndent = (i) => `${0.75 + TREE_DEPTHS[(i - 1) % TREE_DEPTHS.length] * 1.25}rem`;
@@ -633,7 +635,8 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
 }
 .af-sk-tool {
   display: inline-block;
-  width: calc(1.5rem + 0.75rem + 2px);
+  /* a toolbar's icon button : 46px wide (its icon, its padding, its border), a button's height */
+  width: 46px;
   height: calc(1.5rem + 0.75rem + 2px);
 }
 .af-sk-section-grid {
