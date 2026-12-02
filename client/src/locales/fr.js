@@ -1466,6 +1466,11 @@ export default {
       description: 'Dépôts Git pour stocker les formulaires, playbooks, configuration et fichiers de variables.',
       helpName: 'Alphanumérique avec tiret et underscore.',
       helpUri: 'Seules les URI SSH ou HTTPS sont autorisées.',
+      // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
+      folder: 'Dossier',
+      helpBranch: 'La branche que ce dépôt tire et sur laquelle il pousse.',
+      helpFolder: 'Tout est lu à partir de ce dossier. Vide : tout le dépôt.',
+      folderInvalid: 'Un dossier du dépôt, par exemple envs/prod : pas de / au début, ni .. ni //.',
       placeholderPassword: 'Mot de passe ou jeton',
       helpCloneOnStart: "Le dépôt est mis à jour (cloné la première fois) à chaque démarrage de l'application.",
       cloneOnStartShort: 'Pull au démarrage',

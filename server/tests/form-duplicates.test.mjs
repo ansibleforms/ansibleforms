@@ -33,7 +33,7 @@ vi.mock("../src/models/db.model.js", () => ({
 }));
 vi.mock("../src/models/repo.model.js", () => {
   const folderOf = (name) => path.join(ROOT, name);
-  return { default: { folderOf, isValidName: () => true }, repoFolder: folderOf };
+  return { default: { folderOf, checkoutOf: folderOf, assertFolder: () => {}, setPath: () => {}, pathOf: () => "", isValidName: () => true }, repoFolder: folderOf };
 });
 vi.mock("../src/models/settings.model.js", () => ({ default: { findConfigYaml: async () => ({}), resolveConfigInDatabase: () => false } }));
 // the warnings, recorded

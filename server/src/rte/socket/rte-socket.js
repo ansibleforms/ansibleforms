@@ -257,6 +257,22 @@ function emit(jobId, item) {
 // ─── the job's I/O over the socket (rte/ansible-core.js) ──────────────────────
 
 /**
+ * A repository's root on this RTE (its own clone) : the folder of it the controller reads as its
+ * root (the run message's paths.folders), its whole clone without one. This RTE has no database :
+ * the controller says it with each job.
+ *
+ * Args:
+ *   repo (string): the repository.
+ *   folders (object): the folder each repository reads as its root, by name (paths.folders).
+ *
+ * Returns:
+ *   string: the folder.
+ */
+function repoRootOf(repo, folders = {}) {
+  return Repo.folderOf(repo, typeof folders?.[repo] === "string" ? folders[repo] : "");
+}
+
+/**
  * Where a playbooks repository's playbooks are on this RTE (local files) : its playbooks
  * folder when it has one, else its root ; ANSIBLE_PATH without a repository.
  *
@@ -266,9 +282,9 @@ function emit(jobId, item) {
  * Returns:
  *   string: the folder.
  */
-function localPlaybookRoot(repo) {
+function localPlaybookRoot(repo, folders = {}) {
   if (!repo) return ansibleConfig.path;
-  const folder = Repo.folderOf(repo);
+  const folder = repoRootOf(repo, folders);
   const sub = path.join(folder, "playbooks");
   return fs.existsSync(sub) ? sub : folder;
 }
@@ -310,18 +326,18 @@ const socketJobIO = {
     // a form naming its repository (playbookRoot) : that repository's root, sent or cloned here
     if (entry?.paths?.playbookRoot) {
       const repo = entry.paths.playbookRepo;
-      const root = entry.dirs?.playbooks || (entry.dirs ? null : Repo.folderOf(repo));
+      const root = entry.dirs?.playbooks || (entry.dirs ? null : repoRootOf(repo, entry.paths.folders));
       if (!root || !fs.existsSync(root)) throw new Error(`playbookRepository '${repo}' is not a repository used for playbooks`);
       return playbookSubPath ? path.join(root, playbookSubPath) : root;
     }
-    const root = entry?.dirs?.playbooks || localPlaybookRoot(entry?.paths?.playbookRepo || null);
+    const root = entry?.dirs?.playbooks || localPlaybookRoot(entry?.paths?.playbookRepo || null, entry?.paths?.folders);
     return playbookSubPath ? path.join(root, playbookSubPath) : root;
   },
   async inventoryRoots(jobId) {
     const entry = jobs.get(jobId);
     if (entry?.dirs?.inventories) return entry.dirs.inventories;
     const repos = (entry?.paths?.inventoryRepos || []).filter((n) => Repo.isValidName(n));
-    return [{ repository: null, root: appConfig.inventoryPath }, ...repos.map((n) => ({ repository: n, root: Repo.folderOf(n) }))];
+    return [{ repository: null, root: appConfig.inventoryPath }, ...repos.map((n) => ({ repository: n, root: repoRootOf(n, entry?.paths?.folders) }))];
   },
   async writeOutput(jobId, record) {
     emit(jobId, { kind: "output", record: { ...record, output: maskOutput(jobId, record.output) } });

@@ -563,7 +563,8 @@ ProjectFiles.adoptInventory = async function (local, repository) {
   const roots = await ProjectFiles.roots("inventories");
   const repo = roots.find((r) => r.repository && r.repository === repository);
   if (!repo) throw new Errors.BadRequestError(`'${repository}' is no repository used for inventories`);
-  if (!fs.existsSync(path.join(repo.root, ".git"))) throw new Errors.ConflictError(`Repository '${repository}' is not cloned yet`);
+  // its checkout cloned, and the folder it reads as its root there
+  if (!fs.existsSync(path.join(Repo.checkoutOf(repository), ".git")) || !fs.existsSync(repo.root)) throw new Errors.ConflictError(`Repository '${repository}' is not cloned yet`);
   const localRoot = roots.find((r) => !r.repository)?.root || path.resolve(appConfig.inventoryPath);
   const src = path.join(localRoot, name);
   const stat = await fs.promises.lstat(src).catch(() => null);
@@ -650,7 +651,8 @@ async function adoptTargetOf(kind, repository) {
   } else {
     throw new Errors.BadRequestError(`The ${kind} do not move into a repository this way`);
   }
-  if (!fs.existsSync(path.join(Repo.folderOf(name), ".git"))) throw new Errors.ConflictError(`Repository '${name}' is not cloned yet`);
+  // its checkout cloned, and the folder it reads as its root there
+  if (!fs.existsSync(path.join(Repo.checkoutOf(name), ".git")) || !fs.existsSync(Repo.folderOf(name))) throw new Errors.ConflictError(`Repository '${name}' is not cloned yet`);
   return path.resolve(target);
 }
 

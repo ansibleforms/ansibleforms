@@ -23,6 +23,8 @@ vi.mock("../src/models/repo.model.js", () => ({
     maskGitToken: (s) => s,
     info: async () => "abc1234",
     folderOf: (name) => `/nowhere/${name}`,
+    checkoutOf: (name) => `/nowhere/${name}`,
+    assertFolder: () => {}, setPath: () => {}, setPaths: () => {}, pathOf: () => "", normalizePath: (v) => String(v ?? "").trim().replace(/\/+$/, ""), isValidPath: () => true,
     isValidName: (name) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(String(name || "")),
   },
 }));

@@ -1400,6 +1400,11 @@ export default {
       description: 'Repositorios Git para formularios, playbooks, configuración y archivos de variables.',
       helpName: 'Alfanumérico con guión y guión bajo.',
       helpUri: 'Solo se permiten URI ssh o https.',
+      // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
+      folder: 'Carpeta',
+      helpBranch: 'La rama de la que este repositorio hace pull y a la que hace push.',
+      helpFolder: 'Todo se lee desde esta carpeta hacia abajo. Vacía: todo el repositorio.',
+      folderInvalid: 'Una carpeta del repositorio, por ejemplo envs/prod: sin / inicial, ni .. ni //.',
       placeholderPassword: 'Contraseña o token',
       helpCloneOnStart: 'Se hace pull del repositorio (se clona la primera vez) en cada arranque de la aplicación.',
       cloneOnStartShort: 'Pull al iniciar',

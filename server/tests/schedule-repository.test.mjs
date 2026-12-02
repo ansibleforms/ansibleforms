@@ -94,7 +94,7 @@ vi.mock("../src/models/db.model.js", () => ({ default: db }));
 // the repositories' working trees in a folder of their own
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "af-schedules-"));
 vi.mock("../src/models/repo.model.js", () => ({
-  default: { folderOf: (name) => path.join(ROOT, name), isValidName: (name) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(name || "") },
+  default: { folderOf: (name) => path.join(ROOT, name), checkoutOf: (name) => path.join(ROOT, name), assertFolder: () => {}, setPath: () => {}, pathOf: () => "", isValidName: (name) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(name || "") },
 }));
 
 // the write claim, counted

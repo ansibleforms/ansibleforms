@@ -11,6 +11,7 @@ import { reloadConfigSeed, getSeedState } from "../lib/seed.js";
 import { clearSecretCache } from "../secrets/cache.js";
 import { startSyslogServers, reloadSyslogServers } from "../lib/syslogServers.js";
 import CrudModel from "../models/crud.model.js";
+import Repository from "../models/repository.model.js";
 import Schema from "../models/schema.model.js";
 import Help from "../models/help.model.js";
 import cronService from "../services/cron.service.js";
@@ -56,6 +57,9 @@ export async function startCluster() {
   // a model changed : its cached rows go (CrudModel.changed bumps the model's name)
   onEpoch("*", (name) => CrudModel.flushLocal(name));
   onEpoch("secretstore", () => clearSecretCache());
+  // a repository changed on another node (its folder, a new one) : the folder each one reads as its
+  // root, read again (models/repo.model.js folderOf)
+  onEpoch("repositories", () => Repository.refreshPaths());
   onEpoch("env", () => applyChangedEnv());
   // the syslog servers changed on another node : this process's logger follows
   onEpoch("syslogserver", () => reloadSyslogServers());
@@ -63,6 +67,7 @@ export async function startCluster() {
   onEpoch("restore", async () => {
     CrudModel.flushAllLocal();
     clearSecretCache();
+    await Repository.refreshPaths();
     // the schema that came back can be an older release's (the backup taken before an upgrade) :
     // no process keeps its cached "schema is up to date", and the worker patches it again (a
     // restore on an app node waits for that, Schema.upgradeAfterRestore)

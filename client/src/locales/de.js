@@ -1408,6 +1408,11 @@ export default {
       description: 'Git-Repositories für Formulare, Playbooks, Konfiguration und Variablendateien.',
       helpName: 'Alphanumerisch mit Bindestrich und Unterstrich.',
       helpUri: 'Nur SSH- oder HTTPS-URIs sind erlaubt.',
+      // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
+      folder: 'Ordner',
+      helpBranch: 'Der Branch, aus dem dieses Repository zieht und in den es pusht.',
+      helpFolder: 'Alles wird ab diesem Ordner abwärts gelesen. Leer: das ganze Repository.',
+      folderInvalid: 'Ein Ordner des Repositorys, etwa envs/prod: kein / am Anfang, kein .. und kein //.',
       placeholderPassword: 'Passwort oder Token',
       helpCloneOnStart: 'Das Repository wird bei jedem Start der Anwendung gepullt (beim ersten Mal geklont).',
       cloneOnStartShort: 'Beim Start pullen',

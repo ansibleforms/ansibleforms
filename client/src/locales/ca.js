@@ -1464,6 +1464,11 @@ export default {
       description: 'Repositoris Git per desar formularis, playbooks, configuració i fitxers de variables.',
       helpName: 'Alfanumèric amb guions i guions baixos.',
       helpUri: 'Només es permeten URI ssh o https.',
+      // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
+      folder: 'Carpeta',
+      helpBranch: 'La branca de la qual aquest repositori fa pull i a la qual fa push.',
+      helpFolder: 'Tot es llegeix des d’aquesta carpeta cap avall. Buida: tot el repositori.',
+      folderInvalid: 'Una carpeta del repositori, per exemple envs/prod: sense / inicial, ni .. ni //.',
       placeholderPassword: 'Contrasenya o token',
       helpCloneOnStart: "Es fa pull del repositori (es clona la primera vegada) a cada inici de l'aplicació.",
       cloneOnStartShort: 'Pull en iniciar',

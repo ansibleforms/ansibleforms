@@ -373,6 +373,9 @@ const crudConfigs = {
       { name: 'name', isNaturalKey: true, required: true },
       { name: 'uri', required: true },
       { name: 'branch' },
+      // the folder of it read as its root (dev, envs/prod) : none, the whole repository
+      // (models/repo.model.js folderOf)
+      { name: 'path' },
       { name: 'user' },
       { name: 'password', isEncrypted: true, setDefault: true },
       { name: 'description' },

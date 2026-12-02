@@ -1255,13 +1255,17 @@ async function runMessage(jobId, entry) {
   const playbookRepo = playbookRepository || (await Repository.playbooksRepositories())[0]?.name || null;
   const repos = await mysql.do(`SELECT name FROM AnsibleForms.\`repositories\` WHERE use_for_inventories AND ${ENABLED} ORDER BY name`);
   const inventoryRepos = (repos || []).map((r) => r.name);
+  // the folder each of them reads as its root, for an RTE with files of its own (its own clones,
+  // which it reads as the controller does) ; none : the whole repository
+  const { default: Repo } = await import("../models/repo.model.js");
+  const folders = Object.fromEntries([playbookRepo, ...inventoryRepos].filter((n) => n && Repo.pathOf(n)).map((n) => [n, Repo.pathOf(n)]));
   const msg = {
     t: "run",
     jobId,
     contract: SOCKET_CONTRACT,
     sealed: sealJobSecrets(secrets, entry.runner.token, jobId),
     job: { form: rows[0].form, extravars, lastOrder: await Job.lastOrder(jobId) },
-    paths: { playbookRepo, inventoryRepos, ...(playbookRepository ? { playbookRoot: true } : {}) },
+    paths: { playbookRepo, inventoryRepos, ...(Object.keys(folders).length ? { folders } : {}), ...(playbookRepository ? { playbookRoot: true } : {}) },
     ...(image ? { image: image.ref } : {}),
   };
   // a resumable playbook that ran before (its process is gone, Job.resume) : its checkpoints, sealed

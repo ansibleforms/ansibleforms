@@ -131,6 +131,8 @@ vi.mock("../src/models/repo.model.js", () => ({
     maskGitToken: (s) => s,
     isValidName: () => true,
     folderOf: () => process.cwd(),
+    checkoutOf: () => process.cwd(),
+    assertFolder: () => {}, setPath: () => {}, setPaths: () => {}, pathOf: () => "", normalizePath: (v) => String(v ?? "").trim().replace(/\/+$/, ""), isValidPath: () => true,
   },
 }));
 

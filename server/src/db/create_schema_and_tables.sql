@@ -584,6 +584,9 @@ CREATE TABLE `repositories` (
   `use_for_playbooks` tinyint(4) DEFAULT NULL,
   -- added by a patch on an existing install ; keep both paths in sync (schema.model.js)
   `branch` varchar(250) DEFAULT NULL,
+  -- the folder of it read as its root (dev, envs/prod) ; NULL : the whole repository
+  -- (models/repo.model.js folderOf)
+  `path` varchar(250) DEFAULT NULL,
   -- the Config usage of before 7.8.0 : split into the three below by a patch, no longer read
   `use_for_config` tinyint(4) DEFAULT 0,
   -- the roles, the categories and the constants, each from its own file (lib/configKeys.js)

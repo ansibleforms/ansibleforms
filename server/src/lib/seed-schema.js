@@ -588,6 +588,10 @@ const repositoryItem = {
     enabled: bool,
     uri: str,
     branch: str,
+    // the folder of it read as its root (dev, envs/prod) : none, the whole repository ; relative,
+    // each folder a plain name (no leading /, no . nor .., no empty one), a trailing / dropped
+    // (models/repo.model.js normalizeRepoPath checks it again when it is saved)
+    path: { type: "string", pattern: "^\\s*(?:[A-Za-z0-9_][A-Za-z0-9._-]*(?:/[A-Za-z0-9_][A-Za-z0-9._-]*)*/*)?\\s*$" },
     user: str,
     password: str,
     // a credential of the credentials section (or the app), used instead of user/password

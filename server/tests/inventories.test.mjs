@@ -66,6 +66,8 @@ describe("the inventories: the local folder and the repositories that are invent
     // no forms repository : no form file among them (Form.formsFileTest)
     Repository.getFormsFolders = async () => [];
     Repo.hasChanges = vi.fn(async () => true);
+    // the production repository's checkout : where git would run, its .git there
+    Repo.checkoutOf = (name) => path.join(base, "repos", name);
     ({ default: ProjectFiles } = await import("../src/models/projectFiles.model.js"));
   });
   afterAll(() => fs.rmSync(base, { recursive: true, force: true }));

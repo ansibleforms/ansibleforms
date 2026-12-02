@@ -8,6 +8,7 @@ import { scheduleCell } from '@/lib/scheduleCell';
 import { cronValidationMessage } from './cron';
 import { rruleValidationMessage, defaultRrule } from './rrule';
 import { USAGE_FLAGS, confirmUsageChange, confirmUsageDelete, holdsObjects, usageToast } from '@/lib/repositoryUsage';
+import { repositoryFolderError } from '@/lib/repositoryFolder';
 import { isEnabled } from '@/lib/enabledRecords';
 import { PILL, pill, esc } from '@/lib/tableCells';
 import { defineAsyncComponent, h } from 'vue';
@@ -1205,7 +1206,7 @@ export default function getSettings(t) {
       selectable: false,
       // the list's Branch and Head right after the name, before the description ; the dialog and
       // the page keep the fields' order
-      columnOrder: ['name', 'branch', 'head', 'description'],
+      columnOrder: ['name', 'branch', 'path', 'head', 'description'],
       // a row opens the repository's page
       openPage: (item) => `/settings/repositories/${item.id}`,
       // Scheduled pull off : no schedule ; the switch itself is not stored, nor the Usage column
@@ -1321,6 +1322,18 @@ export default function getSettings(t) {
           placeholder: 'main',
           readonly: false,
           required: true,
+          help: t('settings.repositories.helpBranch'),
+        },
+        {
+          // the folder of it read as its root (dev, envs/prod) : empty, the whole repository ;
+          // checked as it is typed, as the server checks it (lib/repositoryFolder.js)
+          key: 'path',
+          icon: 'folder',
+          label: t('settings.repositories.folder'),
+          // a column right of the branch (columnOrder), left out on a narrow table as it
+          hideBelow: 740,
+          help: t('settings.repositories.helpFolder'),
+          validator: (value) => repositoryFolderError(t, value),
         },
         // a commit's 7 characters
         { key: 'head', label: t('settings.fields.head'), noInput: true, hideBelow: 900 },

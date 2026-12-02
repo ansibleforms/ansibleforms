@@ -70,7 +70,7 @@ vi.mock("../src/models/db.model.js", () => ({
 }));
 vi.mock("../src/models/repo.model.js", () => {
   const folderOf = (name) => path.join(ROOT, name);
-  return { default: { folderOf, isValidName: () => true, hasChanges: async () => false }, repoFolder: folderOf };
+  return { default: { folderOf, checkoutOf: folderOf, assertFolder: () => {}, setPath: () => {}, pathOf: () => "", isValidName: () => true, hasChanges: async () => false }, repoFolder: folderOf };
 });
 vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"));
 vi.mock("../config/app.config.js", async () => await import("./__mocks__/app.config.js"));

@@ -93,8 +93,9 @@ async function guardRepositoryCredential(req, existing) {
 // usage type (lib/repoObjects/types.js)
 const USE_FOR_FLAGS = USAGE_FLAGS;
 
-// where its content comes from : the remote and the branch it pulls
-const SOURCE_FIELDS = ['uri', 'branch'];
+// where its content comes from : the remote, the branch it pulls and the folder of it read as its
+// root
+const SOURCE_FIELDS = ['uri', 'branch', 'path'];
 
 /**
  * Refuses to a user who is not an admin a write that chooses what AnsibleForms loads or runs. A
@@ -102,7 +103,7 @@ const SOURCE_FIELDS = ['uri', 'branch'];
  * inventories) is pulled into the configuration, the forms and the playbooks : a user with only
  * connections access who could add one, point an existing one at a git server of their own, or
  * mark one of theirs so, would write the roles (and make themselves admin) or the code the
- * runners execute. Adding or deleting a repository, changing its address or its branch, and
+ * runners execute. Adding or deleting a repository, changing its address, its branch or its folder, and
  * setting or changing any of its use_for_* flags is therefore an admin's, as a runner is
  * (controllers/v2/runner.controller.js assertAdmin). The rest stays open to them : its
  * description, schedule, credential (guardRepositoryCredential), and pulling, pushing or
@@ -249,7 +250,7 @@ const update = async function(req, res) {
     const existing = await Repository.findByName(req.params.name);
     if (!existing) throw new Errors.NotFoundError(i18n.t(req, 'resources.failedFindRepository'));
     const folded = foldConfigUsage(req);
-    // its address, branch and use_for_* flags : an admin's (the rest is the connections user's too)
+    // its address, branch, folder and use_for_* flags : an admin's (the rest is the connections user's too)
     assertRepositoryAdminFields(req, existing);
     const { dropPassword } = await guardRepositoryCredential(req, existing);
     // what turning its object usages on or off did (Repository.afterUsageChange), by type, for the

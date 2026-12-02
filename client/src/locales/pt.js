@@ -1399,6 +1399,11 @@ export default {
       description: 'Repositórios Git para guardar formulários, playbooks, configuração e ficheiros de variáveis.',
       helpName: 'Alfanumérico com hífen e underscore.',
       helpUri: 'Só são permitidos uri ssh ou https.',
+      // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
+      folder: 'Pasta',
+      helpBranch: 'O ramo de onde este repositório faz pull e para onde faz push.',
+      helpFolder: 'Tudo é lido a partir desta pasta. Vazia: o repositório inteiro.',
+      folderInvalid: 'Uma pasta do repositório, por exemplo envs/prod: sem / inicial, nem .. nem //.',
       placeholderPassword: 'Palavra-passe ou token',
       helpCloneOnStart: 'É feito pull do repositório (clonado da primeira vez) em cada arranque da aplicação.',
       cloneOnStartShort: 'Pull ao iniciar',

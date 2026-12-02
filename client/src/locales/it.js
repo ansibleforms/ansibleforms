@@ -1397,6 +1397,11 @@ export default {
       description: 'Repository Git per archiviare formulari, playbook, configurazione e file di variabili.',
       helpName: 'Alfanumerico con trattino e underscore.',
       helpUri: 'Sono consentite solo URI SSH o HTTPS.',
+      // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
+      folder: 'Cartella',
+      helpBranch: 'Il branch da cui questo repository legge e su cui fa il push.',
+      helpFolder: 'Tutto viene letto da questa cartella in giù. Vuota: tutto il repository.',
+      folderInvalid: 'Una cartella del repository, ad esempio envs/prod: niente / iniziale, né .. né //.',
       placeholderPassword: 'Password o token',
       helpCloneOnStart: "Il repository viene aggiornato con un pull (clonato la prima volta) a ogni avvio dell'app.",
       cloneOnStartShort: "Pull all'avvio",

@@ -1345,6 +1345,11 @@ export default {
       description: '用于存储表单、playbook、配置和变量文件的 Git 仓库。',
       helpName: '字母数字，可包含短横线和下划线。',
       helpUri: '只允许 ssh 或 https URI。',
+      // the folder of it read as its root (dev, envs/prod) : its label, its help, why one is refused
+      folder: '文件夹',
+      helpBranch: '此仓库拉取和推送所用的分支。',
+      helpFolder: '从此文件夹往下读取所有内容。留空则读取整个仓库。',
+      folderInvalid: '仓库中的文件夹，例如 envs/prod：不能以 / 开头，不能含 .. 或 //。',
       placeholderPassword: '密码或 token',
       helpCloneOnStart: '每次应用启动时拉取仓库（首次为克隆）。',
       cloneOnStartShort: '启动时拉取',

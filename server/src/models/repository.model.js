@@ -202,6 +202,43 @@ export function sortedById(rows) {
   return [...(rows || [])].sort((a, b) => (Number(a?.id) || 0) - (Number(b?.id) || 0))
 }
 
+/**
+ * Keeps in memory the folder each repository of some rows reads as its root (Repo.setPath) : what
+ * Repo.folderOf gives from now on. A row read without its path (a query of a few columns) changes
+ * nothing.
+ *
+ * Args:
+ *   rows (object|object[]): a repository, or several.
+ *
+ * Returns:
+ *   object|object[]: the same rows.
+ */
+function rememberPaths(rows) {
+  for (const row of [].concat(rows || [])) {
+    if (row && typeof row === "object" && Object.prototype.hasOwnProperty.call(row, "path")) Repo.setPath(row.name, row.path)
+  }
+  return rows
+}
+
+/**
+ * A repository's folder (its path) as a request or a file gives it, checked and normalised as it
+ * is stored : trimmed, without a trailing slash, NULL for the whole repository.
+ *
+ * Args:
+ *   data (object): the fields to save ; its path replaced when it has one.
+ *
+ * Raises:
+ *   Errors.BadRequestError: a path that is not a folder inside the repository.
+ */
+function normalizePathField(data) {
+  if (!data || data.path === undefined) return
+  try {
+    data.path = Repo.normalizePath(data.path) || null
+  } catch (e) {
+    throw new Errors.BadRequestError(e.message)
+  }
+}
+
 class Repository extends CrudModel {
   static modelName = 'repositories';
 
@@ -253,11 +290,15 @@ class Repository extends CrudModel {
     }
     // its flags as they are stored (1 or 0), whoever writes it (the API, the seed, a repositories: entry)
     normalizeUsageFlags(data);
+    // the folder it reads as its root : checked, as it is stored
+    normalizePathField(data);
     // one repository at most per object type (the schedules, the credentials ...), and no usage of
     // a later version
     const objects = await repoObjects()
     await objects.assertUsageAllowed(data, data.name, null);
     const insertId = await super.create(this.modelName, data, opts);
+    // read from that folder from now on : its clone below reads it
+    Repo.setPath(data.name, data.path);
     // made turned off : nothing cloned, nothing read, until it is turned on (update pulls it then)
     if (!isEnabled(data)) return insertId;
     // Don't await - clone happens in background (it can take minutes and the API has to
@@ -296,8 +337,9 @@ class Repository extends CrudModel {
   }
 
   // Override update to handle password properly
-  // the fields an update clears when they are sent empty (see update)
-  static CLEARABLE = ["cron", "credential"]
+  // the fields an update clears when they are sent empty (see update) : its folder too, emptied to
+  // read the whole repository again
+  static CLEARABLE = ["cron", "credential", "path"]
 
   static async update(data, name, opts = {}) {
     logger.info(`Updating repository ${name}`);
@@ -310,6 +352,9 @@ class Repository extends CrudModel {
     }
     // its flags as they are stored (1 or 0), whoever writes it (the API, the seed, a repositories: entry)
     normalizeUsageFlags(data);
+    // the folder it reads as its root : checked, as it is stored ; changed, the repository is read
+    // again from the new one once saved (rereadAfterPathChange)
+    const pathChanged = await Repository.preparePath(data, repo, name);
     // one repository at most per object type : turned on here while another one has it, refused ;
     // a usage of a later version too
     await (await repoObjects()).assertUsageAllowed(data, name, repo);
@@ -360,11 +405,14 @@ class Repository extends CrudModel {
         // moves anything, so its own failures leave the disk untouched.
         moved = Repo.rename(name, newName);
         const res = await super.update(this.modelName, data, repo.id, opts);
+        // the folder it reads as its root, under its new name (Repo.rename moved the one kept)
+        Repository.keepPath(data, newName);
         // release the claim under the NEW name - the row carries it now
         await Repository.writeState("update AnsibleForms.`repositories` set status = ? where name = ?", [repo.status ?? null, newName])
         // its objects (schedules, credentials ...) say they come from it under its new name
         await (await repoObjects()).renameRepository(name, newName).catch((e) => logger.error(`The objects of repository '${name}' still name it so: ${helpers.getError(e)}`))
         await Repository.afterUsageChange(repo, newName, opts)
+        if (pathChanged) await Repository.rereadAfterPathChange(repo, data, newName)
         Repository.resumeIfEnabled(repo, data, newName)
         return res;
       } catch (e) {
@@ -375,6 +423,7 @@ class Repository extends CrudModel {
         if (moved) {
           try {
             Repo.rename(newName, name);
+            Repo.setPath(name, repo.path);
           } catch (e2) {
             logger.error(`Repository '${name}' could not be renamed and its working tree could not be moved back: it is now at '${newName}' while the record still says '${name}'. Move it back by hand. (${helpers.getError(e2)})`)
           }
@@ -385,9 +434,120 @@ class Repository extends CrudModel {
     }
 
     const res = await super.update(this.modelName, data, repo.id, opts);
+    // read from its new folder from now on
+    Repository.keepPath(data, name);
     await Repository.afterUsageChange(repo, name, opts);
+    if (pathChanged) await Repository.rereadAfterPathChange(repo, data, name);
     Repository.resumeIfEnabled(repo, data, name);
     return res;
+  }
+
+  /**
+   * Checks the folder a save gives a repository (its path) and says whether it changes : normalised
+   * as it is stored (data.path replaced), refused when it is no folder inside the repository, and
+   * a change refused while the repository has changes not pushed yet (assertPathChangeAllowed).
+   * The app's save and the config seed's both run it before they write.
+   *
+   * Args:
+   *   data (object): the fields to save.
+   *   before (object): the repository as it is stored.
+   *   name (string): its name.
+   *
+   * Returns:
+   *   Promise<boolean>: true when the save changes its folder.
+   *
+   * Raises:
+   *   Errors.BadRequestError: no folder inside the repository.
+   *   Errors.ConflictError: a change while it has changes not pushed yet.
+   */
+  static async preparePath(data, before, name) {
+    normalizePathField(data)
+    if (data.path === undefined) return false
+    const stored = Repo.isValidPath(before?.path) ? Repo.normalizePath(before?.path) : String(before?.path ?? "")
+    const changed = (data.path || "") !== stored
+    if (changed) await Repository.assertPathChangeAllowed(name)
+    return changed
+  }
+
+  /**
+   * Keeps in memory the folder a save gave a repository (Repo.setPath) : read from there at once.
+   * A save that sends none leaves the one kept.
+   *
+   * Args:
+   *   data (object): the fields saved.
+   *   name (string): its name now.
+   */
+  static keepPath(data, name) {
+    if (data?.path !== undefined) Repo.setPath(name, data.path)
+  }
+
+  /**
+   * Refuses to change the folder a repository reads as its root while its working tree has changes
+   * not pushed yet : they are in the folder it leaves, which its Push would no longer stage (it
+   * stages its folder only, Repo.sync). A repository not cloned yet has none.
+   *
+   * Args:
+   *   name (string): the repository.
+   *
+   * Raises:
+   *   Errors.ConflictError: it has changes not pushed yet.
+   */
+  static async assertPathChangeAllowed(name) {
+    if (!Repo.isValidName(name) || !fs.existsSync(path.join(Repo.checkoutOf(name), ".git"))) return
+    if (await Repository.hasLocalChanges(name)) {
+      throw new Errors.ConflictError(`Repository '${name}' has changes not pushed yet: push or reset it before changing its folder`)
+    }
+  }
+
+  /**
+   * Reads a repository again once the folder it reads as its root changed, as a change of its
+   * branch would want : one pull, its objects read from the new folder as a tree cloned again (an
+   * object whose file is not there is unlinked and kept in the app, never deleted ; one the new
+   * folder gives is taken over, git wins). A folder that is not in the branch fails that pull,
+   * said on the repository, its objects left as they were. A repository turned off, or not cloned
+   * yet, is read once it is pulled or cloned. A failure is logged, never thrown : the record was
+   * saved.
+   *
+   * Args:
+   *   before (object): the repository as it was.
+   *   data (object): the fields saved.
+   *   name (string): its name now.
+   *
+   * Returns:
+   *   Promise<void>
+   */
+  static async rereadAfterPathChange(before, data, name) {
+    const enabled = data.enabled !== undefined ? isEnabled(data) : isEnabled(before)
+    if (!enabled || !Repo.isValidName(name) || !fs.existsSync(Repo.checkoutOf(name))) return
+    logger.notice(`Repository '${name}' reads ${Repo.pathOf(name) ? `its folder '${Repo.pathOf(name)}'` : "its whole checkout"} from now on: reading it again`)
+    try {
+      await Repository.pull(name, { reset: true })
+    } catch (e) {
+      logger.error(`Repository '${name}' could not be read from its new folder: ${helpers.getError(e)}`)
+      // refused before it ran (changes not pushed yet in the new folder) : said where its pull output
+      // is, its page then telling why it was not read ; a pull that ran wrote its own already, and
+      // one busy (another one running) is left to the one that holds it
+      if (e?.name === "ConflictError") {
+        await Repository.writeState("update AnsibleForms.`repositories` set pull_output = ?, pulled_at = NOW(), pull_status = 'failed' where name = ? and COALESCE(status,'') <> 'running'", [`Not read from its folder '${Repo.pathOf(name)}': ${helpers.getError(e)}`, name], { name }).catch(() => {})
+      }
+    }
+  }
+
+  /**
+   * Reads the folder every repository reads as its root from the database into memory
+   * (Repo.setPaths) : at the start of a process, and when another process changed a repository
+   * (its change notice, init/cluster.js). A database that cannot answer (its column not patched
+   * yet) leaves what was known, said in the log.
+   *
+   * Returns:
+   *   Promise<void>
+   */
+  static async refreshPaths() {
+    try {
+      Repo.setPaths(await mysql.do("SELECT name, path FROM AnsibleForms.`repositories`"))
+    } catch (e) {
+      logger.warning(`The folders the repositories read could not be read: ${helpers.getError(e)}`)
+    }
   }
 
   /**
@@ -473,7 +633,7 @@ class Repository extends CrudModel {
     // files read in by the pull itself - before the claim below, which the pull takes too
     const holds = objectTypesOf(repo).length > 0
     let pulled = "not cloned"
-    if (holds && Repo.isValidName(name) && fs.existsSync(Repo.folderOf(name))) {
+    if (holds && Repo.isValidName(name) && fs.existsSync(Repo.checkoutOf(name))) {
       try {
         await Repository.pull(name)
         pulled = "pulled"
@@ -522,14 +682,14 @@ class Repository extends CrudModel {
   }
 
   static async findById(id) {
-    const repo = await super.findById(this.modelName, id);
+    const repo = rememberPaths(await super.findById(this.modelName, id));
     // Mask password for API
     if (repo && repo.password) repo.password = SECRET_MASK;
     return repo;
   }
 
   static async findAll() {
-    const repos = await super.findAll(this.modelName);
+    const repos = rememberPaths(await super.findAll(this.modelName));
     // Mask passwords before returning to API
     repos.forEach(r => {
       if (r.password) r.password = SECRET_MASK;
@@ -539,7 +699,7 @@ class Repository extends CrudModel {
 
   static async findByName(name) {
     logger.debug(`Finding repository ${name}`);
-    const repo = await super.findByName(this.modelName, name);
+    const repo = rememberPaths(await super.findByName(this.modelName, name));
     if (!repo) throw new Error("No repository found with name " + name);
     // Don't mask password here - internal use needs real password
     return repo;
@@ -901,7 +1061,8 @@ class Repository extends CrudModel {
   // in the app, never deleted
   static async clone(name, claimed = false, opts = {}) {
     var output, status, head, repo
-    const fresh = Repo.isValidName(name) && !fs.existsSync(Repo.folderOf(name))
+    // no checkout before it (the folder it reads as its root is checked once cloned)
+    const fresh = Repo.isValidName(name) && !fs.existsSync(Repo.checkoutOf(name))
     const first = !claimed && opts.activate !== false && fresh
     if (!claimed) {
       // the settings' Pull runs a clone, which pulls a repository already cloned
@@ -919,6 +1080,8 @@ class Repository extends CrudModel {
       repo = await Repository.withCredential(await Repository.findByName(name))
       var branch = repo.branch || undefined
       output = await Repo.clone(repo.uri, name, branch, Repository.gitAuth(repo))
+      // the folder it reads as its root : in the branch, or nothing is read (never an empty one)
+      Repo.assertFolder(name)
       if (repo.use_for_forms) {
         output += await Repository.seedFormsRepo(name)
       }
@@ -972,13 +1135,16 @@ class Repository extends CrudModel {
    *   Error: git could not tell (Repo.hasChanges never answers "no changes" on a failure).
    */
   static async assertNoLocalChanges(name) {
-    if (!Repo.isValidName(name) || !fs.existsSync(path.join(Repo.folderOf(name), ".git"))) return
+    if (!Repo.isValidName(name) || !fs.existsSync(path.join(Repo.checkoutOf(name), ".git"))) return
     if (await Repository.hasLocalChanges(name)) {
       throw new Errors.ConflictError(friendlyPullError("", name, true))
     }
   }
 
-  static async pull(name) {
+  // opts.reset : its objects read as a tree cloned again (an object whose file is not there is
+  // unlinked and kept, never deleted) : the folder it reads as its root changed
+  // (rereadAfterPathChange)
+  static async pull(name, opts = {}) {
     var output, status, head
     // a working tree with changes not pushed yet is not pulled over, as the scheduled pull does
     await Repository.assertNoLocalChanges(name)
@@ -997,10 +1163,13 @@ class Repository extends CrudModel {
       // its credential : what the pull signs in with, and the password masked in the output
       if (pullRepo) pullRepo = await Repository.withCredential(pullRepo).catch(() => pullRepo)
       output = await Repo.pull(name, Repository.gitAuth(pullRepo), pullRepo?.uri)
+      // the folder it reads as its root : in the branch it pulled, or nothing is read - never an
+      // empty one, whose read would remove every object it holds
+      Repo.assertFolder(name)
       // its schedules: entries read into the schedule table, still under the claim : what changed
       // is said under git's output
       if (objectTypesOf(pullRepo).length) {
-        output += await (await repoObjects()).afterGit(name, pullRepo)
+        output += await (await repoObjects()).afterGit(name, pullRepo, opts.reset ? { activate: false, reset: true } : undefined)
       }
       // its configuration keys read from config.yaml : deprecated, said (lib/configKeys.js)
       output += await deprecationLines(name)
@@ -1142,7 +1311,7 @@ class Repository extends CrudModel {
   // not cloned, or whose git does not answer, has none to say.
   static async withUnpushed(repositories) {
     return Promise.all((repositories || []).map(async (repo) => {
-      if (!repo?.name || !Repo.isValidName(repo.name) || !fs.existsSync(Repo.folderOf(repo.name))) return { ...repo, unpushed: false }
+      if (!repo?.name || !Repo.isValidName(repo.name) || !fs.existsSync(Repo.checkoutOf(repo.name))) return { ...repo, unpushed: false }
       try {
         return { ...repo, unpushed: await Repo.hasChanges(repo.name) }
       } catch (e) {
@@ -1318,15 +1487,19 @@ class Repository extends CrudModel {
       if (!USAGE_FLAGS.some((flag) => !!Number(syncRepo[flag] ?? 0))) {
         throw new Error(`Repository '${name}' is used for nothing the app writes to (forms, config, playbooks, workflows, inventories, or objects such as schedules)`)
       }
-      const repoDir = Repo.folderOf(name)
+      // its checkout : cloned when it is not there yet
+      const repoDir = Repo.checkoutOf(name)
       let cloned = ""
       if (!fs.existsSync(repoDir)) {
         // first sync : clone it (an empty remote repository is fine), its objects read as every
         // clone into a missing tree reads them (objectsAfterFreshClone) before anything is
         // committed : a file deleted in git is never pushed back, the app's other objects go too
         cloned = await Repo.clone(syncRepo.uri, name, syncRepo.branch || undefined, Repository.gitAuth(syncRepo))
+        Repo.assertFolder(name)
         cloned = `${cloned || ""}${await objectsAfterFreshClone(name, syncRepo, true)}`
       }
+      // the folder it reads as its root, the only one its Push stages : there, or nothing is pushed
+      Repo.assertFolder(name)
       // bind the new staged forms to this repository before committing (only a
       // forms repo receives staged forms ; a config-only repo just pushes config)
       if (syncRepo.use_for_forms) Repository.flushStagingInto(name)

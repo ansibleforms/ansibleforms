@@ -34,6 +34,8 @@ vi.mock("../src/models/repo.model.js", () => ({
     // no working tree : the check for changes not pushed yet has nothing to look at
     isValidName: () => true,
     folderOf: (name) => `/nonexistent/${name}`,
+    checkoutOf: (name) => `/nonexistent/${name}`,
+    assertFolder: () => {}, setPath: () => {}, setPaths: () => {}, pathOf: () => "", normalizePath: (v) => String(v ?? "").trim().replace(/\/+$/, ""), isValidPath: () => true,
   },
 }));
 
