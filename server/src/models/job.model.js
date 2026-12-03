@@ -2127,6 +2127,10 @@ Job.launch = async function ({
 
   logger.debug(`Job id ${jobid} is created`);
   withJobId(extravars, jobid);
+  // and in the row : what the job shows is what its playbook gets, and a runner that reads the
+  // row (an RTE of any version) has the id
+  await mysql.do("UPDATE AnsibleForms.`jobs` SET extravars=? WHERE id=?", [JSON.stringify(extravars), jobid])
+    .catch((err) => logger.error(`Job ${jobid}: could not store its id in its extravars`, err));
 
   // launched from a stored job : it was used just now (stored_jobs.last_used_at)
   if (fromStoredJob) await markStoredJobUsed(fromStoredJob, jobid);
@@ -2302,10 +2306,7 @@ Job.continue = async function ({ form, user, credentials = {}, extravars = {}, j
 
   // A runner reads the job row, so the row holds the extravars this run continues with :
   // pushForminfoToExtravars above may have added what the form gained since the launch.
-  const storedExtravars = { ...extravars };
-  delete storedExtravars.__jobid__;
-  if (storedExtravars.__ansibleforms__?.job) storedExtravars.__ansibleforms__ = { ...storedExtravars.__ansibleforms__, job: { ...storedExtravars.__ansibleforms__.job, id: null } };
-  await mysql.do("UPDATE AnsibleForms.`jobs` SET extravars=? WHERE id=?", [JSON.stringify(storedExtravars), jobid]);
+  await mysql.do("UPDATE AnsibleForms.`jobs` SET extravars=? WHERE id=?", [JSON.stringify(extravars), jobid]);
 
   // Launch job in background and return immediately
   const executeApprovedJob = async () => {
