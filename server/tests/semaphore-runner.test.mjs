@@ -140,10 +140,11 @@ const launched = () => requests.find((r) => r.method === "POST" && r.path === "/
 
 describe("a template on Semaphore", () => {
   test("launched by name with the form's values as extra vars, followed to success", { timeout: 20000 }, async () => {
-    await run({ who: "Mirko", count: 2, __playbook__: "x.yml" }, { db: "db" });
+    const info = { version: "7.9.0", job: { id: 5 } };
+    await run({ who: "Mirko", count: 2, __playbook__: "x.yml", __jobid__: 5, __ansibleforms__: info }, { db: "db" });
     const body = launched().body;
     assert.equal(body.template_id, 3);
-    assert.deepEqual(JSON.parse(body.environment), { who: "Mirko", count: 2, db: { user: "dbuser", password: "s3cret" } }, "no __x__ parameters, the credentials resolved");
+    assert.deepEqual(JSON.parse(body.environment), { who: "Mirko", count: 2, __ansibleforms__: info, db: { user: "dbuser", password: "s3cret" } }, "no __x__ parameters but __ansibleforms__, the credentials resolved");
     assert.equal(jobRow.status, "success");
     assert.equal(jobRow.awx_id, 100, "the task id is the job's external id");
     assert.match(text(), /^ok: \[Running on Semaphore sem \(http:\/\/127\.0\.0\.1:\d+\/\)\]/);

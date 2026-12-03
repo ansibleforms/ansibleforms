@@ -91,6 +91,9 @@ describe("where it is set", () => {
     assert.match(job, /setAnsibleformsExtravars\(extravars, \{ form, formObj, parentId, launch: isStep \? "step"/);
     assert.equal((job.match(/withJobId\(extravars, jobid\)/g) || []).length, 2);
     assert.doesNotMatch(job, /extravars\["__jobid__"\] = jobid/);
+    // the row holds the id too : the job shows it, and an RTE of any version reads it
+    assert.match(job, /withJobId\(extravars, jobid\);\n(.*\n){2} {2}await mysql\.do\("UPDATE AnsibleForms\.`jobs` SET extravars=\? WHERE id=\?", \[JSON\.stringify\(extravars\), jobid\]\)/);
+    assert.doesNotMatch(job, /id: null \} \};/, "never stored without its id");
     assert.match(read("src/rte/ansible-core.js"), /withJobId\(extravars, jobId\)/);
     // a relaunch keeps the submitter
     assert.match(job, /const source = replay \? storedUser\(extravars\) : user;/);

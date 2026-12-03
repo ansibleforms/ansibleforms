@@ -101,10 +101,11 @@ function allows(template, what) {
 }
 
 // the extra vars Semaphore passes to ansible-playbook : the form's values and its resolved
-// credentials, without AnsibleForms' own __x__ execution parameters
+// credentials, and what AnsibleForms tells the playbook (__ansibleforms__), without AnsibleForms'
+// own __x__ execution parameters
 function extraVars(extravars, credentials) {
   const vars = {};
-  for (const [k, v] of Object.entries(extravars || {})) if (!/^__.*__$/.test(k)) vars[k] = v;
+  for (const [k, v] of Object.entries(extravars || {})) if (k === "__ansibleforms__" || !/^__.*__$/.test(k)) vars[k] = v;
   return { ...vars, ...credentials };
 }
 
