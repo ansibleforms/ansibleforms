@@ -511,7 +511,7 @@ describe("the config seed reload", () => {
 
   test("the deprecated variable is documented as such", () => {
     const help = read("help.yaml");
-    assert.match(help, /- name: CONFIG_SEED_RELOAD_SECONDS[\s\S]*?short: Config seed reload interval \(seconds\) \(deprecated\)[\s\S]*?\*\*Deprecated: use `CONFIG_SEED_RELOAD_CRON` ; removed in 8\.0\.\*\*/);
+    assert.match(help, /- name: CONFIG_SEED_RELOAD_SECONDS[\s\S]*?short: Reapply the config seed interval \(seconds\) \(deprecated\)[\s\S]*?\*\*Deprecated: use `CONFIG_SEED_RELOAD_CRON` ; removed in 8\.0\.\*\*/);
     assert.match(read("../DEPRECATED.md"), /^\| `CONFIG_SEED_RELOAD_SECONDS` .*\| `CONFIG_SEED_RELOAD_CRON`.*\| 7\.8\.0 \|$/m);
     assert.match(read("src/app-start.js"), /for \(const warning of seedReloadWarnings\(\)\) logger\.warning\(warning\);/);
   });

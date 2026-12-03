@@ -264,7 +264,7 @@
     version: 7.8.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Config seed reload schedule (cron)
+    short: Reapply the config seed schedule (cron)
     default: "* * * * *"
     description: |
       When the Reapply the config seed system task runs: it checks the config seed file (CONFIG_SEED_PATH) and applies it again when its content has changed.
@@ -281,7 +281,7 @@
     version: 7.9.0
     type: boolean
     allowed: true, false
-    short: Config seed reload on
+    short: Reapply the config seed on
     default: true
     description: |
       Whether the Reapply the config seed system task runs on its schedule (CONFIG_SEED_RELOAD_CRON). Turned off, the seed applies at startup only; it replaces CONFIG_SEED_RELOAD_SECONDS=0, deprecated.
@@ -293,7 +293,7 @@
     version: 6.3.0
     type: integer
     allowed: 0 or a number of seconds
-    short: Config seed reload interval (seconds) (deprecated)
+    short: Reapply the config seed interval (seconds) (deprecated)
     description: |
       **Deprecated: use `CONFIG_SEED_RELOAD_CRON` ; removed in 8.0.** Still read when
       `CONFIG_SEED_RELOAD_CRON` is not set, as a cron, with a warning in the log at start ; when
@@ -743,7 +743,7 @@
     version: 7.8.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Job cleanup schedule (cron)
+    short: Remove old jobs schedule (cron)
     default: "30 2 * * *"
     description: |
       When the Remove old jobs system task runs: it removes the finished jobs older than JOB_RETENTION_DAYS.
@@ -755,7 +755,7 @@
     version: 7.9.0
     type: boolean
     allowed: true, false
-    short: Job cleanup on
+    short: Remove old jobs on
     default: true
     description: |
       Whether the Remove old jobs system task runs on its schedule (JOB_CLEANUP_CRON). Turn it off to keep every finished job, or where they are cleaned up another way.
@@ -767,7 +767,7 @@
     version: 7.8.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Audit log cleanup schedule (cron)
+    short: Remove old audit entries schedule (cron)
     default: "30 3 * * *"
     description: |
       When the Remove old audit entries system task runs: it removes the audit entries older than AUDIT_RETENTION_DAYS.
@@ -779,7 +779,7 @@
     version: 7.9.0
     type: boolean
     allowed: true, false
-    short: Audit log cleanup on
+    short: Remove old audit entries on
     default: true
     description: |
       Whether the Remove old audit entries system task runs on its schedule (AUDIT_CLEANUP_CRON). Turn it off to keep the audit log forever (shipped to a syslog server, for instance).
@@ -791,7 +791,7 @@
     version: 7.8.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Expired tokens cleanup schedule (cron)
+    short: Remove expired tokens schedule (cron)
     default: "0 3 * * *"
     description: |
       When the Remove expired tokens system task runs: it removes the expired sign-in tokens, revocations and API tokens.
@@ -803,7 +803,7 @@
     version: 7.9.0
     type: boolean
     allowed: true, false
-    short: Expired tokens on
+    short: Remove expired tokens on
     default: true
     description: |
       Whether the Remove expired tokens system task runs on its schedule (TOKEN_CLEANUP_CRON). Only housekeeping: an expired token is refused anyway.
@@ -815,7 +815,7 @@
     version: 7.8.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Stored jobs cleanup schedule (cron)
+    short: Remove unused stored jobs schedule (cron)
     default: "0 4 * * *"
     description: |
       When the Remove unused stored jobs system task runs: it removes the stored jobs past their expiry date or unused for STORED_JOB_UNUSED_DAYS, and forgets the nodes gone for a day.
@@ -827,7 +827,7 @@
     version: 7.10.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Paused jobs check schedule (cron)
+    short: Abort expired paused jobs schedule (cron)
     default: "*/5 * * * *"
     description: |
       When the Abort expired paused jobs system task runs: it aborts the jobs paused for longer than JOB_PAUSE_MAX_HOURS.
@@ -839,7 +839,7 @@
     version: 7.9.0
     type: boolean
     allowed: true, false
-    short: Stored jobs cleanup on
+    short: Remove unused stored jobs on
     default: true
     description: |
       Whether the Remove unused stored jobs system task runs on its schedule (STORED_JOB_CLEANUP_CRON). Turn it off to keep every stored job until it is deleted.
@@ -851,7 +851,7 @@
     version: 7.8.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Nightly backup schedule (cron)
+    short: Back up the database schedule (cron)
     default: "0 0 * * *"
     description: |
       When the Back up the database system task runs: it backs up the database and removes the oldest nightly backups beyond NIGHTLY_BACKUP_RETENTION.
@@ -863,7 +863,7 @@
     version: 7.9.0
     type: boolean
     allowed: true, false
-    short: Nightly backup on
+    short: Back up the database on
     default: true
     description: |
       Whether the Back up the database system task runs on its schedule (NIGHTLY_BACKUP_CRON). Turn it off where the instance is backed up another way (volume snapshots, a managed database with its own backups).
@@ -875,7 +875,7 @@
     version: 7.8.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Abandoned jobs schedule (cron)
+    short: End abandoned jobs schedule (cron)
     default: "0 * * * *"
     description: |
       When the End abandoned jobs system task runs: it ends the jobs that ran a day without output and that no runner took.
@@ -887,7 +887,7 @@
     version: 7.8.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Stopped nodes schedule (cron)
+    short: Release stopped nodes schedule (cron)
     default: "* * * * *"
     description: |
       When the Release stopped nodes system task runs: it frees the jobs, claims and runners held by nodes and RTEs that stopped answering.
@@ -900,7 +900,7 @@
     version: 7.8.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Schedule resync schedule (cron)
+    short: Sync schedules schedule (cron)
     default: "*/5 * * * *"
     description: |
       When the Sync schedules system task runs: the worker reads the schedules and the repository pulls from the database again.
@@ -913,7 +913,7 @@
     version: 7.8.0
     type: string
     allowed: a cron of 5 fields (minute hour day month weekday) that runs again
-    short: Schedule ends schedule (cron)
+    short: End finished schedules schedule (cron)
     default: "* * * * *"
     description: |
       When the End finished schedules system task runs: it turns off or removes the schedules that reached their end.
@@ -925,11 +925,11 @@
     version: 7.8.0
     type: number
     allowed: a whole number of seconds from 1 to 60
-    short: Runner dispatch interval (seconds)
+    short: Send jobs to runners interval (seconds)
     default: "2"
     description: |
-      How often the Send jobs to runners loop of the runner hub runs, in seconds: it hands the waiting jobs and the cancels to their runners.
-      A job or a cancel launched on another node reaches its runner at the next round; the default runs it every 2 seconds.
+      How often the Send jobs to runners loop of the runner hub runs, in seconds: it hands the waiting jobs, and the requests to abort them, to their runners.
+      A job launched or aborted on another node reaches its runner at the next round; the default runs it every 2 seconds.
       Changed on the loop's own page, Jobs > System > the loop > Schedule, which saves it to the
       managed settings file and applies it at once on every node that runs the hub, without a
       restart. Set in the real environment (or with ALLOW_ENV_EDIT=0), the page shows it read only.
@@ -937,7 +937,7 @@
     version: 7.8.0
     type: number
     allowed: a whole number of seconds from 2 to 300
-    short: Runner inbound dial interval (seconds)
+    short: Dial inbound runners interval (seconds)
     default: "10"
     description: |
       How often the Dial inbound runners loop of the runner hub runs, in seconds: it dials the inbound runners this node may hold.
@@ -949,7 +949,7 @@
     version: 7.8.0
     type: number
     allowed: a whole number of seconds from 10 to 3600
-    short: Runner ended jobs prune interval (seconds)
+    short: Prune stale runner jobs interval (seconds)
     default: "60"
     description: |
       How often the Prune stale runner jobs loop of the runner hub runs, in seconds: it lets go what a node kept of jobs that ended elsewhere.
