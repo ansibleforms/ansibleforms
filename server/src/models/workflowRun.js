@@ -697,6 +697,9 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
           type: n.type,
           status: s.doNotRun ? "pending" : s.status,
           elapsed: s.elapsed,
+          // while it runs : when it started (ISO), the graph counts its time up from it (#1530) ;
+          // only then, so the graph's JSON stays the same once it ended (saved only on a change)
+          ...(s.status === "running" && s.started ? { started: new Date(s.started).toISOString() } : {}),
           job: s.job,
           do_not_run: s.doNotRun,
           // carried over from the run relaunched : the graph shows it greyed, from the previous run

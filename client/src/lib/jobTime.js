@@ -1,7 +1,8 @@
 /******************************************************************/
 /*                                                                */
 /*  How long a job ran, as the jobs page and a user's or a        */
-/*  runner's Jobs tab show it : 6s, 2m 05s, 1h 02m 05s.           */
+/*  runner's Jobs tab show it : 6s, 2m 05s, 1h 02m 05s ; and a    */
+/*  workflow node's time, short : 2m 5s, 1h 2m.                   */
 /*                                                                */
 /******************************************************************/
 
@@ -33,19 +34,23 @@ export function durationSeconds(j, now = new Date()) {
 }
 
 /**
- * A duration in words : 6s, 2m 05s, 1h 02m 05s ; an en dash for none.
+ * A duration in words : 6s, 2m 05s, 1h 02m 05s ; an en dash for none. Short, for a place as
+ * narrow as a workflow node's status line : no leading zeros, and from an hour on no seconds
+ * (6s, 2m 5s, 1h 2m).
  *
  * Args:
- *   seconds (number|null): the duration.
+ *   seconds (number|null): the duration, in whole seconds.
+ *   options (object): { short } : no leading zeros, no seconds from an hour on.
  *
  * Returns:
  *   string: the duration as the tables show it.
  */
-export function formatDuration(seconds) {
+export function formatDuration(seconds, { short = false } = {}) {
   if (seconds == null) return '–';
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const sec = seconds % 60;
+  if (short) return h ? `${h}h ${m}m` : m ? `${m}m ${sec}s` : `${sec}s`;
   const two = (n) => String(n).padStart(2, '0');
   if (h) return `${h}h ${two(m)}m ${two(sec)}s`;
   if (m) return `${m}m ${two(sec)}s`;

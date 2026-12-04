@@ -314,3 +314,28 @@ describe("the pause time limit (JOB_PAUSE_MAX_HOURS)", () => {
     expect(db.output.map((o) => o.output).join("\n")).toMatch(/aborted after 24 hours paused \(JOB_PAUSE_MAX_HOURS\)/);
   });
 });
+
+// ─── the graph of a running node : its start, the graph counts its time up from it (#1530) ───
+describe("the graph's start of a running node", () => {
+  test("a running node has its start, the others none ; once it ended it has none", async () => {
+    db.jobs[40] = { status: "running", job_type: "workflow", parent_id: null };
+    let release;
+    const { FakeJob, launched } = fakeJob(40, { onLaunch: (p) => (p === "configure.yaml" ? new Promise((r) => (release = r)) : null) });
+    const before = Date.now();
+    const running = run(FakeJob, 40);
+    await vi.waitFor(() => expect(launched.length).toBe(2), { timeout: 10000 });
+    // configure runs : its start (ISO, not before the run), create's and cmdb's none
+    const during = JSON.parse(row(40).awx_workflow).nodes;
+    const configure = during.find((n) => n.name === "configure");
+    expect(configure.status).toBe("running");
+    expect(Date.parse(configure.started)).toBeGreaterThanOrEqual(before - 1000);
+    expect(new Date(configure.started).toISOString()).toBe(configure.started);
+    expect(during.filter((n) => n.name !== "configure").every((n) => !("started" in n))).toBe(true);
+    release();
+    await running;
+    // ended : no node keeps a start, each has its time
+    const after = JSON.parse(row(40).awx_workflow).nodes;
+    expect(after.every((n) => !("started" in n))).toBe(true);
+    expect(after.find((n) => n.name === "configure").status).toBe("successful");
+  }, 20000);
+});

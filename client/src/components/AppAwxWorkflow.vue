@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n';
 // the node's link : Font Awesome's external link (a square with an arrow), drawn as a path in the graph
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
 import { conditionText } from '@/lib/workflowEdges';
+import { formatDuration } from '@/lib/jobTime';
+import { useClock } from '@/composables/useClock';
 import {
   workflowLayout,
   viewportHeightOf,
@@ -39,12 +41,14 @@ import {
 /*  relaunched is greyed, "from the previous run" ; one forced as */
 /*  successful (Ascender) says so, its reason in its hover card ; */
 /*  a node with retries (Ascender) shows how many it made, and    */
-/*  one waiting for its retry is retrying, not failed (#1082)     */
+/*  one waiting for its retry is retrying, not failed (#1082). A  */
+/*  running node's time counts up every second, from its start    */
+/*  (#1530).                                                      */
 /*                                                                */
 /*  @props:                                                       */
 /*      workflow: Object                                          */
 /*        { id, name, status, nodes: [                            */
-/*            { id, name, type, status, elapsed,                  */
+/*            { id, name, type, status, elapsed, started,         */
 /*              success_nodes, failure_nodes, always_nodes,       */
 /*              condition_edges, carried, forced_success,         */
 /*              forced_success_reason, max_retries,               */
@@ -348,18 +352,52 @@ function nodeStatusText(n) {
 }
 
 /**
- * A node's status line under its name : its status and its time, joined by " · " as one text
- * (separate template parts lost the space before the dot). Its retries are drawn apart, at the
- * right (retriesX).
+ * Whether a node runs now, its time counting up : running (or retrying) with the start the server
+ * gave it (#1530) ; one without (a graph saved before) shows its time as it is.
  *
  * Args:
  *   n (object): the node.
  *
  * Returns:
- *   string: e.g. "failed · 5s".
+ *   boolean: true while its time counts up.
+ */
+function counting(n) {
+  return (n?.status === 'running' || n?.status === 'retrying') && !!n.started && !Number.isNaN(Date.parse(n.started));
+}
+
+// ─── a running node's time : a clock ticking every second while one runs ──────
+// (composables/useClock.js) ; it stands still once none runs, and stops with the graph
+const now = useClock(() => (props.workflow?.nodes || []).some(counting));
+
+/**
+ * A node's time, in whole seconds : while it runs from its start to now (the clock's tick), else
+ * the time it took.
+ *
+ * Args:
+ *   n (object): the node.
+ *
+ * Returns:
+ *   number: the seconds, 0 for none.
+ */
+function nodeSeconds(n) {
+  if (counting(n)) return Math.max(0, Math.round((now.value - Date.parse(n.started)) / 1000));
+  return Math.round(Number(n?.elapsed) || 0);
+}
+
+/**
+ * A node's status line under its name : its status and its time (lib/jobTime.js, short : 2m 5s,
+ * 1h 2m), joined by " · " as one text (separate template parts lost the space before the dot).
+ * A running node's time counts up. Its retries are drawn apart, at the right (retriesX).
+ *
+ * Args:
+ *   n (object): the node.
+ *
+ * Returns:
+ *   string: e.g. "failed · 5s", "running · 1m 12s".
  */
 function statusLine(n) {
-  return [nodeStatusText(n), n?.elapsed > 0 ? `${Math.round(n.elapsed)}s` : ''].filter(Boolean).join(' · ');
+  const seconds = nodeSeconds(n);
+  return [nodeStatusText(n), seconds > 0 ? formatDuration(seconds, { short: true }) : ''].filter(Boolean).join(' · ');
 }
 
 /**
@@ -713,10 +751,12 @@ onBeforeUnmount(() => {
         <!-- moved away from the running node : a button to follow it again, on the side the node is
              on, its arrow pointing there (before the words on the left, after them on the right) -->
         <div v-if="isRunning && !following" class="awx-follow" :class="`awx-follow-${followSide}`">
-          <BsButton colorClass="primary" @click="followRunning"
-            ><FaIcon v-if="followSide === 'left'" icon="arrow-left" class="me-2" />{{ t('workflow.followRunning')
-            }}<FaIcon v-if="followSide === 'right'" icon="arrow-right" class="ms-2"
-          /></BsButton>
+          <!-- a filled button of its own (BsButton is always outlined, and the themes force
+               btn-primary to a pale blue) -->
+          <button type="button" class="btn" @click="followRunning">
+            <FaIcon v-if="followSide === 'left'" icon="arrow-left" class="me-2" />{{ t('workflow.followRunning')
+            }}<FaIcon v-if="followSide === 'right'" icon="arrow-right" class="ms-2" />
+          </button>
         </div>
         <!-- the viewport : a fixed panel (on the page the graph's height, at most 60% of the
              window ; full screen the window's), the graph in it moved and zoomed (a group's
@@ -1129,8 +1169,20 @@ onBeforeUnmount(() => {
     top: 50%;
     transform: translateY(-50%);
     z-index: 3;
-    :deep(.btn) {
-      background-color: var(--bs-body-bg);
+    /* filled blue, white words, so it stands out over the graph ; under the mouse the other way
+       round : the page's background, blue words and border */
+    .btn {
+      /* the strong blue of an outlined button under the mouse (themes.css), white words */
+      color: var(--af-text-active);
+      background-color: var(--af-bg-active);
+      border-color: var(--af-primary);
+      &:hover,
+      &:active,
+      &:focus-visible {
+        color: var(--af-primary);
+        background-color: var(--bs-body-bg);
+        border-color: var(--af-primary);
+      }
       box-shadow: var(--bs-box-shadow-sm);
     }
   }
