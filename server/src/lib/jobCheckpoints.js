@@ -141,8 +141,11 @@ export async function removeCheckpoints(jobId) {
  *   Promise<number>: the rows removed.
  */
 export async function removeEndedCheckpoints() {
+  // a plain DELETE with a subquery : a multi-table DELETE (DELETE c FROM ... c JOIN ...) resolves
+  // its alias against the connection's default database, and the pool's has none ("No database
+  // selected" on every run of the Paused jobs task)
   const res = await mysql.do(
-    "DELETE c FROM AnsibleForms.`job_checkpoints` c LEFT JOIN AnsibleForms.`jobs` j ON j.id = c.job_id WHERE j.id IS NULL OR j.status NOT IN ('running','paused')"
+    "DELETE FROM AnsibleForms.`job_checkpoints` WHERE job_id NOT IN (SELECT id FROM AnsibleForms.`jobs` WHERE status IN ('running','paused'))"
   );
   return res?.affectedRows || 0;
 }

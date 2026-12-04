@@ -53,6 +53,25 @@ pool = attachPoolLogging(client.createPool(poolConfig));
 
 const MySql = {};
 
+// the most of a statement a query error quotes
+const QUOTED_SQL_LENGTH = 200;
+
+/**
+ * A statement as a query error quotes it : on one line, cut at QUOTED_SQL_LENGTH characters. Only
+ * the statement, never its parameters (they may hold secrets), so a failing query can be told
+ * from the log alone.
+ *
+ * Args:
+ *   query (string|object): the statement (or mysql2's { sql } form).
+ *
+ * Returns:
+ *   string: the statement, shortened.
+ */
+export function quotedSql(query) {
+  const text = String((query && typeof query === 'object' ? query.sql : query) ?? '').replace(/\s+/g, ' ').trim();
+  return text.length > QUOTED_SQL_LENGTH ? text.slice(0, QUOTED_SQL_LENGTH) + '…' : text;
+}
+
 /**
  * Applies a new DB_POOL_SIZE without a restart. The replacement pool takes new work; the old
  * one is asked to end, which mysql2 does only once its connections are released - so an
@@ -99,7 +118,7 @@ MySql.do = async function (query, vars, silent = false) {
     }
     return result;
   } catch (err) {
-    logger.error('[ansibleforms] Query error: ' + err);
+    logger.error(`[ansibleforms] Query error: ${err} (in: ${quotedSql(query)})`);
     throw err;
   }
 };
@@ -133,7 +152,7 @@ MySql.stream = async function* (query, vars) {
     for await (const row of rows) yield row;
     done = true;
   } catch (err) {
-    logger.error('[ansibleforms] Query error: ' + err);
+    logger.error(`[ansibleforms] Query error: ${err} (in: ${quotedSql(query)})`);
     throw err;
   } finally {
     // a connection left in the middle of its rows is not one to hand to another query
@@ -173,7 +192,7 @@ MySql.doRetryingDeadlock = async function (query, vars, attempts = 5) {
       return result;
     } catch (err) {
       if (err?.code !== 'ER_LOCK_DEADLOCK' || attempt >= attempts) {
-        logger.error('[ansibleforms] Query error: ' + err);
+        logger.error(`[ansibleforms] Query error: ${err} (in: ${quotedSql(query)})`);
         throw err;
       }
       logger.warning(`[ansibleforms] Deadlock, running the statement again (${attempt}/${attempts - 1})`);
