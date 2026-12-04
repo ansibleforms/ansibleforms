@@ -36,7 +36,6 @@ import { useFormLinks } from '@/composables/useFormLinks';
 import { useUserLinks } from '@/composables/useUserLinks';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
-import { repositorySourceFields } from '@/lib/repositoryUsage';
 import BsSwitch from '@/components/BsSwitch.vue';
 
 const { t } = useI18n();
@@ -278,7 +277,6 @@ const { search, searching, matches, matchingKeys, shownTabs, tabShown, searchHea
 });
 const shownFields = computed(() =>
   matchingKeys([
-    ...repositorySourceFields(t, user.value || {}),
     ...details.value.map((d) => [d.key, d.label, d.value]),
     [
       'signIn',
@@ -515,7 +513,6 @@ onMounted(async () => {
               </div>
             </template>
             <!-- where it comes from : the users repository's entry ; nothing for one it does not hold -->
-            <AppRepositorySource v-show="fieldShown('source')" :record="user" />
             <BsInput
               v-for="d in details"
               v-show="fieldShown(d.key)"

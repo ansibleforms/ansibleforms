@@ -1480,7 +1480,6 @@ export default {
       },
       source: '来源',
       sourceRepository: '仓库:{name}',
-      sourceRepositoryHelp: '保存在仓库 {name} 的一个文件中:保存时写入该文件,仓库的推送将其发送到 git。',
       schedulesOnPlanned: '一次性的"稍后运行"作业留在本应用中。',
       notPushed: '待推送的更改',
       notPushedHint: '更改尚未推送到远程：请在设计器中或用推送来推送。',

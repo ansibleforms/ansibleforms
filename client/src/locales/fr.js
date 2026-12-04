@@ -1623,8 +1623,6 @@ export default {
       },
       source: 'Source',
       sourceRepository: 'Dépôt : {name}',
-      sourceRepositoryHelp:
-        "Gardée dans un fichier du dépôt {name} : un enregistrement écrit le fichier, le Push du dépôt l'envoie à git.",
       schedulesOnPlanned: 'Les jobs ponctuels « Exécuter plus tard » restent dans cette application.',
       notPushed: 'Modifications en attente',
       notPushedHint: 'Changements pas encore poussés : poussez-les depuis le designer, ou avec Push.',

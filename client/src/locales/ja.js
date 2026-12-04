@@ -1518,8 +1518,6 @@ export default {
       },
       source: 'ソース',
       sourceRepository: 'リポジトリ: {name}',
-      sourceRepositoryHelp:
-        'リポジトリ {name} のファイルに保存されています。保存するとファイルに書き込まれ、リポジトリのプッシュで git に送られます。',
       schedulesOnPlanned: '1 回だけの「後で実行」ジョブはこのアプリに残ります。',
       notPushed: '保留中の変更',
       notPushedHint: '未プッシュの変更があります: デザイナーまたはプッシュで送信してください。',

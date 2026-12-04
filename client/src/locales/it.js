@@ -1552,8 +1552,6 @@ export default {
       },
       source: 'Origine',
       sourceRepository: 'Repository: {name}',
-      sourceRepositoryHelp:
-        'Conservata in un file del repository {name}: un salvataggio scrive il file, il Push del repository lo invia a git.',
       schedulesOnPlanned: 'I job una tantum "Esegui più tardi" restano in questa app.',
       notPushed: 'Modifiche in sospeso',
       notPushedHint: 'Modifiche non ancora inviate al remoto: inviale dal designer o con Push.',

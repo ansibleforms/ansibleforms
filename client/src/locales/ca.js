@@ -1621,8 +1621,6 @@ export default {
       },
       source: 'Origen',
       sourceRepository: 'Repositori: {name}',
-      sourceRepositoryHelp:
-        "Desada en un fitxer del repositori {name}: en desar s'escriu el fitxer, el Push del repositori l'envia a git.",
       schedulesOnPlanned: 'Les tasques úniques de "Executa més tard" es queden en aquesta aplicació.',
       notPushed: 'Canvis pendents',
       notPushedHint: "Canvis encara no enviats al remot: envia'ls des del dissenyador o amb Push.",

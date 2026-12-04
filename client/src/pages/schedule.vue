@@ -40,7 +40,6 @@ import { schedulePill, timingKind, scheduleTiming } from '@/config/settings';
 import { editorStyle } from '@/config/editorStyle';
 import { cronValidationMessage } from '@/config/cron';
 import { rruleValidationMessage, defaultRrule } from '@/config/rrule';
-import { repositorySourceFields } from '@/lib/repositoryUsage';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { recordButtons } from '@/lib/recordButtons';
@@ -345,8 +344,6 @@ const tabFields = computed(() => {
         : []),
       ['lastRun', t('settings.fields.lastRun'), s.last_run ? Helpers.formatServerDate(s.last_run) : ''],
       ['nextRun', t('settings.schedules.nextRun'), s.next_run ? Helpers.formatServerDate(s.next_run) : ''],
-      // only a schedule from a repository has a source to find
-      ...repositorySourceFields(t, s),
       ['name', t('settings.fields.name'), t('settings.repositories.helpName')],
       ['description', t('settings.fields.description'), edit.value?.description],
       ['form', t('settings.fields.form'), edit.value?.form],
@@ -588,7 +585,6 @@ onMounted(async () => {
                 </h6>
               </template>
               <!-- where it comes from : a schedules repository's file ; nothing for the app's own -->
-              <AppRepositorySource v-show="fieldShown('source')" :record="schedule" />
               <BsInput
                 class="af-schedule-field"
                 v-model="edit.name"

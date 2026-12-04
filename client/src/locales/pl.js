@@ -1611,8 +1611,6 @@ export default {
       },
       source: 'Źródło',
       sourceRepository: 'Repozytorium: {name}',
-      sourceRepositoryHelp:
-        'Przechowywany w pliku repozytorium {name}: zapis zapisuje plik, Push repozytorium wysyła go do gita.',
       schedulesOnPlanned: 'Jednorazowe zadania „Uruchom później” pozostają w tej aplikacji.',
       notPushed: 'Oczekujące zmiany',
       notPushedHint: 'Zmiany jeszcze nie wypchnięte do zdalnego repo: wypchnij je z projektanta lub przez Push.',

@@ -211,7 +211,6 @@ onMounted(async () => {
               <FaIcon :icon="searchHead('general').tab.icon" class="me-1" />{{ searchHead('general').tab.label }}
             </h6>
             <!-- the MCP repository keeping the switches, and the ones the config seed manages -->
-            <AppRepositorySource v-show="!searching" type="mcp" />
             <AppSeedNotice v-if="seeded(...shownEnvItems.map((e) => e.name))" />
             <div v-if="envRestartPending.length" class="alert alert-warning py-2">
               <FaIcon icon="triangle-exclamation" class="me-2" />

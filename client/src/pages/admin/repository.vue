@@ -33,7 +33,6 @@ import {
   usageSearchFields,
   usedFor,
   usageLabel,
-  repositorySourceFields,
 } from '@/lib/repositoryUsage';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
@@ -303,8 +302,6 @@ const { search, searching, matches, matchingKeys, shownTabs, tabShown, searchHea
 // each tab's fields : [key, label, help], only those it shows (as the template's v-if)
 const tabFields = computed(() => ({
   details: [
-    // one listed in a repositories repository's repositories: entries : where it comes from
-    ...repositorySourceFields(t, repo.value),
     ['pull', t('settings.fields.pull')],
     ['push', t('settings.fields.push')],
     ['head', t('settings.fields.head'), repo.value?.head],
@@ -504,7 +501,6 @@ onMounted(async () => {
               </h6>
             </template>
             <!-- listed in a repositories repository's repositories: entries : which one -->
-            <AppRepositorySource v-show="fieldShown('source')" :record="repo" />
             <!-- its roles, categories or constants read from config.yaml : deprecated, a line each -->
             <div v-for="d in repo.deprecations || []" :key="d.key" class="alert alert-warning py-2">
               <FaIcon icon="triangle-exclamation" class="me-2" />{{

@@ -1518,8 +1518,6 @@ export default {
       },
       source: 'Source',
       sourceRepository: 'Repository: {name}',
-      sourceRepositoryHelp:
-        "Kept in a file of repository {name}: a save writes the file, the repository's Push sends it to git.",
       schedulesOnPlanned: 'One-time "Run later" jobs stay in this app.',
       notPushed: 'Pending changes',
       notPushedHint: 'Changes not pushed to the remote yet: push them from the designer, or with Push.',

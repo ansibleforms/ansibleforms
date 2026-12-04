@@ -86,9 +86,7 @@ onMounted(async () => {
       @saveExtra="saveSwitch()"
     >
       <!-- General : the switch first, as on the MCP page ; the settings wait for it -->
-      <template #tab-top-general="{ searching }">
-        <!-- kept under chat_assistant: in a repository's file : which one, and the file -->
-        <AppRepositorySource v-show="!searching" type="chat_assistant" />
+      <template #tab-top-general>
         <div v-if="envRestartPending.length" class="alert alert-warning py-2">
           <FaIcon icon="triangle-exclamation" class="me-2" />
           {{ t('settings.settingsPage.envRestartPending', { names: envRestartPending.join(', ') }) }}
