@@ -142,7 +142,7 @@ test('a symbolic link in the folder is left out : nothing beyond its own files g
     const file = path.join(out, 'archive.tar.gz');
     await fs.writeFile(file, Buffer.from(await res.arrayBuffer()));
     const entries = [];
-    await extract({ file, cwd: out, onReadEntry: (e) => entries.push(e.path) });
+    await extract({ file, cwd: out, onEntry: (e) => entries.push(e.path) });
     expect(entries.some((p) => /leak/.test(p))).toBe(false);
     expect(entries).toContain(`${FOLDER}/forms/sub/demo.yaml`);
   } finally {
