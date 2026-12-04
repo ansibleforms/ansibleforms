@@ -35,7 +35,7 @@
     "highlight.js": "^11.12.0",
     "lodash": "^4.18.1",
     "roboto-fontface": "^0.10.0",
-    "semver": "^7.8.5",
+    "semver": "^7.8.6",
     "showdown": "^2.1.0",
     "vue": "^3.5.46",
     "vue-i18n": "^11.4.24",
