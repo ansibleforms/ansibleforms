@@ -321,7 +321,7 @@ export function dockerfileOf(image, appVersion) {
   }
   add(
       "",
-      `# python ${image.python}, brought by uv, in the venv the RTE runs`,
+      `# python ${image.python}, brought by uv, in the venv its jobs run in`,
       "ENV UV_PYTHON_INSTALL_DIR=/opt/python",
       `RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \\`,
       `    uv python install "${image.python}" \\`,
@@ -335,7 +335,7 @@ export function dockerfileOf(image, appVersion) {
   if (requirementsYml(image)) {
     add(
       "",
-      "# its collections, where every RTE finds them",
+      "# its collections, where every job finds them",
       "COPY requirements.yml /tmp/rte-collections.yml",
       "RUN ansible-galaxy collection install -r /tmp/rte-collections.yml -p /usr/share/ansible/collections && rm /tmp/rte-collections.yml",
     );
@@ -357,7 +357,7 @@ export function dockerfileOf(image, appVersion) {
       " && rm -rf /tmp/rte-deps /tmp/rte-collection-deps.py",
     );
   }
-  add("", "# the venv and the collections belong to node, which the RTE runs as", "RUN mkdir -p /usr/share/ansible/collections && chown -R node:node /venv /home/node /usr/share/ansible/collections", "USER node", "");
+  add("", "# the venv and the collections belong to node, which its jobs run as", "RUN mkdir -p /usr/share/ansible/collections && chown -R node:node /venv /home/node /usr/share/ansible/collections", "USER node", "");
   return lines.join("\n");
 }
 

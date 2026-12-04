@@ -890,7 +890,7 @@
     short: Release stopped nodes schedule (cron)
     default: "* * * * *"
     description: |
-      When the Release stopped nodes system task runs: it frees the jobs, claims and runners held by nodes and RTEs that stopped answering.
+      When the Release stopped nodes system task runs: it frees the jobs, claims and runners held by nodes and runners that stopped answering.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every minute.
       Running it less often leaves the work of a stopped node waiting longer before another takes it.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
@@ -3384,7 +3384,7 @@
           forms folder) is then refused at its launch. Without it, the form runs the playbooks of the
           repository used for playbooks first, from its `playbooks` folder, else its root, as before. A name that is no
           repository used for playbooks fails the job, saying so. An `ansible` step of a multistep form names its own.
-          An RTE runner needs 7.8.0 or later to run such a form.
+          An AnsibleForms runner needs 7.8.0 or later to run such a form.
         examples:
         - name: A repository in Ansible's own layout
           code: |
@@ -3506,7 +3506,7 @@
         version: 5.0.0
         group: workflow
         description: |
-          **An ansible form** : the image its jobs run in, by its name: `rte-full`, `rte-core`, or a runtime environment of the Designer with a successful build (Designer > RTE images).  It needs a runner that runs each job in a container of its own, the AnsibleForms runner written in Go: a job for a runner that runs every job in its own image fails, saying so.  Without it, the job runs in the runner's default image (its runner page), else in the runner's own `RTE_IMAGE`.  An ansible step of a multistep form may name its own.
+          **An ansible form** : the image its jobs run in, by its name: `rte-full`, `rte-core`, or a runtime environment of the Designer with a successful build (Designer > Runtime environments).  It needs a runner that runs each job in a container of its own, the AnsibleForms runner written in Go: a job for a runner that runs every job in its own image fails, saying so.  Without it, the job runs in the runner's default image (its runner page), else in the runner's own `RTE_IMAGE`.  An ansible step of a multistep form may name its own.
 
           **An AWX, AAP or Ascender form** : in newer versions of AWX you can choose an execution environment.  Use this property to pass it to your template.
             
