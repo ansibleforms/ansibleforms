@@ -751,10 +751,12 @@ onBeforeUnmount(() => {
         <!-- moved away from the running node : a button to follow it again, on the side the node is
              on, its arrow pointing there (before the words on the left, after them on the right) -->
         <div v-if="isRunning && !following" class="awx-follow" :class="`awx-follow-${followSide}`">
-          <BsButton colorClass="primary" @click="followRunning"
-            ><FaIcon v-if="followSide === 'left'" icon="arrow-left" class="me-2" />{{ t('workflow.followRunning')
-            }}<FaIcon v-if="followSide === 'right'" icon="arrow-right" class="ms-2"
-          /></BsButton>
+          <!-- a filled button of its own (BsButton is always outlined, and the themes force
+               btn-primary to a pale blue) -->
+          <button type="button" class="btn" @click="followRunning">
+            <FaIcon v-if="followSide === 'left'" icon="arrow-left" class="me-2" />{{ t('workflow.followRunning')
+            }}<FaIcon v-if="followSide === 'right'" icon="arrow-right" class="ms-2" />
+          </button>
         </div>
         <!-- the viewport : a fixed panel (on the page the graph's height, at most 60% of the
              window ; full screen the window's), the graph in it moved and zoomed (a group's
@@ -1167,8 +1169,20 @@ onBeforeUnmount(() => {
     top: 50%;
     transform: translateY(-50%);
     z-index: 3;
-    :deep(.btn) {
-      background-color: var(--bs-body-bg);
+    /* filled blue, white words, so it stands out over the graph ; under the mouse the other way
+       round : the page's background, blue words and border */
+    .btn {
+      /* the strong blue of an outlined button under the mouse (themes.css), white words */
+      color: var(--af-text-active);
+      background-color: var(--af-bg-active);
+      border-color: var(--af-primary);
+      &:hover,
+      &:active,
+      &:focus-visible {
+        color: var(--af-primary);
+        background-color: var(--bs-body-bg);
+        border-color: var(--af-primary);
+      }
       box-shadow: var(--bs-box-shadow-sm);
     }
   }
