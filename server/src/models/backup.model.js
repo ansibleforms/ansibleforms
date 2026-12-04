@@ -11,7 +11,7 @@ import { MANAGED_ENV_PATH } from '../lib/envSettings.js';
 import Helpers from '../lib/common.js';
 import yaml from 'yaml';
 import { newYamlText, yamlTextLike } from '../lib/repoObjects/yamlFile.js';
-import { create as createTar, Unpack } from 'tar';
+import { create as createTar, extract as extractTar } from 'tar';
 import { Readable } from 'stream';
 // the same parser load-env.js and envSettings.js read this file with, so the check below
 // cannot disagree with what the application actually sees
@@ -694,14 +694,17 @@ function unsafeEntryPath(entryPath) {
 /**
  * Unpacks an uploaded .tar.gz into a folder, refusing it as a whole at its first unsafe entry.
  *
- * The archive is gunzipped here, with its decompressed bytes counted, and the plain tar stream
- * is handed to tar's Unpack. Every entry is checked before it is written (the filter) :
+ * The archive is gunzipped here, with its decompressed bytes counted, and the plain tar bytes
+ * are handed to tar's extract as its input (an async iterable of chunks). Every entry is checked
+ * before it is written (the filter) :
  * - a regular file or a folder only (no link, no device, no fifo) ;
  * - a relative path without '..' (unsafeEntryPath) ;
  * - all under one top-level folder, named like a backup (14 digits) ;
  * - at most maxEntries entries and maxUnpackedBytes bytes in all.
  * The decompressed stream itself is capped too (the files, plus a header and a padding block per
- * entry), so a gzip bomb of zeros after the end of the archive is cut as well.
+ * entry), so a gzip bomb of zeros after the end of the archive is cut as well. The first failure
+ * stops the input, so tar stops reading, and every later entry is filtered out ; the promise
+ * settles only once tar has stopped, so nothing of the archive is written after it.
  *
  * Args:
  *   archiveFile (string): The uploaded archive.
@@ -715,27 +718,86 @@ function unsafeEntryPath(entryPath) {
  *   Errors.BadRequestError: Not a gzipped tar, or an entry that is not a backup's.
  *   Errors.PayloadTooLargeError: Over the entry or size limit.
  */
-function unpackArchive(archiveFile, dest, limits) {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    let top = null;
-    let entries = 0;
-    let declared = 0;
-    let decompressed = 0;
-    // the decompressed stream's own cap : the files, a 512-byte header and up to 511 bytes of
-    // padding per entry, and the two end blocks with some room for pax headers
-    const streamCap = limits.maxUnpackedBytes + limits.maxEntries * 1024 + 1024 * 1024;
+async function unpackArchive(archiveFile, dest, limits) {
+  let failure = null;
+  let top = null;
+  let entries = 0;
+  let declared = 0;
+  // the decompressed stream's own cap : the files, a 512-byte header and up to 511 bytes of
+  // padding per entry, and the two end blocks with some room for pax headers
+  const streamCap = limits.maxUnpackedBytes + limits.maxEntries * 1024 + 1024 * 1024;
+  const tooLarge = () => new Errors.PayloadTooLargeError(`The backup archive unpacks to more than ${formatBytes(limits.maxUnpackedBytes)}`);
+
+  // step 1 : the first failure is kept, and every later entry refused
+  function fail(err) {
+    if (!failure) failure = err;
+  }
+
+  // step 2 : the plain tar bytes, gunzipped and counted here ; a failure (ours, a read error, a
+  // file that is not gzip) ends the input with an error, which stops tar's extract
+  async function* gunzipped() {
     const input = createReadStream(archiveFile);
     const gunzip = zlib.createGunzip();
-    // step 1 : every entry is checked here, before tar writes anything of it
-    const unpack = new Unpack({
+    input.on('error', (e) => {
+      fail(e);
+      gunzip.destroy(e);
+    });
+    input.pipe(gunzip);
+    let decompressed = 0;
+    try {
+      for await (const chunk of gunzip) {
+        if (failure) break;
+        decompressed += chunk.length;
+        if (decompressed > streamCap) {
+          fail(tooLarge());
+          break;
+        }
+        yield chunk;
+      }
+    } catch {
+      fail(new Errors.BadRequestError('Not a backup archive: it is not a .tar.gz file'));
+    } finally {
+      input.destroy();
+      gunzip.destroy();
+    }
+    if (failure) throw failure;
+  }
+
+  // step 3 : every entry is checked here, before tar writes anything of it
+  function checkEntry(entry) {
+    if (!IMPORT_ENTRY_TYPES.has(entry.type)) {
+      return new Errors.BadRequestError(`Not a backup archive: '${entry.path}' is a ${entry.type}, only files and folders are allowed`);
+    }
+    const unsafe = unsafeEntryPath(entry.path);
+    if (unsafe) return new Errors.BadRequestError(`Not a backup archive: ${unsafe}`);
+    const first = entry.path.split('/').filter((s) => s && s !== '.')[0];
+    if (!first || !/^\d{14}$/.test(first)) {
+      return new Errors.BadRequestError('Not a backup archive: it must hold one backup folder, as a download gives');
+    }
+    if (top && first !== top) {
+      return new Errors.BadRequestError('Not a backup archive: it holds more than one folder');
+    }
+    top = first;
+    entries += 1;
+    declared += Number(entry.size) || 0;
+    if (entries > limits.maxEntries) {
+      return new Errors.PayloadTooLargeError(`The backup archive holds more than ${limits.maxEntries} entries`);
+    }
+    if (declared > limits.maxUnpackedBytes) return tooLarge();
+    return null;
+  }
+
+  // step 4 : extract ; strict, so tar's own warnings (a bad header, a path it refuses) stop it
+  try {
+    await extractTar({
+      input: gunzipped(),
       cwd: dest,
       strict: true,
       // never the archive's owners (the default when running as root), never its absolute paths
       preserveOwner: false,
       preservePaths: false,
       filter: (_p, entry) => {
-        if (settled) return false;
+        if (failure) return false;
         const why = checkEntry(entry);
         if (why) {
           fail(why);
@@ -744,63 +806,16 @@ function unpackArchive(archiveFile, dest, limits) {
         return true;
       },
     });
-    function checkEntry(entry) {
-      if (!IMPORT_ENTRY_TYPES.has(entry.type)) {
-        return new Errors.BadRequestError(`Not a backup archive: '${entry.path}' is a ${entry.type}, only files and folders are allowed`);
-      }
-      const unsafe = unsafeEntryPath(entry.path);
-      if (unsafe) return new Errors.BadRequestError(`Not a backup archive: ${unsafe}`);
-      const first = entry.path.split('/').filter((s) => s && s !== '.')[0];
-      if (!first || !/^\d{14}$/.test(first)) {
-        return new Errors.BadRequestError('Not a backup archive: it must hold one backup folder, as a download gives');
-      }
-      if (top && first !== top) {
-        return new Errors.BadRequestError('Not a backup archive: it holds more than one folder');
-      }
-      top = first;
-      entries += 1;
-      declared += Number(entry.size) || 0;
-      if (entries > limits.maxEntries) {
-        return new Errors.PayloadTooLargeError(`The backup archive holds more than ${limits.maxEntries} entries`);
-      }
-      if (declared > limits.maxUnpackedBytes) {
-        return new Errors.PayloadTooLargeError(`The backup archive unpacks to more than ${formatBytes(limits.maxUnpackedBytes)}`);
-      }
-      return null;
-    }
-    // step 2 : the first failure settles the promise and stops every stream
-    function fail(err) {
-      if (settled) return;
-      settled = true;
-      input.destroy();
-      gunzip.destroy();
-      unpack.removeAllListeners('close');
-      unpack.on('error', () => {});
-      try {
-        unpack.abort(err);
-      } catch {
-        // abort warns, and a strict Unpack throws its warning : the error is already ours
-      }
-      reject(err);
-    }
-    gunzip.on('data', (chunk) => {
-      decompressed += chunk.length;
-      if (decompressed > streamCap) {
-        fail(new Errors.PayloadTooLargeError(`The backup archive unpacks to more than ${formatBytes(limits.maxUnpackedBytes)}`));
-      }
-    });
-    input.on('error', (e) => fail(e));
-    gunzip.on('error', () => fail(new Errors.BadRequestError('Not a backup archive: it is not a .tar.gz file')));
-    unpack.on('error', (e) => fail(new Errors.BadRequestError(`Not a backup archive: ${e.message || e}`)));
-    // step 3 : done when tar has written everything
-    unpack.on('close', () => {
-      if (settled) return;
-      settled = true;
-      if (!top) return reject(new Errors.BadRequestError('Not a backup archive: it is empty'));
-      resolve(top);
-    });
-    input.pipe(gunzip).pipe(unpack);
-  });
+  } catch (e) {
+    // our own failure first ; then an archive without a single entry ; then tar's reason
+    if (failure) throw failure;
+    if (!top && e?.tarCode === 'TAR_BAD_ARCHIVE') throw new Errors.BadRequestError('Not a backup archive: it is empty');
+    throw new Errors.BadRequestError(`Not a backup archive: ${e?.message || e}`);
+  }
+  // step 5 : a failure the input reported after tar's last entry, or an archive with no entry
+  if (failure) throw failure;
+  if (!top) throw new Errors.BadRequestError('Not a backup archive: it is empty');
+  return top;
 }
 
 /**
