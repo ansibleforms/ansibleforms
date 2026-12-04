@@ -82,6 +82,7 @@ export async function tryWorkerLock() {
     if (!conn) {
       conn = await client.createConnection({
         host: dbConfig.host, port: dbConfig.port, user: dbConfig.user, password: dbConfig.password,
+        allowPublicKeyRetrieval: dbConfig.allowPublicKeyRetrieval,
         connectTimeout: QUERY_TIMEOUT_MS, enableKeepAlive: true, keepAliveInitialDelay: 10000,
       });
       // a lost connection is noticed by the next check ; this only keeps it from
