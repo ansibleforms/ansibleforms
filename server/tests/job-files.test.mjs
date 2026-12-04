@@ -50,7 +50,7 @@ afterAll(() => {
 // the paths a bundle holds
 async function listed(file) {
   const names = [];
-  await tar.t({ file, onReadEntry: (e) => names.push(e.path) });
+  await tar.t({ file, onEntry: (e) => names.push(e.path) });
   return names.sort();
 }
 
@@ -69,7 +69,7 @@ describe("bundleOf", () => {
     assert.deepEqual(names, ["main.yml", "roles/web/main.yml", "site.yml", "web/main.yml"]);
     // and nothing of the app's files is in it
     const content = [];
-    await tar.t({ file: b.file, onReadEntry: (e) => e.on("data", (c) => content.push(c.toString())) });
+    await tar.t({ file: b.file, onEntry: async (e) => content.push(await e.text()) });
     assert.doesNotMatch(content.join(""), /ENCRYPTION_SECRET|DB_PASSWORD/);
   });
 

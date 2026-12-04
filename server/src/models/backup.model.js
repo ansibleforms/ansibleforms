@@ -10,6 +10,7 @@ import Helpers from '../lib/common.js';
 import yaml from 'yaml';
 import { newYamlText } from '../lib/repoObjects/yamlFile.js';
 import { create as createTar } from 'tar';
+import { Readable } from 'stream';
 // the same parser load-env.js and envSettings.js read this file with, so the check below
 // cannot disagree with what the application actually sees
 import dotenv from 'dotenv';
@@ -1001,8 +1002,9 @@ class BackupModel {
   static async archiveBackup(folder) {
     // the folder's name as the backup path lists it, never the name the request sent
     const name = await this.backupFolderName(folder);
-    // step 1 : from the backup path, so every entry starts with the folder's name
-    const stream = createTar(
+    // step 1 : from the backup path, so every entry starts with the folder's name ; with no
+    // file, tar gives a web ReadableStream, turned into a Node.js stream for res.pipe
+    const archive = createTar(
       {
         gzip: true,
         cwd: appConfig.backupPath,
@@ -1014,6 +1016,7 @@ class BackupModel {
       },
       [name]
     );
+    const stream = Readable.fromWeb(archive);
     // step 2 : the name it is downloaded as
     return { stream, fileName: `ansibleforms-backup-${name}.tar.gz` };
   }
