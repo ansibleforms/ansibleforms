@@ -68,6 +68,8 @@ function connect(options = {}) {
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD || "",
+    // without TLS, as the app (config/db.config.js) : the RSA key of a caching_sha2_password account
+    allowPublicKeyRetrieval: true,
     ...options,
   });
 }

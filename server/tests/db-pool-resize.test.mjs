@@ -16,6 +16,7 @@ process.env.DB_PASSWORD ||= "test";
 process.env.DB_POOL_SIZE = "20";
 
 let created = [];
+let configs = [];
 let failNext = false;
 vi.mock("mysql2/promise", () => {
   const makePool = () => ({
@@ -29,6 +30,7 @@ vi.mock("mysql2/promise", () => {
       createPool: (cfg) => {
         if (failNext) { failNext = false; throw new Error("too many connections"); }
         created.push(cfg.connectionLimit);
+        configs.push(cfg);
         return makePool();
       },
     },
@@ -37,7 +39,23 @@ vi.mock("mysql2/promise", () => {
 
 const mysql = (await import("../src/models/db.model.js")).default;
 
-beforeEach(() => { created = []; failNext = false; });
+// the pool made at import, before any test
+const firstConfig = configs[0];
+
+beforeEach(() => { created = []; configs = []; failNext = false; });
+
+describe("the pool's connection options", () => {
+  test("the pool fetches the server's RSA key without TLS, as mysql2 did before 3.26", () => {
+    assert.equal(firstConfig.allowPublicKeyRetrieval, true);
+    assert.equal(firstConfig.name, undefined, "the config's name is not a mysql2 option");
+  });
+
+  test("a resized pool keeps the same options", () => {
+    assert.equal(mysql.resizePool(40), true);
+    assert.equal(configs[0].allowPublicKeyRetrieval, true);
+    assert.equal(configs[0].connectionLimit, 40);
+  });
+});
 
 describe("resizing the pool", () => {
   test("a new size creates a new pool and reports success", () => {

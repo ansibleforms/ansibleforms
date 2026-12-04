@@ -79,4 +79,11 @@ describe("a missing database variable is named correctly", () => {
     expect(cfg.password).toBe("x");
     expect(logged.join(" ")).not.toContain("x");
   });
+
+  test("without TLS, a caching_sha2_password account may fetch the server's RSA key, as before mysql2 3.26", async () => {
+    setAll();
+    vi.resetModules();
+    const cfg = (await import("../config/db.config.js")).default;
+    expect(cfg.allowPublicKeyRetrieval).toBe(true);
+  });
 });

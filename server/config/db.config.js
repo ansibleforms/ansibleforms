@@ -21,6 +21,10 @@ var db_config = {
   host: process.env["DB_HOST"],
   user: process.env["DB_USER"],
   password: process.env["DB_PASSWORD"],
-  port: process.env["DB_PORT"]
+  port: process.env["DB_PORT"],
+  // the app's database is reached without TLS : a caching_sha2_password account (MySQL 8 and
+  // later) needs the server's RSA public key for its first sign-in, which mysql2 3.26 no longer
+  // asks the server for unless this is set. Before 3.26 it always did, so this keeps it as it was.
+  allowPublicKeyRetrieval: true
 };
 export default db_config;

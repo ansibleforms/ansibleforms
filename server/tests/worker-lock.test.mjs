@@ -19,11 +19,13 @@ function freshDb() {
     workerAlive: false,    // a nodes row with is_worker=1 and a fresh last_seen
     reachable: true,
     killed: [],
+    options: null,         // the options the lock connection was made with
   };
 }
 vi.mock("mysql2/promise", () => ({
   default: {
-    createConnection: async () => {
+    createConnection: async (options) => {
+      db.options = options;
       if (!db.reachable) throw Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
       return {
         on() {},
@@ -70,6 +72,11 @@ describe("taking the lock", () => {
     await tick();
     assert.equal(lock.holdsWorkerLock(), true);
     assert.equal(acquired.mock.calls.length, 1);
+  });
+
+  test("its connection fetches the server's RSA key without TLS, as the pool does", async () => {
+    assert.equal(await lock.tryWorkerLock(), true);
+    assert.equal(db.options.allowPublicKeyRetrieval, true);
   });
 
   test("a start that fails stops the process, rather than hold the lock doing nothing", async () => {
