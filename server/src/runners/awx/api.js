@@ -908,14 +908,19 @@ function workflowStatusLine(prefix, name, status, banner = false, id = null, suf
  * run it comes from (prior_run_elapsed), and marked carried ; one forced as successful says so,
  * and why (forced_success_reason).
  *
+ * A node whose job runs has the time its job started (started), which the graph counts its time
+ * up from (#1530) : AWX only fills in a job's elapsed once it ended, and a workflow node's
+ * summary of its job has no start, so it comes from the unified jobs (runningJobStarts).
+ *
  * Args:
  *   n (object): the node, as the api returned it.
  *   running (boolean): the workflow job has not ended (a failed attempt may still be retried).
+ *   started (string|null): when the node's job started (ISO), null when not known.
  *
  * Returns:
  *   object: the node as the graph stores it.
  */
-export function workflowNodeOf(n, running = true) {
+export function workflowNodeOf(n, running = true, started = null) {
   const jobStatus = n.summary_fields?.job?.status;
   const carried = !!n.prior_run_succeeded;
   let status = jobStatus || (carried ? "successful" : n.do_not_run ? "skipped" : "pending");
@@ -948,6 +953,9 @@ export function workflowNodeOf(n, running = true) {
     node.retry_attempts = attempts;
     node.retried_jobs = (Array.isArray(n.retried_jobs) ? n.retried_jobs : []).map(Number).filter(Boolean).sort((a, b) => a - b);
   }
+  // its job runs : when it started, the graph counts its time up from it (only then, so the
+  // graph's JSON stays the same once it ended, and the polls slow down)
+  if (started && (status === "running" || status === "retrying")) node.started = started;
   if (carried) node.carried = true;
   if (n.forced_success) {
     node.forced_success = true;
@@ -1037,6 +1045,49 @@ export function nextWorkflowPoll(previous, changed, max) {
   return Math.min(top, Math.max(1, Math.ceil((Number(previous) || 1) * 1.5)));
 }
 
+/**
+ * The jobs of a workflow's nodes that run now : the ones whose start the graph needs (#1530).
+ *
+ * Args:
+ *   nodes (object[]): the nodes, as the api returned them.
+ *
+ * Returns:
+ *   number[]: their jobs' ids, each once ; none when no node's job runs.
+ */
+export function runningNodeJobs(nodes) {
+  const ids = (nodes || []).filter((n) => n?.job && n.summary_fields?.job?.status === "running").map((n) => Number(n.job));
+  return [...new Set(ids)].filter(Boolean);
+}
+
+/**
+ * When the jobs of a workflow's running nodes started : one request to the unified jobs, by
+ * their ids (id__in), whatever their type (a job, a project update, an inner workflow), and
+ * none when no node runs. AWX's workflow nodes say nothing of their job's start, and its
+ * elapsed stays 0 until it ended. A failure costs the graph its live times only, never the poll.
+ *
+ * Args:
+ *   awx (object): the runner.
+ *   nodes (object[]): the nodes, as the api returned them.
+ *   axiosConfig (object): the request's authorization (getAuthorization).
+ *
+ * Returns:
+ *   Promise<object>: job id -> when it started (ISO) ; {} when none runs, or on a failure.
+ */
+export async function runningJobStarts(awx, nodes, axiosConfig) {
+  const ids = runningNodeJobs(nodes);
+  if (!ids.length) return {};
+  try {
+    // one page for them all : as many as there are ids
+    const url = `${awx.uri}${apiPrefix(awx)}/unified_jobs/?id__in=${ids.join(",")}&page_size=${ids.length}`;
+    const res = await axios.get(url, axiosConfig);
+    // each job's start, the ones that have one (a job still waiting has none)
+    return Object.fromEntries((res.data?.results || []).filter((j) => j?.started).map((j) => [Number(j.id), j.started]));
+  } catch (e) {
+    logger.debug(`awx workflow : the running nodes' starts could not be read: ${e.message}`);
+    return {};
+  }
+}
+
 // get the nodes of an awx workflow job, simplified to what we need for output and visualization
 Awx.getWorkflowNodes = async function (awx, job) {
   const awxConfig = awx;
@@ -1055,7 +1106,9 @@ Awx.getWorkflowNodes = async function (awx, job) {
   }
   // a workflow that ended retries nothing more : a failed attempt is then failed
   const running = !job.finished && !["successful", "failed", "error", "canceled"].includes(job.status);
-  return results.map((n) => workflowNodeOf(n, running));
+  // when the running nodes' jobs started : the graph counts their time up (#1530)
+  const starts = await runningJobStarts(awx, results, axiosConfig);
+  return results.map((n) => workflowNodeOf(n, running, starts[Number(n.job)] || null));
 };
 /**
  * The conditional links of an Ascender workflow node : one per child, with what takes it. A

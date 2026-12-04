@@ -209,6 +209,10 @@ function handleRequest(req, res) {
     };
   } else if (path == "/api/v2/workflow_jobs/1/workflow_nodes/") {
     data = workflowNodes(parseInt(url.searchParams.get("page") || "1"));
+  } else if (path == "/api/v2/unified_jobs/") {
+    // the running nodes' jobs, by id : when each started (#1530)
+    const ids = (url.searchParams.get("id__in") || "").split(",").map(Number);
+    data = { count: ids.length, next: null, results: ids.map((id) => ({ id, type: "job", started: `2026-01-01T10:00:0${id - 100}Z` })) };
   } else if (path.match(/^\/api\/v2\/jobs\/10[12]\/$/)) {
     const id = parseInt(path.match(/jobs\/(\d+)\//)[1]);
     const s = nodeSummaries()[id - 100];
@@ -342,6 +346,8 @@ test("successful workflow job: node outputs, summary and graph json", { timeout:
   // AWX and AAP : no conditional links
   assert.deepEqual(graph.nodes.find((n) => n.id == 3).condition_edges, []);
   assert.equal(graph.nodes.find((n) => n.id == 3).status, "skipped");
+  // ended : no node keeps a start, the graph shows their times as AWX gave them
+  assert.ok(graph.nodes.every((n) => !("started" in n)));
   // the output order is strictly increasing
   const orders = outputs.map((o) => o.order);
   assert.deepEqual(orders, [...orders].sort((a, b) => a - b));

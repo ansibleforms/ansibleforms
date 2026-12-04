@@ -29,6 +29,7 @@ import { useI18n } from 'vue-i18n';
 import YAML from 'yaml';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration, shownEnd } from '@/lib/jobTime';
+import { useClock } from '@/composables/useClock';
 import { jobTypeName, playbookOf } from '@/lib/jobTypes';
 
 // INIT
@@ -140,17 +141,8 @@ const rerunScope = computed(() => {
 // ------------------------------------------------------------------
 // how long it ran : a clock for a job still running, its duration counting up every second
 // ------------------------------------------------------------------
-const now = ref(Date.now());
-let clock = null;
-watch(
-  () => !!(props.job?.start && !props.job?.end),
-  (running) => {
-    clearInterval(clock);
-    clock = running ? setInterval(() => (now.value = Date.now()), 1000) : null;
-  },
-  { immediate: true },
-);
-onBeforeUnmount(() => clearInterval(clock));
+// (composables/useClock.js)
+const now = useClock(() => !!(props.job?.start && !props.job?.end));
 
 // start to end, or to now while it runs
 const jobDuration = computed(() => {

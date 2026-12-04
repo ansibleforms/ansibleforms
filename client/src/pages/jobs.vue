@@ -29,6 +29,7 @@ import { relaunchActions, relaunchBody } from '@/lib/relaunchMenu';
 import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
 import { mayDeleteJobs, canManageJob, canDeleteJob } from '@/lib/jobActions';
 import { useStuckBar } from '@/composables/useStuckBar';
+import { useClock } from '@/composables/useClock';
 
 // INIT
 
@@ -603,17 +604,8 @@ const jobPlaybook = computed(() => playbookOf(job.value));
 
 // a clock for a job still running in the list : its duration counts up every second, till it
 // ends (the job shown counts its own, AppJobFacts)
-const now = ref(Date.now());
-let clock = null;
-watch(
-  () => (jobs.value || []).some((j) => j.status === 'running' && !j.end),
-  (running) => {
-    clearInterval(clock);
-    clock = running ? setInterval(() => (now.value = Date.now()), 1000) : null;
-  },
-  { immediate: true },
-);
-onBeforeUnmount(() => clearInterval(clock));
+// (composables/useClock.js)
+const now = useClock(() => (jobs.value || []).some((j) => j.status === 'running' && !j.end));
 
 // the output's lines, beside its title
 const outputLines = computed(() => {
