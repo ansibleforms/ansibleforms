@@ -549,8 +549,6 @@ onMounted(async () => {
         <!-- the first load : the fields as grey placeholders, in their place -->
         <AppSkeleton v-if="!loaded" shape="form" :count="5" />
         <template v-else>
-          <!-- kept under general: in a repository's file : which one, and the file -->
-          <AppRepositorySource v-show="!searching" type="general" />
           <!-- Environment Variable tabs -->
           <div v-if="searching && !shownGroups.length" class="text-body-secondary fst-italic">
             {{ t('settings.settingsPage.searchNone') }}

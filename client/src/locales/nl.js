@@ -1552,8 +1552,6 @@ export default {
       },
       source: 'Bron',
       sourceRepository: 'Repository: {name}',
-      sourceRepositoryHelp:
-        'Bewaard in een bestand van repository {name}: opslaan schrijft het bestand, de Push van de repository stuurt het naar git.',
       schedulesOnPlanned: 'Eenmalige jobs van "Later uitvoeren" blijven in deze app.',
       notPushed: 'Openstaande wijzigingen',
       notPushedHint: 'Wijzigingen nog niet naar de remote gepusht: push ze vanuit de designer, of met Push.',

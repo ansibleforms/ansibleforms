@@ -1556,8 +1556,6 @@ export default {
       },
       source: 'Origem',
       sourceRepository: 'Repositório: {name}',
-      sourceRepositoryHelp:
-        'Guardado num ficheiro do repositório {name}: guardar escreve o ficheiro, o Push do repositório envia-o para o git.',
       schedulesOnPlanned: 'As tarefas únicas de "Executar mais tarde" ficam nesta aplicação.',
       notPushed: 'Alterações pendentes',
       notPushedHint: 'Alterações ainda não enviadas para o remoto: envie-as a partir do designer, ou com Push.',

@@ -1558,8 +1558,6 @@ export default {
       },
       source: 'Origen',
       sourceRepository: 'Repositorio: {name}',
-      sourceRepositoryHelp:
-        'Guardada en un archivo del repositorio {name}: al guardar se escribe el archivo, el Push del repositorio lo envía a git.',
       schedulesOnPlanned: 'Los jobs únicos de "Ejecutar más tarde" se quedan en esta aplicación.',
       notPushed: 'Cambios pendientes',
       notPushedHint: 'Cambios aún no enviados al remoto: envíalos desde el diseñador o con Push.',

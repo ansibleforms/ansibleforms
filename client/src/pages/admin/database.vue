@@ -5,8 +5,7 @@
 /*  databases' list (Connections > Databases) : its fields in     */
 /*  tabs, the tab kept in the url -                               */
 /*    Details     its name (the one a field's dbConfig gives) and */
-/*                what it is ; one kept in a repository : where   */
-/*                it comes from (Repository: <name>, its file)    */
+/*                what it is                                      */
 /*    Credentials the credential of type database it connects     */
 /*                with (New credential beside it)                 */
 /*    Used by  the forms whose fields name it in their dbConfig,  */
@@ -26,8 +25,7 @@ import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
 import getSettings, { DATABASES_PATH, enabledToggle } from '@/config/settings';
 import { databaseFormRows } from '@/lib/formUseRows';
-import { tableMatches, textsMatch } from '@/lib/recordSearch';
-import { repositorySourceFields } from '@/lib/repositoryUsage';
+import { tableMatches } from '@/lib/recordSearch';
 import { useConnectionTest } from '@/composables/useConnectionTest';
 
 const { t } = useI18n();
@@ -94,7 +92,6 @@ async function loadForms() {
 // the Repository line of one kept in a repository
 const search = ref('');
 const topMatches = computed(() => ({
-  details: repositorySourceFields(t, database.value || {}).some((f) => textsMatch(search.value, f.slice(1))),
   'used-by': tableMatches(search.value, usedBy.value, usedByColumns.value),
 }));
 
@@ -159,13 +156,6 @@ onMounted(async () => {
       @test="() => test({ id: databaseId })"
       @delete="(item) => (deleting = item)"
     >
-      <!-- where it comes from : a repository's file ; nothing for one kept in the app only -->
-      <template #tab-top-details="{ record, searching, matches }">
-        <AppRepositorySource
-          v-show="!searching || repositorySourceFields(t, record).some((f) => matches(...f.slice(1)))"
-          :record="record"
-        />
-      </template>
       <!-- Used by : the forms that query it -->
       <template #tab-top-used-by="{ active, searching }">
         <!-- only while its tab is shown, or the search covers every tab : its toolbar and pager go

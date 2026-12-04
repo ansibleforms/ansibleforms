@@ -1567,8 +1567,6 @@ export default {
       },
       source: 'Quelle',
       sourceRepository: 'Repository: {name}',
-      sourceRepositoryHelp:
-        'In einer Datei des Repositorys {name} gespeichert: Speichern schreibt die Datei, der Push des Repositorys sendet sie an git.',
       schedulesOnPlanned: 'Einmalige Jobs von „Später ausführen“ bleiben in dieser App.',
       notPushed: 'Ausstehende Änderungen',
       notPushedHint: 'Änderungen noch nicht zum Remote gepusht: pushe sie im Designer oder mit Push.',

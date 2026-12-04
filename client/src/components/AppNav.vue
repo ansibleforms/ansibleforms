@@ -239,6 +239,41 @@ onBeforeUnmount(() => {
 // DATA
 
 const showVersion = ref(false);
+
+// ─── a small surprise : the About dialog folds into a paper plane and flies away ─────
+// Seven clicks on the product's logo in a row (as Android's build number), each within two
+// seconds of the last : never by accident, never while someone types in a form. Nothing for a
+// user who asked for less motion (prefers-reduced-motion), no sound, gone on its own.
+const ABOUT_CLICKS = 7;
+// the dialog folding away, then the plane's flight through the screen
+// the dialog folding into the plane (its last shape the plane's own), then the plane's flight
+const ABOUT_FOLD_MS = 1100;
+const ABOUT_PLANE_AT_MS = ABOUT_FOLD_MS;
+const ABOUT_FLIGHT_MS = 2600;
+const aboutFlying = ref(false);
+const aboutPlane = ref(false);
+let aboutClicks = 0;
+let aboutClickTimer = null;
+/**
+ * Counts a click on the About dialog's logo ; the seventh in a row sends the dialog flying.
+ */
+function onAboutLogoClick() {
+  if (aboutFlying.value || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  clearTimeout(aboutClickTimer);
+  aboutClicks++;
+  aboutClickTimer = setTimeout(() => (aboutClicks = 0), 2000);
+  if (aboutClicks < ABOUT_CLICKS) return;
+  aboutClicks = 0;
+  aboutFlying.value = true;
+  // folded into the plane's shape and size : the plane takes its place, the dialog closed
+  setTimeout(() => {
+    aboutPlane.value = true;
+    showVersion.value = false;
+    aboutFlying.value = false;
+  }, ABOUT_FOLD_MS);
+  // flown through the screen : gone, ready for the next time
+  setTimeout(() => (aboutPlane.value = false), ABOUT_PLANE_AT_MS + ABOUT_FLIGHT_MS);
+}
 const currentTheme = ref(Theme.load());
 // the profile page can change the theme too: keep the header (logo, switcher) in step
 watch(
@@ -362,14 +397,43 @@ const buildMismatch = computed(() => {
 <template>
   <!-- About : the product's logo and its version, then its license, in a narrow dialog
        (af-about-dialog) -->
-  <BsModal v-if="showVersion" size="md" dialogClass="af-about-dialog" @close="showVersion = false" icon="circle-info">
+  <!-- the paper plane the About dialog folded into (onAboutLogoClick) : over the page, never in
+       the way of a click, gone on its own -->
+  <Teleport to="body">
+    <div v-if="aboutPlane" class="af-paper-plane" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="72" height="72">
+        <path
+          d="M2 30 L62 4 L36 60 L28 38 Z"
+          fill="var(--bs-body-bg)"
+          stroke="var(--bs-secondary-color)"
+          stroke-width="1.5"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M28 38 L62 4 L20 44 Z"
+          fill="var(--bs-tertiary-bg)"
+          stroke="var(--bs-secondary-color)"
+          stroke-width="1.5"
+          stroke-linejoin="round"
+        />
+        <path d="M28 38 L36 60" stroke="var(--bs-secondary-color)" stroke-width="1.2" />
+      </svg>
+    </div>
+  </Teleport>
+  <BsModal
+    v-if="showVersion"
+    size="md"
+    :dialogClass="aboutFlying ? 'af-about-dialog af-about-flying' : 'af-about-dialog'"
+    @close="showVersion = false"
+    icon="circle-info"
+  >
     <!-- named as its menu link, About -->
     <template v-slot:title>{{ t('nav.about') }}</template>
     <template v-slot>
       <!-- the product : always its own logo for the theme, never an instance's custom one, its
            version under it -->
       <div class="af-about-product">
-        <img class="af-about-logo" :src="aboutLogo" :alt="t('version.title')" />
+        <img class="af-about-logo" :src="aboutLogo" :alt="t('version.title')" @click="onAboutLogoClick" />
         <span class="af-about-version">v{{ store.version }}</span>
       </div>
       <!-- this page runs an older build than the server : reload it -->
@@ -470,10 +534,8 @@ const buildMismatch = computed(() => {
             <router-link class="dropdown-item d-flex align-items-center" :to="item.to">
               <!-- its count first, in place of an icon : red while something waits, a mid grey at
                    zero ; one width for every count, so the labels line up -->
-              <span
-                class="badge rounded-pill af-bell-badge"
-                :class="item.count > 0 ? 'text-bg-danger' : 'af-bell-zero'"
-                >{{ item.count }}</span
+              <span class="badge rounded-pill af-bell-badge" :class="item.count > 0 ? 'text-bg-danger' : 'af-bell-zero'"
+                ><span class="af-bell-num">{{ item.count }}</span></span
               >
               <span class="af-bell-label">{{ item.label }}</span>
             </router-link>
@@ -624,6 +686,81 @@ const buildMismatch = computed(() => {
 }
 .af-about-version {
   color: var(--bs-secondary-color);
+  /* under the logo, readable at a glance : a step over the dialog's text (1rem) */
+  font-size: 1.05rem;
+}
+/* the paper plane (onAboutLogoClick) : the dialog folds as a sheet does - its top corners down
+   to the middle, folded again to a point, then to the plane's own outline (the drawing below,
+   .af-paper-plane, pointing up and right) - and shrinks to the plane's size, where the plane
+   takes over. Six corners in every shape, so each fold moves into the next */
+.modal-dialog.af-about-flying .modal-content {
+  animation: af-about-fold 1.1s ease-in-out forwards;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+}
+@keyframes af-about-fold {
+  0% {
+    clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%);
+    transform: none;
+  }
+  /* the top corners folded down to the middle */
+  25% {
+    clip-path: polygon(0 32%, 50% 0, 100% 32%, 100% 100%, 50% 100%, 0 100%);
+    transform: none;
+  }
+  /* folded again : a long point */
+  50% {
+    clip-path: polygon(22% 46%, 50% 0, 78% 46%, 68% 100%, 50% 90%, 32% 100%);
+    transform: scale(0.8);
+  }
+  /* the plane's outline (the drawing's : its tail, its nose, its wing and its crease) */
+  75% {
+    clip-path: polygon(3% 47%, 97% 6%, 97% 6%, 56% 94%, 44% 59%, 3% 47%);
+    transform: scale(0.5);
+  }
+  /* at the plane's size (72px) : the plane takes its place */
+  100% {
+    clip-path: polygon(3% 47%, 97% 6%, 97% 6%, 56% 94%, 44% 59%, 3% 47%);
+    transform: scale(0.1125, 0.18);
+  }
+}
+/* the plane : from the middle of the screen, a dip to the left, a swoop down and across, a loop
+   up, then out at the top right ; its nose turned along its way */
+.af-paper-plane {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 2000;
+  margin: -36px 0 0 -36px;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.18));
+  animation: af-plane-fly 2.6s cubic-bezier(0.45, 0.05, 0.4, 1) forwards;
+}
+@keyframes af-plane-fly {
+  /* where the folded dialog was, as it was : then a little lift before the dive */
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1);
+    opacity: 1;
+  }
+  14% {
+    transform: translate(-3vw, -4vh) rotate(-20deg) scale(1);
+  }
+  34% {
+    transform: translate(-30vw, 10vh) rotate(160deg) scale(1);
+  }
+  55% {
+    transform: translate(10vw, 28vh) rotate(20deg) scale(1.05);
+  }
+  72% {
+    transform: translate(32vw, 5vh) rotate(-60deg) scale(1);
+  }
+  86% {
+    transform: translate(24vw, -22vh) rotate(-150deg) scale(0.95);
+  }
+  100% {
+    transform: translate(70vw, -70vh) rotate(-35deg) scale(0.8);
+    opacity: 1;
+  }
 }
 /* the About dialog : between Bootstrap's default (500px) and large (800px) */
 .modal-dialog.af-about-dialog {
@@ -761,12 +898,18 @@ const buildMismatch = computed(() => {
     align-items: center;
     justify-content: center;
     height: 1.35rem;
-    /* a digit sits high in its line box (the font's room for accents above it) : lower, by
-       half of this padding, the pill centring what is under it (1px too high at 0.1rem, 5px
-       above and 7px under ; 0.5px lower than that, as the user chose) */
-    padding-top: 0.1625rem;
+    /* nothing added above or under : the pill centres the number on its own */
+    padding-top: 0;
     padding-bottom: 0;
     line-height: 1;
+  }
+  // the number : a block of its own, its box trimmed to the digit itself (its cap height down to
+  // its baseline), so the pill's centring centres the digit, not the room the font keeps for
+  // accents and descenders. text-box applies to a block, not to the pill (a flex box). Chrome,
+  // Edge and Safari ; Firefox keeps the whole box
+  .af-bell-num {
+    display: block;
+    text-box: trim-both cap alphabetic;
   }
   // a row's label : a little apart from its count
   .af-bell-label {

@@ -41,9 +41,7 @@ import {
   usageToast,
   pullOrder,
   toPush,
-  repositorySourceFields,
   activationLines,
-  singleTypeSource,
   usageLabel,
   APPLY_ORDER,
   holdsObjects,
@@ -454,36 +452,19 @@ describe('Pull all, and a linked object', () => {
     }
   });
 
-  it('the page of every object kept in a repository shows where it comes from, with one component', () => {
+  it('no page shows a Source field : where a record comes from is in the lists only', () => {
     for (const page of [
       'pages/admin/credential.vue',
       'pages/admin/runner.vue',
       'pages/schedule.vue',
-      'pages/admin/secret-store.vue',
-      'pages/admin/notification-channel.vue',
-      'pages/admin/sso-provider.vue',
-      'pages/admin/syslog-server.vue',
-      'pages/admin/label.vue',
+      'pages/admin/ldap-directory.vue',
+      'pages/admin/database.vue',
+      'pages/admin/group.vue',
+      'pages/admin/settings.vue',
     ]) {
-      expect(read(page), page).toMatch(/<AppRepositorySource v-show="fieldShown\('source'\)" :record="\w+" \/>/);
-      expect(read(page), page).toContain('...repositorySourceFields(t, ');
+      expect(read(page), page).not.toContain('AppRepositorySource');
+      expect(read(page), page).not.toContain('repositorySourceFields');
     }
-    // the LDAP directory's and the database's pages : their Details tab's top, the record the page
-    // loaded
-    for (const page of ['pages/admin/ldap-directory.vue', 'pages/admin/database.vue']) {
-      const text = read(page);
-      expect(text, page).toContain('<template #tab-top-details="{ record, searching, matches }">');
-      expect(text, page).toContain(':record="record"');
-      expect(text, page).toContain('repositorySourceFields(t, record)');
-    }
-    expect(read('components/AppAdminSingle.vue')).toMatch(/:matches="matches"\s+:record="item"/);
-    expect(repositorySourceFields(t, { repository: null })).toEqual([]);
-    expect(repositorySourceFields(t, { repository: 'ops', repo_file: 'runners/a.yaml' })[0]).toEqual([
-      'source',
-      'settings.repositories.source',
-      'settings.repositories.sourceRepository {"name":"ops"}',
-      'runners/a.yaml',
-    ]);
   });
 });
 
@@ -605,31 +586,20 @@ describe('the types the app has one of : the chat, the settings, the Appearance 
     );
   });
 
-  it('their pages say which repository holds them, the record pages which file', async () => {
-    const axios = (await import('axios')).default;
-    // read with the settings (source_<type>), never from the repositories a part of the settings
-    // on its own cannot read
-    axios.get.mockImplementationOnce(async (url) => ({
-      data: url === '/api/v2/settings/' ? { source_logo: { repository: 'cfg', repo_file: 'logo.yaml' } } : {},
-    }));
-    expect(await singleTypeSource('logo')).toEqual({ repository: 'cfg', repo_file: 'logo.yaml' });
-    axios.get.mockImplementationOnce(async () => ({ data: { source_mcp: null } }));
-    expect(await singleTypeSource('mcp')).toBeNull();
-    expect(await singleTypeSource('forms')).toBeNull();
-    for (const [page, type] of [
-      ['pages/admin/chat.vue', 'chat_assistant'],
-      ['pages/admin/settings.vue', 'general'],
-      ['pages/admin/mcp.vue', 'mcp'],
-      ['pages/admin/name.vue', 'name'],
-      ['pages/admin/links.vue', 'links'],
-      ['pages/admin/defaults.vue', 'defaults'],
-      ['pages/admin/logo.vue', 'logo'],
-      ['pages/admin/favicon.vue', 'icon'],
+  it('their pages show no Source field : where a type comes from is in the lists only', () => {
+    for (const page of [
+      'pages/admin/chat.vue',
+      'pages/admin/settings.vue',
+      'pages/admin/mcp.vue',
+      'pages/admin/name.vue',
+      'pages/admin/links.vue',
+      'pages/admin/defaults.vue',
+      'pages/admin/logo.vue',
+      'pages/admin/favicon.vue',
+      'pages/admin/announcement.vue',
+      'pages/admin/disclaimer-version.vue',
     ]) {
-      expect(read(page), page).toMatch(new RegExp(`<AppRepositorySource [^>]*type="${type}" />`));
-    }
-    for (const page of ['pages/admin/announcement.vue', 'pages/admin/disclaimer-version.vue']) {
-      expect(read(page), page).toContain('<AppRepositorySource v-show="fieldShown(\'source\')" :record="record" />');
+      expect(read(page), page).not.toContain('AppRepositorySource');
     }
   });
 
@@ -714,7 +684,6 @@ describe('the header links : their own type, after Name', () => {
       objects: true,
     });
     expect(server.APPLY_ORDER.indexOf('links')).toBe(server.APPLY_ORDER.indexOf('name') + 1);
-    expect(read('pages/admin/links.vue')).toContain('<AppRepositorySource v-show="!searching" type="links" />');
   });
 
   it('the Usage step names Notifications and Links as their menu items do', () => {
@@ -744,7 +713,6 @@ describe('the MCP settings : one mcp: map, in Connections', () => {
     );
     // its page : the repository line, the seed's switches read only
     const page = read('pages/admin/mcp.vue');
-    expect(page).toContain('<AppRepositorySource v-show="!searching" type="mcp" />');
     expect(page).toContain(':disabled="seeded(e.name) || (e.name !== \'ENABLE_MCP\' && !mcpOn)"');
   });
 
@@ -773,7 +741,6 @@ describe('the SSH key and known hosts : one ssh: map, in Connections', () => {
     });
     expect(server.APPLY_ORDER.indexOf('ssh')).toBe(server.APPLY_ORDER.indexOf('repositories') + 1);
     // its page : the repository line on the key's tab
-    expect(read('pages/admin/ssh.vue')).toContain('<AppRepositorySource v-show="!searching" type="ssh" />');
     for (const lang of LANGS) {
       const r = (await import(`../src/locales/${lang}.js`)).default.settings.repositories;
       expect(r.usageHints.ssh, lang).toContain('controller_ssh:');
@@ -827,9 +794,6 @@ describe('the repositories : entries of a repositories: list', () => {
         'settings.repositories.usageOnWrittenList {"type":"sidebar.repositories","name":"hub","file":"repositories.yaml","count":2}',
         'settings.repositories.usageOnKept {"names":"hub (settings.repositories.usageKeptWhy.holder)"}',
       ]),
-    );
-    expect(read('pages/admin/repository.vue')).toContain(
-      '<AppRepositorySource v-show="fieldShown(\'source\')" :record="repo" />',
     );
   });
 });

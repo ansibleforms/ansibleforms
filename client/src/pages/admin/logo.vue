@@ -166,8 +166,6 @@ onMounted(async () => {
       </template>
       <template #default>
         <AppSeedNotice v-if="seeded('logo')" />
-        <!-- kept under logo: in a repository's file, the image it names : which one, and the file -->
-        <AppRepositorySource type="logo" />
         <div class="row">
           <div class="col-md-6">
             <label class="form-label fw-bold mb-2">{{ t('logo.current') }}</label>
