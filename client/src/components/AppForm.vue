@@ -2427,7 +2427,12 @@ defineExpose({
     </BsOffCanvas>
 
     <!-- the toolbar row : as far under the title line as above the form -->
-    <div class="d-flex justify-content-between af-form-toolbar">
+    <!-- in a list row's dialog, only when it has warnings : the busy spinner of its loading
+         would show a moment, the dialog shrinking when it goes -->
+    <div
+      v-if="mode !== 'subform' || warnings.length + Object.keys(queryerrors).length > 0"
+      class="d-flex justify-content-between af-form-toolbar"
+    >
       <div>
         <slot name="toolbarbuttons"></slot>
       </div>
