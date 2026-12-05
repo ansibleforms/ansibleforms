@@ -2724,7 +2724,7 @@ onBeforeUnmount(() => {
         <BsButton
           icon="file-export"
           @click="handleSubformAction(activeEntry, { action: 'store', value: entryForms[activeEntry.id]?.subformValue() })"
-          >{{ t('form.store') }}</BsButton
+          >{{ t('form.saveToStore') }}</BsButton
         >
       </template>
       <BsButton icon="check" @click="entryForms[activeEntry.id]?.saveSubform()">{{ t('form.save') }}</BsButton>

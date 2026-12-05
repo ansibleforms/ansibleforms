@@ -3806,6 +3806,7 @@ export default {
     hideOutput: 'Masquer la sortie',
     reloadForm: 'Recharger ce formulaire',
     loadFromStore: 'Charger depuis le stockage',
+    saveToStore: 'Enregistrer dans le stockage',
     findFieldHint: 'Met en évidence les champs dont le nom contient ce texte ; Entrée passe au suivant.',
     back: 'Retour',
     submit: 'Soumettre',

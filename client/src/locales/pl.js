@@ -3785,6 +3785,7 @@ export default {
     hideOutput: 'Ukryj wynik',
     reloadForm: 'Przeładuj ten formularz',
     loadFromStore: 'Wczytaj z zapisanych',
+    saveToStore: 'Zapisz w zapisanych',
     findFieldHint: 'Wyróżnia pola, których nazwa zawiera ten tekst; Enter przechodzi do następnego.',
     back: 'Wstecz',
     submit: 'Wyślij',

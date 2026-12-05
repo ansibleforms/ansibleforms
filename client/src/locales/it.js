@@ -3732,6 +3732,7 @@ export default {
     hideOutput: 'Nascondi output',
     reloadForm: 'Ricarica questo modulo',
     loadFromStore: 'Carica da archivio',
+    saveToStore: 'Salva in archivio',
     findFieldHint: 'Evidenzia i campi il cui nome contiene questo testo; Invio va al successivo.',
     back: 'Indietro',
     submit: 'Invia',

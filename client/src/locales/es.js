@@ -3740,6 +3740,7 @@ export default {
     hideOutput: 'Ocultar salida',
     reloadForm: 'Recargar este formulario',
     loadFromStore: 'Cargar desde almacén',
+    saveToStore: 'Guardar en almacén',
     findFieldHint: 'Resalta los campos cuyo nombre contiene este texto; Intro va al siguiente.',
     back: 'Atrás',
     submit: 'Enviar',

@@ -3761,6 +3761,7 @@ export default {
     hideOutput: 'Ausgabe ausblenden',
     reloadForm: 'Dieses Formular neu laden',
     loadFromStore: 'Aus Speicher laden',
+    saveToStore: 'Im Speicher sichern',
     findFieldHint: 'Hebt die Felder hervor, deren Name diesen Text enthält; Enter springt zum nächsten.',
     back: 'Zurück',
     submit: 'Senden',
