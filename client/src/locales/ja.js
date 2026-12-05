@@ -2591,6 +2591,8 @@ export default {
     tiles: 'タイル',
     // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
     favourites: 'お気に入り',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'お気に入り',
     addFavourite: 'お気に入りに追加',
     removeFavourite: 'お気に入りから削除',
     noFavourites: 'お気に入りのフォームはまだありません：フォームに星を付けるとここに表示されます。',

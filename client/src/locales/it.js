@@ -2645,6 +2645,8 @@ export default {
     tiles: 'Riquadri',
     // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
     favourites: 'Preferiti',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Preferito',
     addFavourite: 'Aggiungi ai preferiti',
     removeFavourite: 'Rimuovi dai preferiti',
     noFavourites: 'Nessun modulo preferito: aggiungi una stella a un modulo per trovarlo qui.',

@@ -2523,6 +2523,8 @@ export default {
     tiles: '磁贴',
     // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
     favourites: '收藏',
+    // the form's star button in its title bar, its word beside the star
+    favourite: '收藏',
     addFavourite: '添加到收藏',
     removeFavourite: '从收藏中移除',
     noFavourites: '尚无收藏的表单：为表单加星标即可在此找到。',

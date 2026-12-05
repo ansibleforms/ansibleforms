@@ -2667,6 +2667,8 @@ export default {
     tiles: 'Kacheln',
     // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
     favourites: 'Favoriten',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Favorit',
     addFavourite: 'Zu Favoriten hinzufügen',
     removeFavourite: 'Aus Favoriten entfernen',
     noFavourites: 'Noch keine Favoriten: Markieren Sie ein Formular mit einem Stern, um es hier zu finden.',

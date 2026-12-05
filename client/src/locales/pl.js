@@ -2696,6 +2696,8 @@ export default {
     tiles: 'Kafelki',
     // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
     favourites: 'Ulubione',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Ulubiony',
     addFavourite: 'Dodaj do ulubionych',
     removeFavourite: 'Usuń z ulubionych',
     noFavourites: 'Brak ulubionych formularzy: oznacz formularz gwiazdką, aby go tu znaleźć.',

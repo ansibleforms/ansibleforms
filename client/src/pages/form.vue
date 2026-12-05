@@ -2161,10 +2161,10 @@ onBeforeUnmount(() => {
                    form's toolbar row, under the divider) -->
                 <template v-else>
                   <!-- its star : starred or not as a favourite (the forms page's Favourites) ; the star
-                       alone on blue, its words in its tooltip -->
+                       and its word, what a click does in its tooltip -->
                   <BsButton
                     v-if="!isEmbedded && !isPreview"
-                    cssClass="af-form-star-btn"
+                    cssClass="af-form-star-btn text-nowrap"
                     :class="{ 'af-form-starred': starred }"
                     :disabled="starring"
                     :aria-pressed="starred ? 'true' : 'false'"
@@ -2172,7 +2172,7 @@ onBeforeUnmount(() => {
                     :aria-label="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
                     @click="toggleFormStar"
                   >
-                    <FaIcon :icon="starred ? 'star' : 'far,star'" class="af-form-star" />
+                    <FaIcon :icon="starred ? 'star' : 'far,star'" class="af-form-star me-1" />{{ t('forms.favourite') }}
                   </BsButton>
                   <BsButton
                     v-if="store.profile.options?.showExtraVars"

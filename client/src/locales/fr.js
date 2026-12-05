@@ -2721,6 +2721,8 @@ export default {
     tiles: 'Tuiles',
     // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
     favourites: 'Favoris',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Favori',
     addFavourite: 'Ajouter aux favoris',
     removeFavourite: 'Retirer des favoris',
     noFavourites: 'Aucun formulaire favori : ajoutez une étoile à un formulaire pour le retrouver ici.',

@@ -2643,6 +2643,8 @@ export default {
     tiles: 'Tegels',
     // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
     favourites: 'Favorieten',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Favoriet',
     addFavourite: 'Toevoegen aan favorieten',
     removeFavourite: 'Verwijderen uit favorieten',
     noFavourites: 'Nog geen favoriete formulieren: geef een formulier een ster om het hier te vinden.',

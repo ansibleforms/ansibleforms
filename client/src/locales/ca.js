@@ -2719,6 +2719,8 @@ export default {
     tiles: 'Mosaic',
     // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
     favourites: 'Preferits',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Preferit',
     addFavourite: 'Afegeix als preferits',
     removeFavourite: 'Treu dels preferits',
     noFavourites: 'Encara no hi ha formularis preferits: marqueu-ne un amb una estrella per trobar-lo aquí.',
