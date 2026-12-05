@@ -662,6 +662,8 @@ function checkGroupDependencies(group) {
 // get group class
 function getGroupClass(group) {
   var result = [];
+  // a row's fields in a list's dialog : no card, no padding, the dialog is their frame
+  if (plainGroup(group)) return result;
   if (checkGroupDependencies(group)) {
     result.push('card');
     if (group && props.currentForm.fieldGroupClasses) {
@@ -670,6 +672,20 @@ function getGroupClass(group) {
     }
   }
   return result;
+}
+
+/**
+ * Whether a group's fields sit plain, without a card : a subform's fields outside any named
+ * group, as a list's row shows them in its dialog (pages/form.vue), the dialog their frame.
+ *
+ * Args:
+ *   group (string): the group's name, empty for the fields in none.
+ *
+ * Returns:
+ *   boolean: true when the group has no card of its own.
+ */
+function plainGroup(group) {
+  return props.mode === 'subform' && !group;
 }
 
 // reset value of field - only for expression
@@ -1612,24 +1628,6 @@ function stripSubformInternals(src) {
   return out;
 }
 
-// Subform dropdown actions attached to the Save button (Store only). "Load"
-// is exposed as a separate top-toolbar button by the page (alongside Back),
-// because loading replaces the current draft and feels more like an entry
-// action than a commit action. Store keeps partial drafts without validation.
-const subformActions = computed(() => [
-  {
-    key: 'store',
-    label: t('form.store'),
-    icon: 'file-export',
-    roleOption: 'allowStoredJobs',
-  },
-]);
-
-function handleSubformAction(actionKey) {
-  // No validation for store/load - authors may want to save partial work.
-  emit('submit-action', { action: actionKey, value: stripSubformInternals(form.value) });
-}
-
 // Open the subform editor for a yaml+subform field.
 // The current field value (or an empty object built from subform defaults)
 // becomes the draft. On save the value is written back to the field.
@@ -2393,6 +2391,8 @@ function awaitStable(timeoutMs = 10000) {
 
 defineExpose({
   validateForm,
+  // a subform's row saved from its dialog's footer (pages/form.vue) : checked, then emitted
+  saveSubform: handleSubformSave,
   visibility,
   awaitStable,
   // which fields are still unsettled, for the parent's "took too long" toast
@@ -2460,7 +2460,7 @@ defineExpose({
         <span
           class="ms-2"
           v-show="!hideForm"
-          v-if="showDebugButtons"
+          v-if="showDebugButtons && mode !== 'subform'"
           :title="t('form.showHiddenFields')"
           role="button"
           :class="{ 'text-success': !showHidden, 'text-danger': showHidden }"
@@ -2476,8 +2476,8 @@ defineExpose({
       <div
         v-if="checkGroupDependencies(group)"
         v-show="!hideForm"
-        class="mt-4 p-3 af-form-group"
-        :class="getGroupClass(group)"
+        class="af-form-group"
+        :class="[...getGroupClass(group), plainGroup(group) ? '' : 'mt-4 p-3']"
       >
         <!-- GROUP TITLE : only when the group has one (an empty title's margin pushed the fields down) -->
         <h3 v-if="group">{{ group }}</h3>
@@ -2978,20 +2978,8 @@ defineExpose({
         @action="handleSubmitAction"
       />
     </div>
-    <!-- Subform Save/Cancel buttons (used when embedded in AppListField) -->
-    <div class="d-flex justify-content-end gap-2 my-3" v-if="mode === 'subform'">
-      <BsButton icon="xmark" colorClass="secondary" @click="emit('cancel')">{{ t('form.cancel') }}</BsButton>
-      <BsDropdownButton
-        icon="check"
-        :label="t('form.save')"
-        colorClass="primary"
-        :fullWidth="false"
-        :menuEnd="true"
-        :actions="subformActions"
-        @click="handleSubformSave"
-        @action="handleSubformAction"
-      />
-    </div>
+    <!-- a subform (a list's row) has no buttons of its own : its dialog's footer saves it
+         (saveSubform) and closes it (pages/form.vue) -->
     <!-- Wizard mode renders no footer buttons; the wizard parent owns
              Back/Next/Skip/Submit (gated by the exposed validateForm()). -->
   </div>

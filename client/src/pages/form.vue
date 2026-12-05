@@ -119,6 +119,13 @@ function saveEdit(id, value) {
   }
 }
 
+// each stacked edit's AppForm, by its entry's id : its dialog's Save asks the one shown
+const entryForms = reactive({});
+function setEntryForm(id, el) {
+  if (el) entryForms[id] = el;
+  else delete entryForms[id];
+}
+
 provide('formEditStack', {
   push: pushEdit,
   pop: popEdit,
@@ -2858,7 +2865,6 @@ onBeforeUnmount(() => {
     v-if="activeEntry"
     :icon="activeEntry.isAdd ? 'plus' : 'pencil'"
     size="lg"
-    :footerClose="false"
     @close="popEdit(activeEntry.id)"
   >
     <template #title>{{ activeEntry.subtitle || activeEntry.title }}</template>
@@ -2873,6 +2879,7 @@ onBeforeUnmount(() => {
     <template v-for="(entry, i) in editStack" :key="entry.id + ':' + (entry.reloadKey || 0)">
       <AppForm
         v-show="i === editStack.length - 1"
+        :ref="(el) => setEntryForm(entry.id, el)"
         mode="subform"
         :currentForm="entry.subform"
         :constants="constants"
@@ -2887,6 +2894,9 @@ onBeforeUnmount(() => {
         @submit-action="(e) => handleSubformAction(entry, e)"
       >
       </AppForm>
+    </template>
+    <template #footer>
+      <BsButton icon="check" @click="entryForms[activeEntry.id]?.saveSubform()">{{ t('form.save') }}</BsButton>
     </template>
   </BsModal>
 </template>
