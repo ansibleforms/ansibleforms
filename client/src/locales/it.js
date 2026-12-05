@@ -3660,6 +3660,9 @@ export default {
     jobIdNote: '(id job {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: 'Eliminare {name}?',
+    deleteRow: 'Eliminare questa riga?',
     jobReadFailed: 'Impossibile leggere il job.',
     prefillFieldFailed:
       'la sua query o espressione non è riuscita, quindi il valore salvato non ha potuto essere verificato',

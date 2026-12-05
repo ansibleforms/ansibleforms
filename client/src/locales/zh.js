@@ -3475,6 +3475,9 @@ export default {
     jobIdNote: '(作业 ID {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: '删除 {name}？',
+    deleteRow: '删除此行？',
     jobReadFailed: '无法读取作业。',
     prefillFieldFailed: '其查询或表达式失败，因此无法检查已保存的值',
     warnSelfReference: "'{field}' 引用了自身",

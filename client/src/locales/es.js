@@ -3670,6 +3670,9 @@ export default {
     jobIdNote: '(id de trabajo {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: '¿Eliminar {name}?',
+    deleteRow: '¿Eliminar esta fila?',
     jobReadFailed: 'No se pudo leer la tarea.',
     prefillFieldFailed: 'su consulta o expresión ha fallado, así que no se pudo comprobar el valor guardado',
     warnSelfReference: "'{field}' tiene una referencia a sí mismo",

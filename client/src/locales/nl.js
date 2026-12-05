@@ -3659,6 +3659,9 @@ export default {
     jobIdNote: '(job-id {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: '{name} verwijderen?',
+    deleteRow: 'Deze rij verwijderen?',
     jobReadFailed: 'De job kon niet worden gelezen.',
     prefillFieldFailed: 'de query of expressie is mislukt, dus de opgeslagen waarde kon niet worden gecontroleerd',
     warnSelfReference: "'{field}' verwijst naar zichzelf",

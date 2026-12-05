@@ -3593,6 +3593,9 @@ export default {
     jobIdNote: '(ジョブ ID {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: '{name} を削除しますか？',
+    deleteRow: 'この行を削除しますか？',
     jobReadFailed: 'ジョブを読み取れませんでした。',
     prefillFieldFailed: 'クエリまたは式が失敗したため、保存された値を確認できませんでした',
     warnSelfReference: "'{field}' が自分自身を参照しています",

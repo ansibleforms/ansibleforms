@@ -3734,6 +3734,9 @@ export default {
     jobIdNote: '(id de tasca {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: 'Voleu suprimir {name}?',
+    deleteRow: 'Voleu suprimir aquesta fila?',
     jobReadFailed: "No s'ha pogut llegir la tasca.",
     prefillFieldFailed: "la seva consulta o expressió ha fallat, així que no s'ha pogut comprovar el valor desat",
     warnSelfReference: "'{field}' té una referència a si mateix",

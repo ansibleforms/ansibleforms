@@ -3604,6 +3604,9 @@ export default {
     jobIdNote: '(job id {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: 'Delete {name}?',
+    deleteRow: 'Delete this row?',
     jobReadFailed: 'The job could not be read.',
     prefillFieldFailed: 'its query or expression failed, so the stored value could not be checked',
     warnSelfReference: "'{field}' has a self reference",
