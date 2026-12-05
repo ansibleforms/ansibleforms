@@ -635,12 +635,12 @@ onMounted(async () => {
   color: #f5b301;
 }
 // on a tile : its top right corner, over the card (0.75rem of it the column's padding, half
-// the g-4 gutter), the star itself 0.7rem from the card's top and 0.5rem from its right edge
+// the g-4 gutter), the star itself 0.8rem from the card's top and 0.6rem from its right edge
 // (its button's padding counted : 0.15rem above it, 0.4rem beside it) ; the tile's name keeps clear
 .af-star-tile {
   position: absolute;
-  top: 0.55rem;
-  right: 0.85rem;
+  top: 0.65rem;
+  right: 0.95rem;
   z-index: 1;
 }
 .af-tile-name {
