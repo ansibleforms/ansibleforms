@@ -464,21 +464,48 @@ const Helpers = {
    *
    * A `list` field's `readonlyColumns` names subform fields that cannot change on a
    * row the list already holds, like the `readonlyColumns` of the old `table` field.
-   * A NEW row is still filled in completely, so adding a row gets none of them.
+   * A NEW row is still filled in completely, so adding a row gets none of them. A
+   * protected row (its `protectMarker` column true) also keeps its `protectedColumns`.
    *
    * Args:
-   *   field (Object): the list field definition (its `readonlyColumns`, if any).
+   *   field (Object): the list field definition (its `readonlyColumns`, `protectMarker`
+   *     and `protectedColumns`, if any).
    *   isAdd (boolean): true when the editor adds a new row, false for an existing one.
+   *   row (Object): the row being edited, to tell a protected one (optional).
    *
    * Returns:
    *   Array<string>: the names of the read-only subform fields, empty when there are none.
    */
-  readonlyColumnsFor(field, isAdd) {
+  readonlyColumnsFor(field, isAdd, row) {
     // 1. a new row is filled in completely
     if (isAdd) return [];
     // 2. only the names, a stray non-string entry is ignored
-    const names = Array.isArray(field?.readonlyColumns) ? field.readonlyColumns : [];
-    return names.filter((name) => typeof name === 'string' && name !== '');
+    const namesOf = (list) => (Array.isArray(list) ? list : []).filter((n) => typeof n === 'string' && n !== '');
+    const names = namesOf(field?.readonlyColumns);
+    // 3. a protected row adds its protected columns, each name once
+    if (this.isProtectedRow(field, row)) {
+      for (const name of namesOf(field.protectedColumns)) if (!names.includes(name)) names.push(name);
+    }
+    return names;
+  },
+
+  /**
+   * Whether a list's row is protected : its `protectMarker` column is true (truthy).
+   *
+   * A protected row cannot be deleted, and its `protectedColumns` stay read only. The
+   * column comes from the row's own data (a query, an expression, a default) ; the list
+   * never sets it.
+   *
+   * Args:
+   *   field (Object): the list field definition (its `protectMarker`, if any).
+   *   row (Object): the row.
+   *
+   * Returns:
+   *   boolean: true when the row is protected.
+   */
+  isProtectedRow(field, row) {
+    const marker = field?.protectMarker;
+    return !!(marker && row && typeof row === 'object' && row[marker]);
   },
 
   /**

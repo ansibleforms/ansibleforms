@@ -2851,6 +2851,8 @@ export default {
       deleteMarker: '在单独字段中标记已删除的行。',
       insertMarker: '在单独字段中标记已添加的行。',
       updateMarker: '在单独字段中标记已更改的行。',
+      protectMarker: '行中的一列，为 true 时该行不能删除。',
+      protectedColumns: '在受保护的行中保持只读的列。',
       sticky: '下拉框始终展开。',
       horizontal: '并排显示选项。',
       editable: '可手动更改表达式的值。',

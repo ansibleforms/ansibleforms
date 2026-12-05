@@ -65,7 +65,7 @@ describe('saving an existing row', () => {
 describe('the wiring from list to subform pane', () => {
   it('the list hands its readonlyColumns to the editor, by add or edit', () => {
     const src = read('src/components/AppListField.vue');
-    expect(src).toMatch(/readonlyFields:\s*Helpers\.readonlyColumnsFor\(props\.field,\s*isAdd\)/);
+    expect(src).toMatch(/readonlyFields:\s*Helpers\.readonlyColumnsFor\(props\.field,\s*isAdd,\s*row\)/);
   });
 
   it('the form page keeps them on the stack entry and passes them to the pane', () => {

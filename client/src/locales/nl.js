@@ -2980,6 +2980,8 @@ export default {
       deleteMarker: 'Markeert verwijderde rijen in een eigen veld.',
       insertMarker: 'Markeert toegevoegde rijen in een eigen veld.',
       updateMarker: 'Markeert gewijzigde rijen in een eigen veld.',
+      protectMarker: 'Een kolom van de rij die, als die waar is, verwijderen voorkomt.',
+      protectedColumns: 'Kolommen die bij beschermde rijen alleen-lezen blijven.',
       sticky: 'Houdt de keuzelijst altijd open.',
       horizontal: 'Toont de keuzes naast elkaar.',
       editable: 'De waarde van de expressie kan handmatig worden gewijzigd.',

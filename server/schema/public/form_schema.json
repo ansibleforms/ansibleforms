@@ -2073,6 +2073,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -2080,6 +2083,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "refresh": {
@@ -2205,6 +2211,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -2212,6 +2221,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "minLength": {
@@ -2373,6 +2385,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -2380,6 +2395,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "isHtml": {
@@ -2514,6 +2532,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -2521,6 +2542,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "multiple": {
@@ -2661,6 +2685,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -2668,6 +2695,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "multiple": {
@@ -2760,6 +2790,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -2767,6 +2800,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "isHtml": {
@@ -2853,6 +2889,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -2860,6 +2899,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "isHtml": {
@@ -2953,6 +2995,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -2960,6 +3005,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "isHtml": {
@@ -3064,6 +3112,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -3071,6 +3122,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "keydown": {
@@ -3180,6 +3234,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -3187,6 +3244,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "keydown": {
@@ -3297,6 +3357,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -3304,6 +3367,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "keydown": {
@@ -3422,6 +3488,9 @@
                     "not": {}
                   },
                   "readonlyColumns": {
+                    "not": {}
+                  },
+                  "protectedColumns": {
                     "not": {}
                   },
                   "deleteMarker": {
@@ -3569,6 +3638,9 @@
                     "not": {}
                   },
                   "readonlyColumns": {
+                    "not": {}
+                  },
+                  "protectedColumns": {
                     "not": {}
                   },
                   "deleteMarker": {
@@ -3883,6 +3955,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -3890,6 +3965,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "isHtml": {
@@ -4018,6 +4096,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -4025,6 +4106,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "isHtml": {
@@ -4154,6 +4238,9 @@
                   "readonlyColumns": {
                     "not": {}
                   },
+                  "protectedColumns": {
+                    "not": {}
+                  },
                   "deleteMarker": {
                     "not": {}
                   },
@@ -4161,6 +4248,9 @@
                     "not": {}
                   },
                   "updateMarker": {
+                    "not": {}
+                  },
+                  "protectMarker": {
                     "not": {}
                   },
                   "isHtml": {
@@ -4536,6 +4626,15 @@
               },
               "updateMarker": {
                 "type": "string"
+              },
+              "protectMarker": {
+                "type": "string"
+              },
+              "protectedColumns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "sticky": {
                 "type": "boolean"
@@ -6884,6 +6983,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -6891,6 +6993,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "refresh": {
@@ -7016,6 +7121,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -7023,6 +7131,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "minLength": {
@@ -7184,6 +7295,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -7191,6 +7305,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "isHtml": {
@@ -7325,6 +7442,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -7332,6 +7452,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "multiple": {
@@ -7472,6 +7595,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -7479,6 +7605,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "multiple": {
@@ -7571,6 +7700,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -7578,6 +7710,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "isHtml": {
@@ -7664,6 +7799,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -7671,6 +7809,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "isHtml": {
@@ -7764,6 +7905,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -7771,6 +7915,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "isHtml": {
@@ -7875,6 +8022,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -7882,6 +8032,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "keydown": {
@@ -7991,6 +8144,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -7998,6 +8154,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "keydown": {
@@ -8108,6 +8267,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -8115,6 +8277,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "keydown": {
@@ -8233,6 +8398,9 @@
                       "not": {}
                     },
                     "readonlyColumns": {
+                      "not": {}
+                    },
+                    "protectedColumns": {
                       "not": {}
                     },
                     "deleteMarker": {
@@ -8380,6 +8548,9 @@
                       "not": {}
                     },
                     "readonlyColumns": {
+                      "not": {}
+                    },
+                    "protectedColumns": {
                       "not": {}
                     },
                     "deleteMarker": {
@@ -8694,6 +8865,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -8701,6 +8875,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "isHtml": {
@@ -8829,6 +9006,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -8836,6 +9016,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "isHtml": {
@@ -8965,6 +9148,9 @@
                     "readonlyColumns": {
                       "not": {}
                     },
+                    "protectedColumns": {
+                      "not": {}
+                    },
                     "deleteMarker": {
                       "not": {}
                     },
@@ -8972,6 +9158,9 @@
                       "not": {}
                     },
                     "updateMarker": {
+                      "not": {}
+                    },
+                    "protectMarker": {
                       "not": {}
                     },
                     "isHtml": {
@@ -9347,6 +9536,15 @@
                 },
                 "updateMarker": {
                   "type": "string"
+                },
+                "protectMarker": {
+                  "type": "string"
+                },
+                "protectedColumns": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 },
                 "sticky": {
                   "type": "boolean"

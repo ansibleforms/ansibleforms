@@ -2926,6 +2926,8 @@ export default {
       deleteMarker: '削除した行を専用のフィールドで示す。',
       insertMarker: '追加した行を専用のフィールドで示す。',
       updateMarker: '変更した行を専用のフィールドで示す。',
+      protectMarker: 'true のとき行の削除を防ぐ、その行の列。',
+      protectedColumns: '保護された行で読み取り専用のままになる列。',
       sticky: 'ドロップダウンを常に開いておく。',
       horizontal: '選択肢を横に並べる。',
       editable: '式の値を手で変更できる。',

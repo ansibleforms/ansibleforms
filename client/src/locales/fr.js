@@ -3058,6 +3058,8 @@ export default {
       deleteMarker: 'Marque les lignes supprimées dans un champ dédié.',
       insertMarker: 'Marque les lignes ajoutées dans un champ dédié.',
       updateMarker: 'Marque les lignes modifiées dans un champ dédié.',
+      protectMarker: 'Une colonne de la ligne qui, si elle est vraie, empêche sa suppression.',
+      protectedColumns: 'Ses colonnes qui restent en lecture seule sur les lignes protégées.',
       sticky: 'Garde la liste toujours ouverte.',
       horizontal: 'Affiche les choix côte à côte.',
       editable: "La valeur de l'expression peut être modifiée à la main.",

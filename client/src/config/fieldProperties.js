@@ -228,6 +228,15 @@ export const fieldProperties = [
     kind: 'text',
   },
   {
+    key: 'protectMarker',
+    kind: 'text',
+  },
+  {
+    key: 'protectedColumns',
+    kind: 'yaml',
+    init: [],
+  },
+  {
     key: 'sticky',
     kind: 'switch',
   },

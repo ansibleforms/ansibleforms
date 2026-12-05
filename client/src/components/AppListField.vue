@@ -255,8 +255,9 @@ function openEditor({ row, index }) {
     // De parentFormData bevat de wizard context -> hier gebruiken we de veilige kloon!
     parentData: Helpers.safeDeepClone(props.parentFormData),
     // The list's readonlyColumns : shown but not editable on a row the list already
-    // holds, filled in freely on a new row (like the old table field's readonlyColumns).
-    readonlyFields: Helpers.readonlyColumnsFor(props.field, isAdd),
+    // holds, filled in freely on a new row (like the old table field's readonlyColumns) ;
+    // a protected row keeps its protectedColumns as well
+    readonlyFields: Helpers.readonlyColumnsFor(props.field, isAdd, row),
 
     isAdd,
     onSave: (value) => applySave(value, index),
@@ -317,7 +318,7 @@ function deleteQuestion(row) {
 // a row deleted, once the dialog is answered yes
 async function removeItem(index) {
   const row = rows.value[index];
-  if (!row) return;
+  if (!row || !canDelete(row)) return;
   if (!(await askConfirm(deleteQuestion(row), { title: t('common.delete'), icon: 'trash' }))) return;
   if (insertMarker.value && row[insertMarker.value]) {
     rows.value.splice(index, 1);
@@ -341,8 +342,9 @@ function isDeleted(row) {
 }
 
 // When deletion is disabled, you can still delete rows you added in this
-// session (i.e. rows carrying the insertMarker).
+// session (i.e. rows carrying the insertMarker). A protected row (protectMarker) never.
 function canDelete(row) {
+  if (Helpers.isProtectedRow(props.field, row)) return false;
   if (allowDelete.value) return true;
   if (insertMarker.value && row && row[insertMarker.value]) return true;
   return false;

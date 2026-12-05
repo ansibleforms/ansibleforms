@@ -3032,6 +3032,8 @@ export default {
       deleteMarker: 'Oznacza usunięte wiersze we własnym polu.',
       insertMarker: 'Oznacza dodane wiersze we własnym polu.',
       updateMarker: 'Oznacza zmienione wiersze we własnym polu.',
+      protectMarker: 'Kolumna wiersza, która, gdy jest prawdziwa, chroni go przed usunięciem.',
+      protectedColumns: 'Kolumny, które w chronionych wierszach pozostają tylko do odczytu.',
       sticky: 'Lista rozwijana zawsze otwarta.',
       horizontal: 'Pokazuje opcje obok siebie.',
       editable: 'Wartość wyrażenia można zmienić ręcznie.',

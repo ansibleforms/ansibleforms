@@ -2929,6 +2929,8 @@ export default {
       deleteMarker: 'Marks deleted rows in a field of their own.',
       insertMarker: 'Marks added rows in a field of their own.',
       updateMarker: 'Marks changed rows in a field of their own.',
+      protectMarker: 'A column of the row that, when true, keeps it from being deleted.',
+      protectedColumns: 'Its columns that protected rows keep read only.',
       sticky: 'Keeps the dropdown always open.',
       horizontal: 'Shows the choices side by side.',
       editable: "The expression's value can be changed by hand.",

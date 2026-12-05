@@ -4727,7 +4727,7 @@
                   A `list` field shows a table of rows where each row is edited through a separate **subform** pane.  
                   The subform itself is a top-level form of type `subform`, referenced by name via the `subform` property.  
                   Subforms can be nested (a list field inside a subform) and can be reused across multiple forms (e.g. a single `Address` subform shared by customers, suppliers, ...).  
-                  Use the `columns` property to pick which subform fields appear in the table. Other properties (`allowInsert`, `allowDelete`, `insertMarker`, `deleteMarker`, `updateMarker`) control how rows are added, removed and marked as changed. `readonlyColumns` keeps chosen subform fields read only on existing rows, while new rows still fill them in.
+                  Use the `columns` property to pick which subform fields appear in the table. Other properties (`allowInsert`, `allowDelete`, `insertMarker`, `deleteMarker`, `updateMarker`) control how rows are added, removed and marked as changed. `readonlyColumns` keeps chosen subform fields read only on existing rows, while new rows still fill them in. `protectMarker` keeps chosen rows from being deleted, and `protectedColumns` keeps some of their fields fixed.
 
                   **Pre-population.** A list can be seeded with rows in three ways:
 
@@ -6250,6 +6250,45 @@
                   subform: Member       # a form of type subform with the fields firstname and lastname
                   expression: "[{firstname:'ansible',lastname:'guy'}]"
                   updateMarker: updated
+          - name: protectMarker
+            type: string
+            group: interaction
+            with_types: list
+            version: 7.11.0
+            short: A row column that keeps the row from being deleted
+            description: |
+              The name of a column of the rows: a row where that column is true cannot be deleted, while the other rows can.
+              The column comes from the rows' own data (a query, an expression or a default); the list never sets it.
+              It stays in the output, so the playbook knows which rows are protected.
+              Use it for a list with a few mandatory rows, with `protectedColumns` to keep some of their fields fixed.
+            examples:
+            - name: Mandatory operations that cannot be deleted
+              code: |
+                - name: operations
+                  type: list
+                  subform: Operation
+                  expression: "[{operation:'create',query:'',protected:true},{operation:'delete',query:'',protected:true}]"
+                  protectMarker: protected
+                  protectedColumns:
+                    - operation
+          - name: protectedColumns
+            type: array
+            group: interaction
+            with_types: list
+            version: 7.11.0
+            short: Subform fields that protected rows keep read only
+            description: |
+              The names of the subform fields that cannot be changed on a protected row (see `protectMarker`).
+              They add to `readonlyColumns`, which applies to every existing row; the other fields of a protected row stay editable.
+            examples:
+            - name: The operation's name fixed, its query editable
+              code: |
+                - name: operations
+                  type: list
+                  subform: Operation
+                  protectMarker: protected
+                  protectedColumns:
+                    - operation
           - name: showLoadButton
             type: boolean
             group: interaction

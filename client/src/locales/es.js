@@ -2992,6 +2992,8 @@ export default {
       deleteMarker: 'Marca las filas eliminadas en un campo propio.',
       insertMarker: 'Marca las filas añadidas en un campo propio.',
       updateMarker: 'Marca las filas cambiadas en un campo propio.',
+      protectMarker: 'Una columna de la fila que, si es verdadera, impide eliminarla.',
+      protectedColumns: 'Sus columnas que las filas protegidas mantienen de solo lectura.',
       sticky: 'Mantiene la lista siempre abierta.',
       horizontal: 'Muestra las opciones una al lado de otra.',
       editable: 'El valor de la expresión se puede cambiar a mano.',

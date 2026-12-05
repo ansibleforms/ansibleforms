@@ -2985,6 +2985,8 @@ export default {
       deleteMarker: 'Marca as linhas eliminadas num campo próprio.',
       insertMarker: 'Marca as linhas adicionadas num campo próprio.',
       updateMarker: 'Marca as linhas alteradas num campo próprio.',
+      protectMarker: 'Uma coluna da linha que, se verdadeira, impede que seja eliminada.',
+      protectedColumns: 'As colunas que as linhas protegidas mantêm só de leitura.',
       sticky: 'Mantém a lista sempre aberta.',
       horizontal: 'Mostra as opções lado a lado.',
       editable: 'O valor da expressão pode ser alterado à mão.',

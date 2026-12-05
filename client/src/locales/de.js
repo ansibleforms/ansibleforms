@@ -3005,6 +3005,8 @@ export default {
       deleteMarker: 'Markiert gelöschte Zeilen in einem eigenen Feld.',
       insertMarker: 'Markiert hinzugefügte Zeilen in einem eigenen Feld.',
       updateMarker: 'Markiert geänderte Zeilen in einem eigenen Feld.',
+      protectMarker: 'Eine Spalte der Zeile, die sie bei wahr vor dem Löschen schützt.',
+      protectedColumns: 'Spalten, die bei geschützten Zeilen schreibgeschützt bleiben.',
       sticky: 'Hält die Auswahlliste immer offen.',
       horizontal: 'Zeigt die Auswahl nebeneinander.',
       editable: 'Der Wert des Ausdrucks kann von Hand geändert werden.',

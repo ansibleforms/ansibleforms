@@ -2981,6 +2981,8 @@ export default {
       deleteMarker: 'Segna le righe eliminate in un campo proprio.',
       insertMarker: 'Segna le righe aggiunte in un campo proprio.',
       updateMarker: 'Segna le righe modificate in un campo proprio.',
+      protectMarker: "Una colonna della riga che, se vera, ne impedisce l'eliminazione.",
+      protectedColumns: 'Le colonne che restano di sola lettura nelle righe protette.',
       sticky: 'Tiene il menu sempre aperto.',
       horizontal: 'Mostra le scelte affiancate.',
       editable: "Il valore dell'espressione si può cambiare a mano.",

@@ -3055,6 +3055,8 @@ export default {
       deleteMarker: 'Marca les files eliminades en un camp propi.',
       insertMarker: 'Marca les files afegides en un camp propi.',
       updateMarker: 'Marca les files canviades en un camp propi.',
+      protectMarker: "Una columna de la fila que, si és certa, n'impedeix la supressió.",
+      protectedColumns: 'Les columnes que les files protegides mantenen de només lectura.',
       sticky: 'Manté la llista sempre oberta.',
       horizontal: "Mostra les opcions una al costat de l'altra.",
       editable: "El valor de l'expressió es pot canviar a mà.",
