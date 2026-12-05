@@ -19,6 +19,8 @@
 /*      sizeClass: String                                         */
 /*      columns: Array                                            */
 /*      previewColumn: String                                     */
+/*      disabledColumn: String                                    */
+/*      defaultColumn: String                                     */
 /*      valueColumn: String                                       */
 /*      pctColumns: Array                                         */
 /*      filterColumns: Array                                      */
@@ -106,6 +108,10 @@ const props = defineProps({
   sizeClass: { type: String },
   columns: { type: Array, default: () => [] },
   previewColumn: { type: String },
+  // a column of the options : an option where it is true shows, but cannot be picked
+  disabledColumn: { type: String, default: '' },
+  // a column of the options : the one where it is true is picked when the field has no default
+  defaultColumn: { type: String, default: '' },
   valueColumn: { type: String },
   pctColumns: { type: Array, default: () => [] },
   filterColumns: { type: Array, default: () => [] },
@@ -140,6 +146,8 @@ const selectedItems = computed(() => {
 });
 // whether a row may be selected : a tree's only on the levels allowed, a flat list's always
 function isSelectable(index) {
+  // an option its disabledColumn marks : shown, never picked
+  if (Helpers.isOptionDisabled(items.value[index], props.disabledColumn)) return false;
   if (!isTree.value) return true;
   const row = treeRows.value[index];
   return !!row && (props.selectableLevels || [0]).includes(row.level);
@@ -178,7 +186,7 @@ function filterCols() {
 // the rows the header's box acts on : the rows shown ; a tree's all rows that may be selected,
 // folded or not (searching, those that match) - the rows shown may all be groups that may not
 function checkAllTargets() {
-  if (!isTree.value) return filtered.value.map((row) => row.index);
+  if (!isTree.value) return filtered.value.map((row) => row.index).filter((index) => isSelectable(index));
   const search = queryfilter.value;
   const cols = filterCols();
   return treeRows.value
@@ -563,7 +571,17 @@ function getLabels() {
     // shows as selected even though it never went through select().
     const effectiveValue =
       props.defaultValue !== undefined && props.defaultValue !== '__none__' ? props.defaultValue : props.initialValue;
-    if (props.defaultValue == '__auto__' && values.length > 0) {
+    // no default and nothing restored : the options its defaultColumn marks (the first one, all
+    // of them when several may be picked), never one its disabledColumn marks
+    const noDefault = props.defaultValue === undefined || props.defaultValue === '__none__';
+    const nothingRestored = [undefined, null, ''].includes(props.initialValue);
+    const marked =
+      props.defaultColumn && noDefault && nothingRestored
+        ? values.map((v, i) => i).filter((i) => Helpers.optionFlag(values[i], props.defaultColumn) && isSelectable(i))
+        : [];
+    if (marked.length > 0) {
+      for (const i of props.multiple ? marked : marked.slice(0, 1)) select(i, false);
+    } else if (props.defaultValue == '__auto__' && values.length > 0) {
       // if __auto__ select the first (of a tree : the first that may be selected)
       const first = values.findIndex((v, i) => isSelectable(i));
       if (first >= 0) select(first, false);
@@ -738,6 +756,7 @@ onMounted(() => {
                   :class="{
                     'table-primary': selected[v.index],
                     'af-tree-unselectable': !isSelectable(v.index),
+                    'af-option-disabled': Helpers.isOptionDisabled(items[v.index], disabledColumn),
                     'af-detail-current': isSplit && detailIndex === v.index,
                     sizeClass: sizeClass,
                   }"
@@ -994,6 +1013,11 @@ table tbody tr.af-detail-current > td:first-child {
 /* a group's box : as a row's own, not muted with its text */
 table tbody tr.af-tree-unselectable > td .af-tree-groupbox {
   color: var(--bs-body-color);
+}
+/* an option its disabledColumn marks : greyed out, nothing happens on a click */
+table tbody tr.af-option-disabled > td {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 /* a tree's row on a level that may not be selected : its text muted, a click only folds it */
 table tbody tr.af-tree-unselectable > td {

@@ -2993,6 +2993,8 @@ export default {
       valueColumn: 'La colonna della scelta inviata come valore.',
       previewColumn: 'La colonna mostrata per la scelta.',
       helpColumn: "La colonna il cui testo è la riga di aiuto dell'opzione scelta.",
+      disabledColumn: "La colonna che, se vera, impedisce di scegliere un'opzione.",
+      defaultColumn: "La colonna che, se vera, sceglie un'opzione come predefinita.",
       placeholderColumn: 'La colonna usata nei segnaposto.',
       dbConfig: 'La connessione al database della sua query.',
       model: 'Dove va il suo valore nelle extravars.',

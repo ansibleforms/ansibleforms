@@ -3067,6 +3067,8 @@ export default {
       valueColumn: "La columna de l'opció enviada com a valor.",
       previewColumn: "La columna mostrada per a l'opció.",
       helpColumn: "La columna el text de la qual és l'ajuda de l'opció triada.",
+      disabledColumn: 'La columna que, si és certa, impedeix triar una opció.',
+      defaultColumn: 'La columna que, si és certa, tria una opció per defecte.',
       placeholderColumn: 'La columna usada als marcadors.',
       dbConfig: 'La connexió de base de dades de la seva consulta.',
       model: 'On va el seu valor a les extravars.',

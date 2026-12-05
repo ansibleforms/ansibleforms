@@ -11,8 +11,11 @@
 /*      uid: String                                               */
 /*      hasError: Boolean                                         */
 /*      values: Array                                             */
+/*      disabledColumn: String                                    */
 /*                                                                */
 /******************************************************************/
+
+import Helpers from '@/lib/Helpers';
 
 // MODEL
 
@@ -53,6 +56,11 @@ defineProps({
     type: Array,
     required: true,
   },
+  // a column of the values : a value where it is true shows, but cannot be picked
+  disabledColumn: {
+    type: String,
+    default: '',
+  },
 });
 
 // METHODS
@@ -70,7 +78,7 @@ const handleChange = (event) => {
     :value="typeof radiovalue == 'string' ? radiovalue : radiovalue.value"
     :key="typeof radiovalue == 'string' ? radiovalue : radiovalue.value"
     :label="typeof radiovalue == 'string' ? radiovalue : radiovalue.label"
-    :disabled="disabled"
+    :disabled="disabled || Helpers.isOptionDisabled(radiovalue, disabledColumn)"
     :style="style"
     :cssClass="cssClass"
     :hasError="hasError"

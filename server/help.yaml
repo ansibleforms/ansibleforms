@@ -6184,6 +6184,51 @@
                     - label: Large
                       value: large
                       specs: 8 vCPU, 32 GB RAM
+          - name: disabledColumn
+            type: string
+            group: interaction
+            with_types: enum, radio
+            version: 7.11.0
+            short: The column that keeps an option from being picked
+            description: |
+              The name of a column of the options: an option where that column is true still shows, greyed out, but cannot be picked.
+              The text values false, 0, no and an empty text count as false, as a database often returns booleans as text.
+              Pair it with `helpColumn` to say why an option is unavailable.
+              For a `radio`, the column sits on its `values` written with `label` and `value`.
+            examples:
+            - name: Full clusters shown, not offered
+              code: |
+                - name: cluster
+                  type: enum
+                  label: Cluster
+                  dbConfig: CMDB
+                  query: SELECT name, full, note FROM clusters
+                  columns:
+                    - name
+                  disabledColumn: full
+                  helpColumn: note
+          - name: defaultColumn
+            type: string
+            group: data
+            with_types: enum, radio
+            version: 7.11.0
+            short: The column that picks an option by default
+            description: |
+              The name of a column of the options: the option where that column is true is picked when the field opens.
+              It applies only when the field has no `default` and no restored value; an option `disabledColumn` marks is never picked.
+              A field that allows several picks (`multiple`) picks every option marked, the others the first one.
+              It reads the column as `disabledColumn` does.
+            examples:
+            - name: The template the CMDB marks as default
+              code: |
+                - name: template
+                  type: enum
+                  label: VM template
+                  dbConfig: CMDB
+                  query: SELECT name, is_default FROM templates
+                  columns:
+                    - name
+                  defaultColumn: is_default
           - name: previewColumn
             type: string
             group: visualization

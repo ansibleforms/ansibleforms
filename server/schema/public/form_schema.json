@@ -1995,6 +1995,12 @@
               "properties": {
                 "helpColumn": {
                   "not": {}
+                },
+                "disabledColumn": {
+                  "not": {}
+                },
+                "defaultColumn": {
+                  "not": {}
                 }
               }
             },
@@ -4693,6 +4699,12 @@
               "helpColumn": {
                 "type": "string"
               },
+              "disabledColumn": {
+                "type": "string"
+              },
+              "defaultColumn": {
+                "type": "string"
+              },
               "placeholderColumn": {
                 "type": "string"
               },
@@ -6926,6 +6938,12 @@
               "then": {
                 "properties": {
                   "helpColumn": {
+                    "not": {}
+                  },
+                  "disabledColumn": {
+                    "not": {}
+                  },
+                  "defaultColumn": {
                     "not": {}
                   }
                 }
@@ -9623,6 +9641,12 @@
                   "type": "string"
                 },
                 "helpColumn": {
+                  "type": "string"
+                },
+                "disabledColumn": {
+                  "type": "string"
+                },
+                "defaultColumn": {
                   "type": "string"
                 },
                 "placeholderColumn": {

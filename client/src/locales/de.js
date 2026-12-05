@@ -3017,6 +3017,8 @@ export default {
       valueColumn: 'Die Spalte der Auswahl, die als Wert gesendet wird.',
       previewColumn: 'Die für die Auswahl gezeigte Spalte.',
       helpColumn: 'Die Spalte, deren Text die Hilfezeile der gewählten Option ist.',
+      disabledColumn: 'Die Spalte, die bei wahr verhindert, dass eine Option gewählt wird.',
+      defaultColumn: 'Die Spalte, die bei wahr eine Option standardmäßig wählt.',
       placeholderColumn: 'Die in Platzhaltern verwendete Spalte.',
       dbConfig: 'Die Datenbankverbindung seiner Abfrage.',
       model: 'Wohin sein Wert in den Extravars geht.',

@@ -1086,6 +1086,12 @@ function initiateDefaults(fieldname = undefined) {
         defaults.value[item.name] = prefillValues.value[item.name];
       } else if (item.name in externalData.value) {
         defaults.value[item.name] = externalData.value[item.name];
+      } else if (item.type === 'radio' && item.default === undefined && item.defaultColumn) {
+        // a radio without a default : the value its defaultColumn marks (not one it disables)
+        const marked = (Array.isArray(item.values) ? item.values : []).find(
+          (v) => Helpers.optionFlag(v, item.defaultColumn) && !Helpers.isOptionDisabled(v, item.disabledColumn),
+        );
+        defaults.value[item.name] = marked ? marked.value : undefined;
       } else {
         defaults.value[item.name] = getDefaultValue(item.name, item.default);
       }
@@ -2732,6 +2738,8 @@ defineExpose({
                     :detailTemplate="field.detailTemplate || ''"
                     :detailColumns="field.detailColumns || []"
                     :previewColumn="field.previewColumn || ''"
+                    :disabledColumn="field.disabledColumn || ''"
+                    :defaultColumn="field.defaultColumn || ''"
                     :valueColumn="field.valueColumn || ''"
                     @update:modelValue="evaluateDynamicFields(field.name)"
                     @blur="handleBlur(field.name)"
@@ -2954,6 +2962,7 @@ defineExpose({
                   :isSwitch="field.switch"
                   :errors="getErrorsToDisplay(field.name)"
                   :values="field.values"
+                  :disabledColumn="field.disabledColumn || ''"
                   :help="
                     typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
                   "

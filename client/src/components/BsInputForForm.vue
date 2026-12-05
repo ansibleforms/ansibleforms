@@ -53,6 +53,10 @@ defineProps({
   theme: { type: String, default: 'monokai' },
   columns: { type: Array, default: () => [] },
   previewColumn: { type: String, default: '' },
+  // a column of the options : an option where it is true shows, but cannot be picked
+  disabledColumn: { type: String, default: '' },
+  // a column of the options : the one where it is true is picked when the field has no default
+  defaultColumn: { type: String, default: '' },
   valueColumn: { type: String, default: '' },
   pctColumns: { type: Array, default: () => [] },
   filterColumns: { type: Array, default: () => [] },
@@ -184,6 +188,8 @@ const hasFocus = ref(false);
         :multiple="multiple"
         :columns="columns"
         :previewColumn="previewColumn"
+        :disabledColumn="disabledColumn"
+        :defaultColumn="defaultColumn"
         :valueColumn="valueColumn"
         :pctColumns="pctColumns"
         :filterColumns="filterColumns"
@@ -262,6 +268,7 @@ const hasFocus = ref(false);
         :name="name"
         v-model="model"
         :values="values"
+        :disabledColumn="disabledColumn"
         @change="change"
       />
       <BsInputFileRaw

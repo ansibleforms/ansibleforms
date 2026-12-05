@@ -460,6 +460,43 @@ const Helpers = {
   },
 
   /**
+   * Whether an option of an enum or a radio cannot be picked (its field's `disabledColumn`).
+   *
+   * The option still shows, greyed out ; the column comes from the option's own data (its
+   * values, a query, an expression), read as optionFlag reads it.
+   *
+   * Args:
+   *   option (any): the option, a record (an object) or a plain value.
+   *   column (string): the field's `disabledColumn`, empty for none.
+   *
+   * Returns:
+   *   boolean: true when the option cannot be picked.
+   */
+  isOptionDisabled(option, column) {
+    return this.optionFlag(option, column);
+  },
+
+  /**
+   * Whether an option's column is true : an enum's or a radio's `disabledColumn`, `defaultColumn`.
+   *
+   * A string 'false', '0', 'no' or '' counts as false, as a database often gives its
+   * booleans as text ; a plain value (not a record) has no columns.
+   *
+   * Args:
+   *   option (any): the option, a record (an object) or a plain value.
+   *   column (string): the column's name, empty for none.
+   *
+   * Returns:
+   *   boolean: true when the option has the column, and it is true.
+   */
+  optionFlag(option, column) {
+    if (!column || !option || typeof option !== 'object') return false;
+    const flag = option[column];
+    if (typeof flag === 'string') return !['', 'false', '0', 'no'].includes(flag.trim().toLowerCase());
+    return !!flag;
+  },
+
+  /**
    * The help line of the option picked in an enum or a radio (its `helpColumn`).
    *
    * The field's `helpColumn` names a column of its options : the option picked shows that

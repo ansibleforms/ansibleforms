@@ -2938,6 +2938,8 @@ export default {
       valueColumn: '値として送る列。',
       previewColumn: '選択時に表示する列。',
       helpColumn: '選んだ選択肢のヘルプ行になるテキストの列。',
+      disabledColumn: 'true のとき、その選択肢を選べなくする列。',
+      defaultColumn: 'true のとき、その選択肢を既定で選ぶ列。',
       placeholderColumn: 'プレースホルダーで使う列。',
       dbConfig: 'クエリのデータベース接続。',
       model: 'extravars 内での値の置き場所。',
