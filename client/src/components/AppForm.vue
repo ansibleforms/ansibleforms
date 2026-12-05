@@ -2393,6 +2393,8 @@ defineExpose({
   validateForm,
   // a subform's row saved from its dialog's footer (pages/form.vue) : checked, then emitted
   saveSubform: handleSubformSave,
+  // its values as stored, without its internals (the Store button of its dialog)
+  subformValue: () => stripSubformInternals(form.value),
   visibility,
   awaitStable,
   // which fields are still unsettled, for the parent's "took too long" toast

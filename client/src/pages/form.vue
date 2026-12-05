@@ -2673,6 +2673,64 @@ onBeforeUnmount(() => {
   </div>
 
   <!-- SCHEDULE OFF-CANVAS -->
+  <!-- SUBFORMS : a list field's row, added or edited, in a dialog over the form. One AppForm per
+       stacked edit (a list inside the row opens the next level), only the deepest shown ; kept
+       mounted (v-show) so a draft survives going deeper and back. Its path in the dialog's top
+       when it is nested ; the cross or the backdrop cancel the level shown. Before the store and
+       load panels, which open over it -->
+  <BsModal
+    v-if="activeEntry"
+    :icon="activeEntry.isAdd ? 'plus' : 'pencil'"
+    size="lg"
+    :footerClose="false"
+    @close="popEdit(activeEntry.id)"
+  >
+    <template #title>{{ activeEntry.subtitle || activeEntry.title }}</template>
+    <template v-if="editStack.length > 1" #top>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+          <li v-for="e in editStack.slice(0, -1)" :key="'crumb-' + e.id" class="breadcrumb-item">{{ e.title }}</li>
+          <li class="breadcrumb-item active fw-bold" aria-current="page">{{ activeEntry.title }}</li>
+        </ol>
+      </nav>
+    </template>
+    <template v-for="(entry, i) in editStack" :key="entry.id + ':' + (entry.reloadKey || 0)">
+      <AppForm
+        v-show="i === editStack.length - 1"
+        :ref="(el) => setEntryForm(entry.id, el)"
+        mode="subform"
+        :currentForm="entry.subform"
+        :constants="constants"
+        :subforms="currentForm?.subforms || []"
+        :rootFormName="currentForm?.name || ''"
+        :initialData="entry.snapshot"
+        :parentData="entry.parentData"
+        :readonlyFields="entry.readonlyFields"
+        v-model="entry.draft"
+        @save="(val) => saveEdit(entry.id, val)"
+        @cancel="popEdit(entry.id)"
+        @submit-action="(e) => handleSubformAction(entry, e)"
+      >
+      </AppForm>
+    </template>
+    <!-- its stored values loaded or stored (allowStoredJobs), then saved or cancelled -->
+    <template #footer>
+      <template v-if="store.profile.options?.allowStoredJobs">
+        <BsButton
+          icon="file-import"
+          @click="handleSubformAction(activeEntry, { action: 'load', value: activeEntry.draft })"
+          >{{ t('form.loadFromStore') }}</BsButton
+        >
+        <BsButton
+          icon="file-export"
+          @click="handleSubformAction(activeEntry, { action: 'store', value: entryForms[activeEntry.id]?.subformValue() })"
+          >{{ t('form.store') }}</BsButton
+        >
+      </template>
+      <BsButton icon="check" @click="entryForms[activeEntry.id]?.saveSubform()">{{ t('form.save') }}</BsButton>
+      <BsButton icon="xmark" @click="popEdit(activeEntry.id)">{{ t('form.cancel') }}</BsButton>
+    </template>
+  </BsModal>
   <BsOffCanvas
     :show="showScheduleOffcanvas"
     :title="scheduleAction === 'schedule' ? t('form.createSchedule') : t('form.runLater')"
@@ -2857,48 +2915,6 @@ onBeforeUnmount(() => {
       </div>
     </template>
   </BsOffCanvas>
-  <!-- SUBFORMS : a list field's row, added or edited, in a dialog over the form. One AppForm per
-       stacked edit (a list inside the row opens the next level), only the deepest shown ; kept
-       mounted (v-show) so a draft survives going deeper and back. Its path in the dialog's top
-       when it is nested ; the cross or the backdrop cancel the level shown -->
-  <BsModal
-    v-if="activeEntry"
-    :icon="activeEntry.isAdd ? 'plus' : 'pencil'"
-    size="lg"
-    @close="popEdit(activeEntry.id)"
-  >
-    <template #title>{{ activeEntry.subtitle || activeEntry.title }}</template>
-    <template v-if="editStack.length > 1" #top>
-      <nav aria-label="breadcrumb">
-        <ol class="breadcrumb mb-0">
-          <li v-for="e in editStack.slice(0, -1)" :key="'crumb-' + e.id" class="breadcrumb-item">{{ e.title }}</li>
-          <li class="breadcrumb-item active fw-bold" aria-current="page">{{ activeEntry.title }}</li>
-        </ol>
-      </nav>
-    </template>
-    <template v-for="(entry, i) in editStack" :key="entry.id + ':' + (entry.reloadKey || 0)">
-      <AppForm
-        v-show="i === editStack.length - 1"
-        :ref="(el) => setEntryForm(entry.id, el)"
-        mode="subform"
-        :currentForm="entry.subform"
-        :constants="constants"
-        :subforms="currentForm?.subforms || []"
-        :rootFormName="currentForm?.name || ''"
-        :initialData="entry.snapshot"
-        :parentData="entry.parentData"
-        :readonlyFields="entry.readonlyFields"
-        v-model="entry.draft"
-        @save="(val) => saveEdit(entry.id, val)"
-        @cancel="popEdit(entry.id)"
-        @submit-action="(e) => handleSubformAction(entry, e)"
-      >
-      </AppForm>
-    </template>
-    <template #footer>
-      <BsButton icon="check" @click="entryForms[activeEntry.id]?.saveSubform()">{{ t('form.save') }}</BsButton>
-    </template>
-  </BsModal>
 </template>
 <style scoped lang="scss">
 /* the amber of a text found in a page (styles/_find.scss) */
