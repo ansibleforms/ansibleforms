@@ -3736,6 +3736,8 @@ export default {
     reloadForm: 'Recarregar este formulário',
     loadFromStore: 'Carregar dos guardados',
     saveToStore: 'Guardar nos guardados',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Adicionar',
     findFieldHint: 'Destaca os campos cujo nome tem este texto; Enter vai para o seguinte.',
     back: 'Voltar',
     submit: 'Submeter',

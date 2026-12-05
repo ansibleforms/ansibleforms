@@ -2727,7 +2727,10 @@ onBeforeUnmount(() => {
           >{{ t('form.saveToStore') }}</BsButton
         >
       </template>
-      <BsButton icon="check" @click="entryForms[activeEntry.id]?.saveSubform()">{{ t('form.save') }}</BsButton>
+      <!-- the row into the list : Add for a new one, Apply for one it holds (the form saved later) -->
+      <BsButton :icon="activeEntry.isAdd ? 'plus' : 'check'" @click="entryForms[activeEntry.id]?.saveSubform()">{{
+        activeEntry.isAdd ? t('form.addRow') : t('common.apply')
+      }}</BsButton>
       <BsButton icon="xmark" @click="popEdit(activeEntry.id)">{{ t('form.cancel') }}</BsButton>
     </template>
   </BsModal>

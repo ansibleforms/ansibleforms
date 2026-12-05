@@ -3731,6 +3731,8 @@ export default {
     reloadForm: 'Formulier herladen',
     loadFromStore: 'Laden uit opslag',
     saveToStore: 'Opslaan in opslag',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Toevoegen',
     findFieldHint: 'Markeert de velden waarvan de naam deze tekst bevat; Enter gaat naar de volgende.',
     back: 'Terug',
     submit: 'Verzenden',

@@ -3675,6 +3675,8 @@ export default {
     reloadForm: 'Reload this form',
     loadFromStore: 'Load from store',
     saveToStore: 'Save to store',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Add',
     findFieldHint: 'Highlights the fields whose name has this text; Enter goes to the next.',
     back: 'Back',
     submit: 'Submit',

@@ -3806,6 +3806,8 @@ export default {
     reloadForm: 'Torna a carregar aquest formulari',
     loadFromStore: 'Carrega des de les desades',
     saveToStore: 'Desa a les desades',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Afegeix',
     findFieldHint: 'Ressalta els camps amb aquest text al nom; Retorn va al següent.',
     back: 'Enrere',
     submit: 'Envia',

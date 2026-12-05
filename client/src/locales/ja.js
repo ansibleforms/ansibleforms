@@ -3664,6 +3664,8 @@ export default {
     reloadForm: 'このフォームを再読み込み',
     loadFromStore: '保存済みデータから読み込む',
     saveToStore: '保存済みデータに保存',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: '追加',
     findFieldHint: '名前にこのテキストを含むフィールドを強調表示します。Enter で次へ移動します。',
     back: '戻る',
     submit: '送信',

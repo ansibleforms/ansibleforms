@@ -3733,6 +3733,8 @@ export default {
     reloadForm: 'Ricarica questo modulo',
     loadFromStore: 'Carica da archivio',
     saveToStore: 'Salva in archivio',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Aggiungi',
     findFieldHint: 'Evidenzia i campi il cui nome contiene questo testo; Invio va al successivo.',
     back: 'Indietro',
     submit: 'Invia',

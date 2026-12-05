@@ -3762,6 +3762,8 @@ export default {
     reloadForm: 'Dieses Formular neu laden',
     loadFromStore: 'Aus Speicher laden',
     saveToStore: 'Im Speicher sichern',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Hinzufügen',
     findFieldHint: 'Hebt die Felder hervor, deren Name diesen Text enthält; Enter springt zum nächsten.',
     back: 'Zurück',
     submit: 'Senden',

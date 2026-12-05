@@ -3741,6 +3741,8 @@ export default {
     reloadForm: 'Recargar este formulario',
     loadFromStore: 'Cargar desde almacén',
     saveToStore: 'Guardar en almacén',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Añadir',
     findFieldHint: 'Resalta los campos cuyo nombre contiene este texto; Intro va al siguiente.',
     back: 'Atrás',
     submit: 'Enviar',
