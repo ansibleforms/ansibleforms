@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.10.0](https://github.com/ansibleforms/ansibleforms/compare/7.9.0...7.10.0) (2026-12-05)
+
+
+### Added
+
+* a finished run's status button has Submit's caret, to schedule, run later or store it ([#1622](https://github.com/ansibleforms/ansibleforms/issues/1622)) ([bf0ea5e](https://github.com/ansibleforms/ansibleforms/commit/bf0ea5e5e3adafef049234ce3e30208fa380485d))
+* a job can be paused and resumed, and is aborted when paused too long ([#1625](https://github.com/ansibleforms/ansibleforms/issues/1625)) ([7d35a65](https://github.com/ansibleforms/ansibleforms/commit/7d35a655a3d1b66e23335272a8ebf62af4d1faf8))
+* a playbook resumes at its first unfinished task after its runner restarted ([#1626](https://github.com/ansibleforms/ansibleforms/issues/1626)) ([e0b4763](https://github.com/ansibleforms/ansibleforms/commit/e0b4763d19d226e9c1ed60ed98d35291ee9762cf))
+* a repository may read one of its folders as its root ([5cd5d22](https://github.com/ansibleforms/ansibleforms/commit/5cd5d224f78f034a5e80cb8f4586446a64f7eba7))
+* a running workflow node shows how long it has been running ([34b31ed](https://github.com/ansibleforms/ansibleforms/commit/34b31ed0da84793853299b8597795150d583db24))
+* the api accepts bearer tokens signed by an external oidc provider ([1d25b25](https://github.com/ansibleforms/ansibleforms/commit/1d25b254bd9b93a020e0bd006ab06a95f3059d94))
+* the designer's menu counts each section's elements while the designer is started ([fdac2bb](https://github.com/ansibleforms/ansibleforms/commit/fdac2bbe32b4626ac108cd7831e549560e055f53))
+* the workflow graph pans by dragging and zooms with the wheel, inline too ([#1633](https://github.com/ansibleforms/ansibleforms/issues/1633)) ([3cfe580](https://github.com/ansibleforms/ansibleforms/commit/3cfe580f855e8ae1652c94c12a4a5c0f3709b7e5))
+
+
+### Fixed
+
+* a credential's used by lists the forms that build its name as rows, counted ([#1631](https://github.com/ansibleforms/ansibleforms/issues/1631)) ([c73060b](https://github.com/ansibleforms/ansibleforms/commit/c73060bb70b42dd94fb392d1795b5e64c3dfd688))
+* a job's extravars hold its job id, also afterwards and on Semaphore ([#1639](https://github.com/ansibleforms/ansibleforms/issues/1639)) ([9373b87](https://github.com/ansibleforms/ansibleforms/commit/9373b87e65fefd5b9fbbd339f788d6fac8f1b5ff))
+* a job's output follows to its last line, above the bar of its status ([#1621](https://github.com/ansibleforms/ansibleforms/issues/1621)) ([de5fe53](https://github.com/ansibleforms/ansibleforms/commit/de5fe53fcd9ce2d865b8320cdb317c03ecda92d6))
+* awx workflows are polled with fewer and rarer api calls ([#1618](https://github.com/ansibleforms/ansibleforms/issues/1618)) ([7b5d3e8](https://github.com/ansibleforms/ansibleforms/commit/7b5d3e81ed177eb3304701c6eaa7d2adfe4a4ec6))
+* remove ended job checkpoints without a multi-table delete ([#1659](https://github.com/ansibleforms/ansibleforms/issues/1659)) ([490a55f](https://github.com/ansibleforms/ansibleforms/commit/490a55fc7d7e27b3feff86a33184801c7e4edb80))
+* the jobs list shows the jobs' current status when back from a job's page ([#1624](https://github.com/ansibleforms/ansibleforms/issues/1624)) ([312d952](https://github.com/ansibleforms/ansibleforms/commit/312d952fa0c8076222e249c1f85e78f3b4b243c4))
+* the jobs menu's counts stay current on a job's page ([#1628](https://github.com/ansibleforms/ansibleforms/issues/1628)) ([3d96c72](https://github.com/ansibleforms/ansibleforms/commit/3d96c7219b37bd30a38b13c68f0e84992800079a))
+* the release bundles build again, and can be built by hand for a release ([#1616](https://github.com/ansibleforms/ansibleforms/issues/1616)) ([3a359cb](https://github.com/ansibleforms/ansibleforms/commit/3a359cb3983151991a0f69f309d29de7defd6bf4))
+
+
+### Changed
+
+* a playbook job's type is shown as Playbook, not Ansible ([#1629](https://github.com/ansibleforms/ansibleforms/issues/1629)) ([1a57d61](https://github.com/ansibleforms/ansibleforms/commit/1a57d613998f29e31ab1a2b2c0b4d196b0f30487))
+* Jobs &gt; Present's counts are orange while jobs are in them ([cb2d01f](https://github.com/ansibleforms/ansibleforms/commit/cb2d01f56589af02b71754707365434963d6b0a5))
+* skeleton loading reworked ([4d672c7](https://github.com/ansibleforms/ansibleforms/commit/4d672c772b80e1bee0b47e2fdcb6bab3511a6652))
+* the output keeps its bottom line under the run's bar, its arrows just above the bar ([#1623](https://github.com/ansibleforms/ansibleforms/issues/1623)) ([b405261](https://github.com/ansibleforms/ansibleforms/commit/b405261d6d1450d4edbd9605a1dd579724e7268b))
+
+
+### Security
+
+* tar 8, free of the security issues of tar 7 ([d6f70dd](https://github.com/ansibleforms/ansibleforms/commit/d6f70dd3b0840c4b24eae4fd2c20e00806456435))
+
 ## [7.9.0](https://github.com/ansibleforms/ansibleforms/compare/7.8.0...7.9.0) (2026-12-01)
 
 
