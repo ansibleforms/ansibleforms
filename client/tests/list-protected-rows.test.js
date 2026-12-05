@@ -66,4 +66,9 @@ describe('the list field', () => {
     );
     expect(src).toMatch(/if \(!row \|\| !canDelete\(row\)\) return;/);
   });
+
+  it("edits only the subform's fields, and keeps the row's other columns on save", () => {
+    expect(src).toMatch(/row: row \? fieldsOf\(row\) : defaultRow\(\)/);
+    expect(src).toMatch(/value = \{ \.\.\.columnsBesideFields\(existing\), \.\.\.value \};/);
+  });
 });

@@ -251,7 +251,9 @@ function openEditor({ row, index }) {
     title,
     subtitle,
     subform: props.subform,
-    row: row ? (({ __output__: _, ...rest }) => rest)(row) : defaultRow(),
+    // only the subform's fields : the row's other columns (its markers, a protectMarker,
+    // data from a query) are no fields of the editor, and come back on save (applySave)
+    row: row ? fieldsOf(row) : defaultRow(),
     // De parentFormData bevat de wizard context -> hier gebruiken we de veilige kloon!
     parentData: Helpers.safeDeepClone(props.parentFormData),
     // The list's readonlyColumns : shown but not editable on a row the list already
@@ -276,6 +278,23 @@ function defaultRow() {
   return {};
 }
 
+// the names of the subform's fields
+const subformFieldNames = computed(
+  () => new Set((props.subform?.fields || []).map((f) => f?.name).filter((n) => typeof n === 'string')),
+);
+
+// a row's values for its editor : the subform's fields only
+function fieldsOf(row) {
+  // a subform without fields : the row as it is, its output aside
+  if (!subformFieldNames.value.size) return (({ __output__: _, ...rest }) => rest)(row);
+  return Object.fromEntries(Object.entries(row).filter(([k]) => subformFieldNames.value.has(k)));
+}
+
+// a row's other columns (its markers, a protectMarker, data from a query), its output aside
+function columnsBesideFields(row) {
+  return Object.fromEntries(Object.entries(row).filter(([k]) => k !== '__output__' && !subformFieldNames.value.has(k)));
+}
+
 function applySave(value, index) {
   const isAdd = index == null;
 
@@ -284,6 +303,13 @@ function applySave(value, index) {
     rows.value.push(value);
   } else {
     const existing = rows.value[index] || {};
+    // the columns the editor did not hold stay as they were, a protected row protected
+    value = { ...columnsBesideFields(existing), ...value };
+    // and its protect column in its output too, as it was (a $(list) placeholder reads it)
+    const protect = markers.value.protect;
+    if (protect && existing[protect] && value.__output__ && typeof value.__output__ === 'object') {
+      value.__output__ = { ...value.__output__, [protect]: existing[protect] };
+    }
     if (insertMarker.value && existing[insertMarker.value]) {
       value = withMarker(value, insertMarker.value);
     } else if (updateMarker.value) {
