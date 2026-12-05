@@ -38,6 +38,15 @@ const favouritesLoaded = ref(false);
 const favouritesOn = ref(false);
 // the forms whose star is being saved : a second click waits for the first
 const starring = ref(new Set());
+// the stars just clicked, the mouse still on them : they show their new state (gold, or the
+// outline), not the hover's preview of a click, until the mouse leaves
+const settled = ref(new Set());
+function settleStar(name, on) {
+  const next = new Set(settled.value);
+  if (on) next.add(name);
+  else next.delete(name);
+  settled.value = next;
+}
 const store = useAppStore();
 // the view for whoever has not chosen one (Settings > Appearance > Defaults), once it is known
 watch(
@@ -112,6 +121,7 @@ function toggleFavourites() {
 async function toggleStar(form) {
   const name = form.name;
   if (starring.value.has(name)) return;
+  settleStar(name, true);
   const on = !favourites.value.has(name);
   const apply = (value) => {
     const next = new Set(favourites.value);
@@ -364,11 +374,13 @@ onMounted(async () => {
                   <button
                     type="button"
                     class="btn af-star af-star-tile"
-                    :class="{ 'af-star-on': isFavourite(form) }"
+                    :class="{ 'af-star-on': isFavourite(form), 'af-star-settled': settled.has(form.name) }"
                     :title="isFavourite(form) ? t('forms.removeFavourite') : t('forms.addFavourite')"
                     :aria-label="isFavourite(form) ? t('forms.removeFavourite') : t('forms.addFavourite')"
                     :aria-pressed="isFavourite(form) ? 'true' : 'false'"
                     @click.stop.prevent="toggleStar(form)"
+                    @mouseenter="settleStar(form.name, false)"
+                    @mouseleave="settleStar(form.name, false)"
                   >
                     <!-- starred : filled gold, outlined in black while hovered (what a click does) -->
                     <template v-if="isFavourite(form)">
@@ -440,11 +452,13 @@ onMounted(async () => {
                         <button
                           type="button"
                           class="btn af-star"
-                          :class="{ 'af-star-on': isFavourite(form) }"
+                          :class="{ 'af-star-on': isFavourite(form), 'af-star-settled': settled.has(form.name) }"
                           :title="isFavourite(form) ? t('forms.removeFavourite') : t('forms.addFavourite')"
                           :aria-label="isFavourite(form) ? t('forms.removeFavourite') : t('forms.addFavourite')"
                           :aria-pressed="isFavourite(form) ? 'true' : 'false'"
                           @click.stop="toggleStar(form)"
+                          @mouseenter="settleStar(form.name, false)"
+                          @mouseleave="settleStar(form.name, false)"
                         >
                           <!-- starred : filled gold, outlined in black while hovered (what a click does) -->
                           <template v-if="isFavourite(form)">
@@ -605,6 +619,20 @@ onMounted(async () => {
   .af-star-hover {
     display: inline-block;
   }
+}
+// just clicked, the mouse still on it : its new state, the hover's preview held back until the
+// mouse leaves (settled) - gold when starred, the grey outline when not
+.af-star.af-star-settled:hover {
+  color: var(--bs-secondary-color);
+  .af-star-idle {
+    display: inline-block;
+  }
+  .af-star-hover {
+    display: none;
+  }
+}
+.af-star-on.af-star-settled:hover {
+  color: #f5b301;
 }
 // on a tile : its top right corner, over the card (0.75rem of it the column's padding, half
 // the g-4 gutter), the star itself 0.7rem from the card's top and 0.5rem from its right edge
