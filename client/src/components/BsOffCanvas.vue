@@ -12,6 +12,8 @@
 /*      show: Boolean                                             */
 /*      size: String - sm, md, lg (default) or xl                 */
 /*      dialogClass: String - a class on the dialog box itself    */
+/*      fitTitle: Boolean - as wide as its title on one line, its */
+/*         size the least, the screen the most                    */
 /*         (the root is a fragment : a class on the component     */
 /*         would not reach it)                                    */
 /*                                                                */
@@ -55,6 +57,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  fitTitle: {
+    type: Boolean,
+    default: false,
+  },
   size: {
     type: String,
     default: 'lg',
@@ -92,7 +98,7 @@ function backdropClick(e) {
     @mousedown="press.down"
     @click="backdropClick"
   >
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" :class="[sizeClass, dialogClass]">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" :class="[sizeClass, dialogClass, { 'af-fit-title': fitTitle }]">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="offcanvasLabel">
@@ -121,5 +127,21 @@ function backdropClick(e) {
 .af-modal-top {
   flex-shrink: 0;
   padding: var(--bs-modal-padding) var(--bs-modal-padding) calc(var(--bs-modal-padding) / 2);
+}
+/* as wide as its title on one line (fitTitle) : the body and the footer count for nothing in its
+   width, its size the least it takes, the screen (less its margins) the most, the title cut there */
+.af-fit-title {
+  width: max-content;
+  min-width: var(--bs-modal-width);
+  max-width: calc(100vw - 2 * var(--bs-modal-margin));
+}
+.af-fit-title .modal-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.af-fit-title .modal-body,
+.af-fit-title .modal-footer {
+  contain: inline-size;
 }
 </style>

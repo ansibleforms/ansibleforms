@@ -2797,6 +2797,7 @@ onBeforeUnmount(() => {
 
   <!-- STORE OFF-CANVAS -->
   <BsOffCanvas
+    fitTitle
     :show="showStoreOffcanvas"
     :title="storeCtx ? `${t('form.save')} ${storeCtx.title}` : t('form.saveFormData')"
     icon="file-export"
@@ -2870,6 +2871,7 @@ onBeforeUnmount(() => {
   <!-- LOAD OFF-CANVAS : a short list (or its empty message), at the medium width -->
   <BsOffCanvas
     size="md"
+    fitTitle
     :show="showLoadOffcanvas"
     :title="storeCtx ? `${t('form.loadFromStore')} - ${storeCtx.title}` : t('form.loadSavedForm')"
     icon="file-import"
