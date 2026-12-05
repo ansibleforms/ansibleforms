@@ -2862,6 +2862,7 @@ export default {
       yamlError: 'YAML 无效时显示的消息。',
       valueColumn: '作为值发送的列。',
       previewColumn: '为选项显示的列。',
+      helpColumn: '其文本作为所选选项帮助行的列。',
       placeholderColumn: '占位符中使用的列。',
       dbConfig: '其查询的数据库连接。',
       model: '其值在 extravars 中的位置。',

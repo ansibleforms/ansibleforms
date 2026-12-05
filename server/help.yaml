@@ -6134,6 +6134,56 @@
                   query: SELECT name FROM computers where user_id='$(user.id)'      
                   # this example is better readable 
                   # and removes the need of the placeholderColumn property
+          - name: helpColumn
+            type: string
+            group: visualization
+            with_types: enum, radio
+            version: 7.11.0
+            short: The column of the picked option shown as the field's help
+            description: |
+              The name of a column of the options: the option picked shows that column's text as the help line under the field.
+              While nothing is picked, or when several options are picked, the field's own `help` shows.
+              An option without that column also shows the field's `help`.
+              The column does not need to be one of the `columns` shown; it may hold placeholders, like `help`.
+              For a `radio`, the column sits on its `values` written with `label` and `value`.
+            examples:
+            - name: A description per environment
+              code: |
+                - name: environment
+                  type: enum
+                  label: Environment
+                  help: Where the VM is created.
+                  helpColumn: description
+                  values:
+                    - name: dev
+                      description: Rebuilt every night, no backups.
+                    - name: test
+                      description: Shared with QA, backed up weekly.
+                    - name: prod
+                      description: Needs a change ticket, backed up daily.
+            - name: From a query
+              code: |
+                - name: template
+                  type: enum
+                  label: VM template
+                  dbConfig: CMDB
+                  query: SELECT name, notes FROM templates
+                  columns:
+                    - name
+                  helpColumn: notes
+            - name: A radio
+              code: |
+                - name: size
+                  type: radio
+                  label: Size
+                  helpColumn: specs
+                  values:
+                    - label: Small
+                      value: small
+                      specs: 2 vCPU, 4 GB RAM
+                    - label: Large
+                      value: large
+                      specs: 8 vCPU, 32 GB RAM
           - name: previewColumn
             type: string
             group: visualization

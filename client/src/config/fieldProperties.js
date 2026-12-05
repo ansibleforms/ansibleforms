@@ -274,6 +274,10 @@ export const fieldProperties = [
     kind: 'text',
   },
   {
+    key: 'helpColumn',
+    kind: 'text',
+  },
+  {
     key: 'placeholderColumn',
     kind: 'text',
   },

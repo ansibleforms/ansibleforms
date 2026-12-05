@@ -3016,6 +3016,7 @@ export default {
       yamlError: 'Die Meldung bei ungültigem YAML.',
       valueColumn: 'Die Spalte der Auswahl, die als Wert gesendet wird.',
       previewColumn: 'Die für die Auswahl gezeigte Spalte.',
+      helpColumn: 'Die Spalte, deren Text die Hilfezeile der gewählten Option ist.',
       placeholderColumn: 'Die in Platzhaltern verwendete Spalte.',
       dbConfig: 'Die Datenbankverbindung seiner Abfrage.',
       model: 'Wohin sein Wert in den Extravars geht.',

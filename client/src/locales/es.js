@@ -3003,6 +3003,7 @@ export default {
       yamlError: 'El mensaje si el YAML no es válido.',
       valueColumn: 'La columna de la opción enviada como valor.',
       previewColumn: 'La columna mostrada para la opción.',
+      helpColumn: 'La columna cuyo texto es la línea de ayuda de la opción elegida.',
       placeholderColumn: 'La columna usada en los marcadores.',
       dbConfig: 'La conexión de base de datos de su consulta.',
       model: 'Dónde va su valor en las extravars.',
