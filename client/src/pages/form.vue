@@ -119,8 +119,10 @@ function saveEdit(id, value) {
   }
 }
 
-// each stacked edit's AppForm, by its entry's id : its dialog's Save asks the one shown
+// each stacked edit's AppForm, by its entry's id and reload (a Load from store mounts a new one,
+// the old one's removal must not take the new one's place away) : its dialog's buttons ask it
 const entryForms = reactive({});
+const entryFormKey = (entry) => `${entry.id}:${entry.reloadKey || 0}`;
 function setEntryForm(id, el) {
   if (el) entryForms[id] = el;
   else delete entryForms[id];
@@ -2116,62 +2118,48 @@ onBeforeUnmount(() => {
                 @keydown.enter.prevent="nextFieldMatch()"
               />
               <div class="af-header-buttons">
-                <template>
-                  <!-- its star : starred or not as a favourite (the forms page's Favourites) ; the star
-                       and its word, what a click does in its tooltip -->
-                  <BsButton
-                    v-if="!isEmbedded && !isPreview"
-                    cssClass="af-form-star-btn text-nowrap"
-                    :class="{ 'af-form-starred': starred }"
-                    :disabled="starring"
-                    :aria-pressed="starred ? 'true' : 'false'"
-                    :title="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
-                    :aria-label="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
-                    @click="toggleFormStar"
-                  >
-                    <FaIcon :icon="starred ? 'star' : 'far,star'" class="af-form-star me-1" />{{ t('forms.favourite') }}
-                  </BsButton>
-                  <BsButton
-                    v-if="store.profile.options?.showExtraVars"
-                    cssClass="text-nowrap"
-                    cssClassToggle="text-nowrap"
-                    icon="eye"
-                    iconToggle="eye-slash"
-                    :toggle="showExtraVars"
-                    @click="toggleShowExtraVars()"
-                    >{{
-                      t(
-                        saysPayload
-                          ? 'form.showPayload'
-                          : saysParameters
-                            ? 'form.showParameters'
-                            : 'form.showExtravars',
-                      )
-                    }}<template #toggle>{{
-                      t(
-                        saysPayload
-                          ? 'form.hidePayload'
-                          : saysParameters
-                            ? 'form.hideParameters'
-                            : 'form.hideExtravars',
-                      )
-                    }}</template>
-                  </BsButton>
-                  <BsButton v-if="!isEmbedded" cssClass="text-nowrap" icon="redo" @click="reloadForm">
-                    {{ t('form.reloadForm') }}
-                  </BsButton>
-                  <BsButton
-                    v-if="store.profile.options?.allowStoredJobs"
-                    cssClass="text-nowrap"
-                    icon="file-import"
-                    @click="
-                      storeCtx = buildMainStoreCtx();
-                      openLoadOffcanvas();
-                    "
-                  >
-                    {{ t('form.loadFromStore') }}
-                  </BsButton>
-                </template>
+                <!-- its star : starred or not as a favourite (the forms page's Favourites) ; the star
+                     and its word, what a click does in its tooltip -->
+                <BsButton
+                  v-if="!isEmbedded && !isPreview"
+                  cssClass="af-form-star-btn text-nowrap"
+                  :class="{ 'af-form-starred': starred }"
+                  :disabled="starring"
+                  :aria-pressed="starred ? 'true' : 'false'"
+                  :title="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
+                  :aria-label="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
+                  @click="toggleFormStar"
+                >
+                  <FaIcon :icon="starred ? 'star' : 'far,star'" class="af-form-star me-1" />{{ t('forms.favourite') }}
+                </BsButton>
+                <BsButton
+                  v-if="store.profile.options?.showExtraVars"
+                  cssClass="text-nowrap"
+                  cssClassToggle="text-nowrap"
+                  icon="eye"
+                  iconToggle="eye-slash"
+                  :toggle="showExtraVars"
+                  @click="toggleShowExtraVars()"
+                  >{{
+                    t(saysPayload ? 'form.showPayload' : saysParameters ? 'form.showParameters' : 'form.showExtravars')
+                  }}<template #toggle>{{
+                    t(saysPayload ? 'form.hidePayload' : saysParameters ? 'form.hideParameters' : 'form.hideExtravars')
+                  }}</template>
+                </BsButton>
+                <BsButton v-if="!isEmbedded" cssClass="text-nowrap" icon="redo" @click="reloadForm">
+                  {{ t('form.reloadForm') }}
+                </BsButton>
+                <BsButton
+                  v-if="store.profile.options?.allowStoredJobs"
+                  cssClass="text-nowrap"
+                  icon="file-import"
+                  @click="
+                    storeCtx = buildMainStoreCtx();
+                    openLoadOffcanvas();
+                  "
+                >
+                  {{ t('form.loadFromStore') }}
+                </BsButton>
               </div>
             </div>
           </div>
@@ -2430,7 +2418,6 @@ onBeforeUnmount(() => {
                   />
                 </template>
               </AppForm>
-
             </div>
           </div>
         </div>
@@ -2697,7 +2684,7 @@ onBeforeUnmount(() => {
     <template v-for="(entry, i) in editStack" :key="entry.id + ':' + (entry.reloadKey || 0)">
       <AppForm
         v-show="i === editStack.length - 1"
-        :ref="(el) => setEntryForm(entry.id, el)"
+        :ref="(el) => setEntryForm(entryFormKey(entry), el)"
         mode="subform"
         :currentForm="entry.subform"
         :constants="constants"
@@ -2723,14 +2710,21 @@ onBeforeUnmount(() => {
         >
         <BsButton
           icon="file-export"
-          @click="handleSubformAction(activeEntry, { action: 'store', value: entryForms[activeEntry.id]?.subformValue() })"
+          @click="
+            handleSubformAction(activeEntry, {
+              action: 'store',
+              value: entryForms[entryFormKey(activeEntry)]?.subformValue(),
+            })
+          "
           >{{ t('form.saveToStore') }}</BsButton
         >
       </template>
       <!-- the row into the list : Add for a new one, Apply for one it holds (the form saved later) -->
-      <BsButton :icon="activeEntry.isAdd ? 'plus' : 'check'" @click="entryForms[activeEntry.id]?.saveSubform()">{{
-        activeEntry.isAdd ? t('form.addRow') : t('common.apply')
-      }}</BsButton>
+      <BsButton
+        :icon="activeEntry.isAdd ? 'plus' : 'check'"
+        @click="entryForms[entryFormKey(activeEntry)]?.saveSubform()"
+        >{{ activeEntry.isAdd ? t('form.addRow') : t('common.apply') }}</BsButton
+      >
       <BsButton icon="xmark" @click="popEdit(activeEntry.id)">{{ t('form.cancel') }}</BsButton>
     </template>
   </BsModal>
