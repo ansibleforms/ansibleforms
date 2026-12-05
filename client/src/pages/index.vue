@@ -370,7 +370,7 @@ onMounted(async () => {
                     :aria-pressed="isFavourite(form) ? 'true' : 'false'"
                     @click.stop.prevent="toggleStar(form)"
                   >
-                    <!-- starred : filled, outlined in gold while hovered (what a click does) -->
+                    <!-- starred : filled gold, outlined in black while hovered (what a click does) -->
                     <template v-if="isFavourite(form)">
                       <FaIcon icon="star" class="af-star-idle" />
                       <FaIcon icon="far,star" class="af-star-hover" />
@@ -446,7 +446,7 @@ onMounted(async () => {
                           :aria-pressed="isFavourite(form) ? 'true' : 'false'"
                           @click.stop="toggleStar(form)"
                         >
-                          <!-- starred : filled, outlined in gold while hovered (what a click does) -->
+                          <!-- starred : filled gold, outlined in black while hovered (what a click does) -->
                           <template v-if="isFavourite(form)">
                             <FaIcon icon="star" :fixedwidth="true" class="af-star-idle" />
                             <FaIcon icon="far,star" :fixedwidth="true" class="af-star-hover" />
@@ -589,13 +589,11 @@ onMounted(async () => {
   color: var(--bs-emphasis-color);
   background-color: transparent;
 }
-.af-star-on,
-.af-star-on:hover,
-.af-star-on:focus-visible {
+.af-star-on {
   color: #f5b301;
 }
-// while hovered, the star as a click would make it : not starred, filled in the text's colour
-// (black) ; starred, outlined, still gold
+// while hovered, the star as a click would make it, in the text's colour (black) : not starred,
+// filled ; starred, outlined
 .af-star-hover {
   display: none;
 }
