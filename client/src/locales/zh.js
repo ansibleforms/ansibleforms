@@ -3480,6 +3480,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: '删除 {name}？',
     deleteRow: '删除此行？',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: '撤销删除',
+    cannotDeleteRow: '此行不能删除',
     jobReadFailed: '无法读取作业。',
     prefillFieldFailed: '其查询或表达式失败，因此无法检查已保存的值',
     warnSelfReference: "'{field}' 引用了自身",

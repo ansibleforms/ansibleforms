@@ -3675,6 +3675,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: '¿Eliminar {name}?',
     deleteRow: '¿Eliminar esta fila?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Deshacer eliminación',
+    cannotDeleteRow: 'Esta fila no se puede eliminar',
     jobReadFailed: 'No se pudo leer la tarea.',
     prefillFieldFailed: 'su consulta o expresión ha fallado, así que no se pudo comprobar el valor guardado',
     warnSelfReference: "'{field}' tiene una referencia a sí mismo",

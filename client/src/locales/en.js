@@ -3609,6 +3609,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Delete {name}?',
     deleteRow: 'Delete this row?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Undo delete',
+    cannotDeleteRow: "This row can't be deleted",
     jobReadFailed: 'The job could not be read.',
     prefillFieldFailed: 'its query or expression failed, so the stored value could not be checked',
     warnSelfReference: "'{field}' has a self reference",

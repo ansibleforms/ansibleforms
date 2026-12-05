@@ -3665,6 +3665,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Eliminare {name}?',
     deleteRow: 'Eliminare questa riga?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Annulla eliminazione',
+    cannotDeleteRow: 'Questa riga non può essere eliminata',
     jobReadFailed: 'Impossibile leggere il job.',
     prefillFieldFailed:
       'la sua query o espressione non è riuscita, quindi il valore salvato non ha potuto essere verificato',

@@ -3693,6 +3693,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: '{name} löschen?',
     deleteRow: 'Diese Zeile löschen?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Löschen rückgängig',
+    cannotDeleteRow: 'Diese Zeile kann nicht gelöscht werden',
     jobReadFailed: 'Der Job konnte nicht gelesen werden.',
     prefillFieldFailed:
       'seine Abfrage oder sein Ausdruck ist fehlgeschlagen, daher konnte der gespeicherte Wert nicht geprüft werden',

@@ -236,6 +236,12 @@ function cellData(row, f) {
 // fall back to no-op so the field still renders.
 const editStack = inject('formEditStack', null);
 
+// the Add dialog's title (titleAdd, else "Add" and the list's label), the add button's tooltip too
+function addTitle() {
+  const title = props.field.label || props.field.name || props.subform?.description || props.subform?.name;
+  return Helpers.resolveTitlePlaceholders(props.field.titleAdd || `Add ${title}`, props.parentFormData);
+}
+
 function openEditor({ row, index }) {
   if (!editStack || !props.subform) return;
   const isAdd = index == null;
@@ -245,7 +251,7 @@ function openEditor({ row, index }) {
   // via the field's `titleAdd` / `titleEdit` properties.
   const title = props.field.label || props.field.name || props.subform.description || props.subform.name;
   const subtitle = isAdd
-    ? Helpers.resolveTitlePlaceholders(props.field.titleAdd || `Add ${title}`, props.parentFormData)
+    ? addTitle()
     : Helpers.resolveTitlePlaceholders(props.field.titleEdit || `Edit ${title}`, props.parentFormData);
   editStack.push({
     title,
@@ -434,18 +440,27 @@ function canDelete(row) {
               <td>
                 <template v-if="isDeleted(row)">
                   <span class="me-2 text-secondary"><font-awesome-icon icon="pencil-alt" /></span>
-                  <span class="me-2 text-success" role="button" @click="undoRemove(index)"
+                  <span
+                    class="me-2 text-success"
+                    role="button"
+                    :title="t('form.undoDeleteRow')"
+                    @click="undoRemove(index)"
                     ><font-awesome-icon icon="undo"
                   /></span>
                 </template>
                 <template v-else>
-                  <span role="button" class="me-2 text-orange" @click="openEditor({ row, index })"
+                  <span
+                    role="button"
+                    class="me-2 text-orange"
+                    :title="t('common.edit')"
+                    @click="openEditor({ row, index })"
                     ><font-awesome-icon icon="pencil-alt"
                   /></span>
                   <span
                     role="button"
                     class="me-2"
                     :class="canDelete(row) ? 'text-danger' : 'text-secondary'"
+                    :title="canDelete(row) ? t('common.delete') : t('form.cannotDeleteRow')"
                     @click="canDelete(row) && removeItem(index)"
                     ><font-awesome-icon icon="times"
                   /></span>
@@ -470,7 +485,11 @@ function canDelete(row) {
             </tr>
             <tr v-if="allowInsert">
               <td>
-                <span role="button" class="me-2 text-success" @click="openEditor({ row: null, index: null })"
+                <span
+                  role="button"
+                  class="me-2 text-success"
+                  :title="addTitle()"
+                  @click="openEditor({ row: null, index: null })"
                   ><font-awesome-icon icon="plus-square"
                 /></span>
               </td>

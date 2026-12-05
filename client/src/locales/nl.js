@@ -3664,6 +3664,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: '{name} verwijderen?',
     deleteRow: 'Deze rij verwijderen?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Verwijderen ongedaan maken',
+    cannotDeleteRow: 'Deze rij kan niet worden verwijderd',
     jobReadFailed: 'De job kon niet worden gelezen.',
     prefillFieldFailed: 'de query of expressie is mislukt, dus de opgeslagen waarde kon niet worden gecontroleerd',
     warnSelfReference: "'{field}' verwijst naar zichzelf",
