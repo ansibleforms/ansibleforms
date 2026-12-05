@@ -2915,7 +2915,7 @@
         "security": [ { "bearerAuth": [] } ],
         "tags": ["job"],
         "summary": "Pause a running job after its current step",
-        "description": "A workflow job (not one nested in another) starts no more nodes : once the nodes running now ended, its status is paused and its output says after which node and by whom. A playbook on an AnsibleForms runner (RTE) holds before its next task, its process alive. A job of AWX, AAP, Ascender, Semaphore, Rundeck or Jenkins, and a multistep, cannot pause (409) : abort it. A pause asked while the last step runs lets the job end as usual. The same rights as abort : the job's owner, an admin, or a role with manageAllJobs.",
+        "description": "A workflow job (not one nested in another) starts no more nodes : once the nodes running now ended, its status is paused and its output says after which node and by whom. A playbook on an AnsibleForms runner holds before its next task, its process alive. A job of AWX, AAP, Ascender, Semaphore, Rundeck or Jenkins, and a multistep, cannot pause (409) : abort it. A pause asked while the last step runs lets the job end as usual. The same rights as abort : the job's owner, an admin, or a role with manageAllJobs.",
         "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
         "responses": { "200": { "description": "Pause requested : { message, id }" }, "403": { "description": "Not the user's job, and no manageAllJobs" }, "404": { "description": "Not found" }, "409": { "description": "The job cannot pause, is not running, or a pause or an abort is requested already" } }
       }
