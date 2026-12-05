@@ -44,7 +44,8 @@ describe('the dropdown', () => {
     );
   });
 
-  it('picks the marked option when the field has no default', () => {
+  it('picks the marked option when the field has no default (an empty one counts as none)', () => {
+    expect(table).toMatch(/const noDefault = \[undefined, null, '', '__none__'\]\.includes\(props\.defaultValue\);/);
     expect(table).toMatch(/Helpers\.optionFlag\(values\[i\], props\.defaultColumn\) && isSelectable\(i\)/);
   });
 });
@@ -57,8 +58,6 @@ describe('the radio', () => {
   });
 
   it('takes the marked value as its default', () => {
-    expect(read('src/components/AppForm.vue')).toMatch(
-      /item\.type === 'radio' && item\.default === undefined && item\.defaultColumn/,
-    );
+    expect(read('src/components/AppForm.vue')).toMatch(/if \(field\?\.type === 'radio' && field\.defaultColumn\)/);
   });
 });

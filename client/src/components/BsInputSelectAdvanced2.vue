@@ -197,7 +197,7 @@ function recalc() {
 
     // no default : the options its defaultColumn marks, never one its disabledColumn marks
     const marked =
-      props.defaultColumn && (props.defaultValue === undefined || props.defaultValue === '__none__')
+      props.defaultColumn && [undefined, null, '', '__none__'].includes(props.defaultValue)
         ? props.values.filter(
             (v) => Helpers.optionFlag(v, props.defaultColumn) && !Helpers.isOptionDisabled(v, props.disabledColumn),
           )

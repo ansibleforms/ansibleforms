@@ -573,7 +573,7 @@ function getLabels() {
       props.defaultValue !== undefined && props.defaultValue !== '__none__' ? props.defaultValue : props.initialValue;
     // no default and nothing restored : the options its defaultColumn marks (the first one, all
     // of them when several may be picked), never one its disabledColumn marks
-    const noDefault = props.defaultValue === undefined || props.defaultValue === '__none__';
+    const noDefault = [undefined, null, '', '__none__'].includes(props.defaultValue);
     const nothingRestored = [undefined, null, ''].includes(props.initialValue);
     const marked =
       props.defaultColumn && noDefault && nothingRestored

@@ -925,6 +925,14 @@ function setFieldUndefined(fieldname) {
 // instead of taking the default value, see if it needs to be evaluated
 // allowing dynamic defaults
 function getDefaultValue(fieldname, value) {
+  // a radio without a default : the value its defaultColumn marks (never one it disables)
+  const field = value == undefined ? props.currentForm.fields?.find((f) => f?.name === fieldname) : undefined;
+  if (field?.type === 'radio' && field.defaultColumn) {
+    const marked = (Array.isArray(field.values) ? field.values : []).find(
+      (v) => Helpers.optionFlag(v, field.defaultColumn) && !Helpers.isOptionDisabled(v, field.disabledColumn),
+    );
+    return marked ? marked.value : undefined;
+  }
   if (value != undefined) {
     var _value = replacePlaceholderInString(value).value;
     // console.log(`${fieldname} -> ${value} -> ${_value}`)
@@ -1086,12 +1094,6 @@ function initiateDefaults(fieldname = undefined) {
         defaults.value[item.name] = prefillValues.value[item.name];
       } else if (item.name in externalData.value) {
         defaults.value[item.name] = externalData.value[item.name];
-      } else if (item.type === 'radio' && item.default === undefined && item.defaultColumn) {
-        // a radio without a default : the value its defaultColumn marks (not one it disables)
-        const marked = (Array.isArray(item.values) ? item.values : []).find(
-          (v) => Helpers.optionFlag(v, item.defaultColumn) && !Helpers.isOptionDisabled(v, item.disabledColumn),
-        );
-        defaults.value[item.name] = marked ? marked.value : undefined;
       } else {
         defaults.value[item.name] = getDefaultValue(item.name, item.default);
       }
