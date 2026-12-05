@@ -370,7 +370,11 @@ onMounted(async () => {
                     :aria-pressed="isFavourite(form) ? 'true' : 'false'"
                     @click.stop.prevent="toggleStar(form)"
                   >
-                    <FaIcon v-if="isFavourite(form)" icon="star" />
+                    <!-- starred : filled, outlined in gold while hovered (what a click does) -->
+                    <template v-if="isFavourite(form)">
+                      <FaIcon icon="star" class="af-star-idle" />
+                      <FaIcon icon="far,star" class="af-star-hover" />
+                    </template>
                     <!-- not starred : outlined, filled while hovered (what a click does) -->
                     <template v-else>
                       <FaIcon icon="far,star" class="af-star-idle" />
@@ -442,7 +446,11 @@ onMounted(async () => {
                           :aria-pressed="isFavourite(form) ? 'true' : 'false'"
                           @click.stop="toggleStar(form)"
                         >
-                          <FaIcon v-if="isFavourite(form)" icon="star" :fixedwidth="true" />
+                          <!-- starred : filled, outlined in gold while hovered (what a click does) -->
+                          <template v-if="isFavourite(form)">
+                            <FaIcon icon="star" :fixedwidth="true" class="af-star-idle" />
+                            <FaIcon icon="far,star" :fixedwidth="true" class="af-star-hover" />
+                          </template>
                           <!-- not starred : outlined, filled while hovered (what a click does) -->
                           <template v-else>
                             <FaIcon icon="far,star" :fixedwidth="true" class="af-star-idle" />
@@ -586,8 +594,8 @@ onMounted(async () => {
 .af-star-on:focus-visible {
   color: #f5b301;
 }
-// not starred : the outlined star, filled in the text's colour (black) while hovered, as a click
-// would make it
+// while hovered, the star as a click would make it : not starred, filled in the text's colour
+// (black) ; starred, outlined, still gold
 .af-star-hover {
   display: none;
 }

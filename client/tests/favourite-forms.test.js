@@ -69,9 +69,12 @@ describe('the stars', () => {
     expect(page).toMatch(/<td class="af-star-cell[\s\S]*?@click\.stop="toggleStar\(form\)"/);
   });
 
-  it('say what a click does, filled when starred, filled while hovered when not', () => {
+  it('say what a click does : filled when starred, outlined while hovered ; the other way when not', () => {
     expect(page).toMatch(/:title="isFavourite\(form\) \? t\('forms\.removeFavourite'\) : t\('forms\.addFavourite'\)"/);
-    expect(page).toMatch(/<FaIcon v-if="isFavourite\(form\)" icon="star"/);
+    expect(page).toMatch(/<template v-if="isFavourite\(form\)">\s*<FaIcon icon="star"[^>]*class="af-star-idle"/);
+    expect(page).toMatch(
+      /<FaIcon icon="star"[^>]*class="af-star-idle" \/>\s*<FaIcon icon="far,star"[^>]*class="af-star-hover"/,
+    );
     expect(page).toMatch(/<FaIcon icon="far,star"[^>]*class="af-star-idle"/);
     expect(page).toMatch(/<FaIcon icon="star"[^>]*class="af-star-hover"/);
   });
