@@ -6184,6 +6184,29 @@
                     - label: Large
                       value: large
                       specs: 8 vCPU, 32 GB RAM
+          - name: orientation
+            type: string
+            group: visualization
+            allowed: horizontal, vertical
+            default: horizontal
+            with_types: radio
+            version: 7.11.0
+            short: The choices side by side or one per line
+            description: |
+              How a radio shows its choices: `horizontal` puts them side by side, `vertical` puts each one on its own line.
+              Without it, the choices sit side by side; `vertical` suits long labels or many choices.
+            examples:
+            - name: One choice per line
+              code: |
+                - name: linuxfavourite
+                  type: radio
+                  label: Choose your favorite linux flavour
+                  orientation: vertical
+                  values:
+                    - CentOS
+                    - Ubuntu
+                    - Red Hat
+                    - Debian
           - name: disabledColumn
             type: string
             group: interaction

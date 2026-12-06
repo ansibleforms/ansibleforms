@@ -2940,6 +2940,7 @@ export default {
       helpColumn: '選んだ選択肢のヘルプ行になるテキストの列。',
       disabledColumn: 'true のとき、その選択肢を選べなくする列。',
       defaultColumn: 'true のとき、その選択肢を既定で選ぶ列。',
+      orientation: '選択肢を横に並べる (horizontal) か、1 行に 1 つずつ (vertical)。',
       placeholderColumn: 'プレースホルダーで使う列。',
       dbConfig: 'クエリのデータベース接続。',
       model: 'extravars 内での値の置き場所。',

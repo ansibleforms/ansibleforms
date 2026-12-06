@@ -286,6 +286,11 @@ export const fieldProperties = [
     kind: 'text',
   },
   {
+    key: 'orientation',
+    kind: 'select',
+    options: ['horizontal', 'vertical'],
+  },
+  {
     key: 'placeholderColumn',
     kind: 'text',
   },
