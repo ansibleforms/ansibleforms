@@ -184,7 +184,7 @@ describe('which addresses leave a section', () => {
   });
 });
 
-describe('the files and the runtime environments use the shared guard', () => {
+describe('the files and the execution environments use the shared guard', () => {
   it('no guard of their own that cancels and pushes the address again', () => {
     for (const file of ['components/AppProjectFiles.vue', 'components/AppRteImages.vue']) {
       const text = readSource(file);

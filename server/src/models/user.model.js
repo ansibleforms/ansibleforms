@@ -45,7 +45,7 @@ export function applyOptionDefaults(options, isAdmin) {
   if (options.allowWorkflowDesign === undefined) options.allowWorkflowDesign = true;
   if (options.allowInventoryDesign === undefined) options.allowInventoryDesign = true;
   if (options.allowVarsFileDesign === undefined) options.allowVarsFileDesign = true;
-  // the RTE images (the Designer) : edited by every designer, built and their builders managed by
+  // the EE images (the Designer) : edited by every designer, built and their builders managed by
   // the admins unless a role says otherwise
   if (options.allowRteDesign === undefined) options.allowRteDesign = true;
   if (options.allowRteBuild === undefined) options.allowRteBuild = isAdmin;

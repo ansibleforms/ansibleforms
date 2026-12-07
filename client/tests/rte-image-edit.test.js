@@ -1,4 +1,4 @@
-// The RTE images' YAML tab dialogs : each sets or adds its part of an image's draft.
+// The EE images' YAML tab dialogs : each sets or adds its part of an image's draft.
 import { describe, it, expect } from 'vitest';
 import { withLines, applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
@@ -29,7 +29,7 @@ const draft = () => ({
   sign_credential: '',
 });
 
-describe('the RTE images YAML tab dialogs', () => {
+describe('the EE images YAML tab dialogs', () => {
   it('Python leads : an ansible-core that does not run on it takes the newest that does', () => {
     const d = draft();
     applyRteInsert(d, 'rtePython', { python: '3.14' }, fit);

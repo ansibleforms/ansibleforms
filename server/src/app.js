@@ -279,7 +279,7 @@ const load = async (app) => {
   // the databases forms query (Connections > Databases) : the credentials' role options, as the
   // credential each names
   app.use(`/api/v2/database`, cors(), authobj, Middleware.checkConnectionsMiddleware, databaseRoutesv2);
-  // the container registries the RTE images are pushed to and pulled from (Connections >
+  // the container registries the EE images are pushed to and pulled from (Connections >
   // Registries) : the credentials' role options, as the credential each names
   app.use(`/api/v2/registry`, cors(), authobj, Middleware.checkConnectionsMiddleware, registryRoutesv2);
   app.use(`/api/v2/runner`, cors(), authobj, Middleware.checkConnectionsMiddleware, runnerRoutesv2);
@@ -314,7 +314,7 @@ const load = async (app) => {
   app.use(`/api/v2/forms-repos`, cors(), authobj, Middleware.checkDesignerMiddleware, formsReposRoutes);
   // the designer's playbooks and vars files (their folder, or their repository)
   app.use(`/api/v2/files`, cors(), authobj, Middleware.checkDesignerMiddleware, projectFilesRoutes);
-  // the Designer's RTE images (lib/rteImages.js)
+  // the Designer's EE images (lib/rteImages.js)
   app.use(`/api/v2/rte-images`, cors(), authobj, Middleware.checkDesignerMiddleware, rteImageRoutes);
   app.use(`/api/v2/config`, cors(), authobj, configRoutesv2);
   // separate mount from /config on purpose : the seed is not the forms configuration and

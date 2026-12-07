@@ -151,7 +151,7 @@ describe("the RTE's pin (rte_cert_sha256)", () => {
   });
 });
 
-describe("the RTE images' credentials : a container registry, a signing key", () => {
+describe("the EE images' credentials : a container registry, a signing key", () => {
   test("a registry credential is a login only : its user needed, no address, an admin's to change", async () => {
     assert.equal(Credential.mirrorType({ credential_type: "registry" }).is_database, 0);
     assert.throws(() => Credential.requireTypeFields({ credential_type: "registry" }, true), /registry credential needs its user/);

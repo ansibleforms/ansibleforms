@@ -136,7 +136,7 @@ describe("the earlier versions of a designer file", () => {
   });
 });
 
-describe("the earlier versions of a runtime environment", () => {
+describe("the earlier versions of an execution environment", () => {
   const repo = () => path.join(base, "repos/rte");
   const gitRte = (...args) =>
     execFileSync("git", ["-c", "user.name=Tester", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: repo(), encoding: "utf8" });

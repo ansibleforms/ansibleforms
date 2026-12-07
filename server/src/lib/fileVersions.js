@@ -3,7 +3,7 @@
 /*                                                                */
 /*  The earlier versions of a file the Designer opens : what its  */
 /*  Restore lists and reads (the playbooks, the vars files, the   */
-/*  inventories, the workflows, the runtime environments).        */
+/*  inventories, the workflows, the execution environments).        */
 /*                                                                */
 /*  In a repository : the file's git history (git log --follow,   */
 /*  its renames followed), a version read from its commit (git    */

@@ -2,7 +2,7 @@
 /*                                                                */
 /*  useImportPick : the first step of the designer's imports of   */
 /*  entries (the forms, the categories, the constants, the        */
-/*  runtime environments) : the YAML file picked in the hidden    */
+/*  execution environments) : the YAML file picked in the hidden    */
 /*  file input, read. Each section then reads its entries out of  */
 /*  it and offers them in the shared dialog (AppImportPickDialog).*/
 /*                                                                */

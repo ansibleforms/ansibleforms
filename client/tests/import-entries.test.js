@@ -1,5 +1,5 @@
 // The Designer's Import in every section (lib/importEntries.js) : the categories, the constants and
-// the runtime environments read out of a YAML file whatever its shape, the entries offered (a name
+// the execution environments read out of a YAML file whatever its shape, the entries offered (a name
 // the section has unchecked), and the checks of a file uploaded as a new one. Then, from the
 // sources, that every section offers it through the shared dialogs.
 import { describe, test, expect } from 'vitest';
@@ -79,9 +79,9 @@ describe('the constants of a file', () => {
   });
 });
 
-// ─── the runtime environments ─────────────────────────────────────────────────
+// ─── the execution environments ─────────────────────────────────────────────────
 
-describe('the runtime environments of a file', () => {
+describe('the execution environments of a file', () => {
   test('a runner_rte: list, a plain list and a single definition', () => {
     const names = (text) => rteDefinitionsFromYaml(text, NAME).definitions.map((d) => d.name);
     expect(names('runner_rte:\n  - name: rte-a\n  - name: rte-b\n')).toEqual(['rte-a', 'rte-b']);
@@ -188,7 +188,7 @@ describe('Import in every section', () => {
     expect(files).toContain('importFile: startImport');
   });
 
-  test('the runtime environments : their own actions have it, off while read only', () => {
+  test('the execution environments : their own actions have it, off while read only', () => {
     expect(rte).toContain("{ key: 'import', run: openImport, disabled: busy.value || props.readOnly }");
   });
 

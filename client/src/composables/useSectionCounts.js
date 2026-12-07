@@ -6,7 +6,7 @@
 /*  forms, categories and constants come from the configuration   */
 /*  the designer has read ; the others from the lists their own   */
 /*  sections read (the files' list, the workflows' names, the     */
-/*  runtime environments). All are read once the page opens, the  */
+/*  execution environments). All are read once the page opens, the  */
 /*  designer off too, so they show together, at once, when it is  */
 /*  started ; the lists again whenever a section opens.           */
 /*                                                                */

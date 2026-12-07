@@ -59,7 +59,7 @@ export const USAGE_TYPES = [
   // several : a form runs the first one's playbooks, or names its own (playbookRepository)
   { key: 'playbooks', flag: 'use_for_playbooks', category: 'designer' },
   { key: 'workflows', flag: 'use_for_workflows', category: 'designer' },
-  // the RTE images a builder builds (runner_rte:), in any number of repositories
+  // the EE images a builder builds (runner_rte:), in any number of repositories
   { key: 'rte', flag: 'use_for_rte', category: 'designer' },
   {
     key: 'schedules',
@@ -202,7 +202,7 @@ export const USAGE_TYPES = [
     objects: true,
     oneOnly: true,
   },
-  // the container registries the runtime environments are pushed to, each naming its credential of
+  // the container registries the execution environments are pushed to, each naming its credential of
   // type registry if any, named as its menu item names it (Registries)
   {
     key: 'registries',

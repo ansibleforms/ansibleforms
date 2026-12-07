@@ -1,7 +1,7 @@
 /******************************************************************/
 /*                                                                */
 /*  useVersions : the designer's Restore of an earlier version of */
-/*  what is open in a files section or the runtime environments : */
+/*  what is open in a files section or the execution environments : */
 /*  its versions (its git history in a repository, its snapshots  */
 /*  in a local folder), read again when another one opens and     */
 /*  after a save or a push ; one picked goes into the editor,     */
@@ -21,9 +21,9 @@ import { useI18n } from 'vue-i18n';
  *     currentTab (Ref<string>): the section shown,
  *     lock (Ref<object>): the designer's lock (a file is restored only with it ours),
  *     projectFiles (Ref<object>): the files section shown (AppProjectFiles), if any,
- *     rteSection (Ref<object>): the runtime environments (AppRteImages), if shown,
+ *     rteSection (Ref<object>): the execution environments (AppRteImages), if shown,
  *     FILE_SECTIONS (object): the files sections, by name : their kind of file,
- *     RTE_SECTIONS (string[]): the runtime environments' sections,
+ *     RTE_SECTIONS (string[]): the execution environments' sections,
  *     canDesignFiles (Function): whether the user may change a kind of file,
  *   }.
  *
@@ -42,19 +42,19 @@ export function useVersions({
 }) {
   const { t } = useI18n();
 
-  // The file sections and the runtime environments : the versions of the file open (its git history
+  // The file sections and the execution environments : the versions of the file open (its git history
   // in a repository, its snapshots in a local folder), read again when another one opens and after a
   // save or a push ; one picked goes into the editor, unsaved. The configuration's sections keep
   // their own Restore (the configuration backups : restore()).
 
   /**
-   * What Restore works on in the section shown : the file or the runtime environment open, with the
+   * What Restore works on in the section shown : the file or the execution environment open, with the
    * addresses its versions are read from.
    *
    * Returns:
    *   object|null: { key (what is open, as a watch compares it), versionsUrl, versionUrl (one
-   *     version, its id added), params (the file's path), rte (a runtime environment's) }, or null
-   *     with nothing open (a new runtime environment not saved yet included).
+   *     version, its id added), params (the file's path), rte (an execution environment's) }, or null
+   *     with nothing open (a new execution environment not saved yet included).
    */
   const restoreTarget = computed(() => {
     const kind = FILE_SECTIONS[currentTab.value];
@@ -151,7 +151,7 @@ export function useVersions({
   }
 
   /**
-   * One version's text, as the dialog shows it : a runtime environment's entry written as its
+   * One version's text, as the dialog shows it : an execution environment's entry written as its
    * YAML tab writes it ; a whole file (its entry not in that version) said so.
    *
    * Args:
@@ -173,7 +173,7 @@ export function useVersions({
   const restoreCurrentText = computed(() => {
     if (!showRestoreVersion.value) return '';
     if (FILE_SECTIONS[currentTab.value]) return projectFiles.value?.getText() || '';
-    // a runtime environment : its entry, as its versions are given (its YAML tab shows its whole file)
+    // an execution environment : its entry, as its versions are given (its YAML tab shows its whole file)
     return rteSection.value?.entryText() || '';
   });
 

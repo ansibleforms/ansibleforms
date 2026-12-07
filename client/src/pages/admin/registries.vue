@@ -2,7 +2,7 @@
 /******************************************************************/
 /*                                                                */
 /*  The registries' list (Connections > Registries) : the         */
-/*  container registries the runtime environments are pushed to   */
+/*  container registries the execution environments are pushed to   */
 /*  and pulled from, each with the credential of type registry it */
 /*  signs in with, if any (config/settings.js registries). A row  */
 /*  opens its page (registry.vue) ; Test connection tests its     */

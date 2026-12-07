@@ -1,4 +1,4 @@
-// The RTE (runtime environment) in database mode (RTE_MODE=database, or unset : deprecated in
+// The RTE (execution environment) in database mode (RTE_MODE=database, or unset : deprecated in
 // 7.3, removed in 8.0 - rte/start.js picks the mode). It runs playbooks for an AnsibleForms app
 // and nothing else - no web interface, no scheduler, no seed. The socket modes are rte/socket.
 //

@@ -1,4 +1,4 @@
-// An RTE (runtime environment) : the playbook runs in another container (AF_ROLE=rte).
+// An RTE (execution environment) : the playbook runs in another container (AF_ROLE=rte).
 // In database mode (deprecated) the RTE reads the job and writes the output and the final
 // status to the database itself : this side resolves the job's secrets, hands them over sealed
 // for that RTE with the job over HTTP (lib/sealedSecrets.js), and waits for it to end.

@@ -1161,7 +1161,7 @@ async function relaunchJob(id, verbose = false, scope = 'all') {
  *     workflow from its failed node.
  */
 async function askRelaunch(scope = 'all') {
-  // a runtime environment's build : built again (its definition as it is now, on a builder), asked
+  // an execution environment's build : built again (its definition as it is now, on a builder), asked
   // first ; the new build's job opened
   if (job.value?.job_type === 'build') {
     await relaunchBuild(job.value);
@@ -1173,11 +1173,11 @@ async function askRelaunch(scope = 'all') {
   showRelaunch.value = true;
 }
 /**
- * Relaunches a runtime environment's build : asked first, then built again from its definition
+ * Relaunches an execution environment's build : asked first, then built again from its definition
  * (POST /api/v2/rte-images/<name>/build, as the Designer's Build), and the new build's job opened.
  *
  * Args:
- *   built (object): the build's job, its runtime environment's name in target.
+ *   built (object): the build's job, its execution environment's name in target.
  */
 async function relaunchBuild(built) {
   if (!(await askConfirm(t('jobs.relaunchAsk', { id: built.id }), { title: t('jobs.relaunchJob'), icon: 'redo' })))
@@ -1217,7 +1217,7 @@ watch(
       relaunchOptionsFor.value = null;
     }
     if (!page || !id || status === 'running' || status === 'approve') return;
-    // an RTE image's build : no form to relaunch (built again from the Designer)
+    // an EE image's build : no form to relaunch (built again from the Designer)
     if (!canRelaunchJobs.value || !canManage(job.value) || job.value?.job_type === 'build') return;
     // read with the job (GET /api/v2/job/:id carries them for an ended job) : shown at once, with
     // the page's other buttons

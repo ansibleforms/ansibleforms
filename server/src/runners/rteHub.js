@@ -565,7 +565,7 @@ export async function authenticate(headers, opts = {}) {
   const name = String(headers["x-af-rte-name"] || "").trim();
   const join = String(headers["x-af-rte-join"] || "").trim();
   const url = String(opts.url || headers["x-af-rte-url"] || "").trim();
-  // what dials : a runner, or a builder (ansibleforms/builder : it builds the RTE images, runs no
+  // what dials : a runner, or a builder (ansibleforms/builder : it builds the EE images, runs no
   // playbook), which joins the same way and is kept as a runner of type builder, outbound only
   const kind = String(headers["x-af-peer-kind"] || "").trim() === "builder" ? "builder" : "rte";
   if (kind === "builder" && mode !== "outbound") return { status: 400, error: "a builder dials the controller (outbound): it is never dialed" };
@@ -1318,7 +1318,7 @@ export async function jobImageOf(jobId, extravars, entry) {
   let found = null;
   if (named) {
     if (!capable) {
-      throw new Error(`the form runs it in the runtime environment '${named}', and runner '${entry.runner.name}' runs every job in its own image: run it on an AnsibleForms runner written in Go`);
+      throw new Error(`the form runs it in the execution environment '${named}', and runner '${entry.runner.name}' runs every job in its own image: run it on an AnsibleForms runner written in Go`);
     }
     found = await resolveJobImage(named);
   } else if (capable && entry.runner.rte_default_image) {

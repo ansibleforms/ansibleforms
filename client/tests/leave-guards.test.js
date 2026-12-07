@@ -81,7 +81,7 @@ describe('the leave guards', () => {
     expect(read('components/AppProjectFiles.vue')).toMatch(
       /useUnsavedGuard\(dirty, \(\) => save\(\), \{\s*canSave: \(\) => !props\.readOnly,/,
     );
-    // the runtime environments : the same guard, Save and leave only while they can be saved
+    // the execution environments : the same guard, Save and leave only while they can be saved
     // (the lock held), no discard question of their own
     const rte = read('components/AppRteImages.vue');
     expect(rte).toMatch(/useUnsavedGuard\(dirty, \(\) => save\(\), \{\s*canSave: \(\) => !props\.readOnly/);

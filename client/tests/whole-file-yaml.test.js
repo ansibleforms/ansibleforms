@@ -1,6 +1,6 @@
 // A YAML file edited whole, its Visual tab in sync (composables/useWholeFileYaml.js).
 //
-// The categories' and the constants' files (useKeyFiles) and the runtime environments
+// The categories' and the constants' files (useKeyFiles) and the execution environments
 // (AppRteImages) each wrote the same steps : the file's text the one source of truth, the entry the
 // Visual tab edits read from it and written back only when it changed (its comments and the rest
 // of the file as they are), changed against the text as read, and the server's text taken after a

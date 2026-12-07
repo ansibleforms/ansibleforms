@@ -46,7 +46,7 @@ class CredentialModel extends CrudModel {
   // token), and where ; registry : the login a Registry (Connections > Registries,
   // models/registry.model.js) pushes and pulls with (a user and its token or password), its
   // address the Registry's ; signing_key : the cosign key a builder signs an
-  // RTE image with (client_key) and its password (key_passphrase)
+  // EE image with (client_key) and its password (key_passphrase)
   static TYPES = ['userpass', 'ssh', 'git', 'api', 'database', 'cyberark', 'smtp', 'ldap', 'entraid', 'oidc',
     'rte', 'awx', 'aap', 'ascender', 'semaphore', 'rundeck', 'jenkins', 'vault', 'registry', 'signing_key'];
 
@@ -319,7 +319,7 @@ class CredentialModel extends CrudModel {
   // the types a sign-in reads its client, its tenant or issuer, or its bind account from : an LDAP
   // directory's bind account, an Entra ID or Open ID provider's client. Whoever changes one
   // chooses who signs in, and where the sign-in sends its secret : an admin's to change. The
-  // signing key of the RTE images too : whoever has it signs images as the team.
+  // signing key of the EE images too : whoever has it signs images as the team.
   static SIGNIN_TYPES = ['ldap', 'entraid', 'oidc', 'signing_key'];
 
   // the fields that say where a credential's secret goes : its server (host and port), its
@@ -1096,7 +1096,7 @@ function shapeInlineSecret(name, payload) {
  *   object: the credential.
  */
 function overlaySshKey(result) {
-  // an ssh one's, and a signing key's (the cosign key a builder signs the RTE images with)
+  // an ssh one's, and a signing key's (the cosign key a builder signs the EE images with)
   const isSsh = result.credential_type === "ssh" || result.credential_type === "signing_key";
   const key = result.client_key;
   const passphrase = result.key_passphrase;

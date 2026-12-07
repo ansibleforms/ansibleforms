@@ -1,7 +1,7 @@
 'use strict';
 /******************************************************************/
 /*                                                                */
-/*  The RTE images : the definitions a builder builds an RTE      */
+/*  The EE images : the definitions a builder builds an RTE      */
 /*  from, kept in the repositories used for them (use_for_rte),   */
 /*  entries of a runner_rte: list in any of their YAML files      */
 /*  (lib/repoObjects/types.js), any name, any folder. Read from   */
@@ -86,7 +86,7 @@ export const KEY_ORDER = ["name", "description", "arch", "python", "ansible_core
 // ===========================================================================
 
 // the architectures an image is built for : one, or all (one multi-architecture image, as the
-// published RTE images) ; the builder needs QEMU on its host for the one it is not
+// published EE images) ; the builder needs QEMU on its host for the one it is not
 export const ARCHES = ["all", "amd64", "arm64"];
 export const DEFAULT_ARCH = "all";
 // an image's name : a registry repository's last part, lower case
@@ -118,7 +118,7 @@ export function normalizeImage(input) {
   const bad = (m) => {
     throw new Errors.BadRequestError(m);
   };
-  if (!input || typeof input !== "object" || Array.isArray(input)) bad("A runtime environment is a map of its fields");
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad("An execution environment is a map of its fields");
   const name = String(input.name ?? "").trim();
   if (!NAME.test(name)) bad(`'${name}' is no valid image name: lower case letters, digits, dots, dashes and underscores`);
   const image = { name };
@@ -195,7 +195,7 @@ export function normalizeImage(input) {
 // ===========================================================================
 
 /**
- * The repositories used for RTE images, by name.
+ * The repositories used for EE images, by name.
  *
  * Returns:
  *   Promise<string[]>: their names.
@@ -206,7 +206,7 @@ export async function rteRepositories() {
 }
 
 /**
- * Every RTE image of every repository used for them, each with where it is ; an entry that is not
+ * Every EE image of every repository used for them, each with where it is ; an entry that is not
  * valid is listed with its error, two of a name with theirs.
  *
  * Returns:
@@ -255,7 +255,7 @@ export async function listImages() {
  */
 export async function getImage(name) {
   const found = (await listImages()).filter((f) => f.name === name);
-  if (!found.length) throw new Errors.NotFoundError(`There is no runtime environment named '${name}'`);
+  if (!found.length) throw new Errors.NotFoundError(`There is no execution environment named '${name}'`);
   return found[0];
 }
 
@@ -355,7 +355,7 @@ function fileOf(repository, file) {
  *   Promise<object>: { name, repository, file }.
  *
  * Raises:
- *   BadRequestError: the definition is not valid, no repository is used for RTE images, which one
+ *   BadRequestError: the definition is not valid, no repository is used for EE images, which one
  *     a new image goes to is not said, or its folder is not one of the repository.
  *   ConflictError: another image has its name.
  *   NotFoundError: the original is not there any more.
@@ -365,15 +365,15 @@ export async function saveImage(input, opts = {}) {
   const folder = folderOfNew(opts.folder);
   const all = await listImages();
   const original = opts.original ? all.find((f) => f.name === opts.original) : null;
-  if (opts.original && !original) throw new Errors.NotFoundError(`There is no runtime environment named '${opts.original}'`);
-  if (all.some((f) => f.name === image.name && f !== original)) throw new Errors.ConflictError(`A runtime environment named '${image.name}' exists already`);
+  if (opts.original && !original) throw new Errors.NotFoundError(`There is no execution environment named '${opts.original}'`);
+  if (all.some((f) => f.name === image.name && f !== original)) throw new Errors.ConflictError(`An execution environment named '${image.name}' exists already`);
   let repository = original?.repository;
   let file = original?.file;
   if (!repository) {
     const repos = await rteRepositories();
-    if (!repos.length) throw new Errors.BadRequestError("No repository is used for runtime environments: turn the usage on for one first");
+    if (!repos.length) throw new Errors.BadRequestError("No repository is used for execution environments: turn the usage on for one first");
     repository = opts.repository || (repos.length === 1 ? repos[0] : "");
-    if (!repos.includes(repository)) throw new Errors.BadRequestError(`Say which repository the runtime environment goes to: ${repos.join(", ")}`);
+    if (!repos.includes(repository)) throw new Errors.BadRequestError(`Say which repository the execution environment goes to: ${repos.join(", ")}`);
     // a folder of its own, named after it : the image's folder in the repository (in the folder
     // given, made with it)
     file = folderFileOf(image.name, folder);
@@ -409,7 +409,7 @@ export async function saveImage(input, opts = {}) {
     }
   });
   forgetScans();
-  logger.notice(`Saved runtime environment '${image.name}' in ${repository}/${file}`);
+  logger.notice(`Saved execution environment '${image.name}' in ${repository}/${file}`);
   return { name: image.name, repository, file };
 }
 
@@ -443,12 +443,12 @@ export async function removeImage(name) {
     } else await fs.promises.writeFile(abs, out.text, "utf8");
   });
   forgetScans();
-  logger.notice(`Removed runtime environment '${name}' from ${repository}/${file}`);
+  logger.notice(`Removed execution environment '${name}' from ${repository}/${file}`);
   return { name, repository, file };
 }
 
 /**
- * Commits and pushes the RTE images' repositories.
+ * Commits and pushes the EE images' repositories.
  *
  * Args:
  *   username (string): who pushes (in the commit message).
@@ -457,13 +457,13 @@ export async function removeImage(name) {
  *   Promise<object>: { repository (the names, comma separated), output }.
  *
  * Raises:
- *   BadRequestError: no repository is used for RTE images.
+ *   BadRequestError: no repository is used for EE images.
  */
 export async function pushImages(username) {
   const names = await rteRepositories();
-  if (!names.length) throw new Errors.BadRequestError("No repository is used for runtime environments");
+  if (!names.length) throw new Errors.BadRequestError("No repository is used for execution environments");
   const outputs = [];
-  for (const name of names) outputs.push(await Repository.sync(name, username, `Runtime environments sync by ${username || "AnsibleForms"}`));
+  for (const name of names) outputs.push(await Repository.sync(name, username, `Execution environments sync by ${username || "AnsibleForms"}`));
   return { repository: names.join(", "), output: outputs.join("\n") };
 }
 
@@ -485,12 +485,12 @@ function canonical(value) {
 }
 
 /**
- * Whether a runtime environment needs a build : it never built well, its definition changed since
+ * Whether an execution environment needs a build : it never built well, its definition changed since
  * its last good build (both read the same way, keys of before included), or that build was for
  * another release of the app while it is tagged app.
  *
  * Args:
- *   found (object): the runtime environment ({ name, image, error }), as listImages gives it.
+ *   found (object): the execution environment ({ name, image, error }), as listImages gives it.
  *   builds (object[]): the builds, newest first (rteBuilds.listBuilds).
  *   appVersion (string): the app's release.
  *

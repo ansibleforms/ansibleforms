@@ -3,7 +3,7 @@
 /*                                                                */
 /*  Import, its choice : the one dialog the Designer's sections   */
 /*  open once a YAML file is read (the forms, the categories, the */
-/*  constants, the runtime environments). A checkbox for each     */
+/*  constants, the execution environments). A checkbox for each     */
 /*  entry the file gives, a mark beside one that is renamed or    */
 /*  skipped, an optional dropdown of where they go, and Import.   */
 /*                                                                */

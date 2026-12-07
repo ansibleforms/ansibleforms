@@ -18,7 +18,7 @@
     { "name": "syslogserver", "description": "Syslog servers the server log and the audit entries are sent to" },
     { "name": "notificationchannel", "description": "Notification channels: SMTP servers, Slack, Microsoft Teams, Telegram and webhooks" },
     { "name": "database", "description": "Databases forms query (a field's dbConfig names one), each with the credential of type database it connects with" },
-    { "name": "registry", "description": "Container registries the RTE images are pushed to and pulled from (a runtime environment definition names one), each with the credential of type registry it logs in with, or none" },
+    { "name": "registry", "description": "Container registries the EE images are pushed to and pulled from (an execution environment definition names one), each with the credential of type registry it logs in with, or none" },
     { "name": "runner", "description": "Runners : where a job runs (AnsibleForms, AWX, AAP, Ascender, Semaphore, Rundeck or Jenkins)" },
     { "name": "config", "description": "Form configuration (config.yaml) and designer support" },
     { "name": "ssh", "description": "SSH key management" },
@@ -53,8 +53,8 @@
         "tags": [
           "designer"
         ],
-        "summary": "The runtime environment versions",
-        "description": "The pythons rte-base may get, the one rte-core brings, and the ansible-core releases with the pythons each runs on, and the image every runtime environment is built on (baseImage, rte-base of the app's release). Requires designer access.",
+        "summary": "The execution environment versions",
+        "description": "The pythons rte-base may get, the one rte-core brings, and the ansible-core releases with the pythons each runs on, and the image every execution environment is built on (baseImage, rte-base of the app's release). Requires designer access.",
         "responses": {
           "200": {
             "description": "OK"
@@ -72,7 +72,7 @@
         "tags": [
           "designer"
         ],
-        "summary": "The runtime environment builds",
+        "summary": "The execution environment builds",
         "description": "The build jobs, newest first: image, status, reference, digest, signed, SBOM. Requires designer access.",
         "responses": {
           "200": {
@@ -95,7 +95,7 @@
         "security": [ { "bearerAuth": [] } ],
         "tags": [ "designer" ],
         "summary": "The images a form may run its jobs in",
-        "description": "The names a form's executionEnvironment may give (the published rte-full and rte-core, and every runtime environment of the Designer with a successful build), and for each runner of type rte whether it runs a job in the image the job names (null while it is not connected). Requires designer access.",
+        "description": "The names a form's executionEnvironment may give (the published rte-full and rte-core, and every execution environment of the Designer with a successful build), and for each runner of type rte whether it runs a job in the image the job names (null while it is not connected). Requires designer access.",
         "responses": { "200": { "description": "{ images: [{ name, label, published }], runners: [{ name, default, jobImage }] }" } }
       }
     },
@@ -128,7 +128,7 @@
         "tags": [
           "designer"
         ],
-        "summary": "Build a runtime environment",
+        "summary": "Build an execution environment",
         "description": "Starts a build: a job of type build handed to the least busy builder online, which pushes the image to the registry its definition names (Connections > Registries), with that registry's credential. Requires designer access.",
         "responses": {
           "200": {
@@ -157,8 +157,8 @@
         "tags": [
           "designer"
         ],
-        "summary": "List the runtime environments",
-        "description": "Every runner_rte: entry of the repositories used for runtime environments, with its repository, file and any error. Requires designer access; a change also requires the designer lock.",
+        "summary": "List the execution environments",
+        "description": "Every runner_rte: entry of the repositories used for execution environments, with its repository, file and any error. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
             "description": "OK"
@@ -180,8 +180,8 @@
         "tags": [
           "designer"
         ],
-        "summary": "Add a runtime environment",
-        "description": "Writes a new runtime environment to rte.yaml in a new folder of its name, in the repository given (the only one when there is one), at its root or in the folder given. Requires designer access; a change also requires the designer lock.",
+        "summary": "Add an execution environment",
+        "description": "Writes a new execution environment to rte.yaml in a new folder of its name, in the repository given (the only one when there is one), at its root or in the folder given. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
             "description": "OK"
@@ -202,7 +202,7 @@
                 "properties": {
                   "image": {
                     "type": "object",
-                    "description": "A runtime environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
+                    "description": "An execution environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
                   },
                   "repository": {
                     "type": "string"
@@ -228,8 +228,8 @@
         "tags": [
           "designer"
         ],
-        "summary": "The repositories used for runtime environments",
-        "description": "Where a new runtime environment may go. Requires designer access; a change also requires the designer lock.",
+        "summary": "The repositories used for execution environments",
+        "description": "Where a new execution environment may go. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
             "description": "OK"
@@ -253,7 +253,7 @@
         "tags": [
           "designer"
         ],
-        "summary": "Preview a runtime environment's build",
+        "summary": "Preview an execution environment's build",
         "description": "The Dockerfile and the files a builder would be handed for a definition not saved yet, and the reference it is pushed to. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
@@ -275,7 +275,7 @@
                 "properties": {
                   "image": {
                     "type": "object",
-                    "description": "A runtime environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
+                    "description": "An execution environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
                   }
                 }
               }
@@ -294,8 +294,8 @@
         "tags": [
           "designer"
         ],
-        "summary": "Commit and push the runtime environments",
-        "description": "Commits and pushes every repository used for runtime environments. Requires designer access; a change also requires the designer lock.",
+        "summary": "Commit and push the execution environments",
+        "description": "Commits and pushes every repository used for execution environments. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
             "description": "OK"
@@ -319,14 +319,14 @@
         "tags": [
           "designer"
         ],
-        "summary": "List the earlier versions of a runtime environment",
+        "summary": "List the earlier versions of an execution environment",
         "description": "The git history of the repository file holding its definition (git log --follow, at most 30 commits), newest first, each saying whether the file's text is the one saved now (current). Requires designer access.",
         "parameters": [
           {
             "name": "name",
             "in": "path",
             "required": true,
-            "description": "The runtime environment's name.",
+            "description": "The execution environment's name.",
             "schema": {
               "type": "string"
             }
@@ -337,7 +337,7 @@
             "description": "RestResult with data { name, repository, file, source (git), versions: [{ id, date, author, subject, current }] }"
           },
           "404": {
-            "description": "No runtime environment of that name"
+            "description": "No execution environment of that name"
           }
         }
       }
@@ -352,14 +352,14 @@
         "tags": [
           "designer"
         ],
-        "summary": "Read an earlier version of a runtime environment",
+        "summary": "Read an earlier version of an execution environment",
         "description": "Its definition as a commit of its file had it, as YAML (entry true); a file without an entry of its name in that commit is given whole (entry false). Nothing is written. Requires designer access.",
         "parameters": [
           {
             "name": "name",
             "in": "path",
             "required": true,
-            "description": "The runtime environment's name.",
+            "description": "The execution environment's name.",
             "schema": {
               "type": "string"
             }
@@ -382,7 +382,7 @@
             "description": "The id is no commit id"
           },
           "404": {
-            "description": "No runtime environment of that name, or no such version of its file"
+            "description": "No execution environment of that name, or no such version of its file"
           }
         }
       }
@@ -397,14 +397,14 @@
             "bearerAuth": []
           }
         ],
-        "summary": "One file of the runtime environments, whole",
+        "summary": "One file of the execution environments, whole",
         "description": "The file as it is on disk (runner_rte:, every image, its comments) and its hash, sent back by its save. Requires designer access.",
         "parameters": [
           {
             "name": "repository",
             "in": "query",
             "required": true,
-            "description": "A repository used for runtime environments",
+            "description": "A repository used for execution environments",
             "schema": {
               "type": "string"
             }
@@ -440,14 +440,14 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Save one file of the runtime environments, whole",
+        "summary": "Save one file of the execution environments, whole",
         "description": "Writes the text as sent once checked: valid YAML, a map of runner_rte: only, each image a valid definition whose name no other image has. Requires designer access, allowRteDesign and the designer lock.",
         "parameters": [
           {
             "name": "repository",
             "in": "query",
             "required": true,
-            "description": "A repository used for runtime environments",
+            "description": "A repository used for execution environments",
             "schema": {
               "type": "string"
             }
@@ -512,7 +512,7 @@
         "tags": [
           "designer"
         ],
-        "summary": "One runtime environment",
+        "summary": "One execution environment",
         "description": "Its definition, where it is, its Dockerfile and build files. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
@@ -545,7 +545,7 @@
         "tags": [
           "designer"
         ],
-        "summary": "Save a runtime environment",
+        "summary": "Save an execution environment",
         "description": "Saves over its entry where it is, a rename included, keeping the file's comments. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
@@ -577,7 +577,7 @@
                 "properties": {
                   "image": {
                     "type": "object",
-                    "description": "A runtime environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
+                    "description": "An execution environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
                   }
                 }
               }
@@ -594,7 +594,7 @@
         "tags": [
           "designer"
         ],
-        "summary": "Remove a runtime environment",
+        "summary": "Remove an execution environment",
         "description": "Removes its entry, and its file when nothing is left in it. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
@@ -1334,7 +1334,7 @@
                   "use_for_repositories": { "type": "boolean", "description": "The controller_repositories: entries of its YAML files (any name, any folder) hold the other repositories, in the config seed format (never itself, never one holding repositories). One repository at most" },
                   "use_for_credentials": { "type": "boolean", "description": "The controller_credentials: entries of its YAML files (any name, any folder) hold the credentials, in the config seed format, secrets as ${ENV} references only. One repository at most : turning it on takes the app's credentials (written without their secrets), turning it off keeps them in the app, unlinked" },
                   "use_for_secret_stores": { "type": "boolean", "description": "The controller_secret_stores: entries of its YAML files (any name, any folder) hold the secret stores, in the config seed format, naming their credential, secrets as ${ENV} references only. One repository at most" },
-                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the RTE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
+                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the EE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
                   "use_for_databases": { "type": "boolean", "description": "The controller_databases: entries of its YAML files (any name, any folder) hold the databases forms query, in the config seed format, each naming its credential of type database. One repository at most : turning it on takes the app's databases, turning it off keeps them in the app, unlinked" },
                   "use_for_runners": { "type": "boolean", "description": "The controller_runners: entries of its YAML files (any name, any folder) hold the runners, in the config seed format, naming their credential. One repository at most : turning it on takes the app's runners, turning it off keeps them in the app, unlinked" },
                   "use_for_notifications": { "type": "boolean", "description": "The controller_notifications: entries of its YAML files (any name, any folder) hold the notification channels, in the config seed format, naming their credentials, a webhook address as an ${ENV} reference only. One repository at most" },
@@ -1407,7 +1407,7 @@
                   "use_for_repositories": { "type": "boolean", "description": "The controller_repositories: entries of its YAML files (any name, any folder) hold the other repositories, in the config seed format (never itself, never one holding repositories). One repository at most" },
                   "use_for_credentials": { "type": "boolean", "description": "The controller_credentials: entries of its YAML files (any name, any folder) hold the credentials, in the config seed format, secrets as ${ENV} references only. One repository at most : turning it on takes the app's credentials (written without their secrets), turning it off keeps them in the app, unlinked" },
                   "use_for_secret_stores": { "type": "boolean", "description": "The controller_secret_stores: entries of its YAML files (any name, any folder) hold the secret stores, in the config seed format, naming their credential, secrets as ${ENV} references only. One repository at most" },
-                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the RTE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
+                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the EE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
                   "use_for_databases": { "type": "boolean", "description": "The controller_databases: entries of its YAML files (any name, any folder) hold the databases forms query, in the config seed format, each naming its credential of type database. One repository at most : turning it on takes the app's databases, turning it off keeps them in the app, unlinked" },
                   "use_for_runners": { "type": "boolean", "description": "The controller_runners: entries of its YAML files (any name, any folder) hold the runners, in the config seed format, naming their credential. One repository at most : turning it on takes the app's runners, turning it off keeps them in the app, unlinked" },
                   "use_for_notifications": { "type": "boolean", "description": "The controller_notifications: entries of its YAML files (any name, any folder) hold the notification channels, in the config seed format, naming their credentials, a webhook address as an ${ENV} reference only. One repository at most" },
@@ -1543,7 +1543,7 @@
                   "use_for_repositories": { "type": "boolean", "description": "The controller_repositories: entries of its YAML files (any name, any folder) hold the other repositories, in the config seed format (never itself, never one holding repositories). One repository at most" },
                   "use_for_credentials": { "type": "boolean", "description": "The controller_credentials: entries of its YAML files (any name, any folder) hold the credentials, in the config seed format, secrets as ${ENV} references only. One repository at most : turning it on takes the app's credentials (written without their secrets), turning it off keeps them in the app, unlinked" },
                   "use_for_secret_stores": { "type": "boolean", "description": "The controller_secret_stores: entries of its YAML files (any name, any folder) hold the secret stores, in the config seed format, naming their credential, secrets as ${ENV} references only. One repository at most" },
-                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the RTE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
+                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the EE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
                   "use_for_databases": { "type": "boolean", "description": "The controller_databases: entries of its YAML files (any name, any folder) hold the databases forms query, in the config seed format, each naming its credential of type database. One repository at most : turning it on takes the app's databases, turning it off keeps them in the app, unlinked" },
                   "use_for_runners": { "type": "boolean", "description": "The controller_runners: entries of its YAML files (any name, any folder) hold the runners, in the config seed format, naming their credential. One repository at most : turning it on takes the app's runners, turning it off keeps them in the app, unlinked" },
                   "use_for_notifications": { "type": "boolean", "description": "The controller_notifications: entries of its YAML files (any name, any folder) hold the notification channels, in the config seed format, naming their credentials, a webhook address as an ${ENV} reference only. One repository at most" },
@@ -1619,7 +1619,7 @@
                   "use_for_repositories": { "type": "boolean", "description": "The controller_repositories: entries of its YAML files (any name, any folder) hold the other repositories, in the config seed format (never itself, never one holding repositories). One repository at most" },
                   "use_for_credentials": { "type": "boolean", "description": "The controller_credentials: entries of its YAML files (any name, any folder) hold the credentials, in the config seed format, secrets as ${ENV} references only. One repository at most : turning it on takes the app's credentials (written without their secrets), turning it off keeps them in the app, unlinked" },
                   "use_for_secret_stores": { "type": "boolean", "description": "The controller_secret_stores: entries of its YAML files (any name, any folder) hold the secret stores, in the config seed format, naming their credential, secrets as ${ENV} references only. One repository at most" },
-                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the RTE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
+                  "use_for_registries": { "type": "boolean", "description": "The controller_registries: entries of its YAML files (any name, any folder) hold the container registries the EE images are pushed to and pulled from, in the config seed format, each naming its credential of type registry or none. One repository at most : turning it on takes the app's registries, turning it off keeps them in the app, unlinked" },
                   "use_for_databases": { "type": "boolean", "description": "The controller_databases: entries of its YAML files (any name, any folder) hold the databases forms query, in the config seed format, each naming its credential of type database. One repository at most : turning it on takes the app's databases, turning it off keeps them in the app, unlinked" },
                   "use_for_runners": { "type": "boolean", "description": "The controller_runners: entries of its YAML files (any name, any folder) hold the runners, in the config seed format, naming their credential. One repository at most : turning it on takes the app's runners, turning it off keeps them in the app, unlinked" },
                   "use_for_notifications": { "type": "boolean", "description": "The controller_notifications: entries of its YAML files (any name, any folder) hold the notification channels, in the config seed format, naming their credentials, a webhook address as an ${ENV} reference only. One repository at most" },
@@ -2083,7 +2083,7 @@
         "security": [ { "bearerAuth": [] } ],
         "tags": ["runner"],
         "summary": "The images a new AnsibleForms runner can run",
-        "description": "The New runner dialog's Image choices: the published rte-full and rte-core of this release's major, then every runtime environment of the Designer with a successful build, its image as that build pushed it. One never built is not listed.",
+        "description": "The New runner dialog's Image choices: the published rte-full and rte-core of this release's major, then every execution environment of the Designer with a successful build, its image as that build pushed it. One never built is not listed.",
         "responses": { "200": { "description": "The images: image, name, label, published" } }
       }
     },
@@ -2688,7 +2688,7 @@
         "security": [ { "bearerAuth": [] } ],
         "tags": ["registry"],
         "summary": "List registries, or one by name",
-        "description": "The registries of Connections > Registries: name, description, url (host, port and path, no scheme), credential (of type registry, empty for a public registry) and tls_verify. The list adds used_by_count, the runtime environment definitions naming the registry. Requires the settings or connections settings permission.",
+        "description": "The registries of Connections > Registries: name, description, url (host, port and path, no scheme), credential (of type registry, empty for a public registry) and tls_verify. The list adds used_by_count, the execution environment definitions naming the registry. Requires the settings or connections settings permission.",
         "parameters": [ { "name": "name", "in": "query", "required": false, "schema": { "type": "string" } } ],
         "responses": { "200": { "description": "Registry list or single registry" }, "403": { "description": "No access (missing role option)" } }
       },
@@ -2706,7 +2706,7 @@
         "security": [ { "bearerAuth": [] } ],
         "tags": ["registry"],
         "summary": "Get a registry by ID",
-        "description": "The registry, with used_by: the runtime environment definitions naming it ({ name, repository, file }).",
+        "description": "The registry, with used_by: the execution environment definitions naming it ({ name, repository, file }).",
         "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
         "responses": { "200": { "description": "Registry" }, "404": { "description": "Not found" } }
       },
@@ -2723,9 +2723,9 @@
         "security": [ { "bearerAuth": [] } ],
         "tags": ["registry"],
         "summary": "Delete a registry by ID (its credential stays)",
-        "description": "Refused while a runtime environment definition names it: the answer says which.",
+        "description": "Refused while an execution environment definition names it: the answer says which.",
         "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
-        "responses": { "200": { "description": "Registry deleted" }, "403": { "description": "Read only (config seed)" }, "404": { "description": "Not found" }, "409": { "description": "A runtime environment names it" } }
+        "responses": { "200": { "description": "Registry deleted" }, "403": { "description": "Read only (config seed)" }, "404": { "description": "Not found" }, "409": { "description": "An execution environment names it" } }
       }
     },
     "/registry/{id}/check": {
@@ -9541,7 +9541,7 @@
     "schemas": {
       "Runner": {
         "type": "object",
-        "description": "Where a job runs. type rte : a runtime environment container (AF_ROLE=rte) for playbooks. type awx : AWX / Ansible Automation Platform / Ascender for templates. type semaphore : Semaphore UI for templates, in one project. type rundeck : Rundeck jobs, in one project. type jenkins : Jenkins jobs, signed in with a user and its API token, in a folder if any.",
+        "description": "Where a job runs. type rte : an AnsibleForms runner container (AF_ROLE=rte) for playbooks. type awx : AWX / Ansible Automation Platform / Ascender for templates. type semaphore : Semaphore UI for templates, in one project. type rundeck : Rundeck jobs, in one project. type jenkins : Jenkins jobs, signed in with a user and its API token, in a folder if any.",
         "required": ["name", "type", "uri"],
         "properties": {
           "name": { "type": "string", "example": "rte-vmware" },
@@ -12667,7 +12667,7 @@
     "schemas": {
       "Runner": {
         "type": "object",
-        "description": "Where a job runs. type rte : a runtime environment container (AF_ROLE=rte) for playbooks. type awx : AWX / Ansible Automation Platform / Ascender for templates. type semaphore : Semaphore UI for templates, in one project. type rundeck : Rundeck jobs, in one project. type jenkins : Jenkins jobs, signed in with a user and its API token, in a folder if any.",
+        "description": "Where a job runs. type rte : an AnsibleForms runner container (AF_ROLE=rte) for playbooks. type awx : AWX / Ansible Automation Platform / Ascender for templates. type semaphore : Semaphore UI for templates, in one project. type rundeck : Rundeck jobs, in one project. type jenkins : Jenkins jobs, signed in with a user and its API token, in a folder if any.",
         "required": ["name", "type", "uri"],
         "properties": {
           "name": { "type": "string", "example": "rte-vmware" },
@@ -12858,14 +12858,14 @@
           "id": { "type": "integer", "readOnly": true },
           "repository": { "type": "string", "nullable": true, "readOnly": true, "description": "The registries repository it comes from (Settings > Connections > Repositories) ; empty for one kept in the app only. Written by the repository's pull, never by a request" },
           "repo_file": { "type": "string", "nullable": true, "readOnly": true, "description": "The file its entry is in, in that repository (any name, any folder : registries.yaml)" },
-          "name": { "type": "string", "description": "The name a runtime environment definition gives (registry: name)", "example": "ghcr" },
+          "name": { "type": "string", "description": "The name an execution environment definition gives (registry: name)", "example": "ghcr" },
           "description": { "type": "string", "example": "The team's images" },
           "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
           "url": { "type": "string", "description": "Its host, with its port and path if any; an https:// typed is taken off", "example": "ghcr.io/myorg" },
           "credential": { "type": "string", "nullable": true, "description": "The credential of type registry it logs in with (a user and a password or token); empty for a public registry", "example": "ghcr-login" },
           "tls_verify": { "type": "boolean", "description": "Its TLS certificate checked (the default); off skips the TLS check", "default": true },
           "managed": { "type": "boolean", "readOnly": true, "description": "Managed by the config seed: read only" },
-          "used_by_count": { "type": "integer", "readOnly": true, "description": "The runtime environment definitions naming it (the list only)" }
+          "used_by_count": { "type": "integer", "readOnly": true, "description": "The execution environment definitions naming it (the list only)" }
         }
       },
       "Database": {

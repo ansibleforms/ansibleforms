@@ -81,7 +81,7 @@ describe('a file saved : the editor shows the text the server wrote', () => {
     expect(savedTexts('a: 2\n', 'a: 2\n', undefined)).toEqual({ saved: 'a: 2\n', shown: 'a: 2\n' });
   });
 
-  test("each save of a whole file takes the server's text : a project file, a runtime environment's, a key file", () => {
+  test("each save of a whole file takes the server's text : a project file, an execution environment's, a key file", () => {
     expect(source('components/AppProjectFiles.vue')).toMatch(
       /const after = savedTexts\(sent, content\.value, res\.data\?\.content\);\s+loadedContent\.value = after\.saved;\s+content\.value = after\.shown;/,
     );
@@ -89,7 +89,7 @@ describe('a file saved : the editor shows the text the server wrote', () => {
     const whole = source('composables/useWholeFileYaml.js');
     expect(whole).toMatch(/const after = savedTexts\(sent, shown, data\?\.text\);/);
     expect(whole).toMatch(/read\.value = after\.read;\s+text\.value = after\.shown;/);
-    // a runtime environment's file
+    // an execution environment's file
     expect(source('components/AppRteImages.vue')).toMatch(/rteFile\.applySaved\(sent, res\.data\);/);
     // the categories' and the constants' files (useKeyFiles), saved by the configuration's save
     const designer = source('composables/useKeyFiles.js') + source('composables/useDesignerConfig.js');

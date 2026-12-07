@@ -7,7 +7,7 @@
 /*    Details   its connection first (its node, its version, what */
 /*              it builds now), its name, its description, and    */
 /*              whether it takes builds (Enabled)                 */
-/*    Builds    the RTE image builds it ran, newest first ; a row */
+/*    Builds    the EE image builds it ran, newest first ; a row */
 /*              opens its job                                     */
 /*  Test connection (its socket), Delete and Save top right ; the */
 /*  search of the title line narrows every tab at once.           */

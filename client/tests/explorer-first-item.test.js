@@ -1,5 +1,5 @@
 // Every Designer section with an explorer opens on the first item it lists, through the same
-// helper (config/fileExplorer.js firstExplorerFile) : the files, the forms, the RTE images
+// helper (config/fileExplorer.js firstExplorerFile) : the files, the forms, the EE images
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
@@ -16,7 +16,7 @@ describe('the first item a section opens on', () => {
     expect(firstExplorerFile([])).toBe(null);
   });
 
-  it('the files and the RTE images open it through the same helper, the forms pick it with it', () => {
+  it('the files and the EE images open it through the same helper, the forms pick it with it', () => {
     for (const f of ['components/AppProjectFiles.vue', 'components/AppRteImages.vue']) {
       expect(read(f), f).toContain('openFirstExplorerItem(');
     }

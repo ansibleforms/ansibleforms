@@ -1,9 +1,9 @@
-// The RTE images' usage type : given by runner_rte: (not controller_), read by its own reader
+// The EE images' usage type : given by runner_rte: (not controller_), read by its own reader
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import * as types from "../src/lib/repoObjects/types.js";
 
-describe("the RTE images' usage type", () => {
+describe("the EE images' usage type", () => {
   test("its files give it by runner_rte:, the others keep controller_", () => {
     assert.equal(types.fileKeyOf("rte"), "runner_rte");
     assert.equal(types.fileKeyOf("credentials"), "controller_credentials");

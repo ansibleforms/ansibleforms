@@ -84,7 +84,7 @@ const listSections = [
     remove: (row) => Credential.delete(row.id, seedOpts),
   },
   {
-    // the container registries the RTE images are pushed to and pulled from (Connections >
+    // the container registries the EE images are pushed to and pulled from (Connections >
     // Registries) : after the credentials they name, which they check (one of type registry)
     key: "registries",
     modelName: "registry",
