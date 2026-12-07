@@ -1019,7 +1019,7 @@ export default {
       credentialHelp: 'Una credencial de tipus Base de dades: tipus, servidor, base de dades i accés.',
       noUse: 'Cap formulari no consulta aquesta base de dades',
     },
-    // Connections > Registries : the container registries the runtime environments are pushed to
+    // Connections > Registries : the container registries the execution environments are pushed to
     registries: {
       // under its page's Enabled : what turning it off does
       enabledHelp: 'Desactivat, no s’hi compila res ni se’n descarrega res.',
@@ -2721,7 +2721,7 @@ export default {
     hasWarnings: 'Aquesta configuració té',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
+    // the EE images, their builds and the builders (AppEeImages)
     rte: {
       noRegistries: 'Encara no hi ha cap registre configurat',
       noCollections: 'Encara no hi ha cap col·lecció configurada',
@@ -3097,7 +3097,7 @@ export default {
     visualNotAMap: 'no és un mapa',
     menuPreviewHint:
       "El menú de la pàgina Formularis, a partir de les categories tal com són ara. Una categoria sense formularis no s'hi mostra.",
-    // Restore : an earlier version of the file or the runtime environment open
+    // Restore : an earlier version of the file or the execution environment open
     versions: {
       button: 'Restaura una versió anterior',
       title: 'Restaura una versió anterior',

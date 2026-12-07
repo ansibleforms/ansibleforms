@@ -1019,7 +1019,7 @@ export default {
       credentialHelp: "Una credenziale di tipo Database: il tipo di database, il server, il database e l'accesso.",
       noUse: 'Nessun formulario interroga questo database',
     },
-    // Connections > Registries : the container registries the runtime environments are pushed to
+    // Connections > Registries : the container registries the execution environments are pushed to
     registries: {
       // under its page's Enabled : what turning it off does
       enabledHelp: 'Disattivato, niente viene compilato verso di esso né scaricato da esso.',
@@ -2647,7 +2647,7 @@ export default {
     hasWarnings: 'Questa configurazione ha',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
+    // the EE images, their builds and the builders (AppEeImages)
     rte: {
       noRegistries: 'Nessun registro ancora configurato',
       noCollections: 'Nessuna collection ancora configurata',
@@ -3023,7 +3023,7 @@ export default {
     visualNotAMap: 'non è una mappa',
     menuPreviewHint:
       'Il menu della pagina Moduli, dalle categorie come sono ora. Una categoria senza moduli non vi è mostrata.',
-    // Restore : an earlier version of the file or the runtime environment open
+    // Restore : an earlier version of the file or the execution environment open
     versions: {
       button: 'Ripristina una versione precedente',
       title: 'Ripristina una versione precedente',

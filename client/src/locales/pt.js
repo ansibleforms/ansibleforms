@@ -1019,7 +1019,7 @@ export default {
       credentialHelp: 'Uma credencial do tipo Base de dados: tipo, servidor, base de dados e início de sessão.',
       noUse: 'Nenhum formulário consulta esta base de dados',
     },
-    // Connections > Registries : the container registries the runtime environments are pushed to
+    // Connections > Registries : the container registries the execution environments are pushed to
     registries: {
       // under its page's Enabled : what turning it off does
       enabledHelp: 'Desativado, nada é construído para ele nem obtido dele.',
@@ -2652,7 +2652,7 @@ export default {
     hasWarnings: 'Esta configuração tem',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
+    // the EE images, their builds and the builders (AppEeImages)
     rte: {
       noRegistries: 'Ainda não há registos configurados',
       noCollections: 'Ainda não há coleções configuradas',
@@ -3027,7 +3027,7 @@ export default {
     visualNotAMap: 'não é um mapa',
     menuPreviewHint:
       'O menu da página Formulários, a partir das categorias tal como estão. Uma categoria sem formulários não é mostrada.',
-    // Restore : an earlier version of the file or the runtime environment open
+    // Restore : an earlier version of the file or the execution environment open
     versions: {
       button: 'Restaurar uma versão anterior',
       title: 'Restaurar uma versão anterior',

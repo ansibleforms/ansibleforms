@@ -1022,7 +1022,7 @@ export default {
       credentialHelp: 'Anmeldedaten vom Typ Datenbank: ihr Datenbanktyp, Server, Datenbank und Anmeldung.',
       noUse: 'Kein Formular fragt diese Datenbank ab',
     },
-    // Connections > Registries : the container registries the runtime environments are pushed to
+    // Connections > Registries : the container registries the execution environments are pushed to
     registries: {
       // under its page's Enabled : what turning it off does
       enabledHelp: 'Deaktiviert wird nichts dorthin gebaut oder von dort abgerufen.',
@@ -2669,7 +2669,7 @@ export default {
     hasWarnings: 'Diese Konfiguration hat',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
+    // the EE images, their builds and the builders (AppEeImages)
     rte: {
       noRegistries: 'Noch keine Registries konfiguriert',
       noCollections: 'Noch keine Collections konfiguriert',
@@ -3047,7 +3047,7 @@ export default {
     visualNotAMap: 'keine Zuordnung',
     menuPreviewHint:
       'Das Menü der Formularseite, aus den Kategorien, wie sie jetzt sind. Eine Kategorie ohne Formulare wird dort nicht gezeigt.',
-    // Restore : an earlier version of the file or the runtime environment open
+    // Restore : an earlier version of the file or the execution environment open
     versions: {
       button: 'Frühere Version wiederherstellen',
       title: 'Frühere Version wiederherstellen',

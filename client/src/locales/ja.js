@@ -1014,7 +1014,7 @@ export default {
       credentialHelp: '種類がデータベースの認証情報: 種類、サーバー、データベース、ログイン。',
       noUse: 'このデータベースを照会するフォームはありません',
     },
-    // Connections > Registries : the container registries the runtime environments are pushed to
+    // Connections > Registries : the container registries the execution environments are pushed to
     registries: {
       // under its page's Enabled : what turning it off does
       enabledHelp: '無効にすると、ここへのビルドもここからのプルもされません。',
@@ -2593,7 +2593,7 @@ export default {
     hasWarnings: 'この設定の',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
+    // the EE images, their builds and the builders (AppEeImages)
     rte: {
       noRegistries: 'レジストリはまだ設定されていません',
       noCollections: 'コレクションはまだ設定されていません',
@@ -2967,7 +2967,7 @@ export default {
     visualNotAList: 'リストではありません',
     visualNotAMap: 'マップではありません',
     menuPreviewHint: '現在のカテゴリから作成したフォームページのメニュー。フォームのないカテゴリは表示されません。',
-    // Restore : an earlier version of the file or the runtime environment open
+    // Restore : an earlier version of the file or the execution environment open
     versions: {
       button: '以前のバージョンを復元',
       title: '以前のバージョンを復元',

@@ -2598,7 +2598,7 @@ export default {
     hasWarnings: 'This config has',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
+    // the EE images, their builds and the builders (AppEeImages)
     rte: {
       noRegistries: 'No registries configured yet',
       noCollections: 'No collections configured yet',

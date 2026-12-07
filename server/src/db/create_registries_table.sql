@@ -1,6 +1,6 @@
 USE `AnsibleForms`;
--- the container registries the RTE images are pushed to and pulled from (Connections >
--- Registries) : a runtime environment definition names one (registry: name). Its name, what it
+-- the container registries the EE images are pushed to and pulled from (Connections >
+-- Registries) : an execution environment definition names one (registry: name). Its name, what it
 -- is, its address (a host, its port and path), whether its TLS certificate is checked, and the
 -- credential of type registry it logs in with (none : a public registry, used anonymously)
 CREATE TABLE `registries` (

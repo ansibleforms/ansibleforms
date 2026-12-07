@@ -999,7 +999,7 @@ export default {
       credentialHelp: '类型为数据库的凭据：其数据库类型、服务器、数据库和登录信息。',
       noUse: '没有表单查询此数据库',
     },
-    // Connections > Registries : the container registries the runtime environments are pushed to
+    // Connections > Registries : the container registries the execution environments are pushed to
     registries: {
       // under its page's Enabled : what turning it off does
       enabledHelp: '停用后，不会构建到它，也不会从它拉取。',
@@ -2525,7 +2525,7 @@ export default {
     hasWarnings: '此配置有',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
+    // the EE images, their builds and the builders (AppEeImages)
     rte: {
       noRegistries: '尚未配置任何镜像仓库',
       noCollections: '尚未配置任何集合',
@@ -2890,7 +2890,7 @@ export default {
     visualNotAList: '不是列表',
     visualNotAMap: '不是映射',
     menuPreviewHint: '根据当前分类生成的表单页面菜单。没有表单的分类不会显示。',
-    // Restore : an earlier version of the file or the runtime environment open
+    // Restore : an earlier version of the file or the execution environment open
     versions: {
       button: '恢复较早的版本',
       title: '恢复较早的版本',

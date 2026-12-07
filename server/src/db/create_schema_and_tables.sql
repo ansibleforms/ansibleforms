@@ -249,7 +249,7 @@ CREATE TABLE `secret_stores` (
   UNIQUE KEY `uk_AnsibleForms_secret_stores_natural_key` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
--- create registries table : the container registries the RTE images are pushed to and pulled
+-- create registries table : the container registries the EE images are pushed to and pulled
 -- from (Connections > Registries), each naming the credential of type registry it logs in with
 -- keep in sync with create_registries_table.sql, which the upgrade patch uses
 DROP TABLE IF EXISTS `registries`;
@@ -595,7 +595,7 @@ CREATE TABLE `repositories` (
   `use_for_constants` tinyint(4) DEFAULT 0,
   -- the workflows the designer builds (one repository only)
   `use_for_workflows` tinyint(4) DEFAULT 0,
-  -- the RTE images a builder builds (runner_execution_environments:), any number of repositories
+  -- the EE images a builder builds (runner_execution_environments:), any number of repositories
   `use_for_rte` tinyint(4) DEFAULT 0,
   -- the inventories the playbook forms name (inventory: <name>)
   `use_for_inventories` tinyint(4) DEFAULT 0,
