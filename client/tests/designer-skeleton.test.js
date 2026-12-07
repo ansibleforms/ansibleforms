@@ -36,7 +36,7 @@ describe('a designer section while it first loads', () => {
     expect(page).not.toMatch(/shape="editor"/);
   });
 
-  it('a files section and the runtime environments show them until their first load is done', () => {
+  it('a files section and the execution environments show them until their first load is done', () => {
     for (const [name, src] of [
       ['AppProjectFiles', files],
       ['AppRteImages', rte],

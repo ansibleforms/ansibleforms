@@ -16,7 +16,7 @@ export const DESIGNER_ACTIONS = {
   import: { icon: 'file-import', title: 'designer.import' },
   // saving it : checked, written locally, pushed to its repository, or an earlier one restored
   // (a configuration backup in Categories, Constants and Forms ; an earlier version of the file or
-  // the runtime environment open elsewhere : AppRestoreVersionDialog)
+  // the execution environment open elsewhere : AppRestoreVersionDialog)
   validate: { icon: 'check', title: 'designer.validate' },
   save: { icon: 'save', title: 'designer.save' },
   push: { icon: 'fab,git', title: 'designer.saveRepository' },
@@ -45,7 +45,7 @@ export const DESIGNER_ACTIONS = {
   reload: { icon: 'arrows-rotate', title: 'designer.files.reload' },
   download: { icon: 'download', title: 'designer.download' },
   revert: { icon: 'clock-rotate-left', title: 'designer.revert' },
-  // an RTE image's YAML : a part of it set or added in a dialog, as a form's icon or roles
+  // an EE image's YAML : a part of it set or added in a dialog, as a form's icon or roles
   rteArch: { icon: 'server', title: 'designer.rte.setArch' },
   rtePython: { icon: 'fab,python', title: 'designer.rte.setPython' },
   rteCore: { icon: 'microchip', title: 'designer.rte.setCore' },
@@ -54,7 +54,7 @@ export const DESIGNER_ACTIONS = {
   rteOsPackages: { icon: 'boxes-stacked', title: 'designer.rte.addOsPackages' },
   rteRegistry: { icon: 'warehouse', title: 'designer.rte.setRegistry' },
   rteSigning: { icon: 'signature', title: 'designer.rte.setSigning' },
-  // a runtime environment : built on a builder (removed with the explorer's ×, as every section's items)
+  // an execution environment : built on a builder (removed with the explorer's ×, as every section's items)
   build: { icon: 'hammer', title: 'designer.rte.build' },
 };
 

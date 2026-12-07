@@ -1,5 +1,5 @@
 'use strict';
-// The Designer's RTE images (lib/rteImages.js) : reading is open to every designer user, a change
+// The Designer's EE images (lib/rteImages.js) : reading is open to every designer user, a change
 // (save, new, delete, push) only to the one holding the designer lock, as a change of the forms.
 // The Dockerfile preview builds nothing : it shows what a builder would be handed.
 import RestResult from '../../models/restResult.model.v2.js';
@@ -108,7 +108,7 @@ const rteImageController = {
       Errors.ReturnError(res, err);
     }
   },
-  // a file of the runtime environments as it is on disk, whole (the designer's YAML tab of a file :
+  // a file of the execution environments as it is on disk, whole (the designer's YAML tab of a file :
   // runner_rte:, every image, its comments), with the hash its save sends back (lib/keyedFiles.js)
   async file(req, res) {
     try {

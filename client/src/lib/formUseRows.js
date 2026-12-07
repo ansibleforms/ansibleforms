@@ -148,7 +148,7 @@ export function databaseFormRows(forms, database) {
 }
 
 /**
- * The rows of a registry's Used by tab : the runtime environments whose registry: names it, as
+ * The rows of a registry's Used by tab : the execution environments whose registry: names it, as
  * the server lists them on the registry (used_by). A row opens the Designer's runtime
  * environments, where it is defined.
  *
@@ -157,7 +157,7 @@ export function databaseFormRows(forms, database) {
  *     file }] }).
  *
  * Returns:
- *   object[]: the rows, one per runtime environment : { key, name, repository, file, to }.
+ *   object[]: the rows, one per execution environment : { key, name, repository, file, to }.
  */
 export function registryImageRows(registry) {
   // step 1 : nothing read yet, or nothing naming it

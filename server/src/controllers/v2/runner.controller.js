@@ -63,7 +63,7 @@ async function withSocket(list) {
 /**
  * GET /api/v2/runner/images : the images a new AnsibleForms runner can run, for the New runner
  * dialog's Image step - the published rte-full and rte-core of this release's major, then every
- * runtime environment of the Designer that has a successful build, its image as that build pushed
+ * execution environment of the Designer that has a successful build, its image as that build pushed
  * it. One never built is not listed : there is no image to run yet.
  */
 const images = async (req, res) => {

@@ -4,7 +4,7 @@
 /*  A Designer section's file explorer, the one every section     */
 /*  shows beside its editor (the forms, the categories and the    */
 /*  constants, the playbooks, vars files and inventories, the     */
-/*  RTE images) : its header (the > that folds it away, its       */
+/*  EE images) : its header (the > that folds it away, its       */
 /*  title, Collapse all, the search and the section's New         */
 /*  buttons), the search box, and its rows. A folder row is drawn */
 /*  here ; every other row (a file, a form, an image) is the      */

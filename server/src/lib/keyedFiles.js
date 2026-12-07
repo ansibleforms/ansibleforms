@@ -3,7 +3,7 @@
 /*                                                                */
 /*  The files of a usage key, read and written whole : the        */
 /*  categories' (controller_categories:), the constants'          */
-/*  (controller_constants:) and the runtime environments'         */
+/*  (controller_constants:) and the execution environments'         */
 /*  (runner_rte:). The Designer's YAML tab of these sections is   */
 /*  the file as it is on disk, its top key, every entry, its      */
 /*  comments and its blank lines ; a save writes the text as it   */
@@ -14,7 +14,7 @@
 /*    - its entries pass the checks the section's other saves     */
 /*      run (the base schema's for the categories and the         */
 /*      constants, each name given once over their files ; each   */
-/*      runtime environment normalized, its name unique over      */
+/*      execution environment normalized, its name unique over      */
 /*      every repository used for them).                          */
 /*                                                                */
 /*  The write runs under the repository's write claim ; a file    */
@@ -45,7 +45,7 @@ import { keepSnapshot } from "./fileVersions.js";
 // ===========================================================================
 
 // the usages whose files are read and written whole : the two keys of the base configuration a
-// repository (or their local folder) may hold, and the runtime environments
+// repository (or their local folder) may hold, and the execution environments
 export const KEYED_USAGES = ["categories", "constants", "rte"];
 
 // the largest file read or written whole : the same bound as the Designer's other files
@@ -111,7 +111,7 @@ async function locateConfigKey(usage, repository, file, writing) {
 }
 
 /**
- * A file of the runtime environments, located : a YAML file of a repository used for them, one
+ * A file of the execution environments, located : a YAML file of a repository used for them, one
  * giving runner_rte: (or seeming to, when it cannot be read) or, for a write, one not there yet.
  *
  * Args:
@@ -128,7 +128,7 @@ async function locateConfigKey(usage, repository, file, writing) {
  */
 async function locateRte(repository, file, writing) {
   const name = String(repository ?? "");
-  if (!(await rteRepositories()).includes(name)) throw new Errors.BadRequestError(`'${name}' is no repository used for runtime environments`);
+  if (!(await rteRepositories()).includes(name)) throw new Errors.BadRequestError(`'${name}' is no repository used for execution environments`);
   const dir = Repo.folderOf(name);
   let abs;
   try {
@@ -140,7 +140,7 @@ async function locateRte(repository, file, writing) {
   // the files giving the key, and those that seem to while they cannot be read (to be fixed here)
   const scan = scanRepository(dir);
   const giving = new Set([...scan.holding("rte").map((f) => f.file), ...scan.hinted("rte").map((u) => u.file)]);
-  if (!giving.has(rel) && (!writing || fs.existsSync(abs))) throw new Errors.NotFoundError(`${name}/${rel} does not give the runtime environments`);
+  if (!giving.has(rel) && (!writing || fs.existsSync(abs))) throw new Errors.NotFoundError(`${name}/${rel} does not give the execution environments`);
   return { usage: "rte", fileKey: fileKeyOf("rte"), repository: name, local: false, rel, abs, label: `${name}/${rel}` };
 }
 
@@ -318,7 +318,7 @@ function assertConfigEntries(at, value) {
 }
 
 /**
- * The runtime environments of a file checked : each a valid definition, each name given once in
+ * The execution environments of a file checked : each a valid definition, each name given once in
  * the file and over every repository used for them.
  *
  * Args:
@@ -340,15 +340,15 @@ async function assertRteEntries(at, value) {
       image = normalizeImage(entry);
     } catch (e) {
       const name = entry && typeof entry === "object" && entry.name ? `'${entry.name}'` : `#${i + 1}`;
-      throw new Errors.BadRequestError(`Runtime environment ${name}: ${e.message}`);
+      throw new Errors.BadRequestError(`Execution environment ${name}: ${e.message}`);
     }
-    if (names.has(image.name)) throw new Errors.ConflictError(`A runtime environment named '${image.name}' is given twice in the file`);
+    if (names.has(image.name)) throw new Errors.ConflictError(`An execution environment named '${image.name}' is given twice in the file`);
     names.add(image.name);
   });
   // the other files' images, by their name
   for (const f of await listImages()) {
     if (f.repository === at.repository && f.file === at.rel) continue;
-    if (names.has(f.name)) throw new Errors.ConflictError(`A runtime environment named '${f.name}' exists already (${f.repository}/${f.file})`);
+    if (names.has(f.name)) throw new Errors.ConflictError(`An execution environment named '${f.name}' exists already (${f.repository}/${f.file})`);
   }
 }
 

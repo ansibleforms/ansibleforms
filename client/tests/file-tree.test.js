@@ -119,7 +119,7 @@ describe('the folding and the search of an explorer', () => {
 describe('every Designer section on the one explorer', () => {
   const read = (f) => readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src', f), 'utf8');
 
-  test('the forms, the categories and constants, the files and the RTE images draw AppFileExplorer', () => {
+  test('the forms, the categories and constants, the files and the EE images draw AppFileExplorer', () => {
     // the forms' (AppFormsSection), and the one the categories and the constants share (AppKeySection)
     for (const f of ['components/AppFormsSection.vue', 'components/AppKeySection.vue']) {
       expect(read(f).match(/<AppFileExplorer\b/g), f).toHaveLength(1);

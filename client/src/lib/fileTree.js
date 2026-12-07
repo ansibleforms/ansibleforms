@@ -2,7 +2,7 @@
 /*                                                                */
 /*  The rows of a Designer file explorer (the forms, the          */
 /*  categories and the constants, the playbooks, vars files and   */
-/*  inventories, the RTE images) : the paths of its files laid    */
+/*  inventories, the EE images) : the paths of its files laid    */
 /*  out as a tree, flat, one row a folder or a file, each with    */
 /*  its depth. Every explorer lists them the same way : at each   */
 /*  level the folders first, then the files, each by name ; a     */
@@ -192,7 +192,7 @@ export const SECTION_FOLDERS = Object.freeze({
 
 /**
  * The folder a section's new item goes in by default (a New file's path, the folder of a new
- * runtime environment). A section with files : the root's folder (explorerRoot), where the others
+ * execution environment). A section with files : the root's folder (explorerRoot), where the others
  * are. None yet in its repository : the section's own folder there (SECTION_FOLDERS, forms/), unless
  * the repository folder the section reads is that one already (a forms repository's forms
  * subfolder). Local content : its local folder itself (''). Existing files never move.

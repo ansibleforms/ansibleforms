@@ -35,7 +35,7 @@ vi.mock("../src/models/registry.model.js", async () => {
       create: async (data) => { calls.push(["create", data]); return 3; },
       update: async (data, id) => { calls.push(["update", data, id]); return true; },
       delete: async (id) => {
-        if (String(id) === "1") throw new Errors.ConflictError("Registry 'ghcr' is used by the runtime environment 'rte-vmware': name another registry there first");
+        if (String(id) === "1") throw new Errors.ConflictError("Registry 'ghcr' is used by the execution environment 'rte-vmware': name another registry there first");
         calls.push(["delete", id]);
         return true;
       },
@@ -110,12 +110,12 @@ describe("the routes", () => {
 // list, read, write
 // ------------------------------------------------------------------
 describe("the registries", () => {
-  test("the list counts the runtime environments naming each", async () => {
+  test("the list counts the execution environments naming each", async () => {
     const { data } = await call(controller.find, connections);
     expect(data.records.map((r) => [r.name, r.used_by_count])).toEqual([["ghcr", 1], ["quay", 0]]);
   });
 
-  test("one, with the runtime environments naming it", async () => {
+  test("one, with the execution environments naming it", async () => {
     const { data } = await call(controller.findById, connections);
     expect(data.used_by).toEqual([{ name: "rte-vmware", repository: "images", file: "rte-vmware/rte.yaml" }]);
     expect((await call(controller.findById, connections, { params: { id: "9" } })).status).toBe(404);
@@ -127,7 +127,7 @@ describe("the registries", () => {
     expect(res.data.id).toBe(3);
   });
 
-  test("a delete while a runtime environment names it is refused, saying which", async () => {
+  test("a delete while an execution environment names it is refused, saying which", async () => {
     const res = await call(controller.delete, admin);
     expect(res.status).toBe(409);
     expect(res.data.error).toMatch(/rte-vmware/);

@@ -2,8 +2,8 @@ import express from 'express';
 const router = express.Router();
 import registryController from '../../controllers/v2/registry.controller.js';
 
-// Connections > Registries : the container registries the RTE images are pushed to and pulled
-// from (a runtime environment definition names one)
+// Connections > Registries : the container registries the EE images are pushed to and pulled
+// from (an execution environment definition names one)
 router.get('/', registryController.find);
 router.post('/', registryController.create);
 router.get('/:id', registryController.findById);

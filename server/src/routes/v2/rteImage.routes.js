@@ -1,4 +1,4 @@
-// The Designer's RTE images (controllers/v2/rteImage.controller.js)
+// The Designer's EE images (controllers/v2/rteImage.controller.js)
 import express from 'express';
 const router = express.Router();
 import rteImageController from '../../controllers/v2/rteImage.controller.js';

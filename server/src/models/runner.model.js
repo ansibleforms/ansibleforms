@@ -1,4 +1,4 @@
-// Runners : where a job runs. One row per RTE (runtime environment container) ; a form
+// Runners : where a job runs. One row per RTE (execution environment container) ; a form
 // names one with `runner: <name>`, or runs on the default one of its type.
 import CrudModel from './crud.model.js';
 import { SECRET_MASK, isMasked } from '../lib/secretMask.js';

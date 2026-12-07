@@ -1,4 +1,4 @@
-// The RTE images : definitions read from the runner_rte: lists of the repositories used for them,
+// The EE images : definitions read from the runner_rte: lists of the repositories used for them,
 // saved back where they were (comments kept), and the Dockerfile a builder is handed
 import { test, describe, beforeEach, vi } from "vitest";
 import assert from "node:assert/strict";
@@ -135,7 +135,7 @@ describe("in the repositories", () => {
     write("images", "one.yaml", YAML.stringify({ runner_rte: [{ name: "solo" }] }));
     await images.removeImage("solo");
     assert.equal(fs.existsSync(path.join(fx.ROOT, "images", "one.yaml")), false);
-    await assert.rejects(images.getImage("solo"), /no runtime environment named 'solo'/);
+    await assert.rejects(images.getImage("solo"), /no execution environment named 'solo'/);
   });
 });
 

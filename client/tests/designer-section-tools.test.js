@@ -103,7 +103,7 @@ describe('every section exposes its tools, the toolbar calls the shown one', () 
     // the section actions no longer list them
     const own = fnBody(page, 'function sectionActions(');
     expect(own).not.toMatch(/key: '(format|diff|download|revert)'/);
-    // nor does the runtime environments' own list
+    // nor does the execution environments' own list
     expect(readSource('components/AppRteImages.vue')).not.toMatch(/key: 'revert'/);
   });
 });

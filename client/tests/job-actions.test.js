@@ -132,7 +132,7 @@ describe("a job's buttons from the first frame", () => {
   });
 });
 
-describe("a runtime environment's build : Relaunch job builds it again", () => {
+describe("an execution environment's build : Relaunch job builds it again", () => {
   it('offered with allowRteBuild, ended, its image known ; not with allowJobRelaunch alone', async () => {
     const { canRelaunchJob } = await import('@/lib/jobActions');
     const build = {

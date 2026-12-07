@@ -1,4 +1,4 @@
-// Settings > Connections > Registries : the container registries the runtime environments are
+// Settings > Connections > Registries : the container registries the execution environments are
 // pushed to and pulled from (a definition's registry: names one). A registry is a record of its own
 // (/api/v2/registry) : its name, what it is, its address, whether its certificate is checked, and
 // the credential of type registry it signs in with, none for a public registry.
@@ -228,7 +228,7 @@ describe('a registry page', () => {
     expect(registries.actions.map((a) => a.name)).toEqual(['edit', 'test', 'enable', 'disable', 'delete']);
   });
 
-  it('lists the runtime environments naming it, each opening the Designer', () => {
+  it('lists the execution environments naming it, each opening the Designer', () => {
     const rows = registryImageRows({
       name: 'ghcr',
       used_by: [

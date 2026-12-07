@@ -2,7 +2,7 @@
 /*                                                                */
 /*  What the Designer's Import reads out of a file from the       */
 /*  computer : the categories or the constants of a YAML file,    */
-/*  the runtime environments of one, and the checks of a file     */
+/*  the execution environments of one, and the checks of a file     */
 /*  uploaded as a new playbook, vars file, workflow file or       */
 /*  inventory. Pure : the sections (pages/designer.vue,           */
 /*  components/AppProjectFiles.vue, AppRteImages.vue) draw the    */
@@ -120,10 +120,10 @@ export function keyEntriesFromYaml(text, key) {
   return { entries, skipped };
 }
 
-// ─── the runtime environments ─────────────────────────────────────────────────
+// ─── the execution environments ─────────────────────────────────────────────────
 
 /**
- * The runtime environment definitions a YAML file gives : a runner_rte: list (a repository's
+ * The execution environment definitions a YAML file gives : a runner_rte: list (a repository's
  * rte.yaml), a plain list of definitions, or one definition. A definition without a valid name, or
  * a name given twice in the file, is skipped.
  *

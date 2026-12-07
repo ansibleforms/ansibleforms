@@ -4,7 +4,7 @@
 /*  The images a job may run in : a form names one by its name    */
 /*  (executionEnvironment:), never by a reference, and only from  */
 /*  this list. It holds the published rte-full and rte-core of    */
-/*  this release's major, and every runtime environment of the    */
+/*  this release's major, and every execution environment of the    */
 /*  Designer that has a successful build, its image as that build */
 /*  pushed it (with the registry it is pulled from). One          */
 /*  never built is not listed : there is no image to run yet.     */
@@ -71,7 +71,7 @@ export async function resolveJobImage(name) {
   const wanted = String(name ?? "").trim();
   const found = (await allowedImages()).find((i) => i.name === wanted);
   if (!found) {
-    throw new Errors.BadRequestError(`The runtime environment '${wanted}' is not an image a job may run in: rte-full, rte-core or a runtime environment of the Designer with a successful build`);
+    throw new Errors.BadRequestError(`The execution environment '${wanted}' is not an image a job may run in: rte-full, rte-core or an execution environment of the Designer with a successful build`);
   }
   return found;
 }

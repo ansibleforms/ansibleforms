@@ -1,7 +1,7 @@
 // Connections > Registries (models/registry.model.js) : a registry is a name of its own, its
 // address (a host, its port and path), its TLS check and the credential of type registry it logs
 // in with, none for a public one. Test connection asks its v2 API (GET https://<host>/v2/) with
-// the login, following a Bearer challenge ; a delete is refused while a runtime environment
+// the login, following a Bearer challenge ; a delete is refused while an execution environment
 // definition names it.
 //
 // The database is a fake answering the model's own statements : the real CrudModel and Credential
@@ -50,7 +50,7 @@ vi.mock("../src/models/db.model.js", () => ({
   },
 }));
 
-// the runtime environment definitions (lib/rteImages.js listImages) : what names a registry
+// the execution environment definitions (lib/rteImages.js listImages) : what names a registry
 let definitions = [];
 vi.mock("../src/lib/rteImages.js", () => ({ listImages: async () => definitions }));
 
@@ -131,7 +131,7 @@ describe("a registry's credential", () => {
 // ------------------------------------------------------------------
 // what names it
 // ------------------------------------------------------------------
-describe("the runtime environments naming a registry", () => {
+describe("the execution environments naming a registry", () => {
   test("are its Used by, and counted for the list", async () => {
     definitions = [
       { name: "rte-vmware", repository: "images", file: "rte-vmware/rte.yaml", image: { registry: { name: "ghcr", path: "af/rte-vmware" } } },
@@ -147,7 +147,7 @@ describe("the runtime environments naming a registry", () => {
 
   test("keep it : its delete is refused, saying which", async () => {
     definitions = [{ name: "rte-vmware", repository: "images", file: "rte.yaml", image: { registry: { name: "ghcr" } } }];
-    await expect(Registry.delete(1)).rejects.toThrow(/used by the runtime environment 'rte-vmware'/);
+    await expect(Registry.delete(1)).rejects.toThrow(/used by the execution environment 'rte-vmware'/);
     expect(state.deleted).toEqual([]);
     expect(await Registry.delete(2)).toBe(true);
     expect(state.deleted).toEqual([2]);

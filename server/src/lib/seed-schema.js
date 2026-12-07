@@ -912,8 +912,8 @@ const databaseItem = {
   },
 };
 
-// a registry of Connections > Registries : the container registries the RTE images are pushed to
-// and pulled from (a runtime environment definition names one). Its name, what it is, its address
+// a registry of Connections > Registries : the container registries the EE images are pushed to
+// and pulled from (an execution environment definition names one). Its name, what it is, its address
 // (a host, its port and path : registry.example.com, ghcr.io/myorg), whether its TLS certificate
 // is checked (on unless said), and the credential of type registry it logs in with (of the
 // credentials section, or one made in the app) ; none for a public registry

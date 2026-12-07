@@ -1,5 +1,5 @@
 "use strict";
-// Connections > Registries : the container registries the RTE images are pushed to and pulled
+// Connections > Registries : the container registries the EE images are pushed to and pulled
 // from (models/registry.model.js), and a test of the login of one against its v2 API. A registry
 // holds no secret : its login is its credential's, which no answer here hands out. A registry of
 // the registries repository (lib/repoObjects : its controller_registries: entries) is saved the
@@ -45,7 +45,7 @@ async function guardCredential(req, existing) {
 }
 
 /**
- * The registries with how many runtime environment definitions name each (used_by_count), as
+ * The registries with how many execution environment definitions name each (used_by_count), as
  * its page's Used by tab lists them. A count that cannot be read (the repositories do not load)
  * leaves them at 0.
  *
@@ -60,7 +60,7 @@ async function withUsage(list) {
   try {
     counts = await Registry.usageCounts();
   } catch (err) {
-    logger.debug(`The runtime environments are left out of the registries' Used by count: ${err?.message || err}`);
+    logger.debug(`The execution environments are left out of the registries' Used by count: ${err?.message || err}`);
   }
   return list.map((r) => ({ ...r, used_by_count: counts.get(r.name) || 0 }));
 }
@@ -95,7 +95,7 @@ const create = async (req, res) => {
   }
 };
 
-// one registry, with the runtime environments that name it (its page's Used by tab)
+// one registry, with the execution environments that name it (its page's Used by tab)
 const findById = async (req, res) => {
   try {
     const registry = await Registry.findById(req.params.id).catch(() => null);
@@ -104,7 +104,7 @@ const findById = async (req, res) => {
     try {
       usedBy = await Registry.usedBy(registry.name);
     } catch (err) {
-      logger.debug(`The runtime environments are left out of registry '${registry.name}': ${err?.message || err}`);
+      logger.debug(`The execution environments are left out of registry '${registry.name}': ${err?.message || err}`);
     }
     return res.json(RestResult.single({ ...registry, used_by: usedBy }));
   } catch (err) {
@@ -136,7 +136,7 @@ const deleteRegistry = async (req, res) => {
     const before = await Registry.findById(req.params.id).catch(() => null);
     if (!before) throw new Errors.NotFoundError(i18n.t(req, "resources.registryNotFound"));
     await RepoObjects.holding([], async () => {
-      // refused while a runtime environment names it (Registry.delete)
+      // refused while an execution environment names it (Registry.delete)
       const deleted = await Registry.delete(req.params.id);
       if (!deleted) throw new Errors.NotFoundError(i18n.t(req, "resources.registryNotFound"));
       // one of the registries repository : its entry goes too, for the repository's Push

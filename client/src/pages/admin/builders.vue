@@ -2,7 +2,7 @@
 /******************************************************************/
 /*                                                                */
 /*  The builders' list (Connections > Builders) : the RTE         */
-/*  builders that build and push the RTE images the Designer      */
+/*  builders that build and push the EE images the Designer      */
 /*  defines (the image ansibleforms-rte-builder,                  */
 /*  github.com/ansibleforms/builder), kept as runners of type     */
 /*  builder (config/settings.js builders). A row opens its page   */

@@ -512,7 +512,7 @@ export const CREDENTIAL_TYPES = [
   'semaphore',
   'rundeck',
   'jenkins',
-  // what a builder pushes an RTE image with, and signs it with
+  // what a builder pushes an EE image with, and signs it with
   'registry',
   'signing_key',
 ];
@@ -626,7 +626,7 @@ export const RUNNER_FLAVOURS = [
   { value: 'ascender', label: 'Ascender' },
 ];
 
-// the published RTE images a runner's container may run (publish.yml), on the app's major
+// the published EE images a runner's container may run (publish.yml), on the app's major
 // the New runner dialog's Image dropdown : its last choice, an image typed in its own field
 export const RTE_OTHER_IMAGE = '__other__';
 export const RTE_PUBLISHED_IMAGES = {
@@ -3434,11 +3434,11 @@ export default function getSettings(t) {
         },
         {
           // the image its container runs (informational : the container decides) : the published
-          // rte-full and rte-core, every runtime environment the Designer built (its last good
+          // rte-full and rte-core, every execution environment the Designer built (its last good
           // build's image ; one never built is not listed), or Other, typed below
           key: 'rte_image_choice',
           step: 'image',
-          // the icon of the Designer's RTE images
+          // the icon of the Designer's EE images
           icon: 'cubes',
           label: t('settings.runners.rteImage'),
           help: t('settings.runners.rteImageHelp'),
@@ -3455,7 +3455,7 @@ export default function getSettings(t) {
           hidden: true,
         },
         {
-          // Add runtime environment, under the dropdown : the Designer in a new tab
+          // Add execution environment, under the dropdown : the Designer in a new tab
           key: 'rte_add_environment',
           step: 'image',
           label: '',
@@ -4770,7 +4770,7 @@ export default function getSettings(t) {
   all.ldapDirectories = ldapDirectories(t, all.ldap);
   // the databases forms query (Connections > Databases)
   all.databases = databaseSettings(t);
-  // the container registries the RTE images are pushed to and pulled from (Connections > Registries)
+  // the container registries the EE images are pushed to and pulled from (Connections > Registries)
   all.registries = registrySettings(t);
   all.builders = builderSettings(t);
   // a credential whose user and password a secret store gives : its Login step only when it has
@@ -5439,7 +5439,7 @@ function ldapDirectories(t, ldap) {
 // the databases forms query : their list, and each one's page (pages/admin/database.vue)
 export const DATABASES_PATH = '/settings/databases';
 // ─── registries (Connections > Registries) ───────────────────────────────────
-// the container registries the RTE images are pushed to : their list, and each one's page
+// the container registries the EE images are pushed to : their list, and each one's page
 // (pages/admin/registry.vue)
 export const REGISTRIES_PATH = '/settings/registries';
 // the RTE builders' list (Connections > Builders)
@@ -5736,7 +5736,7 @@ export function isRegistryCredential(credential) {
 }
 
 /**
- * Settings > Connections > Registries : the container registries a runtime environment is pushed
+ * Settings > Connections > Registries : the container registries an execution environment is pushed
  * to (its registry: name) and a job pulls it from. A registry is its name, what it is, its address
  * (a host, with its port and path if any : registry.example.com, ghcr.io/myorg), whether its
  * certificate is checked, and the credential of type registry it signs in with, chosen as a
@@ -5774,7 +5774,7 @@ function registrySettings(t) {
       { key: 'connection', label: t('settings.runners.stepConnection') },
       { key: 'credentials', label: t('settings.runners.stepAuth') },
     ],
-    // what the api adds from the runtime environments naming it is never sent
+    // what the api adds from the execution environments naming it is never sent
     beforeSave: ({ used_by: _b, used_by_count: _u, ...item }) => item,
     // in the row menu, as the databases' : editing, the test, then Delete last, each apart
     actions: [
@@ -5804,7 +5804,7 @@ function registrySettings(t) {
       // on or off : first, as the runners' Enabled ; a new one is on
       enabledColumn(t),
       {
-        // the name a runtime environment's registry: gives
+        // the name an execution environment's registry: gives
         key: 'name',
         tab: 'details',
         step: 'registry',
@@ -5890,7 +5890,7 @@ function registrySettings(t) {
         noTable: true,
       },
       {
-        // how many runtime environments name it (the server counts them, as its Used by tab lists
+        // how many execution environments name it (the server counts them, as its Used by tab lists
         // them) : in the column picker
         key: 'used_by_count',
         label: t('settings.linked.usedBy'),

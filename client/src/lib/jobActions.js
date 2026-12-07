@@ -101,9 +101,9 @@ export function canDeleteJob(job, profile, admin = false) {
 
 /**
  * Whether a job's Relaunch is offered : an ended job (not running, waiting for approval or
- * paused) the user may act on, with the role option allowJobRelaunch ; a runtime environment's
+ * paused) the user may act on, with the role option allowJobRelaunch ; an execution environment's
  * build (job_type build, its image in target) with allowRteBuild instead, as the Designer's
- * Build : it builds that runtime environment again, as its definition is now.
+ * Build : it builds that execution environment again, as its definition is now.
  *
  * Args:
  *   job (object): the job, { status, job_type, user, user_type }.

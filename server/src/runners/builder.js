@@ -1,4 +1,4 @@
-// A builder (ansibleforms/builder, the image ansibleforms-rte-builder) : it builds the RTE images (lib/rteBuilds.js) and runs
+// A builder (ansibleforms/builder, the image ansibleforms-rte-builder) : it builds the EE images (lib/rteBuilds.js) and runs
 // no playbook nor template. It joins and keeps its socket as a socket-mode runner does
 // (runners/rteHub.js), kept as a runner of type builder that the Runners page does not list ; its
 // connection test and its cancels are the socket's, as an RTE's (read when used : rte.js imports

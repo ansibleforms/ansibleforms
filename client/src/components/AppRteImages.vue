@@ -1,7 +1,7 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  The Designer's RTE images (server lib/rteImages.js) : the     */
+/*  The Designer's EE images (server lib/rteImages.js) : the     */
 /*  definitions of the repositories used for them, each an entry  */
 /*  of a runner_rte: list. An explorer of them on the right, the  */
 /*  one open on the left : Visual (its fields), YAML (the whole   */
@@ -360,12 +360,12 @@ async function rebuildStale() {
 const onlineBuilders = computed(() => builders.value.filter((b) => b.online).length);
 // the images by repository, as the explorer shows them
 // ─── the explorer (as the other sections' file explorers, AppProjectFiles) ───
-// no repository used for RTE images : no explorer at all
+// no repository used for EE images : no explorer at all
 const sectionEmpty = computed(() => !repositories.value.length);
 // the section's first load done (its images read, the first one open) : until then its placeholders
 // (AppSkeleton), never its empty state ; a reload keeps what shows
 const firstLoaded = ref(false);
-// the folders made with New folder, still without a runtime environment : listed in the explorer
+// the folders made with New folder, still without an execution environment : listed in the explorer
 // (and offered by the New dialog) until one is saved in them, let go of once one is
 const extraFolders = ref([]);
 watch(images, (list) => {
@@ -465,11 +465,11 @@ async function load() {
     versions.value = (await axios.get(`${api}/versions`)).data;
     builds.value = (await axios.get(`${api}/builds`).catch(() => ({ data: { records: [] } }))).data.records || [];
     images.value = list.data.records || [];
-    // the designer's menu counts the runtime environments : read again now (useSectionCounts)
+    // the designer's menu counts the execution environments : read again now (useSectionCounts)
     noteSectionChange('RteImages');
     repositories.value = repos.data.records || [];
     const all = creds.data.records || creds.data || [];
-    // the registries by name, as a runtime environment's registry: names one
+    // the registries by name, as an execution environment's registry: names one
     registries.value = (regs.data.records || regs.data || []).map((r) => r.name).filter(Boolean);
     signingKeys.value = all.filter((c) => c.credential_type === 'signing_key').map((c) => c.name);
     builders.value = bld.data.records || [];
@@ -653,7 +653,7 @@ async function newImage(folder) {
   asking.value = true;
 }
 
-// ─── New folder : its path, kept in the explorer until a runtime environment is saved in it ───
+// ─── New folder : its path, kept in the explorer until an execution environment is saved in it ───
 // the dialog open : { path } ; the last folder made, the New dialog's folder by default
 const makingFolder = ref(null);
 const lastFolder = ref('');
@@ -671,7 +671,7 @@ const folderChoices = computed(() => {
 });
 
 /**
- * The folder a new runtime environment goes in by default (lib/fileTree.js newItemFolder) : beside
+ * The folder a new execution environment goes in by default (lib/fileTree.js newItemFolder) : beside
  * the others, in the root's folder ; the first one of its repository in rte/ (rte/<name>/rte.yaml).
  */
 const defaultFolder = computed(() => {
@@ -716,7 +716,7 @@ function makeFolder() {
 // ─── the New dialog : its name, and its repository when there are several ───
 const asking = ref(false);
 const newName = ref('');
-// a name as the server takes it (lib/rteImages.js NAME), and one no runtime environment has
+// a name as the server takes it (lib/rteImages.js NAME), and one no execution environment has
 const NAME = /^[a-z0-9][a-z0-9._-]{0,62}$/;
 const newNameError = computed(() => {
   const name = newName.value.trim();
@@ -726,7 +726,7 @@ const newNameError = computed(() => {
   return '';
 });
 
-/** Create : the new runtime environment opened with its name, to fill in and save. */
+/** Create : the new execution environment opened with its name, to fill in and save. */
 function createImage() {
   const name = newName.value.trim();
   if (!name || newNameError.value) return;
@@ -758,7 +758,7 @@ function openImport() {
 
 /**
  * Reads the file picked : its definitions (a runner_rte: list, a list, or one) offered in the
- * shared dialog (AppImportPickDialog), a name a runtime environment has unchecked and marked.
+ * shared dialog (AppImportPickDialog), a name an execution environment has unchecked and marked.
  *
  * Args:
  *   event (Event): the file input's change.
@@ -792,7 +792,7 @@ async function onImportFile(event) {
 /**
  * Saves each definition checked as a new one, through the create path Save takes for a new one
  * (POST /api/v2/rte-images), its fields read as the editor reads them ; then opens the first.
- * The names a runtime environment has are skipped and said.
+ * The names an execution environment has are skipped and said.
  */
 async function doImport() {
   const imp = importing.value;
@@ -1105,7 +1105,7 @@ function revert() {
 }
 
 // ─── leaving with changes ─────────────────────────────────────────────────────
-// another file, a new runtime environment, another page, or another section of the designer :
+// another file, a new execution environment, another page, or another section of the designer :
 // asked first in the app's Unsaved changes dialog, as every section and every page that saves
 // (useUnsavedGuard) : Save and leave while the lock is held (not read only) and the YAML reads,
 // Leave without saving (the changes dropped : revert), or Cancel to stay. An address (Back,
@@ -1120,7 +1120,7 @@ const { ask: askToLeaveImage } = useUnsavedGuard(dirty, () => save(), {
 });
 
 /**
- * Asks before a step that closes the runtime environment open with changes ; without changes it
+ * Asks before a step that closes the execution environment open with changes ; without changes it
  * goes on at once.
  *
  * Returns:
@@ -1134,7 +1134,7 @@ async function mayLeave() {
 }
 
 /**
- * Runs a step that closes the runtime environment open (another section or tab of the designer) :
+ * Runs a step that closes the execution environment open (another section or tab of the designer) :
  * at once without changes, after the question with.
  *
  * Args:
@@ -1187,7 +1187,7 @@ const actions = computed(() => [
 // its name (a new one's as typed), '' with none open
 const openName = computed(() => (draft.value ? selected.value || draft.value.name || 'new' : ''));
 /**
- * The runtime environment open as it was saved, as YAML : its file's text as read, a new one's
+ * The execution environment open as it was saved, as YAML : its file's text as read, a new one's
  * entry as it was made (nothing for a new one).
  *
  * Returns:
@@ -1681,7 +1681,7 @@ defineExpose({
         @newFolder="startFolder()"
         @newFile="newImage()"
       >
-        <!-- a folder (not an image's own), the root too : a new runtime environment in it -->
+        <!-- a folder (not an image's own), the root too : a new execution environment in it -->
         <template #folder-actions="{ row: item }">
           <span
             v-if="!readOnly && (item.root || folderChoices.includes(item.path))"

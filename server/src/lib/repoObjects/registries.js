@@ -1,6 +1,6 @@
 'use strict';
 // The Registries type of the repository-backed objects (lib/repoObjects/engine.js) : the container
-// registries the RTE images are pushed to and pulled from (Connections > Registries), the entries
+// registries the EE images are pushed to and pulled from (Connections > Registries), the entries
 // of the controller_registries: lists of a repository's files, in the config seed's format (an
 // item of its registries section) : its name, what it is, its address, its TLS check and the
 // credential it logs in with. It names its credential by name, one of type registry : a registry

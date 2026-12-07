@@ -1147,7 +1147,7 @@ async function patchVersion7(messages, success, failed) {
   // a repository for the workflows the designer builds ; the vars files are no longer a usage of
   // their own : they are the forms repository's (its vars folder, Repository.getVarsFilesPath)
   await checkPromise(addColumn("repositories", "use_for_workflows", "tinyint(4)", true, "0"), messages, success, failed);
-  // a repository for the RTE images a builder builds (runner_rte:, lib/rteImages.js), any number of them
+  // a repository for the EE images a builder builds (runner_rte:, lib/rteImages.js), any number of them
   await checkPromise(addColumn("repositories", "use_for_rte", "tinyint(4)", true, "0"), messages, success, failed);
   // a repository for the inventories the playbook forms name (inventory: <name>)
   await checkPromise(addColumn("repositories", "use_for_inventories", "tinyint(4)", true, "0"), messages, success, failed);
@@ -1259,7 +1259,7 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("runners", "rte_cache_mb", "int(11)", true, "NULL"), messages, success, failed);
   await checkPromise(addColumn("runners", "rte_files", "varchar(10)", true, "NULL"), messages, success, failed);
   await checkPromise(addColumn("runners", "rte_drain_seconds", "int(11)", true, "NULL"), messages, success, failed);
-  // the image an AnsibleForms runner's container runs (published, or an RTE image of the Designer)
+  // the image an AnsibleForms runner's container runs (published, or an EE image of the Designer)
   await checkPromise(addColumn("runners", "rte_image", "varchar(500)", true, "NULL"), messages, success, failed);
   // the image its jobs run in when their form names none, set on its runner page (lib/jobImages.js)
   await checkPromise(addColumn("runners", "rte_default_image", "varchar(500)", true, "NULL"), messages, success, failed);
@@ -1295,7 +1295,7 @@ async function patchVersion7(messages, success, failed) {
   const databases = fs.readFileSync(`${__dirname}/../db/create_databases_table.sql`);
   await checkPromise(addTable("databases", databases.toString()), messages, success, failed);
   await checkPromise(addDatabasesForCredentials(), messages, success, failed);
-  // the container registries the RTE images are pushed to and pulled from (Connections >
+  // the container registries the EE images are pushed to and pulled from (Connections >
   // Registries), each naming the credential of type registry it logs in with, or none
   const registries = fs.readFileSync(`${__dirname}/../db/create_registries_table.sql`);
   await checkPromise(addTable("registries", registries.toString()), messages, success, failed);

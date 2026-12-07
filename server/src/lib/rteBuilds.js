@@ -1,7 +1,7 @@
 'use strict';
 /******************************************************************/
 /*                                                                */
-/*  The builds of the RTE images : each one a job (job_type       */
+/*  The builds of the EE images : each one a job (job_type       */
 /*  build), so its live log, its abort, its history and its       */
 /*  retention are a job's. A build is handed to a builder that is */
 /*  connected and approved (runners of type builder,              */
@@ -79,14 +79,14 @@ export async function pickBuilder() {
  */
 export async function startBuild(name, user) {
   const found = await getImage(name);
-  if (found.error) throw new Errors.BadRequestError(`Runtime environment '${name}' cannot be built: ${found.error}`);
+  if (found.error) throw new Errors.BadRequestError(`Execution environment '${name}' cannot be built: ${found.error}`);
   const image = found.image;
   // the registry it is pushed to, by its name (Connections > Registries) : its address here, its
   // login resolved when the build is handed to the builder (runners/rteHub.js buildSecrets)
   const registryName = image.registry?.name;
-  if (!registryName) throw new Errors.BadRequestError(`Runtime environment '${name}' names no registry to push to`);
+  if (!registryName) throw new Errors.BadRequestError(`Execution environment '${name}' names no registry to push to`);
   const registry = await Registry.findByName(registryName).catch(() => null);
-  if (!registry) throw new Errors.BadRequestError(`Runtime environment '${name}' names the registry '${registryName}', which is not there: add it under Connections > Registries`);
+  if (!registry) throw new Errors.BadRequestError(`Execution environment '${name}' names the registry '${registryName}', which is not there: add it under Connections > Registries`);
   // one turned off is built to by nothing : the build is refused, saying so
   assertEnabled("registry", registry);
   const signingName = image.sign?.credential || null;
@@ -111,8 +111,8 @@ export async function startBuild(name, user) {
     credentials: "{}",
     notifications: "{}",
   });
-  await Job.printJobOutput(`ok: [Building runtime environment ${name} as ${ref} on builder ${builder.name}]`, "stdout", jobId, 1);
-  logger.notice(`Runtime environment '${name}': build ${jobId} handed to builder '${builder.name}' (${ref})`);
+  await Job.printJobOutput(`ok: [Building execution environment ${name} as ${ref} on builder ${builder.name}]`, "stdout", jobId, 1);
+  logger.notice(`Execution environment '${name}': build ${jobId} handed to builder '${builder.name}' (${ref})`);
   kick(jobId, builder);
   return { jobId, ref, builder: builder.name };
 }

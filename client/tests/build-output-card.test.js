@@ -1,5 +1,5 @@
 // A job's own card (a playbook, a build) ends at its PLAY RECAP, else before AnsibleForms' own lines
-// at the output's end : a build's closing line (ok: [RTE image ... built and pushed]) shows under
+// at the output's end : a build's closing line (ok: [EE image ... built and pushed]) shows under
 // the card, as a playbook's does.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';

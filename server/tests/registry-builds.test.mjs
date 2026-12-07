@@ -1,4 +1,4 @@
-// An RTE image's build pushes to the registry its definition names (registry: { name, path, tag }) :
+// An EE image's build pushes to the registry its definition names (registry: { name, path, tag }) :
 // lib/rteBuilds.js startBuild finds the Registry by its name (Connections > Registries) and pushes
 // to its address ; the builder is handed the registry's login when it is handed the build
 // (runners/rteHub.js registryLoginOf, sealed with the build's secrets). A registry without a

@@ -3,7 +3,7 @@
 /*                                                                */
 /*  Restore an earlier version : the one dialog every Designer    */
 /*  section with files opens for what is open (a playbook, a vars */
-/*  file, an inventory's file, a workflow, a runtime environment).*/
+/*  file, an inventory's file, a workflow, an execution environment).*/
 /*  Its versions in a dropdown (its git history in a repository,  */
 /*  its snapshots in a local folder), the one picked compared     */
 /*  with the text open line by line (AppTextDiff), and Restore,   */

@@ -55,9 +55,9 @@ export const USAGE_TYPES = [
   { key: "inventories", flag: "use_for_inventories", category: "designer", label: "inventories" },
   { key: "playbooks", flag: "use_for_playbooks", category: "designer", label: "playbooks" },
   { key: "workflows", flag: "use_for_workflows", category: "designer", label: "workflows" },
-  // the RTE images a builder builds and runners run (lib/rteImages.js) : runner_rte:, a list of
+  // the EE images a builder builds and runners run (lib/rteImages.js) : runner_rte:, a list of
   // definitions, in as many repositories as the teams like
-  { key: "rte", file: true, prefix: "runner_", flag: "use_for_rte", category: "designer", label: "Runtime environments" },
+  { key: "rte", file: true, prefix: "runner_", flag: "use_for_rte", category: "designer", label: "Execution environments" },
   { key: "schedules", flag: "use_for_schedules", category: "jobs", objects: true, oneOnly: true, label: "schedules" },
   { key: "general", single: true, flag: "use_for_general", category: "system", objects: true, oneOnly: true, label: "general settings" },
   // the Appearance pages, one key each, in the menu's order
@@ -82,7 +82,7 @@ export const USAGE_TYPES = [
   { key: "repositories", references: ["credentials"], flag: "use_for_repositories", category: "connections", objects: true, oneOnly: true, label: "repositories" },
   { key: "credentials", flag: "use_for_credentials", category: "connections", objects: true, oneOnly: true, label: "credentials" },
   { key: "secret_stores", references: ["credentials"], flag: "use_for_secret_stores", category: "connections", objects: true, oneOnly: true, label: "secret stores" },
-  // the container registries the RTE images are pushed to and pulled from, each naming its
+  // the container registries the EE images are pushed to and pulled from, each naming its
   // credential of type registry, or none
   { key: "registries", references: ["credentials"], flag: "use_for_registries", category: "connections", objects: true, oneOnly: true, label: "registries" },
   // the databases forms query, each naming its credential of type database

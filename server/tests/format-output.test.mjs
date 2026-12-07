@@ -114,7 +114,7 @@ test("a workflow summary's lines : black, the status alone in its colour, the st
 test("an RTE build's steps come out in blocks, coloured", () => {
   const out = Helpers.formatOutput(
     [
-      record("ok: [Building runtime environment x]"),
+      record("ok: [Building execution environment x]"),
       record("Building localhost:5000/af/x:7.9.0 on builder 'b'"),
       record("\x1b[1m#1 [internal] load <Dockerfile>\x1b[0m\n#1 transferring\n#1 DONE 0.1s"),
       record("#2 FROM base\n#2 CACHED"),
@@ -127,7 +127,7 @@ test("an RTE build's steps come out in blocks, coloured", () => {
     "build",
   );
   assert.deepEqual(out.split("\r\n"), [
-    "<span class='has-text-success'>ok: [Building runtime environment x]</span>",
+    "<span class='has-text-success'>ok: [Building execution environment x]</span>",
     "<span class=''>Building localhost:5000/af/x:7.9.0 on builder &#39;b&#39;</span>",
     "",
     "<span class='has-text-weight-bold'>#1 [internal] load &lt;Dockerfile&gt;</span>",

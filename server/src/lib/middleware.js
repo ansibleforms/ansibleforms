@@ -57,7 +57,7 @@ const FILE_DESIGN_GUARDS = new Map([
   ['inventories', permissionGuard(u => u.options.allowInventoryDesign, 'errors.noInventoryDesignAccess')],
   ['vars', permissionGuard(u => u.options.allowVarsFileDesign, 'errors.noVarsFileDesignAccess')],
 ])
-// the Designer's RTE images : changed with allowRteDesign, built with allowRteBuild
+// the Designer's EE images : changed with allowRteDesign, built with allowRteBuild
 Middleware.checkRteDesignMiddleware = permissionGuard(u => u.options.allowRteDesign, 'errors.noRteDesignAccess')
 Middleware.checkRteBuildMiddleware = permissionGuard(u => u.options.allowRteBuild, 'errors.noRteBuildAccess')
 Middleware.checkFileDesignMiddleware = (req, res, next) => {

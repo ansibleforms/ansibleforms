@@ -649,7 +649,7 @@ const run = computed(() => {
   let start = 0;
   while (start < all.length && (ownLine(all[start]) || !plain(all[start].html))) start++;
   // its end : after the recap's own lines, else before AnsibleForms' own lines at the output's end
-  // (a build's closing line : ok: [RTE image ... built and pushed])
+  // (a build's closing line : ok: [EE image ... built and pushed])
   const recap = all.findIndex((l) => /^PLAY RECAP/.test(plain(l.html)));
   let end = all.length;
   if (recap >= 0) end = all[recap].end;

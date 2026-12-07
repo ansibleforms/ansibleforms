@@ -1,4 +1,4 @@
-// The files of the categories, the constants and the runtime environments read and written whole
+// The files of the categories, the constants and the execution environments read and written whole
 // (lib/keyedFiles.js) : the Designer's YAML tab of these sections is the file as it is on disk, and
 // its save writes the text as sent, byte for byte, once it is checked ; a text that changes the
 // file starts with the document start marker (---), given it when it has none.
@@ -178,7 +178,7 @@ describe("the categories and the constants", () => {
   });
 });
 
-describe("the runtime environments", () => {
+describe("the execution environments", () => {
   test("read and saved byte for byte, comments kept", async () => {
     const marked = `---\n${RTE}`;
     write("images", "rte-vmware/rte.yaml", marked);
@@ -207,7 +207,7 @@ describe("the runtime environments", () => {
 
   test("a definition that is not valid : refused with its name", async () => {
     write("images", "a.yaml", RTE);
-    await assert.rejects(keyed.writeKeyedFile({ usage: "rte", repository: "images", file: "a.yaml" }, RTE.replace('"3.14"', '"2.7"'), keyed.hashOf(RTE)), { status: 400, message: /Runtime environment 'rte-vmware': python must be one of/ });
+    await assert.rejects(keyed.writeKeyedFile({ usage: "rte", repository: "images", file: "a.yaml" }, RTE.replace('"3.14"', '"2.7"'), keyed.hashOf(RTE)), { status: 400, message: /Execution environment 'rte-vmware': python must be one of/ });
     await assert.rejects(keyed.writeKeyedFile({ usage: "rte", repository: "images", file: "a.yaml" }, "runner_rte: {}\n", keyed.hashOf(RTE)), { status: 400, message: /must be a list/ });
     assert.equal(read("images", "a.yaml"), RTE);
   });

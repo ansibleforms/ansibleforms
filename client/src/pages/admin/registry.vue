@@ -4,14 +4,14 @@
 /*  A registry's page (/settings/registries/<id>), opened from    */
 /*  the registries' list (Connections > Registries) : its fields  */
 /*  in tabs, the tab kept in the url -                            */
-/*    Details     its name (the one a runtime environment's       */
+/*    Details     its name (the one an execution environment's       */
 /*                registry: gives), what it is, its address and   */
 /*                whether its certificate is checked ; one kept   */
 /*                in a repository : where it comes from           */
 /*    Credentials the credential of type registry it signs in     */
 /*                with, none for a public registry (Add           */
 /*                credential in the title row)                    */
-/*    Used by     the runtime environments naming it ; a row      */
+/*    Used by     the execution environments naming it ; a row      */
 /*                opens them in the Designer                      */
 /*  Test connection (its login against the registry's API),       */
 /*  Delete and Save top right ; the search of the title line      */
@@ -57,7 +57,7 @@ const settings = computed(() => {
     actions: list.actions.filter((a) => !['edit', 'enable', 'disable'].includes(a.name)),
   };
 });
-// the registry as saved, from the form (AppAdminSingle) : its name and the runtime environments
+// the registry as saved, from the form (AppAdminSingle) : its name and the execution environments
 // naming it, what the Used by tab lists
 const registry = ref(null);
 
@@ -70,10 +70,10 @@ const tabs = computed(() => [
 ]);
 
 // ─── Used by ──────────────────────────────────────────────────────────────────
-// the runtime environments naming it in their registry:, as the server lists them
+// the execution environments naming it in their registry:, as the server lists them
 const usedBy = computed(() => registryImageRows(registry.value));
 const usedByColumns = computed(() => [
-  // the runtime environment pushed to it
+  // the execution environment pushed to it
   { key: 'name', label: t('settings.registries.runtimeEnvironment') },
 ]);
 
@@ -146,7 +146,7 @@ onMounted(async () => {
       @test="() => test({ id: registryId })"
       @delete="(item) => (deleting = item)"
     >
-      <!-- Used by : the runtime environments pushed to it -->
+      <!-- Used by : the execution environments pushed to it -->
       <template #tab-top-used-by="{ active, searching }">
         <!-- only while its tab is shown, or the search covers every tab : its toolbar and pager go
              to the page's, and would show on the other tabs too -->

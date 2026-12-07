@@ -57,11 +57,11 @@ const BUILT_SECTIONS = [
   'Workflows',
   'RteImages',
 ];
-// the RTE images (AppRteImages) ; their builds are jobs (the Jobs page), their builders Connections > Builders :
+// the EE images (AppRteImages) ; their builds are jobs (the Jobs page), their builders Connections > Builders :
 // each section its own component, its toolbar its actions
 const RTE_SECTIONS = ['RteImages'];
 const rteSection = ref(null);
-// building an RTE image (allowRteBuild) : an admin's
+// building an EE image (allowRteBuild) : an admin's
 // unless a role gives them ; the images themselves follow allowRteDesign
 const canBuildRte = computed(() => !!store.profile?.options?.allowRteBuild);
 const canDesignRte = computed(() => store.profile?.options?.allowRteDesign !== false);
@@ -618,7 +618,7 @@ function selectTab(name) {
     projectFiles.value.leave(() => selectTab(name));
     return;
   }
-  // a runtime environment with changes : asked first too (saved, or its changes dropped, it is
+  // an execution environment with changes : asked first too (saved, or its changes dropped, it is
   // clean once the question lets the switch go on)
   if (rteSection.value?.dirty && name !== currentTab.value) {
     rteSection.value.leave(() => selectTab(name));
@@ -950,7 +950,7 @@ function validateYaml(text) {
 }
 
 /**
- * The Validate of a runtime environment : its file checked as a whole (valid YAML, runner_rte:
+ * The Validate of an execution environment : its file checked as a whole (valid YAML, runner_rte:
  * only) ; a new one, not in a file yet, its YAML read. The definitions are checked on Save.
  *
  * Args:
@@ -1029,7 +1029,7 @@ function sectionActions() {
     { key: 'find', run: editorFind, disabled: off, show: yaml },
   ];
 
-  // the RTE images, their builds, the builders : their own (each component's actions)
+  // the EE images, their builds, the builders : their own (each component's actions)
   if (RTE_SECTIONS.includes(currentTab.value)) {
     const r = rteSection.value;
     if (!r) return null;
@@ -1344,7 +1344,7 @@ provide('designer', {
         </template>
       </BsModal>
 
-      <!-- Modal - an earlier version of the file or the runtime environment open (the shared dialog) -->
+      <!-- Modal - an earlier version of the file or the execution environment open (the shared dialog) -->
       <AppRestoreVersionDialog
         v-if="showRestoreVersion"
         :versions="restoreVersions.versions"
@@ -1432,7 +1432,7 @@ provide('designer', {
                 @click.prevent="showView('preview')"
               >
                 <FaIcon :icon="currentTab === 'RteImages' ? 'file-code' : 'eye'" class="me-1" />
-                <!-- an RTE image's : the files it builds from, the Dockerfile first -->
+                <!-- an EE image's : the files it builds from, the Dockerfile first -->
                 {{ currentTab === 'RteImages' ? t('designer.rte.files') : t('designer.preview') }}
               </a>
             </li>
@@ -1626,7 +1626,7 @@ provide('designer', {
                     @reveal="showView('yaml')"
                   />
                 </div>
-                <!-- the RTE images, their builds and the builders -->
+                <!-- the EE images, their builds and the builders -->
                 <div v-else-if="loaded && RTE_SECTIONS.includes(currentTab)" class="designer-files">
                   <AppRteImages
                     ref="rteSection"

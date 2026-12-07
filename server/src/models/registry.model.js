@@ -1,5 +1,5 @@
-// Connections > Registries : the container registries the RTE images are pushed to and pulled
-// from. A runtime environment definition names one (registry: { name, path, tag },
+// Connections > Registries : the container registries the EE images are pushed to and pulled
+// from. An execution environment definition names one (registry: { name, path, tag },
 // lib/rteImages.js) ; a builder pushes its image there (lib/rteBuilds.js) and a runner pulls it
 // from there (runners/rteHub.js jobImageOf). A registry is a name of its own, what it is, its
 // address (a host, its port and path : registry.example.com, ghcr.io/myorg), whether its TLS
@@ -224,7 +224,7 @@ class Registry extends CrudModel {
   }
 
   /**
-   * The runtime environment definitions that name a registry (registry: name), as the Designer
+   * The execution environment definitions that name a registry (registry: name), as the Designer
    * lists them (lib/rteImages.js listImages) : what a delete would leave pushing to nothing. One
    * that is not valid is read as it is written.
    *
@@ -236,7 +236,7 @@ class Registry extends CrudModel {
    */
   static async usedBy(name) {
     if (!name) return [];
-    // read when needed : the RTE images read the repositories, which read the models back
+    // read when needed : the EE images read the repositories, which read the models back
     const { listImages } = await import("../lib/rteImages.js");
     const images = await listImages();
     return images
@@ -245,7 +245,7 @@ class Registry extends CrudModel {
   }
 
   /**
-   * How many runtime environment definitions name each registry : the list's Used by column.
+   * How many execution environment definitions name each registry : the list's Used by column.
    *
    * Returns:
    *   Promise<Map<string, number>>: the count of each registry name named at least once.
@@ -323,7 +323,7 @@ class Registry extends CrudModel {
   }
 
   /**
-   * Deletes a registry, refused while a runtime environment definition names it.
+   * Deletes a registry, refused while an execution environment definition names it.
    *
    * Args:
    *   id (number): the registry's id.
@@ -333,7 +333,7 @@ class Registry extends CrudModel {
    *   Promise<any>: as CrudModel.delete answers.
    *
    * Raises:
-   *   ConflictError: a runtime environment names it.
+   *   ConflictError: an execution environment names it.
    */
   static async delete(id, opts = {}) {
     const row = await super.findById(this.modelName, id).catch(() => null);
@@ -341,7 +341,7 @@ class Registry extends CrudModel {
       const users = await this.usedBy(row.name).catch(() => []);
       if (users.length) {
         throw new Errors.ConflictError(
-          `Registry '${row.name}' is used by the runtime environment${users.length > 1 ? "s" : ""} ${users.map((u) => `'${u.name}'`).join(", ")}: name another registry there first`,
+          `Registry '${row.name}' is used by the execution environment${users.length > 1 ? "s" : ""} ${users.map((u) => `'${u.name}'`).join(", ")}: name another registry there first`,
         );
       }
     }
