@@ -536,7 +536,7 @@ onMounted(async () => {
 const jobImages = ref({ images: [], runners: [] });
 onMounted(async () => {
   try {
-    const res = await axios.get('/api/v2/rte-images/job-images');
+    const res = await axios.get('/api/v2/ee-images/job-images');
     const data = res.data || {};
     jobImages.value = { images: (data.images || []).map((i) => String(i.name)), runners: data.runners || [] };
   } catch {

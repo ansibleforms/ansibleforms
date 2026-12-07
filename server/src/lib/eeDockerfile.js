@@ -2,7 +2,7 @@
 /******************************************************************/
 /*                                                                */
 /*  An EE image's build : what a builder is handed to build it   */
-/*  (lib/rteImages.js gives the definition). The Dockerfile, on   */
+/*  (lib/eeImages.js gives the definition). The Dockerfile, on   */
 /*  the published RTE layers as ansibleforms/rte's examples do, and the files  */
 /*  it copies : the python packages as a requirements.txt, the    */
 /*  collections as a requirements.yml - never put on a RUN line,  */

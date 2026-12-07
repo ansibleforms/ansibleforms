@@ -573,6 +573,14 @@ export default {
       rte_images_push_create: 'Execution environments pushed',
       rte_images_update: 'Execution environment saved',
       rte_images_file_update: 'Execution environments file saved',
+      // the same actions, by the path of 7.10.0 on (/api/v2/ee-images)
+      ee_images_build_create: 'Execution environment build started',
+      ee_images_create: 'Execution environment added',
+      ee_images_delete: 'Execution environment removed',
+      ee_images_preview_create: 'Execution environment Dockerfile previewed',
+      ee_images_push_create: 'Execution environments pushed',
+      ee_images_update: 'Execution environment saved',
+      ee_images_file_update: 'Execution environments file saved',
       forms_repos_pull_create: 'Forms repository pulled',
       forms_repos_sync_create: 'Forms repository pushed',
       group_create: 'Group created',
@@ -2590,7 +2598,7 @@ export default {
     hasWarnings: 'This config has',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppRteImages, AppRteBuilds, AppRteBuilders)
+    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
     rte: {
       noRegistries: 'No registries configured yet',
       noCollections: 'No collections configured yet',

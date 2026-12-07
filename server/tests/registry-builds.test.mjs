@@ -1,5 +1,5 @@
 // An EE image's build pushes to the registry its definition names (registry: { name, path, tag }) :
-// lib/rteBuilds.js startBuild finds the Registry by its name (Connections > Registries) and pushes
+// lib/eeBuilds.js startBuild finds the Registry by its name (Connections > Registries) and pushes
 // to its address ; the builder is handed the registry's login when it is handed the build
 // (runners/rteHub.js registryLoginOf, sealed with the build's secrets). A registry without a
 // credential is pushed to and pulled from anonymously : no login at all.
@@ -13,7 +13,7 @@ process.env.DB_PASSWORD ||= "test";
 
 // the definitions of the Designer
 let definition;
-vi.mock("../src/lib/rteImages.js", () => ({
+vi.mock("../src/lib/eeImages.js", () => ({
   getImage: async (name) => ({ name, repository: "images", file: `${name}/rte.yaml`, image: definition, error: "" }),
   listImages: async () => [],
 }));
@@ -60,7 +60,7 @@ vi.mock("../src/runners/rteHub.js", async (importOriginal) => ({
   socketState: async () => ({ alive: true, rte_id: "b1", info: { capacity: { running: 0 } } }),
 }));
 
-const { startBuild } = await import("../src/lib/rteBuilds.js");
+const { startBuild } = await import("../src/lib/eeBuilds.js");
 const { registryLoginOf, registryTlsCheckOf } = await import("../src/runners/rteHub.js");
 
 beforeEach(() => {

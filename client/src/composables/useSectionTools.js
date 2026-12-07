@@ -3,7 +3,7 @@
 /*  The text tools of a designer section : Format, Diff, Download */
 /*  and Revert of what it has open. Every section component       */
 /*  (AppFormsSection, AppKeySection for the categories and the    */
-/*  constants, AppProjectFiles, AppRteImages) exposes them the    */
+/*  constants, AppProjectFiles, AppEeImages) exposes them the    */
 /*  same way (tools), and the designer's toolbar calls the ones   */
 /*  of the section shown without asking which section it is.     */
 /*                                                                */

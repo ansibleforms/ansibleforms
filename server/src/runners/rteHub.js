@@ -1337,7 +1337,7 @@ export async function jobImageOf(jobId, extravars, entry) {
 }
 
 /**
- * What a build's run message carries (a builder's job, lib/rteBuilds.js) : what to build and where
+ * What a build's run message carries (a builder's job, lib/eeBuilds.js) : what to build and where
  * to push it, with the registry's login and the signing key sealed for the builder, as a
  * playbook's credentials are for a runner.
  *

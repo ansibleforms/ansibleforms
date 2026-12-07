@@ -125,7 +125,7 @@ describe('every Designer section on the one explorer', () => {
       expect(read(f).match(/<AppFileExplorer\b/g), f).toHaveLength(1);
     }
     expect(read('pages/designer.vue')).not.toMatch(/<AppFileExplorer\b/);
-    for (const f of ['components/AppProjectFiles.vue', 'components/AppRteImages.vue']) {
+    for (const f of ['components/AppProjectFiles.vue', 'components/AppEeImages.vue']) {
       expect(read(f), f).toMatch(/<AppFileExplorer\b/);
     }
   });
@@ -136,7 +136,7 @@ describe('every Designer section on the one explorer', () => {
       'components/AppFormsSection.vue',
       'components/AppKeySection.vue',
       'components/AppProjectFiles.vue',
-      'components/AppRteImages.vue',
+      'components/AppEeImages.vue',
     ]) {
       expect(read(f), f).not.toMatch(/^\.(file-tree-panel|tree-node|tree-add-btn) \{/m);
     }

@@ -26,7 +26,7 @@ import { editListEntry, appendListEntries, removeListEntry, applyEdits, fileInRe
 import { withWriteClaim } from "./repoObjects/engine.js";
 import { gitVersions, gitVersion } from "./fileVersions.js";
 import YAML from "yaml";
-import { pythonOf, newestAnsibleCore, ansibleCoreMisfit, PYTHONS, DEFAULT_PYTHON } from "./rteDockerfile.js";
+import { pythonOf, newestAnsibleCore, ansibleCoreMisfit, PYTHONS, DEFAULT_PYTHON } from "./eeDockerfile.js";
 import { ENABLED } from "./enabledRecords.js";
 
 // the key its files give it by, and the file a new one goes to
@@ -71,7 +71,7 @@ export const folderFileOf = (name, folder = "") => (folder ? `${folder}/${name}/
 const FOLDER_PART = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
 
 /**
- * The folder a new image goes in, as given (POST /api/v2/rte-images folder) : a path relative to the
+ * The folder a new image goes in, as given (POST /api/v2/ee-images folder) : a path relative to the
  * repository's root, its parts folder names, never leading out of it. A slash at its end goes.
  *
  * Args:
@@ -147,7 +147,7 @@ export function normalizeImage(input) {
   if (!ARCHES.includes(arch)) bad(`arch must be one of ${ARCHES.join(", ")}`);
   image.arch = arch;
   // its python (the newest when none is given) ; its ansible-core, the newest that runs on it when
-  // none is given : every image is built from rte-base with both (lib/rteDockerfile.js)
+  // none is given : every image is built from rte-base with both (lib/eeDockerfile.js)
   const python = String(input.python ?? DEFAULT_PYTHON).trim();
   if (!PYTHONS.includes(python)) bad(`python must be one of ${PYTHONS.join(", ")}`);
   image.python = python;
@@ -511,7 +511,7 @@ function canonical(value) {
  *
  * Args:
  *   found (object): the execution environment ({ name, image, error }), as listImages gives it.
- *   builds (object[]): the builds, newest first (rteBuilds.listBuilds).
+ *   builds (object[]): the builds, newest first (eeBuilds.listBuilds).
  *   appVersion (string): the app's release.
  *
  * Returns:

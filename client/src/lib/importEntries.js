@@ -5,7 +5,7 @@
 /*  the execution environments of one, and the checks of a file     */
 /*  uploaded as a new playbook, vars file, workflow file or       */
 /*  inventory. Pure : the sections (pages/designer.vue,           */
-/*  components/AppProjectFiles.vue, AppRteImages.vue) draw the    */
+/*  components/AppProjectFiles.vue, AppEeImages.vue) draw the    */
 /*  dialogs and write what was picked.                            */
 /*                                                                */
 /******************************************************************/
@@ -129,7 +129,7 @@ export function keyEntriesFromYaml(text, key) {
  *
  * Args:
  *   text (string): the file's text.
- *   validName (RegExp): the names the server takes (lib/rteImages.js NAME).
+ *   validName (RegExp): the names the server takes (lib/eeImages.js NAME).
  *
  * Returns:
  *   object: { definitions (object[] in their order), skipped } ; { error: 'badYaml' } when the

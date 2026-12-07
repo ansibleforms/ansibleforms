@@ -580,6 +580,14 @@ export default {
       rte_images_push_create: 'Uitvoeringsomgevingen gepusht',
       rte_images_update: 'Uitvoeringsomgeving opgeslagen',
       rte_images_file_update: 'Bestand met uitvoeringsomgevingen opgeslagen',
+      // the same actions, by the path of 7.10.0 on (/api/v2/ee-images)
+      ee_images_build_create: 'Build van uitvoeringsomgeving gestart',
+      ee_images_create: 'Uitvoeringsomgeving toegevoegd',
+      ee_images_delete: 'Uitvoeringsomgeving verwijderd',
+      ee_images_preview_create: 'Dockerfile van uitvoeringsomgeving bekeken',
+      ee_images_push_create: 'Uitvoeringsomgevingen gepusht',
+      ee_images_update: 'Uitvoeringsomgeving opgeslagen',
+      ee_images_file_update: 'Bestand met uitvoeringsomgevingen opgeslagen',
       forms_repos_pull_create: 'Formulieren-repository opgehaald',
       forms_repos_sync_create: 'Formulierenrepository gepusht',
       group_create: 'Groep aangemaakt',
@@ -2637,7 +2645,7 @@ export default {
     hasWarnings: 'Deze configuratie heeft',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppRteImages, AppRteBuilds, AppRteBuilders)
+    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
     rte: {
       noRegistries: 'Nog geen registries geconfigureerd',
       noCollections: 'Nog geen collections geconfigureerd',

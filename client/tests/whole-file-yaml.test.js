@@ -1,7 +1,7 @@
 // A YAML file edited whole, its Visual tab in sync (composables/useWholeFileYaml.js).
 //
 // The categories' and the constants' files (useKeyFiles) and the execution environments
-// (AppRteImages) each wrote the same steps : the file's text the one source of truth, the entry the
+// (AppEeImages) each wrote the same steps : the file's text the one source of truth, the entry the
 // Visual tab edits read from it and written back only when it changed (its comments and the rest
 // of the file as they are), changed against the text as read, and the server's text taken after a
 // save. One composable does it for both ; here with each one's own reading and writing.
@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { useWholeFileYaml, savedFile } from '@/composables/useWholeFileYaml';
 import { valueIn, withEntries, entriesOf } from '@/lib/keyFiles';
-import { rteListIn, withImageFields } from '@/lib/rteImageEdit';
+import { rteListIn, withImageFields } from '@/lib/eeImageEdit';
 
 // the constants' file as useKeyFiles reads and writes it
 const constantsFile = () =>

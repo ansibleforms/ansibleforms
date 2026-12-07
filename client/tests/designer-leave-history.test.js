@@ -186,7 +186,7 @@ describe('which addresses leave a section', () => {
 
 describe('the files and the execution environments use the shared guard', () => {
   it('no guard of their own that cancels and pushes the address again', () => {
-    for (const file of ['components/AppProjectFiles.vue', 'components/AppRteImages.vue']) {
+    for (const file of ['components/AppProjectFiles.vue', 'components/AppEeImages.vue']) {
       const text = readSource(file);
       expect(text, file).toMatch(
         /useUnsavedGuard\(dirty, \(\) => save\(\), \{[^}]*asksOnUpdate: leavesDesignerSection/,

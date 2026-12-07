@@ -21,7 +21,7 @@ import { useI18n } from 'vue-i18n';
  *     currentTab (Ref<string>): the section shown,
  *     lock (Ref<object>): the designer's lock (a file is restored only with it ours),
  *     projectFiles (Ref<object>): the files section shown (AppProjectFiles), if any,
- *     rteSection (Ref<object>): the execution environments (AppRteImages), if shown,
+ *     rteSection (Ref<object>): the execution environments (AppEeImages), if shown,
  *     FILE_SECTIONS (object): the files sections, by name : their kind of file,
  *     RTE_SECTIONS (string[]): the execution environments' sections,
  *     canDesignFiles (Function): whether the user may change a kind of file,
@@ -73,7 +73,7 @@ export function useVersions({
     if (RTE_SECTIONS.includes(currentTab.value)) {
       const name = rteSection.value?.savedName;
       if (!name) return null;
-      const api = `/api/v2/rte-images/${encodeURIComponent(name)}`;
+      const api = `/api/v2/ee-images/${encodeURIComponent(name)}`;
       return {
         key: `rte:${name}`,
         versionsUrl: `${api}/versions`,

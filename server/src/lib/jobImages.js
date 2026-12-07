@@ -17,8 +17,8 @@
 /******************************************************************/
 import Errors from "./errors.js";
 import { appVersion } from "./version.js";
-import { listImages } from "./rteImages.js";
-import { listBuilds } from "./rteBuilds.js";
+import { listImages } from "./eeImages.js";
+import { listBuilds } from "./eeBuilds.js";
 
 // the capability a runner's hello names when it runs a job in the image the job names
 export const JOB_IMAGE_CAPABILITY = "jobImage";

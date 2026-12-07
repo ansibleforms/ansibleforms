@@ -20,8 +20,8 @@ import Registry from "../models/registry.model.js";
 import Errors from "./errors.js";
 import logger from "./logger.js";
 import { appVersion } from "./version.js";
-import { getImage } from "./rteImages.js";
-import { buildContextOf, imageRefOf, imageTagOf } from "./rteDockerfile.js";
+import { getImage } from "./eeImages.js";
+import { buildContextOf, imageRefOf, imageTagOf } from "./eeDockerfile.js";
 import { kick, socketState } from "../runners/rteHub.js";
 import { assertEnabled } from "./enabledRecords.js";
 

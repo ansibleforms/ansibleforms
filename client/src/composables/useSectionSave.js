@@ -3,7 +3,7 @@
 /*  useSectionSave : what the designer's sections do the same way */
 /*  when they save a file read whole (the categories' and the     */
 /*  constants' files, useKeyFiles ; an execution environments' file, */
-/*  AppRteImages) : the file sent back with the hash it was read  */
+/*  AppEeImages) : the file sent back with the hash it was read  */
 /*  with, refused when it changed meanwhile (another tab, a       */
 /*  pull) ; and the question before a save that takes entries out */
 /*  of it.                                                        */

@@ -582,6 +582,14 @@ export default {
       rte_images_push_create: 'Ausführungsumgebungen gepusht',
       rte_images_update: 'Ausführungsumgebung gespeichert',
       rte_images_file_update: 'Datei der Ausführungsumgebungen gespeichert',
+      // the same actions, by the path of 7.10.0 on (/api/v2/ee-images)
+      ee_images_build_create: 'Build der Ausführungsumgebung gestartet',
+      ee_images_create: 'Ausführungsumgebung hinzugefügt',
+      ee_images_delete: 'Ausführungsumgebung entfernt',
+      ee_images_preview_create: 'Dockerfile der Ausführungsumgebung angezeigt',
+      ee_images_push_create: 'Ausführungsumgebungen gepusht',
+      ee_images_update: 'Ausführungsumgebung gespeichert',
+      ee_images_file_update: 'Datei der Ausführungsumgebungen gespeichert',
       forms_repos_pull_create: 'Formular-Repository abgerufen',
       forms_repos_sync_create: 'Formular-Repository gepusht',
       group_create: 'Gruppe erstellt',
@@ -2661,7 +2669,7 @@ export default {
     hasWarnings: 'Diese Konfiguration hat',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppRteImages, AppRteBuilds, AppRteBuilders)
+    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
     rte: {
       noRegistries: 'Noch keine Registries konfiguriert',
       noCollections: 'Noch keine Collections konfiguriert',

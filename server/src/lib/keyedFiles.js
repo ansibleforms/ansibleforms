@@ -33,7 +33,7 @@ import logger from "./logger.js";
 import Repo from "../models/repo.model.js";
 import AJVErrorParser from "../models/ajvErrorParser.model.js";
 import { keySources, filesOf, homeFile, rootOf, isTemplate, entriesOf, CONFIG_KEYS } from "./configKeys.js";
-import { listImages, normalizeImage, rteRepositories } from "./rteImages.js";
+import { listImages, normalizeImage, rteRepositories } from "./eeImages.js";
 import { fileKeyOf, fileKeysOf, fileKeyIn } from "./repoObjects/types.js";
 import { fileInRepository, savedYamlText } from "./repoObjects/yamlFile.js";
 import { scanRepository, forgetScans } from "./repoObjects/repoFiles.js";

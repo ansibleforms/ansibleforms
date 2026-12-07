@@ -580,6 +580,14 @@ export default {
       rte_images_push_create: "Entorns d'execució enviats",
       rte_images_update: "Entorn d'execució desat",
       rte_images_file_update: "Fitxer d'entorns d'execució desat",
+      // the same actions, by the path of 7.10.0 on (/api/v2/ee-images)
+      ee_images_build_create: "Compilació de l'entorn d'execució iniciada",
+      ee_images_create: "Entorn d'execució afegit",
+      ee_images_delete: "Entorn d'execució eliminat",
+      ee_images_preview_create: "Dockerfile de l'entorn d'execució previsualitzat",
+      ee_images_push_create: "Entorns d'execució enviats",
+      ee_images_update: "Entorn d'execució desat",
+      ee_images_file_update: "Fitxer d'entorns d'execució desat",
       forms_repos_pull_create: 'Repositori de formularis actualitzat (pull)',
       forms_repos_sync_create: 'Repositori de formularis enviat (push)',
       group_create: 'Grup creat',
@@ -2713,7 +2721,7 @@ export default {
     hasWarnings: 'Aquesta configuració té',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppRteImages, AppRteBuilds, AppRteBuilders)
+    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
     rte: {
       noRegistries: 'Encara no hi ha cap registre configurat',
       noCollections: 'Encara no hi ha cap col·lecció configurada',

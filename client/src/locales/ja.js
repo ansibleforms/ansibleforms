@@ -575,6 +575,14 @@ export default {
       rte_images_push_create: '実行環境をプッシュ',
       rte_images_update: '実行環境を保存',
       rte_images_file_update: '実行環境のファイルを保存',
+      // the same actions, by the path of 7.10.0 on (/api/v2/ee-images)
+      ee_images_build_create: '実行環境のビルドを開始',
+      ee_images_create: '実行環境を追加',
+      ee_images_delete: '実行環境を削除',
+      ee_images_preview_create: '実行環境の Dockerfile をプレビュー',
+      ee_images_push_create: '実行環境をプッシュ',
+      ee_images_update: '実行環境を保存',
+      ee_images_file_update: '実行環境のファイルを保存',
       forms_repos_pull_create: 'フォームリポジトリを pull',
       forms_repos_sync_create: 'フォームリポジトリをプッシュ',
       group_create: 'グループを作成',
@@ -2585,7 +2593,7 @@ export default {
     hasWarnings: 'この設定の',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppRteImages, AppRteBuilds, AppRteBuilders)
+    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
     rte: {
       noRegistries: 'レジストリはまだ設定されていません',
       noCollections: 'コレクションはまだ設定されていません',

@@ -20,7 +20,7 @@ import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { usePushTarget } from '@/composables/usePushTarget';
 import { useVersions } from '@/composables/useVersions';
 import Helpers from '@/lib/Helpers';
-import { RTE_KEYS } from '@/lib/rteImageEdit';
+import { RTE_KEYS } from '@/lib/eeImageEdit';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { editorStyle } from '@/config/editorStyle';
@@ -57,7 +57,7 @@ const BUILT_SECTIONS = [
   'Workflows',
   'RteImages',
 ];
-// the EE images (AppRteImages) ; their builds are jobs (the Jobs page), their builders Connections > Builders :
+// the EE images (AppEeImages) ; their builds are jobs (the Jobs page), their builders Connections > Builders :
 // each section its own component, its toolbar its actions
 const RTE_SECTIONS = ['RteImages'];
 const rteSection = ref(null);
@@ -954,7 +954,7 @@ function validateYaml(text) {
  * only) ; a new one, not in a file yet, its YAML read. The definitions are checked on Save.
  *
  * Args:
- *   r (object): the section (AppRteImages).
+ *   r (object): the section (AppEeImages).
  */
 function validateRte(r) {
   if (!r.isFile) return validateYaml(r.getText());
@@ -1628,7 +1628,7 @@ provide('designer', {
                 </div>
                 <!-- the EE images, their builds and the builders -->
                 <div v-else-if="loaded && RTE_SECTIONS.includes(currentTab)" class="designer-files">
-                  <AppRteImages
+                  <AppEeImages
                     ref="rteSection"
                     :view="editorView"
                     :readOnly="!(lock && lock.match) || !canDesignRte"
