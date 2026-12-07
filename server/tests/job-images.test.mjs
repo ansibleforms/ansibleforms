@@ -15,8 +15,8 @@ process.env.DB_PASSWORD ||= "test";
 // the Designer's definitions and the builds
 let defined;
 let builds;
-vi.mock("../src/lib/rteImages.js", () => ({ listImages: async () => defined }));
-vi.mock("../src/lib/rteBuilds.js", () => ({ listBuilds: async () => builds }));
+vi.mock("../src/lib/eeImages.js", () => ({ listImages: async () => defined }));
+vi.mock("../src/lib/eeBuilds.js", () => ({ listBuilds: async () => builds }));
 vi.mock("../src/lib/version.js", () => ({ appVersion: "7.9.0" }));
 // the registries of Connections > Registries, each with its credential's login resolved
 // (models/registry.model.js loginOf) ; a public one has none

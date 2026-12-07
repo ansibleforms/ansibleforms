@@ -39,7 +39,7 @@ export const CATEGORIES = ["designer", "jobs", "system", "appearance", "access",
 //              others are lists of objects, found by their name
 //   config     a key of the base configuration (lib/configKeys.js), read from the file giving it
 //   file       read from the files giving its key by its own reader, not the engine (the RTE
-//              images : lib/rteImages.js), any number of repositories
+//              images : lib/eeImages.js), any number of repositories
 //   prefix     the start of its file key, when not controller_ (KEY_PREFIX)
 //   fileKey    its whole file key, when not its prefix and key (runner_execution_environments)
 //   legacyFileKeys  the file keys it had before, still read (runner_rte)
@@ -56,7 +56,7 @@ export const USAGE_TYPES = [
   { key: "inventories", flag: "use_for_inventories", category: "designer", label: "inventories" },
   { key: "playbooks", flag: "use_for_playbooks", category: "designer", label: "playbooks" },
   { key: "workflows", flag: "use_for_workflows", category: "designer", label: "workflows" },
-  // the EE images a builder builds and runners run (lib/rteImages.js) : runner_execution_environments:,
+  // the EE images a builder builds and runners run (lib/eeImages.js) : runner_execution_environments:,
   // a list of definitions, in as many repositories as the teams like ; runner_rte:, its name before
   // 7.10.0, still read (and renamed when the app edits an entry of the file)
   { key: "rte", file: true, fileKey: "runner_execution_environments", legacyFileKeys: ["runner_rte"], flag: "use_for_rte", category: "designer", label: "Execution environments" },

@@ -153,7 +153,7 @@ describe("the earlier versions of an execution environment", () => {
   });
 
   test("its file's history, and its entry in a version, as the editor shows it", async () => {
-    const { imageVersions, imageVersion } = await import("../src/lib/rteImages.js");
+    const { imageVersions, imageVersion } = await import("../src/lib/eeImages.js");
     // the repositories used for them (no database here)
     const mysql = (await import("../src/models/db.model.js")).default;
     vi.spyOn(mysql, "do").mockResolvedValue([{ name: "rte" }]);

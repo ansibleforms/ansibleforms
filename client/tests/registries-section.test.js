@@ -257,7 +257,7 @@ describe('a registry page', () => {
 // the Designer's Registry picker
 // ------------------------------------------------------------------
 describe("the Designer's Registry picker", () => {
-  const rte = read('src/components/AppRteImages.vue');
+  const rte = read('src/components/AppEeImages.vue');
 
   it('lists the registries of Connections > Registries, none without access', () => {
     expect(rte).toMatch(/axios\.get\('\/api\/v2\/registry'\)\.catch\(/);

@@ -8,7 +8,7 @@ import { fnBody, readSource } from './designerSource';
 
 const page = readSource('pages/designer.vue');
 const files = readSource('components/AppProjectFiles.vue');
-const rte = readSource('components/AppRteImages.vue');
+const rte = readSource('components/AppEeImages.vue');
 const config = readSource('composables/useDesignerConfig.js');
 const skeleton = readSource('components/AppSkeleton.vue');
 
@@ -39,7 +39,7 @@ describe('a designer section while it first loads', () => {
   it('a files section and the execution environments show them until their first load is done', () => {
     for (const [name, src] of [
       ['AppProjectFiles', files],
-      ['AppRteImages', rte],
+      ['AppEeImages', rte],
     ]) {
       expect(src, name).toMatch(/<AppSkeleton v-if="!firstLoaded" shape="section"/);
       expect(src, name).toMatch(/<div v-else class="af-files"/);

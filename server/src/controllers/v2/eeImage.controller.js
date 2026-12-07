@@ -1,5 +1,5 @@
 'use strict';
-// The Designer's EE images (lib/rteImages.js) : reading is open to every designer user, a change
+// The Designer's EE images (lib/eeImages.js) : reading is open to every designer user, a change
 // (save, new, delete, push) only to the one holding the designer lock, as a change of the forms.
 // The Dockerfile preview builds nothing : it shows what a builder would be handed.
 import RestResult from '../../models/restResult.model.v2.js';
@@ -7,10 +7,10 @@ import Lock from '../../models/lock.model.js';
 import Errors from '../../lib/errors.js';
 import i18n from '../../lib/i18n.js';
 import { appVersion } from '../../lib/version.js';
-import RteImages from '../../lib/rteImages.js';
+import RteImages from '../../lib/eeImages.js';
 import { readKeyedFile, writeKeyedFile } from '../../lib/keyedFiles.js';
-import { baseImageOf, buildContextOf, imageRefOf, versionsOf } from '../../lib/rteDockerfile.js';
-import RteBuilds from '../../lib/rteBuilds.js';
+import { baseImageOf, buildContextOf, imageRefOf, versionsOf } from '../../lib/eeDockerfile.js';
+import RteBuilds from '../../lib/eeBuilds.js';
 import { allowedImages, runsJobImages } from '../../lib/jobImages.js';
 import Runner from '../../models/runner.model.js';
 import { socketState } from '../../runners/rteHub.js';
@@ -55,7 +55,7 @@ function previewOf(image) {
   return { dockerfile, files: rest, ref: imageRefOf(image, '', appVersion) };
 }
 
-const rteImageController = {
+const eeImageController = {
   async list(req, res) {
     try {
       // each with whether it needs a build : changed since its last good build, or never built
@@ -151,7 +151,7 @@ const rteImageController = {
       Errors.ReturnError(res, err);
     }
   },
-  // a build of an image : a job handed to a builder (lib/rteBuilds.js)
+  // a build of an image : a job handed to a builder (lib/eeBuilds.js)
   async build(req, res) {
     try {
       res.json(RestResult.single(await RteBuilds.startBuild(req.params.name, req.user?.user)));
@@ -204,4 +204,4 @@ const rteImageController = {
   },
 };
 
-export default rteImageController;
+export default eeImageController;

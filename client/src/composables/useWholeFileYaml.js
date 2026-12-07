@@ -8,7 +8,7 @@
 /*  are. Changed : its text since it was read or saved. Saved :   */
 /*  the text the server wrote is the file's from then on          */
 /*  (savedFile). Used by the categories' and the constants' files */
-/*  (useKeyFiles) and by the execution environments (AppRteImages). */
+/*  (useKeyFiles) and by the execution environments (AppEeImages). */
 /*                                                                */
 /******************************************************************/
 import { ref, computed, watch } from 'vue';

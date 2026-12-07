@@ -581,6 +581,14 @@ export default {
       rte_images_push_create: 'Entornos de ejecución enviados',
       rte_images_update: 'Entorno de ejecución guardado',
       rte_images_file_update: 'Archivo de entornos de ejecución guardado',
+      // the same actions, by the path of 7.10.0 on (/api/v2/ee-images)
+      ee_images_build_create: 'Compilación del entorno de ejecución iniciada',
+      ee_images_create: 'Entorno de ejecución añadido',
+      ee_images_delete: 'Entorno de ejecución eliminado',
+      ee_images_preview_create: 'Dockerfile del entorno de ejecución previsualizado',
+      ee_images_push_create: 'Entornos de ejecución enviados',
+      ee_images_update: 'Entorno de ejecución guardado',
+      ee_images_file_update: 'Archivo de entornos de ejecución guardado',
       forms_repos_pull_create: 'Repositorio de formularios actualizado',
       forms_repos_sync_create: 'Repositorio de formularios enviado (push)',
       group_create: 'Grupo creado',
@@ -2649,7 +2657,7 @@ export default {
     hasWarnings: 'Esta configuración tiene',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppRteImages, AppRteBuilds, AppRteBuilders)
+    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
     rte: {
       noRegistries: 'Aún no hay registros configurados',
       noCollections: 'Aún no hay colecciones configuradas',

@@ -1147,7 +1147,7 @@ async function patchVersion7(messages, success, failed) {
   // a repository for the workflows the designer builds ; the vars files are no longer a usage of
   // their own : they are the forms repository's (its vars folder, Repository.getVarsFilesPath)
   await checkPromise(addColumn("repositories", "use_for_workflows", "tinyint(4)", true, "0"), messages, success, failed);
-  // a repository for the EE images a builder builds (runner_execution_environments:, lib/rteImages.js), any number of them
+  // a repository for the EE images a builder builds (runner_execution_environments:, lib/eeImages.js), any number of them
   await checkPromise(addColumn("repositories", "use_for_rte", "tinyint(4)", true, "0"), messages, success, failed);
   // a repository for the inventories the playbook forms name (inventory: <name>)
   await checkPromise(addColumn("repositories", "use_for_inventories", "tinyint(4)", true, "0"), messages, success, failed);

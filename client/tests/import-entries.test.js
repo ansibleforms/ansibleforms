@@ -169,7 +169,7 @@ describe('Import in every section', () => {
   const forms = read('components/AppFormsSection.vue');
   const keys = read('components/AppKeySection.vue');
   const files = read('components/AppProjectFiles.vue');
-  const rte = read('components/AppRteImages.vue');
+  const rte = read('components/AppEeImages.vue');
 
   test('the forms, the categories and the constants : the toolbar shows it for each', () => {
     // each section's own actions : the forms', and the one the categories and the constants share

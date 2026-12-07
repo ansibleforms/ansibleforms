@@ -1,6 +1,6 @@
 /******************************************************************/
 /*                                                                */
-/*  The EE images' YAML tab dialogs (AppRteImages) : a part of   */
+/*  The EE images' YAML tab dialogs (AppEeImages) : a part of   */
 /*  an image's draft set or added - its python, its ansible-core, */
 /*  a collection, packages, its registry, its signing key. And    */
 /*  the file of the images open, as its YAML tab edits it whole : */
@@ -50,7 +50,7 @@ export function withLines(text, added, split) {
  * Applies a YAML tab dialog to an image's draft (changed in place).
  *
  * Args:
- *   draft (object): the draft (AppRteImages draftOf).
+ *   draft (object): the draft (AppEeImages draftOf).
  *   key (string): the dialog (rteArch, rtePython, rteCore, rteCollection, rtePythonPackages, rteOsPackages,
  *     rteRegistry, rteSigning).
  *   v (object): what it holds ({ arch, python, core, name, version, packages, path, registry (a

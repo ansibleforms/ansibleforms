@@ -31,7 +31,7 @@ const LISTS = {
   Inventories: { url: '/api/v2/files/inventories', count: (d) => inventoriesOf(filesOf(d)) },
   // the workflows themselves, not their files : a file may hold several
   Workflows: { url: '/api/v2/files/workflows/names', count: (d) => recordsOf(d).length },
-  RteImages: { url: '/api/v2/rte-images/', count: (d) => recordsOf(d).length },
+  RteImages: { url: '/api/v2/ee-images/', count: (d) => recordsOf(d).length },
 };
 
 // ─── a section's list changed : its count read again at once ──────────────────

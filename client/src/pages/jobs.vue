@@ -1174,7 +1174,7 @@ async function askRelaunch(scope = 'all') {
 }
 /**
  * Relaunches an execution environment's build : asked first, then built again from its definition
- * (POST /api/v2/rte-images/<name>/build, as the Designer's Build), and the new build's job opened.
+ * (POST /api/v2/ee-images/<name>/build, as the Designer's Build), and the new build's job opened.
  *
  * Args:
  *   built (object): the build's job, its execution environment's name in target.
@@ -1183,7 +1183,7 @@ async function relaunchBuild(built) {
   if (!(await askConfirm(t('jobs.relaunchAsk', { id: built.id }), { title: t('jobs.relaunchJob'), icon: 'redo' })))
     return;
   try {
-    const result = await axios.post(`/api/v2/rte-images/${encodeURIComponent(built.target)}/build`);
+    const result = await axios.post(`/api/v2/ee-images/${encodeURIComponent(built.target)}/build`);
     const started = result.data?.data ?? result.data ?? {};
     const id = started.jobId;
     // as the Designer's Build says it

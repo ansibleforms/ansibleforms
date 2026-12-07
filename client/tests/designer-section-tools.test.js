@@ -75,7 +75,7 @@ describe('every section exposes its tools, the toolbar calls the shown one', () 
       'components/AppFormsSection.vue',
       'components/AppKeySection.vue',
       'components/AppProjectFiles.vue',
-      'components/AppRteImages.vue',
+      'components/AppEeImages.vue',
     ]) {
       const text = readSource(file);
       expect(text, file).toMatch(/const tools = useSectionTools\(\{/);
@@ -104,6 +104,6 @@ describe('every section exposes its tools, the toolbar calls the shown one', () 
     const own = fnBody(page, 'function sectionActions(');
     expect(own).not.toMatch(/key: '(format|diff|download|revert)'/);
     // nor does the execution environments' own list
-    expect(readSource('components/AppRteImages.vue')).not.toMatch(/key: 'revert'/);
+    expect(readSource('components/AppEeImages.vue')).not.toMatch(/key: 'revert'/);
   });
 });

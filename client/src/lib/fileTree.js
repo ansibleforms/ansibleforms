@@ -315,7 +315,7 @@ export function treeRows(
 // are let go of
 
 // a folder's name, one part of a folder's path : no dot first (no hidden folder, no '.' nor
-// '..'), no slash, backslash nor space (the server's own check, lib/rteImages.js FOLDER_PART)
+// '..'), no slash, backslash nor space (the server's own check, lib/eeImages.js FOLDER_PART)
 const FOLDER_PART = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
 
 /**

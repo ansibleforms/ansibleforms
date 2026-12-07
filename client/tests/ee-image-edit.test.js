@@ -1,6 +1,6 @@
 // The EE images' YAML tab dialogs : each sets or adds its part of an image's draft.
 import { describe, it, expect } from 'vitest';
-import { withLines, applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
+import { withLines, applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/eeImageEdit';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -81,7 +81,7 @@ describe('the EE images YAML tab dialogs', () => {
       'rteRegistry',
       'rteSigning',
     ];
-    const page = readFileSync(path.join(SRC, 'components/AppRteImages.vue'), 'utf8');
+    const page = readFileSync(path.join(SRC, 'components/AppEeImages.vue'), 'utf8');
     for (const k of keys) {
       expect(DESIGNER_ACTIONS[k], k).toBeTruthy();
       expect(page).toContain(`'${k}'`);

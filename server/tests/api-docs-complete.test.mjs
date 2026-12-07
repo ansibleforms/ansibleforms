@@ -18,7 +18,8 @@ const read = (f) => readFileSync(path.join(src, f), "utf8");
 
 // not part of the API a caller scripts : the docs themselves, the logo and icon images the login
 // page loads, and MCP (a protocol with its own tool list, see /api/v2/mcp)
-const NOT_DOCUMENTED = new Set(["docs", "favicon", "logo", "mcp"]);
+// rte-images : the execution environments' path before 7.10.0, an alias of ee-images until 8.0
+const NOT_DOCUMENTED = new Set(["docs", "favicon", "logo", "mcp", "rte-images"]);
 
 // a path as both sides can compare it : no trailing slash, every parameter as {}
 const norm = (p) => p.replace(/\/+$/, "").replace(/:\w+/g, "{}").replace(/\{[^}]+\}/g, "{}") || "/";

@@ -43,7 +43,7 @@
     { "url": "/api/v2" }
   ],
   "paths": {
-    "/rte-images/versions": {
+    "/ee-images/versions": {
       "get": {
         "security": [
           {
@@ -62,7 +62,7 @@
         }
       }
     },
-    "/rte-images/builds": {
+    "/ee-images/builds": {
       "get": {
         "security": [
           {
@@ -90,7 +90,7 @@
         ]
       }
     },
-    "/rte-images/job-images": {
+    "/ee-images/job-images": {
       "get": {
         "security": [ { "bearerAuth": [] } ],
         "tags": [ "designer" ],
@@ -99,7 +99,7 @@
         "responses": { "200": { "description": "{ images: [{ name, label, published }], runners: [{ name, default, jobImage }] }" } }
       }
     },
-    "/rte-images/builders": {
+    "/ee-images/builders": {
       "get": {
         "security": [
           {
@@ -118,7 +118,7 @@
         }
       }
     },
-    "/rte-images/{name}/build": {
+    "/ee-images/{name}/build": {
       "post": {
         "security": [
           {
@@ -147,7 +147,7 @@
         ]
       }
     },
-    "/rte-images": {
+    "/ee-images": {
       "get": {
         "security": [
           {
@@ -218,7 +218,7 @@
         }
       }
     },
-    "/rte-images/repositories": {
+    "/ee-images/repositories": {
       "get": {
         "security": [
           {
@@ -243,7 +243,7 @@
         }
       }
     },
-    "/rte-images/preview": {
+    "/ee-images/preview": {
       "post": {
         "security": [
           {
@@ -284,7 +284,7 @@
         }
       }
     },
-    "/rte-images/push": {
+    "/ee-images/push": {
       "post": {
         "security": [
           {
@@ -309,7 +309,7 @@
         }
       }
     },
-    "/rte-images/{name}/versions": {
+    "/ee-images/{name}/versions": {
       "get": {
         "security": [
           {
@@ -342,7 +342,7 @@
         }
       }
     },
-    "/rte-images/{name}/version": {
+    "/ee-images/{name}/version": {
       "get": {
         "security": [
           {
@@ -387,7 +387,7 @@
         }
       }
     },
-    "/rte-images/file": {
+    "/ee-images/file": {
       "get": {
         "tags": [
           "designer"
@@ -502,7 +502,7 @@
         }
       }
     },
-    "/rte-images/{name}": {
+    "/ee-images/{name}": {
       "get": {
         "security": [
           {

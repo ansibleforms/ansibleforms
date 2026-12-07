@@ -50,9 +50,9 @@ vi.mock("../src/models/db.model.js", () => ({
   },
 }));
 
-// the execution environment definitions (lib/rteImages.js listImages) : what names a registry
+// the execution environment definitions (lib/eeImages.js listImages) : what names a registry
 let definitions = [];
-vi.mock("../src/lib/rteImages.js", () => ({ listImages: async () => definitions }));
+vi.mock("../src/lib/eeImages.js", () => ({ listImages: async () => definitions }));
 
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 appConfig.encryptionSecret ||= "0123456789abcdef0123456789abcdef";

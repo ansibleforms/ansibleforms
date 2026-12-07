@@ -220,7 +220,7 @@ describe("the execution environments", () => {
 
   test("the image list follows the file saved at once", async () => {
     write("images", "a.yaml", RTE);
-    const { listImages } = await import("../src/lib/rteImages.js");
+    const { listImages } = await import("../src/lib/eeImages.js");
     assert.deepEqual((await listImages()).map((f) => f.name), ["rte-vmware"]);
     await keyed.writeKeyedFile({ usage: "rte", repository: "images", file: "a.yaml" }, RTE + "  - name: rte-net\n", keyed.hashOf(RTE));
     assert.deepEqual((await listImages()).map((f) => f.name), ["rte-net", "rte-vmware"]);

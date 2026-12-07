@@ -159,7 +159,7 @@ const buildColumns = computed(() => [
 
 /** Reads the builds (jobs of type build) : a failure leaves the tab empty. */
 async function loadBuilds() {
-  const res = await axios.get('/api/v2/rte-images/builds').catch(() => null);
+  const res = await axios.get('/api/v2/ee-images/builds').catch(() => null);
   allBuilds.value = res?.data?.records || [];
 }
 

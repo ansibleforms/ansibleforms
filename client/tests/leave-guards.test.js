@@ -83,7 +83,7 @@ describe('the leave guards', () => {
     );
     // the execution environments : the same guard, Save and leave only while they can be saved
     // (the lock held), no discard question of their own
-    const rte = read('components/AppRteImages.vue');
+    const rte = read('components/AppEeImages.vue');
     expect(rte).toMatch(/useUnsavedGuard\(dirty, \(\) => save\(\), \{\s*canSave: \(\) => !props\.readOnly/);
     expect(rte).not.toMatch(/designer\.rte\.(discard|unsaved)/);
   });

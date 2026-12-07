@@ -1,6 +1,6 @@
 // Connections > Registries : the container registries the EE images are pushed to and pulled
 // from. An execution environment definition names one (registry: { name, path, tag },
-// lib/rteImages.js) ; a builder pushes its image there (lib/rteBuilds.js) and a runner pulls it
+// lib/eeImages.js) ; a builder pushes its image there (lib/eeBuilds.js) and a runner pulls it
 // from there (runners/rteHub.js jobImageOf). A registry is a name of its own, what it is, its
 // address (a host, its port and path : registry.example.com, ghcr.io/myorg), whether its TLS
 // certificate is checked, and the credential of type registry it logs in with (a user and a
@@ -225,7 +225,7 @@ class Registry extends CrudModel {
 
   /**
    * The execution environment definitions that name a registry (registry: name), as the Designer
-   * lists them (lib/rteImages.js listImages) : what a delete would leave pushing to nothing. One
+   * lists them (lib/eeImages.js listImages) : what a delete would leave pushing to nothing. One
    * that is not valid is read as it is written.
    *
    * Args:
@@ -237,7 +237,7 @@ class Registry extends CrudModel {
   static async usedBy(name) {
     if (!name) return [];
     // read when needed : the EE images read the repositories, which read the models back
-    const { listImages } = await import("../lib/rteImages.js");
+    const { listImages } = await import("../lib/eeImages.js");
     const images = await listImages();
     return images
       .filter((i) => String(i.image?.registry?.name ?? "").trim() === name)
@@ -251,7 +251,7 @@ class Registry extends CrudModel {
    *   Promise<Map<string, number>>: the count of each registry name named at least once.
    */
   static async usageCounts() {
-    const { listImages } = await import("../lib/rteImages.js");
+    const { listImages } = await import("../lib/eeImages.js");
     const counts = new Map();
     for (const i of await listImages()) {
       const name = String(i.image?.registry?.name ?? "").trim();

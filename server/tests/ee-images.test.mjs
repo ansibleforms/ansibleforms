@@ -20,8 +20,8 @@ vi.mock("../src/models/repository.model.js", async () => ({ default: { ...(await
 vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"));
 
 const fx = await import("./fixtures/repoObjects.mjs");
-const images = await import("../src/lib/rteImages.js");
-const docker = await import("../src/lib/rteDockerfile.js");
+const images = await import("../src/lib/eeImages.js");
+const docker = await import("../src/lib/eeDockerfile.js");
 const { forgetScans } = await import("../src/lib/repoObjects/repoFiles.js");
 
 const here = path.dirname(fileURLToPath(import.meta.url));

@@ -1,7 +1,7 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  The Designer's EE images (server lib/rteImages.js) : the     */
+/*  The Designer's EE images (server lib/eeImages.js) : the     */
 /*  definitions of the repositories used for them, each an entry  */
 /*  of a runner_execution_environments: list. An explorer of them on the right, the  */
 /*  one open on the left : Visual (its fields), YAML (the whole   */
@@ -10,7 +10,7 @@
 /*  handed, and its files). The file's text is what is edited :   */
 /*  the Visual tab reads the image from it and writes it back     */
 /*  into its entry, the rest of the file as it is. Save writes    */
-/*  the file whole (PUT /api/v2/rte-images/file), Push commits    */
+/*  the file whole (PUT /api/v2/ee-images/file), Push commits    */
 /*  and pushes,                                                   */
 /*  Build hands it to a builder (a job : its log on the job page).*/
 /*  Import adds definitions of a YAML file, each saved as a new   */
@@ -39,7 +39,7 @@ import { useI18n } from 'vue-i18n';
 import { askConfirm } from '@/lib/confirmPrompt';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
-import { applyRteInsert, rteListIn, rteEntryLine, withImageFields, RTE_KEYS } from '@/lib/rteImageEdit';
+import { applyRteInsert, rteListIn, rteEntryLine, withImageFields, RTE_KEYS } from '@/lib/eeImageEdit';
 import {
   treeRows,
   treeFolders,
@@ -71,13 +71,13 @@ const props = defineProps({
 const { t } = useI18n();
 const router = useRouter();
 const store = useAppStore();
-const api = '/api/v2/rte-images';
+const api = '/api/v2/ee-images';
 // the save of the file read whole, and the question before entries are taken out (useSectionSave)
 const { putHashed, confirmRemovals } = useSectionSave();
 // the YAML file an import picks, read (useImportPick)
 const { readYamlFile } = useImportPick();
 
-// the versions an image is made of, as the server knows them (lib/rteDockerfile.js versionsOf) :
+// the versions an image is made of, as the server knows them (lib/eeDockerfile.js versionsOf) :
 // the architectures an image is built for : both (one multi-architecture image), or one
 const ARCH_CHOICES = ['all', 'amd64', 'arm64'];
 // the pythons rte-base may get, the one rte-core brings, and the ansible-core releases with the
@@ -482,7 +482,7 @@ async function load() {
 }
 
 // the one open waits for a build : saved, and changed since its last good build (the server says,
-// lib/rteImages.js needsBuild)
+// lib/eeImages.js needsBuild)
 const needsBuildNow = computed(
   () =>
     !!selected.value &&
@@ -531,7 +531,7 @@ async function open(name) {
 // ===========================================================================
 
 /**
- * Reads a file of the images as it is on disk (GET /api/v2/rte-images/file).
+ * Reads a file of the images as it is on disk (GET /api/v2/ee-images/file).
  *
  * Args:
  *   repository (string): its repository.
@@ -716,7 +716,7 @@ function makeFolder() {
 // ─── the New dialog : its name, and its repository when there are several ───
 const asking = ref(false);
 const newName = ref('');
-// a name as the server takes it (lib/rteImages.js NAME), and one no execution environment has
+// a name as the server takes it (lib/eeImages.js NAME), and one no execution environment has
 const NAME = /^[a-z0-9][a-z0-9._-]{0,62}$/;
 const newNameError = computed(() => {
   const name = newName.value.trim();
@@ -791,7 +791,7 @@ async function onImportFile(event) {
 
 /**
  * Saves each definition checked as a new one, through the create path Save takes for a new one
- * (POST /api/v2/rte-images), its fields read as the editor reads them ; then opens the first.
+ * (POST /api/v2/ee-images), its fields read as the editor reads them ; then opens the first.
  * The names an execution environment has are skipped and said.
  */
 async function doImport() {
@@ -949,8 +949,8 @@ async function refreshPreview() {
 // ===========================================================================
 
 /**
- * Saves : the file open whole, as its text is (PUT /api/v2/rte-images/file, the hash it was read
- * with sent back) ; a new image to rte.yaml of a folder of its name (POST /api/v2/rte-images), then
+ * Saves : the file open whole, as its text is (PUT /api/v2/ee-images/file, the hash it was read
+ * with sent back) ; a new image to rte.yaml of a folder of its name (POST /api/v2/ee-images), then
  * opened as its file.
  */
 async function save() {
@@ -1252,7 +1252,7 @@ const insertCores = computed(() =>
     .sort((a, b) => b.localeCompare(a, undefined, { numeric: true })),
 );
 
-/** Applies the dialog to the image (lib/rteImageEdit.js), and writes its YAML again. */
+/** Applies the dialog to the image (lib/eeImageEdit.js), and writes its YAML again. */
 function applyInsert() {
   const why = applyRteInsert(draft.value, insert.value, ins.value, { fits, newestFor });
   if (why) {

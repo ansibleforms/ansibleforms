@@ -580,6 +580,14 @@ export default {
       rte_images_push_create: 'Ambienti di esecuzione inviati',
       rte_images_update: 'Ambiente di esecuzione salvato',
       rte_images_file_update: 'File degli ambienti di esecuzione salvato',
+      // the same actions, by the path of 7.10.0 on (/api/v2/ee-images)
+      ee_images_build_create: "Build dell'ambiente di esecuzione avviata",
+      ee_images_create: 'Ambiente di esecuzione aggiunto',
+      ee_images_delete: 'Ambiente di esecuzione rimosso',
+      ee_images_preview_create: "Dockerfile dell'ambiente di esecuzione visualizzato",
+      ee_images_push_create: 'Ambienti di esecuzione inviati',
+      ee_images_update: 'Ambiente di esecuzione salvato',
+      ee_images_file_update: 'File degli ambienti di esecuzione salvato',
       forms_repos_pull_create: 'Repository dei moduli aggiornato',
       forms_repos_sync_create: 'Repository dei moduli inviato (push)',
       group_create: 'Gruppo creato',
@@ -2639,7 +2647,7 @@ export default {
     hasWarnings: 'Questa configurazione ha',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppRteImages, AppRteBuilds, AppRteBuilders)
+    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
     rte: {
       noRegistries: 'Nessun registro ancora configurato',
       noCollections: 'Nessuna collection ancora configurata',

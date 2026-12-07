@@ -90,7 +90,7 @@ describe('a file saved : the editor shows the text the server wrote', () => {
     expect(whole).toMatch(/const after = savedTexts\(sent, shown, data\?\.text\);/);
     expect(whole).toMatch(/read\.value = after\.read;\s+text\.value = after\.shown;/);
     // an execution environment's file
-    expect(source('components/AppRteImages.vue')).toMatch(/rteFile\.applySaved\(sent, res\.data\);/);
+    expect(source('components/AppEeImages.vue')).toMatch(/rteFile\.applySaved\(sent, res\.data\);/);
     // the categories' and the constants' files (useKeyFiles), saved by the configuration's save
     const designer = source('composables/useKeyFiles.js') + source('composables/useDesignerConfig.js');
     expect(designer).toMatch(/savedFile\(f\.text, keyBuffers\.value\[key\]\[f\.file\], res\.data\)/);

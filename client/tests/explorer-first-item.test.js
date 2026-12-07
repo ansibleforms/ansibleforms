@@ -17,7 +17,7 @@ describe('the first item a section opens on', () => {
   });
 
   it('the files and the EE images open it through the same helper, the forms pick it with it', () => {
-    for (const f of ['components/AppProjectFiles.vue', 'components/AppRteImages.vue']) {
+    for (const f of ['components/AppProjectFiles.vue', 'components/AppEeImages.vue']) {
       expect(read(f), f).toContain('openFirstExplorerItem(');
     }
     // the forms : the configuration's (useDesignerConfig, selectDefaultForm)

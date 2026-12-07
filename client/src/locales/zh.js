@@ -564,6 +564,14 @@ export default {
       rte_images_push_create: '已推送执行环境',
       rte_images_update: '已保存执行环境',
       rte_images_file_update: '已保存执行环境文件',
+      // the same actions, by the path of 7.10.0 on (/api/v2/ee-images)
+      ee_images_build_create: '已开始构建执行环境',
+      ee_images_create: '已添加执行环境',
+      ee_images_delete: '已删除执行环境',
+      ee_images_preview_create: '已预览执行环境的 Dockerfile',
+      ee_images_push_create: '已推送执行环境',
+      ee_images_update: '已保存执行环境',
+      ee_images_file_update: '已保存执行环境文件',
       forms_repos_pull_create: '已拉取表单仓库',
       forms_repos_sync_create: '已推送表单仓库',
       group_create: '已创建组',
@@ -2517,7 +2525,7 @@ export default {
     hasWarnings: '此配置有',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppRteImages, AppRteBuilds, AppRteBuilders)
+    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
     rte: {
       noRegistries: '尚未配置任何镜像仓库',
       noCollections: '尚未配置任何集合',

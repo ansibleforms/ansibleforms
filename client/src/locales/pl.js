@@ -578,6 +578,14 @@ export default {
       rte_images_push_create: 'Wypchnięto środowiska wykonawcze',
       rte_images_update: 'Zapisano środowisko wykonawcze',
       rte_images_file_update: 'Zapisano plik środowisk wykonawczych',
+      // the same actions, by the path of 7.10.0 on (/api/v2/ee-images)
+      ee_images_build_create: 'Rozpoczęto budowę środowiska wykonawczego',
+      ee_images_create: 'Dodano środowisko wykonawcze',
+      ee_images_delete: 'Usunięto środowisko wykonawcze',
+      ee_images_preview_create: 'Podgląd Dockerfile środowiska wykonawczego',
+      ee_images_push_create: 'Wypchnięto środowiska wykonawcze',
+      ee_images_update: 'Zapisano środowisko wykonawcze',
+      ee_images_file_update: 'Zapisano plik środowisk wykonawczych',
       forms_repos_pull_create: 'Pobrano zmiany repozytorium formularzy (pull)',
       forms_repos_sync_create: 'Wypchnięto repozytorium formularzy (push)',
       group_create: 'Utworzono grupę',
@@ -2690,7 +2698,7 @@ export default {
     hasWarnings: 'Ta konfiguracja zawiera',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppRteImages, AppRteBuilds, AppRteBuilders)
+    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
     rte: {
       noRegistries: 'Nie skonfigurowano jeszcze rejestrów',
       noCollections: 'Nie skonfigurowano jeszcze kolekcji',
