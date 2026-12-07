@@ -670,6 +670,8 @@ export default {
       stored_jobs_create: '已创建保存的作业',
       stored_jobs_update: '已更新保存的作业',
       stored_jobs_delete: '已删除保存的作业',
+      favourite_update: '已收藏表单',
+      favourite_delete: '已取消收藏表单',
       user_create: '已创建用户',
       user_update: '已更新用户',
       user_password_update: '已修改密码',
@@ -2519,6 +2521,14 @@ export default {
     description: '描述',
     list: '列表',
     tiles: '磁贴',
+    // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
+    favourites: '收藏',
+    // the form's star button in its title bar, its word beside the star
+    favourite: '收藏',
+    addFavourite: '添加到收藏',
+    removeFavourite: '从收藏中移除',
+    noFavourites: '尚无收藏的表单：为表单加星标即可在此找到。',
+    favouriteFailed: '无法保存收藏。',
     formWarnings: '表单警告',
     warningsOrErrors: '警告或错误',
     hideWarnings: '隐藏',

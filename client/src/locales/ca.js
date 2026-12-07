@@ -686,6 +686,8 @@ export default {
       stored_jobs_create: 'Tasca desada creada',
       stored_jobs_update: 'Tasca desada actualitzada',
       stored_jobs_delete: 'Tasca desada suprimida',
+      favourite_update: 'Formulari afegit als preferits',
+      favourite_delete: 'Formulari tret dels preferits',
       user_create: 'Usuari creat',
       user_update: 'Usuari actualitzat',
       user_password_update: 'Contrasenya canviada',
@@ -2715,6 +2717,14 @@ export default {
     description: 'Descripció',
     list: 'Llista',
     tiles: 'Mosaic',
+    // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
+    favourites: 'Preferits',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Preferit',
+    addFavourite: 'Afegeix als preferits',
+    removeFavourite: 'Treu dels preferits',
+    noFavourites: 'Encara no hi ha formularis preferits: marqueu-ne un amb una estrella per trobar-lo aquí.',
+    favouriteFailed: "No s'ha pogut desar el preferit.",
     formWarnings: 'Avisos del formulari',
     warningsOrErrors: 'Avisos o errors',
     hideWarnings: 'Amaga',

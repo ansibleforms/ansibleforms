@@ -10,6 +10,7 @@ import Profile from '@/lib/Profile';
 import Form from '@/lib/Form';
 import { useAppStore } from '@/stores/app';
 import Helpers from '@/lib/Helpers';
+import { loadFavourites, setFavourite } from '@/lib/favouriteForms';
 import axios from 'axios';
 import State from '@/lib/State';
 import Navigate from '@/lib/Navigate';
@@ -524,6 +525,43 @@ function handleWizardSubmitAction(action) {
 // designer's Preview tab (?embed=1), without the app's header and menu
 const isPreview = computed(() => !!route.query.preview);
 const isEmbedded = computed(() => !!route.query.embed);
+
+// ─── the form's star : starred as a favourite from its own page, as from the forms page ───
+const starred = ref(false);
+const starring = ref(false);
+watch(
+  () => currentForm.value?.name,
+  async (name) => {
+    starred.value = false;
+    // an embedded form or the designer's preview : no star
+    if (!name || isEmbedded.value || isPreview.value) return;
+    try {
+      starred.value = (await loadFavourites()).includes(name);
+    } catch {
+      // unknown : shown unstarred, a click still says what the server thinks
+    }
+  },
+  { immediate: true },
+);
+
+/**
+ * The form's star clicked : starred or unstarred at once, put back when the server refuses it.
+ */
+async function toggleFormStar() {
+  const name = currentForm.value?.name;
+  if (!name || starring.value) return;
+  const on = !starred.value;
+  starring.value = true;
+  starred.value = on;
+  try {
+    await setFavourite(name, on);
+  } catch (err) {
+    starred.value = !on;
+    toast.error(Helpers.parseAxiosResponseError(err, t('forms.favouriteFailed')));
+  } finally {
+    starring.value = false;
+  }
+}
 const hideForm = ref(false); // possible action to hide form onsubmit for example
 const formdata = ref({}); // the eventual object sent to the api in the correct hierarchy
 const showExtraVars = ref(false); // flag to show/hide extravars
@@ -2122,6 +2160,20 @@ onBeforeUnmount(() => {
                 <!-- the form (or its wizard) : its extravars, reload, load its values (verbose : on the
                    form's toolbar row, under the divider) -->
                 <template v-else>
+                  <!-- its star : starred or not as a favourite (the forms page's Favourites) ; the star
+                       and its word, what a click does in its tooltip -->
+                  <BsButton
+                    v-if="!isEmbedded && !isPreview"
+                    cssClass="af-form-star-btn text-nowrap"
+                    :class="{ 'af-form-starred': starred }"
+                    :disabled="starring"
+                    :aria-pressed="starred ? 'true' : 'false'"
+                    :title="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
+                    :aria-label="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
+                    @click="toggleFormStar"
+                  >
+                    <FaIcon :icon="starred ? 'star' : 'far,star'" class="af-form-star me-1" />{{ t('forms.favourite') }}
+                  </BsButton>
                   <BsButton
                     v-if="store.profile.options?.showExtraVars"
                     cssClass="text-nowrap"
@@ -3013,5 +3065,10 @@ onBeforeUnmount(() => {
     background: var(--bs-border-color, #dee2e6);
     margin: 0 0.25rem;
   }
+}
+/* the form's star in its top bar : an outline button as the others (white), its star blue, filled
+   yellow while starred, as the forms page's stars ; the button stays white either way */
+.af-form-starred .af-form-star {
+  color: #f5b301;
 }
 </style>

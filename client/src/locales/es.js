@@ -687,6 +687,8 @@ export default {
       stored_jobs_create: 'Trabajo almacenado creado',
       stored_jobs_update: 'Trabajo almacenado actualizado',
       stored_jobs_delete: 'Trabajo almacenado eliminado',
+      favourite_update: 'Formulario añadido a favoritos',
+      favourite_delete: 'Formulario quitado de favoritos',
       user_create: 'Usuario creado',
       user_update: 'Usuario actualizado',
       user_password_update: 'Contraseña cambiada',
@@ -2651,6 +2653,14 @@ export default {
     description: 'Descripción',
     list: 'Lista',
     tiles: 'Mosaicos',
+    // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
+    favourites: 'Favoritos',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Favorito',
+    addFavourite: 'Añadir a favoritos',
+    removeFavourite: 'Quitar de favoritos',
+    noFavourites: 'Aún no hay formularios favoritos: marque uno con una estrella para encontrarlo aquí.',
+    favouriteFailed: 'No se pudo guardar el favorito.',
     formWarnings: 'Advertencias del formulario',
     warningsOrErrors: 'Advertencias o errores',
     hideWarnings: 'Ocultar',

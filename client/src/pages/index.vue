@@ -6,6 +6,14 @@ import { useRoute, useRouter } from 'vue-router';
 import { formsPath, categoryFromPath, formPath } from '@/lib/formsPath';
 import { useAppStore } from '@/stores/app';
 import { useTileCount } from '@/lib/formTiles';
+import {
+  loadFavourites,
+  setFavourite,
+  favouritesOnFor,
+  rememberFavouritesOn,
+  favouriteFilter,
+} from '@/lib/favouriteForms';
+import { toast } from 'vue-sonner';
 // the grey tiles while the forms load : as many as fill the grid at this width (lib/formTiles.js)
 const tileCount = useTileCount();
 
@@ -20,6 +28,25 @@ const loading = ref(true);
 const loadError = ref('');
 const search = ref('');
 const viewMode = ref('tiles'); // 'tiles' or 'list'
+// the signed-in user (Profile.load) : whose stars and toggle these are
+const user = ref(null);
+// the names of the forms the user starred (lib/favouriteForms.js), kept on the server
+const favourites = ref(new Set());
+// true once the stars are read : the empty text waits for them, not to flash while they load
+const favouritesLoaded = ref(false);
+// the Favourites toggle : only the starred forms ; remembered per user in this browser
+const favouritesOn = ref(false);
+// the forms whose star is being saved : a second click waits for the first
+const starring = ref(new Set());
+// the stars just clicked, the mouse still on them : they show their new state (gold, or the
+// outline), not the hover's preview of a click, until the mouse leaves
+const settled = ref(new Set());
+function settleStar(name, on) {
+  const next = new Set(settled.value);
+  if (on) next.add(name);
+  else next.delete(name);
+  settled.value = next;
+}
 const store = useAppStore();
 // the view for whoever has not chosen one (Settings > Appearance > Defaults), once it is known
 watch(
@@ -66,13 +93,55 @@ watch([categoryInPath, () => formConfig.value?.categories], ([category, categori
 });
 
 const filteredFormsBySearch = computed(() => {
-  var f = forms.value || [];
+  // the Favourites toggle first : only the starred forms (lib/favouriteForms.js)
+  var f = favouriteFilter(forms.value, favourites.value, favouritesOn.value);
   if (search.value) {
     return f.filter((x) => x.name.toLowerCase().includes(search.value.toLowerCase()));
   } else {
     return f;
   }
 });
+
+// none of the user's forms is starred : with the toggle on, the page says how to star one
+const noFavourites = computed(
+  () => favouritesLoaded.value && !(forms.value || []).some((f) => favourites.value.has(f.name)),
+);
+
+function isFavourite(form) {
+  return favourites.value.has(form.name);
+}
+
+// the toggle switched : remembered for this user in this browser
+function toggleFavourites() {
+  favouritesOn.value = !favouritesOn.value;
+  rememberFavouritesOn(user.value, favouritesOn.value);
+}
+
+// a star clicked : the form starred or unstarred at once, put back when the server refuses it
+async function toggleStar(form) {
+  const name = form.name;
+  if (starring.value.has(name)) return;
+  settleStar(name, true);
+  const on = !favourites.value.has(name);
+  const apply = (value) => {
+    const next = new Set(favourites.value);
+    if (value) next.add(name);
+    else next.delete(name);
+    favourites.value = next;
+  };
+  starring.value = new Set(starring.value).add(name);
+  apply(on);
+  try {
+    await setFavourite(name, on);
+  } catch (err) {
+    apply(!on);
+    toast.error(Helpers.parseAxiosResponseError(err, t('forms.favouriteFailed')));
+  } finally {
+    const left = new Set(starring.value);
+    left.delete(name);
+    starring.value = left;
+  }
+}
 
 function setView(m) {
   if (m !== 'tiles' && m !== 'list') return;
@@ -161,11 +230,18 @@ function getFormClass(form) {
 }
 
 onMounted(async () => {
-  authenticated.value = !!(await Profile.load());
+  user.value = (await Profile.load()) || null;
+  authenticated.value = !!user.value;
   if (!authenticated.value) {
     loading.value = false;
     return;
   }
+  favouritesOn.value = favouritesOnFor(user.value);
+  // the stars beside the forms : a failure leaves them all off, the forms still show
+  loadFavourites()
+    .then((names) => (favourites.value = new Set(names)))
+    .catch((_e) => {})
+    .finally(() => (favouritesLoaded.value = true));
   try {
     formConfig.value = await Form.list();
   } catch (err) {
@@ -266,6 +342,17 @@ onMounted(async () => {
                     {{ showWarnings ? t('forms.hideWarnings') : t('forms.hasWarnings') }}
                     {{ t('forms.warningsOrErrors') }}
                   </button>
+                  <!-- the Favourites toggle : only the starred forms -->
+                  <button
+                    class="btn btn-outline-primary text-nowrap"
+                    :class="{ 'af-favourites-on': favouritesOn }"
+                    type="button"
+                    :aria-pressed="favouritesOn ? 'true' : 'false'"
+                    @click="toggleFavourites"
+                  >
+                    <span class="me-1 af-favourites-star"><FaIcon :icon="favouritesOn ? 'star' : 'far,star'" /></span>
+                    {{ t('forms.favourites') }}
+                  </button>
                   <button
                     class="btn btn-outline-primary text-nowrap"
                     @click="viewMode === 'tiles' ? setView('list') : setView('tiles')"
@@ -277,8 +364,35 @@ onMounted(async () => {
                   </button>
                 </div>
               </template>
-              <div v-if="viewMode === 'tiles'" class="row align-content-stretch g-4">
-                <div class="col-md-6 col-lg-4 col-xxl-3" v-for="form in getForms" :key="form.name">
+              <!-- the toggle on, nothing starred : how to star a form -->
+              <p v-if="favouritesOn && noFavourites" class="text-body-secondary af-no-favourites">
+                {{ t('forms.noFavourites') }}
+              </p>
+              <div v-else-if="viewMode === 'tiles'" class="row align-content-stretch g-4">
+                <div class="col-md-6 col-lg-4 col-xxl-3 position-relative" v-for="form in getForms" :key="form.name">
+                  <!-- the star, top right : beside the tile's link, not in it ; a click never opens the form -->
+                  <button
+                    type="button"
+                    class="btn af-star af-star-tile"
+                    :class="{ 'af-star-on': isFavourite(form), 'af-star-settled': settled.has(form.name) }"
+                    :title="isFavourite(form) ? t('forms.removeFavourite') : t('forms.addFavourite')"
+                    :aria-label="isFavourite(form) ? t('forms.removeFavourite') : t('forms.addFavourite')"
+                    :aria-pressed="isFavourite(form) ? 'true' : 'false'"
+                    @click.stop.prevent="toggleStar(form)"
+                    @mouseenter="settleStar(form.name, false)"
+                    @mouseleave="settleStar(form.name, false)"
+                  >
+                    <!-- starred : filled gold, outlined in black while hovered (what a click does) -->
+                    <template v-if="isFavourite(form)">
+                      <FaIcon icon="star" class="af-star-idle" />
+                      <FaIcon icon="far,star" class="af-star-hover" />
+                    </template>
+                    <!-- not starred : outlined, filled while hovered (what a click does) -->
+                    <template v-else>
+                      <FaIcon icon="far,star" class="af-star-idle" />
+                      <FaIcon icon="star" class="af-star-hover" />
+                    </template>
+                  </button>
                   <router-link
                     :to="formPath(form.name)"
                     class="card h-100 p-4 text-reset text-decoration-none"
@@ -303,7 +417,7 @@ onMounted(async () => {
                         </span>
                       </div>
                       <div class="col text-body">
-                        <p class="fw-bold" :class="getFormClass(form)">
+                        <p class="fw-bold af-tile-name" :class="getFormClass(form)">
                           {{ form.name }}
                         </p>
                         <p>{{ form.description }}</p>
@@ -316,6 +430,8 @@ onMounted(async () => {
                 <table v-fit-columns class="table table-bordered table-hover mb-0">
                   <thead>
                     <tr>
+                      <!-- the star column : first -->
+                      <th class="af-star-cell" data-fit-keep="3rem"></th>
                       <!-- the icon column : only when a listed form has an icon or image ; no
                            separator between it and the name, the icon belongs with the name -->
                       <th v-if="listHasIcons" class="af-icon-cell" data-fit-keep="4rem"></th>
@@ -331,6 +447,31 @@ onMounted(async () => {
                       style="cursor: pointer"
                       @click="$router.push(formPath(form.name))"
                     >
+                      <td class="af-star-cell text-center" :class="getFormClass(form)">
+                        <!-- a click stars or unstars, never opens the form (the row's own click) -->
+                        <button
+                          type="button"
+                          class="btn af-star"
+                          :class="{ 'af-star-on': isFavourite(form), 'af-star-settled': settled.has(form.name) }"
+                          :title="isFavourite(form) ? t('forms.removeFavourite') : t('forms.addFavourite')"
+                          :aria-label="isFavourite(form) ? t('forms.removeFavourite') : t('forms.addFavourite')"
+                          :aria-pressed="isFavourite(form) ? 'true' : 'false'"
+                          @click.stop="toggleStar(form)"
+                          @mouseenter="settleStar(form.name, false)"
+                          @mouseleave="settleStar(form.name, false)"
+                        >
+                          <!-- starred : filled gold, outlined in black while hovered (what a click does) -->
+                          <template v-if="isFavourite(form)">
+                            <FaIcon icon="star" :fixedwidth="true" class="af-star-idle" />
+                            <FaIcon icon="far,star" :fixedwidth="true" class="af-star-hover" />
+                          </template>
+                          <!-- not starred : outlined, filled while hovered (what a click does) -->
+                          <template v-else>
+                            <FaIcon icon="far,star" :fixedwidth="true" class="af-star-idle" />
+                            <FaIcon icon="star" :fixedwidth="true" class="af-star-hover" />
+                          </template>
+                        </button>
+                      </td>
                       <td v-if="listHasIcons" class="af-icon-cell text-center" :class="getFormClass(form)">
                         <img v-if="form.image" :src="form.image" alt="" class="af-list-image" />
                         <FaIcon
@@ -368,9 +509,20 @@ onMounted(async () => {
 <style scoped lang="scss">
 // the list view's frame : the outer border is drawn by the wrapper, so its bottom corners
 // can be rounded (a collapsed table border cannot) ; the cells keep only their inner lines
+/* the page's column beside the categories : as wide as the row leaves it, never wider. A flex
+   column will not shrink under its content's least width, and the list's fitted columns add up to
+   a fraction of a pixel more : the column then sticks out half a pixel, the list's right border
+   drawn across two pixels, as if double */
+.col.h-100.bg-body {
+  min-width: 0;
+}
 .af-list-frame {
   border: 1px solid var(--bs-border-color);
-  border-radius: 0 0 var(--bs-border-radius-lg) var(--bs-border-radius-lg);
+  /* rounded at its four corners, as the tiles' cards ; the table clipped to them, a list wider
+     than the window still scrolling sideways (as tables.scss .af-table-frame) */
+  border-radius: var(--bs-border-radius-lg);
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 .af-list-frame > .table > :not(caption) > tr > :first-child {
   border-left-width: 0;
@@ -429,6 +581,99 @@ onMounted(async () => {
   border-right-width: 0 !important;
   padding-left: 1rem !important;
   padding-right: 0.25rem !important;
+}
+// the star : a small button of its own, its own hover (the tile or the row under it is the
+// form's link) ; gold when the form is starred
+.af-star {
+  --bs-btn-padding-x: 0.4rem;
+  --bs-btn-padding-y: 0.15rem;
+  --bs-btn-border-width: 0;
+  color: var(--bs-secondary-color);
+  line-height: 1;
+}
+.af-star {
+  --bs-btn-hover-color: var(--bs-emphasis-color);
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-active-color: var(--bs-emphasis-color);
+  --bs-btn-active-bg: transparent;
+}
+// hovered : the star in the text's own colour (black), no background
+.af-star:hover,
+.af-star:focus-visible {
+  color: var(--bs-emphasis-color);
+  background-color: transparent;
+}
+.af-star-on {
+  color: #f5b301;
+}
+// while hovered, the star as a click would make it, in the text's colour (black) : not starred,
+// filled ; starred, outlined
+.af-star-hover {
+  display: none;
+}
+.af-star:hover,
+.af-star:focus-visible {
+  .af-star-idle {
+    display: none;
+  }
+  .af-star-hover {
+    display: inline-block;
+  }
+}
+// just clicked, the mouse still on it : its new state, the hover's preview held back until the
+// mouse leaves (settled) - gold when starred, the grey outline when not
+.af-star.af-star-settled:hover {
+  color: var(--bs-secondary-color);
+  .af-star-idle {
+    display: inline-block;
+  }
+  .af-star-hover {
+    display: none;
+  }
+}
+.af-star-on.af-star-settled:hover {
+  color: #f5b301;
+}
+// on a tile : its top right corner, over the card (0.75rem of it the column's padding, half
+// the g-4 gutter), the star itself 0.9rem from the card's top and 0.7rem from its right edge
+// (its button's padding counted : 0.15rem above it, 0.4rem beside it) ; the tile's name keeps clear
+.af-star-tile {
+  position: absolute;
+  top: 0.75rem;
+  right: 1.05rem;
+  z-index: 1;
+}
+.af-tile-name {
+  padding-right: 1rem;
+}
+// the star column of the list : first, narrow
+.af-star-cell {
+  width: 3rem;
+  min-width: 3rem;
+  white-space: nowrap;
+  padding-left: 0.5rem !important;
+  padding-right: 0.25rem !important;
+}
+// the Favourites toggle while on : the outline button as it is, filled with its own border's colour,
+// its words in white and its star in the stars' yellow
+.af-favourites-on {
+  --bs-btn-bg: var(--bs-btn-border-color);
+  --bs-btn-color: #fff;
+  --bs-btn-hover-bg: var(--bs-btn-border-color);
+  --bs-btn-hover-border-color: var(--bs-btn-border-color);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--bs-btn-border-color);
+  --bs-btn-active-border-color: var(--bs-btn-border-color);
+  --bs-btn-active-color: #fff;
+  background-color: var(--bs-btn-border-color);
+  /* the theme writes an outline button's words in its colour with !important (textColors.scss) */
+  color: #fff !important;
+}
+.af-favourites-on .af-favourites-star {
+  color: #f5b301;
+}
+.af-no-favourites {
+  margin-top: 0.5rem;
 }
 // the description stays on one line : cut off with "..." (the full text is its tooltip) ; the
 // widths are v-fit-columns' (directives/fitColumns.js), a spacer after the description

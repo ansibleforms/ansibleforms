@@ -97,6 +97,8 @@ export default {
     failedValidateForms:
       "Error al validar la nueva configuración de los formularios",
     failedGetLock: "Error al obtener el bloqueo",
+    favouriteFormNotFound: "Ningún formulario se llama '{name}'",
+    favouriteFormRefused: "No puede ver el formulario '{name}'",
   },
   resources: {
     storedJobNameInUse:

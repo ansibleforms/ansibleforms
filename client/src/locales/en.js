@@ -679,6 +679,8 @@ export default {
       stored_jobs_create: 'Stored job created',
       stored_jobs_update: 'Stored job updated',
       stored_jobs_delete: 'Stored job deleted',
+      favourite_update: 'Form starred',
+      favourite_delete: 'Form unstarred',
       user_create: 'User created',
       user_update: 'User updated',
       user_password_update: 'Password changed',
@@ -2592,6 +2594,14 @@ export default {
     description: 'Description',
     list: 'List',
     tiles: 'Tiles',
+    // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
+    favourites: 'Favourites',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Favourite',
+    addFavourite: 'Add to favourites',
+    removeFavourite: 'Remove from favourites',
+    noFavourites: 'No favourite forms yet: star a form to find it here.',
+    favouriteFailed: 'The favourite could not be saved.',
     formWarnings: 'Form warnings',
     warningsOrErrors: 'Warnings or errors',
     hideWarnings: 'Hide',

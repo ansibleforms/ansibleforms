@@ -684,6 +684,8 @@ export default {
       stored_jobs_create: 'Utworzono zapisane zadanie',
       stored_jobs_update: 'Zaktualizowano zapisane zadanie',
       stored_jobs_delete: 'Usunięto zapisane zadanie',
+      favourite_update: 'Formularz dodany do ulubionych',
+      favourite_delete: 'Formularz usunięty z ulubionych',
       user_create: 'Utworzono użytkownika',
       user_update: 'Zaktualizowano użytkownika',
       user_password_update: 'Zmieniono hasło',
@@ -2692,6 +2694,14 @@ export default {
     description: 'Opis',
     list: 'Lista',
     tiles: 'Kafelki',
+    // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
+    favourites: 'Ulubione',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Ulubiony',
+    addFavourite: 'Dodaj do ulubionych',
+    removeFavourite: 'Usuń z ulubionych',
+    noFavourites: 'Brak ulubionych formularzy: oznacz formularz gwiazdką, aby go tu znaleźć.',
+    favouriteFailed: 'Nie udało się zapisać ulubionego.',
     formWarnings: 'Ostrzeżenia formularzy',
     warningsOrErrors: 'ostrzeżenia lub błędy',
     hideWarnings: 'Ukryj',

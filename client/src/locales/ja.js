@@ -681,6 +681,8 @@ export default {
       stored_jobs_create: '保存済みジョブを作成',
       stored_jobs_update: '保存済みジョブを更新',
       stored_jobs_delete: '保存済みジョブを削除',
+      favourite_update: 'フォームをお気に入りに追加',
+      favourite_delete: 'フォームをお気に入りから削除',
       user_create: 'ユーザーを作成',
       user_update: 'ユーザーを更新',
       user_password_update: 'パスワードを変更',
@@ -2587,6 +2589,14 @@ export default {
     description: '説明',
     list: 'リスト',
     tiles: 'タイル',
+    // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
+    favourites: 'お気に入り',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'お気に入り',
+    addFavourite: 'お気に入りに追加',
+    removeFavourite: 'お気に入りから削除',
+    noFavourites: 'お気に入りのフォームはまだありません：フォームに星を付けるとここに表示されます。',
+    favouriteFailed: 'お気に入りを保存できませんでした。',
     formWarnings: 'フォームの警告',
     warningsOrErrors: '警告またはエラー',
     hideWarnings: '非表示:',

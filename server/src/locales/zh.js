@@ -88,6 +88,8 @@ export default {
     failedSaveForms: "保存表单失败",
     failedValidateForms: "验证新的表单配置失败",
     failedGetLock: "获取锁失败",
+    favouriteFormNotFound: "没有名为 '{name}' 的表单",
+    favouriteFormRefused: "您无权查看表单 '{name}'",
   },
   resources: {
     storedJobNameInUse:

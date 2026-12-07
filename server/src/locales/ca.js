@@ -97,6 +97,8 @@ export default {
     failedValidateForms:
       "No s'ha pogut validar la nova configuració dels formularis",
     failedGetLock: "No s'ha pogut obtenir el bloqueig",
+    favouriteFormNotFound: "Cap formulari no es diu '{name}'",
+    favouriteFormRefused: "No podeu veure el formulari '{name}'",
   },
   resources: {
     storedJobNameInUse:

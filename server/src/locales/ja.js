@@ -94,6 +94,8 @@ export default {
     failedSaveForms: "フォームの保存に失敗しました",
     failedValidateForms: "新しいフォーム設定の検証に失敗しました",
     failedGetLock: "ロックの取得に失敗しました",
+    favouriteFormNotFound: "'{name}' という名前のフォームはありません",
+    favouriteFormRefused: "フォーム '{name}' を表示する権限がありません",
   },
   resources: {
     storedJobNameInUse:

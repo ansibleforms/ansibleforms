@@ -100,6 +100,8 @@ export default {
     failedValidateForms:
       "Nie udało się zweryfikować nowej konfiguracji formularzy",
     failedGetLock: "Nie udało się pobrać blokady",
+    favouriteFormNotFound: "Brak formularza o nazwie '{name}'",
+    favouriteFormRefused: "Nie możesz zobaczyć formularza '{name}'",
   },
   resources: {
     storedJobNameInUse:

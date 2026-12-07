@@ -686,6 +686,8 @@ export default {
       stored_jobs_create: 'Job salvato creato',
       stored_jobs_update: 'Job salvato aggiornato',
       stored_jobs_delete: 'Job salvato eliminato',
+      favourite_update: 'Modulo aggiunto ai preferiti',
+      favourite_delete: 'Modulo rimosso dai preferiti',
       user_create: 'Utente creato',
       user_update: 'Utente aggiornato',
       user_password_update: 'Password modificata',
@@ -2641,6 +2643,14 @@ export default {
     description: 'Descrizione',
     list: 'Lista',
     tiles: 'Riquadri',
+    // the forms page's stars and its Favourites toggle (lib/favouriteForms.js)
+    favourites: 'Preferiti',
+    // the form's star button in its title bar, its word beside the star
+    favourite: 'Preferito',
+    addFavourite: 'Aggiungi ai preferiti',
+    removeFavourite: 'Rimuovi dai preferiti',
+    noFavourites: 'Nessun modulo preferito: aggiungi una stella a un modulo per trovarlo qui.',
+    favouriteFailed: 'Impossibile salvare il preferito.',
     formWarnings: 'Avvisi del modulo',
     warningsOrErrors: 'Avvisi o errori',
     hideWarnings: 'Nascondi',
