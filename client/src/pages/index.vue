@@ -28,6 +28,15 @@ const loading = ref(true);
 const loadError = ref('');
 const search = ref('');
 const viewMode = ref('tiles'); // 'tiles' or 'list'
+// the view picked in the caret's menu : the menu and the button say it at once, the forms then
+// drawn in it (pickView) ; null once they are
+const pickedView = ref(null);
+const shownView = computed(() => pickedView.value || viewMode.value);
+// the views the view button's caret offers, in its order, the one picked ticked
+const viewActions = computed(() => [
+  { key: 'tiles', icon: 'th', label: t('forms.tiles'), active: shownView.value === 'tiles' },
+  { key: 'list', icon: 'th-list', label: t('forms.list'), active: shownView.value === 'list' },
+]);
 // the signed-in user (Profile.load) : whose stars and toggle these are
 const user = ref(null);
 // the names of the forms the user starred (lib/favouriteForms.js), kept on the server
@@ -147,6 +156,25 @@ function setView(m) {
   if (m !== 'tiles' && m !== 'list') return;
   viewMode.value = m;
   Helpers.setCookie('forms_view_mode', m, 365);
+}
+
+/**
+ * A view picked in the caret's menu : the menu and the button show it first, painted, then the
+ * forms are drawn in it (many forms take a moment, and the old view stayed ticked meanwhile).
+ *
+ * Args:
+ *   m (string): tiles or list.
+ */
+function pickView(m) {
+  if ((m !== 'tiles' && m !== 'list') || m === viewMode.value) return;
+  pickedView.value = m;
+  // two frames : the first paints the menu and the button, the second draws the forms
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      setView(m);
+      pickedView.value = null;
+    }),
+  );
 }
 
 // the category browsed, remembered for the session : a form opened from here shows it
@@ -353,15 +381,19 @@ onMounted(async () => {
                     <span class="me-1 af-favourites-star"><FaIcon :icon="favouritesOn ? 'star' : 'far,star'" /></span>
                     {{ t('forms.favourites') }}
                   </button>
-                  <button
-                    class="btn btn-outline-primary text-nowrap"
-                    @click="viewMode === 'tiles' ? setView('list') : setView('tiles')"
-                    :title="t('common.actions')"
-                  >
-                    <span class="me-1"><FaIcon :icon="viewMode === 'tiles' ? 'th-list' : 'th'" /></span>
-                    <span v-if="viewMode === 'tiles'">{{ t('forms.list') }}</span>
-                    <span v-else>{{ t('forms.tiles') }}</span>
-                  </button>
+                  <!-- the view : the one shown, a label ; its separate caret opening both, the one shown
+                       ticked (as a job's Relaunch) -->
+                  <BsDropdownButton
+                    colorClass="outline-primary"
+                    cssClass="text-nowrap"
+                    :icon="shownView === 'tiles' ? 'th' : 'th-list'"
+                    :label="shownView === 'tiles' ? t('forms.tiles') : t('forms.list')"
+                    :actions="viewActions"
+                    :fullWidth="false"
+                    :menuEnd="true"
+                    :labelOnly="true"
+                    @action="pickView"
+                  />
                 </div>
               </template>
               <!-- the toggle on, nothing starred : how to star a form -->

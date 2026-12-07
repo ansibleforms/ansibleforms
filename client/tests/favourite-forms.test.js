@@ -81,14 +81,15 @@ describe('the stars', () => {
 });
 
 describe('the Favourites toggle', () => {
-  it('sits in the header actions, just before the List / Tiles switch', () => {
+  it('sits in the header actions, just before the Tiles / List view menu', () => {
     const actions = page.slice(
       page.indexOf('<template #headerActions>'),
       page.indexOf('</template>', page.indexOf('<template #headerActions>')),
     );
     const toggle = actions.indexOf("t('forms.favourites')");
-    const views = actions.indexOf("setView('list')");
+    const views = actions.indexOf(':actions="viewActions"');
     expect(toggle).toBeGreaterThan(-1);
+    expect(views).toBeGreaterThan(-1);
     expect(toggle).toBeLessThan(views);
     expect(actions).toMatch(/@click="toggleFavourites"/);
   });
@@ -139,5 +140,22 @@ describe('the texts', () => {
     expect(en.forms.addFavourite).toBe('Add to favourites');
     expect(en.forms.removeFavourite).toBe('Remove from favourites');
     expect(en.forms.noFavourites).toBe('No favourite forms yet: star a form to find it here.');
+  });
+});
+
+describe('the view menu', () => {
+  const page = readFileSync(path.join(here, '..', 'src/pages/index.vue'), 'utf8');
+  it('shows the view shown, a separate caret opening both, the one shown ticked', () => {
+    expect(page).toMatch(/<BsDropdownButton\s+colorClass="outline-primary"[\s\S]*?:actions="viewActions"/);
+    expect(page).toMatch(/:label="shownView === 'tiles' \? t\('forms\.tiles'\) : t\('forms\.list'\)"/);
+    expect(page).toMatch(
+      /\{ key: 'tiles', icon: 'th', label: t\('forms\.tiles'\), active: shownView\.value === 'tiles' \}/,
+    );
+    expect(page).toMatch(
+      /\{ key: 'list', icon: 'th-list', label: t\('forms\.list'\), active: shownView\.value === 'list' \}/,
+    );
+    // the view picked shown at once, the forms drawn in it after
+    expect(page).toMatch(/@action="pickView"/);
+    expect(page).toMatch(/requestAnimationFrame\(\(\) =>\s*requestAnimationFrame/);
   });
 });

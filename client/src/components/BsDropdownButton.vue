@@ -16,7 +16,10 @@
 /*            divider: Boolean - Show divider after   */
 /*            hint: String - Optional muted line      */
 /*                  under the label (one line)        */
+/*            active: Boolean - in use, ticked        */
 /*          }]                                        */
+/*      labelOnly: Boolean - the main part a label :  */
+/*          only the caret is clicked                 */
 /*                                                    */
 /*  @emit:                                            */
 /*      click: Event - Main button click              */
@@ -69,6 +72,11 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  // the main part only says what is in use (a view shown) : not a button, only its caret is
+  labelOnly: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 // COMPUTED
@@ -101,8 +109,12 @@ function handleActionClick(actionKey) {
 </script>
 <template>
   <div class="btn-group" :class="{ 'w-100': fullWidth }" role="group">
-    <!-- Main button -->
-    <button type="button" class="btn flex-grow-1" :class="classes" :disabled="disabled" @click="handleMainClick">
+    <!-- Main button ; with labelOnly a label in the button's look, nothing to click -->
+    <span v-if="labelOnly" class="btn flex-grow-1 af-dropdown-label" :class="classes">
+      <span v-if="icon" class="me-1"><FaIcon :icon="icon" /></span>
+      <span>{{ label }}</span>
+    </span>
+    <button v-else type="button" class="btn flex-grow-1" :class="classes" :disabled="disabled" @click="handleMainClick">
       <span v-if="icon" class="me-1"><FaIcon :icon="icon" /></span>
       <span>{{ label }}</span>
     </button>
@@ -125,9 +137,17 @@ function handleActionClick(actionKey) {
     <ul v-if="hasVisibleActions" class="dropdown-menu" :class="{ 'dropdown-menu-end': menuEnd }">
       <template v-for="(action, index) in visibleActions" :key="action.key">
         <li>
-          <a class="dropdown-item" href="#" @click.prevent="handleActionClick(action.key)">
+          <a
+            class="dropdown-item"
+            :class="{ active: action.active, 'af-dropdown-item-ticked': action.active }"
+            :aria-current="action.active ? 'true' : undefined"
+            href="#"
+            @click.prevent="handleActionClick(action.key)"
+          >
             <FaIcon v-if="action.icon" :icon="action.icon" class="me-2" />
             {{ action.label }}
+            <!-- the entry in use (a view shown) : ticked at its end -->
+            <FaIcon v-if="action.active" icon="check" class="af-dropdown-tick" />
             <!-- an optional hint : one muted line under the label, aligned with it (an entry
                  without one renders exactly as before) -->
             <small v-if="action.hint" class="af-dropdown-hint" :class="{ 'af-dropdown-hint-icon': action.icon }">{{
@@ -148,6 +168,24 @@ function handleActionClick(actionKey) {
    (textColors.scss), which left a blue caret on blue */
 .dropdown-toggle-split.show {
   color: #fff !important;
+}
+/* the label of a labelOnly button : the button's look, no hover, nothing to click (the theme
+   colours an outline button's hover with !important, textColors.scss) */
+.af-dropdown-label,
+.af-dropdown-label:hover {
+  cursor: default;
+  pointer-events: none;
+  background-color: transparent !important;
+  color: var(--bs-btn-color) !important;
+}
+/* the entry in use : its tick at the end of the line */
+.af-dropdown-item-ticked {
+  display: flex;
+  align-items: center;
+}
+.af-dropdown-tick {
+  margin-left: auto;
+  padding-left: 1rem;
 }
 /* an action's hint : under its label, muted, on one line */
 .af-dropdown-hint {
