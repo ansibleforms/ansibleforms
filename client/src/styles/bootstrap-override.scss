@@ -166,6 +166,17 @@
   --bs-table-hover-bg: var(--af-row-hover-bg);
 }
 
+// a menu's entry under the mouse (every dropdown : the view button's, Relaunch's, Submit's, a
+// table row's) : a step darker than Bootstrap's in the light theme, lighter in the dark one,
+// so the entry pointed at reads against the menu
+.dropdown-menu {
+  --bs-dropdown-link-hover-bg: #e9ecef;
+}
+[data-bs-theme='dark'] .dropdown-menu {
+  --bs-dropdown-link-hover-bg: #495057;
+  --bs-dropdown-link-hover-color: #f8f9fa;
+}
+
 // Placeholder styling for input fields : dark enough to read (the half-transparent light grey
 // was all but invisible)
 [data-bs-theme='light'] {

@@ -886,13 +886,9 @@ function exportCsv() {
    to reach slotted content authored in the parent component. */
 :deep(.dropdown-menu .dropdown-item:hover),
 :deep(.dropdown-menu .dropdown-item:focus) {
-  background-color: var(--bs-tertiary-bg);
-  color: var(--bs-body-color);
-}
-[data-bs-theme='dark'] :deep(.dropdown-menu .dropdown-item:hover),
-[data-bs-theme='dark'] :deep(.dropdown-menu .dropdown-item:focus) {
-  background-color: #495057;
-  color: #f8f9fa;
+  /* the app's menu hover (bootstrap-override.scss), its colours for both themes */
+  background-color: var(--bs-dropdown-link-hover-bg);
+  color: var(--bs-dropdown-link-hover-color);
 }
 :deep(.dropdown-menu .dropdown-item.disabled),
 :deep(.dropdown-menu .dropdown-item:disabled) {
