@@ -5,6 +5,7 @@ import RestResult from '../../models/restResult.model.v2.js';
 import i18n from '../../lib/i18n.js';
 import logger from '../../lib/logger.js';
 import multer from 'multer';
+import path from 'path';
 
 /**
  * Receives an imported backup's archive (multipart, field 'file', and an optional
@@ -22,12 +23,16 @@ import multer from 'multer';
  *   Errors.PayloadTooLargeError: An archive over maxArchiveBytes.
  *   Errors.BadRequestError: No file, or a malformed upload.
  */
+// the uploaded archive's name in the working folder : the server's own, so the path it is read
+// from is built here, never taken from the upload (multer's file.path)
+const UPLOAD_NAME = 'upload.tar.gz';
+
 function receiveImport(req, res, work) {
   const upload = multer({
     storage: multer.diskStorage({
       destination: (_req, _file, cb) => cb(null, work),
       // a fixed name : the client's own name is never a path here
-      filename: (_req, _file, cb) => cb(null, 'upload.tar.gz'),
+      filename: (_req, _file, cb) => cb(null, UPLOAD_NAME),
     }),
     limits: { fileSize: BackupModel.importLimits.maxArchiveBytes, files: 1, fields: 4, fieldSize: 64 * 1024 },
   }).single('file');
@@ -62,7 +67,7 @@ const backupController = {
     try {
       work = await BackupModel.prepareImport();
       const file = await receiveImport(req, res, work);
-      const result = await BackupModel.importBackup(work, file.path, req.body?.description);
+      const result = await BackupModel.importBackup(work, path.join(work, UPLOAD_NAME), req.body?.description);
       // a backup brought in from outside can replace the whole database once restored : who
       // brought it is kept
       Audit.log({
