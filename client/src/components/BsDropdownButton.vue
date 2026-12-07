@@ -178,6 +178,13 @@ function handleActionClick(actionKey) {
   background-color: transparent !important;
   color: var(--bs-btn-color) !important;
 }
+/* an entry being clicked : Bootstrap fills it blue while pressed (:active), as the entry in use
+   (.active) ; with a menu that ticks one (a view shown), both were blue for the moment the page
+   took to change. Pressed, it keeps the hover's grey : only the one in use is blue */
+.dropdown-item:active:not(.active) {
+  color: var(--bs-dropdown-link-hover-color);
+  background-color: var(--bs-dropdown-link-hover-bg);
+}
 /* the entry in use : its tick at the end of the line */
 .af-dropdown-item-ticked {
   display: flex;
