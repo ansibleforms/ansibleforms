@@ -3019,6 +3019,7 @@ export default {
       helpColumn: 'Die Spalte, deren Text die Hilfezeile der gewählten Option ist.',
       disabledColumn: 'Die Spalte, die bei wahr verhindert, dass eine Option gewählt wird.',
       defaultColumn: 'Die Spalte, die bei wahr eine Option standardmäßig wählt.',
+      orientation: 'Die Optionen nebeneinander (horizontal) oder je eine pro Zeile (vertical).',
       placeholderColumn: 'Die in Platzhaltern verwendete Spalte.',
       dbConfig: 'Die Datenbankverbindung seiner Abfrage.',
       model: 'Wohin sein Wert in den Extravars geht.',

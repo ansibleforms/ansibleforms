@@ -3006,6 +3006,7 @@ export default {
       helpColumn: 'La columna cuyo texto es la línea de ayuda de la opción elegida.',
       disabledColumn: 'La columna que, si es verdadera, impide elegir una opción.',
       defaultColumn: 'La columna que, si es verdadera, elige una opción por defecto.',
+      orientation: 'Sus opciones una al lado de otra (horizontal) o una por línea (vertical).',
       placeholderColumn: 'La columna usada en los marcadores.',
       dbConfig: 'La conexión de base de datos de su consulta.',
       model: 'Dónde va su valor en las extravars.',

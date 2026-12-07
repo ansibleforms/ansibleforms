@@ -61,3 +61,16 @@ describe('the radio', () => {
     expect(read('src/components/AppForm.vue')).toMatch(/if \(field\?\.type === 'radio' && field\.defaultColumn\)/);
   });
 });
+
+describe("a radio's orientation", () => {
+  it('lays its choices side by side unless vertical', () => {
+    const radio = read('src/components/BsInputRadiobuttonRaw.vue');
+    expect(radio).toMatch(/:inline="orientation !== 'vertical'"/);
+    expect(radio).toMatch(/orientation: \{\s*type: String,\s*default: 'horizontal',/);
+  });
+
+  it('is handed down from the form', () => {
+    expect(read('src/components/AppForm.vue')).toMatch(/:orientation="field\.orientation \|\| 'horizontal'"/);
+    expect(read('src/components/BsInputForForm.vue')).toMatch(/:orientation="orientation"/);
+  });
+});

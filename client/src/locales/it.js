@@ -2995,6 +2995,7 @@ export default {
       helpColumn: "La colonna il cui testo è la riga di aiuto dell'opzione scelta.",
       disabledColumn: "La colonna che, se vera, impedisce di scegliere un'opzione.",
       defaultColumn: "La colonna che, se vera, sceglie un'opzione come predefinita.",
+      orientation: 'Le scelte affiancate (horizontal) o una per riga (vertical).',
       placeholderColumn: 'La colonna usata nei segnaposto.',
       dbConfig: 'La connessione al database della sua query.',
       model: 'Dove va il suo valore nelle extravars.',

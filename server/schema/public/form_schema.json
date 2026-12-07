@@ -1991,6 +1991,26 @@
                 }
               }
             },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "type": {
+                      "not": {
+                        "const": "radio"
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "orientation": {
+                      "not": {}
+                    }
+                  }
+                }
+              }
+            ],
             "then": {
               "properties": {
                 "helpColumn": {
@@ -4705,6 +4725,13 @@
               "defaultColumn": {
                 "type": "string"
               },
+              "orientation": {
+                "type": "string",
+                "enum": [
+                  "horizontal",
+                  "vertical"
+                ]
+              },
               "placeholderColumn": {
                 "type": "string"
               },
@@ -6935,6 +6962,26 @@
                   }
                 }
               },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "not": {
+                          "const": "radio"
+                        }
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "orientation": {
+                        "not": {}
+                      }
+                    }
+                  }
+                }
+              ],
               "then": {
                 "properties": {
                   "helpColumn": {
@@ -9648,6 +9695,13 @@
                 },
                 "defaultColumn": {
                   "type": "string"
+                },
+                "orientation": {
+                  "type": "string",
+                  "enum": [
+                    "horizontal",
+                    "vertical"
+                  ]
                 },
                 "placeholderColumn": {
                   "type": "string"

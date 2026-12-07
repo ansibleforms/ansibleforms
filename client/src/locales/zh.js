@@ -2865,6 +2865,7 @@ export default {
       helpColumn: '其文本作为所选选项帮助行的列。',
       disabledColumn: '为 true 时，该选项不能被选中的列。',
       defaultColumn: '为 true 时，默认选中该选项的列。',
+      orientation: '选项并排显示 (horizontal) 或每行一个 (vertical)。',
       placeholderColumn: '占位符中使用的列。',
       dbConfig: '其查询的数据库连接。',
       model: '其值在 extravars 中的位置。',

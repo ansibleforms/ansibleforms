@@ -2965,6 +2965,7 @@ defineExpose({
                   :errors="getErrorsToDisplay(field.name)"
                   :values="field.values"
                   :disabledColumn="field.disabledColumn || ''"
+                  :orientation="field.orientation || 'horizontal'"
                   :help="
                     typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
                   "

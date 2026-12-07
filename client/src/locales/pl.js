@@ -3046,6 +3046,7 @@ export default {
       helpColumn: 'Kolumna, której tekst jest linią pomocy wybranej opcji.',
       disabledColumn: 'Kolumna, która, gdy jest prawdziwa, blokuje wybór opcji.',
       defaultColumn: 'Kolumna, która, gdy jest prawdziwa, wybiera opcję domyślnie.',
+      orientation: 'Opcje obok siebie (horizontal) lub po jednej w wierszu (vertical).',
       placeholderColumn: 'Kolumna używana w symbolach.',
       dbConfig: 'Połączenie z bazą dla jego zapytania.',
       model: 'Gdzie trafia jego wartość w extravars.',

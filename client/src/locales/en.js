@@ -2943,6 +2943,7 @@ export default {
       helpColumn: 'The column whose text is the help line of the option picked.',
       disabledColumn: 'The column that, when true, keeps an option from being picked.',
       defaultColumn: 'The column that, when true, picks an option by default.',
+      orientation: 'Its choices side by side (horizontal) or one per line (vertical).',
       placeholderColumn: 'The column used in placeholders.',
       dbConfig: 'The database connection of its query.',
       model: 'Where its value goes in the extravars.',

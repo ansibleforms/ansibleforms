@@ -3072,6 +3072,7 @@ export default {
       helpColumn: "La colonne dont le texte sert d'aide pour l'option choisie.",
       disabledColumn: 'La colonne qui, si elle est vraie, empêche de choisir une option.',
       defaultColumn: 'La colonne qui, si elle est vraie, choisit une option par défaut.',
+      orientation: 'Ses choix côte à côte (horizontal) ou un par ligne (vertical).',
       placeholderColumn: 'La colonne utilisée dans les espaces réservés.',
       dbConfig: 'La connexion à la base de sa requête.',
       model: 'Où va sa valeur dans les extravars.',

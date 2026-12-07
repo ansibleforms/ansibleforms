@@ -55,6 +55,8 @@ defineProps({
   previewColumn: { type: String, default: '' },
   // a column of the options : an option where it is true shows, but cannot be picked
   disabledColumn: { type: String, default: '' },
+  // a radio's choices side by side (horizontal) or one per line (vertical)
+  orientation: { type: String, default: 'horizontal' },
   // a column of the options : the one where it is true is picked when the field has no default
   defaultColumn: { type: String, default: '' },
   valueColumn: { type: String, default: '' },
@@ -269,6 +271,7 @@ const hasFocus = ref(false);
         v-model="model"
         :values="values"
         :disabledColumn="disabledColumn"
+        :orientation="orientation"
         @change="change"
       />
       <BsInputFileRaw

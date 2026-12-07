@@ -2994,6 +2994,7 @@ export default {
       helpColumn: 'De kolom waarvan de tekst de hulpregel van de gekozen optie is.',
       disabledColumn: 'De kolom die, als die waar is, voorkomt dat een optie gekozen wordt.',
       defaultColumn: 'De kolom die, als die waar is, een optie standaard kiest.',
+      orientation: 'De keuzes naast elkaar (horizontal) of één per regel (vertical).',
       placeholderColumn: 'De kolom gebruikt in placeholders.',
       dbConfig: 'De databaseverbinding van zijn query.',
       model: 'Waar zijn waarde in de extravars komt.',

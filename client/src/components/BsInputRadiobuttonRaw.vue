@@ -12,6 +12,7 @@
 /*      hasError: Boolean                                         */
 /*      values: Array                                             */
 /*      disabledColumn: String                                    */
+/*      orientation: String - horizontal (default) or vertical    */
 /*                                                                */
 /******************************************************************/
 
@@ -56,6 +57,11 @@ defineProps({
     type: Array,
     required: true,
   },
+  // its choices side by side (horizontal, the default) or one per line (vertical)
+  orientation: {
+    type: String,
+    default: 'horizontal',
+  },
   // a column of the values : a value where it is true shows, but cannot be picked
   disabledColumn: {
     type: String,
@@ -74,7 +80,7 @@ const handleChange = (event) => {
     :name="name"
     v-model="model"
     v-for="radiovalue in values"
-    :inline="true"
+    :inline="orientation !== 'vertical'"
     :value="typeof radiovalue == 'string' ? radiovalue : radiovalue.value"
     :key="typeof radiovalue == 'string' ? radiovalue : radiovalue.value"
     :label="typeof radiovalue == 'string' ? radiovalue : radiovalue.label"
