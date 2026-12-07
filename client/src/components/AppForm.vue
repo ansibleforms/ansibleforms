@@ -925,6 +925,14 @@ function setFieldUndefined(fieldname) {
 // instead of taking the default value, see if it needs to be evaluated
 // allowing dynamic defaults
 function getDefaultValue(fieldname, value) {
+  // a radio without a default : the value its defaultColumn marks (never one it disables)
+  const field = value == undefined ? props.currentForm.fields?.find((f) => f?.name === fieldname) : undefined;
+  if (field?.type === 'radio' && field.defaultColumn) {
+    const marked = (Array.isArray(field.values) ? field.values : []).find(
+      (v) => Helpers.optionFlag(v, field.defaultColumn) && !Helpers.isOptionDisabled(v, field.disabledColumn),
+    );
+    return marked ? marked.value : undefined;
+  }
   if (value != undefined) {
     var _value = replacePlaceholderInString(value).value;
     // console.log(`${fieldname} -> ${value} -> ${_value}`)
@@ -2732,6 +2740,8 @@ defineExpose({
                     :detailTemplate="field.detailTemplate || ''"
                     :detailColumns="field.detailColumns || []"
                     :previewColumn="field.previewColumn || ''"
+                    :disabledColumn="field.disabledColumn || ''"
+                    :defaultColumn="field.defaultColumn || ''"
                     :valueColumn="field.valueColumn || ''"
                     @update:modelValue="evaluateDynamicFields(field.name)"
                     @blur="handleBlur(field.name)"
@@ -2954,6 +2964,7 @@ defineExpose({
                   :isSwitch="field.switch"
                   :errors="getErrorsToDisplay(field.name)"
                   :values="field.values"
+                  :disabledColumn="field.disabledColumn || ''"
                   :help="
                     typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
                   "

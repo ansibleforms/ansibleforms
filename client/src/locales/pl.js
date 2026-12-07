@@ -3044,6 +3044,8 @@ export default {
       valueColumn: 'Kolumna wyboru wysyłana jako wartość.',
       previewColumn: 'Kolumna pokazywana dla wyboru.',
       helpColumn: 'Kolumna, której tekst jest linią pomocy wybranej opcji.',
+      disabledColumn: 'Kolumna, która, gdy jest prawdziwa, blokuje wybór opcji.',
+      defaultColumn: 'Kolumna, która, gdy jest prawdziwa, wybiera opcję domyślnie.',
       placeholderColumn: 'Kolumna używana w symbolach.',
       dbConfig: 'Połączenie z bazą dla jego zapytania.',
       model: 'Gdzie trafia jego wartość w extravars.',

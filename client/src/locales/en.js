@@ -2941,6 +2941,8 @@ export default {
       valueColumn: 'The column of the choice sent as its value.',
       previewColumn: 'The column shown for the choice.',
       helpColumn: 'The column whose text is the help line of the option picked.',
+      disabledColumn: 'The column that, when true, keeps an option from being picked.',
+      defaultColumn: 'The column that, when true, picks an option by default.',
       placeholderColumn: 'The column used in placeholders.',
       dbConfig: 'The database connection of its query.',
       model: 'Where its value goes in the extravars.',

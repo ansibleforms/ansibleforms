@@ -278,6 +278,14 @@ export const fieldProperties = [
     kind: 'text',
   },
   {
+    key: 'disabledColumn',
+    kind: 'text',
+  },
+  {
+    key: 'defaultColumn',
+    kind: 'text',
+  },
+  {
     key: 'placeholderColumn',
     kind: 'text',
   },

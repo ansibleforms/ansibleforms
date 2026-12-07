@@ -14,6 +14,8 @@
 /*      sizeClass: String                                         */
 /*      columns: Array                                            */
 /*      previewColumn: String                                     */
+/*      disabledColumn: String                                    */
+/*      defaultColumn: String                                     */
 /*      valueColumn: String                                       */
 /*      filterColumns: Array                                      */
 /*      focus: String                                             */
@@ -65,6 +67,10 @@ const props = defineProps({
   sizeClass: { type: String },
   columns: { type: Array, default: () => [] },
   previewColumn: { type: String },
+  // a column of the options : an option where it is true shows, but cannot be picked
+  disabledColumn: { type: String, default: '' },
+  // a column of the options : the one where it is true is picked when the field has no default
+  defaultColumn: { type: String, default: '' },
   valueColumn: { type: String },
   filterColumns: { type: Array, default: () => [] },
   focus: { type: String },
@@ -191,6 +197,8 @@ function highlightFilter(v, label = undefined) {
 }
 
 function select(i) {
+  // an option its disabledColumn marks : shown, never picked
+  if (Helpers.isOptionDisabled(props.values[i], props.disabledColumn)) return;
   selected.value[i] = !selected.value[i];
   recalc();
 }
@@ -326,6 +334,7 @@ onMounted(() => {
           <tr
             :class="{
               'table-primary': selected[v.index],
+              'af-option-disabled': Helpers.isOptionDisabled(values[v.index], disabledColumn),
               sizeClass: sizeClass,
             }"
             :key="v.index"
@@ -345,6 +354,11 @@ onMounted(() => {
   </div>
 </template>
 <style scoped>
+/* an option its disabledColumn marks : greyed out, nothing happens on a click */
+tr.af-option-disabled > td {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
 /* no rows : said in the middle of the room under the header, both ways ; the room reaches the
    side's bottom edge through its padding (0.5rem, components/BsInputSelectAdvanced2.vue p-2), so
    the space above the message and the space under it are the same */

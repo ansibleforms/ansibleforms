@@ -20,6 +20,8 @@
 /*      sizeClass: String                                         */
 /*      columns: Array                                            */
 /*      previewColumn: String                                     */
+/*      disabledColumn: String                                    */
+/*      defaultColumn: String                                     */
 /*      valueColumn: String                                       */
 /*      pctColumns: Array                                         */
 /*      filterColumns: Array                                      */
@@ -58,6 +60,10 @@ const props = defineProps({
   sizeClass: { type: String },
   columns: { type: Array, default: () => {} },
   previewColumn: { type: String },
+  // a column of the options : an option where it is true shows, but cannot be picked
+  disabledColumn: { type: String, default: '' },
+  // a column of the options : the one where it is true is picked when the field has no default
+  defaultColumn: { type: String, default: '' },
   valueColumn: { type: String },
   pctColumns: { type: Array, default: () => [] },
   filterColumns: { type: Array, default: () => [] },
@@ -318,6 +324,8 @@ onMounted(() => {
             :detailTemplate="detailTemplate"
             :detailColumns="detailColumns"
             :previewColumn="previewColumn || ''"
+            :disabledColumn="disabledColumn"
+            :defaultColumn="defaultColumn"
             :valueColumn="valueColumn || ''"
             :disabled="readonly || disabled"
             @isSelected="isSelected"
@@ -356,6 +364,8 @@ onMounted(() => {
         :detailTemplate="detailTemplate"
         :detailColumns="detailColumns"
         :previewColumn="previewColumn || ''"
+        :disabledColumn="disabledColumn"
+        :defaultColumn="defaultColumn"
         :valueColumn="valueColumn || ''"
         :disabled="readonly || disabled"
         @reset="preview = ''"
@@ -450,6 +460,8 @@ onMounted(() => {
             :filterColumns="filterColumns || []"
             :sortable="sortable"
             :previewColumn="previewColumn || ''"
+            :disabledColumn="disabledColumn"
+            :defaultColumn="defaultColumn"
             :valueColumn="valueColumn || ''"
             @reset="preview = ''"
             :focus="focus"
@@ -474,6 +486,8 @@ onMounted(() => {
         :filterColumns="filterColumns || []"
         :sortable="sortable"
         :previewColumn="previewColumn || ''"
+        :disabledColumn="disabledColumn"
+        :defaultColumn="defaultColumn"
         :valueColumn="valueColumn || ''"
         :disabled="readonly || disabled"
         @reset="preview = ''"

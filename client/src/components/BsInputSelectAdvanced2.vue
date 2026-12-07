@@ -15,6 +15,8 @@
 /*      defaultValue: String                                      */
 /*      columns: Array                                            */
 /*      previewColumn: String                                     */
+/*      disabledColumn: String                                    */
+/*      defaultColumn: String                                     */
 /*      valueColumn: String                                       */
 /*      filterColumns: Array                                      */
 /*      sortable: Boolean (a column's header sorts the rows)      */
@@ -40,6 +42,10 @@ const props = defineProps({
   defaultValue: { type: [String, Array, Object, Number] },
   columns: { type: Array, default: () => {} },
   previewColumn: { type: String, default: '' },
+  // a column of the options : an option where it is true shows, but cannot be picked
+  disabledColumn: { type: String, default: '' },
+  // a column of the options : the one where it is true is picked when the field has no default
+  defaultColumn: { type: String, default: '' },
   valueColumn: { type: String },
   filterColumns: { type: Array, default: () => [] },
   // a column's header sorts the rows of its table ; false keeps the order they came in
@@ -189,7 +195,16 @@ function recalc() {
       if (labels.value.length > 0) valueLabel.value = labels.value[0];
     }
 
-    if (props.defaultValue == '__auto__') {
+    // no default : the options its defaultColumn marks, never one its disabledColumn marks
+    const marked =
+      props.defaultColumn && [undefined, null, '', '__none__'].includes(props.defaultValue)
+        ? props.values.filter(
+            (v) => Helpers.optionFlag(v, props.defaultColumn) && !Helpers.isOptionDisabled(v, props.disabledColumn),
+          )
+        : [];
+    if (marked.length > 0) {
+      selected.value.push(...marked);
+    } else if (props.defaultValue == '__auto__') {
       selected.value.push(props.values[0]);
     } else if (props.defaultValue == '__all__') {
       // if all is set, we select all
@@ -247,6 +262,8 @@ onMounted(() => {
           :filterColumns="filterColumns || []"
           :sortable="sortable"
           :previewColumn="previewColumn || ''"
+          :disabledColumn="disabledColumn"
+          :defaultColumn="defaultColumn"
           :valueColumn="valueColumn || ''"
           @reset="preview = ''"
         />
@@ -278,6 +295,8 @@ onMounted(() => {
           :filterColumns="filterColumns || []"
           :sortable="sortable"
           :previewColumn="previewColumn || ''"
+          :disabledColumn="disabledColumn"
+          :defaultColumn="defaultColumn"
           :valueColumn="valueColumn || ''"
           @reset="preview = ''"
         />

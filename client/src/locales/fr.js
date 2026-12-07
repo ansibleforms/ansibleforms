@@ -3070,6 +3070,8 @@ export default {
       valueColumn: 'La colonne du choix envoyée comme valeur.',
       previewColumn: 'La colonne affichée pour le choix.',
       helpColumn: "La colonne dont le texte sert d'aide pour l'option choisie.",
+      disabledColumn: 'La colonne qui, si elle est vraie, empêche de choisir une option.',
+      defaultColumn: 'La colonne qui, si elle est vraie, choisit une option par défaut.',
       placeholderColumn: 'La colonne utilisée dans les espaces réservés.',
       dbConfig: 'La connexion à la base de sa requête.',
       model: 'Où va sa valeur dans les extravars.',

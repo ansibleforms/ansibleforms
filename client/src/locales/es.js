@@ -3004,6 +3004,8 @@ export default {
       valueColumn: 'La columna de la opción enviada como valor.',
       previewColumn: 'La columna mostrada para la opción.',
       helpColumn: 'La columna cuyo texto es la línea de ayuda de la opción elegida.',
+      disabledColumn: 'La columna que, si es verdadera, impide elegir una opción.',
+      defaultColumn: 'La columna que, si es verdadera, elige una opción por defecto.',
       placeholderColumn: 'La columna usada en los marcadores.',
       dbConfig: 'La conexión de base de datos de su consulta.',
       model: 'Dónde va su valor en las extravars.',
