@@ -3604,6 +3604,9 @@ export default {
     jobIdNote: '(job id {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: 'Delete {name}?',
+    deleteRow: 'Delete this row?',
     jobReadFailed: 'The job could not be read.',
     prefillFieldFailed: 'its query or expression failed, so the stored value could not be checked',
     warnSelfReference: "'{field}' has a self reference",
@@ -3671,6 +3674,9 @@ export default {
     hideOutput: 'Hide output',
     reloadForm: 'Reload this form',
     loadFromStore: 'Load from store',
+    saveToStore: 'Save to store',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Add',
     findFieldHint: 'Highlights the fields whose name has this text; Enter goes to the next.',
     back: 'Back',
     submit: 'Submit',

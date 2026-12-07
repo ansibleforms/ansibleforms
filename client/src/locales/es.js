@@ -3670,6 +3670,9 @@ export default {
     jobIdNote: '(id de trabajo {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: '¿Eliminar {name}?',
+    deleteRow: '¿Eliminar esta fila?',
     jobReadFailed: 'No se pudo leer la tarea.',
     prefillFieldFailed: 'su consulta o expresión ha fallado, así que no se pudo comprobar el valor guardado',
     warnSelfReference: "'{field}' tiene una referencia a sí mismo",
@@ -3737,6 +3740,9 @@ export default {
     hideOutput: 'Ocultar salida',
     reloadForm: 'Recargar este formulario',
     loadFromStore: 'Cargar desde almacén',
+    saveToStore: 'Guardar en almacén',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Añadir',
     findFieldHint: 'Resalta los campos cuyo nombre contiene este texto; Intro va al siguiente.',
     back: 'Atrás',
     submit: 'Enviar',

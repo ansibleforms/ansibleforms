@@ -81,7 +81,7 @@ let nextEditId = 1;
 // form is shown. Drives the title, breadcrumbs and help block in the template.
 const activeEntry = computed(() => editStack[editStack.length - 1]);
 
-function pushEdit({ title, subtitle, subform, row, parentData, readonlyFields, onSave }) {
+function pushEdit({ title, subtitle, subform, row, parentData, readonlyFields, onSave, isAdd }) {
   const id = `edit-${nextEditId++}`;
   const snapshot = row ? JSON.parse(JSON.stringify(row)) : {};
   const entry = reactive({
@@ -94,6 +94,8 @@ function pushEdit({ title, subtitle, subform, row, parentData, readonlyFields, o
     draft: {},
     // the subform fields this row keeps read only (a list's readonlyColumns, existing rows only)
     readonlyFields: Array.isArray(readonlyFields) ? [...readonlyFields] : [],
+    // a new row (Add) or one the list holds (Edit) : the dialog's icon
+    isAdd: !!isAdd,
     onSave,
   });
   editStack.push(entry);
@@ -115,6 +117,15 @@ function saveEdit(id, value) {
   } finally {
     popEdit(id);
   }
+}
+
+// each stacked edit's AppForm, by its entry's id and reload (a Load from store mounts a new one,
+// the old one's removal must not take the new one's place away) : its dialog's buttons ask it
+const entryForms = reactive({});
+const entryFormKey = (entry) => `${entry.id}:${entry.reloadKey || 0}`;
+function setEntryForm(id, el) {
+  if (el) entryForms[id] = el;
+  else delete entryForms[id];
 }
 
 provide('formEditStack', {
@@ -684,23 +695,10 @@ function buildMainStoreCtx() {
 // computed
 /******************************** */
 
-// Build the output object for a subform draft, using the shared helper.
-// `model`, `output`, `outputObject`, `valueColumn` on the subform's
-// fields are all honoured, and nested list fields recurse through their
-// own subform definitions.
-function buildSubformOutput(entry) {
-  if (!entry?.subform?.fields) return {};
-  return Helpers.buildFormOutput(entry.subform.fields, entry.draft || {}, {
-    subforms: currentForm.value.subforms || [],
-  });
-}
-
-// When editing a subform, the right-hand "Extravars" panel switches to show
-// the draft of the active subform instead of the main-form output. Outside
-// subform editing this is just `formdata`. In wizard mode the panel shows
-// the current step's contribution (or the merged result on the summary).
+// The right-hand "Extravars" panel : the form's output, a list's row being edited in its
+// dialog left out. In wizard mode it shows the current step's contribution (or the merged
+// result on the summary).
 const displayedOutput = computed(() => {
-  if (activeEntry.value) return buildSubformOutput(activeEntry.value);
   if (wizardActive.value) {
     const step = activeWizardStep.value;
     if (step?.isSummary) return wizardMergedOutput.value;
@@ -713,9 +711,7 @@ const displayedOutputYaml = computed(() => {
   // Mask password-typed fields for display only - the underlying formdata
   // still carries the real values for submission / store / download.
   let fields;
-  if (activeEntry.value) {
-    fields = activeEntry.value.subform?.fields;
-  } else if (wizardActive.value) {
+  if (wizardActive.value) {
     const step = activeWizardStep.value;
     fields = step?.subform?.fields;
     // For the summary step / merged view, build a synthetic field list
@@ -754,7 +750,6 @@ const saysPayload = computed(() => currentForm.value?.type === 'rundeck');
 // a Jenkins job's values go as its build's parameters
 const saysParameters = computed(() => currentForm.value?.type === 'jenkins');
 const displayedOutputTitle = computed(() => {
-  if (activeEntry.value) return `${t('form.subformOutput')} - ${activeEntry.value.title}`;
   if (wizardActive.value) {
     const step = activeWizardStep.value;
     if (step?.isSummary)
@@ -2096,15 +2091,6 @@ onBeforeUnmount(() => {
       />
       <div v-if="authenticated && currentForm" class="section container-fluid w-100 mt-3">
         <div v-show="!hideForm" ref="formArea">
-          <!-- BREADCRUMBS (only when editing a subform) -->
-          <nav v-if="activeEntry" aria-label="breadcrumb">
-            <ol class="breadcrumb mb-2">
-              <li class="breadcrumb-item">{{ currentForm.name }}</li>
-              <li v-for="e in editStack.slice(0, -1)" :key="'crumb-' + e.id" class="breadcrumb-item">{{ e.title }}</li>
-              <li class="breadcrumb-item active fw-bold" aria-current="page">{{ activeEntry.title }}</li>
-            </ol>
-          </nav>
-
           <!-- TITLE : the form's (a subform's while editing one), its help in the info popover,
                its buttons at the right ; the divider under it, as on the other pages -->
           <div class="d-flex flex-wrap align-items-center border-bottom mb-3 pb-3 af-page-head">
@@ -2113,11 +2099,11 @@ onBeforeUnmount(() => {
               <router-link :to="formsPath('')" class="af-crumb-link"
                 ><span class="me-2"><FaIcon icon="rectangle-list" /></span>{{ t('nav.forms') }}</router-link
               ><span class="mx-2 text-body-secondary af-crumb-separator"><FaIcon icon="chevron-right" /></span>
-              {{ activeEntry ? activeEntry.subtitle || activeEntry.title : currentForm.name }}
+              {{ currentForm.name }}
               <AppInfoPopover
-                v-if="activeEntry ? activeEntry.subform?.help : currentForm.help"
-                :key="activeEntry ? 'help-' + activeEntry.id : 'help-form'"
-                :text="activeEntry ? activeEntry.subform.help : currentForm.help"
+                v-if="currentForm.help"
+                key="help-form"
+                :text="currentForm.help"
                 markdown
                 placement="bottom"
                 :label="t('form.showHelp')"
@@ -2132,89 +2118,48 @@ onBeforeUnmount(() => {
                 @keydown.enter.prevent="nextFieldMatch()"
               />
               <div class="af-header-buttons">
-                <!-- a subform being edited : back to the form, load its values, its output -->
-                <template v-if="activeEntry">
-                  <BsButton cssClass="text-nowrap" icon="arrow-left" @click="popEdit(activeEntry.id)">
-                    {{ t('form.back') }}
-                  </BsButton>
-                  <BsButton
-                    v-if="store.profile.options?.allowStoredJobs"
-                    cssClass="text-nowrap"
-                    icon="file-import"
-                    @click="handleSubformAction(activeEntry, { action: 'load', value: activeEntry.draft })"
-                  >
-                    {{ t('form.loadFromStore') }}
-                  </BsButton>
-                  <BsButton
-                    v-if="store.profile.options?.showExtraVars"
-                    cssClass="text-nowrap"
-                    cssClassToggle="text-nowrap"
-                    icon="eye"
-                    iconToggle="eye-slash"
-                    :toggle="showExtraVars"
-                    @click="toggleShowExtraVars()"
-                  >
-                    {{ t('form.showOutput') }}<template #toggle>{{ t('form.hideOutput') }}</template>
-                  </BsButton>
-                </template>
-                <!-- the form (or its wizard) : its extravars, reload, load its values (verbose : on the
-                   form's toolbar row, under the divider) -->
-                <template v-else>
-                  <!-- its star : starred or not as a favourite (the forms page's Favourites) ; the star
-                       and its word, what a click does in its tooltip -->
-                  <BsButton
-                    v-if="!isEmbedded && !isPreview"
-                    cssClass="af-form-star-btn text-nowrap"
-                    :class="{ 'af-form-starred': starred }"
-                    :disabled="starring"
-                    :aria-pressed="starred ? 'true' : 'false'"
-                    :title="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
-                    :aria-label="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
-                    @click="toggleFormStar"
-                  >
-                    <FaIcon :icon="starred ? 'star' : 'far,star'" class="af-form-star me-1" />{{ t('forms.favourite') }}
-                  </BsButton>
-                  <BsButton
-                    v-if="store.profile.options?.showExtraVars"
-                    cssClass="text-nowrap"
-                    cssClassToggle="text-nowrap"
-                    icon="eye"
-                    iconToggle="eye-slash"
-                    :toggle="showExtraVars"
-                    @click="toggleShowExtraVars()"
-                    >{{
-                      t(
-                        saysPayload
-                          ? 'form.showPayload'
-                          : saysParameters
-                            ? 'form.showParameters'
-                            : 'form.showExtravars',
-                      )
-                    }}<template #toggle>{{
-                      t(
-                        saysPayload
-                          ? 'form.hidePayload'
-                          : saysParameters
-                            ? 'form.hideParameters'
-                            : 'form.hideExtravars',
-                      )
-                    }}</template>
-                  </BsButton>
-                  <BsButton v-if="!isEmbedded" cssClass="text-nowrap" icon="redo" @click="reloadForm">
-                    {{ t('form.reloadForm') }}
-                  </BsButton>
-                  <BsButton
-                    v-if="store.profile.options?.allowStoredJobs"
-                    cssClass="text-nowrap"
-                    icon="file-import"
-                    @click="
-                      storeCtx = buildMainStoreCtx();
-                      openLoadOffcanvas();
-                    "
-                  >
-                    {{ t('form.loadFromStore') }}
-                  </BsButton>
-                </template>
+                <!-- its star : starred or not as a favourite (the forms page's Favourites) ; the star
+                     and its word, what a click does in its tooltip -->
+                <BsButton
+                  v-if="!isEmbedded && !isPreview"
+                  cssClass="af-form-star-btn text-nowrap"
+                  :class="{ 'af-form-starred': starred }"
+                  :disabled="starring"
+                  :aria-pressed="starred ? 'true' : 'false'"
+                  :title="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
+                  :aria-label="starred ? t('forms.removeFavourite') : t('forms.addFavourite')"
+                  @click="toggleFormStar"
+                >
+                  <FaIcon :icon="starred ? 'star' : 'far,star'" class="af-form-star me-1" />{{ t('forms.favourite') }}
+                </BsButton>
+                <BsButton
+                  v-if="store.profile.options?.showExtraVars"
+                  cssClass="text-nowrap"
+                  cssClassToggle="text-nowrap"
+                  icon="eye"
+                  iconToggle="eye-slash"
+                  :toggle="showExtraVars"
+                  @click="toggleShowExtraVars()"
+                  >{{
+                    t(saysPayload ? 'form.showPayload' : saysParameters ? 'form.showParameters' : 'form.showExtravars')
+                  }}<template #toggle>{{
+                    t(saysPayload ? 'form.hidePayload' : saysParameters ? 'form.hideParameters' : 'form.hideExtravars')
+                  }}</template>
+                </BsButton>
+                <BsButton v-if="!isEmbedded" cssClass="text-nowrap" icon="redo" @click="reloadForm">
+                  {{ t('form.reloadForm') }}
+                </BsButton>
+                <BsButton
+                  v-if="store.profile.options?.allowStoredJobs"
+                  cssClass="text-nowrap"
+                  icon="file-import"
+                  @click="
+                    storeCtx = buildMainStoreCtx();
+                    openLoadOffcanvas();
+                  "
+                >
+                  {{ t('form.loadFromStore') }}
+                </BsButton>
               </div>
             </div>
           </div>
@@ -2265,7 +2210,7 @@ onBeforeUnmount(() => {
             <div class="col">
               <!-- WIZARD: stepper + per-step AppForm. Mounted instead of the
                    main form when currentForm.wizard is present. -->
-              <div v-if="wizardActive && !activeEntry" class="mb-3">
+              <div v-if="wizardActive" class="mb-3">
                 <!-- Per-step AppForm (or summary view) -->
                 <template v-for="(step, idx) in wizardSteps" :key="step.name + ':' + key">
                   <div v-show="idx === wizardIndex">
@@ -2451,7 +2396,6 @@ onBeforeUnmount(() => {
               <AppForm
                 v-if="!wizardActive"
                 ref="mainForm"
-                v-show="!activeEntry"
                 :key="key"
                 @change="formChanged"
                 :currentForm="currentForm"
@@ -2474,27 +2418,6 @@ onBeforeUnmount(() => {
                   />
                 </template>
               </AppForm>
-
-              <!-- SUBFORMS: one AppForm per stacked edit, only the deepest is visible. -->
-              <!-- Kept mounted (v-show) so draft state survives when going deeper and back. -->
-              <template v-for="(entry, i) in editStack" :key="entry.id + ':' + (entry.reloadKey || 0)">
-                <AppForm
-                  v-show="i === editStack.length - 1"
-                  mode="subform"
-                  :currentForm="entry.subform"
-                  :constants="constants"
-                  :subforms="currentForm?.subforms || []"
-                  :rootFormName="currentForm?.name || ''"
-                  :initialData="entry.snapshot"
-                  :parentData="entry.parentData"
-                  :readonlyFields="entry.readonlyFields"
-                  v-model="entry.draft"
-                  @save="(val) => saveEdit(entry.id, val)"
-                  @cancel="popEdit(entry.id)"
-                  @submit-action="(e) => handleSubformAction(entry, e)"
-                >
-                </AppForm>
-              </template>
             </div>
           </div>
         </div>
@@ -2737,6 +2660,74 @@ onBeforeUnmount(() => {
   </div>
 
   <!-- SCHEDULE OFF-CANVAS -->
+  <!-- SUBFORMS : a list field's row, added or edited, in a dialog over the form. One AppForm per
+       stacked edit (a list inside the row opens the next level), only the deepest shown ; kept
+       mounted (v-show) so a draft survives going deeper and back. Its path in the dialog's top
+       when it is nested ; the cross or the backdrop cancel the level shown. Before the store and
+       load panels, which open over it -->
+  <BsModal
+    v-if="activeEntry"
+    :icon="activeEntry.isAdd ? 'plus' : 'pencil'"
+    size="lg"
+    :footerClose="false"
+    @close="popEdit(activeEntry.id)"
+  >
+    <template #title>{{ activeEntry.subtitle || activeEntry.title }}</template>
+    <template v-if="editStack.length > 1" #top>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+          <li v-for="e in editStack.slice(0, -1)" :key="'crumb-' + e.id" class="breadcrumb-item">{{ e.title }}</li>
+          <li class="breadcrumb-item active fw-bold" aria-current="page">{{ activeEntry.title }}</li>
+        </ol>
+      </nav>
+    </template>
+    <template v-for="(entry, i) in editStack" :key="entry.id + ':' + (entry.reloadKey || 0)">
+      <AppForm
+        v-show="i === editStack.length - 1"
+        :ref="(el) => setEntryForm(entryFormKey(entry), el)"
+        mode="subform"
+        :currentForm="entry.subform"
+        :constants="constants"
+        :subforms="currentForm?.subforms || []"
+        :rootFormName="currentForm?.name || ''"
+        :initialData="entry.snapshot"
+        :parentData="entry.parentData"
+        :readonlyFields="entry.readonlyFields"
+        v-model="entry.draft"
+        @save="(val) => saveEdit(entry.id, val)"
+        @cancel="popEdit(entry.id)"
+        @submit-action="(e) => handleSubformAction(entry, e)"
+      >
+      </AppForm>
+    </template>
+    <!-- its stored values loaded or stored (allowStoredJobs), then saved or cancelled -->
+    <template #footer>
+      <template v-if="store.profile.options?.allowStoredJobs">
+        <BsButton
+          icon="file-import"
+          @click="handleSubformAction(activeEntry, { action: 'load', value: activeEntry.draft })"
+          >{{ t('form.loadFromStore') }}</BsButton
+        >
+        <BsButton
+          icon="file-export"
+          @click="
+            handleSubformAction(activeEntry, {
+              action: 'store',
+              value: entryForms[entryFormKey(activeEntry)]?.subformValue(),
+            })
+          "
+          >{{ t('form.saveToStore') }}</BsButton
+        >
+      </template>
+      <!-- the row into the list : Add for a new one, Apply for one it holds (the form saved later) -->
+      <BsButton
+        :icon="activeEntry.isAdd ? 'plus' : 'check'"
+        @click="entryForms[entryFormKey(activeEntry)]?.saveSubform()"
+        >{{ activeEntry.isAdd ? t('form.addRow') : t('common.apply') }}</BsButton
+      >
+      <BsButton icon="xmark" @click="popEdit(activeEntry.id)">{{ t('form.cancel') }}</BsButton>
+    </template>
+  </BsModal>
   <BsOffCanvas
     :show="showScheduleOffcanvas"
     :title="scheduleAction === 'schedule' ? t('form.createSchedule') : t('form.runLater')"
@@ -2800,6 +2791,7 @@ onBeforeUnmount(() => {
 
   <!-- STORE OFF-CANVAS -->
   <BsOffCanvas
+    fitTitle
     :show="showStoreOffcanvas"
     :title="storeCtx ? `${t('form.save')} ${storeCtx.title}` : t('form.saveFormData')"
     icon="file-export"
@@ -2873,6 +2865,7 @@ onBeforeUnmount(() => {
   <!-- LOAD OFF-CANVAS : a short list (or its empty message), at the medium width -->
   <BsOffCanvas
     size="md"
+    fitTitle
     :show="showLoadOffcanvas"
     :title="storeCtx ? `${t('form.loadFromStore')} - ${storeCtx.title}` : t('form.loadSavedForm')"
     icon="file-import"

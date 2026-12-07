@@ -809,3 +809,8 @@ textarea:focus::placeholder {
     0 0 0 2px var(--bs-body-bg),
     0 0 0 4px var(--bs-body-color);
 }
+
+// every dialog's title keeps a gap before its closing cross, even when it fills its line
+.modal-header .modal-title {
+  margin-right: 1rem;
+}

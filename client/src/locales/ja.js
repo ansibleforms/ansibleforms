@@ -3593,6 +3593,9 @@ export default {
     jobIdNote: '(ジョブ ID {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: '{name} を削除しますか？',
+    deleteRow: 'この行を削除しますか？',
     jobReadFailed: 'ジョブを読み取れませんでした。',
     prefillFieldFailed: 'クエリまたは式が失敗したため、保存された値を確認できませんでした',
     warnSelfReference: "'{field}' が自分自身を参照しています",
@@ -3660,6 +3663,9 @@ export default {
     hideOutput: '出力を非表示',
     reloadForm: 'このフォームを再読み込み',
     loadFromStore: '保存済みデータから読み込む',
+    saveToStore: '保存済みデータに保存',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: '追加',
     findFieldHint: '名前にこのテキストを含むフィールドを強調表示します。Enter で次へ移動します。',
     back: '戻る',
     submit: '送信',

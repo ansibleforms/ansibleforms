@@ -27,6 +27,7 @@ import { ref, computed, watch, inject } from 'vue';
 import YAML from 'yaml';
 import { toast } from 'vue-sonner';
 import Helpers from '@/lib/Helpers';
+import { askConfirm } from '@/lib/confirmPrompt';
 import { listMarkers } from '@engine/output.js';
 import { useI18n } from 'vue-i18n';
 
@@ -257,6 +258,7 @@ function openEditor({ row, index }) {
     // holds, filled in freely on a new row (like the old table field's readonlyColumns).
     readonlyFields: Helpers.readonlyColumnsFor(props.field, isAdd),
 
+    isAdd,
     onSave: (value) => applySave(value, index),
   });
 }
@@ -304,9 +306,19 @@ function applySave(value, index) {
   rows.value = [...rows.value];
 }
 
-function removeItem(index) {
+// the question before a row is deleted : its first column's value names it, when it is text
+function deleteQuestion(row) {
+  const first = columns.value[0];
+  const cell = first ? cellData(row, first) : null;
+  const name = cell && cell.kind === 'text' && String(cell.value).trim() ? String(cell.value).trim() : '';
+  return name ? t('form.deleteRowNamed', { name }) : t('form.deleteRow');
+}
+
+// a row deleted, once the dialog is answered yes
+async function removeItem(index) {
   const row = rows.value[index];
   if (!row) return;
+  if (!(await askConfirm(deleteQuestion(row), { title: t('common.delete'), icon: 'trash' }))) return;
   if (insertMarker.value && row[insertMarker.value]) {
     rows.value.splice(index, 1);
   } else if (deleteMarker.value) {

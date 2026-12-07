@@ -3714,6 +3714,9 @@ export default {
     jobIdNote: '(id zadania {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: 'Usunąć {name}?',
+    deleteRow: 'Usunąć ten wiersz?',
     jobReadFailed: 'Nie udało się odczytać zadania.',
     prefillFieldFailed:
       'jego zapytanie lub wyrażenie nie powiodło się, więc nie można było sprawdzić zapisanej wartości',
@@ -3782,6 +3785,9 @@ export default {
     hideOutput: 'Ukryj wynik',
     reloadForm: 'Przeładuj ten formularz',
     loadFromStore: 'Wczytaj z zapisanych',
+    saveToStore: 'Zapisz w zapisanych',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Dodaj',
     findFieldHint: 'Wyróżnia pola, których nazwa zawiera ten tekst; Enter przechodzi do następnego.',
     back: 'Wstecz',
     submit: 'Wyślij',

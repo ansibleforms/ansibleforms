@@ -3736,6 +3736,9 @@ export default {
     jobIdNote: '(id du job {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: 'Supprimer {name} ?',
+    deleteRow: 'Supprimer cette ligne ?',
     jobReadFailed: "Le job n'a pas pu être lu.",
     prefillFieldFailed: "sa requête ou son expression a échoué, la valeur enregistrée n'a donc pas pu être vérifiée",
     warnSelfReference: "'{field}' fait référence à lui-même",
@@ -3803,6 +3806,9 @@ export default {
     hideOutput: 'Masquer la sortie',
     reloadForm: 'Recharger ce formulaire',
     loadFromStore: 'Charger depuis le stockage',
+    saveToStore: 'Enregistrer dans le stockage',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Ajouter',
     findFieldHint: 'Met en évidence les champs dont le nom contient ce texte ; Entrée passe au suivant.',
     back: 'Retour',
     submit: 'Soumettre',

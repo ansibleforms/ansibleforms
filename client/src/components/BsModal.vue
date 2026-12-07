@@ -110,7 +110,8 @@ function backdropClick(e) {
         <div class="modal-body">
           <slot></slot>
         </div>
-        <div class="modal-footer">
+        <!-- no footer when it would be empty (a form in the dialog has its own buttons) -->
+        <div v-if="$slots.footer || footerClose" class="modal-footer">
           <slot name="footer"></slot>
           <BsButton v-if="footerClose" icon="times" @click="emit('close')">{{ t('common.close') }}</BsButton>
         </div>

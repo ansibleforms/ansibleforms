@@ -3660,6 +3660,9 @@ export default {
     jobIdNote: '(id job {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: 'Eliminare {name}?',
+    deleteRow: 'Eliminare questa riga?',
     jobReadFailed: 'Impossibile leggere il job.',
     prefillFieldFailed:
       'la sua query o espressione non è riuscita, quindi il valore salvato non ha potuto essere verificato',
@@ -3729,6 +3732,9 @@ export default {
     hideOutput: 'Nascondi output',
     reloadForm: 'Ricarica questo modulo',
     loadFromStore: 'Carica da archivio',
+    saveToStore: 'Salva in archivio',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Aggiungi',
     findFieldHint: 'Evidenzia i campi il cui nome contiene questo testo; Invio va al successivo.',
     back: 'Indietro',
     submit: 'Invia',

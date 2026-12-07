@@ -3688,6 +3688,9 @@ export default {
     jobIdNote: '(Job-ID {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: '{name} löschen?',
+    deleteRow: 'Diese Zeile löschen?',
     jobReadFailed: 'Der Job konnte nicht gelesen werden.',
     prefillFieldFailed:
       'seine Abfrage oder sein Ausdruck ist fehlgeschlagen, daher konnte der gespeicherte Wert nicht geprüft werden',
@@ -3758,6 +3761,9 @@ export default {
     hideOutput: 'Ausgabe ausblenden',
     reloadForm: 'Dieses Formular neu laden',
     loadFromStore: 'Aus Speicher laden',
+    saveToStore: 'Im Speicher sichern',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Hinzufügen',
     findFieldHint: 'Hebt die Felder hervor, deren Name diesen Text enthält; Enter springt zum nächsten.',
     back: 'Zurück',
     submit: 'Senden',

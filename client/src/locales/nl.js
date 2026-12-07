@@ -3659,6 +3659,9 @@ export default {
     jobIdNote: '(job-id {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: '{name} verwijderen?',
+    deleteRow: 'Deze rij verwijderen?',
     jobReadFailed: 'De job kon niet worden gelezen.',
     prefillFieldFailed: 'de query of expressie is mislukt, dus de opgeslagen waarde kon niet worden gecontroleerd',
     warnSelfReference: "'{field}' verwijst naar zichzelf",
@@ -3727,6 +3730,9 @@ export default {
     hideOutput: 'Verberg output',
     reloadForm: 'Formulier herladen',
     loadFromStore: 'Laden uit opslag',
+    saveToStore: 'Opslaan in opslag',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Toevoegen',
     findFieldHint: 'Markeert de velden waarvan de naam deze tekst bevat; Enter gaat naar de volgende.',
     back: 'Terug',
     submit: 'Verzenden',

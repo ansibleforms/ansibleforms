@@ -3475,6 +3475,9 @@ export default {
     jobIdNote: '(作业 ID {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: '删除 {name}？',
+    deleteRow: '删除此行？',
     jobReadFailed: '无法读取作业。',
     prefillFieldFailed: '其查询或表达式失败，因此无法检查已保存的值',
     warnSelfReference: "'{field}' 引用了自身",
@@ -3540,6 +3543,9 @@ export default {
     hideOutput: '隐藏输出',
     reloadForm: '重新加载此表单',
     loadFromStore: '从已保存项加载',
+    saveToStore: '保存到已保存项',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: '添加',
     findFieldHint: '突出显示名称包含此文本的字段；按 Enter 转到下一个。',
     back: '返回',
     submit: '提交',

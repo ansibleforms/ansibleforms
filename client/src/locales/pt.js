@@ -3665,6 +3665,9 @@ export default {
     jobIdNote: '(id da tarefa {id})',
   },
   form: {
+    // a list field's row deleted : the question, naming the row (its first column) when it can
+    deleteRowNamed: 'Eliminar {name}?',
+    deleteRow: 'Eliminar esta linha?',
     jobReadFailed: 'Não foi possível ler a tarefa.',
     prefillFieldFailed: 'a sua consulta ou expressão falhou, por isso o valor guardado não pôde ser verificado',
     warnSelfReference: "'{field}' tem uma referência a si próprio",
@@ -3732,6 +3735,9 @@ export default {
     hideOutput: 'Ocultar resultado',
     reloadForm: 'Recarregar este formulário',
     loadFromStore: 'Carregar dos guardados',
+    saveToStore: 'Guardar nos guardados',
+    // a list's new row put in the list from its dialog (an edited one is applied)
+    addRow: 'Adicionar',
     findFieldHint: 'Destaca os campos cujo nome tem este texto; Enter vai para o seguinte.',
     back: 'Voltar',
     submit: 'Submeter',
