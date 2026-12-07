@@ -17,7 +17,8 @@ export function listMarkers(field) {
   const f = field || {};
   let insert = f.insertMarker || '';
   if (!insert && (f.allowDelete === false || f.deleteMarker || f.updateMarker)) insert = '__inserted__';
-  return { insert, update: f.updateMarker || '', delete: f.deleteMarker || '' };
+  // protect is read from the row, never set by the list : kept in the output all the same
+  return { insert, update: f.updateMarker || '', delete: f.deleteMarker || '', protect: f.protectMarker || '' };
 }
 
 export function deepClone(o) {

@@ -3005,6 +3005,8 @@ export default {
       deleteMarker: 'Markiert gelöschte Zeilen in einem eigenen Feld.',
       insertMarker: 'Markiert hinzugefügte Zeilen in einem eigenen Feld.',
       updateMarker: 'Markiert geänderte Zeilen in einem eigenen Feld.',
+      protectMarker: 'Eine Spalte der Zeile, die sie bei wahr vor dem Löschen schützt.',
+      protectedColumns: 'Spalten, die bei geschützten Zeilen schreibgeschützt bleiben.',
       sticky: 'Hält die Auswahlliste immer offen.',
       horizontal: 'Zeigt die Auswahl nebeneinander.',
       editable: 'Der Wert des Ausdrucks kann von Hand geändert werden.',
@@ -3691,6 +3693,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: '{name} löschen?',
     deleteRow: 'Diese Zeile löschen?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Löschen rückgängig',
+    cannotDeleteRow: 'Diese Zeile kann nicht gelöscht werden',
     jobReadFailed: 'Der Job konnte nicht gelesen werden.',
     prefillFieldFailed:
       'seine Abfrage oder sein Ausdruck ist fehlgeschlagen, daher konnte der gespeicherte Wert nicht geprüft werden',

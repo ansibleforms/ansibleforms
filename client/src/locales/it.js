@@ -2981,6 +2981,8 @@ export default {
       deleteMarker: 'Segna le righe eliminate in un campo proprio.',
       insertMarker: 'Segna le righe aggiunte in un campo proprio.',
       updateMarker: 'Segna le righe modificate in un campo proprio.',
+      protectMarker: "Una colonna della riga che, se vera, ne impedisce l'eliminazione.",
+      protectedColumns: 'Le colonne che restano di sola lettura nelle righe protette.',
       sticky: 'Tiene il menu sempre aperto.',
       horizontal: 'Mostra le scelte affiancate.',
       editable: "Il valore dell'espressione si può cambiare a mano.",
@@ -3663,6 +3665,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Eliminare {name}?',
     deleteRow: 'Eliminare questa riga?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Annulla eliminazione',
+    cannotDeleteRow: 'Questa riga non può essere eliminata',
     jobReadFailed: 'Impossibile leggere il job.',
     prefillFieldFailed:
       'la sua query o espressione non è riuscita, quindi il valore salvato non ha potuto essere verificato',

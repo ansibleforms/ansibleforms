@@ -3032,6 +3032,8 @@ export default {
       deleteMarker: 'Oznacza usunięte wiersze we własnym polu.',
       insertMarker: 'Oznacza dodane wiersze we własnym polu.',
       updateMarker: 'Oznacza zmienione wiersze we własnym polu.',
+      protectMarker: 'Kolumna wiersza, która, gdy jest prawdziwa, chroni go przed usunięciem.',
+      protectedColumns: 'Kolumny, które w chronionych wierszach pozostają tylko do odczytu.',
       sticky: 'Lista rozwijana zawsze otwarta.',
       horizontal: 'Pokazuje opcje obok siebie.',
       editable: 'Wartość wyrażenia można zmienić ręcznie.',
@@ -3717,6 +3719,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Usunąć {name}?',
     deleteRow: 'Usunąć ten wiersz?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Cofnij usunięcie',
+    cannotDeleteRow: 'Tego wiersza nie można usunąć',
     jobReadFailed: 'Nie udało się odczytać zadania.',
     prefillFieldFailed:
       'jego zapytanie lub wyrażenie nie powiodło się, więc nie można było sprawdzić zapisanej wartości',

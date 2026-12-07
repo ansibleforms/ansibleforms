@@ -2980,6 +2980,8 @@ export default {
       deleteMarker: 'Markeert verwijderde rijen in een eigen veld.',
       insertMarker: 'Markeert toegevoegde rijen in een eigen veld.',
       updateMarker: 'Markeert gewijzigde rijen in een eigen veld.',
+      protectMarker: 'Een kolom van de rij die, als die waar is, verwijderen voorkomt.',
+      protectedColumns: 'Kolommen die bij beschermde rijen alleen-lezen blijven.',
       sticky: 'Houdt de keuzelijst altijd open.',
       horizontal: 'Toont de keuzes naast elkaar.',
       editable: 'De waarde van de expressie kan handmatig worden gewijzigd.',
@@ -3662,6 +3664,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: '{name} verwijderen?',
     deleteRow: 'Deze rij verwijderen?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Verwijderen ongedaan maken',
+    cannotDeleteRow: 'Deze rij kan niet worden verwijderd',
     jobReadFailed: 'De job kon niet worden gelezen.',
     prefillFieldFailed: 'de query of expressie is mislukt, dus de opgeslagen waarde kon niet worden gecontroleerd',
     warnSelfReference: "'{field}' verwijst naar zichzelf",

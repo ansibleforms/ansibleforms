@@ -2985,6 +2985,8 @@ export default {
       deleteMarker: 'Marca as linhas eliminadas num campo próprio.',
       insertMarker: 'Marca as linhas adicionadas num campo próprio.',
       updateMarker: 'Marca as linhas alteradas num campo próprio.',
+      protectMarker: 'Uma coluna da linha que, se verdadeira, impede que seja eliminada.',
+      protectedColumns: 'As colunas que as linhas protegidas mantêm só de leitura.',
       sticky: 'Mantém a lista sempre aberta.',
       horizontal: 'Mostra as opções lado a lado.',
       editable: 'O valor da expressão pode ser alterado à mão.',
@@ -3668,6 +3670,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Eliminar {name}?',
     deleteRow: 'Eliminar esta linha?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Anular eliminação',
+    cannotDeleteRow: 'Esta linha não pode ser eliminada',
     jobReadFailed: 'Não foi possível ler a tarefa.',
     prefillFieldFailed: 'a sua consulta ou expressão falhou, por isso o valor guardado não pôde ser verificado',
     warnSelfReference: "'{field}' tem uma referência a si próprio",

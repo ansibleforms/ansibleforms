@@ -3055,6 +3055,8 @@ export default {
       deleteMarker: 'Marca les files eliminades en un camp propi.',
       insertMarker: 'Marca les files afegides en un camp propi.',
       updateMarker: 'Marca les files canviades en un camp propi.',
+      protectMarker: "Una columna de la fila que, si és certa, n'impedeix la supressió.",
+      protectedColumns: 'Les columnes que les files protegides mantenen de només lectura.',
       sticky: 'Manté la llista sempre oberta.',
       horizontal: "Mostra les opcions una al costat de l'altra.",
       editable: "El valor de l'expressió es pot canviar a mà.",
@@ -3737,6 +3739,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Voleu suprimir {name}?',
     deleteRow: 'Voleu suprimir aquesta fila?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Desfés la supressió',
+    cannotDeleteRow: 'Aquesta fila no es pot suprimir',
     jobReadFailed: "No s'ha pogut llegir la tasca.",
     prefillFieldFailed: "la seva consulta o expressió ha fallat, així que no s'ha pogut comprovar el valor desat",
     warnSelfReference: "'{field}' té una referència a si mateix",

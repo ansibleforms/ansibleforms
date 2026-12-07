@@ -236,6 +236,12 @@ function cellData(row, f) {
 // fall back to no-op so the field still renders.
 const editStack = inject('formEditStack', null);
 
+// the Add dialog's title (titleAdd, else "Add" and the list's label), the add button's tooltip too
+function addTitle() {
+  const title = props.field.label || props.field.name || props.subform?.description || props.subform?.name;
+  return Helpers.resolveTitlePlaceholders(props.field.titleAdd || `Add ${title}`, props.parentFormData);
+}
+
 function openEditor({ row, index }) {
   if (!editStack || !props.subform) return;
   const isAdd = index == null;
@@ -245,18 +251,21 @@ function openEditor({ row, index }) {
   // via the field's `titleAdd` / `titleEdit` properties.
   const title = props.field.label || props.field.name || props.subform.description || props.subform.name;
   const subtitle = isAdd
-    ? Helpers.resolveTitlePlaceholders(props.field.titleAdd || `Add ${title}`, props.parentFormData)
+    ? addTitle()
     : Helpers.resolveTitlePlaceholders(props.field.titleEdit || `Edit ${title}`, props.parentFormData);
   editStack.push({
     title,
     subtitle,
     subform: props.subform,
-    row: row ? (({ __output__: _, ...rest }) => rest)(row) : defaultRow(),
+    // only the subform's fields : the row's other columns (its markers, a protectMarker,
+    // data from a query) are no fields of the editor, and come back on save (applySave)
+    row: row ? fieldsOf(row) : defaultRow(),
     // De parentFormData bevat de wizard context -> hier gebruiken we de veilige kloon!
     parentData: Helpers.safeDeepClone(props.parentFormData),
     // The list's readonlyColumns : shown but not editable on a row the list already
-    // holds, filled in freely on a new row (like the old table field's readonlyColumns).
-    readonlyFields: Helpers.readonlyColumnsFor(props.field, isAdd),
+    // holds, filled in freely on a new row (like the old table field's readonlyColumns) ;
+    // a protected row keeps its protectedColumns as well
+    readonlyFields: Helpers.readonlyColumnsFor(props.field, isAdd, row),
 
     isAdd,
     onSave: (value) => applySave(value, index),
@@ -275,6 +284,23 @@ function defaultRow() {
   return {};
 }
 
+// the names of the subform's fields
+const subformFieldNames = computed(
+  () => new Set((props.subform?.fields || []).map((f) => f?.name).filter((n) => typeof n === 'string')),
+);
+
+// a row's values for its editor : the subform's fields only
+function fieldsOf(row) {
+  // a subform without fields : the row as it is, its output aside
+  if (!subformFieldNames.value.size) return (({ __output__: _, ...rest }) => rest)(row);
+  return Object.fromEntries(Object.entries(row).filter(([k]) => subformFieldNames.value.has(k)));
+}
+
+// a row's other columns (its markers, a protectMarker, data from a query), its output aside
+function columnsBesideFields(row) {
+  return Object.fromEntries(Object.entries(row).filter(([k]) => k !== '__output__' && !subformFieldNames.value.has(k)));
+}
+
 function applySave(value, index) {
   const isAdd = index == null;
 
@@ -283,6 +309,13 @@ function applySave(value, index) {
     rows.value.push(value);
   } else {
     const existing = rows.value[index] || {};
+    // the columns the editor did not hold stay as they were, a protected row protected
+    value = { ...columnsBesideFields(existing), ...value };
+    // and its protect column in its output too, as it was (a $(list) placeholder reads it)
+    const protect = markers.value.protect;
+    if (protect && existing[protect] && value.__output__ && typeof value.__output__ === 'object') {
+      value.__output__ = { ...value.__output__, [protect]: existing[protect] };
+    }
     if (insertMarker.value && existing[insertMarker.value]) {
       value = withMarker(value, insertMarker.value);
     } else if (updateMarker.value) {
@@ -317,7 +350,7 @@ function deleteQuestion(row) {
 // a row deleted, once the dialog is answered yes
 async function removeItem(index) {
   const row = rows.value[index];
-  if (!row) return;
+  if (!row || !canDelete(row)) return;
   if (!(await askConfirm(deleteQuestion(row), { title: t('common.delete'), icon: 'trash' }))) return;
   if (insertMarker.value && row[insertMarker.value]) {
     rows.value.splice(index, 1);
@@ -341,8 +374,9 @@ function isDeleted(row) {
 }
 
 // When deletion is disabled, you can still delete rows you added in this
-// session (i.e. rows carrying the insertMarker).
+// session (i.e. rows carrying the insertMarker). A protected row (protectMarker) never.
 function canDelete(row) {
+  if (Helpers.isProtectedRow(props.field, row)) return false;
   if (allowDelete.value) return true;
   if (insertMarker.value && row && row[insertMarker.value]) return true;
   return false;
@@ -406,18 +440,27 @@ function canDelete(row) {
               <td>
                 <template v-if="isDeleted(row)">
                   <span class="me-2 text-secondary"><font-awesome-icon icon="pencil-alt" /></span>
-                  <span class="me-2 text-success" role="button" @click="undoRemove(index)"
+                  <span
+                    class="me-2 text-success"
+                    role="button"
+                    :title="t('form.undoDeleteRow')"
+                    @click="undoRemove(index)"
                     ><font-awesome-icon icon="undo"
                   /></span>
                 </template>
                 <template v-else>
-                  <span role="button" class="me-2 text-orange" @click="openEditor({ row, index })"
+                  <span
+                    role="button"
+                    class="me-2 text-orange"
+                    :title="t('common.edit')"
+                    @click="openEditor({ row, index })"
                     ><font-awesome-icon icon="pencil-alt"
                   /></span>
                   <span
                     role="button"
                     class="me-2"
                     :class="canDelete(row) ? 'text-danger' : 'text-secondary'"
+                    :title="canDelete(row) ? t('common.delete') : t('form.cannotDeleteRow')"
                     @click="canDelete(row) && removeItem(index)"
                     ><font-awesome-icon icon="times"
                   /></span>
@@ -442,7 +485,11 @@ function canDelete(row) {
             </tr>
             <tr v-if="allowInsert">
               <td>
-                <span role="button" class="me-2 text-success" @click="openEditor({ row: null, index: null })"
+                <span
+                  role="button"
+                  class="me-2 text-success"
+                  :title="addTitle()"
+                  @click="openEditor({ row: null, index: null })"
                   ><font-awesome-icon icon="plus-square"
                 /></span>
               </td>

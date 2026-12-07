@@ -2926,6 +2926,8 @@ export default {
       deleteMarker: '削除した行を専用のフィールドで示す。',
       insertMarker: '追加した行を専用のフィールドで示す。',
       updateMarker: '変更した行を専用のフィールドで示す。',
+      protectMarker: 'true のとき行の削除を防ぐ、その行の列。',
+      protectedColumns: '保護された行で読み取り専用のままになる列。',
       sticky: 'ドロップダウンを常に開いておく。',
       horizontal: '選択肢を横に並べる。',
       editable: '式の値を手で変更できる。',
@@ -3596,6 +3598,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: '{name} を削除しますか？',
     deleteRow: 'この行を削除しますか？',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: '削除を元に戻す',
+    cannotDeleteRow: 'この行は削除できません',
     jobReadFailed: 'ジョブを読み取れませんでした。',
     prefillFieldFailed: 'クエリまたは式が失敗したため、保存された値を確認できませんでした',
     warnSelfReference: "'{field}' が自分自身を参照しています",

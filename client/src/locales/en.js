@@ -2929,6 +2929,8 @@ export default {
       deleteMarker: 'Marks deleted rows in a field of their own.',
       insertMarker: 'Marks added rows in a field of their own.',
       updateMarker: 'Marks changed rows in a field of their own.',
+      protectMarker: 'A column of the row that, when true, keeps it from being deleted.',
+      protectedColumns: 'Its columns that protected rows keep read only.',
       sticky: 'Keeps the dropdown always open.',
       horizontal: 'Shows the choices side by side.',
       editable: "The expression's value can be changed by hand.",
@@ -3607,6 +3609,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Delete {name}?',
     deleteRow: 'Delete this row?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Undo delete',
+    cannotDeleteRow: "This row can't be deleted",
     jobReadFailed: 'The job could not be read.',
     prefillFieldFailed: 'its query or expression failed, so the stored value could not be checked',
     warnSelfReference: "'{field}' has a self reference",

@@ -3058,6 +3058,8 @@ export default {
       deleteMarker: 'Marque les lignes supprimées dans un champ dédié.',
       insertMarker: 'Marque les lignes ajoutées dans un champ dédié.',
       updateMarker: 'Marque les lignes modifiées dans un champ dédié.',
+      protectMarker: 'Une colonne de la ligne qui, si elle est vraie, empêche sa suppression.',
+      protectedColumns: 'Ses colonnes qui restent en lecture seule sur les lignes protégées.',
       sticky: 'Garde la liste toujours ouverte.',
       horizontal: 'Affiche les choix côte à côte.',
       editable: "La valeur de l'expression peut être modifiée à la main.",
@@ -3739,6 +3741,9 @@ export default {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Supprimer {name} ?',
     deleteRow: 'Supprimer cette ligne ?',
+    // a list row's icons : the undo of a marked delete, the grey cross of a row kept
+    undoDeleteRow: 'Annuler la suppression',
+    cannotDeleteRow: 'Cette ligne ne peut pas être supprimée',
     jobReadFailed: "Le job n'a pas pu être lu.",
     prefillFieldFailed: "sa requête ou son expression a échoué, la valeur enregistrée n'a donc pas pu être vérifiée",
     warnSelfReference: "'{field}' fait référence à lui-même",
