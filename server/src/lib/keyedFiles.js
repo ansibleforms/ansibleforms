@@ -378,15 +378,15 @@ async function assertRteEntries(at, value) {
  *     the text written ; '' when removed), removed (boolean) }.
  *
  * Raises:
- *   Errors.BadRequestError: no text or hash sent, a text that is not valid (its reason said),
- *     or a text over the size the Designer edits.
+ *   Errors.BadRequestError: no text or hash sent, a text that is not valid (its reason said).
  *   Errors.ConflictError: the file changed since it was read, a name taken, a ytt template.
  *   Errors.NotFoundError: the file is not one of the key's.
+ *   Errors.PayloadTooLargeError: a text over the size the Designer edits.
  */
 export async function writeKeyedFile(where, text, baseHash) {
   if (typeof text !== "string") throw new Errors.BadRequestError("The file's text is required");
   if (typeof baseHash !== "string") throw new Errors.BadRequestError("The hash of the text it replaces is required ('' for a new file)");
-  if (Buffer.byteLength(text, "utf8") > MAX_BYTES) throw new Errors.BadRequestError("The file is too large to save here");
+  if (Buffer.byteLength(text, "utf8") > MAX_BYTES) throw new Errors.PayloadTooLargeError("The file is too large to save here");
   const at = await locate(where, true);
   const remove = !text.trim();
   // step 1 : the text's own checks, before anything is read under the claim
