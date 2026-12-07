@@ -460,6 +460,40 @@ const Helpers = {
   },
 
   /**
+   * The help line of the option picked in an enum or a radio (its `helpColumn`).
+   *
+   * The field's `helpColumn` names a column of its options : the option picked shows that
+   * column's text under the field, in place of the field's own `help`. Nothing picked,
+   * several options picked, or an option without that column : none, the field's `help`
+   * shows.
+   *
+   * Args:
+   *   field (Object): the field definition (its `type`, `helpColumn` and `values`).
+   *   value (any): the field's value : an enum's record (or records), a radio's value.
+   *
+   * Returns:
+   *   string|undefined: the option's help text, undefined when the field's help applies.
+   */
+  optionHelp(field, value) {
+    // 1. only an enum or a radio with a helpColumn
+    const column = field?.helpColumn;
+    if (!column || typeof column !== 'string' || !['enum', 'radio'].includes(field.type)) return undefined;
+    // 2. the option picked : an enum holds its record (one in a list when it allows several),
+    //    a radio its value, its record found among its values
+    let record = value;
+    if (Array.isArray(record)) record = record.length === 1 ? record[0] : undefined;
+    if (field.type === 'radio' && (record === null || typeof record !== 'object')) {
+      const values = Array.isArray(field.values) ? field.values : [];
+      record = values.find((v) => v && typeof v === 'object' && v.value === value);
+    }
+    if (!record || typeof record !== 'object') return undefined;
+    // 3. its column's text, when it has one
+    const text = record[column];
+    if (typeof text === 'number') return String(text);
+    return typeof text === 'string' && text.trim() !== '' ? text : undefined;
+  },
+
+  /**
    * The subform fields a list keeps read only in the row being edited.
    *
    * A `list` field's `readonlyColumns` names subform fields that cannot change on a
@@ -476,6 +510,7 @@ const Helpers = {
    * Returns:
    *   Array<string>: the names of the read-only subform fields, empty when there are none.
    */
+
   readonlyColumnsFor(field, isAdd, row) {
     // 1. a new row is filled in completely
     if (isAdd) return [];

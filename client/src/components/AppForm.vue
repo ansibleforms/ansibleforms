@@ -353,6 +353,17 @@ const fieldLabels = computed(() => {
 const fieldHelp = computed(() => {
   const help = {};
   props.currentForm.fields?.forEach((field) => {
+    // an enum or a radio with a helpColumn : the option picked gives its own help line, the
+    // field's help while none is (Helpers.optionHelp) ; its placeholders resolved alike
+    if (field.helpColumn && ['enum', 'radio'].includes(field.type)) {
+      help[field.name] = computed(() => {
+        const text = Helpers.optionHelp(field, form.value[field.name]) ?? field.help ?? '';
+        if (typeof text !== 'string' || !/\$\(([^)]+)\)/.test(text)) return text;
+        const result = replacePlaceholderInString(text, false);
+        return result.value !== undefined ? result.value : text;
+      });
+      return;
+    }
     if (field.help && typeof field.help === 'string' && /\$\(([^)]+)\)/.test(field.help)) {
       // Has placeholder - create reactive computed
       help[field.name] = computed(() => {

@@ -3066,6 +3066,7 @@ export default {
       yamlError: 'El missatge si el YAML no és vàlid.',
       valueColumn: "La columna de l'opció enviada com a valor.",
       previewColumn: "La columna mostrada per a l'opció.",
+      helpColumn: "La columna el text de la qual és l'ajuda de l'opció triada.",
       placeholderColumn: 'La columna usada als marcadors.',
       dbConfig: 'La connexió de base de dades de la seva consulta.',
       model: 'On va el seu valor a les extravars.',

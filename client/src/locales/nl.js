@@ -2991,6 +2991,7 @@ export default {
       yamlError: 'Het bericht als de YAML ongeldig is.',
       valueColumn: 'De kolom van de keuze die als waarde wordt verstuurd.',
       previewColumn: 'De kolom getoond voor de keuze.',
+      helpColumn: 'De kolom waarvan de tekst de hulpregel van de gekozen optie is.',
       placeholderColumn: 'De kolom gebruikt in placeholders.',
       dbConfig: 'De databaseverbinding van zijn query.',
       model: 'Waar zijn waarde in de extravars komt.',

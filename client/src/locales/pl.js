@@ -3043,6 +3043,7 @@ export default {
       yamlError: 'Komunikat przy niepoprawnym YAML.',
       valueColumn: 'Kolumna wyboru wysyłana jako wartość.',
       previewColumn: 'Kolumna pokazywana dla wyboru.',
+      helpColumn: 'Kolumna, której tekst jest linią pomocy wybranej opcji.',
       placeholderColumn: 'Kolumna używana w symbolach.',
       dbConfig: 'Połączenie z bazą dla jego zapytania.',
       model: 'Gdzie trafia jego wartość w extravars.',

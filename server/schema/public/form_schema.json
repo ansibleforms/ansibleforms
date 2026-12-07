@@ -1979,6 +1979,25 @@
           "type": "array",
           "items": {
             "type": "object",
+            "if": {
+              "properties": {
+                "type": {
+                  "not": {
+                    "enum": [
+                      "enum",
+                      "radio"
+                    ]
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "helpColumn": {
+                  "not": {}
+                }
+              }
+            },
             "required": [
               "type",
               "name"
@@ -4671,6 +4690,9 @@
               "previewColumn": {
                 "type": "string"
               },
+              "helpColumn": {
+                "type": "string"
+              },
               "placeholderColumn": {
                 "type": "string"
               },
@@ -6889,6 +6911,25 @@
             "type": "array",
             "items": {
               "type": "object",
+              "if": {
+                "properties": {
+                  "type": {
+                    "not": {
+                      "enum": [
+                        "enum",
+                        "radio"
+                      ]
+                    }
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "helpColumn": {
+                    "not": {}
+                  }
+                }
+              },
               "required": [
                 "type",
                 "name"
@@ -9579,6 +9620,9 @@
                   "type": "string"
                 },
                 "previewColumn": {
+                  "type": "string"
+                },
+                "helpColumn": {
                   "type": "string"
                 },
                 "placeholderColumn": {
