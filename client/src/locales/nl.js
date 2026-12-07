@@ -1019,7 +1019,7 @@ export default {
       credentialHelp: 'Een referentie van het type Database: het databasetype, de server, de database en de login.',
       noUse: 'Geen formulier bevraagt deze database',
     },
-    // Connections > Registries : the container registries the runtime environments are pushed to
+    // Connections > Registries : the container registries the execution environments are pushed to
     registries: {
       // under its page's Enabled : what turning it off does
       enabledHelp: 'Uitgeschakeld wordt er niets naartoe gebouwd of uit opgehaald.',
@@ -2645,7 +2645,7 @@ export default {
     hasWarnings: 'Deze configuratie heeft',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
+    // the EE images, their builds and the builders (AppEeImages)
     rte: {
       noRegistries: 'Nog geen registries geconfigureerd',
       noCollections: 'Nog geen collections geconfigureerd',
@@ -3022,7 +3022,7 @@ export default {
     visualNotAMap: 'geen map',
     menuPreviewHint:
       'Het menu van de formulierenpagina, uit de categorieën zoals ze nu zijn. Een categorie zonder formulieren wordt daar niet getoond.',
-    // Restore : an earlier version of the file or the runtime environment open
+    // Restore : an earlier version of the file or the execution environment open
     versions: {
       button: 'Eerdere versie terugzetten',
       title: 'Eerdere versie terugzetten',

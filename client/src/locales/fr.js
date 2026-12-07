@@ -1022,7 +1022,7 @@ export default {
       credentialHelp: 'Un identifiant de type Base de données : type de base, serveur, base et connexion.',
       noUse: "Aucun formulaire n'interroge cette base de données",
     },
-    // Connections > Registries : the container registries the runtime environments are pushed to
+    // Connections > Registries : the container registries the execution environments are pushed to
     registries: {
       // under its page's Enabled : what turning it off does
       enabledHelp: 'Désactivé, rien n’y est construit ni n’en est récupéré.',
@@ -2723,7 +2723,7 @@ export default {
     hasWarnings: 'Cette configuration contient',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
+    // the EE images, their builds and the builders (AppEeImages)
     rte: {
       noRegistries: 'Aucun registre configuré pour le moment',
       noCollections: 'Aucune collection configurée pour le moment',
@@ -3100,7 +3100,7 @@ export default {
     visualNotAMap: 'pas une table',
     menuPreviewHint:
       "Le menu de la page Formulaires, à partir des catégories telles qu'elles sont. Une catégorie sans formulaire n'y figure pas.",
-    // Restore : an earlier version of the file or the runtime environment open
+    // Restore : an earlier version of the file or the execution environment open
     versions: {
       button: 'Restaurer une version antérieure',
       title: 'Restaurer une version antérieure',

@@ -1018,7 +1018,7 @@ export default {
       credentialHelp: 'Poświadczenie typu Baza danych: typ bazy danych, serwer, baza danych i login.',
       noUse: 'Żaden formularz nie odpytuje tej bazy danych',
     },
-    // Connections > Registries : the container registries the runtime environments are pushed to
+    // Connections > Registries : the container registries the execution environments are pushed to
     registries: {
       // under its page's Enabled : what turning it off does
       enabledHelp: 'Wyłączony: nic nie jest do niego budowane ani z niego pobierane.',
@@ -2698,7 +2698,7 @@ export default {
     hasWarnings: 'Ta konfiguracja zawiera',
   },
   designer: {
-    // the RTE images, their builds and the builders (AppEeImages, AppRteBuilds, AppRteBuilders)
+    // the EE images, their builds and the builders (AppEeImages)
     rte: {
       noRegistries: 'Nie skonfigurowano jeszcze rejestrów',
       noCollections: 'Nie skonfigurowano jeszcze kolekcji',
@@ -3073,7 +3073,7 @@ export default {
     visualNotAMap: 'to nie mapa',
     menuPreviewHint:
       'Menu strony Formularze, z kategorii w obecnej postaci. Kategoria bez formularzy nie jest tam pokazywana.',
-    // Restore : an earlier version of the file or the runtime environment open
+    // Restore : an earlier version of the file or the execution environment open
     versions: {
       button: 'Przywróć wcześniejszą wersję',
       title: 'Przywróć wcześniejszą wersję',

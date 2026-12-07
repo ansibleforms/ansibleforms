@@ -5,7 +5,7 @@ every job runs on a **runner**, a row of the `runners` table with a type.
 
 | Type | Runs | What it is |
 |---|---|---|
-| `rte` | playbooks (`type: ansible` forms) | a runtime environment container: this server started with `AF_ROLE=rte`, image `ghcr.io/ansibleforms/ansibleforms-rte-full` (or `-rte-core`, `-rte-base`) |
+| `rte` | playbooks (`type: ansible` forms) | an AnsibleForms runner container: this server started with `AF_ROLE=rte`, image `ghcr.io/ansibleforms/ansibleforms-rte-full` (or `-rte-core`, `-rte-base`) |
 | `awx` | templates (`type: awx` forms) | AWX / Ansible Automation Platform / Ascender |
 | `semaphore` | templates (`type: awx` forms that name it with `runner:`) | Semaphore UI, one project per runner (`project` is its id), signed in with an API token |
 | `rundeck` | jobs (`type: awx` forms that name it with `runner:`) | Rundeck, one project per runner (`project` is its name), signed in with an API token, API v41 |
@@ -101,7 +101,7 @@ the RTE's `RTE_TOKEN`, its url the inbound RTE's address.
 | `rte/ansible-core.js` | The one place a playbook runs: `runAnsibleJob`, `buildAnsibleArgs` (no shell), `executeCommand` (process group, abort flag, output limit, job log). |
 | `models/runner.model.js` | The `runners` table: per-type validation, one default per type, masked secrets. |
 | `models/job.model.js` | `Job.launch`, `Job.continue` (approval), multistep, notifications, `Job.lastOrder`. |
-| [ansibleforms/rte](https://github.com/ansibleforms/rte) | The RTE images in three layers, built there from this server: the base (no python, no ansible), core (ansible-core and the essentials), full (the ansible package with collections and what the v6 image had), and examples to build your own on them. |
+| [ansibleforms/rte](https://github.com/ansibleforms/rte) | The EE images in three layers, built there from this server: the base (no python, no ansible), core (ansible-core and the essentials), full (the ansible package with collections and what the v6 image had), and examples to build your own on them. |
 
 ### The runner contract
 
@@ -242,7 +242,7 @@ app releases; Test connection and the Status page show its release next to the c
 
 The contract number goes up only when a change would break older RTEs, and the release notes
 then say *RTEs must be updated*. Until you update them, Test connection refuses them with that
-reason and the Status page shows them in red. The RTE image is still published with every
+reason and the Status page shows them in red. The EE image is still published with every
 release, so its tags always match the controller's.
 
 ## Using a runner, step by step
