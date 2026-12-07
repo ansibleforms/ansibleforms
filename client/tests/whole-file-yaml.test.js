@@ -58,18 +58,18 @@ describe('useWholeFileYaml', () => {
       withEntry: (text, before, now) => withImageFields(text, 0, before, now),
       onRead,
     });
-    file.load({ text: 'runner_rte:\n  - name: one # kept\n    arch: all\n', hash: 'h' });
+    file.load({ text: 'runner_execution_environments:\n  - name: one # kept\n    arch: all\n', hash: 'h' });
     await nextTick();
     expect(onRead).not.toHaveBeenCalled();
     // a field changed in the Visual tab : only that field, the comment kept, not read back
     file.writeEntry({ name: 'one', arch: 'amd64' });
     await nextTick();
-    expect(file.text.value).toBe('runner_rte:\n  - name: one # kept\n    arch: amd64\n');
+    expect(file.text.value).toBe('runner_execution_environments:\n  - name: one # kept\n    arch: amd64\n');
     expect(onRead).not.toHaveBeenCalled();
     // typed in the YAML tab : read
-    file.text.value = 'runner_rte:\n  - name: two\n';
+    file.text.value = 'runner_execution_environments:\n  - name: two\n';
     await nextTick();
-    expect(onRead).toHaveBeenCalledWith('runner_rte:\n  - name: two\n');
+    expect(onRead).toHaveBeenCalledWith('runner_execution_environments:\n  - name: two\n');
   });
 
   it('a save takes the text the server wrote, and keeps what was typed meanwhile', () => {

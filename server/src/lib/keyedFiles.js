@@ -4,7 +4,7 @@
 /*  The files of a usage key, read and written whole : the        */
 /*  categories' (controller_categories:), the constants'          */
 /*  (controller_constants:) and the execution environments'         */
-/*  (runner_rte:). The Designer's YAML tab of these sections is   */
+/*  (runner_execution_environments:). The Designer's YAML tab of these sections is   */
 /*  the file as it is on disk, its top key, every entry, its      */
 /*  comments and its blank lines ; a save writes the text as it   */
 /*  is sent, once it is checked :                                 */
@@ -34,7 +34,7 @@ import Repo from "../models/repo.model.js";
 import AJVErrorParser from "../models/ajvErrorParser.model.js";
 import { keySources, filesOf, homeFile, rootOf, isTemplate, entriesOf, CONFIG_KEYS } from "./configKeys.js";
 import { listImages, normalizeImage, rteRepositories } from "./rteImages.js";
-import { fileKeyOf } from "./repoObjects/types.js";
+import { fileKeyOf, fileKeysOf, fileKeyIn } from "./repoObjects/types.js";
 import { fileInRepository, savedYamlText } from "./repoObjects/yamlFile.js";
 import { scanRepository, forgetScans } from "./repoObjects/repoFiles.js";
 import { withWriteClaim } from "./repoObjects/engine.js";
@@ -112,7 +112,7 @@ async function locateConfigKey(usage, repository, file, writing) {
 
 /**
  * A file of the execution environments, located : a YAML file of a repository used for them, one
- * giving runner_rte: (or seeming to, when it cannot be read) or, for a write, one not there yet.
+ * giving runner_execution_environments: (or seeming to, when it cannot be read) or, for a write, one not there yet.
  *
  * Args:
  *   repository (string): the repository.
@@ -124,7 +124,7 @@ async function locateConfigKey(usage, repository, file, writing) {
  *
  * Raises:
  *   Errors.BadRequestError: no repository used for them of that name, or no YAML file of it.
- *   Errors.NotFoundError: the file is not one giving runner_rte:.
+ *   Errors.NotFoundError: the file is not one giving runner_execution_environments:.
  */
 async function locateRte(repository, file, writing) {
   const name = String(repository ?? "");
@@ -243,10 +243,14 @@ function parsedMap(text) {
  * Raises:
  *   Errors.BadRequestError: another top key (named), or none of the section's.
  */
-function assertTopKeys(value, fileKey) {
-  const other = Object.keys(value).filter((k) => k !== fileKey);
+function assertTopKeys(value, fileKey, usage) {
+  // a key the section had before (runner_rte:) is still taken, one of them only
+  const allowed = usage ? fileKeysOf(usage) : [fileKey];
+  const other = Object.keys(value).filter((k) => !allowed.includes(k));
   if (other.length) throw new Errors.BadRequestError(`Unknown top key ${other.map((k) => `'${k}'`).join(", ")}: only '${fileKey}' is allowed`);
-  if (!(fileKey in value)) throw new Errors.BadRequestError(`The file does not give '${fileKey}:'`);
+  const given = allowed.filter((k) => k in value);
+  if (!given.length) throw new Errors.BadRequestError(`The file does not give '${fileKey}:'`);
+  if (given.length > 1) throw new Errors.BadRequestError(`The file gives ${given.map((k) => `'${k}:'`).join(" and ")}: keep '${fileKey}:' only`);
 }
 
 // the base schema's parts the categories and the constants are checked with, compiled once
@@ -306,7 +310,7 @@ function assertConfigEntries(at, value) {
     } catch (e) {
       throw new Errors.ConflictError(`${f.file} is not read (${e.message.split("\n")[0]}): fix it first`);
     }
-    add(f.file, entriesOf(read[at.fileKey], k.list));
+    add(f.file, entriesOf(read[fileKeyIn(at.usage, read)], k.list));
   }
   if (value !== undefined) add(at.rel, entriesOf(own, k.list));
   // step 3 : the whole, as the base schema wants it
@@ -323,7 +327,7 @@ function assertConfigEntries(at, value) {
  *
  * Args:
  *   at (object): the file's place (locateRte).
- *   value (any): the runner_rte: value of the text saved ; undefined for a file removed.
+ *   value (any): the runner_execution_environments: value of the text saved ; undefined for a file removed.
  *
  * Raises:
  *   Errors.BadRequestError: a value that is no list, a definition that is not valid (its place said).
@@ -390,8 +394,8 @@ export async function writeKeyedFile(where, text, baseHash) {
   if (!remove) {
     if (isTemplate(text)) throw new Errors.BadRequestError("A ytt template is not saved here: change it in git");
     const map = parsedMap(text);
-    assertTopKeys(map, at.fileKey);
-    value = map[at.fileKey];
+    assertTopKeys(map, at.fileKey, at.usage);
+    value = map[fileKeyIn(at.usage, map)];
   }
   // the text written : the one sent, the document start marker (---) given it when it changes the
   // file (savedYamlText, step 2) ; the one the answer gives back, with its hash

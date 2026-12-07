@@ -1456,7 +1456,7 @@ export default {
         constants:
           '定数を、いずれかの YAML ファイルの controller_constants: の下に（config.yaml もまだ読まれますが非推奨）',
         repositories: '他のリポジトリ。任意の YAML ファイルの controller_repositories: リストの項目',
-        rte: '実行環境、いずれかの YAML ファイルの runner_rte: リストの項目',
+        rte: '実行環境、いずれかの YAML ファイルの runner_execution_environments: リストの項目',
       },
       usageOnTitle: '{type} をオンにする',
       usageOnQuestion: '{name} を {type} に使用しますか？',
@@ -2630,7 +2630,7 @@ export default {
       pickOne: '右側で実行環境を選ぶか、新しく作成してください。',
       noImages: '実行環境はまだありません: 新しく作成してください。',
       yamlMap: '実行環境はそのフィールドのマップです。',
-      fileList: 'ファイルは runner_rte: をリストで指定する必要があります。',
+      fileList: 'ファイルは runner_execution_environments: をリストで指定する必要があります。',
       entryGone: '{name} はもうファイルにありません。',
       saved: '{name} を {file} に保存しました',
       removeAsk: '{name} をファイルから削除しますか？',

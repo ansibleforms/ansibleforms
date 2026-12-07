@@ -1456,7 +1456,7 @@ export default {
         constants:
           'The constants, under controller_constants: in one of its YAML files (config.yaml still read, deprecated)',
         repositories: 'The other repositories, entries of a controller_repositories: list in any of its YAML files',
-        rte: 'Execution environments, entries of a runner_rte: list in any of its YAML files',
+        rte: 'Execution environments, entries of a runner_execution_environments: list in any of its YAML files',
       },
       usageOnTitle: 'Turn on {type}',
       usageOnQuestion: 'Use {name} for {type}?',
@@ -2634,7 +2634,7 @@ export default {
       pickOne: 'Pick an execution environment on the right, or make a new one.',
       noImages: 'No execution environment yet: make a new one.',
       yamlMap: 'An execution environment is a map of its fields.',
-      fileList: 'The file must give runner_rte: as a list.',
+      fileList: 'The file must give runner_execution_environments: as a list.',
       entryGone: '{name} is no longer in the file.',
       saved: '{name} saved in {file}',
       removeAsk: 'Remove {name} from its file?',

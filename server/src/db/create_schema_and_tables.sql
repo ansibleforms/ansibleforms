@@ -595,7 +595,7 @@ CREATE TABLE `repositories` (
   `use_for_constants` tinyint(4) DEFAULT 0,
   -- the workflows the designer builds (one repository only)
   `use_for_workflows` tinyint(4) DEFAULT 0,
-  -- the RTE images a builder builds (runner_rte:), any number of repositories
+  -- the RTE images a builder builds (runner_execution_environments:), any number of repositories
   `use_for_rte` tinyint(4) DEFAULT 0,
   -- the inventories the playbook forms name (inventory: <name>)
   `use_for_inventories` tinyint(4) DEFAULT 0,

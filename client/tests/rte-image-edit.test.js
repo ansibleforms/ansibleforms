@@ -97,7 +97,8 @@ describe('the EE images YAML tab dialogs', () => {
 });
 
 // ===========================================================================
-// the file open, edited whole : its runner_rte: list, an image written back into its entry
+// the file open, edited whole : its runner_execution_environments: list (runner_rte: in a file of
+// before 7.10.0), an image written back into its entry
 // ===========================================================================
 
 describe('the file of the images, as its YAML tab edits it whole', () => {
@@ -134,6 +135,18 @@ describe('the file of the images, as its YAML tab edits it whole', () => {
     const before = { name: 'rte-vmware', python: '3.14', os_packages: ['sshpass'] };
     const next = withImageFields(FILE, 0, before, { name: 'rte-vmware', python: '3.14' });
     expect(rteListIn(next).list[0]).toEqual({ name: 'rte-vmware', python: '3.14' });
+  });
+
+  it('a file of before 7.10.0 (runner_rte:) : read, and its key renamed by a change, comments kept', () => {
+    const renamed = FILE.replace('runner_rte:', 'runner_execution_environments:');
+    expect(rteListIn(renamed).list.map((e) => e.name)).toEqual(['rte-vmware', 'rte-netapp']);
+    const before = { name: 'rte-netapp', python: '3.13' };
+    const next = withImageFields(FILE, 1, before, { ...before, description: 'NetApp' });
+    expect(next).toContain("# the infra team's images\nrunner_execution_environments:\n  # vmware\n");
+    expect(next).not.toContain('runner_rte');
+    expect(rteListIn(next).list[1].description).toBe('NetApp');
+    // nothing changed : not renamed, the text as it is
+    expect(withImageFields(FILE, 1, before, { ...before })).toBe(FILE);
   });
 
   it("the line an image's entry starts on : the YAML tab's cursor", () => {

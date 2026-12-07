@@ -4,7 +4,7 @@
 /*  an image's draft set or added - its python, its ansible-core, */
 /*  a collection, packages, its registry, its signing key. And    */
 /*  the file of the images open, as its YAML tab edits it whole : */
-/*  its runner_rte: list read, an image written back into its     */
+/*  its runner_execution_environments: list read, an image written back into its     */
 /*  entry, the rest of the file as it is.                         */
 /*                                                                */
 /******************************************************************/
@@ -105,33 +105,63 @@ export function applyRteInsert(draft, key, v, fit) {
 }
 
 // ===========================================================================
-// THE FILE OPEN : ITS runner_rte: LIST
+// THE FILE OPEN : ITS runner_execution_environments: LIST
 // ===========================================================================
 
 // the top key a file gives its images by
-export const RTE_KEY = 'runner_rte';
+export const RTE_KEY = 'runner_execution_environments';
+
+// every top key a file may give them by : its own, then runner_rte:, its name before 7.10.0, still read
+export const RTE_KEYS = [RTE_KEY, 'runner_rte'];
 
 /**
- * The runner_rte: list of a file's text, parsed.
+ * The top key a parsed file gives its images by : its own, else its name before (runner_rte).
+ *
+ * Args:
+ *   value (any): the file's parsed text.
+ *
+ * Returns:
+ *   string: the key ; RTE_KEY when it gives none.
+ */
+export function rteKeyIn(value) {
+  const isMap = !!value && typeof value === 'object' && !Array.isArray(value);
+  return RTE_KEYS.find((k) => isMap && k in value) ?? RTE_KEY;
+}
+
+/**
+ * A file's document with its images under RTE_KEY : its key of before (runner_rte:) renamed in
+ * place, its comments and everything else kept.
+ *
+ * Args:
+ *   doc (YAML.Document): the file's document, changed.
+ */
+function renameOldKey(doc) {
+  if (!YAML.isMap(doc.contents) || doc.has(RTE_KEY)) return;
+  const pair = doc.contents.items.find((p) => YAML.isScalar(p.key) && RTE_KEYS.slice(1).includes(p.key.value));
+  if (pair) pair.key.value = RTE_KEY;
+}
+
+/**
+ * The runner_execution_environments: list of a file's text (runner_rte: in one of before), parsed.
  *
  * Args:
  *   text (string): the file's text.
  *
  * Returns:
  *   object: { list (the entries, plain), doc (the document) } ; { error } when the text does not
- *     read (the parser's first line), { notList: true } when it gives no runner_rte: list.
+ *     read (the parser's first line), { notList: true } when it gives no such list.
  */
 export function rteListIn(text) {
   const doc = YAML.parseDocument(String(text ?? ''));
   if (doc.errors.length) return { error: doc.errors[0].message.split('\n')[0] };
   const value = doc.toJS();
-  const list = value && typeof value === 'object' && !Array.isArray(value) ? value[RTE_KEY] : undefined;
+  const list = value && typeof value === 'object' && !Array.isArray(value) ? value[rteKeyIn(value)] : undefined;
   if (!Array.isArray(list)) return { notList: true };
   return { list, doc };
 }
 
 /**
- * The line an entry of a file's runner_rte: list starts on : the YAML tab's cursor put there.
+ * The line an entry of a file's list of images starts on : the YAML tab's cursor put there.
  *
  * Args:
  *   text (string): the file's text.
@@ -143,7 +173,7 @@ export function rteListIn(text) {
 export function rteEntryLine(text, index) {
   const read = rteListIn(text);
   if (!read.doc) return 0;
-  const offset = read.doc.get(RTE_KEY, true)?.items?.[index]?.range?.[0];
+  const offset = read.doc.get(rteKeyIn(read.doc.toJS()), true)?.items?.[index]?.range?.[0];
   return typeof offset === 'number' ? String(text).slice(0, offset).split('\n').length : 0;
 }
 
@@ -154,7 +184,7 @@ export function rteEntryLine(text, index) {
  *
  * Args:
  *   text (string): the file's text.
- *   index (number): the entry's place in the runner_rte: list.
+ *   index (number): the entry's place in the file's list of images.
  *   before (object): the image as it was read (its definition, as the editor gives it).
  *   now (object): the image now.
  *
@@ -164,7 +194,7 @@ export function rteEntryLine(text, index) {
 export function withImageFields(text, index, before, now) {
   const doc = YAML.parseDocument(String(text ?? ''));
   if (doc.errors.length) return null;
-  const item = doc.get(RTE_KEY, true)?.items?.[index];
+  const item = doc.get(rteKeyIn(doc.toJS()), true)?.items?.[index];
   if (!YAML.isMap(item)) return null;
   let changed = false;
   for (const key of new Set([...Object.keys(before || {}), ...Object.keys(now || {})])) {
@@ -173,6 +203,9 @@ export function withImageFields(text, index, before, now) {
     if (now?.[key] === undefined) item.delete(key);
     else item.set(key, doc.createNode(now[key]));
   }
-  // nothing changed : the text as it is ; no line folded : a long value stays on its line
-  return changed ? doc.toString({ lineWidth: 0 }) : String(text);
+  // nothing changed : the text as it is ; no line folded : a long value stays on its line ; a
+  // change renames the key of before (runner_rte:), as the server's saves do
+  if (!changed) return String(text);
+  renameOldKey(doc);
+  return doc.toString({ lineWidth: 0 });
 }

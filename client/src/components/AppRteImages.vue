@@ -3,9 +3,9 @@
 /*                                                                */
 /*  The Designer's EE images (server lib/rteImages.js) : the     */
 /*  definitions of the repositories used for them, each an entry  */
-/*  of a runner_rte: list. An explorer of them on the right, the  */
+/*  of a runner_execution_environments: list. An explorer of them on the right, the  */
 /*  one open on the left : Visual (its fields), YAML (the whole   */
-/*  file holding it, as it is on disk : runner_rte:, every image, */
+/*  file holding it, as it is on disk : runner_execution_environments:, every image, */
 /*  its comments) and Preview (the Dockerfile a builder is        */
 /*  handed, and its files). The file's text is what is edited :   */
 /*  the Visual tab reads the image from it and writes it back     */
@@ -39,7 +39,7 @@ import { useI18n } from 'vue-i18n';
 import { askConfirm } from '@/lib/confirmPrompt';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
-import { applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/rteImageEdit';
+import { applyRteInsert, rteListIn, rteEntryLine, withImageFields, RTE_KEYS } from '@/lib/rteImageEdit';
 import {
   treeRows,
   treeFolders,
@@ -111,7 +111,7 @@ const yamlText = ref('');
 const yamlError = ref('');
 // the file holding the image open : where it is ({ repository, file })
 const fileAt = ref(null);
-// the image's place in the file's runner_rte: list : it stays the one open while its name is
+// the image's place in the file's runner_execution_environments: list : it stays the one open while its name is
 // typed in the YAML
 const entryIndex = ref(-1);
 // the file's text now (the YAML tab's, the one source of truth : the Visual tab reads the image
@@ -757,7 +757,7 @@ function openImport() {
 }
 
 /**
- * Reads the file picked : its definitions (a runner_rte: list, a list, or one) offered in the
+ * Reads the file picked : its definitions (a runner_execution_environments: list, a list, or one) offered in the
  * shared dialog (AppImportPickDialog), a name an execution environment has unchecked and marked.
  *
  * Args:
@@ -1279,7 +1279,7 @@ const removeCollection = (i) => draft.value.collections.splice(i, 1);
  * one open line by line, both written the same way.
  *
  * Args:
- *   text (string): the definition's YAML (an entry of a runner_rte: list).
+ *   text (string): the definition's YAML (an entry of a runner_execution_environments: list).
  *
  * Returns:
  *   string: its YAML as the editor writes it (the text as it is when it is no map).
@@ -1308,7 +1308,7 @@ function restoreText(text) {
   const parsed = YAML.parse(text);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(t('designer.rte.yamlMap'));
   // a whole file (its entry not in that version) : the file's text
-  if (fileMode.value && 'runner_rte' in parsed) {
+  if (fileMode.value && RTE_KEYS.some((k) => k in parsed)) {
     fileText.value = text;
     return;
   }

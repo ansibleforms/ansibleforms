@@ -136,6 +136,14 @@ describe("a file's entries set from the Visual tab", () => {
     expect(fileTextProblem('other: 1\n', 'runner_rte')).toEqual({ unknown: 'other' });
     expect(fileTextProblem('- a\n', 'runner_rte')).toEqual({ missing: 'runner_rte' });
     expect(fileTextProblem('runner_rte: [', 'runner_rte').error).toBeTruthy();
+    // a key and its name before : either one taken, both refused, the missing one said by its own
+    const keys = ['runner_execution_environments', 'runner_rte'];
+    expect(fileTextProblem('runner_rte: []\n', keys)).toBeNull();
+    expect(fileTextProblem('runner_execution_environments: []\n', keys)).toBeNull();
+    expect(fileTextProblem('runner_execution_environments: []\nrunner_rte: []\n', keys)).toEqual({
+      unknown: 'runner_rte',
+    });
+    expect(fileTextProblem('- a\n', keys)).toEqual({ missing: 'runner_execution_environments' });
   });
 });
 

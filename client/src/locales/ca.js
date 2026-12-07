@@ -1558,7 +1558,7 @@ export default {
           'Les constants, sota controller_constants: en un dels seus fitxers YAML (config.yaml encara es llegeix, obsolet)',
         repositories:
           "Els altres repositoris, entrades d'una llista controller_repositories: en qualsevol dels seus fitxers YAML",
-        rte: "Entorns d'execució, entrades d'una llista runner_rte: en qualsevol dels seus fitxers YAML",
+        rte: "Entorns d'execució, entrades d'una llista runner_execution_environments: en qualsevol dels seus fitxers YAML",
       },
       usageOnTitle: 'Activar {type}',
       usageOnQuestion: 'Fer servir {name} per a {type}?',
@@ -2757,7 +2757,7 @@ export default {
       pickOne: "Tria un entorn a la dreta, o crea'n un de nou.",
       noImages: "Encara no hi ha cap entorn d'execució: crea'n un de nou.",
       yamlMap: "Un entorn d'execució és un mapa dels seus camps.",
-      fileList: 'El fitxer ha de donar runner_rte: com a llista.',
+      fileList: 'El fitxer ha de donar runner_execution_environments: com a llista.',
       entryGone: '{name} ja no és al fitxer.',
       saved: '{name} desat a {file}',
       removeAsk: 'Vols eliminar {name} del seu fitxer?',

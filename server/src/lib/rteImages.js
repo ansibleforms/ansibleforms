@@ -3,7 +3,7 @@
 /*                                                                */
 /*  The EE images : the definitions a builder builds an RTE      */
 /*  from, kept in the repositories used for them (use_for_rte),   */
-/*  entries of a runner_rte: list in any of their YAML files      */
+/*  entries of a runner_execution_environments: list in any of their YAML files      */
 /*  (lib/repoObjects/types.js), any name, any folder. Read from   */
 /*  the files as they are, never copied into the database ; a     */
 /*  save writes the entry back where it was (its comments and     */
@@ -21,7 +21,7 @@ import Repository from "../models/repository.model.js";
 import Errors from "./errors.js";
 import logger from "./logger.js";
 import { scanRepository, forgetScans } from "./repoObjects/repoFiles.js";
-import { fileKeyOf } from "./repoObjects/types.js";
+import { fileKeyOf, fileKeysOf, fileKeyIn } from "./repoObjects/types.js";
 import { editListEntry, appendListEntries, removeListEntry, applyEdits, fileInRepository } from "./repoObjects/yamlFile.js";
 import { withWriteClaim } from "./repoObjects/engine.js";
 import { gitVersions, gitVersion } from "./fileVersions.js";
@@ -31,6 +31,25 @@ import { ENABLED } from "./enabledRecords.js";
 
 // the key its files give it by, and the file a new one goes to
 export const RTE_KEY = fileKeyOf("rte");
+
+// the keys a file gave its definitions by before 7.10.0 (runner_rte:), still read
+const LEGACY_KEYS = fileKeysOf("rte").slice(1);
+
+/**
+ * A file's text with its definitions under RTE_KEY : a key it had before (runner_rte:) renamed on
+ * its own line, everything else (comments, order, spacing) as it was.
+ *
+ * Args:
+ *   text (string): the file's text.
+ *
+ * Returns:
+ *   string: the text, its key renamed when it was an old one.
+ */
+export function withCurrentKey(text) {
+  let out = String(text ?? "");
+  for (const old of LEGACY_KEYS) out = out.replace(new RegExp(`^(["']?)${old}\\1([ \\t]*:)`, "m"), `$1${RTE_KEY}$1$2`);
+  return out;
+}
 export const NEW_FILE = "rte.yaml";
 
 /**
@@ -302,10 +321,11 @@ export async function imageVersions(name) {
 export async function imageVersion(name, id) {
   const { repository, file } = await getImage(name);
   const text = await gitVersion(Repo.folderOf(repository), file, id);
-  // step 1 : its entry then, by its name, among the file's runner_rte: list
+  // step 1 : its entry then, by its name, among the file's runner_execution_environments: list
   let entry = null;
   try {
-    const list = YAML.parse(text)?.[RTE_KEY];
+    const parsed = YAML.parse(text);
+    const list = parsed?.[fileKeyIn("rte", parsed)];
     if (Array.isArray(list)) entry = list.find((e) => e && typeof e === "object" && String(e.name ?? "") === name) || null;
   } catch (e) {
     logger.debug(`Version ${id} of ${repository}/${file} does not read as YAML: ${e.message}`);
@@ -382,7 +402,7 @@ export async function saveImage(input, opts = {}) {
     const { abs, text } = fileOf(repository, file);
     let next;
     if (original) {
-      next = editListEntry(text, RTE_KEY, original.name, (doc, map) => {
+      next = editListEntry(withCurrentKey(text), RTE_KEY, original.name, (doc, map) => {
         // every field set from the definition, one it no longer gives removed
         // the keys of before (base:, collections:, tag:) go : the python says the base now, the
         // collections are ansible_collections:, the tag is the registry's
@@ -390,7 +410,7 @@ export async function saveImage(input, opts = {}) {
         applyEdits(doc, map, edits, KEY_ORDER);
       });
     } else {
-      next = appendListEntries(text, RTE_KEY, [image], KEY_ORDER);
+      next = appendListEntries(withCurrentKey(text), RTE_KEY, [image], KEY_ORDER);
     }
     await fs.promises.mkdir(path.dirname(abs), { recursive: true });
     await fs.promises.writeFile(abs, next, "utf8");
@@ -429,7 +449,7 @@ export async function removeImage(name) {
   const { repository, file } = await getImage(name);
   await withWriteClaim(repository, async () => {
     const { abs, text } = fileOf(repository, file);
-    const out = removeListEntry(text, RTE_KEY, name);
+    const out = removeListEntry(withCurrentKey(text), RTE_KEY, name);
     if (out.empty) {
       await fs.promises.unlink(abs);
       // its own folder goes with it, when nothing else is left in it, and each folder above it

@@ -1548,7 +1548,7 @@ export default {
         constants:
           'Stałe, pod controller_constants: w jednym z jego plików YAML (config.yaml nadal czytany, przestarzałe)',
         repositories: 'Pozostałe repozytoria, wpisy listy controller_repositories: w dowolnym z jego plików YAML',
-        rte: 'Środowiska wykonawcze, wpisy listy runner_rte: w dowolnym z jego plików YAML',
+        rte: 'Środowiska wykonawcze, wpisy listy runner_execution_environments: w dowolnym z jego plików YAML',
       },
       usageOnTitle: 'Włącz {type}',
       usageOnQuestion: 'Używać {name} dla: {type}?',
@@ -2734,7 +2734,7 @@ export default {
       pickOne: 'Wybierz środowisko po prawej lub utwórz nowe.',
       noImages: 'Brak środowisk wykonawczych: utwórz nowe.',
       yamlMap: 'Środowisko wykonawcze to mapa jego pól.',
-      fileList: 'Plik musi podawać runner_rte: jako listę.',
+      fileList: 'Plik musi podawać runner_execution_environments: jako listę.',
       entryGone: '{name} nie ma już w pliku.',
       saved: 'Zapisano {name} w {file}',
       removeAsk: 'Usunąć {name} z jego pliku?',

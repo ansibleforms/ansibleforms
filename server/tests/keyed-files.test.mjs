@@ -226,4 +226,15 @@ describe("the execution environments", () => {
     assert.deepEqual((await listImages()).map((f) => f.name), ["rte-net", "rte-vmware"]);
     assert.deepEqual(YAML.parse(read("images", "a.yaml")).runner_rte.map((e) => e.name), ["rte-vmware", "rte-net"]);
   });
+
+  test("a file gives runner_execution_environments:, or runner_rte: (before 7.10.0), not both", async () => {
+    write("images", "a.yaml", RTE);
+    const renamed = RTE.replace("runner_rte:", "runner_execution_environments:");
+    const saved = await keyed.writeKeyedFile({ usage: "rte", repository: "images", file: "a.yaml" }, renamed, keyed.hashOf(RTE));
+    assert.deepEqual(YAML.parse(read("images", "a.yaml")).runner_execution_environments.map((e) => e.name), ["rte-vmware"]);
+    await assert.rejects(keyed.writeKeyedFile({ usage: "rte", repository: "images", file: "a.yaml" }, renamed + "runner_rte:\n  - name: rte-old\n", saved.hash), {
+      status: 400,
+      message: /keep 'runner_execution_environments:' only/,
+    });
+  });
 });
