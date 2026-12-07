@@ -123,6 +123,7 @@ export default {
     storedKeyOtherProvider:
       "Zapisany klucz jest wysyłany tylko do zapisanego dostawcy i bazowego URL: wpisz klucz, aby sprawdzić innego",
     backupCreated: "Utworzono kopię zapasową",
+    backupImported: "Zaimportowano kopię zapasową",
     lockAdded: "Dodano blokadę",
     lockDeleted: "Usunięto blokadę",
     scheduleAdded: "Dodano harmonogram",

@@ -7,6 +7,9 @@ const router = express.Router();
 // POST /backups (create backup)
 router.post('/', middleware.checkBackupMiddleware, backupController.backup);
 
+// POST /backup/import (a .tar.gz from a backup's download, as a new backup ; multipart, field 'file')
+router.post('/import', middleware.checkBackupMiddleware, backupController.importBackup);
+
 // POST /backup/restore (restore backup)
 router.post('/:folder/restore', middleware.checkBackupMiddleware, backupController.restore);
 

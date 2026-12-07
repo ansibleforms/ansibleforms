@@ -117,6 +117,7 @@ export default {
     storedKeyOtherProvider:
       "保存されたキーは保存済みのプロバイダーとベース URL にのみ送信されます: 別のものを確認するにはキーを入力してください",
     backupCreated: "バックアップを作成しました",
+    backupImported: "バックアップをインポートしました",
     lockAdded: "ロックを追加しました",
     lockDeleted: "ロックを削除しました",
     scheduleAdded: "スケジュールを追加しました",

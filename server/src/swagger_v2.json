@@ -3277,6 +3277,42 @@
         }
       }
     },
+    "/backup/import": {
+      "post": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["backup"],
+        "summary": "Import a backup from a .tar.gz made by its download",
+        "description": "Unpacks an archive made by GET /backup/{folder}/download into a new backup folder named after the time of the import, never over an existing one. The archive must hold one backup folder with a database dump and meta.yaml, regular files and folders only (no absolute paths, no '..', no links or devices), at most 10 GiB uploaded and 20 GiB or 100000 entries unpacked. Needs the Backup operations role option, like every backup route.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary", "description": "The .tar.gz a backup's download gave" },
+                  "description": { "type": "string", "description": "Optional description ; else the archive's own" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Backup imported",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BackupMeta" }
+              }
+            }
+          },
+          "400": { "description": "No file, or not a backup made by this application" },
+          "403": { "description": "No backup operations permission" },
+          "413": { "description": "The archive, or what it unpacks to, is too large" }
+        }
+      }
+    },
     "/credential": {
       "get": {
         "security": [ { "bearerAuth": [] } ],

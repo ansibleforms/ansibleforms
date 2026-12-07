@@ -550,6 +550,8 @@ export default {
       backup_create: 'Utworzono kopię zapasową',
       backup_delete: 'Usunięto kopię zapasową',
       backup_download: 'Pobrano kopię zapasową',
+      backup_import: 'Zaimportowano kopię zapasową',
+      backup_import_create: 'Zażądano importu kopii zapasowej',
       backup_restore: 'Przywrócono kopię zapasową',
       backup_restore_create: 'Zażądano przywrócenia kopii zapasowej',
       config_create: 'Zapisano konfigurację',
@@ -2430,6 +2432,8 @@ export default {
       smtpServer: 'Serwer SMTP',
     },
     backups: {
+      create: 'Utwórz kopię zapasową',
+      import: 'Importuj kopię zapasową',
       label: 'Kopia zapasowa',
       labelPlural: 'Kopie zapasowe',
       description: 'Kopie zapasowe bazy danych do odtwarzania po awarii i przywracania.',
@@ -2611,6 +2615,11 @@ export default {
   },
   admin: {
     backups: {
+      importFile: 'Plik kopii',
+      importFileHelp: 'Plik .tar.gz z pobrania kopii zapasowej, z tego lub innego hosta.',
+      importDescriptionHelp: 'Zostaw puste, by zachować opis z archiwum.',
+      imported: 'Zaimportowano kopię zapasową',
+      importFailed: 'Import nie powiódł się',
       restoreTitle: 'Przywracanie',
       pageNotFound: 'Nie znaleziono kopii zapasowej {folder}.',
       folder: 'Folder',

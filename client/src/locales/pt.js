@@ -552,6 +552,8 @@ export default {
       backup_create: 'Cópia de segurança criada',
       backup_delete: 'Cópia de segurança eliminada',
       backup_download: 'Cópia de segurança transferida',
+      backup_import: 'Cópia de segurança importada',
+      backup_import_create: 'Importação de cópia pedida',
       backup_restore: 'Cópia de segurança restaurada',
       backup_restore_create: 'Restauro de cópia de segurança pedido',
       config_create: 'Configuração guardada',
@@ -2379,6 +2381,8 @@ export default {
       smtpServer: 'Servidor SMTP',
     },
     backups: {
+      create: 'Criar cópia de segurança',
+      import: 'Importar cópia de segurança',
       label: 'Cópia de segurança',
       labelPlural: 'Cópias de segurança',
       description: 'Cópias de segurança da base de dados para recuperação de desastres e restauro.',
@@ -2564,6 +2568,11 @@ export default {
   },
   admin: {
     backups: {
+      importFile: 'Ficheiro da cópia',
+      importFileHelp: 'Um .tar.gz da transferência de uma cópia, feita neste anfitrião ou noutro anfitrião.',
+      importDescriptionHelp: 'Deixe vazio para manter a descrição do arquivo.',
+      imported: 'Cópia de segurança importada',
+      importFailed: 'A importação falhou',
       restoreTitle: 'Restaurar',
       pageNotFound: 'Cópia de segurança {folder} não encontrada.',
       folder: 'Pasta',

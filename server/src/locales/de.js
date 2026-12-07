@@ -122,6 +122,7 @@ export default {
     storedKeyOtherProvider:
       "Der gespeicherte Schluessel wird nur an den gespeicherten Anbieter und die Basis-URL gesendet: gib den Schluessel ein, um einen anderen zu pruefen",
     backupCreated: "Backup erstellt",
+    backupImported: "Backup importiert",
     lockAdded: "Sperre hinzugefuegt",
     lockDeleted: "Sperre entfernt",
     scheduleAdded: "Zeitplan hinzugefuegt",

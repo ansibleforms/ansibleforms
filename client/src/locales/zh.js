@@ -536,6 +536,8 @@ export default {
       backup_create: '已创建备份',
       backup_delete: '已删除备份',
       backup_download: '已下载备份',
+      backup_import: '已导入备份',
+      backup_import_create: '已请求导入备份',
       backup_restore: '已还原备份',
       backup_restore_create: '已请求还原备份',
       config_create: '已保存配置',
@@ -2270,6 +2272,8 @@ export default {
       smtpServer: 'SMTP 服务器',
     },
     backups: {
+      create: '创建备份',
+      import: '导入备份',
       label: '备份',
       labelPlural: '备份',
       description: '用于灾难恢复和还原的数据库备份。',
@@ -2441,6 +2445,11 @@ export default {
   },
   admin: {
     backups: {
+      importFile: '备份文件',
+      importFileHelp: '在本主机或其他主机上通过备份下载得到的 .tar.gz。',
+      importDescriptionHelp: '留空则保留归档中的描述。',
+      imported: '备份已导入',
+      importFailed: '导入失败',
       restoreTitle: '恢复',
       pageNotFound: '未找到备份 {folder}。',
       folder: '文件夹',

@@ -547,6 +547,8 @@ export default {
       backup_create: 'バックアップを作成',
       backup_delete: 'バックアップを削除',
       backup_download: 'バックアップをダウンロード',
+      backup_import: 'バックアップをインポート',
+      backup_import_create: 'バックアップのインポートを要求',
       backup_restore: 'バックアップを復元',
       backup_restore_create: 'バックアップの復元を要求',
       config_create: '設定を保存',
@@ -2329,6 +2331,8 @@ export default {
       smtpServer: 'SMTP サーバー',
     },
     backups: {
+      create: 'バックアップを作成',
+      import: 'バックアップをインポート',
       label: 'バックアップ',
       labelPlural: 'バックアップ',
       description: '障害復旧と復元のためのデータベースバックアップです。',
@@ -2506,6 +2510,11 @@ export default {
   },
   admin: {
     backups: {
+      importFile: 'バックアップファイル',
+      importFileHelp: 'このホストまたは別のホストでバックアップのダウンロードから得た .tar.gz。',
+      importDescriptionHelp: '空欄ならアーカイブの説明を使います。',
+      imported: 'バックアップをインポートしました',
+      importFailed: 'インポートに失敗しました',
       restoreTitle: '復元',
       pageNotFound: 'バックアップ {folder} が見つかりません。',
       folder: 'フォルダー',

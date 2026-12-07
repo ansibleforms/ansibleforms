@@ -516,6 +516,8 @@ export default {
       backup_create: 'Sauvegarde créée',
       backup_delete: 'Sauvegarde supprimée',
       backup_download: 'Sauvegarde téléchargée',
+      backup_import: 'Sauvegarde importée',
+      backup_import_create: 'Import de sauvegarde demandé',
       backup_restore: 'Sauvegarde restaurée',
       backup_restore_create: 'Restauration de sauvegarde demandée',
       config_create: 'Configuration enregistrée',
@@ -2451,6 +2453,8 @@ export default {
       smtpServer: 'Serveur SMTP',
     },
     backups: {
+      create: 'Créer une sauvegarde',
+      import: 'Importer une sauvegarde',
       label: 'Sauvegarde',
       labelPlural: 'Sauvegardes',
       description: 'Sauvegardes de base de données pour la reprise après sinistre.',
@@ -2635,6 +2639,11 @@ export default {
   },
   admin: {
     backups: {
+      importFile: 'Fichier de sauvegarde',
+      importFileHelp: "Un .tar.gz issu du téléchargement d'une sauvegarde, de cet hôte ou d'un autre hôte.",
+      importDescriptionHelp: "Laisser vide pour garder la description de l'archive.",
+      imported: 'Sauvegarde importée',
+      importFailed: "Échec de l'import",
       restoreTitle: 'Restaurer',
       pageNotFound: 'La sauvegarde {folder} est introuvable.',
       folder: 'Dossier',

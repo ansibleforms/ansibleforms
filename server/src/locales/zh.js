@@ -111,6 +111,7 @@ export default {
     storedKeyOtherProvider:
       "保存的密钥只会发送到已保存的提供商和基础 URL：请输入密钥以检查其他提供商",
     backupCreated: "备份已创建",
+    backupImported: "备份已导入",
     lockAdded: "已添加锁",
     lockDeleted: "已删除锁",
     scheduleAdded: "调度已添加",

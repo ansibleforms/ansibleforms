@@ -125,6 +125,7 @@ export default {
     storedKeyOtherProvider:
       "La clé enregistrée n'est envoyée qu'au fournisseur et à l'URL de base enregistrés : saisissez la clé pour en vérifier un autre",
     backupCreated: "Sauvegarde creee",
+    backupImported: "Sauvegarde importee",
     lockAdded: "Verrou ajoute",
     lockDeleted: "Verrou supprime",
     scheduleAdded: "Planification ajoutee",

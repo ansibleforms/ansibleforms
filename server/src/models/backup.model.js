@@ -1,15 +1,17 @@
 
 import Cmd from '../lib/cmd.js';
 import dbConfig from '../../config/db.config.js';
-import { promises as fs } from 'fs';
+import { promises as fs, createReadStream } from 'fs';
+import zlib from 'zlib';
+import { randomUUID } from 'crypto';
 import path from 'path';
 import os from 'os';
 import appConfig from '../../config/app.config.js';
 import { MANAGED_ENV_PATH } from '../lib/envSettings.js';
 import Helpers from '../lib/common.js';
 import yaml from 'yaml';
-import { newYamlText } from '../lib/repoObjects/yamlFile.js';
-import { create as createTar } from 'tar';
+import { newYamlText, yamlTextLike } from '../lib/repoObjects/yamlFile.js';
+import { create as createTar, extract as extractTar } from 'tar';
 import { Readable } from 'stream';
 // the same parser load-env.js and envSettings.js read this file with, so the check below
 // cannot disagree with what the application actually sees
@@ -647,6 +649,315 @@ async function copyEnvWithoutMasterSecrets(src, dest) {
 
 const ENV_BACKUP_NAME = 'managed.env';
 
+// ===========================================================================
+// IMPORT HELPERS (POST /api/v2/backup/import)
+// ===========================================================================
+// The limits of an imported archive. 10 GiB uploaded (the .tar.gz), 20 GiB unpacked (the sum of
+// its files, as their tar headers declare them AND as the decompressed stream is counted), and
+// 100000 entries (a forms folder of thousands of files is far below it ; an archive of millions
+// of empty files, which costs inodes rather than bytes, is not). Read on each import, so the
+// tests can lower them.
+const IMPORT_LIMITS = {
+  maxArchiveBytes: 10 * 1024 ** 3,
+  maxUnpackedBytes: 20 * 1024 ** 3,
+  maxEntries: 100000,
+};
+
+// the entry types an archive made by archiveBackup can hold : regular files and folders. A link
+// (symbolic or hard), a device, a fifo is refused, never skipped : it is not a download's
+const IMPORT_ENTRY_TYPES = new Set(['File', 'OldFile', 'ContiguousFile', 'Directory']);
+
+// the prefix of the working folders of the imports, inside the backup path (so the final rename
+// stays on one filesystem) ; listBackups lists 14-digit names only, so they never show
+const IMPORT_WORK_PREFIX = '.import-';
+
+/**
+ * Why an imported entry's path is refused, or null when it is a plain relative path : no
+ * absolute path (POSIX or a Windows drive), no backslash (a separator on Windows), no '..'
+ * segment, no NUL.
+ *
+ * Args:
+ *   entryPath (string): The path the tar header gives.
+ *
+ * Returns:
+ *   string|null: The reason, or null.
+ */
+function unsafeEntryPath(entryPath) {
+  const p = String(entryPath ?? '');
+  if (!p) return 'an entry has no name';
+  if (p.includes('\0') || p.includes('\\')) return `'${p}' is not a plain path`;
+  if (p.startsWith('/') || /^[A-Za-z]:/.test(p)) return `'${p}' is an absolute path`;
+  if (p.split('/').includes('..')) return `'${p}' leaves the backup folder`;
+  return null;
+}
+
+/**
+ * Unpacks an uploaded .tar.gz into a folder, refusing it as a whole at its first unsafe entry.
+ *
+ * The archive is gunzipped here, with its decompressed bytes counted, and the plain tar bytes
+ * are handed to tar's extract as its input (an async iterable of chunks). Every entry is checked
+ * before it is written (the filter) :
+ * - a regular file or a folder only (no link, no device, no fifo) ;
+ * - a relative path without '..' (unsafeEntryPath) ;
+ * - all under one top-level folder, named like a backup (14 digits) ;
+ * - at most maxEntries entries and maxUnpackedBytes bytes in all.
+ * The decompressed stream itself is capped too (the files, plus a header and a padding block per
+ * entry), so a gzip bomb of zeros after the end of the archive is cut as well. The first failure
+ * stops the input, so tar stops reading, and every later entry is filtered out ; the promise
+ * settles only once tar has stopped, so nothing of the archive is written after it.
+ *
+ * Args:
+ *   archiveFile (string): The uploaded archive.
+ *   dest (string): An empty folder to unpack into.
+ *   limits (object): { maxUnpackedBytes, maxEntries }.
+ *
+ * Returns:
+ *   Promise<string>: The name of the archive's top-level folder.
+ *
+ * Raises:
+ *   Errors.BadRequestError: Not a gzipped tar, or an entry that is not a backup's.
+ *   Errors.PayloadTooLargeError: Over the entry or size limit.
+ */
+async function unpackArchive(archiveFile, dest, limits) {
+  let failure = null;
+  let top = null;
+  let entries = 0;
+  let declared = 0;
+  // the decompressed stream's own cap : the files, a 512-byte header and up to 511 bytes of
+  // padding per entry, and the two end blocks with some room for pax headers
+  const streamCap = limits.maxUnpackedBytes + limits.maxEntries * 1024 + 1024 * 1024;
+  const tooLarge = () => new Errors.PayloadTooLargeError(`The backup archive unpacks to more than ${formatBytes(limits.maxUnpackedBytes)}`);
+
+  // step 1 : the first failure is kept, and every later entry refused
+  function fail(err) {
+    if (!failure) failure = err;
+  }
+
+  // step 2 : the plain tar bytes, gunzipped and counted here ; a failure (ours, a read error, a
+  // file that is not gzip) ends the input with an error, which stops tar's extract
+  async function* gunzipped() {
+    const input = createReadStream(archiveFile);
+    const gunzip = zlib.createGunzip();
+    input.on('error', (e) => {
+      fail(e);
+      gunzip.destroy(e);
+    });
+    input.pipe(gunzip);
+    let decompressed = 0;
+    try {
+      for await (const chunk of gunzip) {
+        if (failure) break;
+        decompressed += chunk.length;
+        if (decompressed > streamCap) {
+          fail(tooLarge());
+          break;
+        }
+        yield chunk;
+      }
+    } catch {
+      fail(new Errors.BadRequestError('Not a backup archive: it is not a .tar.gz file'));
+    } finally {
+      input.destroy();
+      gunzip.destroy();
+    }
+    if (failure) throw failure;
+  }
+
+  // step 3 : every entry is checked here, before tar writes anything of it
+  function checkEntry(entry) {
+    if (!IMPORT_ENTRY_TYPES.has(entry.type)) {
+      return new Errors.BadRequestError(`Not a backup archive: '${entry.path}' is a ${entry.type}, only files and folders are allowed`);
+    }
+    const unsafe = unsafeEntryPath(entry.path);
+    if (unsafe) return new Errors.BadRequestError(`Not a backup archive: ${unsafe}`);
+    const first = entry.path.split('/').filter((s) => s && s !== '.')[0];
+    if (!first || !/^\d{14}$/.test(first)) {
+      return new Errors.BadRequestError('Not a backup archive: it must hold one backup folder, as a download gives');
+    }
+    if (top && first !== top) {
+      return new Errors.BadRequestError('Not a backup archive: it holds more than one folder');
+    }
+    top = first;
+    entries += 1;
+    declared += Number(entry.size) || 0;
+    if (entries > limits.maxEntries) {
+      return new Errors.PayloadTooLargeError(`The backup archive holds more than ${limits.maxEntries} entries`);
+    }
+    if (declared > limits.maxUnpackedBytes) return tooLarge();
+    return null;
+  }
+
+  // step 4 : extract ; strict, so tar's own warnings (a bad header, a path it refuses) stop it
+  try {
+    await extractTar({
+      input: gunzipped(),
+      cwd: dest,
+      strict: true,
+      // never the archive's owners (the default when running as root), never its absolute paths
+      preserveOwner: false,
+      preservePaths: false,
+      filter: (_p, entry) => {
+        if (failure) return false;
+        const why = checkEntry(entry);
+        if (why) {
+          fail(why);
+          return false;
+        }
+        return true;
+      },
+    });
+  } catch (e) {
+    // our own failure first ; then an archive without a single entry ; then tar's reason
+    if (failure) throw failure;
+    if (!top && e?.tarCode === 'TAR_BAD_ARCHIVE') throw new Errors.BadRequestError('Not a backup archive: it is empty');
+    throw new Errors.BadRequestError(`Not a backup archive: ${e?.message || e}`);
+  }
+  // step 5 : a failure the input reported after tar's last entry, or an archive with no entry
+  if (failure) throw failure;
+  if (!top) throw new Errors.BadRequestError('Not a backup archive: it is empty');
+  return top;
+}
+
+/**
+ * A byte count as an operator reads it (20 GiB, 512 MiB).
+ *
+ * Args:
+ *   bytes (number): The count.
+ *
+ * Returns:
+ *   string: The count with its unit.
+ */
+function formatBytes(bytes) {
+  const units = ['bytes', 'KiB', 'MiB', 'GiB', 'TiB'];
+  let n = bytes;
+  let u = 0;
+  while (n >= 1024 && u < units.length - 1) {
+    n /= 1024;
+    u += 1;
+  }
+  return `${Number.isInteger(n) ? n : n.toFixed(1)} ${units[u]}`;
+}
+
+/**
+ * Checks an unpacked folder is a backup this application made, and tidies it for the backup
+ * path. A backup folder holds the database dump (ansibleforms.sql, written by mysqldump or
+ * mariadb-dump, not empty) and meta.yaml (a mapping) ; it may hold config.yaml, managed.env, the
+ * forms folder and the forms' symbolic links manifest, and nothing else.
+ *
+ * Two things a download never carries are refused or removed, as they would turn a restore into
+ * something else :
+ * - a managed.env holding a master secret (ENCRYPTION_SECRET, ACCESS_TOKEN_SECRET) : a backup
+ *   never has one (copyEnvWithoutMasterSecrets), and restore-env would install it ;
+ * - a symbolic link of the manifest whose target is absolute or leaves the forms folder : the
+ *   restore would make that link in the live forms folder. It is dropped from the manifest (its
+ *   content, when the archive has it, is restored as a plain copy).
+ * The special mode bits (setuid, setgid, sticky) are cleared, and managed.env is 0600.
+ *
+ * Args:
+ *   folder (string): The unpacked backup folder.
+ *
+ * Returns:
+ *   Promise<void>
+ *
+ * Raises:
+ *   Errors.BadRequestError: When it is not a backup.
+ */
+async function checkImportedBackup(folder) {
+  const notBackup = (why) => new Errors.BadRequestError(`Not a backup made by AnsibleForms: ${why}`);
+  // step 1 : only what a backup folder holds, each of its kind
+  const allowedFiles = new Set(['ansibleforms.sql', 'meta.yaml', ENV_BACKUP_NAME, LINKS_MANIFEST, 'config.yaml', path.basename(appConfig.configPath || 'config.yaml')]);
+  let st;
+  try {
+    st = await fs.lstat(folder);
+  } catch {
+    throw notBackup('it holds no backup folder');
+  }
+  if (!st.isDirectory()) throw notBackup('it holds no backup folder');
+  for (const entry of await fs.readdir(folder, { withFileTypes: true })) {
+    if (entry.name === 'forms' && entry.isDirectory()) continue;
+    if (allowedFiles.has(entry.name) && entry.isFile()) continue;
+    throw notBackup(`'${entry.name}' is not part of a backup`);
+  }
+  // step 2 : the database dump
+  const dump = path.join(folder, 'ansibleforms.sql');
+  if ((await getFileSize(dump)) === 0) throw notBackup('it has no database dump (ansibleforms.sql)');
+  const handle = await fs.open(dump, 'r');
+  let head;
+  try {
+    const buf = Buffer.alloc(4096);
+    const { bytesRead } = await handle.read(buf, 0, buf.length, 0);
+    head = buf.subarray(0, bytesRead).toString('utf8');
+  } finally {
+    await handle.close();
+  }
+  if (!/--\s*(MySQL|MariaDB) dump/i.test(head)) throw notBackup('ansibleforms.sql is not a database dump');
+  // step 3 : its metadata
+  let meta;
+  try {
+    meta = yaml.parse(await fs.readFile(path.join(folder, 'meta.yaml'), 'utf8'));
+  } catch {
+    throw notBackup('it has no readable meta.yaml');
+  }
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta) || (meta.description != null && typeof meta.description !== 'string')) {
+    throw notBackup('meta.yaml is not a backup description');
+  }
+  // step 4 : the environment file, never with a master secret
+  const envFile = path.join(folder, ENV_BACKUP_NAME);
+  try {
+    const parsed = dotenv.parse(await fs.readFile(envFile, 'utf8'));
+    const secrets = ENV_BACKUP_EXCLUDE.filter((name) => parsed[name] !== undefined);
+    if (secrets.length) throw notBackup(`${ENV_BACKUP_NAME} holds ${secrets.join(', ')}, which a backup never does`);
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+  // step 5 : the links manifest, its links inside the forms folder only
+  const manifest = path.join(folder, LINKS_MANIFEST);
+  let links = null;
+  try {
+    links = JSON.parse(await fs.readFile(manifest, 'utf8')).links;
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw notBackup(`${LINKS_MANIFEST} is not readable`);
+  }
+  if (links !== null) {
+    if (!Array.isArray(links)) throw notBackup(`${LINKS_MANIFEST} is not readable`);
+    const formsRoot = path.resolve('/forms');
+    const kept = links.filter((link) => {
+      const rel = String(link?.path || '');
+      if (!rel || typeof link.target !== 'string' || unsafeEntryPath(rel) || path.isAbsolute(link.target)) return false;
+      const resolved = path.resolve(path.dirname(path.join(formsRoot, rel)), link.target);
+      return resolved.startsWith(formsRoot + path.sep);
+    });
+    if (kept.length !== links.length) {
+      logger.warning(`Imported backup: ${links.length - kept.length} symbolic link(s) pointing outside the forms folder are restored as copies, not links`);
+      await fs.writeFile(manifest, JSON.stringify({ links: kept }, null, 2), 'utf8');
+    }
+  }
+  // step 6 : the modes, without the special bits
+  async function tidyModes(dir) {
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      const mode = (await fs.lstat(full)).mode & 0o777;
+      await fs.chmod(full, full === envFile ? 0o600 : mode);
+      if (entry.isDirectory()) await tidyModes(full);
+    }
+  }
+  await fs.chmod(folder, (await fs.lstat(folder)).mode & 0o777);
+  await tidyModes(folder);
+}
+
+/**
+ * A backup folder name (YYYYMMDDHHmmss, UTC, as getBackupPaths makes) for a moment.
+ *
+ * Args:
+ *   date (Date): The moment.
+ *
+ * Returns:
+ *   string: The 14 digits.
+ */
+function backupFolderStamp(date) {
+  return date.toISOString().replace(/[-:T.]/g, '').slice(0, 14);
+}
+
 class BackupModel {
   static getBackupPaths() {
     const backupRoot = appConfig.backupPath;
@@ -1019,6 +1330,107 @@ class BackupModel {
     const stream = Readable.fromWeb(archive);
     // step 2 : the name it is downloaded as
     return { stream, fileName: `ansibleforms-backup-${name}.tar.gz` };
+  }
+
+  // the limits of an imported archive (IMPORT_LIMITS) : read on each import
+  static importLimits = IMPORT_LIMITS;
+
+  /**
+   * A new, empty working folder for an import, inside the backup path : the upload is written
+   * there and unpacked there, so the final move into the backup path is a rename on the same
+   * filesystem. Removed by discardImport, whatever the outcome.
+   *
+   * Returns:
+   *   Promise<string>: The working folder.
+   */
+  static async prepareImport() {
+    await fs.mkdir(appConfig.backupPath, { recursive: true });
+    const work = path.join(appConfig.backupPath, `${IMPORT_WORK_PREFIX}${randomUUID()}`);
+    await fs.mkdir(work, { mode: 0o700 });
+    return work;
+  }
+
+  /**
+   * Removes an import's working folder (the upload and what was unpacked of it).
+   *
+   * Args:
+   *   work (string): The folder prepareImport gave.
+   *
+   * Returns:
+   *   Promise<void>
+   */
+  static async discardImport(work) {
+    if (!work || !path.basename(work).startsWith(IMPORT_WORK_PREFIX)) return;
+    // retried : after a refused archive, a write tar had under way may still land meanwhile
+    await fs.rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch((e) => {
+      logger.warning(`Could not remove the import folder '${work}': ${e.message}`);
+    });
+  }
+
+  /**
+   * Imports a backup from an archive a download made (archiveBackup) : the counterpart of the
+   * download, to restore on this host a backup taken on another one.
+   *
+   * Step by step : the archive is unpacked into the working folder, refused as a whole at its
+   * first unsafe entry (unpackArchive : no absolute path, no '..', no link or device, within
+   * importLimits) ; the folder is checked to be a backup this application made
+   * (checkImportedBackup) ; it is moved into the backup path under a NEW folder name, the time
+   * of the import in the backups' naming format, the next free second when that one is taken,
+   * so an existing backup is never overwritten ; and the description is set when one is given
+   * (else the archive's own is kept).
+   *
+   * Args:
+   *   work (string): The working folder (prepareImport), which holds the archive.
+   *   archiveFile (string): The uploaded archive, inside the working folder.
+   *   description (string): Optional ; the imported backup's description.
+   *
+   * Returns:
+   *   Promise<object>: The imported backup, as getBackupByFolder describes it.
+   *
+   * Raises:
+   *   Errors.BadRequestError: When the file is not a backup made by this application.
+   *   Errors.PayloadTooLargeError: When it unpacks to more than the limits.
+   */
+  static async importBackup(work, archiveFile, description) {
+    // step 1 : unpack, safely
+    const staging = path.join(work, 'unpacked');
+    await fs.mkdir(staging, { mode: 0o700 });
+    const top = await unpackArchive(archiveFile, staging, this.importLimits);
+    const unpacked = path.join(staging, top);
+    // step 2 : a backup this application made
+    await checkImportedBackup(unpacked);
+    // step 3 : the description asked for
+    const desc = typeof description === 'string' ? description.trim() : '';
+    if (desc) {
+      const metaFile = path.join(unpacked, 'meta.yaml');
+      const before = await fs.readFile(metaFile, 'utf8');
+      const meta = yaml.parse(before);
+      // rewritten whole : the start it had (---) kept, with or without it
+      await fs.writeFile(metaFile, yamlTextLike(yaml.stringify({ ...meta, description: desc }), before), 'utf8');
+    }
+    // step 4 : a new folder name, reserved with mkdir (it fails on an existing folder), then the
+    // unpacked folder renamed onto that empty one
+    const now = Date.now();
+    let folder = null;
+    for (let i = 0; i < 120 && !folder; i++) {
+      const name = backupFolderStamp(new Date(now + i * 1000));
+      try {
+        await fs.mkdir(path.join(appConfig.backupPath, name));
+        folder = name;
+      } catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+      }
+    }
+    if (!folder) throw new Errors.ConflictError('No free backup folder name, try again');
+    const target = path.join(appConfig.backupPath, folder);
+    try {
+      await fs.rename(unpacked, target);
+    } catch (e) {
+      await fs.rmdir(target).catch(() => {});
+      throw e;
+    }
+    logger.notice(`Imported a backup as '${folder}' (from the archive's '${top}')`);
+    return { ...(await describeBackup(folder)), source: top };
   }
 }
 

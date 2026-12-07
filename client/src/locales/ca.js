@@ -552,6 +552,8 @@ export default {
       backup_create: 'Còpia de seguretat creada',
       backup_delete: 'Còpia de seguretat suprimida',
       backup_download: 'Còpia de seguretat baixada',
+      backup_import: 'Còpia de seguretat importada',
+      backup_import_create: 'Importació de còpia sol·licitada',
       backup_restore: 'Còpia de seguretat restaurada',
       backup_restore_create: 'Restauració de còpia de seguretat sol·licitada',
       config_create: 'Configuració desada',
@@ -2449,6 +2451,8 @@ export default {
       smtpServer: 'Servidor SMTP',
     },
     backups: {
+      create: 'Crea una còpia de seguretat',
+      import: 'Importa una còpia de seguretat',
       label: 'Còpia de seguretat',
       labelPlural: 'Còpies de seguretat',
       description: 'Còpies de seguretat de la base de dades per a recuperació i restauració.',
@@ -2633,6 +2637,11 @@ export default {
   },
   admin: {
     backups: {
+      importFile: 'Fitxer de còpia',
+      importFileHelp: "Un .tar.gz de la baixada d'una còpia, feta en aquest host o en un altre host.",
+      importDescriptionHelp: "Deixeu-ho buit per mantenir la descripció de l'arxiu.",
+      imported: 'Còpia de seguretat importada',
+      importFailed: 'La importació ha fallat',
       restoreTitle: 'Restaura',
       pageNotFound: "No s'ha trobat la còpia de seguretat {folder}.",
       folder: 'Carpeta',

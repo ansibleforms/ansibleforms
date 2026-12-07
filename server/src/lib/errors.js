@@ -59,6 +59,13 @@ class ConflictError extends ApiError {
   }
 }
 
+class PayloadTooLargeError extends ApiError {
+  constructor(message = "Payload too large") {
+    super(message, 413);
+    this.name = "PayloadTooLargeError";
+  }
+}
+
 class ValidationError extends ApiError {
   constructor(message = "Validation failed") {
     super(message, 422);
@@ -79,6 +86,7 @@ export default {
   AccessDeniedError,
   BadRequestError,
   ConflictError,
+  PayloadTooLargeError,
   ValidationError,
   InternalServerError,
   ReturnError

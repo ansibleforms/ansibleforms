@@ -4733,6 +4733,14 @@ export default function getSettings(t) {
       description: t('settings.backups.description'),
       idKey: 'folder',
       selectable: false,
+      // the Add button says what it does : a backup is created (Import backup, before it, brings
+      // one in from a download) ; its dialog only asks a description, so it is medium
+      createLabel: t('settings.backups.create'),
+      // the mirror of Import backup's file-import
+      createIcon: 'file-export',
+      // created once it says what it is : its description given (the button greyed out till then)
+      createNeeds: ['description'],
+      dialogSize: 'md',
       // a backup has its own page (pages/admin/backup.vue) : its row and Show backup open it ;
       // Download (a .tar.gz), Restore (the dialog, AppBackupRestore) and Delete from its menu too
       openPage: (item) => `/settings/backups/${item.folder}`,

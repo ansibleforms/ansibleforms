@@ -118,6 +118,7 @@ export default {
     storedKeyOtherProvider:
       "De opgeslagen sleutel gaat alleen naar de opgeslagen provider en basis-URL: typ de sleutel om een andere te controleren",
     backupCreated: "Backup aangemaakt",
+    backupImported: "Backup geïmporteerd",
     lockAdded: "Vergrendeling toegevoegd",
     lockDeleted: "Vergrendeling verwijderd",
     scheduleAdded: "Schedule toegevoegd",

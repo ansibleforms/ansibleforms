@@ -4,6 +4,49 @@ import BackupModel from '../../models/backup.model.js';
 import RestResult from '../../models/restResult.model.v2.js';
 import i18n from '../../lib/i18n.js';
 import logger from '../../lib/logger.js';
+import multer from 'multer';
+import path from 'path';
+
+/**
+ * Receives an imported backup's archive (multipart, field 'file', and an optional
+ * 'description') into the import's working folder, within BackupModel.importLimits.
+ *
+ * Args:
+ *   req (object): The request.
+ *   res (object): The response.
+ *   work (string): The working folder (BackupModel.prepareImport).
+ *
+ * Returns:
+ *   Promise<object>: The uploaded file, as multer describes it.
+ *
+ * Raises:
+ *   Errors.PayloadTooLargeError: An archive over maxArchiveBytes.
+ *   Errors.BadRequestError: No file, or a malformed upload.
+ */
+// the uploaded archive's name in the working folder : the server's own, so the path it is read
+// from is built here, never taken from the upload (multer's file.path)
+const UPLOAD_NAME = 'upload.tar.gz';
+
+function receiveImport(req, res, work) {
+  const upload = multer({
+    storage: multer.diskStorage({
+      destination: (_req, _file, cb) => cb(null, work),
+      // a fixed name : the client's own name is never a path here
+      filename: (_req, _file, cb) => cb(null, UPLOAD_NAME),
+    }),
+    limits: { fileSize: BackupModel.importLimits.maxArchiveBytes, files: 1, fields: 4, fieldSize: 64 * 1024 },
+  }).single('file');
+  return new Promise((resolve, reject) => {
+    upload(req, res, (err) => {
+      if (err?.code === 'LIMIT_FILE_SIZE') {
+        return reject(new Errors.PayloadTooLargeError(`The backup archive is larger than ${Math.round(BackupModel.importLimits.maxArchiveBytes / 1024 ** 3)} GiB`));
+      }
+      if (err) return reject(new Errors.BadRequestError(`The upload failed: ${err.message || err}`));
+      if (!req.file) return reject(new Errors.BadRequestError('No file was included in the request'));
+      resolve(req.file);
+    });
+  });
+}
 
 
 const backupController = {
@@ -13,6 +56,32 @@ const backupController = {
       const result = await BackupModel.doBackup(desc);
       res.json(RestResult.single({ message: i18n.t(req, 'resources.backupCreated'), ...result }));
     } catch (err) {
+      Errors.ReturnError(res, err);
+    }
+  },
+  // A backup imported from a .tar.gz its download gave (on this host or another) : unpacked
+  // safely and checked in BackupModel.importBackup, kept as a new backup folder. The working
+  // folder (the upload, what was unpacked of it) goes whatever the outcome.
+  async importBackup(req, res) {
+    let work = null;
+    try {
+      work = await BackupModel.prepareImport();
+      const file = await receiveImport(req, res, work);
+      const result = await BackupModel.importBackup(work, path.join(work, UPLOAD_NAME), req.body?.description);
+      // a backup brought in from outside can replace the whole database once restored : who
+      // brought it is kept
+      Audit.log({
+        user: req.user?.user, ip: req.ip,
+        action: 'backup.import',
+        targetType: 'backup', target: result.folder,
+        detail: { source: result.source, size: file.size },
+      });
+      // the working folder goes before the answer, so a reload of the list never meets it
+      await BackupModel.discardImport(work);
+      res.json(RestResult.single({ message: i18n.t(req, 'resources.backupImported'), ...result }));
+    } catch (err) {
+      if (!(err instanceof Errors.ApiError)) logger.error(`Importing a backup failed: ${err.message || err}`);
+      await BackupModel.discardImport(work);
       Errors.ReturnError(res, err);
     }
   },

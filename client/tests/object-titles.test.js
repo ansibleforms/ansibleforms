@@ -80,7 +80,7 @@ describe("a list's New title and Add button", () => {
     const src = read('components/AppAdminMulti.vue');
     expect(src).toContain('te(key, locale.value)');
     expect(src).toContain("ownWords('newTitle') ||");
-    expect(src).toContain('{{ addLabel }}');
+    expect(src).toMatch(/\{\{ (settings\.createLabel \|\| )?addLabel \}\}/);
     expect(src).toContain("ownWords('editTitle') ||");
     expect(src).toContain("ownWords('deleteTitle') ||");
     expect(src).toContain('{{ deleteTitle }}');

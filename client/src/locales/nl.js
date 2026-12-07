@@ -513,6 +513,8 @@ export default {
       backup_create: 'Back-up aangemaakt',
       backup_delete: 'Back-up verwijderd',
       backup_download: 'Back-up gedownload',
+      backup_import: 'Back-up geïmporteerd',
+      backup_import_create: 'Importeren van back-up aangevraagd',
       backup_restore: 'Back-up teruggezet',
       backup_restore_create: 'Terugzetten van back-up aangevraagd',
       config_create: 'Configuratie opgeslagen',
@@ -2375,6 +2377,8 @@ export default {
       smtpServer: 'SMTP-server',
     },
     backups: {
+      create: 'Back-up maken',
+      import: 'Back-up importeren',
       label: 'Back-up',
       labelPlural: 'Back-ups',
       description: 'Databaseback-ups voor noodherstel en herstel.',
@@ -2557,6 +2561,11 @@ export default {
   },
   admin: {
     backups: {
+      importFile: 'Back-upbestand',
+      importFileHelp: 'Een .tar.gz uit de download van een back-up, van deze of een andere host.',
+      importDescriptionHelp: 'Leeg laten om de beschrijving van het archief te houden.',
+      imported: 'Back-up geïmporteerd',
+      importFailed: 'Importeren mislukt',
       restoreTitle: 'Herstellen',
       pageNotFound: 'Back-up {folder} niet gevonden.',
       folder: 'Map',
