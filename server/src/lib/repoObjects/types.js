@@ -40,8 +40,9 @@ export const CATEGORIES = ["designer", "jobs", "system", "appearance", "access",
 //   config     a key of the base configuration (lib/configKeys.js), read from the file giving it
 //   file       read from the files giving its key by its own reader, not the engine (the RTE
 //              images : lib/rteImages.js), any number of repositories
-//   prefix     the start of its file key, when not controller_ (KEY_PREFIX) : runner_ for what a
-//              runner is built from (runner_rte:)
+//   prefix     the start of its file key, when not controller_ (KEY_PREFIX)
+//   fileKey    its whole file key, when not its prefix and key (runner_execution_environments)
+//   legacyFileKeys  the file keys it had before, still read (runner_rte)
 //   map        a configuration key whose value is one map (the constants) : the others a list
 //   oneOnly    one repository at most (the server refuses a second)
 //   label      how the server's messages name it
@@ -55,9 +56,10 @@ export const USAGE_TYPES = [
   { key: "inventories", flag: "use_for_inventories", category: "designer", label: "inventories" },
   { key: "playbooks", flag: "use_for_playbooks", category: "designer", label: "playbooks" },
   { key: "workflows", flag: "use_for_workflows", category: "designer", label: "workflows" },
-  // the EE images a builder builds and runners run (lib/rteImages.js) : runner_rte:, a list of
-  // definitions, in as many repositories as the teams like
-  { key: "rte", file: true, prefix: "runner_", flag: "use_for_rte", category: "designer", label: "Execution environments" },
+  // the EE images a builder builds and runners run (lib/rteImages.js) : runner_execution_environments:,
+  // a list of definitions, in as many repositories as the teams like ; runner_rte:, its name before
+  // 7.10.0, still read (and renamed when the app edits an entry of the file)
+  { key: "rte", file: true, fileKey: "runner_execution_environments", legacyFileKeys: ["runner_rte"], flag: "use_for_rte", category: "designer", label: "Execution environments" },
   { key: "schedules", flag: "use_for_schedules", category: "jobs", objects: true, oneOnly: true, label: "schedules" },
   { key: "general", single: true, flag: "use_for_general", category: "system", objects: true, oneOnly: true, label: "general settings" },
   // the Appearance pages, one key each, in the menu's order
@@ -125,12 +127,44 @@ export const KEY_PREFIX = "controller_";
  *   key (string): the type (credentials).
  *
  * Returns:
- *   string: its file key (controller_credentials, runner_rte).
+ *   string: its file key (controller_credentials, runner_execution_environments).
  */
-export const fileKeyOf = (key) => `${USAGE_TYPES.find((t) => t.key === key)?.prefix ?? KEY_PREFIX}${key}`;
+export const fileKeyOf = (key) => {
+  const type = USAGE_TYPES.find((t) => t.key === key);
+  return type?.fileKey ?? `${type?.prefix ?? KEY_PREFIX}${key}`;
+};
 
-// the top-level keys a repository's YAML files hold the types by, in CONTENT_KEYS' order
-export const FILE_KEYS = CONTENT_KEYS.map(fileKeyOf);
+/**
+ * Every top-level key a repository's files may give a type by : its file key, then the ones it had
+ * before, still read.
+ *
+ * Args:
+ *   key (string): the type (rte).
+ *
+ * Returns:
+ *   string[]: its file keys (runner_execution_environments, runner_execution_environments).
+ */
+export const fileKeysOf = (key) => [fileKeyOf(key), ...(USAGE_TYPES.find((t) => t.key === key)?.legacyFileKeys || [])];
+
+/**
+ * The file key a parsed file gives a type by : its own, else one it had before ; its own when the
+ * file gives neither.
+ *
+ * Args:
+ *   key (string): the type (rte).
+ *   value (any): the file's parsed text.
+ *
+ * Returns:
+ *   string: the key (runner_execution_environments in a file not renamed yet).
+ */
+export const fileKeyIn = (key, value) => {
+  const isMap = !!value && typeof value === "object" && !Array.isArray(value);
+  return fileKeysOf(key).find((k) => isMap && k in value) ?? fileKeyOf(key);
+};
+
+// the top-level keys a repository's YAML files hold the types by, in CONTENT_KEYS' order (the keys
+// a type had before after its own)
+export const FILE_KEYS = CONTENT_KEYS.flatMap(fileKeysOf);
 
 /**
  * Whether a value under a type's key has the type's shape : one map for a type the app has one of
@@ -164,7 +198,7 @@ export function fitsType(key, value) {
  */
 export function typeKeyOf(fileKey) {
   if (typeof fileKey !== "string") return null;
-  return CONTENT_KEYS.find((key) => fileKeyOf(key) === fileKey) ?? null;
+  return CONTENT_KEYS.find((key) => fileKeysOf(key).includes(fileKey)) ?? null;
 }
 
 // every usage flag, as the repositories table, its API and the config seed know them
@@ -338,4 +372,4 @@ export function objectTypesOf(repo) {
   });
 }
 
-export default { CATEGORIES, USAGE_TYPES, CONTENT_KEYS, KEY_PREFIX, FILE_KEYS, fileKeyOf, typeKeyOf, fitsType, USAGE_FLAGS, ONE_ONLY_FLAGS, APPLY_ORDER, typeOf, typeOfFlag, flagValue, flagOn, normalizeUsageFlags, mayReadType, objectTypesOf };
+export default { CATEGORIES, USAGE_TYPES, CONTENT_KEYS, KEY_PREFIX, FILE_KEYS, fileKeyOf, fileKeysOf, fileKeyIn, typeKeyOf, fitsType, USAGE_FLAGS, ONE_ONLY_FLAGS, APPLY_ORDER, typeOf, typeOfFlag, flagValue, flagOn, normalizeUsageFlags, mayReadType, objectTypesOf };

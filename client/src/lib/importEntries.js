@@ -123,7 +123,7 @@ export function keyEntriesFromYaml(text, key) {
 // ─── the execution environments ─────────────────────────────────────────────────
 
 /**
- * The execution environment definitions a YAML file gives : a runner_rte: list (a repository's
+ * The execution environment definitions a YAML file gives : a runner_execution_environments: list (a repository's
  * rte.yaml), a plain list of definitions, or one definition. A definition without a valid name, or
  * a name given twice in the file, is skipped.
  *
@@ -142,14 +142,10 @@ export function rteDefinitionsFromYaml(text, validName) {
   const seen = new Set();
   let skipped = 0;
   for (const doc of docs) {
-    // a runner_rte: list, a list, or a single definition (a map with its name)
-    const items = Array.isArray(doc)
-      ? doc
-      : isMap(doc) && Array.isArray(doc.runner_rte)
-        ? doc.runner_rte
-        : isMap(doc) && 'name' in doc
-          ? [doc]
-          : null;
+    // a runner_execution_environments: list (runner_rte: before 7.10.0), a list, or a single
+    // definition (a map with its name)
+    const listed = isMap(doc) ? [doc.runner_execution_environments, doc.runner_rte].find(Array.isArray) : undefined;
+    const items = Array.isArray(doc) ? doc : listed ? listed : isMap(doc) && 'name' in doc ? [doc] : null;
     if (!items) {
       skipped++;
       continue;

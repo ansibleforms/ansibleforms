@@ -158,7 +158,7 @@
           "designer"
         ],
         "summary": "List the execution environments",
-        "description": "Every runner_rte: entry of the repositories used for execution environments, with its repository, file and any error. Requires designer access; a change also requires the designer lock.",
+        "description": "Every runner_execution_environments: entry of the repositories used for execution environments, with its repository, file and any error. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
             "description": "OK"
@@ -202,7 +202,7 @@
                 "properties": {
                   "image": {
                     "type": "object",
-                    "description": "An execution environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
+                    "description": "An execution environment definition (runner_execution_environments: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
                   },
                   "repository": {
                     "type": "string"
@@ -275,7 +275,7 @@
                 "properties": {
                   "image": {
                     "type": "object",
-                    "description": "An execution environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
+                    "description": "An execution environment definition (runner_execution_environments: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
                   }
                 }
               }
@@ -398,7 +398,7 @@
           }
         ],
         "summary": "One file of the execution environments, whole",
-        "description": "The file as it is on disk (runner_rte:, every image, its comments) and its hash, sent back by its save. Requires designer access.",
+        "description": "The file as it is on disk (runner_execution_environments:, every image, its comments) and its hash, sent back by its save. Requires designer access.",
         "parameters": [
           {
             "name": "repository",
@@ -441,7 +441,7 @@
           }
         ],
         "summary": "Save one file of the execution environments, whole",
-        "description": "Writes the text as sent once checked: valid YAML, a map of runner_rte: only, each image a valid definition whose name no other image has. Requires designer access, allowRteDesign and the designer lock.",
+        "description": "Writes the text as sent once checked: valid YAML, a map of runner_execution_environments: only, each image a valid definition whose name no other image has. Requires designer access, allowRteDesign and the designer lock.",
         "parameters": [
           {
             "name": "repository",
@@ -577,7 +577,7 @@
                 "properties": {
                   "image": {
                     "type": "object",
-                    "description": "An execution environment definition (runner_rte: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
+                    "description": "An execution environment definition (runner_execution_environments: entry): name, description, arch (amd64, arm64 or all), python, ansible_core, ansible_collections, python_packages, os_packages, registry {name (a registry of Connections > Registries), path, tag (app or fixed)}, sbom, sign {credential (a signing key credential)}"
                   }
                 }
               }

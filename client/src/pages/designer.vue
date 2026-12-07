@@ -20,7 +20,7 @@ import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { usePushTarget } from '@/composables/usePushTarget';
 import { useVersions } from '@/composables/useVersions';
 import Helpers from '@/lib/Helpers';
-import { RTE_KEY } from '@/lib/rteImageEdit';
+import { RTE_KEYS } from '@/lib/rteImageEdit';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { editorStyle } from '@/config/editorStyle';
@@ -950,7 +950,7 @@ function validateYaml(text) {
 }
 
 /**
- * The Validate of an execution environment : its file checked as a whole (valid YAML, runner_rte:
+ * The Validate of an execution environment : its file checked as a whole (valid YAML, runner_execution_environments:
  * only) ; a new one, not in a file yet, its YAML read. The definitions are checked on Save.
  *
  * Args:
@@ -958,7 +958,7 @@ function validateYaml(text) {
  */
 function validateRte(r) {
   if (!r.isFile) return validateYaml(r.getText());
-  const problem = fileTextMessage(r.getText(), RTE_KEY);
+  const problem = fileTextMessage(r.getText(), RTE_KEYS);
   if (problem) toast.error(problem);
   else toast.success(t('designer.yamlValid'));
 }

@@ -390,7 +390,9 @@ export function namesGone(before, now, key) {
  *
  * Args:
  *   text (string): the file's text.
- *   fileKey (string): the one top key it may give (controller_categories, runner_rte ...).
+ *   fileKey (string|string[]): the one top key it may give (controller_categories,
+ *     runner_execution_environments ...) ; a list : its own first, then the ones it had before
+ *     (runner_execution_environments), one of them given.
  *
  * Returns:
  *   object|null: { error } (the parser's first line), { unknown } (the key), { missing } (its key) ;
@@ -401,8 +403,12 @@ export function fileTextProblem(text, fileKey) {
   if (doc.errors.length) return { error: doc.errors[0].message.split('\n')[0] };
   const value = doc.toJS();
   if (value === null || value === undefined) return null;
-  if (typeof value !== 'object' || Array.isArray(value)) return { missing: fileKey };
-  const unknown = Object.keys(value).find((k) => k !== fileKey);
+  const keys = [].concat(fileKey);
+  if (typeof value !== 'object' || Array.isArray(value)) return { missing: keys[0] };
+  const unknown = Object.keys(value).find((k) => !keys.includes(k));
   if (unknown !== undefined) return { unknown };
-  return fileKey in value ? null : { missing: fileKey };
+  // two of its keys (runner_execution_environments: and runner_execution_environments:) : the old one is too many
+  const given = keys.filter((k) => k in value);
+  if (given.length > 1) return { unknown: given[1] };
+  return given.length ? null : { missing: keys[0] };
 }

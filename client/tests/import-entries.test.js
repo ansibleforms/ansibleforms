@@ -85,6 +85,7 @@ describe('the execution environments of a file', () => {
   test('a runner_rte: list, a plain list and a single definition', () => {
     const names = (text) => rteDefinitionsFromYaml(text, NAME).definitions.map((d) => d.name);
     expect(names('runner_rte:\n  - name: rte-a\n  - name: rte-b\n')).toEqual(['rte-a', 'rte-b']);
+    expect(names('runner_execution_environments:\n  - name: rte-a\n')).toEqual(['rte-a']);
     expect(names('- name: rte-a\n  python: "3.13"\n')).toEqual(['rte-a']);
     expect(names('name: rte-a\n')).toEqual(['rte-a']);
   });

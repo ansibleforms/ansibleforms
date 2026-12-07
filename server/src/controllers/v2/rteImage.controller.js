@@ -109,7 +109,7 @@ const rteImageController = {
     }
   },
   // a file of the execution environments as it is on disk, whole (the designer's YAML tab of a file :
-  // runner_rte:, every image, its comments), with the hash its save sends back (lib/keyedFiles.js)
+  // runner_execution_environments:, every image, its comments), with the hash its save sends back (lib/keyedFiles.js)
   async file(req, res) {
     try {
       res.json(RestResult.single(await readKeyedFile({ usage: 'rte', repository: req.query.repository, file: req.query.file })));

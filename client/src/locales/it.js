@@ -1489,7 +1489,7 @@ export default {
           'Le costanti, sotto controller_constants: in uno dei suoi file YAML (config.yaml ancora letto, deprecato)',
         repositories:
           'Gli altri repository, voci di una lista controller_repositories: in uno qualsiasi dei suoi file YAML',
-        rte: 'Ambienti di esecuzione, voci di una lista runner_rte: in uno dei suoi file YAML',
+        rte: 'Ambienti di esecuzione, voci di una lista runner_execution_environments: in uno dei suoi file YAML',
       },
       usageOnTitle: 'Attiva {type}',
       usageOnQuestion: 'Usare {name} per {type}?',
@@ -2683,7 +2683,7 @@ export default {
       pickOne: 'Scegli un ambiente a destra, o creane uno nuovo.',
       noImages: 'Ancora nessun ambiente di esecuzione: creane uno nuovo.',
       yamlMap: 'Un ambiente di esecuzione è una mappa dei suoi campi.',
-      fileList: 'Il file deve dare runner_rte: come lista.',
+      fileList: 'Il file deve dare runner_execution_environments: come lista.',
       entryGone: '{name} non è più nel file.',
       saved: '{name} salvato in {file}',
       removeAsk: 'Rimuovere {name} dal suo file?',

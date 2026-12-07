@@ -1489,7 +1489,7 @@ export default {
           'De constanten, onder controller_constants: in een van zijn YAML-bestanden (config.yaml nog gelezen, verouderd)',
         repositories:
           'De andere repositories, items van een controller_repositories:-lijst in een van zijn YAML-bestanden',
-        rte: 'Uitvoeringsomgevingen, items van een runner_rte:-lijst in een van zijn YAML-bestanden',
+        rte: 'Uitvoeringsomgevingen, items van een runner_execution_environments:-lijst in een van zijn YAML-bestanden',
       },
       usageOnTitle: '{type} inschakelen',
       usageOnQuestion: '{name} gebruiken voor {type}?',
@@ -2681,7 +2681,7 @@ export default {
       pickOne: 'Kies rechts een uitvoeringsomgeving, of maak een nieuwe.',
       noImages: 'Nog geen uitvoeringsomgeving: maak een nieuwe.',
       yamlMap: 'Een uitvoeringsomgeving is een map van haar velden.',
-      fileList: 'Het bestand moet runner_rte: als lijst geven.',
+      fileList: 'Het bestand moet runner_execution_environments: als lijst geven.',
       entryGone: '{name} staat niet meer in het bestand.',
       saved: '{name} opgeslagen in {file}',
       removeAsk: '{name} uit zijn bestand verwijderen?',

@@ -231,7 +231,7 @@ export function useKeyFiles({ categories, constants }) {
    *
    * Args:
    *   text (string): the file's text.
-   *   fileKey (string): its one top key.
+   *   fileKey (string|string[]): its one top key ; a list : its own first, then its keys of before.
    *
    * Returns:
    *   string: the message ; '' when the text is right.
@@ -240,8 +240,9 @@ export function useKeyFiles({ categories, constants }) {
     const problem = fileTextProblem(text, fileKey);
     if (!problem) return '';
     if (problem.error) return t('designer.yamlInvalid', { error: problem.error });
-    if (problem.unknown) return t('designer.keyFiles.unknownKey', { key: problem.unknown, allowed: fileKey });
-    return t('designer.keyFiles.noKey', { key: fileKey });
+    const own = [].concat(fileKey)[0];
+    if (problem.unknown) return t('designer.keyFiles.unknownKey', { key: problem.unknown, allowed: own });
+    return t('designer.keyFiles.noKey', { key: own });
   }
 
   /**

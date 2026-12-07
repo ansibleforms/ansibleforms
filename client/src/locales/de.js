@@ -1504,7 +1504,7 @@ export default {
           'Die Konstanten, unter controller_constants: in einer seiner YAML-Dateien (config.yaml wird noch gelesen, veraltet)',
         repositories:
           'Die anderen Repositories, Einträge einer Liste controller_repositories: in einer seiner YAML-Dateien',
-        rte: 'Ausführungsumgebungen, Einträge einer runner_rte:-Liste in einer seiner YAML-Dateien',
+        rte: 'Ausführungsumgebungen, Einträge einer runner_execution_environments:-Liste in einer seiner YAML-Dateien',
       },
       usageOnTitle: '{type} einschalten',
       usageOnQuestion: '{name} für {type} verwenden?',
@@ -2705,7 +2705,7 @@ export default {
       pickOne: 'Wählen Sie rechts eine Ausführungsumgebung oder legen Sie eine neue an.',
       noImages: 'Noch keine Ausführungsumgebung: legen Sie eine neue an.',
       yamlMap: 'Eine Ausführungsumgebung ist eine Map ihrer Felder.',
-      fileList: 'Die Datei muss runner_rte: als Liste angeben.',
+      fileList: 'Die Datei muss runner_execution_environments: als Liste angeben.',
       entryGone: '{name} ist nicht mehr in der Datei.',
       saved: '{name} in {file} gespeichert',
       removeAsk: '{name} aus seiner Datei entfernen?',
