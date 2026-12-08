@@ -310,6 +310,8 @@ export default {
       "Suivre le navigateur, clair, sombre, ou un en-tête dans la couleur de votre choix. L'icône du soleil dans l'en-tête le change aussi.",
     formsViewHint:
       'Comment la page Formulaires affiche les formulaires : en tuiles ou en liste. Le bouton de cette page le change aussi.',
+    menuWidth: 'Largeur du menu',
+    menuWidthHint: "Largeur des menus de gauche, de {min} à {max} rem. Glisser le bord d'un menu la change aussi.",
     timezone: 'Fuseau horaire',
     timezoneBrowser: 'Ce navigateur ({zone})',
     timezoneAll: 'Tous les fuseaux',

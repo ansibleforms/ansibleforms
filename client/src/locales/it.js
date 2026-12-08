@@ -311,6 +311,8 @@ export default {
       "Segui il browser, chiaro, scuro, o un'intestazione nel colore che preferisci. Anche l'icona del sole nell'intestazione lo cambia.",
     formsViewHint:
       'Come la pagina Form elenca i form: a riquadri o come elenco. Anche il pulsante su quella pagina lo cambia.',
+    menuWidth: 'Larghezza del menu',
+    menuWidthHint: 'Larghezza dei menu a sinistra, da {min} a {max} rem. Anche trascinandone il bordo.',
     timezone: 'Fuso orario',
     timezoneBrowser: 'Questo browser ({zone})',
     timezoneAll: 'Tutti i fusi',

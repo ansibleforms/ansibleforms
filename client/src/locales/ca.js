@@ -310,6 +310,8 @@ export default {
       'Seguir el navegador, clar, fosc, o una capçalera del color que triïs. La icona del sol de la capçalera també el canvia.',
     formsViewHint:
       "Com mostra la pàgina Formularis els formularis: en mosaic o en llista. El botó d'aquella pàgina també ho canvia.",
+    menuWidth: 'Amplada del menú',
+    menuWidthHint: "Amplada dels menús de l'esquerra, de {min} a {max} rem. Arrossegar-ne la vora també la canvia.",
     timezone: 'Zona horària',
     timezoneBrowser: 'Aquest navegador ({zone})',
     timezoneAll: 'Totes les zones',

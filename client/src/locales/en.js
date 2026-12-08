@@ -308,6 +308,8 @@ export default {
       'Follow the browser, light, dark, or a header in a color of your choice. The sun icon in the header switches it too.',
     formsViewHint:
       'How the Forms page lists the forms: as tiles or as a list. The button on that page switches it too.',
+    menuWidth: 'Menu width',
+    menuWidthHint: "The left menus' width, {min} to {max} rem. Dragging a menu's edge changes it too.",
     timezone: 'Time zone',
     timezoneBrowser: 'This browser ({zone})',
     timezoneAll: 'All zones',

@@ -310,6 +310,8 @@ export default {
       'Zgodnie z przeglądarką, jasny, ciemny lub nagłówek w wybranym kolorze. Można go też zmienić ikoną słońca w nagłówku.',
     formsViewHint:
       'Sposób wyświetlania formularzy na stronie Formularze: jako kafelki lub jako lista. Można go też zmienić przyciskiem na tej stronie.',
+    menuWidth: 'Szerokość menu',
+    menuWidthHint: 'Szerokość lewych menu, od {min} do {max} rem. Można ją też zmienić, przeciągając krawędź.',
     timezone: 'Strefa czasowa',
     timezoneBrowser: 'Ta przeglądarka ({zone})',
     timezoneAll: 'Wszystkie strefy',

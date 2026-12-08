@@ -309,6 +309,8 @@ export default {
       'Seguir o navegador, claro, escuro, ou um cabeçalho numa cor à sua escolha. O ícone do sol no cabeçalho também o altera.',
     formsViewHint:
       'Como a página Formulários apresenta os formulários: em mosaico ou em lista. O botão nessa página também o altera.',
+    menuWidth: 'Largura do menu',
+    menuWidthHint: 'Largura dos menus da esquerda, de {min} a {max} rem. Arrastar a sua borda também a muda.',
     timezone: 'Fuso horário',
     timezoneBrowser: 'Este navegador ({zone})',
     timezoneAll: 'Todos os fusos',

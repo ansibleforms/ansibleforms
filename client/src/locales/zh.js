@@ -304,6 +304,8 @@ export default {
     languageHint: '菜单、页面和消息所用的语言。也可以通过页眉中的旗帜切换。',
     themeHint: '跟随浏览器、浅色、深色，或使用您选择的颜色作为页眉。也可以通过页眉中的太阳图标切换。',
     formsViewHint: '表单页面列出表单的方式：卡片或列表。也可以通过该页面上的按钮切换。',
+    menuWidth: '菜单宽度',
+    menuWidthHint: '左侧菜单的宽度（{min} 到 {max} rem）。拖动菜单边缘也可以调整。',
     timezone: '时区',
     timezoneBrowser: '此浏览器（{zone}）',
     timezoneAll: '所有时区',

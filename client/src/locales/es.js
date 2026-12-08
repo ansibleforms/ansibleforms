@@ -310,6 +310,8 @@ export default {
       'Seguir el navegador, claro, oscuro, o una cabecera del color que elijas. El icono del sol de la cabecera también lo cambia.',
     formsViewHint:
       'Cómo muestra la página Formularios los formularios: en mosaico o en lista. El botón de esa página también lo cambia.',
+    menuWidth: 'Ancho del menú',
+    menuWidthHint: 'Ancho de los menús de la izquierda, de {min} a {max} rem. Arrastrar su borde también lo cambia.',
     timezone: 'Zona horaria',
     timezoneBrowser: 'Este navegador ({zone})',
     timezoneAll: 'Todas las zonas',

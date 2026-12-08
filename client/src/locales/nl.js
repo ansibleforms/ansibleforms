@@ -311,6 +311,8 @@ export default {
       'De browser volgen, licht, donker, of een kopbalk in een kleur naar keuze. Het zonicoon in de kopbalk wisselt het ook.',
     formsViewHint:
       'Hoe de pagina Formulieren de formulieren toont: als tegels of als lijst. De knop op die pagina wisselt het ook.',
+    menuWidth: 'Menubreedte',
+    menuWidthHint: "Breedte van de linkermenu's, {min} tot {max} rem. Ook te wijzigen door de rand te slepen.",
     timezone: 'Tijdzone',
     timezoneBrowser: 'Deze browser ({zone})',
     timezoneAll: 'Alle zones',

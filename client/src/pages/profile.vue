@@ -43,6 +43,7 @@ import {
   turnNotificationsOff,
 } from '@/lib/jobNotifications';
 import BsSwitch from '@/components/BsSwitch.vue';
+import { SIDEBAR_WIDTH, sidebarWidth } from '@/config/sidebar';
 
 // INIT
 
@@ -150,10 +151,12 @@ const view = computed(() => VIEWS.find((v) => v.name === currentView.value));
 // desktop notifications are offered only to a user who sees its jobs
 const mayNotify = computed(() => hasPermission(store.profile?.options, 'showJobs'));
 // Preferences in tabs, kept in the address (/profile/preferences/<tab>) : how the app looks (its
-// language, theme and forms view), dates and times, and the notifications for a user who sees its jobs
+// theme, forms view and menu width), dates and times, the language, and the notifications for a user
+// who sees its jobs
 const prefTabs = computed(() => [
   { key: 'appearance', label: t('profilePage.tabAppearance'), icon: 'palette' },
   { key: 'datetime', label: t('profilePage.tabDateTime'), icon: 'clock' },
+  { key: 'language', label: t('profilePage.tabLanguage'), icon: 'language' },
   ...(mayNotify.value ? [{ key: 'notifications', label: t('profilePage.tabNotifications'), icon: 'bell' }] : []),
 ]);
 // a permission group's table : the option, what it allows (and why it applies or not), whether the
@@ -531,14 +534,16 @@ function setFormsView(mode) {
 const prefSearch = ref('');
 const prefSearching = computed(() => !!prefSearch.value.trim());
 const PREF_GROUPS = {
-  appearance: ['language', 'theme', 'forms'],
+  appearance: ['theme', 'forms', 'menu'],
   datetime: ['timezone', 'date', 'preview'],
+  language: ['language'],
   notifications: ['notify'],
 };
 const prefTexts = computed(() => ({
   language: [t('profilePage.language'), t('profilePage.languageHint')],
   theme: [t('profilePage.theme'), t('profilePage.themeHint')],
   forms: [t('profilePage.formsView'), t('profilePage.formsViewHint')],
+  menu: [t('profilePage.menuWidth'), t('profilePage.menuWidthHint')],
   timezone: [t('profilePage.timezone'), t('profilePage.timezoneHint')],
   date: [t('profilePage.dateFormat'), t('profilePage.dateFormatHint')],
   preview: [t('profilePage.preview')],
@@ -576,6 +581,8 @@ function currentPreferences() {
     theme: themeChoice.value,
     color: themeColor.value,
     formsView: formsView.value,
+    // the left menus' width in use : this user's own, or the width for everyone
+    menuWidth: String(sidebarWidth.value),
     timezone: store.timezone || 'UTC',
     dateFormat: Time.datePattern(),
     notify: notifyOn.value,
@@ -585,8 +592,14 @@ const draft = ref(currentPreferences());
 const savedPrefs = ref(currentPreferences());
 const prefsDirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(savedPrefs.value));
 const draftLanguage = computed(() => languages.find((l) => l.code === draft.value.language) || fallbackLanguage);
-// changed elsewhere meanwhile (the header's theme or language) : read again, when nothing is unsaved
-watch([() => store.theme, locale], () => {
+// a width typed out of the menus' range (or not a number) : marked, and not saved
+const menuWidthInvalid = computed(() => {
+  const n = Number(String(draft.value.menuWidth ?? '').trim() || NaN);
+  return !Number.isFinite(n) || n < SIDEBAR_WIDTH.min || n > SIDEBAR_WIDTH.max;
+});
+// changed elsewhere meanwhile (the header's theme or language, a menu's edge dragged) : read again,
+// when nothing is unsaved
+watch([() => store.theme, locale, sidebarWidth], () => {
   if (prefsDirty.value) return;
   draft.value = currentPreferences();
   savedPrefs.value = currentPreferences();
@@ -599,6 +612,11 @@ watch([() => store.theme, locale], () => {
 async function savePreferences() {
   const d = draft.value;
   const was = savedPrefs.value;
+  if (menuWidthInvalid.value) {
+    toast.error(t('profilePage.menuWidthHint', { min: SIDEBAR_WIDTH.min, max: SIDEBAR_WIDTH.max }));
+    return false;
+  }
+  if (d.menuWidth !== was.menuWidth) sidebarWidth.value = Number(d.menuWidth);
   if (d.language !== was.language) setLanguage(d.language);
   if (d.theme !== was.theme || (d.theme === 'color' && d.color !== was.color)) {
     themeColor.value = d.color;
@@ -789,9 +807,9 @@ async function changePassword() {
 
         <!-- ===================== preferences ===================== -->
         <template v-else-if="currentView === 'preferences'">
-          <!-- Appearance (the language, the theme, the forms view), Date and time (the zone, the date
-               format, the time now in them), Notifications : the open tab ; searching, the matches
-               of all, each under its tab's name, as on Settings > General -->
+          <!-- Appearance (the theme, the forms view, the menu width), Date and time (the zone, the
+               date format, the time now in them), Language, Notifications : the open tab ; searching,
+               the matches of all, each under its tab's name, as on Settings > General -->
           <div v-if="prefGroupShown('appearance').length">
             <template v-if="prefSearching">
               <hr v-if="prefHeads[0] !== 'appearance'" class="mt-4 mb-0 af-search-line" />
@@ -804,34 +822,6 @@ async function changePassword() {
                 }}
               </h6>
             </template>
-            <div v-show="prefShown('language')" :class="{ 'mt-4': prefSpaced('language') }">
-              <label class="form-label fw-bold">{{ t('profilePage.language') }}</label>
-              <div class="input-group af-field">
-                <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="language" /></span>
-                <button
-                  class="form-select d-flex align-items-center gap-2 text-start"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  aria-expanded="false"
-                  :aria-label="t('profilePage.language')"
-                >
-                  <AppFlag :code="draftLanguage.code" />{{ draftLanguage.label }}
-                </button>
-                <ul class="dropdown-menu w-100">
-                  <li v-for="lang in languages" :key="lang.code">
-                    <button
-                      type="button"
-                      class="dropdown-item d-flex align-items-center gap-2"
-                      :class="{ active: draft.language === lang.code }"
-                      @click="draft.language = lang.code"
-                    >
-                      <AppFlag :code="lang.code" />{{ lang.label }}
-                    </button>
-                  </li>
-                </ul>
-              </div>
-              <div class="form-text">{{ t('profilePage.languageHint') }}</div>
-            </div>
             <div v-show="prefShown('theme')" :class="{ 'mt-4': prefSpaced('theme') }">
               <label class="form-label fw-bold">{{ t('profilePage.theme') }}</label>
               <div class="input-group af-field">
@@ -884,6 +874,26 @@ async function changePassword() {
               </div>
               <div class="form-text">{{ t('profilePage.formsViewHint') }}</div>
             </div>
+            <div v-show="prefShown('menu')" :class="{ 'mt-4': prefSpaced('menu') }">
+              <label class="form-label fw-bold" for="af-menu-width">{{ t('profilePage.menuWidth') }}</label>
+              <div class="input-group af-field">
+                <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="left-right" /></span>
+                <input
+                  id="af-menu-width"
+                  v-model="draft.menuWidth"
+                  type="number"
+                  class="form-control"
+                  :class="{ 'is-invalid': menuWidthInvalid }"
+                  :min="SIDEBAR_WIDTH.min"
+                  :max="SIDEBAR_WIDTH.max"
+                  step="0.5"
+                />
+                <span class="input-group-text">rem</span>
+              </div>
+              <div class="form-text">
+                {{ t('profilePage.menuWidthHint', { min: SIDEBAR_WIDTH.min, max: SIDEBAR_WIDTH.max }) }}
+              </div>
+            </div>
           </div>
           <div v-if="prefGroupShown('datetime').length">
             <template v-if="prefSearching">
@@ -924,6 +934,47 @@ async function changePassword() {
             <div v-show="prefShown('preview')" :class="{ 'mt-4': prefSpaced('preview') }">
               <label class="form-label fw-bold d-block">{{ t('profilePage.preview') }}</label>
               <AppTimePreview :zone="draft.timezone" :format="draft.dateFormat" />
+            </div>
+          </div>
+          <div v-if="prefGroupShown('language').length">
+            <template v-if="prefSearching">
+              <hr v-if="prefHeads[0] !== 'language'" class="mt-4 mb-0 af-search-line" />
+              <h6
+                class="fw-bold text-body-secondary af-search-tab"
+                :class="{ 'af-search-first': prefHeads[0] === 'language' }"
+              >
+                <FaIcon :icon="viewTabs.find((x) => x.key === 'language').icon" class="me-1" />{{
+                  viewTabs.find((x) => x.key === 'language').label
+                }}
+              </h6>
+            </template>
+            <div v-show="prefShown('language')" :class="{ 'mt-4': prefSpaced('language') }">
+              <label class="form-label fw-bold">{{ t('profilePage.language') }}</label>
+              <div class="input-group af-field">
+                <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="language" /></span>
+                <button
+                  class="form-select d-flex align-items-center gap-2 text-start"
+                  type="button"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                  :aria-label="t('profilePage.language')"
+                >
+                  <AppFlag :code="draftLanguage.code" />{{ draftLanguage.label }}
+                </button>
+                <ul class="dropdown-menu w-100">
+                  <li v-for="lang in languages" :key="lang.code">
+                    <button
+                      type="button"
+                      class="dropdown-item d-flex align-items-center gap-2"
+                      :class="{ active: draft.language === lang.code }"
+                      @click="draft.language = lang.code"
+                    >
+                      <AppFlag :code="lang.code" />{{ lang.label }}
+                    </button>
+                  </li>
+                </ul>
+              </div>
+              <div class="form-text">{{ t('profilePage.languageHint') }}</div>
             </div>
           </div>
           <div v-if="mayNotify && prefGroupShown('notifications').length">

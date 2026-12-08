@@ -311,6 +311,8 @@ export default {
       'Dem Browser folgen, hell, dunkel oder eine Kopfzeile in einer Farbe Ihrer Wahl. Das Sonnensymbol in der Kopfzeile wechselt es auch.',
     formsViewHint:
       'Wie die Seite Formulare die Formulare zeigt: als Kacheln oder als Liste. Die Schaltfläche auf dieser Seite wechselt es ebenfalls.',
+    menuWidth: 'Menübreite',
+    menuWidthHint: 'Breite der linken Menüs, {min} bis {max} rem. Auch durch Ziehen am Menürand änderbar.',
     timezone: 'Zeitzone',
     timezoneBrowser: 'Dieser Browser ({zone})',
     timezoneAll: 'Alle Zonen',
