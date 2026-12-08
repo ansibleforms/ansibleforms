@@ -1009,6 +1009,11 @@ export default {
     // the RTE builders (Connections > Builders, pages/admin/builders.vue, builder.vue)
     builders: {
       enabledHelp: 'Desactivado, no recibe ninguna compilación. Sigue listado y conectado.',
+      maxJobs: 'Máximo de compilaciones simultáneas',
+      maxJobsHelp: 'Cuántas compilaciones ejecuta a la vez. Sin cambios, sigue su propia {env}.',
+      usesEnv: 'Sigue {env} definida en el builder ({value}).',
+      overridesEnv: 'Sustituye a {env} definida en el builder ({value}).',
+      maxJobsInvalid: 'El máximo de compilaciones simultáneas es un número entero de 1 o más.',
       notFound: "No hay ningún builder con el id '{id}'.",
       nameRequired: 'El nombre es obligatorio.',
       stepBuilder: 'Builder',

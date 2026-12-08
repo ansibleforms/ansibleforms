@@ -1003,6 +1003,11 @@ export default {
     // the RTE builders (Connections > Builders, pages/admin/builders.vue, builder.vue)
     builders: {
       enabledHelp: 'オフにするとビルドは送られません。一覧と接続はそのままです。',
+      maxJobs: '最大同時ビルド数',
+      maxJobsHelp: '同時に実行するビルドの数。変更しなければ自身の {env} に従います。',
+      usesEnv: 'ビルダーで設定された {env} ({value}) に従います。',
+      overridesEnv: 'ビルダーで設定された {env} ({value}) を上書きします。',
+      maxJobsInvalid: '最大同時ビルド数は 1 以上の整数です。',
       notFound: "ID '{id}' のビルダーはありません。",
       nameRequired: '名前は必須です。',
       stepBuilder: 'ビルダー',

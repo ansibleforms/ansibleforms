@@ -2021,21 +2021,21 @@ defineExpose({
   display: block !important;
   flex: none !important;
 }
-/* the stale banner's Rebuild : in the bar's orange, not the app's blue, its text and icon a darker
-   orange, easier to read ; a tinted background while it can be clicked, a deeper one on hover, a
-   faint orange while it waits for a builder */
+/* the stale banner's Rebuild : in the bar's colours, not the app's blue, its text, icon and
+   border the bar's own text colour ; a tinted background while it can be clicked, a
+   deeper one on hover, a faint orange while it waits for a builder */
 .af-stale-rebuild {
-  --bs-btn-color: color-mix(in srgb, var(--af-approve) 70%, black);
-  --bs-btn-border-color: var(--af-approve);
-  --bs-btn-bg: color-mix(in srgb, var(--af-approve) 12%, transparent);
-  --bs-btn-hover-color: color-mix(in srgb, var(--af-approve) 70%, black);
-  --bs-btn-hover-border-color: var(--af-approve);
-  --bs-btn-hover-bg: color-mix(in srgb, var(--af-approve) 24%, transparent);
-  --bs-btn-active-color: color-mix(in srgb, var(--af-approve) 70%, black);
-  --bs-btn-active-border-color: var(--af-approve);
-  --bs-btn-active-bg: color-mix(in srgb, var(--af-approve) 32%, transparent);
-  --bs-btn-disabled-color: color-mix(in srgb, var(--af-approve) 45%, transparent);
-  --bs-btn-disabled-border-color: color-mix(in srgb, var(--af-approve) 35%, transparent);
+  --bs-btn-color: var(--bs-warning-text-emphasis);
+  --bs-btn-border-color: var(--bs-warning-text-emphasis);
+  --bs-btn-bg: color-mix(in srgb, var(--af-approve) 5%, transparent);
+  --bs-btn-hover-color: var(--bs-warning-text-emphasis);
+  --bs-btn-hover-border-color: var(--bs-warning-text-emphasis);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--af-approve) 14%, transparent);
+  --bs-btn-active-color: var(--bs-warning-text-emphasis);
+  --bs-btn-active-border-color: var(--bs-warning-text-emphasis);
+  --bs-btn-active-bg: color-mix(in srgb, var(--af-approve) 20%, transparent);
+  --bs-btn-disabled-color: color-mix(in srgb, var(--bs-warning-text-emphasis) 40%, transparent);
+  --bs-btn-disabled-border-color: color-mix(in srgb, var(--bs-warning-text-emphasis) 30%, transparent);
   --bs-btn-disabled-bg: transparent;
   --bs-btn-disabled-opacity: 1;
 }
