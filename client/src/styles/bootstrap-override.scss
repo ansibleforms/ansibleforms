@@ -5,6 +5,8 @@
 :root {
   --af-header-height: 68px;
   --af-header-offset: calc(var(--af-header-height) + 1px);
+  // the left menus' width (the Designer's, the profile's and the forms page's category list)
+  --af-sidebar-width: 21rem;
 }
 
 :root {
@@ -433,7 +435,7 @@ textarea:focus::placeholder {
   }
 }
 .af-forms-sidebar {
-  min-width: 300px;
+  min-width: var(--af-sidebar-width);
   @media (min-width: 768px) {
     position: sticky;
     top: 0; // the top of the scrolling area (#app), which starts below the header

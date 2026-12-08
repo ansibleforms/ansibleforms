@@ -217,7 +217,7 @@ onMounted(async () => {
    scrolling area (#app, which starts below the header) and is exactly one screen high
    minus the header, so a long page never drags the menu along */
 .af-sidebar {
-  width: 300px; /* the same width as the forms page category list (.af-forms-sidebar) */
+  width: var(--af-sidebar-width); /* the same width as the forms page category list */
   flex-shrink: 0;
   position: sticky;
   top: 0;
