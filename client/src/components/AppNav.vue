@@ -566,7 +566,7 @@ const buildMismatch = computed(() => {
           <font-awesome-icon icon="bell" />
           <span v-if="bellCount > 0" class="af-bell-count">{{ bellCount > 99 ? '99+' : bellCount }}</span>
         </button>
-        <ul class="dropdown-menu dropdown-menu-end">
+        <ul class="dropdown-menu dropdown-menu-end af-bell-menu">
           <li v-for="item in bellActive" :key="item.key">
             <router-link class="dropdown-item d-flex align-items-center" :to="item.to">
               <!-- its count first, in place of an icon : the Jobs menu's orange badge, in a slot of
@@ -577,9 +577,13 @@ const buildMismatch = computed(() => {
               <span class="af-bell-label">{{ item.label }}</span>
             </router-link>
           </li>
-          <!-- nothing waits : one grey line, so a click on the bell still answers -->
+          <!-- nothing waits : one grey line, as tall as a row, so a click on the bell still answers -->
           <li v-if="!bellActive.length">
-            <span class="dropdown-item-text text-body-secondary text-nowrap">{{ t('nav.bellEmpty') }}</span>
+            <span class="dropdown-item-text d-flex align-items-center text-body-secondary text-nowrap">
+              <!-- a check, as the help menu's items have their icon : it never shows beside a count -->
+              <span class="icon"><font-awesome-icon icon="circle-check" /></span>
+              <span class="ms-2">{{ t('nav.bellEmpty') }}</span>
+            </span>
           </li>
         </ul>
       </li>
@@ -1043,9 +1047,22 @@ const buildMismatch = computed(() => {
       0 10px 30px rgba(15, 23, 42, 0.12),
       0 2px 6px rgba(15, 23, 42, 0.06);
   }
+  // a line of text in a menu (the bell's empty one) : the items' own padding, so it lines up
+  .dropdown-item-text {
+    padding: 0.5rem 0.7rem;
+  }
+  // the bell's menu : as wide as its lines, so its one empty line has the same room on both sides
+  // (the other menus keep their 15rem)
+  .dropdown-menu.af-bell-menu {
+    min-width: 0;
+  }
   .dropdown-item {
     border-radius: 6px;
     padding: 0.5rem 0.7rem;
+  }
+  // an item's icon, a link's or a line of text's : one width, so the labels line up
+  .dropdown-item,
+  .dropdown-item-text {
     .icon {
       width: 1.1rem;
       text-align: center;

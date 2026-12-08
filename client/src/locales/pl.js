@@ -253,7 +253,7 @@ export default {
     attempt: 'próba {n} z {of}',
   },
   nav: {
-    bellEmpty: 'Nic na Ciebie nie czeka',
+    bellEmpty: 'Nic oczekującego',
     jobsPaused: 'Wstrzymane zadanie | Wstrzymane zadania | Wstrzymanych zadań',
     jobsWaiting:
       'Zadanie czekające na zatwierdzenie | Zadania czekające na zatwierdzenie | Zadań czekających na zatwierdzenie',

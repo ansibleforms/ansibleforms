@@ -252,7 +252,7 @@ export default {
     attempt: 'tentativa {n} de {of}',
   },
   nav: {
-    bellEmpty: 'Nada à sua espera',
+    bellEmpty: 'Nada pendente',
     jobsPaused: 'Tarefa em pausa | Tarefas em pausa',
     jobsWaiting: 'Tarefa a aguardar aprovação | Tarefas a aguardar aprovação',
     buildersWaiting: 'Builder a aguardar aprovação | Builders a aguardar aprovação',

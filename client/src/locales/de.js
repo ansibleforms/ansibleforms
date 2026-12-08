@@ -254,7 +254,7 @@ export default {
     attempt: 'Versuch {n} von {of}',
   },
   nav: {
-    bellEmpty: 'Nichts wartet auf Sie',
+    bellEmpty: 'Nichts ausstehend',
     jobsPaused: 'Pausierter Job | Pausierte Jobs',
     jobsWaiting: 'Job wartet auf Freigabe | Jobs warten auf Freigabe',
     buildersWaiting: 'Builder wartet auf Freigabe | Builder warten auf Freigabe',
