@@ -129,10 +129,10 @@
 .input-group > .input-group-text.text-gray-500 {
   color: var(--af-field-icon);
 }
-// a fixed text after a field (a unit such as rem, a redirect URL's callback path) : read as part of
-// the value, in the text's colour, not the icon's grey
+// a fixed text after a field (a unit such as rem, a redirect URL's callback path) : read with the
+// value, quieter than it, in the help line's grey (darker than the icon's)
 .input-group > .input-group-text.af-input-suffix {
-  color: var(--bs-body-color);
+  color: var(--bs-secondary-color);
 }
 
 // A job's output : the page's subtle grey, and its line numbers' column a shade darker ; in
