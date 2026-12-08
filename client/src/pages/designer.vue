@@ -31,6 +31,9 @@ import { useDesignerConfig } from '@/composables/useDesignerConfig';
 
 // the designer was the user's the last time this browser read its lock : drawn so until read
 const heldBefore = wasHeld();
+// the switch as it stands : the lock read, whether it is mine ; until then, what it was the last
+// time, as the page under it (the sections' placeholders, or Designer is not active), from the first frame
+const switchOn = computed(() => (lockRead.value ? !!lock.value?.match : heldBefore));
 // the sections' placeholders shown (before the lock is read when it was the user's, while it is
 // taken, while the configuration is read) : the editor's tabs too, grey (YAML, Visual, Preview)
 const sectionPlaceholders = computed(
@@ -878,6 +881,11 @@ async function restoreBackup() {
  * the switch: the reload inside setLock/deleteLock re-renders it once the answer is known.
  */
 function onLockToggle(event) {
+  // the lock not read yet : the switch shows what it was the last time, and waits for the read
+  if (!lockRead.value) {
+    if (event?.target) event.target.checked = switchOn.value;
+    return;
+  }
   const held = !!lock.value?.match;
   if (event?.target) event.target.checked = held;
   if (held) releaseLock();
@@ -1447,7 +1455,8 @@ provide('designer', {
                it marks what it finds in the YAML open. Disabled while the designer is off or someone
                else's, and on the Visual and Preview tabs -->
           <BsSearch v-model="editorSearch" :disabled="!lock?.match || editorView !== 'yaml'" />
-          <!-- shown from the start : off, disabled until the lock is read (lock false meanwhile) -->
+          <!-- shown from the start : as it was the last time (lib/designerHeld.js) until the lock is
+               read, then as it is ; a click waits for the read -->
           <popper v-if="lock && lock.lock && !lock.match">
             <!-- someone else's : the switch on and disabled, the lock is theirs until they
                    turn the designer off -->
@@ -1475,23 +1484,16 @@ provide('designer', {
             >{{ t('designer.release') }}</BsButton
           >
           <div v-else class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0">
-            <input
-              class="form-check-input"
-              type="checkbox"
-              :checked="lock.match"
-              :disabled="!lockRead"
-              @change="onLockToggle"
-              role="button"
-            />
+            <input class="form-check-input" type="checkbox" :checked="switchOn" @change="onLockToggle" role="button" />
             <label
               class="form-check-label"
-              :class="lock.match ? 'text-success' : ''"
+              :class="switchOn ? 'text-success' : ''"
               style="margin-left: 0.75rem"
               role="button"
               @click="lockRead && onLockToggle()"
             >
-              <font-awesome-icon :icon="lock.match ? 'lock' : 'unlock'" size="sm" class="me-1" />{{
-                lock.match ? t('designer.lockedByMe') : t('designer.startDesigner')
+              <font-awesome-icon :icon="switchOn ? 'lock' : 'unlock'" size="sm" class="me-1" />{{
+                switchOn ? t('designer.lockedByMe') : t('designer.startDesigner')
               }}
             </label>
           </div>
