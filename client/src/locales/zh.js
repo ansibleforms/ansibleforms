@@ -806,6 +806,8 @@ export default {
     cacheMismatchMsg: '此页面运行的构建仍比服务器的旧。请重新加载页面以获取新版本。',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: '拖动以调整菜单宽度，双击恢复默认宽度',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: '上一步',
     nextStep: '下一步',

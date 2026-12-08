@@ -828,6 +828,8 @@ export default {
       'Cette page utilise encore une build plus ancienne que le serveur. Rechargez la page pour obtenir la nouvelle version.',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: 'Faire glisser pour redimensionner le menu, double-clic pour sa largeur par défaut',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Précédent',
     nextStep: 'Suivant',

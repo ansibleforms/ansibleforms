@@ -825,6 +825,8 @@ export default {
       'Aquesta pàgina encara executa una compilació més antiga que la del servidor. Torna a carregar la pàgina per obtenir la versió nova.',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: "Arrossega per canviar l'amplada del menú, doble clic per a l'amplada predeterminada",
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Anterior',
     nextStep: 'Següent',

@@ -437,10 +437,17 @@ textarea:focus::placeholder {
 .af-forms-sidebar {
   min-width: var(--af-sidebar-width);
   @media (min-width: 768px) {
+    // the width the user dragged it to (AppSidebarHandle), whatever its entries' length
+    width: var(--af-sidebar-width);
     position: sticky;
     top: 0; // the top of the scrolling area (#app), which starts below the header
     align-self: flex-start;
     height: calc(100vh - var(--af-header-offset));
+  }
+}
+.af-forms-sidebar-scroll {
+  @media (min-width: 768px) {
+    height: 100%;
     overflow-y: auto;
   }
 }

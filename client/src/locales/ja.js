@@ -820,6 +820,8 @@ export default {
       'このページはサーバーより古いビルドで動作しています。ページを再読み込みして新しいバージョンを取得してください。',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: 'ドラッグでメニューの幅を変更、ダブルクリックで既定の幅に戻す',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: '前へ',
     nextStep: '次へ',
