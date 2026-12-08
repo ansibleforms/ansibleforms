@@ -1302,7 +1302,7 @@ const moveFileOptions = computed(() => {
   return files.value.filter((f) => f !== currentSource).map((f) => ({ value: f, label: f || t('designer.baseFile') }));
 });
 
-function addForm(file) {
+function addForm(file, repository = '') {
   // add a new form to the forms list
   // check if the form "New Form" already exists
 
@@ -1314,7 +1314,7 @@ function addForm(file) {
   let idx = Object.keys(forms.value).length;
   while (forms.value[`form_${idx}`]) idx++;
   const id = `form_${idx}`;
-  formMeta.value[id] = { source: file };
+  formMeta.value[id] = repository ? { source: file, repository } : { source: file };
   forms.value[id] = YAML.stringify({ ...formTemplate });
   currentForm.value = id;
   collapsedPaths.value.delete(`file:${file || '__base__'}`);
@@ -1335,20 +1335,25 @@ function doDeleteForm() {
 }
 
 // create a new forms file : a file only exists through a form pointing at it,
-// so this adds a new form with the given filename as its source. In repository
-// mode the new file is staged and assigned to a repository later, on push.
+// so this adds a new form with the given filename as its source. With forms repositories it is a
+// file of one of them : the one chosen in the dialog when there are several, saved into it.
 const showNewFile = ref(false);
 const newFileName = ref('');
+const newFileRepository = ref('');
+// the forms repositories a new file may go to (formsFolders : one row each)
+const newFileRepositories = computed(() => [...new Set(formsFolders.value.map((f) => f.repository).filter(Boolean))]);
 
 // a new forms file's name starts in the default folder (formsNewFolder)
 function openNewFile() {
   newFileName.value = formsNewFolder.value ? `${formsNewFolder.value}/` : '';
+  newFileRepository.value = newFileRepositories.value[0] || '';
   showNewFile.value = true;
 }
 
 function openNewFolder() {
   const at = formsNewFolder.value ? `${formsNewFolder.value}/` : '';
   newFileName.value = `${at}new-folder/forms.yaml`;
+  newFileRepository.value = newFileRepositories.value[0] || '';
   showNewFile.value = true;
 }
 
@@ -1364,7 +1369,9 @@ function addFile(name) {
     toast.error(t('designer.newFileExists'));
     return;
   }
-  if (!addForm(name)) return; // addForm refused (eg "New Form" already exists)
+  // the repository chosen, with several forms repositories : the save writes the file there
+  const repository = newFileRepositories.value.length > 1 ? newFileRepository.value : '';
+  if (!addForm(name, repository)) return; // addForm refused (eg "New Form" already exists)
   if (name.includes('/')) {
     const parts = name.split('/');
     let path = '';
@@ -1699,7 +1706,14 @@ defineExpose({ actions, refreshPreview, tools, visualEditor });
     />
 
     <!-- Modal - new file -->
-    <AppNewFileDialog v-if="showNewFile" v-model="newFileName" @create="addFile" @close="showNewFile = false" />
+    <AppNewFileDialog
+      v-if="showNewFile"
+      v-model="newFileName"
+      v-model:repository="newFileRepository"
+      :repositories="newFileRepositories"
+      @create="addFile"
+      @close="showNewFile = false"
+    />
 
     <!-- Modal - import a yaml file : the forms it holds, into a forms file (AppImportPickDialog) -->
     <AppImportPickDialog

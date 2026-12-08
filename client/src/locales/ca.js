@@ -3187,6 +3187,7 @@ export default {
     newFileTitle: 'Crea un fitxer de formularis nou',
     newFileLabel: 'Nom del fitxer',
     newFileHelp: 'Un fitxer .yaml sense carpetes, creat en desar amb un formulari nou.',
+    newFileRepositoryHelp: 'El repositori de formularis on va el fitxer nou.',
     newFileInvalid: 'El nom del fitxer ha de ser un fitxer .yaml o .yml pla, sense carpetes.',
     newFileExists: 'Aquest fitxer ja existeix.',
     pushChooseTitle: 'Desa el fitxer al repositori remot',

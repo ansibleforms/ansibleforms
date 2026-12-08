@@ -3138,6 +3138,7 @@ export default {
     newFileTitle: 'Eine neue Formulardatei erstellen',
     newFileLabel: 'Dateiname',
     newFileHelp: 'Eine .yaml-Datei ohne Ordner, beim Speichern mit einem neuen Formular erstellt.',
+    newFileRepositoryHelp: 'Das Formular-Repository, in das die neue Datei kommt.',
     newFileInvalid: 'Der Dateiname muss eine flache .yaml- oder .yml-Datei sein, ohne Ordner.',
     newFileExists: 'Diese Datei existiert bereits.',
     pushChooseTitle: 'Datei in Remote-Repository speichern',

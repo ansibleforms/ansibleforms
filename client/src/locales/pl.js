@@ -3166,6 +3166,7 @@ export default {
     newFileTitle: 'Utwórz nowy plik formularzy',
     newFileLabel: 'Nazwa pliku',
     newFileHelp: 'Plik .yaml bez folderów, tworzony przy zapisie z nowym formularzem.',
+    newFileRepositoryHelp: 'Repozytorium formularzy, do którego trafi nowy plik.',
     newFileInvalid: 'Nazwa pliku musi wskazywać płaski plik .yaml lub .yml, bez folderów.',
     newFileExists: 'Ten plik już istnieje.',
     pushChooseTitle: 'Zapisz plik w zdalnym repozytorium',

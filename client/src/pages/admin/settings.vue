@@ -54,7 +54,6 @@ const envGroupOrder = [
       'AUDIT_RETENTION_DAYS',
       'LOG_RETENTION_DAYS',
       'NIGHTLY_BACKUP_RETENTION',
-      'OLD_BACKUP_DAYS',
     ],
   },
   {

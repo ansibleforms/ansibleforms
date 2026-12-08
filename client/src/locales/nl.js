@@ -3112,6 +3112,7 @@ export default {
     newFileTitle: 'Een nieuw forms bestand aanmaken',
     newFileLabel: 'Bestandsnaam',
     newFileHelp: 'Een .yaml bestand zonder mappen, bij het opslaan aangemaakt met een nieuw formulier.',
+    newFileRepositoryHelp: 'De formulierrepository waar het nieuwe bestand in komt.',
     newFileInvalid: 'De bestandsnaam moet een plat .yaml of .yml bestand zijn, zonder mappen.',
     newFileExists: 'Dit bestand bestaat al.',
     pushChooseTitle: 'Bestand opslaan naar remote repository',

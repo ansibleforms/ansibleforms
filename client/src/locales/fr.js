@@ -3190,6 +3190,7 @@ export default {
     newFileTitle: 'Créer un nouveau fichier de formulaires',
     newFileLabel: 'Nom du fichier',
     newFileHelp: "Un fichier .yaml sans dossier, créé à l'enregistrement avec un nouveau formulaire.",
+    newFileRepositoryHelp: 'Le dépôt de formulaires où va le nouveau fichier.',
     newFileInvalid: 'Le nom doit être un fichier .yaml ou .yml plat, sans dossiers.',
     newFileExists: 'Ce fichier existe déjà.',
     pushChooseTitle: 'Enregistrer le fichier dans le dépôt distant',

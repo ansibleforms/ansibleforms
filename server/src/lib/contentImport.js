@@ -342,4 +342,35 @@ export async function importLocalContent() {
   return message;
 }
 
-export default { CONTENT_IMPORT_MARKER, contentImported, importLocalContent, renderLocalInventories };
+// the variables of the Designer's files of before 7.12.0 : read once, by the import ; OLD_BACKUP_DAYS
+// kept the restore points of config.yaml, which are gone (the app's backups hold the local files)
+export const DEPRECATED_CONTENT_ENV = [
+  "CONFIG_PATH",
+  "ENABLE_CONFIG_IN_DATABASE",
+  "FORMS_FOLDER_PATH",
+  "FORMS_STAGING_PATH",
+  "VARS_FILES_PATH",
+  "WORKFLOWS_PATH",
+  "CATEGORIES_PATH",
+  "CONSTANTS_PATH",
+  "OLD_BACKUP_DAYS",
+];
+
+/**
+ * The warnings for the variables of the Designer's files of before still set, logged once at start.
+ *
+ * Args:
+ *   env (object): the environment, process.env by default.
+ *
+ * Returns:
+ *   string[]: one per variable set.
+ */
+export function contentEnvWarnings(env = process.env) {
+  return DEPRECATED_CONTENT_ENV.filter((name) => env[name] !== undefined && env[name] !== "").map((name) =>
+    name === "OLD_BACKUP_DAYS"
+      ? "OLD_BACKUP_DAYS is deprecated and ignored since 7.12.0 (removed in 8.0): the Designer's restore points are the app's backups"
+      : `${name} is deprecated since 7.12.0 (removed in 8.0): the Designer's files are in the database, its files were imported once and are no longer read`,
+  );
+}
+
+export default { CONTENT_IMPORT_MARKER, contentImported, importLocalContent, renderLocalInventories, contentEnvWarnings, DEPRECATED_CONTENT_ENV };

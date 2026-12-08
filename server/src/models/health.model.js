@@ -711,18 +711,13 @@ async function storageCheck() {
 // that does not exist yet is judged by its parent, because that is what decides whether
 // it can be created.
 async function writableCheck() {
+  // the Designer's files are in the database since 7.12.0 (config.yaml and the local folders
+  // imported once) : only the local inventories are still written to a folder, for the runners
   const targets = [
-    ['config', path.dirname(appConfig.configPath)],
-    ['forms', appConfig.formsFolderPath],
-    ['formsStaging', appConfig.formsStagingPath],
     ['formsBackups', appConfig.formsBackupPath],
     ['backups', appConfig.backupPath],
     ['uploads', appConfig.uploadPath],
-    ['vars', appConfig.varsFilesPath],
     ['inventories', appConfig.inventoryPath],
-    ['workflows', appConfig.workflowsPath],
-    ['categories', appConfig.categoriesPath],
-    ['constants', appConfig.constantsPath],
     ['repositories', appConfig.repoPath],
     ['logs', logConfig.path],
   ].filter(([, dir]) => !!dir);
@@ -954,15 +949,14 @@ Health.check = async function () {
   } catch (e) {
     logger.debug(`Health info: config source unavailable: ${e.message || e}`);
   }
-  // All four in one line on purpose : 0 means 'delete nothing' for each of them, but they
-  // are four separate code paths and the value is easiest to get wrong when you can only
+  // All three in one line on purpose : 0 means 'delete nothing' for each of them, but they
+  // are separate code paths and the value is easiest to get wrong when you can only
   // see one at a time. Nightly backups are a COUNT, not days, hence the separate wording.
   const days = (n) => (Number(n) > 0 ? `${n} days` : 'never');
-  add('retention', `jobs ${days(appConfig.jobRetentionDays)}, audit ${days(appConfig.auditRetentionDays)}, backups ${appConfig.nightlyBackupRetention > 0 ? appConfig.nightlyBackupRetention : 'never'}, restore points ${days(appConfig.oldBackupDays)}`, {
+  add('retention', `jobs ${days(appConfig.jobRetentionDays)}, audit ${days(appConfig.auditRetentionDays)}, backups ${appConfig.nightlyBackupRetention > 0 ? appConfig.nightlyBackupRetention : 'never'}`, {
     jobRetentionDays: appConfig.jobRetentionDays,
     auditRetentionDays: appConfig.auditRetentionDays,
     nightlyBackupRetention: appConfig.nightlyBackupRetention,
-    configRestorePointDays: appConfig.oldBackupDays,
     note: '0 deletes nothing, for every one of these',
   });
   try {

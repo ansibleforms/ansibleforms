@@ -3113,6 +3113,7 @@ export default {
     newFileTitle: 'Creare un nuovo file di moduli',
     newFileLabel: 'Nome del file',
     newFileHelp: 'Un file .yaml senza cartelle, creato al salvataggio con un nuovo modulo.',
+    newFileRepositoryHelp: 'Il repository dei form in cui va il nuovo file.',
     newFileInvalid: 'Il nome deve essere un file .yaml o .yml piatto, senza cartelle.',
     newFileExists: 'Questo file esiste già.',
     pushChooseTitle: 'Salva file nel repository remoto',

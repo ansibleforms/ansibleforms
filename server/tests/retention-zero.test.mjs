@@ -4,7 +4,7 @@
 // a time, which is why they are asserted together here.
 //
 // The Status page had already committed to the rule in as many words - it prints
-// 'restore points never' for 0, with the note "0 deletes nothing, for every one of these" -
+// 'backups never' for 0, with the note "0 deletes nothing, for every one of these" -
 // so the code was what was wrong, not the note. That claim is asserted here too: a page
 // whose premise is never claiming an unearned fact must not be the thing that is lying.
 import { test, describe, expect } from "vitest";
@@ -30,6 +30,7 @@ describe("the retention settings agree with each other", () => {
     // it renders 'never' for 0 and says so in the detail - the code above has to match
     expect(health).toMatch(/Number\(n\) > 0 \? `\$\{n\} days` : 'never'/);
     expect(health).toMatch(/0 deletes nothing, for every one of these/);
-    expect(health).toMatch(/configRestorePointDays: appConfig\.oldBackupDays/);
+    // the restore points of config.yaml are gone (OLD_BACKUP_DAYS deprecated) : not claimed
+    expect(health).not.toMatch(/oldBackupDays/);
   });
 });

@@ -3060,6 +3060,7 @@ export default {
     newFileTitle: 'Create a new forms file',
     newFileLabel: 'Filename',
     newFileHelp: 'A .yaml file, no folders, created on save with a new form.',
+    newFileRepositoryHelp: 'The forms repository the new file goes to.',
     newFileInvalid: 'The filename must be a flat .yaml or .yml file, without folders.',
     newFileExists: 'This file already exists.',
     pushChooseTitle: 'Save file to remote repository',

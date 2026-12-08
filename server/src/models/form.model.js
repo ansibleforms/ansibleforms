@@ -754,9 +754,8 @@ Form.formsFileTest = async function() {
     const rel = path.relative(root, p)
     return !!rel && !rel.startsWith("..") && !path.isAbsolute(rel)
   }
-  // the forms repositories' folders, and the staging and the local forms folders whether they are
-  // read now or not (a file made there is a form once they are) ; a folder not configured holds none
-  const folders = [...(await Repository.getFormsFolders()), { name: null, path: appConfig.formsStagingPath }, { name: null, path: appConfig.formsFolderPath }]
+  // the forms repositories' folders (the local forms are in the database : no path on disk is one)
+  const folders = await Repository.getFormsFolders()
   const roots = folders.filter((d) => d.path).map((d) => ({ own: !d.name || !!d.staging || !!d.dedicated, paths: [path.resolve(d.path), realPathOf(d.path)] }))
   return (abs) => {
     const candidates = [path.resolve(abs), realPathOf(abs)]

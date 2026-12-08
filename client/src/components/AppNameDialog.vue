@@ -57,6 +57,8 @@ const emit = defineEmits(['create', 'close']);
         :errors="problem ? [problem] : []"
         @keyup_enter="emit('create')"
       />
+      <!-- a field more, under the name (the repository of a new forms file) -->
+      <slot />
     </template>
     <template #footer>
       <BsButton :icon="buttonIcon" :disabled="disabled" @click="emit('create')">{{ buttonText }}</BsButton>

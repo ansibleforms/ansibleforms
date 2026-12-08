@@ -3124,6 +3124,7 @@ export default {
     newFileTitle: 'Crear un nuevo archivo de formularios',
     newFileLabel: 'Nombre del archivo',
     newFileHelp: 'Un archivo .yaml sin carpetas, creado al guardar con un formulario nuevo.',
+    newFileRepositoryHelp: 'El repositorio de formularios al que va el nuevo archivo.',
     newFileInvalid: 'El nombre debe ser un archivo .yaml o .yml plano, sin carpetas.',
     newFileExists: 'Este archivo ya existe.',
     pushChooseTitle: 'Guardar archivo en el repositorio remoto',

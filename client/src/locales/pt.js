@@ -3117,6 +3117,7 @@ export default {
     newFileTitle: 'Criar um novo ficheiro de formulários',
     newFileLabel: 'Nome do ficheiro',
     newFileHelp: 'Um ficheiro .yaml sem pastas, criado ao guardar com um novo formulário.',
+    newFileRepositoryHelp: 'O repositório de formulários para onde vai o novo ficheiro.',
     newFileInvalid: 'O nome do ficheiro tem de ser um ficheiro .yaml ou .yml simples, sem pastas.',
     newFileExists: 'Este ficheiro já existe.',
     pushChooseTitle: 'Guardar ficheiro no repositório remoto',
