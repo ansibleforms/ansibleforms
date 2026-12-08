@@ -322,6 +322,7 @@ export default {
     preview: 'Voorbeeld',
     tabAppearance: 'Weergave',
     tabDateTime: 'Datum en tijd',
+    tabLanguage: 'Taal',
     tabNotifications: 'Meldingen',
     notifications: 'Bureaubladmeldingen',
     notificationsHint:
@@ -1338,6 +1339,8 @@ export default {
       timezoneBrowser: 'De browser van elke gebruiker',
       dateFormat: 'Standaard datumnotatie',
       dateFormatHelp: 'Hoe datums worden getoond, voor gebruikers zonder eigen keuze.',
+      menuWidth: 'Standaard menubreedte',
+      menuWidthHelp: "Breedte van de linkermenu's, {min} tot {max} rem, voor wie die niet zelf heeft versleept.",
       banner: 'Bericht',
       bannerHelp: 'Een bericht onder de kop voor iedereen, zoals een onderhoudsvenster.',
       bannerLevel: 'Type',

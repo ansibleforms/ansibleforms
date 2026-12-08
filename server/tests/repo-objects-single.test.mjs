@@ -556,7 +556,7 @@ describe("the MCP settings, in their mcp.yaml", () => {
 // settings row's lookOf and DEFAULT_LANGUAGE ; logo.vue and favicon.vue : their image ; name.vue :
 // nameOf), as its file holds them : the forms view by default_forms_view, as its siblings
 const PAGE_FIELDS = {
-  defaults: ["default_theme", "default_theme_color", "default_forms_view", "default_timezone", "default_date_format", "default_language"],
+  defaults: ["default_theme", "default_theme_color", "default_forms_view", "default_timezone", "default_date_format", "default_menu_width", "default_language"],
   logo: ["logo"],
   icon: ["icon"],
   name: ["app_name"],

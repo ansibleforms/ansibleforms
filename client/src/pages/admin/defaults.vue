@@ -23,14 +23,16 @@ import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useSeedManaged } from '@/composables/useSeedManaged';
+import { SIDEBAR_WIDTH } from '@/config/sidebar';
 
 const { t } = useI18n();
 
-// two tabs, as Profile > Preferences (the defaults of what a user picks there) : how the app looks,
-// dates and times ; kept in the address, named last in the title
+// three tabs : how the app looks, dates and times (as Profile > Preferences, the defaults of what a
+// user picks there) and the language ; kept in the address, named last in the title
 const tabs = computed(() => [
   { key: 'appearance', label: t('profilePage.tabAppearance'), icon: 'palette' },
   { key: 'datetime', label: t('profilePage.tabDateTime'), icon: 'clock' },
+  { key: 'language', label: t('profilePage.tabLanguage'), icon: 'language' },
 ]);
 const { activeTab, tabLink } = useRouteTab('appearance', (key) => tabs.value.some((x) => x.key === key));
 const crumbs = computed(() => {
@@ -41,7 +43,7 @@ const crumbs = computed(() => {
   ];
 });
 // each setting's tab, in Profile > Preferences' order
-const GROUPS = { appearance: ['language', 'theme', 'forms'], datetime: ['timezone', 'date'] };
+const GROUPS = { appearance: ['theme', 'forms', 'menu'], datetime: ['timezone', 'date'], language: ['language'] };
 const authenticated = ref(false);
 // the page's values read once : until then its fields as grey placeholders
 const loaded = ref(false);
@@ -124,8 +126,31 @@ function lookOf(row) {
     forms_view: row?.forms_view || 'tiles',
     default_timezone: row?.default_timezone || 'UTC',
     default_date_format: row?.default_date_format || 'YYYY-MM-DD',
+    // the left menus' width in rem ; none saved : the app's own (config/sidebar.js SIDEBAR_WIDTH)
+    default_menu_width: menuWidthOf(row?.default_menu_width),
   };
 }
+/**
+ * The menu width as the page edits it : a number, without a trailing .0 (a decimal column reads
+ * as text) ; none saved, the app's own default.
+ *
+ * Args:
+ *   value (number|string|null): the width as saved.
+ *
+ * Returns:
+ *   string: the width shown.
+ */
+function menuWidthOf(value) {
+  const n = value === null || value === undefined || value === '' ? NaN : Number(value);
+  return String(Number.isFinite(n) ? n : SIDEBAR_WIDTH.start);
+}
+// a width typed out of the menus' range (or not a number) : marked, and not saved
+const menuWidthInvalid = computed(() => {
+  const v = String(theme.value.default_menu_width ?? '').trim();
+  if (v === '') return false;
+  const n = Number(v);
+  return !Number.isFinite(n) || n < SIDEBAR_WIDTH.min || n > SIDEBAR_WIDTH.max;
+});
 const themeDirty = computed(
   () => !!savedTheme.value && JSON.stringify(theme.value) !== JSON.stringify(savedTheme.value),
 );
@@ -157,9 +182,14 @@ async function loadTheme() {
  * Saves what changed : the settings row's fields, then the variables.
  */
 async function save() {
+  if (menuWidthInvalid.value) {
+    toast.error(t('settings.interface.menuWidthHelp', { min: SIDEBAR_WIDTH.min, max: SIDEBAR_WIDTH.max }));
+    return;
+  }
   if (themeDirty.value) {
     try {
-      await axios.put('/api/v2/settings/', { ...theme.value });
+      const width = String(theme.value.default_menu_width ?? '').trim();
+      await axios.put('/api/v2/settings/', { ...theme.value, default_menu_width: width === '' ? null : Number(width) });
       toast.success(t('settings.common.nameUpdated', { name: t('sidebar.defaults') }));
       await loadTheme();
     } catch (err) {
@@ -182,6 +212,7 @@ const shownFields = computed(() =>
     ['theme', t('settings.settingsPage.defaultTheme'), t('settings.settingsPage.defaultThemeHelp')],
     ['language', ...languageEnv.value.flatMap((e) => [e.short, e.name, e.hint, e.description])],
     ['forms', t('settings.interface.formsView'), t('settings.interface.formsViewHelp')],
+    ['menu', t('settings.interface.menuWidth'), t('settings.interface.menuWidthHelp')],
     ['timezone', t('settings.interface.timezone'), t('settings.interface.timezoneHelp')],
     ['date', t('settings.interface.dateFormat'), t('settings.interface.dateFormatHelp')],
   ]),
@@ -258,6 +289,7 @@ onMounted(async () => {
                 'forms_view',
                 'default_timezone',
                 'default_date_format',
+                'default_menu_width',
               )
             "
           />
@@ -268,9 +300,9 @@ onMounted(async () => {
           <div v-if="searching && !shownFields.length" class="text-body-secondary fst-italic">
             {{ t('settings.settingsPage.searchNone') }}
           </div>
-          <!-- Appearance : the language, the theme, the forms view ; Date and time : the time zone and
-               the date format - as Profile > Preferences. Searching : the matches of both, each under
-               its tab's name, as Settings > General -->
+          <!-- Appearance : the theme, the forms view, the menu width ; Date and time : the time zone and
+               the date format - as Profile > Preferences ; Language : the language. Searching : the
+               matches of all three, each under its tab's name, as Settings > General -->
           <div>
             <template v-if="searching && searchHeads.includes('appearance')">
               <hr v-if="searchHeads[0] !== 'appearance'" class="mt-4 mb-0 af-search-line" />
@@ -282,14 +314,6 @@ onMounted(async () => {
                   tabs.find((x) => x.key === 'appearance').label
                 }}
               </h6>
-            </template>
-            <!-- the language : an environment variable -->
-            <template v-for="e in languageEnv" :key="e.name">
-              <div v-show="shown('language')" :class="{ 'mt-4': spaced('language') }">
-                <fieldset :disabled="seeded('default_language')">
-                  <AppEnvField v-model="envEdits[e.name]" :e="e" class="af-defaults-wide" />
-                </fieldset>
-              </div>
             </template>
             <!-- the theme : no environment variable, kept in the database -->
             <fieldset :disabled="seeded('default_theme', 'default_theme_color')">
@@ -345,6 +369,22 @@ onMounted(async () => {
                 :help="t('settings.interface.formsViewHelp')"
               />
             </fieldset>
+            <!-- the left menus' width, for who has not dragged their own : in the database -->
+            <fieldset :disabled="seeded('default_menu_width')">
+              <BsInput
+                v-show="shown('menu')"
+                class="af-interface-field"
+                :class="{ 'mt-4': spaced('menu') }"
+                :isFloating="false"
+                type="number"
+                icon="left-right"
+                suffix="rem"
+                :hasError="menuWidthInvalid"
+                v-model="theme.default_menu_width"
+                :label="t('settings.interface.menuWidth')"
+                :help="t('settings.interface.menuWidthHelp', { min: SIDEBAR_WIDTH.min, max: SIDEBAR_WIDTH.max })"
+              />
+            </fieldset>
             <template v-if="searching && searchHeads.includes('datetime')">
               <hr v-if="searchHeads[0] !== 'datetime'" class="mt-4 mb-0 af-search-line" />
               <h6
@@ -398,6 +438,25 @@ onMounted(async () => {
                 :format="theme.default_date_format || 'YYYY-MM-DD'"
               />
             </template>
+            <template v-if="searching && searchHeads.includes('language')">
+              <hr v-if="searchHeads[0] !== 'language'" class="mt-4 mb-0 af-search-line" />
+              <h6
+                class="fw-bold text-body-secondary af-search-tab"
+                :class="{ 'af-search-first': searchHeads[0] === 'language' }"
+              >
+                <FaIcon :icon="tabs.find((x) => x.key === 'language').icon" class="me-1" />{{
+                  tabs.find((x) => x.key === 'language').label
+                }}
+              </h6>
+            </template>
+            <!-- the language : an environment variable -->
+            <template v-for="e in languageEnv" :key="e.name">
+              <div v-show="shown('language')" :class="{ 'mt-4': spaced('language') }">
+                <fieldset :disabled="seeded('default_language')">
+                  <AppEnvField v-model="envEdits[e.name]" :e="e" class="af-defaults-wide" />
+                </fieldset>
+              </div>
+            </template>
           </div>
         </template>
       </template>
@@ -416,6 +475,7 @@ onMounted(async () => {
 .af-defaults-wide :deep(.input-group.input-group) {
   max-width: 26rem;
 }
+
 /* the space between the settings is theirs above (mt-4) : none of their own below, so the last one
    ends the card as on Profile > Preferences */
 .af-interface-field,

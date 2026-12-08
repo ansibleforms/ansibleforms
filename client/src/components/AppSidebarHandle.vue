@@ -3,12 +3,12 @@
 /*                                                                */
 /*  The line on a left menu's right edge : dragged, it sizes      */
 /*  every left menu (config/sidebar.js sidebarWidth) ; a double   */
-/*  click puts back the default width. Placed inside the menu,    */
+/*  click puts back the width for everyone. Placed in the menu,   */
 /*  which is positioned (sticky or relative).                     */
 /*                                                                */
 /******************************************************************/
 import { useI18n } from 'vue-i18n';
-import { SIDEBAR_WIDTH, sidebarWidth, sidebarWidthAfterDrag } from '@/config/sidebar';
+import { sidebarWidth, sidebarWidthAfterDrag, resetSidebarWidth } from '@/config/sidebar';
 
 const { t } = useI18n();
 
@@ -40,9 +40,9 @@ function startResize(e) {
   document.addEventListener('mouseup', onUp);
 }
 
-/** Puts back the menu's default width. */
+/** Puts back the width for everyone : the user's own is forgotten. */
 function reset() {
-  sidebarWidth.value = SIDEBAR_WIDTH.start;
+  resetSidebarWidth();
 }
 </script>
 <template>

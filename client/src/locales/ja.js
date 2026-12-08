@@ -320,6 +320,7 @@ export default {
     preview: 'プレビュー',
     tabAppearance: '外観',
     tabDateTime: '日付と時刻',
+    tabLanguage: '言語',
     tabNotifications: '通知',
     notifications: 'デスクトップ通知',
     notificationsHint:
@@ -1311,6 +1312,8 @@ export default {
       timezoneBrowser: '各ユーザーのブラウザー',
       dateFormat: '既定の日付形式',
       dateFormatHelp: '日付の表示形式（自分で選んでいないユーザー向け）。',
+      menuWidth: '既定のメニュー幅',
+      menuWidthHelp: '左メニューの幅（{min}～{max} rem）。自分で幅を変えていないユーザーに適用されます。',
       banner: 'メッセージ',
       bannerHelp: '全員向けにヘッダーの下に表示するメッセージ（メンテナンス予定など）。',
       bannerLevel: '種類',

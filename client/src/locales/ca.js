@@ -321,6 +321,7 @@ export default {
     preview: 'Previsualització',
     tabAppearance: 'Aparença',
     tabDateTime: 'Data i hora',
+    tabLanguage: 'Idioma',
     tabNotifications: 'Notificacions',
     notifications: "Notificacions d'escriptori",
     notificationsHint:
@@ -1404,6 +1405,8 @@ export default {
       timezoneBrowser: 'El navegador de cada usuari',
       dateFormat: 'Format de data predeterminat',
       dateFormatHelp: "Com es llegeixen les dates, per als usuaris que no n'han triat el seu.",
+      menuWidth: 'Amplada predeterminada del menú',
+      menuWidthHelp: "Amplada dels menús de l'esquerra, de {min} a {max} rem, si l'usuari no ha fixat la seva.",
       banner: 'Missatge',
       bannerHelp: 'Un missatge sota la capçalera per a tothom, com una finestra de manteniment.',
       bannerLevel: 'Tipus',

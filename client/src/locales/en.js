@@ -319,6 +319,7 @@ export default {
     preview: 'Preview',
     tabAppearance: 'Appearance',
     tabDateTime: 'Date and time',
+    tabLanguage: 'Language',
     tabNotifications: 'Notifications',
     notifications: 'Desktop notifications',
     notificationsHint:
@@ -1310,6 +1311,8 @@ export default {
       timezoneBrowser: "Each user's browser",
       dateFormat: 'Default date format',
       dateFormatHelp: 'How dates read, for users who have not picked their own.',
+      menuWidth: 'Default menu width',
+      menuWidthHelp: "The left menus' width, {min} to {max} rem, for users who have not dragged their own.",
       banner: 'Message',
       bannerHelp: 'A message under the header for everyone, such as a maintenance window.',
       bannerLevel: 'Type',

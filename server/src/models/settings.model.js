@@ -64,6 +64,10 @@ var Settings=function(settings){
     if(settings.default_date_format !== undefined){
       this.default_date_format = oneOf(settings.default_date_format, DATE_FORMATS);
     }
+    // the left menus' width for whoever has not dragged their own (Settings > Appearance > Defaults)
+    if(settings.default_menu_width !== undefined){
+      this.default_menu_width = validMenuWidth(settings.default_menu_width);
+    }
     // the header's own links (Settings > Appearance > Links > Custom), kept as JSON ; none : null
     if(settings.header_links !== undefined){
       const links = validHeaderLinks(settings.header_links);
@@ -195,6 +199,23 @@ export const LABEL_COLORS = ['blue', 'green', 'amber', 'orange', 'red', 'grey'];
 export const FORMS_VIEWS = ['tiles', 'list'];
 // the date formats offered, as dayjs writes them : digits and separators only
 export const DATE_FORMATS = ['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY', 'DD.MM.YYYY'];
+// the left menus' width, in rem : the range the client's drag keeps to (config/sidebar.js)
+export const MENU_WIDTH = { min: 16, max: 32 };
+/**
+ * A left menu width as the settings row keeps it : a number of rem within MENU_WIDTH, to a tenth.
+ *
+ * Args:
+ *   value (number|string|null): the width asked for ; empty or null for none.
+ *
+ * Returns:
+ *   number|null: the width, or null for none or for anything else (the app's own default then).
+ */
+export function validMenuWidth(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < MENU_WIDTH.min || n > MENU_WIDTH.max) return null;
+  return Math.round(n * 10) / 10;
+}
 // Resolve whether the ACTIVE config lives in the database, from a findConfigYaml record.
 //
 // Precedence is the same everywhere in the app: the ENVIRONMENT first, then the database,
@@ -696,7 +717,7 @@ Settings.findUrl = function () {
 // endpoint blocks the SPA from rendering even the login page, so a MySQL outage
 // must cost one connectTimeout, not one per setting.
 Settings.findAppDefaults = function () {
-  return mysql.do("SELECT default_language, default_theme, default_theme_color, app_name, forms_view, default_timezone, default_date_format, header_links FROM AnsibleForms.`settings` LIMIT 1")
+  return mysql.do("SELECT default_language, default_theme, default_theme_color, app_name, forms_view, default_timezone, default_date_format, default_menu_width, header_links FROM AnsibleForms.`settings` LIMIT 1")
     .then(async (res) => {
       const r = res[0] || {};
       // the announcements enabled and not ended yet (Settings > Appearance > Announcements) ;
@@ -716,6 +737,8 @@ Settings.findAppDefaults = function () {
         formsView: r.forms_view || null,
         timezone: r.default_timezone || null,
         dateFormat: r.default_date_format || null,
+        // a decimal column : read as text, given as a number
+        menuWidth: validMenuWidth(r.default_menu_width),
         // only for who is signed in (GET /api/v2/app/links), never the public /config
         headerLinks: validHeaderLinks(r.header_links),
       };

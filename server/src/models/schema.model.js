@@ -677,7 +677,7 @@ const SCHEMA_MANIFEST = {
                                'users.description', 'schedule.raw_form_data', 'users.blocked', 'users.last_login', 'settings.favicon',
                                'settings.app_name', 'settings.env_label', 'settings.env_label_show', 'settings.env_label_color',
                                'settings.banner_show', 'settings.disclaimer_enabled',
-                               'settings.forms_view', 'settings.default_timezone', 'settings.default_date_format', 'settings.header_links',
+                               'settings.forms_view', 'settings.default_timezone', 'settings.default_date_format', 'settings.default_menu_width', 'settings.header_links',
                                'tokens.replaced_at', 'repositories.pull_output', 'repositories.push_output',
                                'repositories.pulled_at', 'repositories.pushed_at', 'repositories.push_status', 'repositories.pull_status',
                                'ldap.id', 'ldap.name', 'ldap.position', 'ldap.domains', 'ldap.credential',
@@ -1104,7 +1104,9 @@ async function patchVersion7(messages, success, failed) {
   // the forms list's view, the time zone and the date format for everyone, the header's own links
   for (const [name, type] of [["app_name", "varchar(100)"], ["env_label", "varchar(40)"], ["env_label_color", "varchar(20)"],
     ["forms_view", "varchar(10)"],
-    ["default_timezone", "varchar(64)"], ["default_date_format", "varchar(20)"], ["header_links", "text"]]) {
+    ["default_timezone", "varchar(64)"], ["default_date_format", "varchar(20)"], ["header_links", "text"],
+    // the left menus' width for whoever has not dragged their own, in rem
+    ["default_menu_width", "decimal(4,1)"]]) {
     await checkPromise(addColumn("settings", name, type, true, "NULL"), messages, success, failed);
   }
   // the environment label shown or not (Settings > Appearance > Environment) : shown

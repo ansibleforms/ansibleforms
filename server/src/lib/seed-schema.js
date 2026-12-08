@@ -791,6 +791,8 @@ export const defaultsSection = appearanceSection({
   default_forms_view: str,
   default_timezone: str,
   default_date_format: str,
+  // the left menus' width, in rem
+  default_menu_width: { type: "number", minimum: 16, maximum: 32 },
   default_language: str,
 });
 

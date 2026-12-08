@@ -322,6 +322,7 @@ export default {
     preview: 'Anteprima',
     tabAppearance: 'Aspetto',
     tabDateTime: 'Data e ora',
+    tabLanguage: 'Lingua',
     tabNotifications: 'Notifiche',
     notifications: 'Notifiche desktop',
     notificationsHint:
@@ -1338,6 +1339,8 @@ export default {
       timezoneBrowser: 'Il browser di ogni utente',
       dateFormat: 'Formato data predefinito',
       dateFormatHelp: 'Come vengono mostrate le date, per gli utenti che non hanno scelto il proprio.',
+      menuWidth: 'Larghezza predefinita del menu',
+      menuWidthHelp: "Larghezza dei menu a sinistra, da {min} a {max} rem, per chi non l'ha regolata da sé.",
       banner: 'Messaggio',
       bannerHelp: "Un messaggio sotto l'intestazione per tutti, come una finestra di manutenzione.",
       bannerLevel: 'Tipo',

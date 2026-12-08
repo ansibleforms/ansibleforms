@@ -322,6 +322,7 @@ export default {
     preview: 'Vorschau',
     tabAppearance: 'Darstellung',
     tabDateTime: 'Datum und Uhrzeit',
+    tabLanguage: 'Sprache',
     tabNotifications: 'Benachrichtigungen',
     notifications: 'Desktop-Benachrichtigungen',
     notificationsHint:
@@ -1349,6 +1350,8 @@ export default {
       timezoneBrowser: 'Der Browser jedes Benutzers',
       dateFormat: 'Standard-Datumsformat',
       dateFormatHelp: 'Wie Daten angezeigt werden, für Benutzer ohne eigene Wahl.',
+      menuWidth: 'Standard-Menübreite',
+      menuWidthHelp: 'Breite der linken Menüs, {min} bis {max} rem, für alle, die sie nicht selbst gezogen haben.',
       banner: 'Nachricht',
       bannerHelp: 'Eine Nachricht unter der Kopfzeile für alle, z. B. ein Wartungsfenster.',
       bannerLevel: 'Typ',

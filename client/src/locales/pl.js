@@ -321,6 +321,7 @@ export default {
     preview: 'Podgląd',
     tabAppearance: 'Wygląd',
     tabDateTime: 'Data i godzina',
+    tabLanguage: 'Język',
     tabNotifications: 'Powiadomienia',
     notifications: 'Powiadomienia na pulpicie',
     notificationsHint:
@@ -1402,6 +1403,8 @@ export default {
       timezoneBrowser: 'Przeglądarka każdego użytkownika',
       dateFormat: 'Domyślny format daty',
       dateFormatHelp: 'Jak wyświetlane są daty dla użytkowników bez własnego wyboru.',
+      menuWidth: 'Domyślna szerokość menu',
+      menuWidthHelp: 'Szerokość lewych menu, od {min} do {max} rem, dla osób, które nie ustawiły własnej.',
       banner: 'Wiadomość',
       bannerHelp: 'Wiadomość pod nagłówkiem dla wszystkich, np. okno serwisowe.',
       bannerLevel: 'Typ',

@@ -321,6 +321,7 @@ export default {
     preview: 'Aperçu',
     tabAppearance: 'Apparence',
     tabDateTime: 'Date et heure',
+    tabLanguage: 'Langue',
     tabNotifications: 'Notifications',
     notifications: 'Notifications de bureau',
     notificationsHint:
@@ -1407,6 +1408,8 @@ export default {
       timezoneBrowser: 'Le navigateur de chaque utilisateur',
       dateFormat: 'Format de date par défaut',
       dateFormatHelp: 'Comment les dates sont affichées, pour les utilisateurs sans choix propre.',
+      menuWidth: 'Largeur du menu par défaut',
+      menuWidthHelp: "Largeur des menus de gauche, de {min} à {max} rem, pour qui ne l'a pas réglée lui-même.",
       banner: 'Message',
       bannerHelp: "Un message sous l'en-tête pour tous, comme une fenêtre de maintenance.",
       bannerLevel: 'Type',
