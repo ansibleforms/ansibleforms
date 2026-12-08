@@ -32,6 +32,7 @@ import 'ace-builds/src-noconflict/mode-ini';
 import 'ace-builds/src-noconflict/mode-text';
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
+import { jobsPath } from '@/lib/jobsPath';
 import axios from 'axios';
 import YAML from 'yaml';
 import { toast } from 'vue-sonner';
@@ -360,7 +361,8 @@ async function rebuildStale() {
   try {
     for (const name of stale.value) await axios.post(`${api}/${encodeURIComponent(name)}/build`);
     toast.success(t('designer.rte.rebuildStarted', { count: stale.value.length }, stale.value.length));
-    await load();
+    // their builds are jobs : the running jobs, to follow them (as a single Build opens its job)
+    router.push(jobsPath('running'));
   } catch (e) {
     toast.error(why(e));
   } finally {
