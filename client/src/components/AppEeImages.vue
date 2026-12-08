@@ -331,6 +331,8 @@ const dirty = computed(() =>
   fileMode.value ? rteFile.dirty.value : !!draft.value && JSON.stringify(current.value) !== original.value,
 );
 // the images built for the app's release (tag app) whose last good build was for another one
+// the banner's list of them, folded until its sentence or caret is clicked
+const staleOpen = ref(false);
 const stale = computed(() =>
   images.value
     .filter((i) => !i.error && tagOf(i.image) === 'app')
@@ -339,6 +341,15 @@ const stale = computed(() =>
       return last && last.appVersion && last.appVersion !== store.version;
     })
     .map((i) => i.name),
+);
+// the release each of them was built for (its last good build), shown beside its name in the banner
+const staleBuiltFor = computed(() =>
+  Object.fromEntries(
+    stale.value.map((name) => [
+      name,
+      builds.value.find((b) => b.image === name && b.status === 'success')?.appVersion || '',
+    ]),
+  ),
 );
 
 /**
@@ -1383,20 +1394,37 @@ defineExpose({
        on the Files tab (no toolbar), where the toolbar starts -->
   <div
     v-if="stale.length"
-    class="alert alert-warning d-flex align-items-center gap-2"
+    class="alert alert-warning"
+    role="button"
+    :aria-expanded="staleOpen"
     :style="{ margin: view === 'preview' ? '0 0 0.6875rem' : '0.5rem 0 0.6875rem' }"
+    @click="staleOpen = !staleOpen"
   >
-    <FaIcon icon="triangle-exclamation" />
-    <span class="flex-grow-1">{{
-      t('designer.rte.staleImages', { count: stale.length, version: store.version }, stale.length)
-    }}</span>
-    <!-- no builder online : why it is disabled, on hover (a disabled button takes no hover, its
-         wrapper does) -->
-    <span :title="!onlineBuilders ? t('designer.rte.noBuilder') : undefined">
-      <BsButton icon="hammer" :disabled="busy || !canBuild || !onlineBuilders" @click="rebuildStale">{{
-        t('designer.rte.rebuild')
-      }}</BsButton>
-    </span>
+    <div class="d-flex align-items-center gap-2">
+      <FaIcon icon="triangle-exclamation" />
+      <!-- the sentence and its caret : a click anywhere on the bar (but its button) shows or
+           hides which environments they are -->
+      <span class="me-auto af-stale-toggle"
+        ><FaIcon icon="caret-right" class="me-2" :class="{ 'fa-rotate-90': staleOpen }" />{{
+          t('designer.rte.staleImages', { count: stale.length, version: store.version }, stale.length)
+        }}</span
+      >
+      <!-- no builder online : why it is disabled, on hover (a disabled button takes no hover, its
+           wrapper does) ; a click on it never folds the bar -->
+      <span :title="!onlineBuilders ? t('designer.rte.noBuilder') : undefined" @click.stop>
+        <BsButton
+          icon="hammer"
+          colorClass="orange"
+          cssClass="af-stale-rebuild"
+          :disabled="busy || !canBuild || !onlineBuilders"
+          @click="rebuildStale"
+          >{{ t('designer.rte.rebuild') }}</BsButton
+        >
+      </span>
+    </div>
+    <ul v-if="staleOpen" class="mb-0 mt-2" style="padding-left: 4.5rem">
+      <li v-for="name in stale" :key="name">{{ name }} (v{{ staleBuiltFor[name] }})</li>
+    </ul>
   </div>
   <!-- its first load : its editor and its explorer as grey placeholders (AppSkeleton), never its
        empty state -->
@@ -1990,5 +2018,27 @@ defineExpose({
 .af-rte-file-block > div {
   display: block !important;
   flex: none !important;
+}
+/* the stale banner's Rebuild : in the bar's orange, not the app's blue, its text and icon a darker
+   orange, easier to read ; a tinted background while it can be clicked, a deeper one on hover, a
+   faint orange while it waits for a builder */
+.af-stale-rebuild {
+  --bs-btn-color: color-mix(in srgb, var(--af-approve) 70%, black);
+  --bs-btn-border-color: var(--af-approve);
+  --bs-btn-bg: color-mix(in srgb, var(--af-approve) 12%, transparent);
+  --bs-btn-hover-color: color-mix(in srgb, var(--af-approve) 70%, black);
+  --bs-btn-hover-border-color: var(--af-approve);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--af-approve) 24%, transparent);
+  --bs-btn-active-color: color-mix(in srgb, var(--af-approve) 70%, black);
+  --bs-btn-active-border-color: var(--af-approve);
+  --bs-btn-active-bg: color-mix(in srgb, var(--af-approve) 32%, transparent);
+  --bs-btn-disabled-color: color-mix(in srgb, var(--af-approve) 45%, transparent);
+  --bs-btn-disabled-border-color: color-mix(in srgb, var(--af-approve) 35%, transparent);
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-opacity: 1;
+}
+/* the stale banner : its caret turning as the list opens */
+.af-stale-toggle :deep(svg) {
+  transition: transform 0.15s;
 }
 </style>
