@@ -33,6 +33,7 @@ import { useLiveEvent } from '@/composables/useLiveEvent';
 import { preloadJobsMenu } from '@/lib/jobsMenuCounts';
 import { jobsPath } from '@/lib/jobsPath';
 import { iconOrDefault } from '@/lib/iconName';
+import AppMenuBadge from '@/components/AppMenuBadge.vue';
 import { useRouter } from 'vue-router';
 import { followJobNotifications } from '@/lib/jobNotifications';
 
@@ -546,11 +547,16 @@ const buildMismatch = computed(() => {
         <ul class="dropdown-menu dropdown-menu-end">
           <li v-for="item in bellItems" :key="item.key">
             <router-link class="dropdown-item d-flex align-items-center" :to="item.to">
-              <!-- its count first, in place of an icon : orange while something waits, a mid grey at
-                   zero ; one width for every count, so the labels line up -->
-              <span class="badge rounded-pill af-bell-badge" :class="item.count > 0 ? 'af-bell-alert' : 'af-bell-zero'"
-                ><span class="af-bell-num">{{ item.count }}</span></span
-              >
+              <!-- its count first, in place of an icon : the Jobs menu's badge, orange while something
+                   waits, a mid grey at zero ; in a slot of one width, so the labels line up -->
+              <span class="af-bell-slot">
+                <AppMenuBadge
+                  :count="item.count"
+                  :alert="item.count > 0"
+                  class="af-bell-badge"
+                  :class="{ 'af-bell-zero': item.count === 0 }"
+                />
+              </span>
               <span class="af-bell-label">{{ item.label }}</span>
             </router-link>
           </li>
@@ -900,43 +906,17 @@ const buildMismatch = computed(() => {
     }
   }
 
-  // a count in the bell's menu : a little wider than Bootstrap's badge, one width for 0 to 99
+  // a count in the bell's menu : the Jobs menu's badge (AppMenuBadge), as wide as there
   .af-bell-badge {
-    min-width: 2.25rem;
-    padding-left: 0.65rem;
-    padding-right: 0.65rem;
-    /* its number near the label's size, Bootstrap's badge is smaller */
-    font-size: 0.8rem;
-    /* the number centred in the pill, up and down : a box of its own, not the text's baseline */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 1.35rem;
-    /* nothing added above or under : the pill centres the number on its own */
-    padding-top: 0;
-    padding-bottom: 0;
-    line-height: 1;
+    /* the Jobs menu's size : a badge is 0.75em of its row, and the dropdown's rows are smaller */
+    font-size: 0.75rem;
   }
-  // the number : a block of its own, its box trimmed to the digit itself (its cap height down to
-  // its baseline), so the pill's centring centres the digit, not the room the font keeps for
-  // accents and descenders. text-box applies to a block, not to the pill (a flex box). Chrome,
-  // Edge and Safari ; Firefox keeps the whole box
-  .af-bell-num {
-    display: block;
-    text-box: trim-both cap alphabetic;
-  }
-  // a row's label : a little apart from its count
-  .af-bell-label {
-    margin-left: 0.6rem;
-  }
-  // a count above zero in the bell's menu : the orange of the Jobs menu's paused and approval
-  // counts (components/AppMenuBadge.vue is-alert), its number white
-  .af-bell-alert {
-    background-color: var(--af-approve);
-    color: #fff;
+  // its slot : one width for 0 to 99, so the labels line up whatever the count's width
+  .af-bell-slot {
+    flex: 0 0 2.6rem;
   }
   // a zero in the bell's menu : halfway between the mid grey and the header's own grey
-  .af-bell-zero {
+  .af-bell-badge.af-bell-zero {
     background: color-mix(
       in srgb,
       color-mix(in srgb, var(--bs-secondary) 35%, var(--bs-body-bg)) 50%,
