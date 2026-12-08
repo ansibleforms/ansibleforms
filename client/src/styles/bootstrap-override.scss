@@ -181,8 +181,9 @@
 }
 
 // Placeholder styling for input fields : dark enough to read (the half-transparent light grey
-// was all but invisible)
-[data-bs-theme='light'] {
+// was all but invisible) ; the color theme's page is light too, the same grey
+[data-bs-theme='light'],
+[data-bs-theme='color'] {
   input::placeholder,
   textarea::placeholder,
   select::placeholder {
@@ -241,16 +242,6 @@
   .form-switch .form-check-input:not(:checked) {
     --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%28255, 255, 255, 0.65%29'/%3e%3c/svg%3e");
     border-color: rgba(255, 255, 255, 0.35);
-  }
-}
-
-[data-bs-theme='color'] {
-  input::placeholder,
-  textarea::placeholder,
-  select::placeholder {
-    color: #adb5bd !important;
-    opacity: 0.5 !important;
-    font-style: italic;
   }
 }
 
