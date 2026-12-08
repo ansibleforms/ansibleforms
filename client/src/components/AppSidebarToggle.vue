@@ -1,0 +1,95 @@
+<script setup>
+/******************************************************************/
+/*                                                                */
+/*  The header's menu button, before the logo : it hides and      */
+/*  shows the left menus (config/sidebar.js sidebarHidden). Three */
+/*  lines ; hovered, they turn into an arrow to what a click does */
+/*  : to the left while the menu shows (hide it), to the right    */
+/*  while it is hidden (show it). The lines and their arrow are   */
+/*  PatternFly's hamburger button (Button isHamburger, its        */
+/*  hamburger-icon paths and timing), as Ascender's header has.   */
+/*                                                                */
+/******************************************************************/
+import { useI18n } from 'vue-i18n';
+import { sidebarHidden } from '@/config/sidebar';
+
+const { t } = useI18n();
+</script>
+<template>
+  <button
+    type="button"
+    class="af-burger"
+    :class="sidebarHidden ? 'af-burger-expand' : 'af-burger-collapse'"
+    :aria-expanded="sidebarHidden ? 'false' : 'true'"
+    :title="sidebarHidden ? t('common.showMenu') : t('common.hideMenu')"
+    :aria-label="sidebarHidden ? t('common.showMenu') : t('common.hideMenu')"
+    @click="sidebarHidden = !sidebarHidden"
+  >
+    <svg viewBox="0 0 10 10" width="1em" height="1em" aria-hidden="true">
+      <path class="af-burger-top" d="M1,1 L9,1" />
+      <path class="af-burger-middle" d="M1,5 L9,5" />
+      <path class="af-burger-arrow" d="M1,5 L1,5 L1,5" />
+      <path class="af-burger-bottom" d="M9,9 L1,9" />
+    </svg>
+  </button>
+</template>
+<style lang="scss" scoped>
+// PatternFly's hamburger : the lines as they rest, the arrow's lines on hover, and how they move
+.af-burger {
+  --af-burger-top: path('M1,1 L9,1');
+  --af-burger-arrow: path('M1,5 L1,5 L1,5');
+  --af-burger-bottom: path('M9,9 L1,9');
+  --af-burger-scale: 1;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  // closer to the window's edge than the header's own padding (2.5rem), the logo where it was
+  margin-left: -1rem;
+  margin-right: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  background: transparent;
+  color: var(--bs-body-color);
+  font-size: 1.25rem;
+  cursor: pointer;
+  &:hover,
+  &:focus-visible {
+    background-color: var(--bs-secondary-bg);
+    --af-burger-top: path('M5,1 L9,1');
+    --af-burger-arrow: path('M3,7 L1,5 L3,3');
+    --af-burger-bottom: path('M9,9 L5,9');
+  }
+  // the menu hidden : the arrow points right, where it comes back from
+  &.af-burger-expand:hover,
+  &.af-burger-expand:focus-visible {
+    --af-burger-scale: -1;
+  }
+  svg {
+    scale: var(--af-burger-scale) 1;
+  }
+  path {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: d 0.25s cubic-bezier(0, 0, 0.2, 1);
+  }
+  .af-burger-top {
+    d: var(--af-burger-top);
+  }
+  .af-burger-arrow {
+    d: var(--af-burger-arrow);
+  }
+  .af-burger-bottom {
+    d: var(--af-burger-bottom);
+  }
+  // one column : the menu sits above the page, nothing to hide
+  @media (min-width: 768px) {
+    display: inline-flex;
+  }
+}
+</style>

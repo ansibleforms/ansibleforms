@@ -828,6 +828,9 @@ export default {
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
     resizeMenu: 'Arraste para redimensionar o menu, duplo clique para a largura padrão',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Mostrar o menu',
+    hideMenu: 'Ocultar o menu',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Anterior',
     nextStep: 'Seguinte',

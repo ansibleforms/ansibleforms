@@ -10,7 +10,7 @@
 /*  Defaults).                                                    */
 /*                                                                */
 /******************************************************************/
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 // in rem, so the menu grows with the browser's font size as its text does ; start : the app's own
 // default, without one for everyone
@@ -111,3 +111,43 @@ watch(ownWidth, (rem) => {
     // a browser that keeps nothing : the width holds until the page reloads
   }
 });
+
+// ─── hidden, and present ──────────────────────────────────────────────────────
+
+const HIDDEN_KEY = 'af.sidebarHidden';
+function readHidden() {
+  try {
+    return localStorage.getItem(HIDDEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** The left menus hidden (the header's menu button, AppSidebarToggle) : the page takes the width. */
+export const sidebarHidden = ref(readHidden());
+watch(sidebarHidden, (hidden) => {
+  try {
+    if (hidden) localStorage.setItem(HIDDEN_KEY, '1');
+    else localStorage.removeItem(HIDDEN_KEY);
+  } catch {
+    // a browser that keeps nothing : hidden until the page reloads
+  }
+});
+
+// how many left menus the page shows now : the header's menu button only where there is one
+const shownMenus = ref(0);
+/** True while the page has a left menu (BsSidebar, AppFormsMenu). */
+export const hasSidebar = computed(() => shownMenus.value > 0);
+
+/**
+ * Counts a left menu while it is on the page, for the header's menu button. Called in the menu's
+ * setup.
+ */
+export function useSidebarPresence() {
+  onMounted(() => {
+    shownMenus.value += 1;
+  });
+  onUnmounted(() => {
+    shownMenus.value -= 1;
+  });
+}

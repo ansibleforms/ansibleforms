@@ -809,6 +809,9 @@ export default {
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
     resizeMenu: '拖动以调整菜单宽度，双击恢复默认宽度',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: '显示菜单',
+    hideMenu: '隐藏菜单',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: '上一步',
     nextStep: '下一步',

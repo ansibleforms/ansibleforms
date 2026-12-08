@@ -830,6 +830,9 @@ export default {
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
     resizeMenu: 'Ziehen, um die Menübreite zu ändern, Doppelklick für die Standardbreite',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Menü einblenden',
+    hideMenu: 'Menü ausblenden',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Zurück',
     nextStep: 'Weiter',

@@ -823,6 +823,9 @@ export default {
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
     resizeMenu: 'ドラッグでメニューの幅を変更、ダブルクリックで既定の幅に戻す',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'メニューを表示',
+    hideMenu: 'メニューを隠す',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: '前へ',
     nextStep: '次へ',

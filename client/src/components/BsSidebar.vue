@@ -19,8 +19,11 @@
 import { ref, watch, onMounted, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import AppSidebarHandle from '@/components/AppSidebarHandle.vue';
+import { sidebarHidden, useSidebarPresence } from '@/config/sidebar';
 
 const route = useRoute();
+// counted while on the page : the header's menu button hides and shows it
+useSidebarPresence();
 
 const props = defineProps({
   sections: Array,
@@ -122,7 +125,7 @@ onMounted(async () => {
 <template>
   <!-- the menu, and on its right edge the line that sizes it ; the menu scrolls inside, the
        line stays the menu's full height -->
-  <div class="af-sidebar">
+  <div class="af-sidebar" :class="{ 'af-sidebar-hidden': sidebarHidden }">
     <div ref="panel" class="af-sidebar-panel d-flex flex-column p-3 bg-body-tertiary" @scroll.passive="saveScroll">
       <!-- 16px under the divider before a section title ; an untitled list sets its own
          space instead (see the list below) -->

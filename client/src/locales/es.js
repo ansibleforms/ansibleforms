@@ -829,6 +829,9 @@ export default {
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
     resizeMenu: 'Arrastra para cambiar el ancho del menú, doble clic para el ancho predeterminado',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Mostrar el menú',
+    hideMenu: 'Ocultar el menú',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Anterior',
     nextStep: 'Siguiente',

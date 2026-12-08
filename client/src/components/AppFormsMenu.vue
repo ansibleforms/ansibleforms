@@ -29,12 +29,15 @@ import Form from '@/lib/Form';
 import TokenStorage from '@/lib/TokenStorage';
 import { remembered } from '@/lib/menuMemory';
 import AppSidebarHandle from '@/components/AppSidebarHandle.vue';
+import { sidebarHidden, useSidebarPresence } from '@/config/sidebar';
 
 // the last categories and forms of this tab (lib/menuMemory.js)
 const cachedFormConfig = remembered('forms', null);
 
 const { t } = useI18n();
 const emit = defineEmits(['select']);
+// counted while on the page : the header's menu button hides and shows it
+useSidebarPresence();
 const props = defineProps({
   formConfig: {
     type: Object,
@@ -97,7 +100,10 @@ onMounted(async () => {
   <!-- the top padding follows the selection : with "All Forms" highlighted its bar is what
        the eye measures to, so it starts 20px down (16px + the rows' 4px margin) ; otherwise
        the eye measures to the text, inside the row's padding, so the row starts at 12px -->
-  <div class="col-md-auto af-forms-sidebar bg-body-tertiary border-top-0">
+  <div
+    class="col-md-auto af-forms-sidebar bg-body-tertiary border-top-0"
+    :class="{ 'af-sidebar-hidden': sidebarHidden }"
+  >
     <!-- the list scrolls inside, so the line on the menu's edge stays its full height -->
     <div class="af-forms-sidebar-scroll px-3" :style="{ paddingTop: isAll ? '16px' : '8px' }">
       <ul v-if="ready" class="list-unstyled mb-3">

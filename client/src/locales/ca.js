@@ -828,6 +828,9 @@ export default {
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
     resizeMenu: "Arrossega per canviar l'amplada del menú, doble clic per a l'amplada predeterminada",
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Mostra el menú',
+    hideMenu: 'Amaga el menú',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Anterior',
     nextStep: 'Següent',

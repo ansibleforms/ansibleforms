@@ -445,6 +445,13 @@ textarea:focus::placeholder {
     height: calc(100vh - var(--af-header-offset));
   }
 }
+// a left menu hidden by the header's menu button (AppSidebarToggle) : the page takes its width ; on
+// a phone, where the button is not, the menu stays above the page
+.af-sidebar-hidden {
+  @media (min-width: 768px) {
+    display: none !important;
+  }
+}
 .af-forms-sidebar-scroll {
   @media (min-width: 768px) {
     height: 100%;
