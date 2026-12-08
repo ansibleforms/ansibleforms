@@ -358,10 +358,6 @@ async function rebuildStale() {
 }
 
 const onlineBuilders = computed(() => builders.value.filter((b) => b.online).length);
-// the images by repository, as the explorer shows them
-// ─── the explorer (as the other sections' file explorers, AppProjectFiles) ───
-// no repository used for EE images : no explorer at all
-const sectionEmpty = computed(() => !repositories.value.length);
 // the section's first load done (its images read, the first one open) : until then its placeholders
 // (AppSkeleton), never its empty state ; a reload keeps what shows
 const firstLoaded = ref(false);
@@ -1396,7 +1392,7 @@ defineExpose({
        empty state -->
   <AppSkeleton v-if="!firstLoaded" shape="section" :count="40" :columns="explorerColumns(treeWidthPct)" />
   <!-- the editor and, on its right, the explorer, as the other sections' (AppProjectFiles) -->
-  <div v-else class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
+  <div v-else class="af-files" :style="{ gridTemplateColumns: explorerColumns(treeWidthPct) }">
     <div class="af-files-editor">
       <AppDesignerEmpty
         v-if="!draft"
@@ -1677,9 +1673,9 @@ defineExpose({
     </div>
     <!-- the line between the editor and the explorer : dragged, it sets the explorer's width ; the
          explorer folded away, its chevron (AppExplorerHandle) -->
-    <AppExplorerHandle v-if="!sectionEmpty" @resize="startResize" />
+    <AppExplorerHandle @resize="startResize" />
     <!-- the images, in the folders of their files -->
-    <AppExplorerColumn v-if="!sectionEmpty && !explorerFolded" class="af-files-tree">
+    <AppExplorerColumn v-if="!explorerFolded" class="af-files-tree">
       <AppFileExplorer
         :explorer="explorer"
         :rows="rows"

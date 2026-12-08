@@ -89,7 +89,6 @@ const newButton = computed(() =>
       ? t('designer.files.newWorkflow')
       : t('designer.newFile'),
 );
-const sectionEmpty = computed(() => listed.value && !listing.value.files.length && !extraFolders.value.length);
 
 // the dialogs : a new file, a new folder, a delete (leaving a file with changes : the app's
 // Unsaved changes dialog, see askThenGo)
@@ -870,7 +869,7 @@ defineExpose({
   <!-- its first load : its editor and its explorer as grey placeholders (AppSkeleton), never its
        empty state -->
   <AppSkeleton v-if="!firstLoaded" shape="section" :count="40" :columns="explorerColumns(treeWidthPct)" />
-  <div v-else class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
+  <div v-else class="af-files" :style="{ gridTemplateColumns: explorerColumns(treeWidthPct) }">
     <div class="af-files-editor">
       <AppDesignerEmpty
         v-if="!selected"
@@ -963,10 +962,9 @@ defineExpose({
         @init="onEditorInit"
       />
     </div>
-    <!-- nothing in the section : no explorer at all -->
     <!-- the line to drag, or the chevron of the explorer folded away (AppExplorerHandle) -->
-    <AppExplorerHandle v-if="!sectionEmpty" @resize="startResize" />
-    <AppExplorerColumn v-if="!sectionEmpty && !explorerFolded" class="af-files-tree">
+    <AppExplorerHandle @resize="startResize" />
+    <AppExplorerColumn v-if="!explorerFolded" class="af-files-tree">
       <AppFileExplorer
         :explorer="explorer"
         :rows="rows"
@@ -1063,6 +1061,12 @@ defineExpose({
                 ><FaIcon icon="times"
               /></span>
             </span>
+          </div>
+        </template>
+        <!-- no file under its root : the explorer stays, saying so (as the other sections') -->
+        <template #after>
+          <div v-if="!rows.some((r) => !r.root)" class="small text-body-secondary py-2">
+            {{ filter ? t('common.noFilterMatch') : t('designer.noFiles') }}
           </div>
         </template>
       </AppFileExplorer>
