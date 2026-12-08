@@ -304,6 +304,8 @@ export default {
     languageHint: '菜单、页面和消息所用的语言。也可以通过页眉中的旗帜切换。',
     themeHint: '跟随浏览器、浅色、深色，或使用您选择的颜色作为页眉。也可以通过页眉中的太阳图标切换。',
     formsViewHint: '表单页面列出表单的方式：卡片或列表。也可以通过该页面上的按钮切换。',
+    menuWidth: '菜单宽度',
+    menuWidthHint: '左侧菜单的宽度（{min} 到 {max} rem）。拖动菜单边缘也可以调整。',
     timezone: '时区',
     timezoneBrowser: '此浏览器（{zone}）',
     timezoneAll: '所有时区',
@@ -312,8 +314,10 @@ export default {
     timezoneHint: 'AnsibleForms 中的日期和时间均按此时区显示。服务器日志和作业输出保留服务器写入的时间。',
     formsView: '表单视图',
     preview: '预览',
-    tabAppearance: '外观',
     tabDateTime: '日期和时间',
+    tabLanguage: '语言',
+    tabTheme: '主题',
+    tabLayout: '布局',
     tabNotifications: '通知',
     notifications: '桌面通知',
     notificationsHint: '当你的作业结束或有作业等待你审批时，即使此标签页在后台，此浏览器也会显示桌面通知。',
@@ -806,6 +810,11 @@ export default {
     cacheMismatchMsg: '此页面运行的构建仍比服务器的旧。请重新加载页面以获取新版本。',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: '拖动以调整菜单宽度，双击恢复默认宽度',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: '显示菜单',
+    hideMenu: '隐藏菜单',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: '上一步',
     nextStep: '下一步',
@@ -1287,6 +1296,8 @@ export default {
       timezoneBrowser: '每位用户的浏览器',
       dateFormat: '默认日期格式',
       dateFormatHelp: '日期的显示方式（适用于未自行选择的用户）。',
+      menuWidth: '默认菜单宽度',
+      menuWidthHelp: '左侧菜单的宽度（{min} 到 {max} rem），适用于未自行调整宽度的用户。',
       banner: '消息',
       bannerHelp: '在页眉下方向所有人显示的消息，例如维护窗口。',
       bannerLevel: '类型',

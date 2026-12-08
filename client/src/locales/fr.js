@@ -310,6 +310,8 @@ export default {
       "Suivre le navigateur, clair, sombre, ou un en-tête dans la couleur de votre choix. L'icône du soleil dans l'en-tête le change aussi.",
     formsViewHint:
       'Comment la page Formulaires affiche les formulaires : en tuiles ou en liste. Le bouton de cette page le change aussi.',
+    menuWidth: 'Largeur du menu',
+    menuWidthHint: "Largeur des menus de gauche, de {min} à {max} rem. Glisser le bord d'un menu la change aussi.",
     timezone: 'Fuseau horaire',
     timezoneBrowser: 'Ce navigateur ({zone})',
     timezoneAll: 'Tous les fuseaux',
@@ -319,8 +321,10 @@ export default {
       "Les dates et heures d'AnsibleForms sont affichées dans ce fuseau horaire. Le journal du serveur et la sortie des jobs gardent les heures écrites par le serveur.",
     formsView: 'Affichage des formulaires',
     preview: 'Aperçu',
-    tabAppearance: 'Apparence',
     tabDateTime: 'Date et heure',
+    tabLanguage: 'Langue',
+    tabTheme: 'Thème',
+    tabLayout: 'Disposition',
     tabNotifications: 'Notifications',
     notifications: 'Notifications de bureau',
     notificationsHint:
@@ -828,6 +832,11 @@ export default {
       'Cette page utilise encore une build plus ancienne que le serveur. Rechargez la page pour obtenir la nouvelle version.',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: 'Faire glisser pour redimensionner le menu, double-clic pour sa largeur par défaut',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Afficher le menu',
+    hideMenu: 'Masquer le menu',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Précédent',
     nextStep: 'Suivant',
@@ -1405,6 +1414,8 @@ export default {
       timezoneBrowser: 'Le navigateur de chaque utilisateur',
       dateFormat: 'Format de date par défaut',
       dateFormatHelp: 'Comment les dates sont affichées, pour les utilisateurs sans choix propre.',
+      menuWidth: 'Largeur du menu par défaut',
+      menuWidthHelp: "Largeur des menus de gauche, de {min} à {max} rem, pour qui ne l'a pas réglée lui-même.",
       banner: 'Message',
       bannerHelp: "Un message sous l'en-tête pour tous, comme une fenêtre de maintenance.",
       bannerLevel: 'Type',

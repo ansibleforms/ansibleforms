@@ -19,7 +19,7 @@ export const SETTINGS_SECTIONS = {
     // labels' first now : Settings > Appearance > Labels, its own api)
     settingsFields: [
       'app_name', 'default_date_format', 'default_language', 'default_theme',
-      'default_theme_color', 'default_timezone', 'forms_view', 'header_links',
+      'default_theme_color', 'default_timezone', 'forms_view', 'header_links', 'default_menu_width',
     ],
     // what the config seed manages of them (read only on their pages), and the repository
     // holding each page's file (the Repository line of their pages)

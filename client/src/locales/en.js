@@ -308,6 +308,8 @@ export default {
       'Follow the browser, light, dark, or a header in a color of your choice. The sun icon in the header switches it too.',
     formsViewHint:
       'How the Forms page lists the forms: as tiles or as a list. The button on that page switches it too.',
+    menuWidth: 'Menu width',
+    menuWidthHint: "The left menus' width, {min} to {max} rem. Dragging a menu's edge changes it too.",
     timezone: 'Time zone',
     timezoneBrowser: 'This browser ({zone})',
     timezoneAll: 'All zones',
@@ -317,8 +319,10 @@ export default {
       'Dates and times across AnsibleForms are shown in this time zone. The server log and job output keep the times the server wrote in them.',
     formsView: 'Forms view',
     preview: 'Preview',
-    tabAppearance: 'Appearance',
     tabDateTime: 'Date and time',
+    tabLanguage: 'Language',
+    tabTheme: 'Theme',
+    tabLayout: 'Layout',
     tabNotifications: 'Notifications',
     notifications: 'Desktop notifications',
     notificationsHint:
@@ -817,6 +821,11 @@ export default {
     cacheMismatchMsg: 'This page still runs an older build than the server. Reload the page to get the new version.',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: 'Drag to resize the menu, double-click for its default width',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Show the menu',
+    hideMenu: 'Hide the menu',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Previous',
     nextStep: 'Next',
@@ -1308,6 +1317,8 @@ export default {
       timezoneBrowser: "Each user's browser",
       dateFormat: 'Default date format',
       dateFormatHelp: 'How dates read, for users who have not picked their own.',
+      menuWidth: 'Default menu width',
+      menuWidthHelp: "The left menus' width, {min} to {max} rem, for users who have not dragged their own.",
       banner: 'Message',
       bannerHelp: 'A message under the header for everyone, such as a maintenance window.',
       bannerLevel: 'Type',

@@ -311,6 +311,8 @@ export default {
       'Dem Browser folgen, hell, dunkel oder eine Kopfzeile in einer Farbe Ihrer Wahl. Das Sonnensymbol in der Kopfzeile wechselt es auch.',
     formsViewHint:
       'Wie die Seite Formulare die Formulare zeigt: als Kacheln oder als Liste. Die Schaltfläche auf dieser Seite wechselt es ebenfalls.',
+    menuWidth: 'Menübreite',
+    menuWidthHint: 'Breite der linken Menüs, {min} bis {max} rem. Auch durch Ziehen am Menürand änderbar.',
     timezone: 'Zeitzone',
     timezoneBrowser: 'Dieser Browser ({zone})',
     timezoneAll: 'Alle Zonen',
@@ -320,8 +322,10 @@ export default {
       'Datum und Uhrzeit werden in ganz AnsibleForms in dieser Zeitzone angezeigt. Das Serverprotokoll und die Jobausgabe behalten die Zeiten, die der Server hineingeschrieben hat.',
     formsView: 'Formularansicht',
     preview: 'Vorschau',
-    tabAppearance: 'Darstellung',
     tabDateTime: 'Datum und Uhrzeit',
+    tabLanguage: 'Sprache',
+    tabTheme: 'Design',
+    tabLayout: 'Layout',
     tabNotifications: 'Benachrichtigungen',
     notifications: 'Desktop-Benachrichtigungen',
     notificationsHint:
@@ -827,6 +831,11 @@ export default {
       'Diese Seite läuft noch mit einem älteren Build als der Server. Laden Sie die Seite neu, um die neue Version zu erhalten.',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: 'Ziehen, um die Menübreite zu ändern, Doppelklick für die Standardbreite',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Menü einblenden',
+    hideMenu: 'Menü ausblenden',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Zurück',
     nextStep: 'Weiter',
@@ -1347,6 +1356,8 @@ export default {
       timezoneBrowser: 'Der Browser jedes Benutzers',
       dateFormat: 'Standard-Datumsformat',
       dateFormatHelp: 'Wie Daten angezeigt werden, für Benutzer ohne eigene Wahl.',
+      menuWidth: 'Standard-Menübreite',
+      menuWidthHelp: 'Breite der linken Menüs, {min} bis {max} rem, für alle, die sie nicht selbst gezogen haben.',
       banner: 'Nachricht',
       bannerHelp: 'Eine Nachricht unter der Kopfzeile für alle, z. B. ein Wartungsfenster.',
       bannerLevel: 'Typ',

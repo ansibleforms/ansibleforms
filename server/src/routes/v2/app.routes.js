@@ -31,7 +31,7 @@ export async function resolveDefaults() {
   // default_language column, and the settings page greys that field out to say so.
   // (Before 6.3.0 the database value won and the variable was only a fallback.)
   const languageFromEnv = process.env.DEFAULT_LANGUAGE || null;
-  let result = { language: languageFromEnv || "en", theme: null, color: null, appName: null, labels: [], announcements: [], formsView: null, timezone: null, dateFormat: null, headerLinks: [] };
+  let result = { language: languageFromEnv || "en", theme: null, color: null, appName: null, labels: [], announcements: [], formsView: null, timezone: null, dateFormat: null, menuWidth: null, headerLinks: [] };
   try {
     // language, theme and theme color all live on the same single settings row, so
     // they are read in ONE query : this endpoint blocks the SPA from rendering even
@@ -50,6 +50,7 @@ export async function resolveDefaults() {
     result.formsView = defaults.formsView;
     result.timezone = defaults.timezone;
     result.dateFormat = defaults.dateFormat;
+    result.menuWidth = defaults.menuWidth;
     result.headerLinks = defaults.headerLinks;
   } catch (e) {
     logger.debug("Could not read the defaults from database, using env var fallback")
@@ -114,6 +115,8 @@ router.get("/config", async (req, res) => {
     formsView: defaults.formsView,
     timezone: defaults.timezone,
     dateFormat: defaults.dateFormat,
+    // the left menus' width for whoever has not dragged their own, in rem ; null : the app's own
+    menuWidth: defaults.menuWidth,
     // STORED_JOB_UNUSED_DAYS : the Store dialog starts a stored job's days unused at it, and
     // offers no more (lib/storedJobExpiry.js) ; 0 never removes one
     storedJobUnusedDays: settingDays(appConfig.storedJobUnusedDays),

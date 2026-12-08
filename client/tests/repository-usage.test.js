@@ -626,7 +626,7 @@ describe('the fields the config seed manages : read only on the Appearance pages
     expect(read('pages/admin/name.vue')).toContain(`<fieldset :disabled="seeded('app_name')">`);
     expect(read('pages/admin/links.vue')).toContain(`:disabled="seeded('header_links')"`);
     expect(read('pages/admin/links.vue')).toContain(`<fieldset :disabled="seeded('show_designer')">`);
-    for (const f of ['default_language', 'forms_view', 'default_timezone', 'default_date_format']) {
+    for (const f of ['default_language', 'forms_view', 'default_timezone', 'default_date_format', 'default_menu_width']) {
       expect(read('pages/admin/defaults.vue')).toContain(`<fieldset :disabled="seeded('${f}')">`);
     }
     for (const [page, field] of [

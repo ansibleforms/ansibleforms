@@ -310,6 +310,8 @@ export default {
       'Seguir el navegador, clar, fosc, o una capçalera del color que triïs. La icona del sol de la capçalera també el canvia.',
     formsViewHint:
       "Com mostra la pàgina Formularis els formularis: en mosaic o en llista. El botó d'aquella pàgina també ho canvia.",
+    menuWidth: 'Amplada del menú',
+    menuWidthHint: "Amplada dels menús de l'esquerra, de {min} a {max} rem. Arrossegar-ne la vora també la canvia.",
     timezone: 'Zona horària',
     timezoneBrowser: 'Aquest navegador ({zone})',
     timezoneAll: 'Totes les zones',
@@ -319,8 +321,10 @@ export default {
       "Les dates i hores d'AnsibleForms es mostren en aquesta zona horària. El registre del servidor i la sortida de les tasques mantenen les hores que hi va escriure el servidor.",
     formsView: 'Vista dels formularis',
     preview: 'Previsualització',
-    tabAppearance: 'Aparença',
     tabDateTime: 'Data i hora',
+    tabLanguage: 'Idioma',
+    tabTheme: 'Tema',
+    tabLayout: 'Disposició',
     tabNotifications: 'Notificacions',
     notifications: "Notificacions d'escriptori",
     notificationsHint:
@@ -825,6 +829,11 @@ export default {
       'Aquesta pàgina encara executa una compilació més antiga que la del servidor. Torna a carregar la pàgina per obtenir la versió nova.',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: "Arrossega per canviar l'amplada del menú, doble clic per a l'amplada predeterminada",
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Mostra el menú',
+    hideMenu: 'Amaga el menú',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Anterior',
     nextStep: 'Següent',
@@ -1402,6 +1411,8 @@ export default {
       timezoneBrowser: 'El navegador de cada usuari',
       dateFormat: 'Format de data predeterminat',
       dateFormatHelp: "Com es llegeixen les dates, per als usuaris que no n'han triat el seu.",
+      menuWidth: 'Amplada predeterminada del menú',
+      menuWidthHelp: "Amplada dels menús de l'esquerra, de {min} a {max} rem, si l'usuari no ha fixat la seva.",
       banner: 'Missatge',
       bannerHelp: 'Un missatge sota la capçalera per a tothom, com una finestra de manteniment.',
       bannerLevel: 'Tipus',

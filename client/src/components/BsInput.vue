@@ -584,10 +584,6 @@ defineProps({
   </template>
 </template>
 <style scoped lang="scss">
-// a fixed text after the input (a redirect URL's callback path) : read as part of the value
-.af-input-suffix {
-  color: var(--bs-body-color);
-}
 .form-floating:focus-within {
   z-index: 2;
 }

@@ -5,6 +5,8 @@
 :root {
   --af-header-height: 68px;
   --af-header-offset: calc(var(--af-header-height) + 1px);
+  // the left menus' width (the Designer's, the profile's and the forms page's category list)
+  --af-sidebar-width: 21rem;
 }
 
 :root {
@@ -106,13 +108,14 @@
 }
 
 // The border of every field, text area, code editor and card : a grey dark enough to see on
-// the white page in the light theme, Bootstrap's own border elsewhere
+// the white page in the light theme and the color theme (a light page under its coloured header),
+// Bootstrap's own border in the dark one
 :root,
-[data-bs-theme='dark'],
-[data-bs-theme='color'] {
+[data-bs-theme='dark'] {
   --af-field-border: var(--bs-border-color);
 }
-[data-bs-theme='light'] {
+[data-bs-theme='light'],
+[data-bs-theme='color'] {
   --af-field-border: #b6bec6;
 }
 
@@ -125,6 +128,11 @@
 .input-group > .input-group-text,
 .input-group > .input-group-text.text-gray-500 {
   color: var(--af-field-icon);
+}
+// a fixed text after a field (a unit such as rem, a redirect URL's callback path) : read with the
+// value, quieter than it, in the help line's grey (darker than the icon's)
+.input-group > .input-group-text.af-input-suffix {
+  color: var(--bs-secondary-color);
 }
 
 // A job's output : the page's subtle grey, and its line numbers' column a shade darker ; in
@@ -178,8 +186,9 @@
 }
 
 // Placeholder styling for input fields : dark enough to read (the half-transparent light grey
-// was all but invisible)
-[data-bs-theme='light'] {
+// was all but invisible) ; the color theme's page is light too, the same grey
+[data-bs-theme='light'],
+[data-bs-theme='color'] {
   input::placeholder,
   textarea::placeholder,
   select::placeholder {
@@ -187,6 +196,12 @@
     opacity: 1 !important;
     font-style: italic;
   }
+}
+
+// The light theme and the color theme (a light page under its coloured header) : the fields
+// framed in their darker grey
+[data-bs-theme='light'],
+[data-bs-theme='color'] {
   // the fields, dropdowns and the icon boxes beside them : one border, darker than
   // Bootstrap's, so a field's edge shows on the white page
   .form-control,
@@ -232,16 +247,6 @@
   .form-switch .form-check-input:not(:checked) {
     --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%28255, 255, 255, 0.65%29'/%3e%3c/svg%3e");
     border-color: rgba(255, 255, 255, 0.35);
-  }
-}
-
-[data-bs-theme='color'] {
-  input::placeholder,
-  textarea::placeholder,
-  select::placeholder {
-    color: #adb5bd !important;
-    opacity: 0.5 !important;
-    font-style: italic;
   }
 }
 
@@ -433,12 +438,26 @@ textarea:focus::placeholder {
   }
 }
 .af-forms-sidebar {
-  min-width: 300px;
+  min-width: var(--af-sidebar-width);
   @media (min-width: 768px) {
+    // the width the user dragged it to (AppSidebarHandle), whatever its entries' length
+    width: var(--af-sidebar-width);
     position: sticky;
     top: 0; // the top of the scrolling area (#app), which starts below the header
     align-self: flex-start;
     height: calc(100vh - var(--af-header-offset));
+  }
+}
+// a left menu hidden by the header's menu button (AppSidebarToggle) : the page takes its width ; on
+// a phone, where the button is not, the menu stays above the page
+.af-sidebar-hidden {
+  @media (min-width: 768px) {
+    display: none !important;
+  }
+}
+.af-forms-sidebar-scroll {
+  @media (min-width: 768px) {
+    height: 100%;
     overflow-y: auto;
   }
 }

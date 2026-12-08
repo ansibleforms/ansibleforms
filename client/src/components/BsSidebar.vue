@@ -18,8 +18,12 @@
 
 import { ref, watch, onMounted, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
+import AppSidebarHandle from '@/components/AppSidebarHandle.vue';
+import { sidebarHidden, useSidebarPresence } from '@/config/sidebar';
 
 const route = useRoute();
+// counted while on the page : the header's menu button hides and shows it
+useSidebarPresence();
 
 const props = defineProps({
   sections: Array,
@@ -119,97 +123,102 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <div ref="panel" class="af-sidebar d-flex flex-column p-3 bg-body-tertiary" @scroll.passive="saveScroll">
-    <!-- 16px under the divider before a section title ; an untitled list sets its own
+  <!-- the menu, and on its right edge the line that sizes it ; the menu scrolls inside, the
+       line stays the menu's full height -->
+  <div class="af-sidebar" :class="{ 'af-sidebar-hidden': sidebarHidden }">
+    <div ref="panel" class="af-sidebar-panel d-flex flex-column p-3 bg-body-tertiary" @scroll.passive="saveScroll">
+      <!-- 16px under the divider before a section title ; an untitled list sets its own
          space instead (see the list below) -->
-    <div
-      v-if="title"
-      class="d-flex align-items-center px-2 pb-3 border-bottom link-body-emphasis"
-      :class="sections?.[0] && !sections[0].title ? 'mb-0' : 'mb-3'"
-    >
-      <FaIcon v-if="icon" :icon="icon" />
-      <span class="ms-2 fs-5 fw-bold">{{ title }}</span>
-    </div>
-    <div class="mb-auto">
-      <div v-for="(section, idx) in sections" :key="idx" :class="{ 'mt-2': idx > 0 }">
-        <div
-          v-if="section.title"
-          class="sidebar-section-header d-flex align-items-center justify-content-between px-2 py-1"
-          role="button"
-          @click="toggle(idx)"
-        >
-          <small class="text-uppercase fw-semibold text-body-secondary letter-spacing">{{ section.title }}</small>
-          <FaIcon :icon="collapsed[idx] ? 'chevron-down' : 'chevron-up'" class="text-body-secondary" size="xs" />
-        </div>
-        <!-- under a section title a small gap ; an untitled list follows the selection, like the
+      <div
+        v-if="title"
+        class="d-flex align-items-center px-2 pb-3 border-bottom link-body-emphasis"
+        :class="sections?.[0] && !sections[0].title ? 'mb-0' : 'mb-3'"
+      >
+        <FaIcon v-if="icon" :icon="icon" />
+        <span class="ms-2 fs-5 fw-bold">{{ title }}</span>
+      </div>
+      <div class="mb-auto">
+        <div v-for="(section, idx) in sections" :key="idx" :class="{ 'mt-2': idx > 0 }">
+          <div
+            v-if="section.title"
+            class="sidebar-section-header d-flex align-items-center justify-content-between px-2 py-1"
+            role="button"
+            @click="toggle(idx)"
+          >
+            <small class="text-uppercase fw-semibold text-body-secondary letter-spacing">{{ section.title }}</small>
+            <FaIcon :icon="collapsed[idx] ? 'chevron-down' : 'chevron-up'" class="text-body-secondary" size="xs" />
+          </div>
+          <!-- under a section title a small gap ; an untitled list follows the selection, like the
              forms page's category list : a highlighted first entry's bar starts 20px from the
              panel's top, an unhighlighted entry 12px (the eye then measures to its text) -->
-        <ul
-          v-show="!section.title || !collapsed[idx]"
-          class="nav nav-pills flex-column"
-          :class="section.title ? 'mt-1' : section.items?.[0]?.active ? 'af-list-first-active' : 'af-list-first'"
-        >
-          <li v-for="item in section.items" :key="item.link || item.title" class="nav-item">
-            <!-- a view inside the current page (the designer's editors) rather than a route -->
-            <a
-              v-if="item.action"
-              role="button"
-              class="nav-link"
-              :class="{
-                active: item.active,
-                disabled: item.disabled,
-                'link-body-emphasis': !item.active && !item.disabled,
-              }"
-              :aria-current="item.active ? 'page' : null"
-              :aria-disabled="item.disabled ? 'true' : null"
-              @click="!item.disabled && item.action()"
-            >
-              <!-- a row : the label takes the room and is cut off with an ellipsis rather than
+          <ul
+            v-show="!section.title || !collapsed[idx]"
+            class="nav nav-pills flex-column"
+            :class="section.title ? 'mt-1' : section.items?.[0]?.active ? 'af-list-first-active' : 'af-list-first'"
+          >
+            <li v-for="item in section.items" :key="item.link || item.title" class="nav-item">
+              <!-- a view inside the current page (the designer's editors) rather than a route -->
+              <a
+                v-if="item.action"
+                role="button"
+                class="nav-link"
+                :class="{
+                  active: item.active,
+                  disabled: item.disabled,
+                  'link-body-emphasis': !item.active && !item.disabled,
+                }"
+                :aria-current="item.active ? 'page' : null"
+                :aria-disabled="item.disabled ? 'true' : null"
+                @click="!item.disabled && item.action()"
+              >
+                <!-- a row : the label takes the room and is cut off with an ellipsis rather than
                    wrapping, the count keeps its place on the right, so every row is as high -->
-              <span class="d-flex align-items-center">
-                <span class="flex-grow-1 text-truncate">
-                  <FaIcon :icon="item.icon" :fixedwidth="true" />
-                  {{ item.title }}
+                <span class="d-flex align-items-center">
+                  <span class="flex-grow-1 text-truncate">
+                    <FaIcon :icon="item.icon" :fixedwidth="true" />
+                    {{ item.title }}
+                  </span>
+                  <AppMenuBadge
+                    v-if="item.badge != null"
+                    class="ms-2"
+                    :count="item.badge"
+                    :active="!!item.active"
+                    :alert="!!item.badgeAlert"
+                  />
+                  <!-- its count not known yet : a grey pill in its place, never a false 0 -->
+                  <AppSkeleton v-else-if="item.badgeLoading" class="ms-2" shape="badge" />
                 </span>
-                <AppMenuBadge
-                  v-if="item.badge != null"
-                  class="ms-2"
-                  :count="item.badge"
-                  :active="!!item.active"
-                  :alert="!!item.badgeAlert"
-                />
-                <!-- its count not known yet : a grey pill in its place, never a false 0 -->
-                <AppSkeleton v-else-if="item.badgeLoading" class="ms-2" shape="badge" />
-              </span>
-            </a>
-            <router-link
-              v-else
-              :to="item.link"
-              class="nav-link"
-              :class="{ active: isActive(item.link), 'link-body-emphasis': !isActive(item.link) }"
-              :aria-current="isActive(item.link) ? 'page' : null"
-            >
-              <!-- the same row as a view's : a count, when it has one, on the right -->
-              <span class="d-flex align-items-center">
-                <span class="flex-grow-1 text-truncate">
-                  <FaIcon :icon="item.icon" :fixedwidth="true" />
-                  {{ item.title }}
+              </a>
+              <router-link
+                v-else
+                :to="item.link"
+                class="nav-link"
+                :class="{ active: isActive(item.link), 'link-body-emphasis': !isActive(item.link) }"
+                :aria-current="isActive(item.link) ? 'page' : null"
+              >
+                <!-- the same row as a view's : a count, when it has one, on the right -->
+                <span class="d-flex align-items-center">
+                  <span class="flex-grow-1 text-truncate">
+                    <FaIcon :icon="item.icon" :fixedwidth="true" />
+                    {{ item.title }}
+                  </span>
+                  <AppMenuBadge
+                    v-if="item.badge != null"
+                    class="ms-2"
+                    :count="item.badge"
+                    :active="isActive(item.link)"
+                    :alert="!!item.badgeAlert"
+                  />
+                  <!-- its count not known yet : a grey pill in its place, never a false 0 -->
+                  <AppSkeleton v-else-if="item.badgeLoading" class="ms-2" shape="badge" />
                 </span>
-                <AppMenuBadge
-                  v-if="item.badge != null"
-                  class="ms-2"
-                  :count="item.badge"
-                  :active="isActive(item.link)"
-                  :alert="!!item.badgeAlert"
-                />
-                <!-- its count not known yet : a grey pill in its place, never a false 0 -->
-                <AppSkeleton v-else-if="item.badgeLoading" class="ms-2" shape="badge" />
-              </span>
-            </router-link>
-          </li>
-        </ul>
+              </router-link>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
+    <AppSidebarHandle />
   </div>
 </template>
 <style scoped>
@@ -217,12 +226,15 @@ onMounted(async () => {
    scrolling area (#app, which starts below the header) and is exactly one screen high
    minus the header, so a long page never drags the menu along */
 .af-sidebar {
-  width: 300px; /* the same width as the forms page category list (.af-forms-sidebar) */
+  width: var(--af-sidebar-width); /* the same width as the forms page category list */
   flex-shrink: 0;
   position: sticky;
   top: 0;
   align-self: flex-start;
   height: calc(100vh - var(--af-header-offset));
+}
+.af-sidebar-panel {
+  height: 100%;
   overflow-y: auto;
 }
 .af-list-first {

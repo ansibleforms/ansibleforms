@@ -15,6 +15,8 @@
 import { computed } from 'vue';
 import { useAppStore } from '@/stores/app';
 import { useI18n } from 'vue-i18n';
+import AppSidebarToggle from '@/components/AppSidebarToggle.vue';
+import { hasSidebar } from '@/config/sidebar';
 
 const props = defineProps({
   currentTheme: {
@@ -38,6 +40,8 @@ const logoTheme = computed(() => store.themePreview || props.currentTheme);
 <template>
   <nav class="navbar navbar-expand-md af-header">
     <div class="container-fluid af-header-inner">
+      <!-- hides and shows the page's left menu, on the pages that have one -->
+      <AppSidebarToggle v-if="hasSidebar" />
       <router-link class="navbar-brand af-brand" to="/">
         <img class="logo my-auto" v-if="customLogo" :src="customLogo" />
         <img class="logo my-auto" v-else-if="logoTheme === 'dark'" :src="'img/logo_dark.svg'" />

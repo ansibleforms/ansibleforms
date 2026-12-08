@@ -28,29 +28,16 @@ const { t } = useI18n();
   </div>
 </template>
 <style lang="scss" scoped>
+@use '@/styles/resizeLine' as *;
+
 .af-explorer-resize {
-  cursor: col-resize;
+  @include resize-line;
   align-self: stretch;
   // matches the editor column's own top offset, which is the 0.5rem bottom margin
   // of the empty <label> BsInput renders above the ace box - so the handle, the
   // tree and the editor all start on the same line
   margin-top: 0.5rem;
   position: relative;
-  &::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    border-radius: 1px;
-    background: transparent;
-    transition: background 0.15s;
-  }
-  &:hover::after {
-    background: var(--bs-border-color);
-  }
 }
 .af-explorer-folded {
   margin-top: 0.5rem;

@@ -311,6 +311,8 @@ export default {
       "Segui il browser, chiaro, scuro, o un'intestazione nel colore che preferisci. Anche l'icona del sole nell'intestazione lo cambia.",
     formsViewHint:
       'Come la pagina Form elenca i form: a riquadri o come elenco. Anche il pulsante su quella pagina lo cambia.',
+    menuWidth: 'Larghezza del menu',
+    menuWidthHint: 'Larghezza dei menu a sinistra, da {min} a {max} rem. Anche trascinandone il bordo.',
     timezone: 'Fuso orario',
     timezoneBrowser: 'Questo browser ({zone})',
     timezoneAll: 'Tutti i fusi',
@@ -320,8 +322,10 @@ export default {
       "Date e orari in tutto AnsibleForms sono mostrati in questo fuso orario. Il log del server e l'output dei job mantengono gli orari scritti dal server.",
     formsView: 'Vista dei form',
     preview: 'Anteprima',
-    tabAppearance: 'Aspetto',
     tabDateTime: 'Data e ora',
+    tabLanguage: 'Lingua',
+    tabTheme: 'Tema',
+    tabLayout: 'Layout',
     tabNotifications: 'Notifiche',
     notifications: 'Notifiche desktop',
     notificationsHint:
@@ -825,6 +829,11 @@ export default {
       'Questa pagina usa ancora una build più vecchia del server. Ricarica la pagina per ottenere la nuova versione.',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: 'Trascina per ridimensionare il menu, doppio clic per la larghezza predefinita',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Mostra il menu',
+    hideMenu: 'Nascondi il menu',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Indietro',
     nextStep: 'Avanti',
@@ -1336,6 +1345,8 @@ export default {
       timezoneBrowser: 'Il browser di ogni utente',
       dateFormat: 'Formato data predefinito',
       dateFormatHelp: 'Come vengono mostrate le date, per gli utenti che non hanno scelto il proprio.',
+      menuWidth: 'Larghezza predefinita del menu',
+      menuWidthHelp: "Larghezza dei menu a sinistra, da {min} a {max} rem, per chi non l'ha regolata da sé.",
       banner: 'Messaggio',
       bannerHelp: "Un messaggio sotto l'intestazione per tutti, come una finestra di manutenzione.",
       bannerLevel: 'Tipo',

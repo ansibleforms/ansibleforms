@@ -7879,9 +7879,9 @@
       ```
 
       **Defaults** (`controller_defaults:`): what Settings > Appearance > Defaults saves, the theme and its colour, the
-      forms view, the time zone, the date format and the language (`default_theme`, `default_theme_color`,
-      `default_forms_view`, `default_timezone`, `default_date_format`, `default_language`). The config seed
-      has a `defaults:` section in the same format.
+      forms view, the time zone, the date format, the left menus' width in rem (16 to 32) and the language
+      (`default_theme`, `default_theme_color`, `default_forms_view`, `default_timezone`, `default_date_format`,
+      `default_menu_width`, `default_language`). The config seed has a `defaults:` section in the same format.
       ```yaml
       controller_defaults:
         default_theme: dark
@@ -7889,6 +7889,7 @@
         default_forms_view: tiles
         default_timezone: Europe/Brussels
         default_date_format: DD/MM/YYYY
+        default_menu_width: 21
         default_language: fr
       ```
 

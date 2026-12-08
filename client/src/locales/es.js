@@ -310,6 +310,8 @@ export default {
       'Seguir el navegador, claro, oscuro, o una cabecera del color que elijas. El icono del sol de la cabecera también lo cambia.',
     formsViewHint:
       'Cómo muestra la página Formularios los formularios: en mosaico o en lista. El botón de esa página también lo cambia.',
+    menuWidth: 'Ancho del menú',
+    menuWidthHint: 'Ancho de los menús de la izquierda, de {min} a {max} rem. Arrastrar su borde también lo cambia.',
     timezone: 'Zona horaria',
     timezoneBrowser: 'Este navegador ({zone})',
     timezoneAll: 'Todas las zonas',
@@ -319,8 +321,10 @@ export default {
       'Las fechas y horas de AnsibleForms se muestran en esta zona horaria. El registro del servidor y la salida de los jobs mantienen las horas que escribió el servidor.',
     formsView: 'Vista de formularios',
     preview: 'Vista previa',
-    tabAppearance: 'Apariencia',
     tabDateTime: 'Fecha y hora',
+    tabLanguage: 'Idioma',
+    tabTheme: 'Tema',
+    tabLayout: 'Disposición',
     tabNotifications: 'Notificaciones',
     notifications: 'Notificaciones de escritorio',
     notificationsHint:
@@ -826,6 +830,11 @@ export default {
       'Esta página aún ejecuta una build más antigua que el servidor. Recarga la página para obtener la nueva versión.',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: 'Arrastra para cambiar el ancho del menú, doble clic para el ancho predeterminado',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Mostrar el menú',
+    hideMenu: 'Ocultar el menú',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Anterior',
     nextStep: 'Siguiente',
@@ -1338,6 +1347,8 @@ export default {
       timezoneBrowser: 'El navegador de cada usuario',
       dateFormat: 'Formato de fecha predeterminado',
       dateFormatHelp: 'Cómo se leen las fechas, para los usuarios que no eligieron el suyo.',
+      menuWidth: 'Ancho predeterminado del menú',
+      menuWidthHelp: 'Ancho de los menús de la izquierda, de {min} a {max} rem, si el usuario no fijó el suyo.',
       banner: 'Mensaje',
       bannerHelp: 'Un mensaje bajo la cabecera para todos, como una ventana de mantenimiento.',
       bannerLevel: 'Tipo',

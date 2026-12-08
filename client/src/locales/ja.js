@@ -309,6 +309,8 @@ export default {
       'ブラウザーに合わせる、ライト、ダーク、または好きな色のヘッダーを選べます。ヘッダーの太陽アイコンからも切り替えられます。',
     formsViewHint:
       'フォームページでのフォームの表示方法 (タイルまたはリスト) です。そのページのボタンからも切り替えられます。',
+    menuWidth: 'メニュー幅',
+    menuWidthHint: '左メニューの幅（{min}～{max} rem）。メニューの端をドラッグしても変えられます。',
     timezone: 'タイムゾーン',
     timezoneBrowser: 'このブラウザー ({zone})',
     timezoneAll: 'すべてのタイムゾーン',
@@ -318,8 +320,10 @@ export default {
       'AnsibleForms 全体の日時はこのタイムゾーンで表示されます。サーバーログとジョブ出力には、サーバーが書き込んだ時刻がそのまま残ります。',
     formsView: 'フォームの表示',
     preview: 'プレビュー',
-    tabAppearance: '外観',
     tabDateTime: '日付と時刻',
+    tabLanguage: '言語',
+    tabTheme: 'テーマ',
+    tabLayout: 'レイアウト',
     tabNotifications: '通知',
     notifications: 'デスクトップ通知',
     notificationsHint:
@@ -820,6 +824,11 @@ export default {
       'このページはサーバーより古いビルドで動作しています。ページを再読み込みして新しいバージョンを取得してください。',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: 'ドラッグでメニューの幅を変更、ダブルクリックで既定の幅に戻す',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'メニューを表示',
+    hideMenu: 'メニューを隠す',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: '前へ',
     nextStep: '次へ',
@@ -1309,6 +1318,8 @@ export default {
       timezoneBrowser: '各ユーザーのブラウザー',
       dateFormat: '既定の日付形式',
       dateFormatHelp: '日付の表示形式（自分で選んでいないユーザー向け）。',
+      menuWidth: '既定のメニュー幅',
+      menuWidthHelp: '左メニューの幅（{min}～{max} rem）。自分で幅を変えていないユーザーに適用されます。',
       banner: 'メッセージ',
       bannerHelp: '全員向けにヘッダーの下に表示するメッセージ（メンテナンス予定など）。',
       bannerLevel: '種類',

@@ -504,7 +504,7 @@ button {
   }
 }
 .bg-categories {
-  min-width: 300px;
+  min-width: var(--af-sidebar-width);
   background-color: var(--af-bg-categories);
 }
 .af-shadow {

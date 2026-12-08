@@ -311,6 +311,8 @@ export default {
       'De browser volgen, licht, donker, of een kopbalk in een kleur naar keuze. Het zonicoon in de kopbalk wisselt het ook.',
     formsViewHint:
       'Hoe de pagina Formulieren de formulieren toont: als tegels of als lijst. De knop op die pagina wisselt het ook.',
+    menuWidth: 'Menubreedte',
+    menuWidthHint: "Breedte van de linkermenu's, {min} tot {max} rem. Ook te wijzigen door de rand te slepen.",
     timezone: 'Tijdzone',
     timezoneBrowser: 'Deze browser ({zone})',
     timezoneAll: 'Alle zones',
@@ -320,8 +322,10 @@ export default {
       'Datums en tijden in heel AnsibleForms worden in deze tijdzone getoond. Het serverlog en de joboutput houden de tijden die de server erin schreef.',
     formsView: 'Weergave formulieren',
     preview: 'Voorbeeld',
-    tabAppearance: 'Weergave',
     tabDateTime: 'Datum en tijd',
+    tabLanguage: 'Taal',
+    tabTheme: 'Thema',
+    tabLayout: 'Indeling',
     tabNotifications: 'Meldingen',
     notifications: 'Bureaubladmeldingen',
     notificationsHint:
@@ -825,6 +829,11 @@ export default {
       'Deze pagina draait nog een oudere build dan de server. Herlaad de pagina om de nieuwe versie te krijgen.',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: 'Sleep om het menu te verbreden, dubbelklik voor de standaardbreedte',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Menu tonen',
+    hideMenu: 'Menu verbergen',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Vorige',
     nextStep: 'Volgende',
@@ -1336,6 +1345,8 @@ export default {
       timezoneBrowser: 'De browser van elke gebruiker',
       dateFormat: 'Standaard datumnotatie',
       dateFormatHelp: 'Hoe datums worden getoond, voor gebruikers zonder eigen keuze.',
+      menuWidth: 'Standaard menubreedte',
+      menuWidthHelp: "Breedte van de linkermenu's, {min} tot {max} rem, voor wie die niet zelf heeft versleept.",
       banner: 'Bericht',
       bannerHelp: 'Een bericht onder de kop voor iedereen, zoals een onderhoudsvenster.',
       bannerLevel: 'Type',

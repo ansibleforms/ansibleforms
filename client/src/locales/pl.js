@@ -310,6 +310,8 @@ export default {
       'Zgodnie z przeglądarką, jasny, ciemny lub nagłówek w wybranym kolorze. Można go też zmienić ikoną słońca w nagłówku.',
     formsViewHint:
       'Sposób wyświetlania formularzy na stronie Formularze: jako kafelki lub jako lista. Można go też zmienić przyciskiem na tej stronie.',
+    menuWidth: 'Szerokość menu',
+    menuWidthHint: 'Szerokość lewych menu, od {min} do {max} rem. Można ją też zmienić, przeciągając krawędź.',
     timezone: 'Strefa czasowa',
     timezoneBrowser: 'Ta przeglądarka ({zone})',
     timezoneAll: 'Wszystkie strefy',
@@ -319,8 +321,10 @@ export default {
       'Daty i godziny w całym AnsibleForms są wyświetlane w tej strefie czasowej. Dziennik serwera i wyniki zadań zachowują godziny zapisane przez serwer.',
     formsView: 'Widok formularzy',
     preview: 'Podgląd',
-    tabAppearance: 'Wygląd',
     tabDateTime: 'Data i godzina',
+    tabLanguage: 'Język',
+    tabTheme: 'Motyw',
+    tabLayout: 'Układ',
     tabNotifications: 'Powiadomienia',
     notifications: 'Powiadomienia na pulpicie',
     notificationsHint:
@@ -823,6 +827,11 @@ export default {
       'Ta strona nadal działa na starszej kompilacji niż serwer. Przeładuj stronę, aby uzyskać nową wersję.',
   },
   common: {
+    // the line on a left menu's right edge (AppSidebarHandle)
+    resizeMenu: 'Przeciągnij, aby zmienić szerokość menu, kliknij dwukrotnie, aby przywrócić domyślną',
+    // the header's menu button (AppSidebarToggle)
+    showMenu: 'Pokaż menu',
+    hideMenu: 'Ukryj menu',
     // a wizard's buttons : a step back, a step on (the pager's Previous and Next are a page's)
     previousStep: 'Wstecz',
     nextStep: 'Dalej',
@@ -1400,6 +1409,8 @@ export default {
       timezoneBrowser: 'Przeglądarka każdego użytkownika',
       dateFormat: 'Domyślny format daty',
       dateFormatHelp: 'Jak wyświetlane są daty dla użytkowników bez własnego wyboru.',
+      menuWidth: 'Domyślna szerokość menu',
+      menuWidthHelp: 'Szerokość lewych menu, od {min} do {max} rem, dla osób, które nie ustawiły własnej.',
       banner: 'Wiadomość',
       bannerHelp: 'Wiadomość pod nagłówkiem dla wszystkich, np. okno serwisowe.',
       bannerLevel: 'Typ',
