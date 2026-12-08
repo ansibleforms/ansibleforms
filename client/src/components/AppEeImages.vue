@@ -1379,11 +1379,11 @@ defineExpose({
 
 <template>
   <!-- the images built for an older release of the app : rebuilt from here ; looking as
-       far from the toolbar above (2px less, its buttons' gaps widen it) as from the editor under it -->
+       far from the toolbar above (less, its buttons' gaps widen it) as from the editor under it -->
   <div
     v-if="stale.length"
     class="alert alert-warning d-flex align-items-center gap-2"
-    style="margin: 0.625rem 0 0.8125rem"
+    style="margin: 0.5rem 0 0.75rem"
   >
     <FaIcon icon="triangle-exclamation" />
     <span class="flex-grow-1">{{
