@@ -252,6 +252,7 @@ export default {
     attempt: '試行 {n}/{of}',
   },
   nav: {
+    bellEmpty: '対応待ちの項目はありません',
     jobsPaused: '一時停止中のジョブ',
     jobsWaiting: '承認待ちのジョブ',
     buildersWaiting: '承認待ちのビルダー',

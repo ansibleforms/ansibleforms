@@ -253,6 +253,7 @@ export default {
     attempt: 'intento {n} de {of}',
   },
   nav: {
+    bellEmpty: 'Nada te espera',
     jobsPaused: 'Trabajos en pausa',
     jobsWaiting: 'Trabajos pendientes de aprobación',
     buildersWaiting: 'Builders pendientes de aprobación',

@@ -154,6 +154,8 @@ const bellItems = computed(() =>
   ].filter((i) => mayOpen(i.to, store.profile?.options)),
 );
 const bellCount = computed(() => bellItems.value.reduce((n, i) => n + i.count, 0));
+// the rows the menu shows : only those with something waiting
+const bellActive = computed(() => bellItems.value.filter((i) => i.count > 0));
 // desktop notifications, when turned on in Profile > Preferences : the user's jobs that end, the
 // jobs that wait for its approval (lib/jobNotifications.js), on every page with the header
 const router = useRouter();
@@ -564,20 +566,19 @@ const buildMismatch = computed(() => {
           <span v-if="bellCount > 0" class="af-bell-count">{{ bellCount > 99 ? '99+' : bellCount }}</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
-          <li v-for="item in bellItems" :key="item.key">
+          <li v-for="item in bellActive" :key="item.key">
             <router-link class="dropdown-item d-flex align-items-center" :to="item.to">
-              <!-- its count first, in place of an icon : the Jobs menu's badge, orange while something
-                   waits, a mid grey at zero ; in a slot of one width, so the labels line up -->
+              <!-- its count first, in place of an icon : the Jobs menu's orange badge, in a slot of
+                   one width, so the labels line up -->
               <span class="af-bell-slot">
-                <AppMenuBadge
-                  :count="item.count"
-                  :alert="item.count > 0"
-                  class="af-bell-badge"
-                  :class="{ 'af-bell-zero': item.count === 0 }"
-                />
+                <AppMenuBadge :count="item.count" :alert="true" class="af-bell-badge" />
               </span>
               <span class="af-bell-label">{{ item.label }}</span>
             </router-link>
+          </li>
+          <!-- nothing waits : one grey line, so a click on the bell still answers -->
+          <li v-if="!bellActive.length">
+            <span class="dropdown-item-text text-body-secondary text-nowrap">{{ t('nav.bellEmpty') }}</span>
           </li>
         </ul>
       </li>
@@ -933,15 +934,6 @@ const buildMismatch = computed(() => {
   // its slot : one width for 0 to 99, so the labels line up whatever the count's width
   .af-bell-slot {
     flex: 0 0 2.6rem;
-  }
-  // a zero in the bell's menu : halfway between the mid grey and the header's own grey
-  .af-bell-badge.af-bell-zero {
-    background: color-mix(
-      in srgb,
-      color-mix(in srgb, var(--bs-secondary) 35%, var(--bs-body-bg)) 50%,
-      var(--af-bg-navbar)
-    );
-    color: var(--bs-emphasis-color);
   }
   // the count on the approvals bell : a red circle on the bell's top right corner
   .af-bell {

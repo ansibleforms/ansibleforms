@@ -254,6 +254,7 @@ export default {
     attempt: 'poging {n} van {of}',
   },
   nav: {
+    bellEmpty: 'Niets wacht op u',
     jobsPaused: 'Gepauzeerde jobs',
     jobsWaiting: 'Jobs die wachten op goedkeuring',
     buildersWaiting: 'Builders die wachten op goedkeuring',
