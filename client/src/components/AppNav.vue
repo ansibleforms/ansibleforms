@@ -546,9 +546,9 @@ const buildMismatch = computed(() => {
         <ul class="dropdown-menu dropdown-menu-end">
           <li v-for="item in bellItems" :key="item.key">
             <router-link class="dropdown-item d-flex align-items-center" :to="item.to">
-              <!-- its count first, in place of an icon : red while something waits, a mid grey at
+              <!-- its count first, in place of an icon : orange while something waits, a mid grey at
                    zero ; one width for every count, so the labels line up -->
-              <span class="badge rounded-pill af-bell-badge" :class="item.count > 0 ? 'text-bg-danger' : 'af-bell-zero'"
+              <span class="badge rounded-pill af-bell-badge" :class="item.count > 0 ? 'af-bell-alert' : 'af-bell-zero'"
                 ><span class="af-bell-num">{{ item.count }}</span></span
               >
               <span class="af-bell-label">{{ item.label }}</span>
@@ -928,6 +928,12 @@ const buildMismatch = computed(() => {
   // a row's label : a little apart from its count
   .af-bell-label {
     margin-left: 0.6rem;
+  }
+  // a count above zero in the bell's menu : the orange of the Jobs menu's paused and approval
+  // counts (components/AppMenuBadge.vue is-alert), its number white
+  .af-bell-alert {
+    background-color: var(--af-approve);
+    color: #fff;
   }
   // a zero in the bell's menu : halfway between the mid grey and the header's own grey
   .af-bell-zero {
