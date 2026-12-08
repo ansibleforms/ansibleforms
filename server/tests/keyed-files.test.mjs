@@ -3,6 +3,8 @@
 // its save writes the text as sent, byte for byte, once it is checked ; a text that changes the
 // file starts with the document start marker (---), given it when it has none.
 import { test, describe, beforeEach, afterEach, vi } from "vitest";
+// the Designer's files : in the test's folders (helpers/diskContent.mjs)
+vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
@@ -23,8 +25,11 @@ const fx = await import("./fixtures/repoObjects.mjs");
 const keyed = await import("../src/lib/keyedFiles.js");
 const keys = await import("../src/lib/configKeys.js");
 const { forgetScans } = await import("../src/lib/repoObjects/repoFiles.js");
-const { snapshotVersions } = await import("../src/lib/fileVersions.js");
 const appConfig = (await import("./__mocks__/app.config.js")).default;
+const { isolateRealConfig } = await import("./helpers/realConfig.mjs");
+const realConfig = (await import("../config/app.config.js")).default;
+// the local sections : folders of the test's own (helpers/diskContent.mjs)
+const LOCAL = fs.mkdtempSync(path.join(os.tmpdir(), "af-keyed-local-"));
 
 const write = (repo, file, text) => {
   fs.mkdirSync(path.dirname(path.join(fx.ROOT, repo, file)), { recursive: true });
@@ -51,6 +56,7 @@ beforeEach(() => {
   fx.cloneEmpty("images");
   fx.cloneEmpty("more");
   forgetScans();
+  isolateRealConfig(LOCAL, path.join(LOCAL, "config.yaml"));
 });
 
 describe("the categories and the constants", () => {
@@ -150,30 +156,29 @@ describe("the categories and the constants", () => {
     let before;
     let backups;
     beforeEach(() => {
-      before = { forms: appConfig.constantsPath, backups: appConfig.formsBackupPath };
+      before = { forms: realConfig.constantsPath, backups: appConfig.formsBackupPath };
       forms = fs.mkdtempSync(path.join(os.tmpdir(), "af-constants-"));
       backups = fs.mkdtempSync(path.join(os.tmpdir(), "af-backups-"));
-      appConfig.constantsPath = forms;
+      // the local section, where the disk store keeps it (helpers/diskContent.mjs)
+      realConfig.constantsPath = forms;
       appConfig.formsBackupPath = backups;
       fx.reset({ repositories: [], settings: [{ id: 1, config_yaml: null, config_source: null }] });
     });
     afterEach(() => {
-      appConfig.constantsPath = before.forms;
+      realConfig.constantsPath = before.forms;
       appConfig.formsBackupPath = before.backups;
     });
 
-    test("saved whole, the text it replaces kept as a snapshot", async () => {
+    test("saved whole (its earlier versions kept by the database store)", async () => {
       fs.writeFileSync(path.join(forms, "constants.yaml"), CONSTANTS);
       const next = CONSTANTS + "  # the mail relay\n  smtp: mail01\n";
       await keyed.writeKeyedFile({ usage: "constants", repository: "", file: "constants.yaml" }, next, keyed.hashOf(CONSTANTS));
       // it had no document start marker : the save gives it one
       assert.equal(fs.readFileSync(path.join(forms, "constants.yaml"), "utf8"), `---\n${next}`);
-      const versions = await snapshotVersions("constants", "constants.yaml", `---\n${next}`);
-      assert.equal(versions.length, 1);
     });
 
-    test("no file holds them (the base configuration's) : not read here", async () => {
-      await assert.rejects(keyed.readKeyedFile({ usage: "categories", repository: "", file: "categories.yaml" }), { status: 400, message: /base configuration/ });
+    test("no file holds them yet : none to read, a 404", async () => {
+      await assert.rejects(keyed.readKeyedFile({ usage: "categories", repository: "", file: "categories.yaml" }), { status: 404, message: /does not give the categories/ });
     });
   });
 });

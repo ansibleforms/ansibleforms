@@ -251,42 +251,14 @@ const update = async function(req, res) {
     }
 };
 
+// config.yaml is no longer read nor written (7.12.0) : the roles, the categories and the constants
+// are files in the database, edited in the Designer. Both routes answer 410 Gone until they go in 8.0.
 const importConfig = async function(req, res) {
-    try {
-      // rewrites the DB config from config.yaml : same designer-lock guard as saveConfig
-      if (await refuseWhileDesignerLocked(req, res)) return;
-      // who is an admin is the admin's : the model hands the roles of the file to this check
-      // before it writes, and a non-admin whose file changes the admin role is refused
-      // and an admin whose file would take admin away from them is refused too
-      const message = await Settings.importConfig({
-        assertRoles: async (roles) => {
-          await assertAdminRoleUnchanged(req, roles);
-          await assertKeepsOwnAdmin(req, roles);
-        },
-      });
-      res.json(RestResult.single({ message }));
-    } catch(err) {
-      if (err instanceof Errors.ConflictError) {
-        return res.status(409).json(RestResult.error(i18n.t(req, 'resources.failedImportConfig'), err.message));
-      }
-      if (err instanceof Errors.AccessDeniedError) {
-        return res.status(403).json(RestResult.error(i18n.t(req, 'resources.failedImportConfig'), err.message));
-      }
-      res.status(500).json(RestResult.error(i18n.t(req, 'resources.failedImportConfig'), Helpers.getError(err)));
-    }
+    res.status(410).json(RestResult.error("Gone", "config.yaml is no longer imported: edit the roles, the categories and the constants in the Designer."));
 };
 
 const exportConfig = async function(req, res) {
-    try {
-      // overwrites config.yaml on disk : same designer-lock guard as saveConfig
-      if (await refuseWhileDesignerLocked(req, res)) return;
-      const message = await Settings.exportConfig();
-      res.json(RestResult.single({ message }));
-    } catch(err) {
-      // the model tags a refusal the admin can act on (wrong config source, nothing
-      // to export) with a 4xx status ; anything untagged is a real server fault.
-      res.status(err.statusCode || 500).json(RestResult.error(i18n.t(req, 'resources.failedExportConfig'), Helpers.getError(err)));
-    }
+    res.status(410).json(RestResult.error("Gone", "config.yaml is no longer exported: the configuration's files are in the database and its repositories."));
 };
 
 const getConfig = async function(req, res) {
@@ -375,7 +347,7 @@ const saveConfig = async function(req, res) {
           return res.status(409).json(RestResult.error(i18n.t(req, 'resources.configChangedElsewhere')));
         }
       }
-      await Settings.saveActiveConfig(configYaml);
+      await Settings.saveActiveConfig(configYaml, { user: req.user?.user?.username });
       // after the write succeeded, and never awaited : a slow audit must not delay
       // the response, and a failing one must not turn a good save into a 500
       auditConfigChange({

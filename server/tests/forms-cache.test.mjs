@@ -1,9 +1,7 @@
 // The forms of a file are parsed once per content (models/form.model.js getFormsFromFile) : a
 // changed file is read again, and every caller gets its own copy.
 import { describe, test, expect, vi } from "vitest";
-import fs from "fs";
-import os from "os";
-import path from "path";
+import YAML from "yaml";
 
 process.env.DB_HOST ||= "127.0.0.1";
 process.env.DB_PORT ||= "3306";
@@ -14,19 +12,21 @@ vi.mock("../src/models/db.model.js", () => ({ default: { do: async () => [] } })
 const { getFormsFromFile } = await import("../src/models/form.model.js");
 
 describe("the form file cache", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "af-forms-"));
-  const file = path.join(dir, "demo.yaml");
+  // a forms folder as formsFolders gives it : its path in the database, read through a snapshot
+  let text = "";
+  const dir = { name: null, path: "/@content/local/forms", snap: { read: () => text } };
 
-  test("read once, and again when the file changes", () => {
-    fs.writeFileSync(file, "- name: One\n  type: ansible\n");
-    const read = vi.spyOn(fs, "readFileSync");
+  test("parsed once, and again when the file changes", () => {
+    text = "- name: One\n  type: ansible\n";
+    const parse = vi.spyOn(YAML, "parse");
     expect(getFormsFromFile(dir, "demo.yaml")[0].name).toBe("One");
     expect(getFormsFromFile(dir, "demo.yaml")[0].name).toBe("One");
-    expect(read.mock.calls.filter((c) => String(c[0]) === file)).toHaveLength(1);
-    fs.writeFileSync(file, "- name: Two, renamed\n  type: ansible\n");
-    // a new size (and mtime) : read again
+    expect(parse).toHaveBeenCalledTimes(1);
+    text = "- name: Two, renamed\n  type: ansible\n";
+    // a new content : parsed again
     expect(getFormsFromFile(dir, "demo.yaml")[0].name).toBe("Two, renamed");
-    read.mockRestore();
+    expect(parse).toHaveBeenCalledTimes(2);
+    parse.mockRestore();
   });
 
   test("every caller gets its own copy", () => {

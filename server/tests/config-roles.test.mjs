@@ -8,6 +8,8 @@
 //   references    a local group, a local user or a runner a role names that is not there : said
 //   saves         refused while git has a role the app refuses (fixed in git first)
 import { test, describe, beforeEach, vi } from "vitest";
+// the Designer's files : in the test's folders (helpers/diskContent.mjs)
+vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
@@ -29,6 +31,7 @@ const keys = await import("../src/lib/configKeys.js");
 const { roleError } = await import("../src/lib/configRoles.js");
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 const realConfig = (await import("../config/app.config.js")).default;
+const { isolateRealConfig } = await import("./helpers/realConfig.mjs");
 
 const BASE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "af-roles-")), "config.yaml");
 const write = (file, obj) => {
@@ -38,7 +41,7 @@ const write = (file, obj) => {
 };
 const readObj = (file) => YAML.parse(fs.readFileSync(path.join(fx.ROOT, "access", file), "utf8"));
 const read = (file) => fs.readFileSync(file, "utf8");
-const served = async () => YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read)).roles;
+const served = async () => YAML.parse(keys.composeConfig("", await keys.keySources())).roles;
 
 const ADMIN = { name: "admin", groups: ["local/admins"] };
 const DEFAULT = { name: "default", groups: [] };
@@ -54,6 +57,7 @@ beforeEach(() => {
   fs.writeFileSync(BASE, YAML.stringify({ roles: [{ name: "base-role", groups: [] }], categories: [{ name: "Default", icon: "bars" }], constants: {} }));
   appConfig.configPath = BASE;
   realConfig.configPath = BASE;
+  isolateRealConfig(path.dirname(BASE), BASE);
 });
 
 describe("one role", () => {
@@ -84,7 +88,7 @@ describe("one role", () => {
 
   test("a file's comments kept in the configuration shown, a refused role taken out of it", async () => {
     write("roles.yaml", "controller_roles:\n  # the way in\n  - name: admin\n    groups:\n      - local/admins\n  - name: default\n    groups: []\n  - name: bad\n");
-    const shown = keys.composeConfig(read(BASE), await keys.keySources(), read);
+    const shown = keys.composeConfig("", await keys.keySources());
     assert.match(shown, /# the way in\n {2}- name: admin/);
     assert.doesNotMatch(shown, /name: bad/);
   });

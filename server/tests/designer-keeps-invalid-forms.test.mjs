@@ -4,6 +4,8 @@
 // and from git at the next push. Such a form is now written back exactly as it was, in its
 // place ; only the forms the user edited or deleted change.
 import { describe, test, expect, vi, beforeEach } from "vitest";
+// the Designer's files : in the test's folders (helpers/diskContent.mjs)
+vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import fs from "fs";
 import path from "path";
 import yaml from "yaml";
@@ -125,10 +127,9 @@ describe("the start of the files a save writes (---)", () => {
     fs.rmSync(dirs.config, { force: true });
   });
 
-  test("a new forms file and a new base config start with the document start marker", async () => {
+  test("a new forms file starts with the document start marker", async () => {
     await save([open("Fresh", "fresh.yaml")]);
     expect(read("fresh.yaml")).toMatch(/^---\nname: Fresh\n/);
-    expect(fs.readFileSync(dirs.config, "utf8")).toMatch(/^---\n/);
   });
 
   test("a file the save changes starts with the marker : given it when it has none, kept when it has it", async () => {

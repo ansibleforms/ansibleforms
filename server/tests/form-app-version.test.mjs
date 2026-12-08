@@ -5,6 +5,8 @@
 // is, not validated (this version cannot know what another accepts), and saves it so. Copies one
 // version could load together are duplicates, as before.
 import { test, describe, beforeEach, vi } from "vitest";
+// the Designer's files : in the test's folders (helpers/diskContent.mjs)
+vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";

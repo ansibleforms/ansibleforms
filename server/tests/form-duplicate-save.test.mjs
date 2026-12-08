@@ -5,6 +5,8 @@
 // push. It is now kept in its place, exactly as it was, the way a form that does not load is
 // (formsToKeep).
 import { test, describe, beforeEach, vi } from "vitest";
+// the Designer's files : in the test's folders (helpers/diskContent.mjs)
+vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";

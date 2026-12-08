@@ -122,7 +122,7 @@ const eeImageController = {
     try {
       if (!(await holdsLock(req, res))) return;
       const where = { usage: 'rte', repository: req.query.repository, file: req.query.file };
-      res.json(RestResult.single(await writeKeyedFile(where, req.body?.text, req.body?.hash)));
+      res.json(RestResult.single(await writeKeyedFile(where, req.body?.text, req.body?.hash, req.user?.user?.username)));
     } catch (err) {
       Errors.ReturnError(res, err);
     }

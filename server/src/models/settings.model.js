@@ -3,15 +3,12 @@ import logger from "../lib/logger.js";
 import mysql from "./db.model.js";
 import nodemailer from "nodemailer";
 import { sendMicrosoftMail } from "../lib/microsoftMail.js";
-import Repository from './repository.model.js';
 import Lock from './lock.model.js';
 import appConfig from "./../../config/app.config.js";
-import { configRepoFromPath } from "../lib/forms-git.js";
-import fs from 'fs';
-import path from 'path';
 import yaml from "yaml";
 import Announcement from './announcement.model.js';
-import { keySources, composeConfig, writeConfigKeys, mergeIntoBase, withoutHeldKeys, isTemplate, baseKeyMoves } from '../lib/configKeys.js';
+import { keySources, composeConfig, writeConfigKeys, isTemplate } from '../lib/configKeys.js';
+import Errors from '../lib/errors.js';
 
 //mail object create
 var Settings=function(settings){
@@ -302,374 +299,61 @@ Settings.assertDesignerNotLocked = async function(){
     throw new Error("Configuration is locked by the designer. Please close the designer and try again.")
   }
 }
-// Snapshot the ACTIVE config before overwriting it, so a bad write can be rolled
-// back from the backups page (the designer save path does the same, see
-// Form.save). Config only : no forms are touched here. form.model.js imports this
-// model, so a top-level import would be circular : import it lazily.
-// source 'active' snapshots whatever currently serves the config ; 'file' snapshots
-// the on-disk config file, which is what a write that REPLACES that file with the
-// database copy needs (see Settings.exportConfig), and 'database' snapshots the
-// database copy, which is what the opposite write needs (see Settings.importConfig).
-async function backupConfig(source='active'){
-  const { default: Form } = await import('./form.model.js')
-  const backupfile = await Form.backup(true,source)
-  if(backupfile){
-    logger.debug(`Succesfull config backup to ${backupfile}`)
-  }else{
-    logger.warning("No config snapshot was written, this change can not be rolled back")
-  }
-}
 /**
- * Loads config.yaml (the repository copy when a use_for_config repository holds it) into the
- * database, replacing the database copy after a restore point of it.
- *
- * Args:
- *   options (object): optional :
- *     assertRoles (function): awaited with the roles of the file (null for a ytt template,
- *       whose roles cannot be read) before anything is written ; it throws to refuse.
+ * The configuration's roles, categories and constants, each from its files in the database (a
+ * repository's, else its local section's : lib/configKeys.js), as one text : what the Roles pages
+ * and the configuration's editor show.
  *
  * Returns:
- *   Promise<string>: the message for the user.
- *
- * Raises:
- *   Error: the file is missing, not valid YAML or fails the base schema, or assertRoles refused.
+ *   Promise<string>: the text ; each key as its file writes it, its comments with it.
  */
-Settings.importConfig = async function({ assertRoles } = {}){
-  await Settings.assertDesignerNotLocked()
-  const configPath = (await Repository.getConfigPath()) || appConfig.configPath
-  if(!fs.existsSync(configPath)){
-    logger.error(`Config path ${configPath} doesn't exist`)
-    throw new Error(`Config path ${configPath} doesn't exist`)
-  }
-
-  logger.notice(`Loading ${configPath} into the database`)
-  let configFile = fs.readFileSync(configPath, 'utf8')
-  // Validate BEFORE writing, exactly as saveConfig does. This path used to copy the file
-  // in unchecked, so importing a malformed or schema-invalid config.yaml stored something
-  // Form.load could not read - and when config_source is 'database' that is the active
-  // config, so the import bricked every form through the UI with no way back but the
-  // restore point. A ytt template is skipped: it is not plain YAML until ytt renders it,
-  // which is the same reason the visual editors go read-only on one (/^\s*#@/m).
-  // the roles of the file, for assertRoles : null while they cannot be read (a ytt template)
-  let roles = null
-  if(!/^\s*#@/m.test(configFile)){
-    let parsed
-    try{
-      parsed = yaml.parse(configFile)
-    }catch(err){
-      throw new Error(`${configPath} is not valid YAML: ${err.message}`, { cause: err })
-    }
-    // imported lazily : form.model.js imports THIS module, so a static import would be a
-    // cycle and Form would still be in its temporal dead zone at module-init time
-    const { default: Form } = await import('./form.model.js')
-    // the categories and the constants a file of their own gives (a repository's, or the local
-    // folders' the base's were moved into : moveBaseKeysToFiles) laid over the file's, as they
-    // are served : a config.yaml without them is the usual case then, not a config without them
-    let served
-    try {
-      served = yaml.parse(composeConfig(configFile, await keySources(), (file) => fs.readFileSync(file, 'utf8'))) || {}
-    } catch {
-      served = {}
-    }
-    // same three sections saveConfig checks - forms are validated per form on load
-    Form.validateConfig({
-      categories: served?.categories || parsed?.categories || [],
-      roles: parsed?.roles || [],
-      constants: served?.constants || parsed?.constants || {}
-    })
-    roles = parsed?.roles || []
-  }else{
-    logger.warning(`${configPath} is a ytt template, importing it without validation`)
-  }
-  // importing replaces the DATABASE copy : snapshot that copy, not the active
-  // config. In file mode getActiveConfig() returns the FILE, so an 'active'
-  // snapshot would have made a restore point out of the very file being imported
-  // while the previous config_yaml was lost unrecoverably.
-  // Unlike exportConfig there is deliberately no "database must be the active
-  // source" guard here : seeding the database from config.yaml BEFORE switching
-  // config_source to 'database' is a supported migration path. A 'database'
-  // snapshot is restored back into the database whatever the active source is
-  // (see configBackupPathForSource in form.model.js), so that stays safe.
-  // the caller's check of the roles, before the restore point and the write
-  if (assertRoles) await assertRoles(roles)
-  await backupConfig('database')
-  var settings = await Settings.findConfigYaml()
-  settings.config_yaml = configFile
-  await Settings.update(settings)
-  return "config.yaml imported successfully"
-
-}
-Settings.exportConfig = async function(){
-  await Settings.assertDesignerNotLocked()
-  const settings = await Settings.findConfigYaml()
-  // exporting overwrites the config file with the database copy : when the
-  // database is not the ACTIVE config source that copy is a stale snapshot while
-  // the file is the live config, so refuse instead of destroying it.
-  // both refusals are a state problem the admin can act on, not a server fault :
-  // tag them so the controller answers 400 instead of 500.
-  if(!Settings.resolveConfigInDatabase(settings)){
-    throw Object.assign(new Error("The database is not the active config source, refusing to overwrite the config file"),{ statusCode: 400 })
-  }
-  if(!settings.config_yaml || !settings.config_yaml.trim()){
-    throw Object.assign(new Error("No config found in the database to export"),{ statusCode: 400 })
-  }
-  const configPath = (await Repository.getConfigPath()) || appConfig.configPath
-  logger.notice(`Exporting database config to ${configPath}`)
-  // leave a restore point in the backups page before overwriting the file (the
-  // designer save path does the same). Snapshot the FILE, not the active config :
-  // the active config here is the database copy we are about to write out, so an
-  // 'active' snapshot would preserve the new content and lose the old file.
-  await backupConfig('file')
-  // when config.yaml lives in a repository working tree, claim its write-lock so
-  // the fs write can't race a concurrent scheduled pull/sync running git on the
-  // same tree (issue #414). A plain local path (no repo) needs no claim.
-  const repoName = configRepoFromPath(configPath, appConfig.repoPath)
-  const token = repoName ? await Repository.claimForWrite(repoName) : undefined
-  try {
-    fs.writeFileSync(configPath, settings.config_yaml, 'utf8')
-  } finally {
-    if (repoName && token !== undefined) {
-      await Repository.releaseWrite(repoName, token).catch(e => logger.error(`Failed to release write-lock on '${repoName}': ${e.message}`))
-    }
-  }
-  return "config.yaml exported successfully"
-}
 Settings.getActiveConfig = async function() {
-  // the roles, the categories and the constants a repository holds laid over the base
-  // configuration (lib/configKeys.js)
-  return composeConfig(await activeBaseText(), await keySources(), (file) => fs.readFileSync(file, 'utf8'))
+  const { renderContent } = await import('./form.model.js')
+  return composeConfig('', await keySources(), renderContent)
 }
 /**
- * Whether the configuration is a ytt template : its base (the database copy or the config file) or
- * the file a repository holds a key in. Each is tested as it is written - the configuration shown
- * is the base with each key as its file has it, a directive above a file's key not among them -
- * so the designer and the editors go read only, and a save never writes the expansion over it.
+ * Whether one of the files the configuration's keys are read from is a ytt template : the
+ * designer and the editors then go read only, and a save never writes the expansion over it.
  *
  * Returns:
  *   Promise<boolean>: true when one of them is.
  */
 Settings.isTemplated = async function() {
-  if (isTemplate(await activeBaseText())) return true
-  return (await keySources()).some((s) => s.exists && isTemplate(fs.readFileSync(s.path, 'utf8')))
+  return (await keySources()).some((s) => s.exists && s.snap.exists(s.path) && isTemplate(s.snap.read(s.path)))
 }
 /**
- * The base configuration's text : the database copy when it serves the config, else the config
- * file (a forms repository's config.yaml of before, or the local CONFIG_PATH).
- *
- * Returns:
- *   Promise<string>: the text, '' when there is none.
- */
-async function activeBaseText() {
-  const settings = await Settings.findConfigYaml()
-  const useDatabase = Settings.resolveConfigInDatabase(settings)
-
-  if (useDatabase && settings.config_yaml && settings.config_yaml.trim()) {
-    return settings.config_yaml
-  }
-
-  const configPath = (await Repository.getConfigPath()) || appConfig.configPath
-  if (!fs.existsSync(configPath)) {
-    return ''
-  }
-  return fs.readFileSync(configPath, 'utf8')
-}
-// options.ignoreDesignerLock : a write the app makes itself (the role `public` renamed `default`,
-// Form.getBaseConfig), one word the designer's editor cannot be in the middle of
-Settings.saveActiveConfig = async function(yamlStr, options = {}) {
-  if (!options.ignoreDesignerLock) await Settings.assertDesignerNotLocked()
-  const settings = await Settings.findConfigYaml()
-  const useDatabase = Settings.resolveConfigInDatabase(settings)
-
-  // the keys a repository holds : each written back to the file it was read from, as the text has
-  // it (its comments with it), the rest into the base configuration as the text has them too, a key
-  // the text no longer gives taken out of it ; only what changed is written (lib/configKeys.js). A
-  // ytt template is written as it is
-  const sources = await keySources()
-  if (sources.length && !isTemplate(yamlStr)) {
-    const doc = yaml.parse(yamlStr) || {}
-    // the configuration served now (its text : what the editor showed) ; one that cannot be read :
-    // every key is a change
-    let served
-    let servedText
-    try {
-      servedText = (await Settings.getActiveConfig()) || ''
-      served = yaml.parse(servedText) || {}
-    } catch {
-      served = undefined
-      servedText = undefined
-    }
-    // the base's text first : a change it refuses (a ytt template) refused before a file is written
-    const base = mergeIntoBase(await activeBaseText(), withoutHeldKeys(doc, sources), served, { text: yamlStr, servedText, held: sources.map((s) => s.key) })
-    await writeConfigKeys(doc, sources, { claim: true, served, text: yamlStr })
-    // none of the base's keys changed : nothing more to write
-    if (base === null) return
-    yamlStr = base
-  }
-
-  if (useDatabase) {
-    logger.info("Saving config to database")
-    // snapshot the config before it is overwritten
-    await backupConfig()
-    await Settings.update({ config_yaml: yamlStr })
-    return
-  }
-
-  const configPath = (await Repository.getConfigPath()) || appConfig.configPath
-  logger.info(`Saving config to ${configPath}`)
-  // when config.yaml lives in a repository working tree, claim its write-lock so
-  // the fs write can't race a concurrent scheduled pull/sync running git on the
-  // same tree (issue #414). A plain local path (no repo) needs no claim.
-  const repoName = configRepoFromPath(configPath, appConfig.repoPath)
-  // snapshot the config before it is overwritten. In a repository working tree the
-  // git history is the backup (Form.backup only snapshots the local config file),
-  // so nothing is snapshotted there : same as the designer save path.
-  if (!repoName) {
-    await backupConfig()
-  }
-  const token = repoName ? await Repository.claimForWrite(repoName) : undefined
-  try {
-    fs.mkdirSync(path.dirname(configPath), { recursive: true })
-    fs.writeFileSync(configPath, yamlStr, 'utf8')
-  } finally {
-    if (repoName && token !== undefined) {
-      await Repository.releaseWrite(repoName, token).catch(e => logger.error(`Failed to release write-lock on '${repoName}': ${e.message}`))
-    }
-  }
-}
-// ===========================================================================
-// THE BASE CONFIGURATION'S CATEGORIES AND CONSTANTS : MOVED INTO FILES OF THEIR OWN
-// ===========================================================================
-
-// what a move left as it was was said already, once per process (the designer's read runs it again)
-const moveSkipsSaid = new Set()
-
-/**
- * Says once per process why the base configuration's categories or constants stay where they are.
+ * Saves the configuration's roles, categories and constants from one text : each key that changed
+ * written back to the file it is read from (a repository's, written into its working tree too ; a
+ * local one in the database only), as the text has it, its comments with it (lib/configKeys.js
+ * writeConfigKeys). A key the text does not give is left as it is.
  *
  * Args:
- *   line (string): the line.
- */
-function sayMoveSkip(line) {
-  if (moveSkipsSaid.has(line)) return
-  moveSkipsSaid.add(line)
-  logger.info(line)
-}
-
-/**
- * Forgets what was said of the moves, as a process just started : for the tests.
- */
-Settings.resetMoveNoticesForTests = function () {
-  moveSkipsSaid.clear()
-}
-
-/**
- * Moves the categories and the constants the base configuration holds (the plain categories: and
- * constants: keys of the CONFIG_PATH file, or of the database copy when it serves the config) into
- * files of their own, once : CATEGORIES_PATH/categories.yaml under controller_categories: and
- * CONSTANTS_PATH/constants.yaml under controller_constants:, each holding the base's value as the
- * base writes it, its comments with it (lib/configKeys.js splitBaseKey) ; the key then taken out of
- * the base, its other lines and comments kept. The configuration composed afterwards is the same
- * (the files laid over the base, composeConfig), and the designer shows each file whole, its
- * delete on its row.
- *
- * Step by step : the base read where it is served ; the keys to move worked out (baseKeyMoves) ; a
- * restore point of the base (the backups page) ; the new files written (never over a file there
- * already) ; the base written without them ; a notice per file. A failure on the way removes the
- * files written, the base left as it was.
- *
- * Left as they are, and said once : a base that is a ytt template (a #@ directive, or USE_YTT on
- * the file) or a file the app cannot write, a key whose local folder has files giving it already
- * (the base's stays there, as today), a key a repository holds. A base kept in a repository's
- * config.yaml (deprecated) is not moved. Running it again does nothing : the base holds no key
- * left to move, or its folder has its file.
+ *   yamlStr (string): the configuration's text.
+ *   options (object): { ignoreDesignerLock (a write the app makes itself : the role `public`
+ *     renamed `default`), user (who saves) }.
  *
  * Returns:
- *   Promise<object[]>: the files written, [{ key, path }] ; none when nothing moved.
+ *   Promise<void>
  *
  * Raises:
- *   Error: the restore point, a file or the base could not be written (nothing is changed then).
+ *   Errors.ConflictError: a key that cannot be written (its repository not cloned, a ytt template,
+ *     a file changed meanwhile).
+ *   Error: the text is not valid YAML, or the designer holds the lock.
  */
-Settings.moveBaseKeysToFiles = async function () {
-  // ---- the base, where it is served ----
-  const settings = await Settings.findConfigYaml()
-  const useDatabase = Settings.resolveConfigInDatabase(settings) && !!(settings.config_yaml && settings.config_yaml.trim())
-  let text
-  let configPath = null
-  let where
-  if (useDatabase) {
-    text = settings.config_yaml
-    where = 'the database copy of the base configuration'
-  } else {
-    // a repository's config.yaml of before : deprecated, its keys stay there
-    if (await Repository.getConfigPath()) return []
-    configPath = appConfig.configPath
-    // none yet (a new install, made from the template on the first load) : the next run
-    if (!configPath || !fs.existsSync(configPath)) return []
-    where = configPath
-    text = fs.readFileSync(configPath, 'utf8')
-  }
-  // nothing to move : said nowhere
-  if (!/^(categories|constants)\s*:/m.test(text)) return []
-
-  // ---- the base left as it is : a template, a file the app cannot write ----
-  if (isTemplate(text) || (!useDatabase && appConfig.useYtt)) {
-    sayMoveSkip(`The categories and the constants of ${where} stay there: it is a ytt template, move them into files of their own by hand`)
-    return []
-  }
-  if (!useDatabase) {
-    try {
-      fs.accessSync(configPath, fs.constants.W_OK)
-    } catch {
-      sayMoveSkip(`The categories and the constants of ${where} stay there: the file is read only`)
-      return []
-    }
-  }
-
-  // ---- the keys to move ----
-  const { base, moves, skipped } = await baseKeyMoves(text)
-  for (const s of skipped) sayMoveSkip(`The ${s.key} of ${where} stay there: ${s.reason}`)
-  if (!moves.length) return []
-
-  // ---- a restore point of the base, then the files, then the base ----
-  await backupConfig(useDatabase ? 'database' : 'file')
-  const written = []
+Settings.saveActiveConfig = async function(yamlStr, options = {}) {
+  if (!options.ignoreDesignerLock) await Settings.assertDesignerNotLocked()
+  if (isTemplate(yamlStr)) throw new Errors.ConflictError("The configuration is a ytt template: change its files in git")
+  const doc = yaml.parse(yamlStr) || {}
+  const sources = await keySources()
+  // the configuration served now : only a key that differs is written ; one that cannot be read :
+  // every key is a change
+  let served
   try {
-    for (const m of moves) {
-      fs.mkdirSync(path.dirname(m.path), { recursive: true })
-      // never over a file there already (another node moving it at the same time)
-      fs.writeFileSync(m.path, m.text, { encoding: 'utf8', flag: 'wx' })
-      written.push(m.path)
-    }
-    if (useDatabase) await Settings.update({ config_yaml: base })
-    else fs.writeFileSync(configPath, base, 'utf8')
-  } catch (e) {
-    // whole or none : the files written taken back, the base as it was
-    for (const file of written) {
-      try {
-        fs.unlinkSync(file)
-      } catch (err) {
-        logger.error(`Could not remove ${file} after a failed move: ${err.message}`)
-      }
-    }
-    throw e
+    served = yaml.parse((await Settings.getActiveConfig()) || '') || {}
+  } catch {
+    served = undefined
   }
-  for (const m of moves) logger.notice(`The ${m.key} of ${where} moved into ${m.path} (controller_${m.key}:)`)
-  return moves.map((m) => ({ key: m.key, path: m.path }))
-}
-/**
- * Settings.moveBaseKeysToFiles, never failing its caller (the start, the designer's read) : a
- * failure is said, and the next run tries again.
- *
- * Returns:
- *   Promise<object[]>: the files written ; none when nothing moved or the move failed.
- */
-Settings.moveBaseKeysToFilesQuietly = async function () {
-  try {
-    return await Settings.moveBaseKeysToFiles()
-  } catch (e) {
-    logger.warning(`The categories and the constants of the base configuration could not be moved into files of their own: ${e.message || e}`)
-    return []
-  }
+  await writeConfigKeys(doc, sources, { claim: true, served, text: yamlStr, user: options.user })
 }
 Settings.find = function () {
 

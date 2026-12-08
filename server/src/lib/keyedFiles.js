@@ -17,9 +17,10 @@
 /*      execution environment normalized, its name unique over      */
 /*      every repository used for them).                          */
 /*                                                                */
-/*  The write runs under the repository's write claim ; a file    */
-/*  of a local folder (CATEGORIES_PATH, CONSTANTS_PATH) keeps a   */
-/*  snapshot of the text it replaces (lib/fileVersions.js).       */
+/*  The files are read from the database (lib/contentFs.js) ; a   */
+/*  write is a compare-and-set on the file as read, under the     */
+/*  repository's write claim, written into its working tree too ; */
+/*  a local file keeps its earlier versions in the database.      */
 /*                                                                */
 /******************************************************************/
 import fs from "fs";
@@ -30,15 +31,14 @@ import Ajv from "ajv";
 import { fileURLToPath } from "url";
 import Errors from "./errors.js";
 import logger from "./logger.js";
-import Repo from "../models/repo.model.js";
 import AJVErrorParser from "../models/ajvErrorParser.model.js";
 import { keySources, filesOf, homeFile, rootOf, isTemplate, entriesOf, CONFIG_KEYS } from "./configKeys.js";
 import { listImages, normalizeImage, rteRepositories } from "./eeImages.js";
 import { fileKeyOf, fileKeysOf, fileKeyIn } from "./repoObjects/types.js";
-import { fileInRepository, savedYamlText } from "./repoObjects/yamlFile.js";
-import { scanRepository, forgetScans } from "./repoObjects/repoFiles.js";
+import { savedYamlText } from "./repoObjects/yamlFile.js";
+import { scanTexts, forgetScans } from "./repoObjects/repoFiles.js";
 import { withWriteClaim } from "./repoObjects/engine.js";
-import { keepSnapshot } from "./fileVersions.js";
+import { ContentSnapshot, rootPath, fileIn } from "./contentFs.js";
 
 // ===========================================================================
 // THE USAGES
@@ -102,12 +102,12 @@ async function locateConfigKey(usage, repository, file, writing) {
   if (!writing && !giving.has(rel)) throw new Errors.NotFoundError(`${rel} does not give the ${usage}`);
   let abs;
   try {
-    abs = fileInRepository(rootOf(source), rel);
+    abs = fileIn(rootOf(source), rel, { yaml: true });
   } catch (e) {
     throw new Errors.BadRequestError(e.message);
   }
-  const label = source.local ? `the local ${usage} folder/${rel}` : `${source.repository}/${rel}`;
-  return { usage, fileKey: fileKeyOf(usage), repository: source.repository || null, local: !!source.local, rel, abs, label, source };
+  const label = source.local ? `the local ${usage}/${rel}` : `${source.repository}/${rel}`;
+  return { usage, fileKey: fileKeyOf(usage), repository: source.repository || null, local: !!source.local, rel, abs, label, source, snap: source.snap };
 }
 
 /**
@@ -129,19 +129,21 @@ async function locateConfigKey(usage, repository, file, writing) {
 async function locateRte(repository, file, writing) {
   const name = String(repository ?? "");
   if (!(await rteRepositories()).includes(name)) throw new Errors.BadRequestError(`'${name}' is no repository used for execution environments`);
-  const dir = Repo.folderOf(name);
+  // its files in the database
+  const snap = await new ContentSnapshot().load([{ repository: name }]);
+  const dir = rootPath({ repository: name });
   let abs;
   try {
-    abs = fileInRepository(dir, String(file ?? "").replace(/\\/g, "/"));
+    abs = fileIn(dir, file, { yaml: true });
   } catch (e) {
     throw new Errors.BadRequestError(e.message);
   }
-  const rel = path.relative(dir, abs).split(path.sep).join("/");
+  const rel = path.posix.relative(dir, abs);
   // the files giving the key, and those that seem to while they cannot be read (to be fixed here)
-  const scan = scanRepository(dir);
+  const scan = scanTexts(dir, snap.filesUnder(dir));
   const giving = new Set([...scan.holding("rte").map((f) => f.file), ...scan.hinted("rte").map((u) => u.file)]);
-  if (!giving.has(rel) && (!writing || fs.existsSync(abs))) throw new Errors.NotFoundError(`${name}/${rel} does not give the execution environments`);
-  return { usage: "rte", fileKey: fileKeyOf("rte"), repository: name, local: false, rel, abs, label: `${name}/${rel}` };
+  if (!giving.has(rel) && (!writing || snap.exists(abs))) throw new Errors.NotFoundError(`${name}/${rel} does not give the execution environments`);
+  return { usage: "rte", fileKey: fileKeyOf("rte"), repository: name, local: false, rel, abs, label: `${name}/${rel}`, snap };
 }
 
 /**
@@ -165,22 +167,22 @@ async function locate(where, writing) {
 }
 
 /**
- * A file's text, or null when it is not there.
+ * A file's text in the database, or null when it is not there.
  *
  * Args:
- *   abs (string): the file.
+ *   at (object): the file's place (locate).
  *
  * Returns:
  *   string|null: its text.
  */
-const textAt = (abs) => (fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : null);
+const textAt = (at) => (at.snap.exists(at.abs) ? at.snap.read(at.abs) : null);
 
 // ===========================================================================
 // READ
 // ===========================================================================
 
 /**
- * A keyed file as it is on disk, and the hash its save sends back.
+ * A keyed file as it is in the database, and the hash its save sends back.
  *
  * Args:
  *   where (object): { usage ('categories', 'constants' or 'rte'), repository ('' : the local forms
@@ -196,7 +198,7 @@ const textAt = (abs) => (fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : nul
  */
 export async function readKeyedFile(where) {
   const at = await locate(where, false);
-  const text = textAt(at.abs);
+  const text = textAt(at);
   if (text === null) throw new Errors.NotFoundError(`${at.label} is not there`);
   return { usage: at.usage, repository: at.repository, file: at.rel, text, hash: hashOf(text) };
 }
@@ -290,7 +292,7 @@ function assertConfigEntries(at, value) {
   const own = value === null || value === undefined ? (k.list ? [] : {}) : value;
   if (k.list && !Array.isArray(own)) throw new Errors.BadRequestError(`'${at.fileKey}' must be a list`);
   if (!k.list && (typeof own !== "object" || Array.isArray(own))) throw new Errors.BadRequestError(`'${at.fileKey}' must be a map`);
-  // step 2 : the key's other files, as they are on disk
+  // step 2 : the key's other files, as they are in the database
   const all = [];
   const seen = new Map();
   const add = (file, entries) => {
@@ -302,7 +304,7 @@ function assertConfigEntries(at, value) {
   };
   const others = at.source.exists ? filesOf(at.source).filter((f) => f.file !== at.rel) : [];
   for (const f of others) {
-    const text = fs.readFileSync(f.path, "utf8");
+    const text = at.snap.read(f.path);
     if (isTemplate(text)) throw new Errors.ConflictError(`${f.file} is a ytt template: change the ${at.usage} in git`);
     let read;
     try {
@@ -372,6 +374,7 @@ async function assertRteEntries(at, value) {
  *   where (object): { usage, repository, file } (readKeyedFile).
  *   text (string): the file's new text.
  *   baseHash (string): the hash of the text it replaces ; '' for a file not there yet.
+ *   user (string): who saves, kept on the file.
  *
  * Returns:
  *   Promise<object>: { usage, repository, file, text (the text written, '' when removed), hash (of
@@ -383,7 +386,7 @@ async function assertRteEntries(at, value) {
  *   Errors.NotFoundError: the file is not one of the key's.
  *   Errors.PayloadTooLargeError: a text over the size the Designer edits.
  */
-export async function writeKeyedFile(where, text, baseHash) {
+export async function writeKeyedFile(where, text, baseHash, user) {
   if (typeof text !== "string") throw new Errors.BadRequestError("The file's text is required");
   if (typeof baseHash !== "string") throw new Errors.BadRequestError("The hash of the text it replaces is required ('' for a new file)");
   if (Buffer.byteLength(text, "utf8") > MAX_BYTES) throw new Errors.PayloadTooLargeError("The file is too large to save here");
@@ -402,7 +405,7 @@ export async function writeKeyedFile(where, text, baseHash) {
   let written = text;
   const write = async () => {
     // step 2 : the file as it is now : the one the caller read, never a template
-    const current = textAt(at.abs);
+    const current = textAt(at);
     if (hashOf(current) !== baseHash) throw new Errors.ConflictError(`${at.label} changed meanwhile: reload it`);
     if (current !== null && isTemplate(current)) throw new Errors.ConflictError(`${at.label} is a ytt template: change it in git`);
     if (remove && current === null) throw new Errors.NotFoundError(`${at.label} is not there`);
@@ -410,17 +413,12 @@ export async function writeKeyedFile(where, text, baseHash) {
     // step 3 : the entries, with those of the other files
     if (at.usage === "rte") await assertRteEntries(at, value);
     else assertConfigEntries(at, value);
-    // step 4 : written (or removed), a local file's text before kept as a snapshot
-    if (remove) {
-      await fs.promises.unlink(at.abs);
-      // its own folder goes with it, when nothing else is left in it
-      const dir = path.dirname(at.abs);
-      if (at.rel.includes("/") && !(await fs.promises.readdir(dir)).length) await fs.promises.rmdir(dir);
-    } else {
-      await fs.promises.mkdir(path.dirname(at.abs), { recursive: true });
-      await fs.promises.writeFile(at.abs, written, "utf8");
-    }
-    if (at.local) await keepSnapshot(at.usage, at.rel, current, remove ? "" : written);
+    // step 4 : written (or removed) : a compare-and-set on the file as read, a repository's
+    // written into its working tree too (its folders left empty removed), a local one's earlier
+    // text kept as a version
+    if (remove) at.snap.remove(at.abs);
+    else at.snap.write(at.abs, written);
+    await at.snap.save({ user });
   };
   if (at.repository) await withWriteClaim(at.repository, write);
   else await write();

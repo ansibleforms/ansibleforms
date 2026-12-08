@@ -1,9 +1,10 @@
 // Who is an admin is the admin's : a user with settings access but without the admin role edits
 // the other roles on Settings > Roles (PUT /api/v2/settings/config), yet could put their own group
-// in the admin role through the same save, or through an import of config.yaml. Both now refuse
-// it with a 403 (assertAdminRoleUnchanged in lib/adminGrants.js), like the designer's save and
-// the users and groups pages already did.
+// in the admin role through the same save. It is refused with a 403 (assertAdminRoleUnchanged in
+// lib/adminGrants.js), like the designer's save and the users and groups pages already did.
 import { describe, test, expect, vi, beforeEach } from "vitest";
+// the Designer's files : in the test's folders (helpers/diskContent.mjs)
+vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 
 process.env.DB_HOST ||= "127.0.0.1";
 process.env.DB_PORT ||= "3306";
@@ -15,19 +16,11 @@ process.env.DB_PASSWORD ||= "test";
 // ------------------------------------------------------------------
 const active = "categories:\n  - name: Default\n    icon: bars\nconstants: {}\nroles:\n  - name: admin\n    groups: [local/admins]\n  - name: default\n    groups: []\n  - name: ops\n    groups: [local/ops]\n";
 const written = [];
-let importFileRoles = [];
 vi.mock("../src/models/settings.model.js", () => ({
   default: {
     getActiveConfig: async () => active,
     isTemplated: async () => false,
     saveActiveConfig: async (text) => { written.push(text); },
-    // the model's own part (reading and validating the file) is not under test : it hands the
-    // roles of the file to the caller's check, then writes
-    importConfig: async ({ assertRoles } = {}) => {
-      if (assertRoles) await assertRoles(importFileRoles);
-      written.push("imported");
-      return "config.yaml imported successfully";
-    },
   },
 }));
 vi.mock("../src/models/lock.model.js", () => ({ default: { isHeld: async () => false } }));
@@ -124,43 +117,14 @@ describe("saving the configuration (Settings > Roles)", () => {
   });
 });
 
-describe("importing config.yaml", () => {
-  test("a settings user who is not an admin cannot import a file that changes the admin role", async () => {
-    importFileRoles = [{ name: "admin", groups: ["local/admins", "local/ops"] }, { name: "default", groups: [] }];
-    const r = await call(controller.importConfig, settingsUser);
-    expect(r.status).toBe(403);
+describe("importing and exporting config.yaml : gone", () => {
+  test("both answer 410 Gone, nothing written, an admin's call too", async () => {
+    for (const user of [settingsUser, admin]) {
+      for (const handler of [controller.importConfig, controller.exportConfig]) {
+        const r = await call(handler, user);
+        expect(r.status).toBe(410);
+      }
+    }
     expect(written).toEqual([]);
-  });
-
-  test("nor a ytt template, whose roles cannot be read", async () => {
-    importFileRoles = null;
-    const r = await call(controller.importConfig, settingsUser);
-    expect(r.status).toBe(403);
-    expect(written).toEqual([]);
-  });
-
-  test("imports a file whose admin role is as it is", async () => {
-    importFileRoles = [{ name: "admin", groups: ["local/admins"] }, { name: "default", groups: [] }, { name: "ops", groups: ["local/x"] }];
-    const r = await call(controller.importConfig, settingsUser);
-    expect(r.status).toBe(200);
-    expect(written).toEqual(["imported"]);
-  });
-
-  test("an admin imports any of them", async () => {
-    importFileRoles = null;
-    const r = await call(controller.importConfig, admin);
-    expect(r.status).toBe(200);
-  });
-});
-
-describe("the import's model", () => {
-  test("hands the roles of the file to the check before the restore point and the write", async () => {
-    const { readFileSync } = await import("fs");
-    const src = readFileSync(new URL("../src/models/settings.model.js", import.meta.url), "utf8");
-    const fn = src.slice(src.indexOf("Settings.importConfig ="), src.indexOf("Settings.exportConfig ="));
-    const check = fn.indexOf("await assertRoles(roles)");
-    expect(check).toBeGreaterThan(-1);
-    expect(check).toBeLessThan(fn.indexOf("backupConfig('database')"));
-    expect(check).toBeLessThan(fn.indexOf("Settings.update("));
   });
 });

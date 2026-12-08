@@ -201,7 +201,7 @@ const saveKeyFile = async function(req,res){
     }
     const { key, repository, file } = req.query || {}
     if(!['categories','constants'].includes(key)) throw new Errors.BadRequestError(`'${key}' is neither the categories nor the constants`)
-    res.json(RestResult.single(await writeKeyedFile({ usage: key, repository, file }, req.body?.text, req.body?.hash)))
+    res.json(RestResult.single(await writeKeyedFile({ usage: key, repository, file }, req.body?.text, req.body?.hash, req.user?.user?.username)))
   }catch(err){
     Errors.ReturnError(res, err)
   }
@@ -212,10 +212,6 @@ const findAll = async function(req,res){
     if(!user.roles.includes("admin") && !user.options?.showDesigner){
       return res.status(403).json(RestResult.error(i18n.t(req, 'config.onlyAdminsOrDesigners')))
     }
-    // the base configuration's categories and constants into files of their own first, when the
-    // start could not move them yet (a config.yaml made from the template since) : the designer
-    // shows each file whole ; a failure is said, the read goes on
-    await Settings.moveBaseKeysToFilesQuietly()
     var forms = await Form.load(undefined,undefined,true) // true means load all forms, not just the ones for the user
     // without designAllForms : the forms of the user's roles, the subforms they use read only (lib/designerForms.js)
     res.json(RestResult.single(designsAllForms(user) ? forms : await designerConfig(forms, user, await Form.unloaded())))
@@ -434,12 +430,12 @@ const restore = async function(req,res){
         return res.status(400).json(RestResult.error(i18n.t(req, 'config.failedRestoreNoName')))
       }
       try {
-        await assertRolesUnchanged(req, Form.backupRoles(backupName))
+        await assertRolesUnchanged(req, await Form.backupRoles(backupName))
       } catch (err) {
         if (err instanceof Errors.AccessDeniedError) return res.status(403).json(RestResult.error(i18n.t(req, 'config.failedRestoreForms'), err.message))
         throw err
       }
-      var restore = await Form.restore(backupName,backupBeforeRestore)
+      var restore = await Form.restore(backupName,backupBeforeRestore,user.username)
       if(restore) {
         res.json(RestResult.single(null));
       }else{
@@ -450,6 +446,9 @@ const restore = async function(req,res){
       // mistake : answer 400, not a server error
       if (err instanceof Errors.BadRequestError) {
         return res.status(400).json(RestResult.error(i18n.t(req, 'config.failedRestoreForms'), err.message))
+      }
+      if (err instanceof Errors.NotFoundError) {
+        return res.status(404).json(RestResult.error(i18n.t(req, 'config.failedRestoreForms'), err.message))
       }
       res.status(500).json(RestResult.error(i18n.t(req, 'config.failedRestoreForms'), helpers.getError(err)))
     }finally{
@@ -538,7 +537,7 @@ const save = async function(req,res){
       // a name taken said without where, to a designer limited to some forms
       // homes : the file the designer puts each category and constant in
       const homes = homesOf(req.body?.homes)
-      var forms = await Form.save(newConfig, { conceal: !designsAllForms(user), homes })
+      var forms = await Form.save(newConfig, { conceal: !designsAllForms(user), homes, user: user.username })
       if(forms) {
         // read back what was actually written rather than re-serializing req.body :
         // the stored document is what the recorded hash has to describe
@@ -673,19 +672,10 @@ const workflowsCredentials = async function(req,res){
   }
 }
 
-// designer-accessible config mode: whether the active config lives in the
-// database. Uses the shared Settings.resolveConfigInDatabase helper (the same
-// config_source/env resolution used across the models) so designers (who may
-// not have settings access) can learn the mode without hitting the settings
-// endpoint.
+// the config mode (whether the configuration lived in the database or in config.yaml) : gone in
+// 7.12.0, every Designer file is in the database ; 410 Gone until the route goes in 8.0
 const configMode = async function(req,res){
-  try{
-    const settings = await Settings.findConfigYaml()
-    const configInDatabase = Settings.resolveConfigInDatabase(settings)
-    res.json(RestResult.single({ configInDatabase }))
-  }catch(err){
-    res.status(500).json(RestResult.error(i18n.t(req, 'config.failedGetFormsConfig'), helpers.getError(err)))
-  }
+  res.status(410).json(RestResult.error("Gone", "The configuration is always in the database: this mode no longer exists."))
 }
 
 // Designer-accessible: is the STORED config a ytt template?

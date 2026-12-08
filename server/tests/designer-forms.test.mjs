@@ -3,6 +3,8 @@
 // roles - the subforms those use shown read only, a hidden form never named, a form saved keeping
 // one of the user's roles, a file holding several forms keeping its hidden ones as they are.
 import { test, describe, beforeEach, vi } from "vitest";
+// the Designer's files : in the test's folders (helpers/diskContent.mjs)
+vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";

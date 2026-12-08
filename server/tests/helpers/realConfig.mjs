@@ -33,6 +33,9 @@ export function isolateRealConfig(root, base) {
   realConfig.formsStagingPath = path.join(root, "staging");
   realConfig.categoriesPath = folder("categories-local");
   realConfig.constantsPath = folder("constants-local");
+  realConfig.varsFilesPath = folder("vars-local");
+  realConfig.inventoryPath = folder("inventories-local");
+  realConfig.workflowsPath = folder("workflows-local");
   realConfig.useYtt = false;
   return realConfig;
 }

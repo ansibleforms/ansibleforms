@@ -43,8 +43,11 @@ vi.mock("./__mocks__/logger.js", async (importOriginal) => {
   return { ...mock, default: { ...mock.default, warning: (m) => warnings.push(m) } };
 });
 vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"));
+// the Designer's files : in the test's folders (helpers/diskContent.mjs)
+vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 
 const { isolateRealConfig } = await import("./helpers/realConfig.mjs");
+const { writeLocalKeys } = await import("./helpers/diskContent.mjs");
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 const { default: Form } = await import("../src/models/form.model.js");
 const { default: Repository, sortedByName, sortedById } = await import("../src/models/repository.model.js");
@@ -67,6 +70,7 @@ beforeEach(() => {
   appConfig.useYtt = false;
   // the models that read the real config : its paths here too, never the instance's own files
   isolateRealConfig(ROOT, BASE);
+  writeLocalKeys({ categories: [{ name: "Default", icon: "bars" }], roles: ROLES, constants: {} });
   ids = { "forms-ops": 1, "forms-team": 2, "forms-alone": 3 };
   writeForm("forms-team", "deploy.yaml", form("Deploy", "team"));
   writeForm("forms-ops", "deploy.yaml", form("Deploy", "ops"));
@@ -155,13 +159,13 @@ describe("a save that would define a form name twice", () => {
     formsRepos = ["forms-team", "forms-ops"];
     fs.rmSync(path.join(ROOT, "forms-team"), { recursive: true });
     writeForm("forms-team", "solo.yaml", form("Solo", "team"));
-    // Deploy is forms-ops' : a new one in the staging folder is refused
+    // Deploy is forms-ops' : a new one in forms-team is refused
     await assert.rejects(
-      save([{ ...form("Solo", "team"), source: "solo.yaml", repository: "forms-team" }, { ...form("Deploy", "new"), source: "new-deploy.yaml" }, { ...form("Other", "ops"), source: "other.yaml", repository: "forms-ops" }]),
+      save([{ ...form("Solo", "team"), source: "solo.yaml", repository: "forms-team" }, { ...form("Deploy", "new"), source: "new-deploy.yaml", repository: "forms-team" }, { ...form("Other", "ops"), source: "other.yaml", repository: "forms-ops" }]),
       /form names must be unique|Form names must be unique across forms repositories/i,
     );
     // a 409, saying where the name already is
-    await assert.rejects(save([{ ...form("Deploy", "new"), source: "new-deploy.yaml" }]), (err) => {
+    await assert.rejects(save([{ ...form("Deploy", "new"), source: "new-deploy.yaml", repository: "forms-team" }]), (err) => {
       assert.equal(err.status, 409);
       assert.match(err.message, /already in forms-ops\/forms\/deploy\.yaml/);
       return true;
@@ -203,7 +207,10 @@ describe("a save that would define a form name twice", () => {
 describe("a designer without designAllForms", () => {
   test("a name another forms repository defines : said taken, never where", async () => {
     formsRepos = ["forms-team", "forms-ops"];
-    const data = { forms: YAML.stringify({ categories: [{ name: "Default", icon: "bars" }], roles: ROLES, constants: {}, forms: [{ ...form("Deploy", "new"), source: "new-deploy.yaml" }] }) };
+    // forms-team without a Deploy of its own : a new one there clashes with forms-ops'
+    fs.rmSync(path.join(ROOT, "forms-team"), { recursive: true });
+    writeForm("forms-team", "solo.yaml", form("Solo", "team"));
+    const data = { forms: YAML.stringify({ categories: [{ name: "Default", icon: "bars" }], roles: ROLES, constants: {}, forms: [{ ...form("Deploy", "new"), source: "new-deploy.yaml", repository: "forms-team" }] }) };
     await assert.rejects(Form.save(data, { conceal: true }), (err) => {
       assert.equal(err.status, 409);
       assert.equal(err.message, "The form name 'Deploy' is already taken");
