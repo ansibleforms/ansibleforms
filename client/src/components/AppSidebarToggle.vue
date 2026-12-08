@@ -48,7 +48,7 @@ const { t } = useI18n();
   height: 2.25rem;
   // closer to the window's edge than the header's own padding (2.5rem), the logo where it was
   margin-left: -1rem;
-  margin-right: 1.5rem;
+  margin-right: 1.75rem;
   padding: 0;
   border: 0;
   border-radius: var(--bs-border-radius);
