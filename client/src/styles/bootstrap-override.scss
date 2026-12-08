@@ -108,13 +108,14 @@
 }
 
 // The border of every field, text area, code editor and card : a grey dark enough to see on
-// the white page in the light theme, Bootstrap's own border elsewhere
+// the white page in the light theme and the color theme (a light page under its coloured header),
+// Bootstrap's own border in the dark one
 :root,
-[data-bs-theme='dark'],
-[data-bs-theme='color'] {
+[data-bs-theme='dark'] {
   --af-field-border: var(--bs-border-color);
 }
-[data-bs-theme='light'] {
+[data-bs-theme='light'],
+[data-bs-theme='color'] {
   --af-field-border: #b6bec6;
 }
 
@@ -189,6 +190,12 @@
     opacity: 1 !important;
     font-style: italic;
   }
+}
+
+// The light theme and the color theme (a light page under its coloured header) : the fields
+// framed in their darker grey
+[data-bs-theme='light'],
+[data-bs-theme='color'] {
   // the fields, dropdowns and the icon boxes beside them : one border, darker than
   // Bootstrap's, so a field's edge shows on the white page
   .form-control,
