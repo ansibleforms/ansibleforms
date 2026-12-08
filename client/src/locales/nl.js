@@ -325,6 +325,8 @@ export default {
     tabAppearance: 'Weergave',
     tabDateTime: 'Datum en tijd',
     tabLanguage: 'Taal',
+    tabTheme: 'Thema',
+    tabLayout: 'Indeling',
     tabNotifications: 'Meldingen',
     notifications: 'Bureaubladmeldingen',
     notificationsHint:

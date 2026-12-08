@@ -317,6 +317,8 @@ export default {
     tabAppearance: '外观',
     tabDateTime: '日期和时间',
     tabLanguage: '语言',
+    tabTheme: '主题',
+    tabLayout: '布局',
     tabNotifications: '通知',
     notifications: '桌面通知',
     notificationsHint: '当你的作业结束或有作业等待你审批时，即使此标签页在后台，此浏览器也会显示桌面通知。',

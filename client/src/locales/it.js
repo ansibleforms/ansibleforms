@@ -325,6 +325,8 @@ export default {
     tabAppearance: 'Aspetto',
     tabDateTime: 'Data e ora',
     tabLanguage: 'Lingua',
+    tabTheme: 'Tema',
+    tabLayout: 'Layout',
     tabNotifications: 'Notifiche',
     notifications: 'Notifiche desktop',
     notificationsHint:

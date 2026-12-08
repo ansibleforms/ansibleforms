@@ -323,6 +323,8 @@ export default {
     tabAppearance: '外観',
     tabDateTime: '日付と時刻',
     tabLanguage: '言語',
+    tabTheme: 'テーマ',
+    tabLayout: 'レイアウト',
     tabNotifications: '通知',
     notifications: 'デスクトップ通知',
     notificationsHint:

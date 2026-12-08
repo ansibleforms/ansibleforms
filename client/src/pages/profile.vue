@@ -150,14 +150,19 @@ const permissionGroups = computed(() => {
 const view = computed(() => VIEWS.find((v) => v.name === currentView.value));
 // desktop notifications are offered only to a user who sees its jobs
 const mayNotify = computed(() => hasPermission(store.profile?.options, 'showJobs'));
-// Preferences in tabs, kept in the address (/profile/preferences/<tab>) : how the app looks (its
-// theme, forms view and menu width), dates and times, the language, and the notifications for a user
+// Preferences in tabs, kept in the address (/profile/preferences/<tab>) : the theme, the layout (the
+// forms view and the menu width), dates and times, the language, and the notifications for a user
 // who sees its jobs
 const prefTabs = computed(() => [
-  { key: 'appearance', label: t('profilePage.tabAppearance'), icon: 'palette' },
-  { key: 'datetime', label: t('profilePage.tabDateTime'), icon: 'clock' },
-  { key: 'language', label: t('profilePage.tabLanguage'), icon: 'language' },
-  ...(mayNotify.value ? [{ key: 'notifications', label: t('profilePage.tabNotifications'), icon: 'bell' }] : []),
+  { key: 'theme', label: t('profilePage.tabTheme'), icon: 'palette' },
+  // the others in alphabetical order of their title, in the user's language ; the layout's key stays
+  // appearance, the tab's name before
+  ...[
+    { key: 'appearance', label: t('profilePage.tabLayout'), icon: 'table-columns' },
+    { key: 'datetime', label: t('profilePage.tabDateTime'), icon: 'clock' },
+    { key: 'language', label: t('profilePage.tabLanguage'), icon: 'language' },
+    ...(mayNotify.value ? [{ key: 'notifications', label: t('profilePage.tabNotifications'), icon: 'bell' }] : []),
+  ].sort((a, b) => a.label.localeCompare(b.label, locale.value)),
 ]);
 // a permission group's table : the option, what it allows (and why it applies or not), whether the
 // user has it ; the description searched with its note
@@ -534,7 +539,8 @@ function setFormsView(mode) {
 const prefSearch = ref('');
 const prefSearching = computed(() => !!prefSearch.value.trim());
 const PREF_GROUPS = {
-  appearance: ['theme', 'forms', 'menu'],
+  theme: ['theme'],
+  appearance: ['forms', 'menu'],
   datetime: ['timezone', 'date', 'preview'],
   language: ['language'],
   notifications: ['notify'],
@@ -568,7 +574,9 @@ const prefSpaced = (key) => {
 };
 // searching : the tabs with a match (Notifications only for a user who sees its jobs)
 const prefHeads = computed(() =>
-  Object.keys(PREF_GROUPS).filter((g) => (g !== 'notifications' || mayNotify.value) && prefGroupShown(g).length),
+  prefTabs.value
+    .map((x) => x.key)
+    .filter((g) => (g !== 'notifications' || mayNotify.value) && prefGroupShown(g).length),
 );
 
 // ─── preferences : a draft, saved by Save ─────────────────────────────────────
@@ -807,18 +815,18 @@ async function changePassword() {
 
         <!-- ===================== preferences ===================== -->
         <template v-else-if="currentView === 'preferences'">
-          <!-- Appearance (the theme, the forms view, the menu width), Date and time (the zone, the
-               date format, the time now in them), Language, Notifications : the open tab ; searching,
-               the matches of all, each under its tab's name, as on Settings > General -->
-          <div v-if="prefGroupShown('appearance').length">
+          <!-- Theme, Layout (the forms view, the menu width), Date and time (the zone, the date format,
+               the time now in them), Language, Notifications : the open tab ; searching, the matches
+               of all, each under its tab's name, as on Settings > General -->
+          <div v-if="prefGroupShown('theme').length">
             <template v-if="prefSearching">
-              <hr v-if="prefHeads[0] !== 'appearance'" class="mt-4 mb-0 af-search-line" />
+              <hr v-if="prefHeads[0] !== 'theme'" class="mt-4 mb-0 af-search-line" />
               <h6
                 class="fw-bold text-body-secondary af-search-tab"
-                :class="{ 'af-search-first': prefHeads[0] === 'appearance' }"
+                :class="{ 'af-search-first': prefHeads[0] === 'theme' }"
               >
-                <FaIcon :icon="viewTabs.find((x) => x.key === 'appearance').icon" class="me-1" />{{
-                  viewTabs.find((x) => x.key === 'appearance').label
+                <FaIcon :icon="viewTabs.find((x) => x.key === 'theme').icon" class="me-1" />{{
+                  viewTabs.find((x) => x.key === 'theme').label
                 }}
               </h6>
             </template>
@@ -856,6 +864,19 @@ async function changePassword() {
               </div>
               <div class="form-text">{{ t('profilePage.themeHint') }}</div>
             </div>
+          </div>
+          <div v-if="prefGroupShown('appearance').length">
+            <template v-if="prefSearching">
+              <hr v-if="prefHeads[0] !== 'appearance'" class="mt-4 mb-0 af-search-line" />
+              <h6
+                class="fw-bold text-body-secondary af-search-tab"
+                :class="{ 'af-search-first': prefHeads[0] === 'appearance' }"
+              >
+                <FaIcon :icon="viewTabs.find((x) => x.key === 'appearance').icon" class="me-1" />{{
+                  viewTabs.find((x) => x.key === 'appearance').label
+                }}
+              </h6>
+            </template>
             <div v-show="prefShown('forms')" :class="{ 'mt-4': prefSpaced('forms') }">
               <label class="form-label fw-bold">{{ t('profilePage.formsView') }}</label>
               <div class="input-group af-field">
@@ -888,7 +909,7 @@ async function changePassword() {
                   :max="SIDEBAR_WIDTH.max"
                   step="0.5"
                 />
-                <span class="input-group-text">rem</span>
+                <span class="input-group-text af-input-suffix">rem</span>
               </div>
               <div class="form-text">
                 {{ t('profilePage.menuWidthHint', { min: SIDEBAR_WIDTH.min, max: SIDEBAR_WIDTH.max }) }}

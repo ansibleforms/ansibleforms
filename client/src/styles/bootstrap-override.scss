@@ -129,6 +129,11 @@
 .input-group > .input-group-text.text-gray-500 {
   color: var(--af-field-icon);
 }
+// a fixed text after a field (a unit such as rem, a redirect URL's callback path) : read as part of
+// the value, in the text's colour, not the icon's grey
+.input-group > .input-group-text.af-input-suffix {
+  color: var(--bs-body-color);
+}
 
 // A job's output : the page's subtle grey, and its line numbers' column a shade darker ; in
 // the dark theme a terminal's black, its line numbers' column a near black

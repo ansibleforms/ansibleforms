@@ -25,25 +25,34 @@ import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useSeedManaged } from '@/composables/useSeedManaged';
 import { SIDEBAR_WIDTH } from '@/config/sidebar';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
-// three tabs : how the app looks, dates and times (as Profile > Preferences, the defaults of what a
-// user picks there) and the language ; kept in the address, named last in the title
+// the tabs of Profile > Preferences (the defaults of what a user picks there) : the theme first, then
+// the others in alphabetical order of their title, in the user's language ; kept in the address,
+// named last in the title. The layout's key stays appearance, the tab's name before
 const tabs = computed(() => [
-  { key: 'appearance', label: t('profilePage.tabAppearance'), icon: 'palette' },
-  { key: 'datetime', label: t('profilePage.tabDateTime'), icon: 'clock' },
-  { key: 'language', label: t('profilePage.tabLanguage'), icon: 'language' },
+  { key: 'theme', label: t('profilePage.tabTheme'), icon: 'palette' },
+  ...[
+    { key: 'appearance', label: t('profilePage.tabLayout'), icon: 'table-columns' },
+    { key: 'datetime', label: t('profilePage.tabDateTime'), icon: 'clock' },
+    { key: 'language', label: t('profilePage.tabLanguage'), icon: 'language' },
+  ].sort((a, b) => a.label.localeCompare(b.label, locale.value)),
 ]);
-const { activeTab, tabLink } = useRouteTab('appearance', (key) => tabs.value.some((x) => x.key === key));
+const { activeTab, tabLink } = useRouteTab('theme', (key) => tabs.value.some((x) => x.key === key));
 const crumbs = computed(() => {
   const tab = tabs.value.find((x) => x.key === activeTab.value) || tabs.value[0];
   return [
-    { title: t('sidebar.defaults'), icon: 'display', to: tabLink('appearance') },
+    { title: t('sidebar.defaults'), icon: 'display', to: tabLink('theme') },
     { title: tab.label, icon: tab.icon, to: tabLink(tab.key) },
   ];
 });
 // each setting's tab, in Profile > Preferences' order
-const GROUPS = { appearance: ['theme', 'forms', 'menu'], datetime: ['timezone', 'date'], language: ['language'] };
+const GROUPS = {
+  theme: ['theme'],
+  appearance: ['forms', 'menu'],
+  datetime: ['timezone', 'date'],
+  language: ['language'],
+};
 const authenticated = ref(false);
 // the page's values read once : until then its fields as grey placeholders
 const loaded = ref(false);
@@ -231,7 +240,7 @@ const spaced = (key) => {
   return groupShown(group)[0] !== key;
 };
 // searching : the tabs with a match, each under its name, the first without a line above
-const searchHeads = computed(() => Object.keys(GROUPS).filter((g) => groupShown(g).length));
+const searchHeads = computed(() => tabs.value.map((x) => x.key).filter((g) => groupShown(g).length));
 
 // a color still hovered when the page goes : the user's own theme again (Theme.previewColor)
 onBeforeUnmount(() => Theme.endPreview());
@@ -304,14 +313,14 @@ onMounted(async () => {
                the date format - as Profile > Preferences ; Language : the language. Searching : the
                matches of all three, each under its tab's name, as Settings > General -->
           <div>
-            <template v-if="searching && searchHeads.includes('appearance')">
-              <hr v-if="searchHeads[0] !== 'appearance'" class="mt-4 mb-0 af-search-line" />
+            <template v-if="searching && searchHeads.includes('theme')">
+              <hr v-if="searchHeads[0] !== 'theme'" class="mt-4 mb-0 af-search-line" />
               <h6
                 class="fw-bold text-body-secondary af-search-tab"
-                :class="{ 'af-search-first': searchHeads[0] === 'appearance' }"
+                :class="{ 'af-search-first': searchHeads[0] === 'theme' }"
               >
-                <FaIcon :icon="tabs.find((x) => x.key === 'appearance').icon" class="me-1" />{{
-                  tabs.find((x) => x.key === 'appearance').label
+                <FaIcon :icon="tabs.find((x) => x.key === 'theme').icon" class="me-1" />{{
+                  tabs.find((x) => x.key === 'theme').label
                 }}
               </h6>
             </template>
@@ -352,6 +361,17 @@ onMounted(async () => {
                 </div>
               </div>
             </fieldset>
+            <template v-if="searching && searchHeads.includes('appearance')">
+              <hr v-if="searchHeads[0] !== 'appearance'" class="mt-4 mb-0 af-search-line" />
+              <h6
+                class="fw-bold text-body-secondary af-search-tab"
+                :class="{ 'af-search-first': searchHeads[0] === 'appearance' }"
+              >
+                <FaIcon :icon="tabs.find((x) => x.key === 'appearance').icon" class="me-1" />{{
+                  tabs.find((x) => x.key === 'appearance').label
+                }}
+              </h6>
+            </template>
             <!-- the forms list's view : in the database -->
             <fieldset :disabled="seeded('forms_view')">
               <BsInput
