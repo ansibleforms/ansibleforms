@@ -1,13 +1,14 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  AppDesignerOffPage : the designer's page while it is off, all */
-/*  of it at once - its title, its description, the search        */
-/*  (disabled), the switch (off) and its message (AppDesignerOff) */
-/*  in the card. The app's start-up screen shows it and the       */
-/*  designer page too while it reads who the user is, so nothing  */
-/*  pops in after : the page reads the lock, and stays as it is   */
-/*  when the designer is off (most of the time).                  */
+/*  AppDesignerOffPage : the designer's page while it is off,     */
+/*  all of it at once - its title, its description, the search    */
+/*  (disabled), the switch (off, as the page draws it) and its    */
+/*  message (AppDesignerOff) in the card. The app's start-up      */
+/*  screen shows it and the designer page too while it reads who  */
+/*  the user is, so nothing pops in after : the page reads the    */
+/*  lock, and stays as it is when the designer is off (most of    */
+/*  the time).                                                    */
 /*                                                                */
 /******************************************************************/
 import { useI18n } from 'vue-i18n';
@@ -20,7 +21,8 @@ const { t } = useI18n();
     <template #headerActions>
       <BsSearch model-value="" disabled />
       <div class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0">
-        <input class="form-check-input" type="checkbox" :checked="false" disabled />
+        <!-- as the page's own switch draws it (not greyed) ; a click waits for the page -->
+        <input class="form-check-input" type="checkbox" :checked="false" role="button" @click.prevent />
         <label class="form-check-label" style="margin-left: 0.75rem">
           <font-awesome-icon icon="unlock" size="sm" class="me-1" />{{ t('designer.startDesigner') }}
         </label>
