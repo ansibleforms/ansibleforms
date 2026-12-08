@@ -1008,6 +1008,11 @@ export default {
     // the RTE builders (Connections > Builders, pages/admin/builders.vue, builder.vue)
     builders: {
       enabledHelp: 'Desligado, não recebe nenhuma compilação. Continua listado e ligado.',
+      maxJobs: 'Máximo de compilações em simultâneo',
+      maxJobsHelp: 'Quantas compilações executa em simultâneo. Sem alterações, segue a sua {env}.',
+      usesEnv: 'Segue {env} definida no builder ({value}).',
+      overridesEnv: 'Substitui {env} definida no builder ({value}).',
+      maxJobsInvalid: 'O máximo de compilações em simultâneo é um número inteiro de 1 ou mais.',
       notFound: "Não existe nenhum builder com o id '{id}'.",
       nameRequired: 'O nome é obrigatório.',
       stepBuilder: 'Builder',
@@ -2763,8 +2768,8 @@ export default {
       buildersOnline: '{count} builder online | {count} builders online',
       status: 'Estado',
       staleImages:
-        '1 ambiente tem uma imagem compilada para uma versão anterior a {version}. | {count} ambientes têm imagens compiladas para uma versão anterior a {version}.',
-      rebuildAll: 'Recompilá-los',
+        '1 ambiente tem uma imagem compilada para uma versão anterior à atual {version}. | {count} ambientes têm imagens compiladas para uma versão anterior à atual {version}.',
+      rebuild: 'Recompilar',
       rebuildStarted: '1 compilação iniciada | {count} compilações iniciadas',
       copy: 'Copiar',
       askedFrom: 'Pedido a partir de {host}, impressão digital {fingerprint}',

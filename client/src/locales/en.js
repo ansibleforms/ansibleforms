@@ -1000,6 +1000,11 @@ export default {
     // the RTE builders (Connections > Builders, pages/admin/builders.vue, builder.vue)
     builders: {
       enabledHelp: 'Turned off, no build goes to it. It stays listed and connected.',
+      maxJobs: 'Max concurrent builds',
+      maxJobsHelp: "How many builds it runs at once. Left as is, it follows the builder's own {env}.",
+      usesEnv: 'Follows {env} set on the builder ({value}).',
+      overridesEnv: 'Overrides {env} set on the builder ({value}).',
+      maxJobsInvalid: 'Max concurrent builds is a whole number of 1 or more.',
       notFound: "There is no builder with the id '{id}'.",
       nameRequired: 'The name is required.',
       stepBuilder: 'Builder',
@@ -2709,8 +2714,8 @@ export default {
       buildersOnline: '1 builder online | {count} builders online',
       status: 'Status',
       staleImages:
-        '1 execution environment has an image built for an older release than {version}. | {count} execution environments have images built for an older release than {version}.',
-      rebuildAll: 'Rebuild them',
+        '1 execution environment has an image built for an older release than the current {version}. | {count} execution environments have images built for an older release than the current {version}.',
+      rebuild: 'Rebuild',
       rebuildStarted: '1 build started | {count} builds started',
       copy: 'Copy',
       askedFrom: 'Asked from {host}, fingerprint {fingerprint}',

@@ -48,7 +48,7 @@ export const DESIGNER_ACTIONS = {
   // an EE image's YAML : a part of it set or added in a dialog, as a form's icon or roles
   rteArch: { icon: 'server', title: 'designer.rte.setArch' },
   rtePython: { icon: 'fab,python', title: 'designer.rte.setPython' },
-  rteCore: { icon: 'microchip', title: 'designer.rte.setCore' },
+  rteCore: { icon: 'fac,ansible', title: 'designer.rte.setCore' },
   rteCollection: { icon: 'box-open', title: 'designer.rte.addCollection' },
   rtePythonPackages: { icon: 'cubes', title: 'designer.rte.addPythonPackages' },
   rteOsPackages: { icon: 'boxes-stacked', title: 'designer.rte.addOsPackages' },

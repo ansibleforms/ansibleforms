@@ -1011,6 +1011,11 @@ export default {
     // the RTE builders (Connections > Builders, pages/admin/builders.vue, builder.vue)
     builders: {
       enabledHelp: 'Désactivé, aucun build ne lui est confié. Il reste listé et connecté.',
+      maxJobs: 'Nombre max. de builds simultanés',
+      maxJobsHelp: 'Combien de builds il exécute à la fois. Inchangé, il suit sa propre {env}.',
+      usesEnv: 'Suit {env} défini sur le builder ({value}).',
+      overridesEnv: 'Remplace {env} défini sur le builder ({value}).',
+      maxJobsInvalid: 'Le nombre max. de builds simultanés est un entier de 1 ou plus.',
       notFound: "Il n'y a pas de builder avec l'id '{id}'.",
       nameRequired: 'Le nom est obligatoire.',
       stepBuilder: 'Builder',
@@ -2834,8 +2839,8 @@ export default {
       buildersOnline: '1 builder en ligne | {count} builders en ligne',
       status: 'Statut',
       staleImages:
-        '1 environnement a une image construite pour une version antérieure à {version}. | {count} environnements ont des images construites pour une version antérieure à {version}.',
-      rebuildAll: 'Les reconstruire',
+        '1 environnement a une image construite pour une version antérieure à la version actuelle {version}. | {count} environnements ont des images construites pour une version antérieure à la version actuelle {version}.',
+      rebuild: 'Reconstruire',
       rebuildStarted: '1 build lancé | {count} builds lancés',
       copy: 'Copier',
       askedFrom: 'Demandé depuis {host}, empreinte {fingerprint}',

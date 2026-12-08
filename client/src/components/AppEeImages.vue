@@ -32,6 +32,7 @@ import 'ace-builds/src-noconflict/mode-ini';
 import 'ace-builds/src-noconflict/mode-text';
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
+import { jobsPath } from '@/lib/jobsPath';
 import axios from 'axios';
 import YAML from 'yaml';
 import { toast } from 'vue-sonner';
@@ -331,6 +332,8 @@ const dirty = computed(() =>
   fileMode.value ? rteFile.dirty.value : !!draft.value && JSON.stringify(current.value) !== original.value,
 );
 // the images built for the app's release (tag app) whose last good build was for another one
+// the banner's list of them, folded until its sentence or caret is clicked
+const staleOpen = ref(false);
 const stale = computed(() =>
   images.value
     .filter((i) => !i.error && tagOf(i.image) === 'app')
@@ -339,6 +342,15 @@ const stale = computed(() =>
       return last && last.appVersion && last.appVersion !== store.version;
     })
     .map((i) => i.name),
+);
+// the release each of them was built for (its last good build), shown beside its name in the banner
+const staleBuiltFor = computed(() =>
+  Object.fromEntries(
+    stale.value.map((name) => [
+      name,
+      builds.value.find((b) => b.image === name && b.status === 'success')?.appVersion || '',
+    ]),
+  ),
 );
 
 /**
@@ -349,7 +361,8 @@ async function rebuildStale() {
   try {
     for (const name of stale.value) await axios.post(`${api}/${encodeURIComponent(name)}/build`);
     toast.success(t('designer.rte.rebuildStarted', { count: stale.value.length }, stale.value.length));
-    await load();
+    // their builds are jobs : the running jobs, to follow them (as a single Build opens its job)
+    router.push(jobsPath('running'));
   } catch (e) {
     toast.error(why(e));
   } finally {
@@ -1378,15 +1391,42 @@ defineExpose({
 </script>
 
 <template>
-  <!-- the images built for an older release of the app : rebuilt from here -->
-  <div v-if="stale.length" class="alert alert-warning d-flex align-items-center gap-2">
-    <FaIcon icon="triangle-exclamation" />
-    <span class="flex-grow-1">{{
-      t('designer.rte.staleImages', { count: stale.length, version: store.version }, stale.length)
-    }}</span>
-    <BsButton icon="hammer" :disabled="busy || !canBuild || !onlineBuilders" @click="rebuildStale">{{
-      t('designer.rte.rebuildAll')
-    }}</BsButton>
+  <!-- the images built for an older release of the app : rebuilt from here ; looking as
+       far from the toolbar above (less, its buttons' gaps widen it) as from the editor under it ;
+       on the Files tab (no toolbar), where the toolbar starts -->
+  <div
+    v-if="stale.length"
+    class="alert alert-warning"
+    role="button"
+    :aria-expanded="staleOpen"
+    :style="{ margin: view === 'preview' ? '0 0 0.6875rem' : '0.5rem 0 0.6875rem' }"
+    @click="staleOpen = !staleOpen"
+  >
+    <div class="d-flex align-items-center gap-2">
+      <FaIcon icon="triangle-exclamation" />
+      <!-- the sentence and its caret : a click anywhere on the bar (but its button) shows or
+           hides which environments they are -->
+      <span class="me-auto af-stale-toggle"
+        ><FaIcon icon="caret-right" class="me-2" :class="{ 'fa-rotate-90': staleOpen }" />{{
+          t('designer.rte.staleImages', { count: stale.length, version: store.version }, stale.length)
+        }}</span
+      >
+      <!-- no builder online : why it is disabled, on hover (a disabled button takes no hover, its
+           wrapper does) ; a click on it never folds the bar -->
+      <span :title="!onlineBuilders ? t('designer.rte.noBuilder') : undefined" @click.stop>
+        <BsButton
+          icon="hammer"
+          colorClass="orange"
+          cssClass="af-stale-rebuild"
+          :disabled="busy || !canBuild || !onlineBuilders"
+          @click="rebuildStale"
+          >{{ t('designer.rte.rebuild') }}</BsButton
+        >
+      </span>
+    </div>
+    <ul v-if="staleOpen" class="mb-0 mt-2" style="padding-left: 4.5rem">
+      <li v-for="name in stale" :key="name">{{ name }} (v{{ staleBuiltFor[name] }})</li>
+    </ul>
   </div>
   <!-- its first load : its editor and its explorer as grey placeholders (AppSkeleton), never its
        empty state -->
@@ -1483,7 +1523,7 @@ defineExpose({
                 >ansible-core<span class="text-danger ms-1">*</span></label
               >
               <div class="input-group">
-                <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="microchip" /></span>
+                <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="fac,ansible" /></span>
                 <select id="rte-core" v-model="coreChoice" class="form-select">
                   <option v-for="c in coreChoices" :key="c.value" :value="c.value">
                     {{ c.label }}
@@ -1864,7 +1904,7 @@ defineExpose({
         <template v-else-if="insert === 'rteCore'">
           <label class="form-label fw-bold" for="ins-core">ansible-core</label>
           <div class="input-group">
-            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="microchip" /></span>
+            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="fac,ansible" /></span>
             <select id="ins-core" v-model="ins.core" class="form-select">
               <option v-for="r in insertCores" :key="r" :value="r">ansible-core {{ r }}</option>
             </select>
@@ -1980,5 +2020,27 @@ defineExpose({
 .af-rte-file-block > div {
   display: block !important;
   flex: none !important;
+}
+/* the stale banner's Rebuild : in the bar's colours, not the app's blue, its text, icon and
+   border the bar's own text colour ; a tinted background while it can be clicked, a
+   deeper orange on hover, a faint orange while it waits for a builder */
+.af-stale-rebuild {
+  --bs-btn-color: var(--bs-warning-text-emphasis);
+  --bs-btn-border-color: var(--bs-warning-text-emphasis);
+  --bs-btn-bg: color-mix(in srgb, var(--af-approve) 5%, transparent);
+  --bs-btn-hover-color: var(--bs-warning-text-emphasis);
+  --bs-btn-hover-border-color: var(--bs-warning-text-emphasis);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--af-approve) 18%, transparent);
+  --bs-btn-active-color: var(--bs-warning-text-emphasis);
+  --bs-btn-active-border-color: var(--bs-warning-text-emphasis);
+  --bs-btn-active-bg: color-mix(in srgb, var(--af-approve) 20%, transparent);
+  --bs-btn-disabled-color: color-mix(in srgb, var(--bs-warning-text-emphasis) 40%, transparent);
+  --bs-btn-disabled-border-color: color-mix(in srgb, var(--bs-warning-text-emphasis) 30%, transparent);
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-opacity: 1;
+}
+/* the stale banner : its caret turning as the list opens */
+.af-stale-toggle :deep(svg) {
+  transition: transform 0.15s;
 }
 </style>

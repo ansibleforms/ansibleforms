@@ -988,6 +988,11 @@ export default {
     // the RTE builders (Connections > Builders, pages/admin/builders.vue, builder.vue)
     builders: {
       enabledHelp: '关闭后不会再分配构建，它仍保留在列表中并保持连接。',
+      maxJobs: '最大并发构建数',
+      maxJobsHelp: '同时运行的构建数。不修改时沿用其自身的 {env}。',
+      usesEnv: '沿用构建器上设置的 {env}（{value}）。',
+      overridesEnv: '覆盖构建器上设置的 {env}（{value}）。',
+      maxJobsInvalid: '最大并发构建数应为不小于 1 的整数。',
       notFound: "没有 ID 为 '{id}' 的构建器。",
       nameRequired: '名称为必填项。',
       stepBuilder: '构建器',
@@ -2635,8 +2640,8 @@ export default {
       signHint: '使用签名密钥，离线',
       buildersOnline: '{count} 个构建器在线',
       status: '状态',
-      staleImages: '{count} 个执行环境的镜像是为早于 {version} 的版本构建的。',
-      rebuildAll: '重新构建',
+      staleImages: '{count} 个执行环境的镜像是为早于当前 {version} 的版本构建的。',
+      rebuild: '重新构建',
       rebuildStarted: '已开始 {count} 个构建',
       copy: '复制',
       askedFrom: '来自 {host} 的请求，指纹 {fingerprint}',

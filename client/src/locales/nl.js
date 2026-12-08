@@ -1008,6 +1008,11 @@ export default {
     // the RTE builders (Connections > Builders, pages/admin/builders.vue, builder.vue)
     builders: {
       enabledHelp: 'Uitgeschakeld krijgt hij geen build. Hij blijft in de lijst en verbonden.',
+      maxJobs: 'Max. gelijktijdige builds',
+      maxJobsHelp: 'Hoeveel builds hij tegelijk uitvoert. Ongewijzigd volgt hij zijn eigen {env}.',
+      usesEnv: 'Volgt {env} op de builder ({value}).',
+      overridesEnv: 'Overschrijft {env} op de builder ({value}).',
+      maxJobsInvalid: 'Max. gelijktijdige builds is een geheel getal van 1 of meer.',
       notFound: "Er is geen builder met id '{id}'.",
       nameRequired: 'De naam is verplicht.',
       stepBuilder: 'Builder',
@@ -2756,8 +2761,8 @@ export default {
       buildersOnline: '1 builder online | {count} builders online',
       status: 'Status',
       staleImages:
-        '1 uitvoeringsomgeving heeft een image gebouwd voor een oudere release dan {version}. | {count} uitvoeringsomgevingen hebben images gebouwd voor een oudere release dan {version}.',
-      rebuildAll: 'Opnieuw bouwen',
+        '1 uitvoeringsomgeving heeft een image gebouwd voor een oudere release dan de huidige {version}. | {count} uitvoeringsomgevingen hebben images gebouwd voor een oudere release dan de huidige {version}.',
+      rebuild: 'Opnieuw bouwen',
       rebuildStarted: '1 build gestart | {count} builds gestart',
       copy: 'Kopiëren',
       askedFrom: 'Gevraagd vanaf {host}, vingerafdruk {fingerprint}',

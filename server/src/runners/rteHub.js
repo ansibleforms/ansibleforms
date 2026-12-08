@@ -1663,9 +1663,13 @@ async function handOver(jobId, entry) {
       await sayWaitingForSlot(jobId, name, why);
     }
   };
-  // a full RTE (its last health) : not sent, it waits
+  // a full RTE (its last health) : not sent, it waits ; the setting named as the RTE knows it,
+  // a builder's own (BUILDER_MAX_JOBS) or a runner's (RTE_MAX_JOBS)
   const cap = entry.health?.capacity || entry.hello?.capacity;
-  if (cap && cap.free === 0) return busy(`it runs ${cap.running} jobs already (RTE_MAX_JOBS)`);
+  if (cap && cap.free === 0) {
+    const setting = entry.runner.type === "builder" ? "BUILDER_MAX_JOBS" : "RTE_MAX_JOBS";
+    return busy(`it runs ${cap.running} jobs already (${setting})`);
+  }
   const claim = await mysql.do("UPDATE AnsibleForms.`jobs` SET host=? WHERE id=? AND status='running' AND host IS NULL", [entry.rteId, jobId]);
   if (!claim?.affectedRows) {
     // claimed elsewhere, or ended : its wait goes - its own, never one another hand-over set since
