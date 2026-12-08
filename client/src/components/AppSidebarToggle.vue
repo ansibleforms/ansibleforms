@@ -26,19 +26,20 @@ const { t } = useI18n();
     @click="sidebarHidden = !sidebarHidden"
   >
     <svg viewBox="0 0 10 10" width="1em" height="1em" aria-hidden="true">
-      <path class="af-burger-top" d="M1,1 L9,1" />
-      <path class="af-burger-middle" d="M1,5 L9,5" />
-      <path class="af-burger-arrow" d="M1,5 L1,5 L1,5" />
-      <path class="af-burger-bottom" d="M9,9 L1,9" />
+      <path class="af-burger-top" d="M0.5,1 L9.5,1" />
+      <path class="af-burger-middle" d="M0.5,5 L9.5,5" />
+      <path class="af-burger-arrow" d="M0.5,5 L0.5,5 L0.5,5" />
+      <path class="af-burger-bottom" d="M9.5,9 L0.5,9" />
     </svg>
   </button>
 </template>
 <style lang="scss" scoped>
-// PatternFly's hamburger : the lines as they rest, the arrow's lines on hover, and how they move
+// PatternFly's hamburger : the lines as they rest, the arrow's lines on hover, and how they move ;
+// its lines a little longer (0.5 to 9.5 where PatternFly draws 1 to 9) and thicker
 .af-burger {
-  --af-burger-top: path('M1,1 L9,1');
-  --af-burger-arrow: path('M1,5 L1,5 L1,5');
-  --af-burger-bottom: path('M9,9 L1,9');
+  --af-burger-top: path('M0.5,1 L9.5,1');
+  --af-burger-arrow: path('M0.5,5 L0.5,5 L0.5,5');
+  --af-burger-bottom: path('M9.5,9 L0.5,9');
   --af-burger-scale: 1;
   display: none;
   align-items: center;
@@ -58,9 +59,9 @@ const { t } = useI18n();
   &:hover,
   &:focus-visible {
     background-color: var(--bs-secondary-bg);
-    --af-burger-top: path('M5,1 L9,1');
-    --af-burger-arrow: path('M3,7 L1,5 L3,3');
-    --af-burger-bottom: path('M9,9 L5,9');
+    --af-burger-top: path('M5,1 L9.5,1');
+    --af-burger-arrow: path('M2.5,7 L0.5,5 L2.5,3');
+    --af-burger-bottom: path('M9.5,9 L5,9');
   }
   // the menu hidden : the arrow points right, where it comes back from
   &.af-burger-expand:hover,
@@ -69,6 +70,8 @@ const { t } = useI18n();
   }
   svg {
     scale: var(--af-burger-scale) 1;
+    // the lines' round ends reach past the drawing's box
+    overflow: visible;
   }
   path {
     fill: none;
