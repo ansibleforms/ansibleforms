@@ -566,7 +566,7 @@ const buildMismatch = computed(() => {
           <font-awesome-icon icon="bell" />
           <span v-if="bellCount > 0" class="af-bell-count">{{ bellCount > 99 ? '99+' : bellCount }}</span>
         </button>
-        <ul class="dropdown-menu dropdown-menu-end af-bell-menu">
+        <ul class="dropdown-menu dropdown-menu-end">
           <li v-for="item in bellActive" :key="item.key">
             <router-link class="dropdown-item d-flex align-items-center" :to="item.to">
               <!-- its count first, in place of an icon : the Jobs menu's orange badge, in a slot of
@@ -1050,11 +1050,6 @@ const buildMismatch = computed(() => {
   // a line of text in a menu (the bell's empty one) : the items' own padding, so it lines up
   .dropdown-item-text {
     padding: 0.5rem 0.7rem;
-  }
-  // the bell's menu : as wide as its lines, so its one empty line has the same room on both sides
-  // (the other menus keep their 15rem)
-  .dropdown-menu.af-bell-menu {
-    min-width: 0;
   }
   .dropdown-item {
     border-radius: 6px;
