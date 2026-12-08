@@ -1063,10 +1063,10 @@ defineExpose({
             </span>
           </div>
         </template>
-        <!-- no file under its root : the explorer stays, saying so (as the other sections') -->
+        <!-- a search that matches nothing says so ; no file at all, the editor's frame says it -->
         <template #after>
-          <div v-if="!rows.some((r) => !r.root)" class="small text-body-secondary py-2">
-            {{ filter ? t('common.noFilterMatch') : t('designer.noFiles') }}
+          <div v-if="filter && !rows.some((r) => !r.root)" class="small text-body-secondary py-2">
+            {{ t('common.noFilterMatch') }}
           </div>
         </template>
       </AppFileExplorer>

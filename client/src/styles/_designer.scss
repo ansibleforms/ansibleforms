@@ -48,6 +48,11 @@
 .af-files-tree {
   margin-top: 0.5rem;
 }
+/* the No files frame (AppDesignerEmpty) in the editor's place : as far under the toolbar as the
+   editor and the explorer */
+.af-files-editor > .af-designer-empty {
+  margin-top: 0.5rem;
+}
 @media (max-width: 991.98px) {
   .af-files {
     grid-template-columns: 1fr !important;

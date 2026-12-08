@@ -1748,8 +1748,8 @@ defineExpose({
           </div>
         </template>
         <template #after>
-          <div v-if="!rows.some((r) => !r.root)" class="small text-body-secondary py-2">
-            {{ filter ? t('common.noFilterMatch') : t('designer.noFiles') }}
+          <div v-if="filter && !rows.some((r) => !r.root)" class="small text-body-secondary py-2">
+            {{ t('common.noFilterMatch') }}
           </div>
         </template>
       </AppFileExplorer>
