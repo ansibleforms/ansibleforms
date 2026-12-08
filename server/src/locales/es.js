@@ -284,6 +284,7 @@ export default {
     failedResume: "Error al reanudar el trabajo",
     failedRetrieve: "Error al recuperar el trabajo",
     failedRetrieveJobs: "Error al recuperar los trabajos",
+    failedRetrievePaused: "Error al recuperar los trabajos en pausa",
     failedRetrieveApprovals: "Error al recuperar los trabajos de aprobación",
     failedDelete: "Error al eliminar el trabajo",
     deleted: "Trabajo eliminado",

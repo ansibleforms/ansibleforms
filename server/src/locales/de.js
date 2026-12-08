@@ -288,6 +288,7 @@ export default {
     failedResume: "Fortsetzen des Jobs fehlgeschlagen",
     failedRetrieve: "Job konnte nicht geladen werden",
     failedRetrieveJobs: "Jobs konnten nicht geladen werden",
+    failedRetrievePaused: "Pausierte Jobs konnten nicht geladen werden",
     failedRetrieveApprovals: "Freigabe-Jobs konnten nicht geladen werden",
     failedDelete: "Job konnte nicht geloescht werden",
     deleted: "Job geloescht",

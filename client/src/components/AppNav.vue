@@ -72,6 +72,8 @@ function refreshApprovals() {
   State.refreshApprovals().catch(() => {
     // not logged in (any more) or the server is down : the next page load tells
   });
+  // and the paused jobs : a job pauses, is resumed or aborted as the jobs change
+  State.refreshPausedJobs().catch(() => {});
 }
 useLiveEvent('jobs', refreshApprovals);
 // and the RTEs waiting for approval : again whenever the runners change (one asked to join,
@@ -84,6 +86,11 @@ function refreshRunnerApprovals() {
 useLiveEvent('runners', refreshRunnerApprovals);
 onMounted(refreshRunnerApprovals);
 watch(() => store.profile, refreshRunnerApprovals);
+// the paused jobs once the profile is known : who may see the jobs comes with it
+watch(
+  () => store.profile,
+  () => State.refreshPausedJobs().catch(() => {}),
+);
 // the Jobs menu's counts, read as the user enters the site (lib/jobsMenuCounts.js) : the jobs
 // pages open with every badge already there. Once per sign-in, the menu keeps them fresh after
 watch(
@@ -91,10 +98,17 @@ watch(
   (options) => preloadJobsMenu(options),
   { immediate: true },
 );
-// the bell : a menu of what waits for an approval - the jobs, the runners, the builders - each
-// with its count, the ones the user may see ; the bell's own count their total
+// the bell : a menu of what waits for someone - the paused jobs, then what waits for an approval
+// (the jobs, the runners, the builders) - each with its count, the ones the user may see ; the
+// bell's own count their total
 const bellItems = computed(() =>
   [
+    {
+      key: 'paused',
+      label: t('nav.jobsPaused'),
+      count: Number(store.pausedJobs) || 0,
+      to: jobsPath('paused'),
+    },
     {
       key: 'jobs',
       label: t('nav.jobsWaiting'),

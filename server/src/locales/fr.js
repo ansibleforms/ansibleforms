@@ -291,6 +291,7 @@ export default {
     failedResume: "Échec de la reprise de la tâche",
     failedRetrieve: "Echec de la recuperation de la tache",
     failedRetrieveJobs: "Echec de la recuperation des taches",
+    failedRetrievePaused: "Échec de la récupération des jobs en pause",
     failedRetrieveApprovals:
       "Echec de la recuperation des taches d'approbation",
     failedDelete: "Echec de la suppression de la tache",

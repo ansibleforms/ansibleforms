@@ -66,6 +66,8 @@ export const useAppStore = defineStore('app', () => {
   const serverBuild = ref(null);
   const clientBuild = ref(null);
   const approvals = ref(0);
+  // the paused jobs the user sees under Jobs > Paused, for the header bell
+  const pausedJobs = ref(0);
   // the RTEs that asked to join and wait for an admin's approval (Connections > Runners), for
   // whoever sees the runners ; 0 for the others
   const runnerApprovals = ref(0);
@@ -124,6 +126,7 @@ export const useAppStore = defineStore('app', () => {
     serverBuild,
     clientBuild,
     approvals,
+    pausedJobs,
     runnerApprovals,
     builderApprovals,
     designerLock,

@@ -278,6 +278,7 @@ export default {
     failedResume: "Ripresa del job non riuscita",
     failedRetrieve: "Recupero job non riuscito",
     failedRetrieveJobs: "Recupero job non riuscito",
+    failedRetrievePaused: "Recupero dei job in pausa non riuscito",
     failedRetrieveApprovals: "Recupero job di approvazione non riuscito",
     failedDelete: "Eliminazione job non riuscita",
     deleted: "Job eliminato",

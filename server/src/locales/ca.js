@@ -284,6 +284,7 @@ export default {
     failedResume: "No s'ha pogut reprendre la tasca",
     failedRetrieve: "No s'ha pogut obtenir la tasca",
     failedRetrieveJobs: "No s'han pogut obtenir les tasques",
+    failedRetrievePaused: "Error en recuperar les tasques en pausa",
     failedRetrieveApprovals:
       "No s'han pogut obtenir les tasques pendents d'aprovació",
     failedDelete: "No s'ha pogut suprimir la tasca",

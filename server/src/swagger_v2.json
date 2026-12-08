@@ -2865,6 +2865,15 @@
         "responses": { "200": { "description": "Approvals count" } }
       }
     },
+    "/job/paused": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "Get paused jobs count",
+        "description": "The paused main jobs (not a multistep job's steps) the caller sees under Jobs > Paused: every one for who sees every job, else their own",
+        "responses": { "200": { "description": "Paused jobs count" } }
+      }
+    },
     "/job/upload": {
       "post": {
         "security": [ { "bearerAuth": [] } ],

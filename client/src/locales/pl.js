@@ -253,6 +253,7 @@ export default {
     attempt: 'próba {n} z {of}',
   },
   nav: {
+    jobsPaused: 'Wstrzymane zadania',
     jobsWaiting: 'Zadania czekające na zatwierdzenie',
     buildersWaiting: 'Buildery czekające na zatwierdzenie',
     runnersWaiting: 'Runnery czekające na zatwierdzenie',

@@ -281,6 +281,7 @@ export default {
     failedResume: "Kan job niet hervatten",
     failedRetrieve: "Kan job niet ophalen",
     failedRetrieveJobs: "Kan jobs niet ophalen",
+    failedRetrievePaused: "Kan gepauzeerde jobs niet ophalen",
     failedRetrieveApprovals: "Kan goedkeuringsjobs niet ophalen",
     failedDelete: "Kan job niet verwijderen",
     deleted: "Job verwijderd",

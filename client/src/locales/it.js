@@ -254,6 +254,7 @@ export default {
     attempt: 'tentativo {n} di {of}',
   },
   nav: {
+    jobsPaused: 'Job in pausa',
     jobsWaiting: 'Job in attesa di approvazione',
     buildersWaiting: 'Builder in attesa di approvazione',
     runnersWaiting: 'Runner in attesa di approvazione',

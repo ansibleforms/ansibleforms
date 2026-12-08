@@ -249,6 +249,7 @@ export default {
     attempt: '第 {n} 次尝试，共 {of} 次',
   },
   nav: {
+    jobsPaused: '已暂停的作业',
     jobsWaiting: '等待批准的作业',
     buildersWaiting: '等待批准的构建器',
     runnersWaiting: '等待批准的运行器',

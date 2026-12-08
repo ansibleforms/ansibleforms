@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { mayOpen } from '@/lib/routePermission';
+import { jobsPath } from '@/lib/jobsPath';
 import { useAppStore } from '@/stores/app';
 import TokenStorage from '@/lib/TokenStorage';
 import Profile from '@/lib/Profile';
@@ -148,6 +149,18 @@ var State = {
         approvalsInFlight = null;
       });
     return approvalsInFlight;
+  },
+
+  // the paused jobs the user sees under Jobs > Paused, for the header bell : only for a user who
+  // sees the jobs
+  async refreshPausedJobs() {
+    const store = useAppStore();
+    if (!mayOpen(jobsPath('paused'), store.profile?.options)) {
+      store.pausedJobs = 0;
+      return;
+    }
+    const res = await axios.get('/api/v2/job/paused').catch(() => null);
+    store.pausedJobs = Number(res?.data) || 0;
   },
 
   // the RTEs waiting for approval, for the header bell : only for a user who sees the runners

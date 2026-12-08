@@ -254,6 +254,7 @@ export default {
     attempt: 'Versuch {n} von {of}',
   },
   nav: {
+    jobsPaused: 'Pausierte Jobs',
     jobsWaiting: 'Jobs warten auf Freigabe',
     buildersWaiting: 'Builder warten auf Freigabe',
     runnersWaiting: 'Runner warten auf Freigabe',

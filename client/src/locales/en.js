@@ -251,6 +251,7 @@ export default {
     attempt: 'attempt {n} of {of}',
   },
   nav: {
+    jobsPaused: 'Jobs paused',
     jobsWaiting: 'Jobs waiting for approval',
     buildersWaiting: 'Builders waiting for approval',
     runnersWaiting: 'Runners waiting for approval',
