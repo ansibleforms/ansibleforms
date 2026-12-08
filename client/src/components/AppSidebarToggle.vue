@@ -26,29 +26,30 @@ const { t } = useI18n();
     @click="sidebarHidden = !sidebarHidden"
   >
     <svg viewBox="0 0 10 10" width="1em" height="1em" aria-hidden="true">
-      <path class="af-burger-top" d="M0.5,1 L9.5,1" />
-      <path class="af-burger-middle" d="M0.5,5 L9.5,5" />
-      <path class="af-burger-arrow" d="M0.5,5 L0.5,5 L0.5,5" />
-      <path class="af-burger-bottom" d="M9.5,9 L0.5,9" />
+      <path class="af-burger-top" d="M-0.5,1 L10.5,1" />
+      <path class="af-burger-middle" d="M-0.5,5 L10.5,5" />
+      <path class="af-burger-arrow" d="M-0.5,5 L-0.5,5 L-0.5,5" />
+      <path class="af-burger-bottom" d="M10.5,9 L-0.5,9" />
     </svg>
   </button>
 </template>
 <style lang="scss" scoped>
 // PatternFly's hamburger : the lines as they rest, the arrow's lines on hover, and how they move ;
-// its lines a little longer (0.5 to 9.5 where PatternFly draws 1 to 9) and thicker
+// its lines longer and thicker (each 25px long, the three 19px high in all)
 .af-burger {
-  --af-burger-top: path('M0.5,1 L9.5,1');
-  --af-burger-arrow: path('M0.5,5 L0.5,5 L0.5,5');
-  --af-burger-bottom: path('M9.5,9 L0.5,9');
+  --af-burger-top: path('M-0.5,1 L10.5,1');
+  --af-burger-arrow: path('M-0.5,5 L-0.5,5 L-0.5,5');
+  --af-burger-bottom: path('M10.5,9 L-0.5,9');
   --af-burger-scale: 1;
   display: none;
   align-items: center;
   justify-content: center;
   width: 2.25rem;
   height: 2.25rem;
-  // closer to the window's edge than the header's own padding (2.5rem), the logo where it was
-  margin-left: -1rem;
-  margin-right: 1.75rem;
+  // closer to the window's edge than the header's own padding (2.5rem) : the lines start where the
+  // left menu's icons do
+  margin-left: -0.9rem;
+  margin-right: 1.875rem;
   padding: 0;
   border: 0;
   border-radius: var(--bs-border-radius);
@@ -59,9 +60,9 @@ const { t } = useI18n();
   &:hover,
   &:focus-visible {
     background-color: var(--bs-secondary-bg);
-    --af-burger-top: path('M5,1 L9.5,1');
-    --af-burger-arrow: path('M2.5,7 L0.5,5 L2.5,3');
-    --af-burger-bottom: path('M9.5,9 L5,9');
+    --af-burger-top: path('M5,1 L10.5,1');
+    --af-burger-arrow: path('M1.5,7 L-0.5,5 L1.5,3');
+    --af-burger-bottom: path('M10.5,9 L5,9');
   }
   // the menu hidden : the arrow points right, where it comes back from
   &.af-burger-expand:hover,
