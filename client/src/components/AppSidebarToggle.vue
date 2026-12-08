@@ -48,7 +48,7 @@ const { t } = useI18n();
   height: 2.25rem;
   // closer to the window's edge than the header's own padding (2.5rem) : the lines start where the
   // left menu's icons do
-  margin-left: -0.9rem;
+  margin-left: -0.775rem;
   margin-right: 1.875rem;
   padding: 0;
   border: 0;
