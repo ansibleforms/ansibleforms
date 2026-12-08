@@ -188,6 +188,16 @@ const find = async function(req, res) {
   }
 };
 
+// the repositories whose last pull failed and those whose last push failed, counted for the
+// header's bell
+const failedCount = async function(req, res) {
+  try {
+    res.json(RestResult.single(await Repository.countFailed()));
+  } catch(err) {
+    res.status(err.status || 500).json(RestResult.error(i18n.t(req, 'resources.failedFindRepositories'), err.message || String(err)));
+  }
+};
+
 const create = async function(req, res) {
   if(req.body.constructor === Object && Object.keys(req.body).length === 0) {
     return res.status(400).json(RestResult.error(i18n.t(req, 'errors.requiredFields')));
@@ -478,6 +488,7 @@ const formsRepoPullAll = async function(req, res) {
 
 export default {
     find,
+    failedCount,
     create,
     findByName,
     update,

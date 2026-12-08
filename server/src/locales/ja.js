@@ -281,6 +281,7 @@ export default {
     failedResume: "ジョブの再開に失敗しました",
     failedRetrieve: "ジョブの取得に失敗しました",
     failedRetrieveJobs: "ジョブの取得に失敗しました",
+    failedRetrievePaused: "一時停止中のジョブの取得に失敗しました",
     failedRetrieveApprovals: "承認待ちジョブの取得に失敗しました",
     failedDelete: "ジョブの削除に失敗しました",
     deleted: "ジョブを削除しました",

@@ -262,6 +262,7 @@ export default {
     failedResume: "恢复作业失败",
     failedRetrieve: "获取作业失败",
     failedRetrieveJobs: "获取作业列表失败",
+    failedRetrievePaused: "获取已暂停作业失败",
     failedRetrieveApprovals: "获取待审批作业失败",
     failedDelete: "删除作业失败",
     deleted: "作业已删除",

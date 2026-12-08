@@ -249,9 +249,13 @@ export default {
     attempt: '第 {n} 次尝试，共 {of} 次',
   },
   nav: {
+    bellEmpty: '没有待处理事项',
+    jobsPaused: '已暂停的作业',
     jobsWaiting: '等待批准的作业',
     buildersWaiting: '等待批准的构建器',
     runnersWaiting: '等待批准的运行器',
+    reposPullFailed: '拉取失败的仓库',
+    reposPushFailed: '推送失败的仓库',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: '设计器已由您锁定。',
     designerLockedBy: '设计器已由 {user} 锁定。',

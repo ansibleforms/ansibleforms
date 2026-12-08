@@ -251,9 +251,13 @@ export default {
     attempt: 'attempt {n} of {of}',
   },
   nav: {
-    jobsWaiting: 'Jobs waiting for approval',
-    buildersWaiting: 'Builders waiting for approval',
-    runnersWaiting: 'Runners waiting for approval',
+    bellEmpty: 'Nothing pending',
+    jobsPaused: 'Job paused | Jobs paused',
+    jobsWaiting: 'Job waiting for approval | Jobs waiting for approval',
+    buildersWaiting: 'Builder waiting for approval | Builders waiting for approval',
+    runnersWaiting: 'Runner waiting for approval | Runners waiting for approval',
+    reposPullFailed: 'Repository with a failed pull | Repositories with a failed pull',
+    reposPushFailed: 'Repository with a failed push | Repositories with a failed push',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'The designer is locked by you.',
     designerLockedBy: 'The designer is locked by {user}.',

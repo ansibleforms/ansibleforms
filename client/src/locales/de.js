@@ -254,9 +254,13 @@ export default {
     attempt: 'Versuch {n} von {of}',
   },
   nav: {
-    jobsWaiting: 'Jobs warten auf Freigabe',
-    buildersWaiting: 'Builder warten auf Freigabe',
-    runnersWaiting: 'Runner warten auf Freigabe',
+    bellEmpty: 'Nichts ausstehend',
+    jobsPaused: 'Pausierter Job | Pausierte Jobs',
+    jobsWaiting: 'Job wartet auf Freigabe | Jobs warten auf Freigabe',
+    buildersWaiting: 'Builder wartet auf Freigabe | Builder warten auf Freigabe',
+    runnersWaiting: 'Runner wartet auf Freigabe | Runner warten auf Freigabe',
+    reposPullFailed: 'Repository mit fehlgeschlagenem Pull | Repositories mit fehlgeschlagenem Pull',
+    reposPushFailed: 'Repository mit fehlgeschlagenem Push | Repositories mit fehlgeschlagenem Push',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'Der Designer ist von Ihnen gesperrt.',
     designerLockedBy: 'Der Designer ist von {user} gesperrt.',

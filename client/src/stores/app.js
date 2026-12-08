@@ -66,11 +66,15 @@ export const useAppStore = defineStore('app', () => {
   const serverBuild = ref(null);
   const clientBuild = ref(null);
   const approvals = ref(0);
+  // the paused jobs the user sees under Jobs > Paused, for the header bell
+  const pausedJobs = ref(0);
   // the RTEs that asked to join and wait for an admin's approval (Connections > Runners), for
   // whoever sees the runners ; 0 for the others
   const runnerApprovals = ref(0);
   // the builders waiting for approval, for the header bell
   const builderApprovals = ref(0);
+  // the repositories whose last pull, and last push, failed, for the header bell
+  const repoFailures = ref({ pull: 0, push: 0 });
   // the designer lock as /api/v2/lock answers it ({ free } or { lock, match }) : the lock icon
   // on the header's Designer link ; null while unknown or for a user without the designer
   const designerLock = ref(null);
@@ -124,8 +128,10 @@ export const useAppStore = defineStore('app', () => {
     serverBuild,
     clientBuild,
     approvals,
+    pausedJobs,
     runnerApprovals,
     builderApprovals,
+    repoFailures,
     designerLock,
     errorMessage,
     schemaData,

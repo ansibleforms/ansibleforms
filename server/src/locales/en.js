@@ -274,6 +274,7 @@ export default {
     failedResume: "Failed to resume job",
     failedRetrieve: "Failed to retrieve job",
     failedRetrieveJobs: "Failed to retrieve jobs",
+    failedRetrievePaused: "Failed to retrieve paused jobs",
     failedRetrieveApprovals: "Failed to retrieve approval jobs",
     failedDelete: "Failed to delete job",
     deleted: "Job deleted",

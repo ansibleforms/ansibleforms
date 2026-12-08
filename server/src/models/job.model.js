@@ -1590,6 +1590,28 @@ Job.findAll = async function (user, records, filter = {}) {
     return await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true);
   }
 };
+/**
+ * Counts the paused jobs a user sees under Jobs > Paused, for the header's bell : the main jobs
+ * (not a multistep job's steps), every one for who sees every job, else the user's own.
+ *
+ * Args:
+ *   user (object): the caller (its username, type, roles and options).
+ *
+ * Returns:
+ *   Promise<number>: how many of them are paused.
+ */
+Job.countPaused = async function (user) {
+  if (!user) return 0;
+  const all = seesAllJobs(user);
+  if (!all && !user.username) return 0;
+  const res = await mysql.do(
+    "SELECT COUNT(*) AS count FROM AnsibleForms.`jobs` WHERE status='paused' AND parent_id IS NULL" +
+      (all ? "" : " AND user=? AND user_type=?"),
+    all ? [] : [user.username, user.type],
+    true
+  );
+  return Number(res?.[0]?.count) || 0;
+};
 Job.findApprovals = async function (user) {
   logger.debug("Finding all approval jobs");
   var count = 0;

@@ -252,9 +252,13 @@ export default {
     attempt: '試行 {n}/{of}',
   },
   nav: {
+    bellEmpty: '保留中の項目はありません',
+    jobsPaused: '一時停止中のジョブ',
     jobsWaiting: '承認待ちのジョブ',
     buildersWaiting: '承認待ちのビルダー',
     runnersWaiting: '承認待ちのランナー',
+    reposPullFailed: 'プルに失敗したリポジトリ',
+    reposPushFailed: 'プッシュに失敗したリポジトリ',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'デザイナーはあなたがロックしています。',
     designerLockedBy: 'デザイナーは {user} がロックしています。',

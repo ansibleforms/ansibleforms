@@ -284,6 +284,7 @@ export default {
     failedResume: "Nie udało się wznowić zadania",
     failedRetrieve: "Nie udało się pobrać zadania",
     failedRetrieveJobs: "Nie udało się pobrać zadań",
+    failedRetrievePaused: "Nie udało się pobrać wstrzymanych zadań",
     failedRetrieveApprovals:
       "Nie udało się pobrać zadań oczekujących na zatwierdzenie",
     failedDelete: "Nie udało się usunąć zadania",

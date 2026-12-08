@@ -253,9 +253,13 @@ export default {
     attempt: 'intento {n} de {of}',
   },
   nav: {
-    jobsWaiting: 'Trabajos pendientes de aprobación',
-    buildersWaiting: 'Builders pendientes de aprobación',
-    runnersWaiting: 'Runners pendientes de aprobación',
+    bellEmpty: 'Nada pendiente',
+    jobsPaused: 'Trabajo en pausa | Trabajos en pausa',
+    jobsWaiting: 'Trabajo pendiente de aprobación | Trabajos pendientes de aprobación',
+    buildersWaiting: 'Builder pendiente de aprobación | Builders pendientes de aprobación',
+    runnersWaiting: 'Runner pendiente de aprobación | Runners pendientes de aprobación',
+    reposPullFailed: 'Repositorio con un pull fallido | Repositorios con un pull fallido',
+    reposPushFailed: 'Repositorio con un push fallido | Repositorios con un push fallido',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'El diseñador está bloqueado por ti.',
     designerLockedBy: 'El diseñador está bloqueado por {user}.',

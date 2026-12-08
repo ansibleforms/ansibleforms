@@ -5,6 +5,8 @@ import uploadController from '../../controllers/v2/upload.controller.js';
 
 // get approvals count
 router.get('/approvals', jobControllerv2.findApprovals);
+// the paused jobs' count (the header's bell)
+router.get('/paused', jobControllerv2.findPaused);
 // upload file
 router.post('/upload',uploadController.upload)
 // get a job

@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { mayOpen } from '@/lib/routePermission';
+import { jobsPath } from '@/lib/jobsPath';
 import { useAppStore } from '@/stores/app';
 import TokenStorage from '@/lib/TokenStorage';
 import Profile from '@/lib/Profile';
@@ -150,6 +151,18 @@ var State = {
     return approvalsInFlight;
   },
 
+  // the paused jobs the user sees under Jobs > Paused, for the header bell : only for a user who
+  // sees the jobs
+  async refreshPausedJobs() {
+    const store = useAppStore();
+    if (!mayOpen(jobsPath('paused'), store.profile?.options)) {
+      store.pausedJobs = 0;
+      return;
+    }
+    const res = await axios.get('/api/v2/job/paused').catch(() => null);
+    store.pausedJobs = Number(res?.data) || 0;
+  },
+
   // the RTEs waiting for approval, for the header bell : only for a user who sees the runners
   // (the api answers 403 to the others)
   async refreshRunnerApprovals() {
@@ -160,6 +173,18 @@ var State = {
     }
     const res = await axios.get('/api/v2/runner/pending').catch(() => null);
     store.runnerApprovals = Number(res?.data?.count) || 0;
+  },
+
+  // the repositories whose last pull, and last push, failed, for the header bell : only for a
+  // user who sees the repositories
+  async refreshRepoFailures() {
+    const store = useAppStore();
+    if (!mayOpen('/settings/repositories', store.profile?.options)) {
+      store.repoFailures = { pull: 0, push: 0 };
+      return;
+    }
+    const res = await axios.get('/api/v2/repository/failed/count').catch(() => null);
+    store.repoFailures = { pull: Number(res?.data?.pull) || 0, push: Number(res?.data?.push) || 0 };
   },
 
   // the builders waiting for approval, for the header bell : only for a user who sees them

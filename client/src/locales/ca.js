@@ -253,9 +253,13 @@ export default {
     attempt: 'intent {n} de {of}',
   },
   nav: {
-    jobsWaiting: "Feines pendents d'aprovació",
-    buildersWaiting: "Builders pendents d'aprovació",
-    runnersWaiting: "Runners pendents d'aprovació",
+    bellEmpty: 'Res pendent',
+    jobsPaused: 'Feina en pausa | Feines en pausa',
+    jobsWaiting: "Feina pendent d'aprovació | Feines pendents d'aprovació",
+    buildersWaiting: "Builder pendent d'aprovació | Builders pendents d'aprovació",
+    runnersWaiting: "Runner pendent d'aprovació | Runners pendents d'aprovació",
+    reposPullFailed: 'Repositori amb un pull fallit | Repositoris amb un pull fallit',
+    reposPushFailed: 'Repositori amb un push fallit | Repositoris amb un push fallit',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'Tens bloquejat el dissenyador.',
     designerLockedBy: '{user} té bloquejat el dissenyador.',

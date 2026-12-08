@@ -281,6 +281,7 @@ export default {
     failedResume: "Falha ao retomar a tarefa",
     failedRetrieve: "Falha ao obter a tarefa",
     failedRetrieveJobs: "Falha ao obter as tarefas",
+    failedRetrievePaused: "Falha ao obter as tarefas em pausa",
     failedRetrieveApprovals: "Falha ao obter as tarefas a aguardar aprovação",
     failedDelete: "Falha ao eliminar a tarefa",
     deleted: "Tarefa eliminada",

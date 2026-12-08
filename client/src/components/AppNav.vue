@@ -33,6 +33,7 @@ import { useLiveEvent } from '@/composables/useLiveEvent';
 import { preloadJobsMenu } from '@/lib/jobsMenuCounts';
 import { jobsPath } from '@/lib/jobsPath';
 import { iconOrDefault } from '@/lib/iconName';
+import AppMenuBadge from '@/components/AppMenuBadge.vue';
 import { useRouter } from 'vue-router';
 import { followJobNotifications } from '@/lib/jobNotifications';
 
@@ -72,6 +73,8 @@ function refreshApprovals() {
   State.refreshApprovals().catch(() => {
     // not logged in (any more) or the server is down : the next page load tells
   });
+  // and the paused jobs : a job pauses, is resumed or aborted as the jobs change
+  State.refreshPausedJobs().catch(() => {});
 }
 useLiveEvent('jobs', refreshApprovals);
 // and the RTEs waiting for approval : again whenever the runners change (one asked to join,
@@ -84,6 +87,18 @@ function refreshRunnerApprovals() {
 useLiveEvent('runners', refreshRunnerApprovals);
 onMounted(refreshRunnerApprovals);
 watch(() => store.profile, refreshRunnerApprovals);
+// the paused jobs once the profile is known : who may see the jobs comes with it
+watch(
+  () => store.profile,
+  () => State.refreshPausedJobs().catch(() => {}),
+);
+// the repositories whose last pull or push failed : again as a repository's state changes (a
+// pull or a push ends), and once the profile is known
+function refreshRepoFailures() {
+  State.refreshRepoFailures().catch(() => {});
+}
+useLiveEvent('repositories', refreshRepoFailures);
+watch(() => store.profile, refreshRepoFailures, { immediate: true });
 // the Jobs menu's counts, read as the user enters the site (lib/jobsMenuCounts.js) : the jobs
 // pages open with every badge already there. Once per sign-in, the menu keeps them fresh after
 watch(
@@ -91,13 +106,21 @@ watch(
   (options) => preloadJobsMenu(options),
   { immediate: true },
 );
-// the bell : a menu of what waits for an approval - the jobs, the runners, the builders - each
-// with its count, the ones the user may see ; the bell's own count their total
+// the bell : a menu of what waits for someone - the paused jobs, what waits for an approval (the
+// jobs, the runners, the builders), the repositories whose last pull or push failed - each with
+// its count, its label singular or plural by it, the ones the user may see ; the bell's own count
+// their total
 const bellItems = computed(() =>
   [
     {
+      key: 'paused',
+      label: t('nav.jobsPaused', Number(store.pausedJobs) || 0),
+      count: Number(store.pausedJobs) || 0,
+      to: jobsPath('paused'),
+    },
+    {
       key: 'jobs',
-      label: t('nav.jobsWaiting'),
+      label: t('nav.jobsWaiting', Number(store.approvals) || 0),
       // the Jobs menu's Waiting for approval icon
       icon: 'hourglass-half',
       count: Number(store.approvals) || 0,
@@ -105,21 +128,35 @@ const bellItems = computed(() =>
     },
     {
       key: 'runners',
-      label: t('nav.runnersWaiting'),
+      label: t('nav.runnersWaiting', store.runnerApprovals),
       icon: 'rocket',
       count: store.runnerApprovals,
       to: '/settings/runners',
     },
     {
       key: 'builders',
-      label: t('nav.buildersWaiting'),
+      label: t('nav.buildersWaiting', store.builderApprovals),
       icon: 'hammer',
       count: store.builderApprovals,
       to: '/settings/builders',
     },
+    {
+      key: 'pull',
+      label: t('nav.reposPullFailed', store.repoFailures.pull),
+      count: store.repoFailures.pull,
+      to: '/settings/repositories',
+    },
+    {
+      key: 'push',
+      label: t('nav.reposPushFailed', store.repoFailures.push),
+      count: store.repoFailures.push,
+      to: '/settings/repositories',
+    },
   ].filter((i) => mayOpen(i.to, store.profile?.options)),
 );
 const bellCount = computed(() => bellItems.value.reduce((n, i) => n + i.count, 0));
+// the rows the menu shows : only those with something waiting
+const bellActive = computed(() => bellItems.value.filter((i) => i.count > 0));
 // desktop notifications, when turned on in Profile > Preferences : the user's jobs that end, the
 // jobs that wait for its approval (lib/jobNotifications.js), on every page with the header
 const router = useRouter();
@@ -530,15 +567,23 @@ const buildMismatch = computed(() => {
           <span v-if="bellCount > 0" class="af-bell-count">{{ bellCount > 99 ? '99+' : bellCount }}</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
-          <li v-for="item in bellItems" :key="item.key">
+          <li v-for="item in bellActive" :key="item.key">
             <router-link class="dropdown-item d-flex align-items-center" :to="item.to">
-              <!-- its count first, in place of an icon : red while something waits, a mid grey at
-                   zero ; one width for every count, so the labels line up -->
-              <span class="badge rounded-pill af-bell-badge" :class="item.count > 0 ? 'text-bg-danger' : 'af-bell-zero'"
-                ><span class="af-bell-num">{{ item.count }}</span></span
-              >
+              <!-- its count first, in place of an icon : the Jobs menu's orange badge, in a slot of
+                   one width, so the labels line up -->
+              <span class="af-bell-slot">
+                <AppMenuBadge :count="item.count" :alert="true" class="af-bell-badge" />
+              </span>
               <span class="af-bell-label">{{ item.label }}</span>
             </router-link>
+          </li>
+          <!-- nothing waits : one grey line, as tall as a row, so a click on the bell still answers -->
+          <li v-if="!bellActive.length">
+            <span class="dropdown-item-text d-flex align-items-center text-body-secondary text-nowrap">
+              <!-- a check, as the help menu's items have their icon : it never shows beside a count -->
+              <span class="icon"><font-awesome-icon icon="circle-check" /></span>
+              <span class="ms-2">{{ t('nav.bellEmpty') }}</span>
+            </span>
           </li>
         </ul>
       </li>
@@ -886,43 +931,14 @@ const buildMismatch = computed(() => {
     }
   }
 
-  // a count in the bell's menu : a little wider than Bootstrap's badge, one width for 0 to 99
+  // a count in the bell's menu : the Jobs menu's badge (AppMenuBadge), as wide as there
   .af-bell-badge {
-    min-width: 2.25rem;
-    padding-left: 0.65rem;
-    padding-right: 0.65rem;
-    /* its number near the label's size, Bootstrap's badge is smaller */
-    font-size: 0.8rem;
-    /* the number centred in the pill, up and down : a box of its own, not the text's baseline */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 1.35rem;
-    /* nothing added above or under : the pill centres the number on its own */
-    padding-top: 0;
-    padding-bottom: 0;
-    line-height: 1;
+    /* the Jobs menu's size : a badge is 0.75em of its row, and the dropdown's rows are smaller */
+    font-size: 0.75rem;
   }
-  // the number : a block of its own, its box trimmed to the digit itself (its cap height down to
-  // its baseline), so the pill's centring centres the digit, not the room the font keeps for
-  // accents and descenders. text-box applies to a block, not to the pill (a flex box). Chrome,
-  // Edge and Safari ; Firefox keeps the whole box
-  .af-bell-num {
-    display: block;
-    text-box: trim-both cap alphabetic;
-  }
-  // a row's label : a little apart from its count
-  .af-bell-label {
-    margin-left: 0.6rem;
-  }
-  // a zero in the bell's menu : halfway between the mid grey and the header's own grey
-  .af-bell-zero {
-    background: color-mix(
-      in srgb,
-      color-mix(in srgb, var(--bs-secondary) 35%, var(--bs-body-bg)) 50%,
-      var(--af-bg-navbar)
-    );
-    color: var(--bs-emphasis-color);
+  // its slot : one width for 0 to 99, so the labels line up whatever the count's width
+  .af-bell-slot {
+    flex: 0 0 2.6rem;
   }
   // the count on the approvals bell : a red circle on the bell's top right corner
   .af-bell {
@@ -1031,9 +1047,17 @@ const buildMismatch = computed(() => {
       0 10px 30px rgba(15, 23, 42, 0.12),
       0 2px 6px rgba(15, 23, 42, 0.06);
   }
+  // a line of text in a menu (the bell's empty one) : the items' own padding, so it lines up
+  .dropdown-item-text {
+    padding: 0.5rem 0.7rem;
+  }
   .dropdown-item {
     border-radius: 6px;
     padding: 0.5rem 0.7rem;
+  }
+  // an item's icon, a link's or a line of text's : one width, so the labels line up
+  .dropdown-item,
+  .dropdown-item-text {
     .icon {
       width: 1.1rem;
       text-align: center;

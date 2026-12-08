@@ -253,9 +253,13 @@ export default {
     attempt: 'tentative {n} sur {of}',
   },
   nav: {
-    jobsWaiting: "Jobs en attente d'approbation",
-    buildersWaiting: "Builders en attente d'approbation",
-    runnersWaiting: "Runners en attente d'approbation",
+    bellEmpty: 'Rien en attente',
+    jobsPaused: 'Job en pause | Jobs en pause',
+    jobsWaiting: "Job en attente d'approbation | Jobs en attente d'approbation",
+    buildersWaiting: "Builder en attente d'approbation | Builders en attente d'approbation",
+    runnersWaiting: "Runner en attente d'approbation | Runners en attente d'approbation",
+    reposPullFailed: 'Dépôt dont le pull a échoué | Dépôts dont le pull a échoué',
+    reposPushFailed: 'Dépôt dont le push a échoué | Dépôts dont le push a échoué',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'Le designer est verrouillé par vous.',
     designerLockedBy: 'Le designer est verrouillé par {user}.',

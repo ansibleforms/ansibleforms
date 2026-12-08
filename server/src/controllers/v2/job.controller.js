@@ -199,6 +199,15 @@ const findApprovals = async function(req, res) {
       res.status(500).json(RestResultv2.error(i18n.t(req, 'jobs.failedRetrieveApprovals'), publicMessage(req, err)));
     }
 };
+// the paused jobs the user sees under Jobs > Paused, counted for the header's bell
+const findPaused = async function(req, res) {
+    try{
+      const count = await Job.countPaused(req.user.user)
+      res.status(200).json(RestResultv2.single(count));
+    }catch(err){
+      res.status(500).json(RestResultv2.error(i18n.t(req, 'jobs.failedRetrievePaused'), publicMessage(req, err)));
+    }
+};
 const download = async function(req,res){
   try{
     var user = req.user.user
@@ -475,6 +484,7 @@ export default {
   getWorkflowNode,
   findAllJobs,
   findApprovals,
+  findPaused,
   download,
   getRawFormData,
   deleteJob,
