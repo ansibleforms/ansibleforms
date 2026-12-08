@@ -9,6 +9,7 @@ import mysql from "../models/db.model.js";
 import Repository from '../models/repository.model.js';
 import Schedule from '../models/schedule.model.js';
 import RepoObjects from '../lib/repoObjects/index.js';
+import { importAllRepositories } from '../lib/repoContent.js';
 import BackupModel from '../models/backup.model.js';
 import cronService from '../services/cron.service.js';
 import appConfig from "../../config/app.config.js";
@@ -380,6 +381,12 @@ const initOnce = async function({ boot = false } = {}){
   // the app starts with, and the schedules what the cron service registers
   logger.info("Synchronizing the objects of the repositories (credentials, runners, schedules ...)")
   await RepoObjects.syncAll()
+
+  // the repositories' Designer files (forms, categories, constants, roles, vars, inventories,
+  // workflows, runtime environments) read into the database : what changed in git while no worker
+  // ran is what the Designer and the jobs read (lib/repoContent.js)
+  logger.info("Reading the repositories' Designer files into the database")
+  await importAllRepositories()
 
   // the base configuration's categories and constants into files of their own, once (after the
   // repositories' objects : a key a repository holds is not moved) ; a failure is said, never fatal

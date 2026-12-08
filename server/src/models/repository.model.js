@@ -156,6 +156,27 @@ async function objectsAfterFreshClone(name, repo, activate) {
 }
 
 /**
+ * Reads a repository's Designer files (forms, categories, constants, roles, vars, inventories,
+ * workflows, runtime environments) from its working tree into the database (lib/repoContent.js),
+ * under the claim the caller holds : after every clone, pull and push, whatever object types it
+ * holds. A failure is said in its output and logged, never thrown : git's own work is done.
+ *
+ * Args:
+ *   name (string): the repository.
+ *
+ * Returns:
+ *   Promise<string>: the lines for its output, '' when nothing changed.
+ */
+async function contentAfterGit(name) {
+  try {
+    return await (await import("../lib/repoContent.js")).importRepositoryContent(name)
+  } catch (e) {
+    logger.error(`Repository '${name}': its Designer files could not be read: ${helpers.getError(e)}`)
+    return `Designer files not read: ${helpers.getError(e)}\n`
+  }
+}
+
+/**
  * The forms model, loaded when first needed : it imports this model, so a static import would be
  * a cycle.
  *
@@ -431,6 +452,8 @@ class Repository extends CrudModel {
         await Repository.writeState("update AnsibleForms.`repositories` set status = ? where name = ?", [repo.status ?? null, newName])
         // its objects (schedules, credentials ...) say they come from it under its new name
         await (await repoObjects()).renameRepository(name, newName).catch((e) => logger.error(`The objects of repository '${name}' still name it so: ${helpers.getError(e)}`))
+        // its Designer files in the database follow it too
+        await (await import("../lib/contentStore.js")).renameRepository(name, newName).catch((e) => logger.error(`The Designer files of repository '${name}' still name it so: ${helpers.getError(e)}`))
         await Repository.afterUsageChange(repo, newName, opts)
         if (pathChanged) await Repository.rereadAfterPathChange(repo, data, newName)
         Repository.resumeIfEnabled(repo, data, newName)
@@ -606,6 +629,11 @@ class Repository extends CrudModel {
       const flags = OBJECT_FLAGS.join(", ")
       const rows = await mysql.do(`SELECT ${flags} FROM AnsibleForms.\`repositories\` WHERE name = ?`, [name])
       const report = await (await repoObjects()).afterUsageChange(before, name, rows?.[0] || {}, { report: opts.report })
+      // its Designer files as its usages now read them (a usage turned off drops its files), under
+      // its write claim : never while a pull or a push runs git on it
+      const objects = await repoObjects()
+      const lines = await objects.withWriteClaim(name, () => contentAfterGit(name)).catch((e) => `Designer files not read: ${helpers.getError(e)}\n`)
+      if (lines) await Repository.writeState("update AnsibleForms.`repositories` set pull_output = CONCAT(COALESCE(pull_output, ''), ?) where name = ?", [lines, name], { name }).catch(() => {})
       if (Object.values(report).some((r) => r.turnedOff)) Repository.evictCache({ name })
       // what it did after the lines of the pull it ran : its page's last pull output tells it all
       await Repository.appendUsageReport(name, report)
@@ -698,6 +726,8 @@ class Repository extends CrudModel {
     // eviction GET /api/v2/repository/<name> kept answering 200 with a deleted
     // repository.
     const deleted = await Repository.writeState("DELETE FROM AnsibleForms.`repositories` WHERE name = ?", [name], { name, id: repo?.id });
+    // its Designer files in the database go with it (the files in git are not touched)
+    await (await import("../lib/contentStore.js")).removeRepository(name).catch((e) => logger.error(`The Designer files of repository '${name}' could not be removed: ${helpers.getError(e)}`))
     return deleted;
   }
 
@@ -1110,6 +1140,8 @@ class Repository extends CrudModel {
       // again (objectsAfterFreshClone)
       if (fresh || opts.reset) output += await objectsAfterFreshClone(name, repo, first)
       else if (objectTypesOf(repo).length) output += await (await repoObjects()).afterGit(name, repo, { activate: false, reset: false })
+      // its Designer files read into the database, still under the claim
+      output += await contentAfterGit(name)
       // its configuration keys read from config.yaml : deprecated, said (lib/configKeys.js)
       output += await deprecationLines(name)
       // a form name it shares with another forms repository : which copy is used, which skipped
@@ -1191,6 +1223,8 @@ class Repository extends CrudModel {
       if (objectTypesOf(pullRepo).length) {
         output += await (await repoObjects()).afterGit(name, pullRepo, opts.reset ? { activate: false, reset: true } : undefined)
       }
+      // its Designer files read into the database, still under the claim
+      output += await contentAfterGit(name)
       // its configuration keys read from config.yaml : deprecated, said (lib/configKeys.js)
       output += await deprecationLines(name)
       // a form name it shares with another forms repository : which copy is used, which skipped
@@ -1531,6 +1565,8 @@ class Repository extends CrudModel {
       // still under the claim, as a pull reads them - left unread, the next app edit would write a
       // file deleted in git back, and the next Push resurrect it (a fresh clone was read already)
       if (!cloned && objectTypesOf(syncRepo).length) output += await (await repoObjects()).afterGit(name, syncRepo)
+      // its Designer files as the rebase left them, still under the claim
+      output += await contentAfterGit(name)
       status = "success"
     } catch (e) {
       output = e.message

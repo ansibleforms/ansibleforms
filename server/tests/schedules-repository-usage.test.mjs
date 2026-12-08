@@ -15,6 +15,12 @@ let repos;
 const calls = [];
 // the statements run, for the pull output written
 const queries = [];
+// the repositories' Designer files (lib/repoContent.js) : not what this file tests, read as nothing
+vi.mock("../src/lib/repoContent.js", () => ({
+  importRepositoryContent: async () => "",
+  importAllRepositories: async () => {},
+  default: { importRepositoryContent: async () => "", importAllRepositories: async () => {} },
+}));
 vi.mock("../src/models/repo.model.js", () => ({
   default: {
     rename: () => true,

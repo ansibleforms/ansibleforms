@@ -12,6 +12,12 @@ process.env.DB_PASSWORD ||= "test";
 
 // what the log said, by level
 const logged = { error: [], warning: [] };
+// the repositories' Designer files (lib/repoContent.js) : not what this file tests, read as nothing
+vi.mock("../src/lib/repoContent.js", () => ({
+  importRepositoryContent: async () => "",
+  importAllRepositories: async () => {},
+  default: { importRepositoryContent: async () => "", importAllRepositories: async () => {} },
+}));
 vi.mock("./__mocks__/logger.js", () => ({
   default: {
     notice: () => {},
