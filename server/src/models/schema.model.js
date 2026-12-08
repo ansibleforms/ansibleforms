@@ -622,7 +622,7 @@ const SCHEMA_MANIFEST = {
              'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
              'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
-             'system_task_runs', 'job_checkpoints', 'favourite_forms'],
+             'system_task_runs', 'job_checkpoints', 'favourite_forms', 'content_files', 'content_file_versions'],
   },
   patches: {
     patchVersion4: { columns: ['ldap.groups_search_base', 'ldap.groups_attribute', 'ldap.group_class',
@@ -663,7 +663,7 @@ const SCHEMA_MANIFEST = {
     patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
-                              'system_task_runs', 'job_checkpoints', 'favourite_forms'],
+                              'system_task_runs', 'job_checkpoints', 'favourite_forms', 'content_files', 'content_file_versions'],
                      columns: ['job_events.result', 'jobs.workflow_hash', 'jobs.image', 'stored_jobs.visibility', 'runners.rte_mode', 'runners.enabled', 'schedule.enabled', 'runners.pending', 'runners.pending_since', 'runners.pending_info', 'runners.rte_cert_sha256', 'runners.rte_max_jobs', 'runners.rte_cache_mb', 'runners.rte_files', 'runners.rte_drain_seconds', 'runners.rte_image', 'runners.rte_default_image', 'schedule.owner', 'credentials.secret_store', 'credentials.secret_ref', 'settings.vault_env_imported_at', 'settings.syslog_env_imported_at', 'jobs.runner', 'jobs.runner_kind', 'jobs.runner_job_url',
                                'runners.username', 'runners.password', 'runners.use_credentials', 'runners.node_id', 'jobs.job_log', 'jobs.status_message', 'jobs.status_detail',
                                'jobs.tracker', 'repositories.claim_node', 'repositories.claim_since',
@@ -1390,6 +1390,12 @@ async function patchVersion7(messages, success, failed) {
   // the forms each user starred (the forms page's Favourites, models/favouriteForm.model.js)
   const favourites = fs.readFileSync(`${__dirname}/../db/create_favourite_forms_table.sql`);
   await checkPromise(addTable("favourite_forms", favourites.toString()), messages, success, failed);
+  // the Designer's files, local or a repository's, and a local file's last versions
+  // (lib/contentStore.js) : the versions after the files, their foreign key needs them
+  const contentFiles = fs.readFileSync(`${__dirname}/../db/create_content_files_table.sql`);
+  await checkPromise(addTable("content_files", contentFiles.toString()), messages, success, failed);
+  const contentVersions = fs.readFileSync(`${__dirname}/../db/create_content_file_versions_table.sql`);
+  await checkPromise(addTable("content_file_versions", contentVersions.toString()), messages, success, failed);
   // a JWT authentication provider (#1619, lib/externalJwt.js) : the audience its tokens are issued
   // for, the claims that name the user and its groups ; NULL for the other providers
   await checkPromise(addColumn("oauth2_providers", "audience", "TEXT", true, "NULL"), messages, success, failed);
