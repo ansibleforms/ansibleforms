@@ -2030,7 +2030,7 @@ defineExpose({
   --bs-btn-bg: color-mix(in srgb, var(--af-approve) 5%, transparent);
   --bs-btn-hover-color: var(--bs-warning-text-emphasis);
   --bs-btn-hover-border-color: var(--bs-warning-text-emphasis);
-  --bs-btn-hover-bg: color-mix(in srgb, var(--af-approve) 14%, transparent);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--af-approve) 10%, transparent);
   --bs-btn-active-color: var(--bs-warning-text-emphasis);
   --bs-btn-active-border-color: var(--bs-warning-text-emphasis);
   --bs-btn-active-bg: color-mix(in srgb, var(--af-approve) 20%, transparent);
