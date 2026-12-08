@@ -257,6 +257,8 @@ export default {
     jobsWaiting: 'Trabajos pendientes de aprobación',
     buildersWaiting: 'Builders pendientes de aprobación',
     runnersWaiting: 'Runners pendientes de aprobación',
+    reposPullFailed: 'Repositorios con un pull fallido',
+    reposPushFailed: 'Repositorios con un push fallido',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'El diseñador está bloqueado por ti.',
     designerLockedBy: 'El diseñador está bloqueado por {user}.',

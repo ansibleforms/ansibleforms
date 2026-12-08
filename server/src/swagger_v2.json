@@ -1502,6 +1502,15 @@
         }
       }
     },
+    "/repository/failed/count": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["repository"],
+        "summary": "Count the repositories whose last pull or push failed",
+        "description": "For the header's bell: pull, the repositories whose last pull failed; push, those whose last push failed",
+        "responses": { "200": { "description": "{ pull, push }" } }
+      }
+    },
     "/repository/{name}": {
       "get": {
         "tags": ["repository"],

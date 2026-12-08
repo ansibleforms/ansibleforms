@@ -92,6 +92,13 @@ watch(
   () => store.profile,
   () => State.refreshPausedJobs().catch(() => {}),
 );
+// the repositories whose last pull or push failed : again as a repository's state changes (a
+// pull or a push ends), and once the profile is known
+function refreshRepoFailures() {
+  State.refreshRepoFailures().catch(() => {});
+}
+useLiveEvent('repositories', refreshRepoFailures);
+watch(() => store.profile, refreshRepoFailures, { immediate: true });
 // the Jobs menu's counts, read as the user enters the site (lib/jobsMenuCounts.js) : the jobs
 // pages open with every badge already there. Once per sign-in, the menu keeps them fresh after
 watch(
@@ -99,9 +106,9 @@ watch(
   (options) => preloadJobsMenu(options),
   { immediate: true },
 );
-// the bell : a menu of what waits for someone - the paused jobs, then what waits for an approval
-// (the jobs, the runners, the builders) - each with its count, the ones the user may see ; the
-// bell's own count their total
+// the bell : a menu of what waits for someone - the paused jobs, what waits for an approval (the
+// jobs, the runners, the builders), the repositories whose last pull or push failed - each with
+// its count, the ones the user may see ; the bell's own count their total
 const bellItems = computed(() =>
   [
     {
@@ -131,6 +138,18 @@ const bellItems = computed(() =>
       icon: 'hammer',
       count: store.builderApprovals,
       to: '/settings/builders',
+    },
+    {
+      key: 'pull',
+      label: t('nav.reposPullFailed'),
+      count: store.repoFailures.pull,
+      to: '/settings/repositories',
+    },
+    {
+      key: 'push',
+      label: t('nav.reposPushFailed'),
+      count: store.repoFailures.push,
+      to: '/settings/repositories',
     },
   ].filter((i) => mayOpen(i.to, store.profile?.options)),
 );

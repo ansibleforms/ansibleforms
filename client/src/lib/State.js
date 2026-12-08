@@ -175,6 +175,18 @@ var State = {
     store.runnerApprovals = Number(res?.data?.count) || 0;
   },
 
+  // the repositories whose last pull, and last push, failed, for the header bell : only for a
+  // user who sees the repositories
+  async refreshRepoFailures() {
+    const store = useAppStore();
+    if (!mayOpen('/settings/repositories', store.profile?.options)) {
+      store.repoFailures = { pull: 0, push: 0 };
+      return;
+    }
+    const res = await axios.get('/api/v2/repository/failed/count').catch(() => null);
+    store.repoFailures = { pull: Number(res?.data?.pull) || 0, push: Number(res?.data?.push) || 0 };
+  },
+
   // the builders waiting for approval, for the header bell : only for a user who sees them
   async refreshBuilderApprovals() {
     const store = useAppStore();

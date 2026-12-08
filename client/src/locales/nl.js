@@ -258,6 +258,8 @@ export default {
     jobsWaiting: 'Jobs die wachten op goedkeuring',
     buildersWaiting: 'Builders die wachten op goedkeuring',
     runnersWaiting: 'Runners die wachten op goedkeuring',
+    reposPullFailed: 'Repositories met een mislukte pull',
+    reposPushFailed: 'Repositories met een mislukte push',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'De ontwerper is door u vergrendeld.',
     designerLockedBy: 'De ontwerper is vergrendeld door {user}.',

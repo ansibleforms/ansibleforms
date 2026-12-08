@@ -5,6 +5,9 @@ import repositoryController from '../../controllers/v2/repository.controller.js'
 router.get('/', repositoryController.find);
 // Create a new repository
 router.post('/', repositoryController.create);
+// how many repositories' last pull, and last push, failed (the header's bell) : two segments,
+// so no repository's name can stand for it
+router.get('/failed/count', repositoryController.failedCount);
 // Retrieve a single repository with id
 router.get('/:name', repositoryController.findByName);
 // what turning its object usages on or off would do (changes nothing)

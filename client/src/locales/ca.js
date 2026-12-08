@@ -257,6 +257,8 @@ export default {
     jobsWaiting: "Feines pendents d'aprovació",
     buildersWaiting: "Builders pendents d'aprovació",
     runnersWaiting: "Runners pendents d'aprovació",
+    reposPullFailed: 'Repositoris amb un pull fallit',
+    reposPushFailed: 'Repositoris amb un push fallit',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'Tens bloquejat el dissenyador.',
     designerLockedBy: '{user} té bloquejat el dissenyador.',

@@ -258,6 +258,8 @@ export default {
     jobsWaiting: 'Jobs warten auf Freigabe',
     buildersWaiting: 'Builder warten auf Freigabe',
     runnersWaiting: 'Runner warten auf Freigabe',
+    reposPullFailed: 'Repositories mit fehlgeschlagenem Pull',
+    reposPushFailed: 'Repositories mit fehlgeschlagenem Push',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'Der Designer ist von Ihnen gesperrt.',
     designerLockedBy: 'Der Designer ist von {user} gesperrt.',

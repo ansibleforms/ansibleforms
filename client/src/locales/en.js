@@ -255,6 +255,8 @@ export default {
     jobsWaiting: 'Jobs waiting for approval',
     buildersWaiting: 'Builders waiting for approval',
     runnersWaiting: 'Runners waiting for approval',
+    reposPullFailed: 'Repositories with a failed pull',
+    reposPushFailed: 'Repositories with a failed push',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'The designer is locked by you.',
     designerLockedBy: 'The designer is locked by {user}.',

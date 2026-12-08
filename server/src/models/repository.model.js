@@ -28,6 +28,7 @@ const OBJECT_FLAGS = USAGE_TYPES.filter((t) => t.objects).map((t) => t.flag);
 const CLAIM_MAX_HOURS = 2;
 import { friendlyPullError, configRepoFromPath } from "../lib/forms-git.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
+import { publish } from "../lib/liveEvents.js";
 
 // the user git sends with a token when a credential keeps none : any one works with a GitHub,
 // GitLab or Azure DevOps token, oauth2 is GitLab's documented one
@@ -271,7 +272,26 @@ class Repository extends CrudModel {
   static async writeState(sql, params = [], key) {
     const res = await mysql.do(sql, params);
     Repository.evictCache(key);
+    // the browsers re-read what they show of the repositories (the header bell's failed pulls
+    // and pushes) : coalesced, a pull's many state writes are one event a second at most
+    publish("repositories");
     return res;
+  }
+
+  /**
+   * Counts the repositories whose last pull failed and those whose last push failed, for the
+   * header's bell.
+   *
+   * Returns:
+   *   Promise<{pull: number, push: number}>: how many of each.
+   */
+  static async countFailed() {
+    const res = await mysql.do(
+      "SELECT COALESCE(SUM(pull_status = 'failed'), 0) AS pull, COALESCE(SUM(push_status = 'failed'), 0) AS push FROM AnsibleForms.`repositories`",
+      [],
+      true
+    );
+    return { pull: Number(res?.[0]?.pull) || 0, push: Number(res?.[0]?.push) || 0 };
   }
 
   // Override create to trigger clone after creation
