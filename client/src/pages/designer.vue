@@ -46,17 +46,6 @@ const lockLoading = ref(false);
 // the views (config/designerViews.js) : name is the internal key (warnings and the editors switch
 // on it), label what the menu shows, description the line under the page title
 const tabs = designerViews(t);
-// the sections still to build : every section but the ones built
-const BUILT_SECTIONS = [
-  'Categories',
-  'Constants',
-  'Forms',
-  'Inventories',
-  'Playbooks',
-  'VarsFiles',
-  'Workflows',
-  'RteImages',
-];
 // the EE images (AppEeImages) ; their builds are jobs (the Jobs page), their builders Connections > Builders :
 // each section its own component, its toolbar its actions
 const RTE_SECTIONS = ['RteImages'];
@@ -65,7 +54,6 @@ const rteSection = ref(null);
 // unless a role gives them ; the images themselves follow allowRteDesign
 const canBuildRte = computed(() => !!store.profile?.options?.allowRteBuild);
 const canDesignRte = computed(() => store.profile?.options?.allowRteDesign !== false);
-const draftSections = tabs.map((x) => x.name).filter((name) => !BUILT_SECTIONS.includes(name));
 // the views in the menu, alphabetically by their (translated) label
 const sortedTabs = computed(() => [...tabs].sort((a, b) => a.label().localeCompare(b.label(), locale.value)));
 // The designer's addresses : a view at /designer/<view> (/designer/categories), the form being
@@ -1636,34 +1624,6 @@ provide('designer', {
                     :theme="editorTheme"
                     :editorStyle="editorStyle('100%')"
                     @init="onEditorInit"
-                  />
-                </div>
-                <!-- a section's preview, still to build -->
-                <div
-                  v-else-if="loaded && draftSections.includes(currentTab) && editorView === 'preview'"
-                  class="designer-visual d-flex flex-column"
-                >
-                  <AppDesignerEmpty :icon="'eye'" :title="t('designer.noFiles')" :text="t('designer.sectionToBuild')" />
-                </div>
-                <div
-                  v-else-if="loaded && draftSections.includes(currentTab) && editorView === 'visual'"
-                  class="designer-visual d-flex flex-column"
-                >
-                  <AppDesignerEmpty
-                    :icon="tabs.find((x) => x.name === currentTab)?.icon"
-                    :title="t('designer.noFiles')"
-                    :text="t('designer.sectionToBuild')"
-                  />
-                </div>
-                <!-- a section still to build : nothing to edit yet, nothing typed to lose -->
-                <div
-                  v-else-if="loaded && draftSections.includes(currentTab)"
-                  class="designer-visual d-flex flex-column"
-                >
-                  <AppDesignerEmpty
-                    :icon="tabs.find((x) => x.name === currentTab)?.icon"
-                    :title="t('designer.noFiles')"
-                    :text="t('designer.sectionToBuild')"
                   />
                 </div>
               </div>

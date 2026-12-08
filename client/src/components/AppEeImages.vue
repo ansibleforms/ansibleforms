@@ -1007,6 +1007,8 @@ async function save() {
       selected.value = null;
       draft.value = null;
       fileAt.value = null;
+      // the one open is gone from its file : the first one instead
+      await openFirst();
       return;
     }
     selected.value = next.name;
@@ -1055,6 +1057,8 @@ async function remove(name = selected.value) {
     if (fileMode.value && found?.repository === fileAt.value.repository && found?.file === fileAt.value.file) {
       if (await readFile(fileAt.value.repository, fileAt.value.file)) showEntry(selected.value);
     }
+    // the one open deleted : the first one instead
+    if (!draft.value) await openFirst();
   } catch (e) {
     toast.error(why(e));
   } finally {
@@ -1202,7 +1206,13 @@ const tools = useSectionTools({
   setText: (text) => (yamlModel.value = text),
   diffTexts: () => (openName.value ? { saved: savedText(), current: yamlModel.value || '' } : null),
   downloadFile: () => (openName.value ? { text: yamlModel.value, name: `${openName.value}.yaml` } : null),
-  revert,
+  // Revert on a new one, never saved : it goes, and the first one opens (leaving for another one
+  // reverts through the guard, which then opens that one)
+  revert: () => {
+    const wasNew = isNew.value;
+    revert();
+    if (wasNew) openFirst();
+  },
   canFormat: () => !busy.value && !!openName.value && !props.readOnly,
   canDiff: () => !busy.value && !!openName.value && dirty.value,
   canDownload: () => !busy.value && !!openName.value,
@@ -1325,12 +1335,20 @@ function restoreText(text) {
  */
 async function loadAndOpen() {
   await load();
+  await openFirst();
+  firstLoaded.value = true;
+}
+
+/**
+ * Opens the first execution environment the explorer lists, when none is open : the section never
+ * shows an empty editor while it has some (on its load, and after the one open is gone).
+ */
+async function openFirst() {
   await openFirstExplorerItem({
     isOpen: () => !!draft.value,
     paths: images.value.map((i) => `${i.repository}/${i.name}`),
     open: (path) => open(path.slice(path.indexOf('/') + 1)),
   });
-  firstLoaded.value = true;
 }
 
 onMounted(loadAndOpen);
@@ -1383,14 +1401,8 @@ defineExpose({
       <AppDesignerEmpty
         v-if="!draft"
         icon="cubes"
-        :title="images.length ? t('designer.rte.noneOpen') : t('designer.noFiles')"
-        :text="
-          repositories.length
-            ? images.length
-              ? t('designer.rte.pickOne')
-              : t('designer.rte.noImages')
-            : t('designer.rte.noRepository')
-        "
+        :title="t('designer.noFiles')"
+        :text="t('designer.files.noFiles', { button: t('designer.rte.new') })"
       />
       <!-- Files : the Dockerfile a builder is handed and the files it copies -->
       <div v-else-if="view === 'preview'" class="af-rte-preview af-files-visual">
@@ -1741,7 +1753,7 @@ defineExpose({
         </template>
         <template #after>
           <div v-if="!rows.some((r) => !r.root)" class="small text-body-secondary py-2">
-            {{ filter ? t('common.noFilterMatch') : t('designer.rte.noImages') }}
+            {{ filter ? t('common.noFilterMatch') : t('designer.noFiles') }}
           </div>
         </template>
       </AppFileExplorer>
