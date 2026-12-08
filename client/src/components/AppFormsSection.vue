@@ -1442,11 +1442,12 @@ defineExpose({ actions, refreshPreview, tools, visualEditor });
       <template v-if="loaded">
         <!-- nothing selected (or the selection was just deleted) : the
              pane would be blank, so say what to do with it -->
-        <div v-if="!editorTarget" class="d-flex flex-column align-items-center justify-content-center py-5 text-muted">
-          <FaIcon icon="pen-to-square" style="font-size: 2.5rem; opacity: 0.3" class="mb-3" />
-          <p class="mb-3 fw-semibold" style="font-size: 1.2rem">{{ t('designer.noFormSelected') }}</p>
-          <p class="fs-6 mb-0">{{ t('designer.noFormSelectedHint') }}</p>
-        </div>
+        <AppDesignerEmpty
+          v-if="!editorTarget"
+          icon="pen-to-square"
+          :title="t('designer.noFiles')"
+          :text="t('designer.files.noFiles', { button: t('designer.newFile') })"
+        />
         <!-- ONE editor, keyed by the form it edits. This used to be rendered
              inside v-for="f in files", and `files` is derived from the PARSED
              yaml : the moment a keystroke left the document invalid the form's

@@ -81,7 +81,14 @@ const listed = ref(false);
 // (AppSkeleton), never its empty state ; a reload keeps what shows
 const firstLoaded = ref(false);
 // a section with nothing in it shows no explorer (its New file is in the toolbar)
-const sectionEmpty = computed(() => listed.value && !listing.value.files.length && !extraFolders.value.length);
+// the toolbar's New button, as its tooltip names it : the empty section says which to use
+const newButton = computed(() =>
+  isInventories.value
+    ? t('designer.files.newInventory')
+    : isWorkflows.value
+      ? t('designer.files.newWorkflow')
+      : t('designer.newFile'),
+);
 
 // the dialogs : a new file, a new folder, a delete (leaving a file with changes : the app's
 // Unsaved changes dialog, see askThenGo)
@@ -222,9 +229,15 @@ const varsEditor = ref(null);
 
 // ─── load ─────────────────────────────────────────────────────────────────────
 /**
- * Loads the list of files ; the file open stays open while it is still there.
+ * Loads the list of files ; the file open stays open while it is still there, and when it is gone
+ * (deleted, or a pull took it away) the section opens its first file again, as on its first load.
+ *
+ * Args:
+ *   reopen (boolean, optional): open the first file when the one open is gone ; false when the
+ *     caller opens one of its own next (the file just moved).
  */
-async function loadList() {
+async function loadList({ reopen = true } = {}) {
+  let gone = false;
   loading.value = true;
   try {
     const result = await axios.get(api.value);
@@ -237,12 +250,15 @@ async function loadList() {
     if (selected.value && !paths.has(selected.value)) {
       selected.value = '';
       content.value = loadedContent.value = '';
+      gone = true;
     }
   } catch (err) {
     toast.error(Helpers.parseAxiosResponseError(err, 'Failed to list the files'));
   } finally {
     loading.value = false;
   }
+  // the file open is gone : never an empty editor while the section has files
+  if (gone && reopen) await openFirst();
 }
 
 /**
@@ -464,7 +480,7 @@ const createHelp = computed(() => {
  */
 async function adoptInto(inventory, repository) {
   const done = await moveAndPush({ inventory, repository });
-  await loadList();
+  await loadList({ reopen: !done });
   if (done) await open(`${repository}/inventory.yaml`, true);
   return done;
 }
@@ -712,10 +728,7 @@ async function remove() {
   try {
     await axios.delete(`${api.value}/file`, { params: { path } });
     deleting.value = '';
-    if (selected.value === path) {
-      selected.value = '';
-      content.value = loadedContent.value = '';
-    }
+    // the file open deleted : loadList finds it gone, and opens the first file instead
     toast.success(t('designer.files.deleted', { path }));
     await loadList();
   } catch (err) {
@@ -789,13 +802,21 @@ const tools = useSectionTools({
  */
 async function loadAndOpen() {
   await loadList();
+  await openFirst();
+  firstLoaded.value = true;
+}
+
+/**
+ * Opens the first file the explorer lists (for the inventories, the first inventory's
+ * inventory.yaml), when none is open : a section with files never shows an empty editor.
+ */
+async function openFirst() {
   await openFirstExplorerItem({
     isOpen: () => !!selected.value,
     paths: listing.value.files.map((f) => f.path),
     accept: isInventories.value ? (p) => inventoryFileRole(p).role === 'inventory' : undefined,
     open: (path) => open(path, true),
   });
-  firstLoaded.value = true;
 }
 
 watch(
@@ -848,21 +869,13 @@ defineExpose({
   <!-- its first load : its editor and its explorer as grey placeholders (AppSkeleton), never its
        empty state -->
   <AppSkeleton v-if="!firstLoaded" shape="section" :count="40" :columns="explorerColumns(treeWidthPct)" />
-  <div v-else class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
+  <div v-else class="af-files" :style="{ gridTemplateColumns: explorerColumns(treeWidthPct) }">
     <div class="af-files-editor">
       <AppDesignerEmpty
         v-if="!selected"
         :icon="kind === 'playbooks' ? 'file-code' : 'file-lines'"
-        :title="sectionEmpty ? t('designer.noFiles') : t('designer.files.noneOpen')"
-        :text="
-          listing.exists
-            ? listing.files.length
-              ? t('designer.files.pickOne')
-              : isInventories
-                ? t('designer.files.noInventories')
-                : t('designer.files.noFiles')
-            : t('designer.files.noFolder')
-        "
+        :title="t('designer.noFiles')"
+        :text="listing.exists ? t('designer.files.noFiles', { button: newButton }) : t('designer.files.noFolder')"
       />
       <!-- the Preview tab of a playbook : its outline, read only -->
       <div v-else-if="view === 'preview' && kind === 'playbooks'" class="af-files-visual">
@@ -949,10 +962,9 @@ defineExpose({
         @init="onEditorInit"
       />
     </div>
-    <!-- nothing in the section : no explorer at all -->
     <!-- the line to drag, or the chevron of the explorer folded away (AppExplorerHandle) -->
-    <AppExplorerHandle v-if="!sectionEmpty" @resize="startResize" />
-    <AppExplorerColumn v-if="!sectionEmpty && !explorerFolded" class="af-files-tree">
+    <AppExplorerHandle @resize="startResize" />
+    <AppExplorerColumn v-if="!explorerFolded" class="af-files-tree">
       <AppFileExplorer
         :explorer="explorer"
         :rows="rows"
@@ -1049,6 +1061,12 @@ defineExpose({
                 ><FaIcon icon="times"
               /></span>
             </span>
+          </div>
+        </template>
+        <!-- a search that matches nothing says so ; no file at all, the editor's frame says it -->
+        <template #after>
+          <div v-if="filter && !rows.some((r) => !r.root)" class="small text-body-secondary py-2">
+            {{ t('common.noFilterMatch') }}
           </div>
         </template>
       </AppFileExplorer>

@@ -31,6 +31,9 @@ import { useDesignerConfig } from '@/composables/useDesignerConfig';
 
 // the designer was the user's the last time this browser read its lock : drawn so until read
 const heldBefore = wasHeld();
+// the switch as it stands : the lock read, whether it is mine ; until then, what it was the last
+// time, as the page under it (the sections' placeholders, or Designer is not active), from the first frame
+const switchOn = computed(() => (lockRead.value ? !!lock.value?.match : heldBefore));
 // the sections' placeholders shown (before the lock is read when it was the user's, while it is
 // taken, while the configuration is read) : the editor's tabs too, grey (YAML, Visual, Preview)
 const sectionPlaceholders = computed(
@@ -46,17 +49,6 @@ const lockLoading = ref(false);
 // the views (config/designerViews.js) : name is the internal key (warnings and the editors switch
 // on it), label what the menu shows, description the line under the page title
 const tabs = designerViews(t);
-// the sections still to build : every section but the ones built
-const BUILT_SECTIONS = [
-  'Categories',
-  'Constants',
-  'Forms',
-  'Inventories',
-  'Playbooks',
-  'VarsFiles',
-  'Workflows',
-  'RteImages',
-];
 // the EE images (AppEeImages) ; their builds are jobs (the Jobs page), their builders Connections > Builders :
 // each section its own component, its toolbar its actions
 const RTE_SECTIONS = ['RteImages'];
@@ -65,7 +57,6 @@ const rteSection = ref(null);
 // unless a role gives them ; the images themselves follow allowRteDesign
 const canBuildRte = computed(() => !!store.profile?.options?.allowRteBuild);
 const canDesignRte = computed(() => store.profile?.options?.allowRteDesign !== false);
-const draftSections = tabs.map((x) => x.name).filter((name) => !BUILT_SECTIONS.includes(name));
 // the views in the menu, alphabetically by their (translated) label
 const sortedTabs = computed(() => [...tabs].sort((a, b) => a.label().localeCompare(b.label(), locale.value)));
 // The designer's addresses : a view at /designer/<view> (/designer/categories), the form being
@@ -890,6 +881,11 @@ async function restoreBackup() {
  * the switch: the reload inside setLock/deleteLock re-renders it once the answer is known.
  */
 function onLockToggle(event) {
+  // the lock not read yet : the switch shows what it was the last time, and waits for the read
+  if (!lockRead.value) {
+    if (event?.target) event.target.checked = switchOn.value;
+    return;
+  }
   const held = !!lock.value?.match;
   if (event?.target) event.target.checked = held;
   if (held) releaseLock();
@@ -1459,7 +1455,8 @@ provide('designer', {
                it marks what it finds in the YAML open. Disabled while the designer is off or someone
                else's, and on the Visual and Preview tabs -->
           <BsSearch v-model="editorSearch" :disabled="!lock?.match || editorView !== 'yaml'" />
-          <!-- shown from the start : off, disabled until the lock is read (lock false meanwhile) -->
+          <!-- shown from the start : as it was the last time (lib/designerHeld.js) until the lock is
+               read, then as it is ; a click waits for the read -->
           <popper v-if="lock && lock.lock && !lock.match">
             <!-- someone else's : the switch on and disabled, the lock is theirs until they
                    turn the designer off -->
@@ -1487,23 +1484,16 @@ provide('designer', {
             >{{ t('designer.release') }}</BsButton
           >
           <div v-else class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0">
-            <input
-              class="form-check-input"
-              type="checkbox"
-              :checked="lock.match"
-              :disabled="!lockRead"
-              @change="onLockToggle"
-              role="button"
-            />
+            <input class="form-check-input" type="checkbox" :checked="switchOn" @change="onLockToggle" role="button" />
             <label
               class="form-check-label"
-              :class="lock.match ? 'text-success' : ''"
+              :class="switchOn ? 'text-success' : ''"
               style="margin-left: 0.75rem"
               role="button"
               @click="lockRead && onLockToggle()"
             >
-              <font-awesome-icon :icon="lock.match ? 'lock' : 'unlock'" size="sm" class="me-1" />{{
-                lock.match ? t('designer.lockedByMe') : t('designer.startDesigner')
+              <font-awesome-icon :icon="switchOn ? 'lock' : 'unlock'" size="sm" class="me-1" />{{
+                switchOn ? t('designer.lockedByMe') : t('designer.startDesigner')
               }}
             </label>
           </div>
@@ -1636,34 +1626,6 @@ provide('designer', {
                     :theme="editorTheme"
                     :editorStyle="editorStyle('100%')"
                     @init="onEditorInit"
-                  />
-                </div>
-                <!-- a section's preview, still to build -->
-                <div
-                  v-else-if="loaded && draftSections.includes(currentTab) && editorView === 'preview'"
-                  class="designer-visual d-flex flex-column"
-                >
-                  <AppDesignerEmpty :icon="'eye'" :title="t('designer.noFiles')" :text="t('designer.sectionToBuild')" />
-                </div>
-                <div
-                  v-else-if="loaded && draftSections.includes(currentTab) && editorView === 'visual'"
-                  class="designer-visual d-flex flex-column"
-                >
-                  <AppDesignerEmpty
-                    :icon="tabs.find((x) => x.name === currentTab)?.icon"
-                    :title="t('designer.noFiles')"
-                    :text="t('designer.sectionToBuild')"
-                  />
-                </div>
-                <!-- a section still to build : nothing to edit yet, nothing typed to lose -->
-                <div
-                  v-else-if="loaded && draftSections.includes(currentTab)"
-                  class="designer-visual d-flex flex-column"
-                >
-                  <AppDesignerEmpty
-                    :icon="tabs.find((x) => x.name === currentTab)?.icon"
-                    :title="t('designer.noFiles')"
-                    :text="t('designer.sectionToBuild')"
                   />
                 </div>
               </div>

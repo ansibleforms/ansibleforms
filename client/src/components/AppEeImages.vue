@@ -358,10 +358,6 @@ async function rebuildStale() {
 }
 
 const onlineBuilders = computed(() => builders.value.filter((b) => b.online).length);
-// the images by repository, as the explorer shows them
-// ─── the explorer (as the other sections' file explorers, AppProjectFiles) ───
-// no repository used for EE images : no explorer at all
-const sectionEmpty = computed(() => !repositories.value.length);
 // the section's first load done (its images read, the first one open) : until then its placeholders
 // (AppSkeleton), never its empty state ; a reload keeps what shows
 const firstLoaded = ref(false);
@@ -1007,6 +1003,8 @@ async function save() {
       selected.value = null;
       draft.value = null;
       fileAt.value = null;
+      // the one open is gone from its file : the first one instead
+      await openFirst();
       return;
     }
     selected.value = next.name;
@@ -1055,6 +1053,8 @@ async function remove(name = selected.value) {
     if (fileMode.value && found?.repository === fileAt.value.repository && found?.file === fileAt.value.file) {
       if (await readFile(fileAt.value.repository, fileAt.value.file)) showEntry(selected.value);
     }
+    // the one open deleted : the first one instead
+    if (!draft.value) await openFirst();
   } catch (e) {
     toast.error(why(e));
   } finally {
@@ -1202,7 +1202,13 @@ const tools = useSectionTools({
   setText: (text) => (yamlModel.value = text),
   diffTexts: () => (openName.value ? { saved: savedText(), current: yamlModel.value || '' } : null),
   downloadFile: () => (openName.value ? { text: yamlModel.value, name: `${openName.value}.yaml` } : null),
-  revert,
+  // Revert on a new one, never saved : it goes, and the first one opens (leaving for another one
+  // reverts through the guard, which then opens that one)
+  revert: () => {
+    const wasNew = isNew.value;
+    revert();
+    if (wasNew) openFirst();
+  },
   canFormat: () => !busy.value && !!openName.value && !props.readOnly,
   canDiff: () => !busy.value && !!openName.value && dirty.value,
   canDownload: () => !busy.value && !!openName.value,
@@ -1325,12 +1331,20 @@ function restoreText(text) {
  */
 async function loadAndOpen() {
   await load();
+  await openFirst();
+  firstLoaded.value = true;
+}
+
+/**
+ * Opens the first execution environment the explorer lists, when none is open : the section never
+ * shows an empty editor while it has some (on its load, and after the one open is gone).
+ */
+async function openFirst() {
   await openFirstExplorerItem({
     isOpen: () => !!draft.value,
     paths: images.value.map((i) => `${i.repository}/${i.name}`),
     open: (path) => open(path.slice(path.indexOf('/') + 1)),
   });
-  firstLoaded.value = true;
 }
 
 onMounted(loadAndOpen);
@@ -1378,19 +1392,13 @@ defineExpose({
        empty state -->
   <AppSkeleton v-if="!firstLoaded" shape="section" :count="40" :columns="explorerColumns(treeWidthPct)" />
   <!-- the editor and, on its right, the explorer, as the other sections' (AppProjectFiles) -->
-  <div v-else class="af-files" :style="{ gridTemplateColumns: sectionEmpty ? '1fr' : explorerColumns(treeWidthPct) }">
+  <div v-else class="af-files" :style="{ gridTemplateColumns: explorerColumns(treeWidthPct) }">
     <div class="af-files-editor">
       <AppDesignerEmpty
         v-if="!draft"
         icon="cubes"
-        :title="images.length ? t('designer.rte.noneOpen') : t('designer.noFiles')"
-        :text="
-          repositories.length
-            ? images.length
-              ? t('designer.rte.pickOne')
-              : t('designer.rte.noImages')
-            : t('designer.rte.noRepository')
-        "
+        :title="t('designer.noFiles')"
+        :text="t('designer.files.noFiles', { button: t('designer.rte.new') })"
       />
       <!-- Files : the Dockerfile a builder is handed and the files it copies -->
       <div v-else-if="view === 'preview'" class="af-rte-preview af-files-visual">
@@ -1665,9 +1673,9 @@ defineExpose({
     </div>
     <!-- the line between the editor and the explorer : dragged, it sets the explorer's width ; the
          explorer folded away, its chevron (AppExplorerHandle) -->
-    <AppExplorerHandle v-if="!sectionEmpty" @resize="startResize" />
+    <AppExplorerHandle @resize="startResize" />
     <!-- the images, in the folders of their files -->
-    <AppExplorerColumn v-if="!sectionEmpty && !explorerFolded" class="af-files-tree">
+    <AppExplorerColumn v-if="!explorerFolded" class="af-files-tree">
       <AppFileExplorer
         :explorer="explorer"
         :rows="rows"
@@ -1740,8 +1748,8 @@ defineExpose({
           </div>
         </template>
         <template #after>
-          <div v-if="!rows.some((r) => !r.root)" class="small text-body-secondary py-2">
-            {{ filter ? t('common.noFilterMatch') : t('designer.rte.noImages') }}
+          <div v-if="filter && !rows.some((r) => !r.root)" class="small text-body-secondary py-2">
+            {{ t('common.noFilterMatch') }}
           </div>
         </template>
       </AppFileExplorer>
