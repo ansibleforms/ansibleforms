@@ -2399,7 +2399,6 @@ export default {
       themeSystem: 'Follow the browser',
       configSource: 'Configuration source',
       configSourceHelp: 'Choose where the configuration (categories, roles, constants) is loaded from.',
-      tabConfiguration: 'Configuration',
       configSourceDatabase: 'Database',
       duplicateConstantKey: "Duplicate constant key '{key}', keys must be unique within the same level.",
       constantKeyRequired: 'Constant key is required on row {row}.',
@@ -2408,14 +2407,6 @@ export default {
       duplicateCategoryName: "Duplicate category name '{name}', names must be unique within the same level.",
       invalidCategoryName:
         "Invalid category name on row {row}: '{name}'. A name must be 2 to 50 characters and cannot contain '/'.",
-      importToDatabase: 'Import config.yaml to database',
-      exportToFile: 'Export database to config.yaml',
-      importConfirmTitle: 'Import to database',
-      importConfirmText:
-        'This will overwrite the configuration stored in the database with the contents of config.yaml. Continue?',
-      exportConfirmTitle: 'Export to file',
-      exportConfirmText:
-        'This will overwrite config.yaml on disk with the configuration stored in the database. Continue?',
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
       envGroupSecurity: 'Security',
@@ -3093,8 +3084,7 @@ export default {
     fixWarnings: 'Fix the warnings before saving.',
     newFormExists: "Form 'New Form' already exists.",
     backupRestored: 'Backup restored',
-    restoreConfigOnly:
-      'Forms are stored in git and are not affected; only the base configuration (categories, roles, constants) will be restored.',
+    restoreLocalOnly: 'Puts back the local Designer files of an app backup; repositories come from git.',
     chooseIcon: 'Choose icon',
     chooseBackground: 'Choose background',
     searchIcons: 'Search icons',

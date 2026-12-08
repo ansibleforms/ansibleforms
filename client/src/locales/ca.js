@@ -2518,7 +2518,6 @@ export default {
       themeSystem: 'Segueix el navegador',
       configSource: 'Origen de la configuració',
       configSourceHelp: "Tria d'on es carrega la configuració (categories, rols, constants).",
-      tabConfiguration: 'Configuració',
       configSourceDatabase: 'Base de dades',
       duplicateConstantKey: "Clau de constant duplicada '{key}', les claus han de ser úniques dins del mateix nivell.",
       constantKeyRequired: 'Cal la clau de la constant a la fila {row}.',
@@ -2527,14 +2526,6 @@ export default {
       duplicateCategoryName: "Nom de categoria duplicat '{name}', els noms han de ser únics dins del mateix nivell.",
       invalidCategoryName:
         "Nom de categoria no vàlid a la fila {row}: '{name}'. Un nom ha de tenir entre 2 i 50 caràcters i no pot contenir '/'.",
-      importToDatabase: 'Importa config.yaml a la base de dades',
-      exportToFile: 'Exporta la base de dades a config.yaml',
-      importConfirmTitle: 'Importa a la base de dades',
-      importConfirmText:
-        'Això sobreescriurà la configuració desada a la base de dades amb el contingut de config.yaml. Vols continuar?',
-      exportConfirmTitle: 'Exporta a un fitxer',
-      exportConfirmText:
-        'Això sobreescriurà el config.yaml del disc amb la configuració desada a la base de dades. Vols continuar?',
       envGroupDatabase: 'Base de dades',
       envGroupServer: 'Servidor',
       envGroupSecurity: 'Seguretat',
@@ -3221,8 +3212,7 @@ export default {
     fixWarnings: 'Corregeix els avisos abans de desar.',
     newFormExists: "El formulari 'New Form' ja existeix.",
     backupRestored: "S'ha restaurat la còpia de seguretat",
-    restoreConfigOnly:
-      'Els formularis es desen a git i no es veuen afectats; només es restaurarà la configuració base (categories, rols, constants).',
+    restoreLocalOnly: "Restaura els fitxers locals del Designer d'una còpia; els repositoris venen de git.",
     chooseIcon: 'Tria una icona',
     chooseBackground: 'Tria un fons',
     searchIcons: 'Cerca icones',

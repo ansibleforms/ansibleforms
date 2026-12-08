@@ -2519,7 +2519,6 @@ export default {
       themeSystem: 'Suivre le navigateur',
       configSource: 'Source de configuration',
       configSourceHelp: "Choisissez d'où la configuration (catégories, rôles, constantes) est chargée.",
-      tabConfiguration: 'Configuration',
       configSourceDatabase: 'Base de données',
       duplicateConstantKey: "Clé de constante '{key}' en double, les clés doivent être uniques au même niveau.",
       constantKeyRequired: 'Une clé de constante est requise à la ligne {row}.',
@@ -2528,14 +2527,6 @@ export default {
       duplicateCategoryName: "Nom de catégorie '{name}' en double, les noms doivent être uniques au même niveau.",
       invalidCategoryName:
         "Nom de catégorie invalide à la ligne {row} : '{name}'. Un nom doit comporter de 2 à 50 caractères et ne peut pas contenir '/'.",
-      importToDatabase: 'Importer config.yaml vers la base de données',
-      exportToFile: 'Exporter la base de données vers config.yaml',
-      importConfirmTitle: 'Importer dans la base de données',
-      importConfirmText:
-        'Cela remplacera la configuration stockée dans la base de données par le contenu de config.yaml. Continuer ?',
-      exportConfirmTitle: 'Exporter vers un fichier',
-      exportConfirmText:
-        'Cela remplacera config.yaml sur le disque par la configuration stockée dans la base de données. Continuer ?',
       envGroupDatabase: 'Base de données',
       envGroupServer: 'Serveur',
       envGroupSecurity: 'Sécurité',
@@ -3223,8 +3214,7 @@ export default {
     fixWarnings: "Corrigez les avertissements avant d'enregistrer.",
     newFormExists: "Le formulaire 'New Form' existe déjà.",
     backupRestored: 'Sauvegarde restaurée',
-    restoreConfigOnly:
-      'Les formulaires sont stockés dans git et ne sont pas affectés ; seule la configuration de base (catégories, rôles, constantes) sera restaurée.',
+    restoreLocalOnly: "Restaure les fichiers locaux du Designer d'une sauvegarde ; les dépôts viennent de git.",
     chooseIcon: 'Choisir une icône',
     chooseBackground: 'Choisir un arrière-plan',
     searchIcons: 'Rechercher des icônes',

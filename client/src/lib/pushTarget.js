@@ -38,22 +38,17 @@ export function repositoryOfFile(path, repositories) {
 }
 
 /**
- * Whether the categories or the constants are local : no repository holds them, and they are not
- * in a repository's base configuration either (files of the local forms folder, or the base
- * configuration kept locally : its file or the database copy).
+ * Whether the categories or the constants are local : no repository holds them, their files are
+ * the local ones in the database.
  *
  * Args:
  *   info (object|null): the key's entry of /api/v2/config/keyfiles ({ repository, local, files }).
- *   where (object): { baseRepository (the repository the base configuration's file is in, null
- *     when local), configInDatabase (the base configuration is the database copy) }.
  *
  * Returns:
  *   boolean: true when its Push moves it into a repository.
  */
-export function keyIsLocal(info, { baseRepository = null, configInDatabase = false } = {}) {
-  if (!info || info.repository) return false;
-  if (info.local && (info.files || []).length) return true;
-  return configInDatabase || !baseRepository;
+export function keyIsLocal(info) {
+  return !!info && !info.repository;
 }
 
 /**

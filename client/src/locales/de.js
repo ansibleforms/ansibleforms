@@ -2463,7 +2463,6 @@ export default {
       themeSystem: 'Dem Browser folgen',
       configSource: 'Konfigurationsquelle',
       configSourceHelp: 'Wählen Sie, woher die Konfiguration (Kategorien, Rollen, Konstanten) geladen wird.',
-      tabConfiguration: 'Konfiguration',
       configSourceDatabase: 'Datenbank',
       duplicateConstantKey:
         "Doppelter Konstantenschlüssel '{key}', Schlüssel müssen innerhalb derselben Ebene eindeutig sein.",
@@ -2473,14 +2472,6 @@ export default {
       duplicateCategoryName: "Doppelter Kategoriename '{name}', Namen müssen innerhalb derselben Ebene eindeutig sein.",
       invalidCategoryName:
         "Ungültiger Kategoriename in Zeile {row}: '{name}'. Ein Name muss 2 bis 50 Zeichen lang sein und darf kein '/' enthalten.",
-      importToDatabase: 'config.yaml in Datenbank importieren',
-      exportToFile: 'Datenbank in config.yaml exportieren',
-      importConfirmTitle: 'In Datenbank importieren',
-      importConfirmText:
-        'Dadurch wird die in der Datenbank gespeicherte Konfiguration mit dem Inhalt von config.yaml überschrieben. Fortfahren?',
-      exportConfirmTitle: 'In Datei exportieren',
-      exportConfirmText:
-        'Dadurch wird config.yaml auf der Festplatte mit der in der Datenbank gespeicherten Konfiguration überschrieben. Fortfahren?',
       envGroupDatabase: 'Datenbank',
       envGroupServer: 'Server',
       envGroupSecurity: 'Sicherheit',
@@ -3172,8 +3163,7 @@ export default {
     fixWarnings: 'Beheben Sie die Warnungen vor dem Speichern.',
     newFormExists: "Formular 'New Form' existiert bereits.",
     backupRestored: 'Backup wiederhergestellt',
-    restoreConfigOnly:
-      'Formulare liegen in Git und sind nicht betroffen; nur die Basiskonfiguration (Kategorien, Rollen, Konstanten) wird wiederhergestellt.',
+    restoreLocalOnly: 'Stellt die lokalen Designer-Dateien eines App-Backups wieder her; Repositorys bleiben in Git.',
     chooseIcon: 'Symbol wählen',
     chooseBackground: 'Hintergrund wählen',
     searchIcons: 'Symbole suchen',

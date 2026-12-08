@@ -2448,7 +2448,6 @@ export default {
       themeSystem: 'Seguir o navegador',
       configSource: 'Origem da configuração',
       configSourceHelp: 'Escolha de onde é carregada a configuração (categorias, funções, constantes).',
-      tabConfiguration: 'Configuração',
       configSourceDatabase: 'Base de dados',
       duplicateConstantKey: "Chave de constante duplicada '{key}', as chaves têm de ser únicas dentro do mesmo nível.",
       constantKeyRequired: 'A chave da constante é obrigatória na linha {row}.',
@@ -2457,14 +2456,6 @@ export default {
       duplicateCategoryName: "Nome de categoria duplicado '{name}', os nomes têm de ser únicos dentro do mesmo nível.",
       invalidCategoryName:
         "Nome de categoria inválido na linha {row}: '{name}'. Um nome tem de ter entre 2 e 50 caracteres e não pode conter '/'.",
-      importToDatabase: 'Importar config.yaml para a base de dados',
-      exportToFile: 'Exportar a base de dados para config.yaml',
-      importConfirmTitle: 'Importar para a base de dados',
-      importConfirmText:
-        'Isto vai substituir a configuração guardada na base de dados pelo conteúdo do config.yaml. Continuar?',
-      exportConfirmTitle: 'Exportar para ficheiro',
-      exportConfirmText:
-        'Isto vai substituir o config.yaml no disco pela configuração guardada na base de dados. Continuar?',
       envGroupDatabase: 'Base de dados',
       envGroupServer: 'Servidor',
       envGroupSecurity: 'Segurança',
@@ -3151,8 +3142,7 @@ export default {
     fixWarnings: 'Corrija os avisos antes de guardar.',
     newFormExists: "O formulário 'New Form' já existe.",
     backupRestored: 'Cópia de segurança restaurada',
-    restoreConfigOnly:
-      'Os formulários estão guardados no git e não são afetados; só a configuração base (categorias, funções, constantes) vai ser restaurada.',
+    restoreLocalOnly: 'Repõe os ficheiros locais do Designer de uma cópia; os repositórios vêm do git.',
     chooseIcon: 'Escolher ícone',
     chooseBackground: 'Escolher fundo',
     searchIcons: 'Pesquisar ícones',

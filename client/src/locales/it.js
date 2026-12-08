@@ -2445,7 +2445,6 @@ export default {
       themeSystem: 'Segui il browser',
       configSource: 'Origine configurazione',
       configSourceHelp: 'Scegli da dove viene caricata la configurazione (categorie, ruoli, costanti).',
-      tabConfiguration: 'Configurazione',
       configSourceDatabase: 'Database',
       duplicateConstantKey: "Chiave costante '{key}' duplicata, le chiavi devono essere univoche allo stesso livello.",
       constantKeyRequired: 'La chiave della costante è obbligatoria alla riga {row}.',
@@ -2454,14 +2453,6 @@ export default {
       duplicateCategoryName: "Nome categoria '{name}' duplicato, i nomi devono essere univoci allo stesso livello.",
       invalidCategoryName:
         "Nome categoria non valido alla riga {row}: '{name}'. Un nome deve contenere da 2 a 50 caratteri e non può contenere '/'.",
-      importToDatabase: 'Importa config.yaml nel database',
-      exportToFile: 'Esporta database su config.yaml',
-      importConfirmTitle: 'Importa nel database',
-      importConfirmText:
-        'Questo sovrascriverà la configurazione memorizzata nel database con il contenuto di config.yaml. Continuare?',
-      exportConfirmTitle: 'Esporta su file',
-      exportConfirmText:
-        'Questo sovrascriverà config.yaml sul disco con la configurazione memorizzata nel database. Continuare?',
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
       envGroupSecurity: 'Sicurezza',
@@ -3146,8 +3137,7 @@ export default {
     fixWarnings: 'Correggi gli avvisi prima di salvare.',
     newFormExists: "Il modulo 'New Form' esiste già.",
     backupRestored: 'Backup ripristinato',
-    restoreConfigOnly:
-      'I moduli sono archiviati in git e non sono interessati; verrà ripristinata solo la configurazione di base (categorie, ruoli, costanti).',
+    restoreLocalOnly: 'Ripristina i file locali del Designer da un backup; i repository vengono da git.',
     chooseIcon: 'Scegli icona',
     chooseBackground: 'Scegli sfondo',
     searchIcons: 'Cerca icone',

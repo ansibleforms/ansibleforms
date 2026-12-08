@@ -2501,7 +2501,6 @@ export default {
       themeSystem: 'Zgodnie z przeglądarką',
       configSource: 'Źródło konfiguracji',
       configSourceHelp: 'Wybierz, skąd jest wczytywana konfiguracja (kategorie, role, stałe).',
-      tabConfiguration: 'Konfiguracja',
       configSourceDatabase: 'Baza danych',
       duplicateConstantKey: "Zduplikowany klucz stałej '{key}', klucze muszą być unikalne na tym samym poziomie.",
       constantKeyRequired: 'Klucz stałej jest wymagany w wierszu {row}.',
@@ -2510,14 +2509,6 @@ export default {
       duplicateCategoryName: "Zduplikowana nazwa kategorii '{name}', nazwy muszą być unikalne na tym samym poziomie.",
       invalidCategoryName:
         "Nieprawidłowa nazwa kategorii w wierszu {row}: '{name}'. Nazwa musi mieć od 2 do 50 znaków i nie może zawierać '/'.",
-      importToDatabase: 'Importuj config.yaml do bazy danych',
-      exportToFile: 'Eksportuj bazę danych do config.yaml',
-      importConfirmTitle: 'Import do bazy danych',
-      importConfirmText:
-        'Spowoduje to nadpisanie konfiguracji zapisanej w bazie danych zawartością pliku config.yaml. Kontynuować?',
-      exportConfirmTitle: 'Eksport do pliku',
-      exportConfirmText:
-        'Spowoduje to nadpisanie pliku config.yaml na dysku konfiguracją zapisaną w bazie danych. Kontynuować?',
       envGroupDatabase: 'Baza danych',
       envGroupServer: 'Serwer',
       envGroupSecurity: 'Bezpieczeństwo',
@@ -3200,8 +3191,7 @@ export default {
     fixWarnings: 'Popraw ostrzeżenia przed zapisaniem.',
     newFormExists: "Formularz 'New Form' już istnieje.",
     backupRestored: 'Przywrócono kopię zapasową',
-    restoreConfigOnly:
-      'Formularze są przechowywane w git i nie są objęte przywracaniem; przywrócona zostanie tylko konfiguracja bazowa (kategorie, role, stałe).',
+    restoreLocalOnly: 'Przywraca lokalne pliki Designera z kopii aplikacji; repozytoria pochodzą z git.',
     chooseIcon: 'Wybierz ikonę',
     chooseBackground: 'Wybierz tło',
     searchIcons: 'Szukaj ikon',

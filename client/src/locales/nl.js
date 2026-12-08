@@ -2443,7 +2443,6 @@ export default {
       themeSystem: 'Browser volgen',
       configSource: 'Configuratiebron',
       configSourceHelp: 'Kies waar de configuratie (categorieën, rollen, constanten) wordt geladen.',
-      tabConfiguration: 'Configuratie',
       configSourceDatabase: 'Database',
       duplicateConstantKey: "Dubbele constantesleutel '{key}', sleutels moeten uniek zijn binnen hetzelfde niveau.",
       constantKeyRequired: 'Een constantesleutel is verplicht op rij {row}.',
@@ -2452,14 +2451,6 @@ export default {
       duplicateCategoryName: "Dubbele categorienaam '{name}', namen moeten uniek zijn binnen hetzelfde niveau.",
       invalidCategoryName:
         "Ongeldige categorienaam op rij {row}: '{name}'. Een naam moet 2 tot 50 tekens bevatten en mag geen '/' bevatten.",
-      importToDatabase: 'config.yaml importeren naar database',
-      exportToFile: 'Database exporteren naar config.yaml',
-      importConfirmTitle: 'Importeren naar database',
-      importConfirmText:
-        'Hiermee wordt de in de database opgeslagen configuratie overschreven met de inhoud van config.yaml. Doorgaan?',
-      exportConfirmTitle: 'Exporteren naar bestand',
-      exportConfirmText:
-        'Hiermee wordt config.yaml op schijf overschreven met de in de database opgeslagen configuratie. Doorgaan?',
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
       envGroupSecurity: 'Beveiliging',
@@ -3146,8 +3137,7 @@ export default {
     fixWarnings: 'Los de waarschuwingen op voor het opslaan.',
     newFormExists: "Formulier 'New Form' bestaat al.",
     backupRestored: 'Backup hersteld',
-    restoreConfigOnly:
-      'Formulieren staan in git en worden niet beïnvloed; alleen de basisconfiguratie (categorieën, rollen, constanten) wordt hersteld.',
+    restoreLocalOnly: 'Zet de lokale Designer-bestanden van een back-up terug; repositories komen uit git.',
     chooseIcon: 'Pictogram kiezen',
     chooseBackground: 'Achtergrond kiezen',
     searchIcons: 'Pictogrammen zoeken',

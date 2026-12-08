@@ -228,7 +228,6 @@ const {
   busy,
   busyOrTemplated,
   canDesignForms,
-  canRestore,
   categoriesObj,
   collapsedPaths,
   configTemplated,
@@ -246,7 +245,6 @@ const {
   isValid,
   keyTab,
   loadBackups,
-  loadConfigMode,
   loadConfigTemplated,
   loadFailed,
   loadForms,
@@ -261,7 +259,6 @@ const {
   pushLocalConfig,
   pushToRepo,
   reloadConfig,
-  repoConfigMode,
   saveForms,
   showLoadModal,
   syncing,
@@ -1155,7 +1152,7 @@ function sectionActions() {
           color: !isDirty.value && !busyOrTemplated.value && hasUnpushed.value ? 'orange' : undefined,
           title: syncing.value ? t('designer.syncing') : undefined,
         },
-    { key: 'restore', run: restore, show: canRestore.value, disabled: busyOrTemplated.value },
+    { key: 'restore', run: restore, show: true, disabled: busyOrTemplated.value },
     ...textActions(busy.value || !editorTarget.value),
     // the visual tab : a row added to its outline (a category, a constant, a field)
     {
@@ -1176,7 +1173,7 @@ onMounted(async () => {
     return;
   }
   await loadAll();
-  await Promise.all([loadFormsRepos(), loadConfigMode(), loadConfigTemplated()]);
+  await Promise.all([loadFormsRepos(), loadConfigTemplated()]);
   // The awaits above mean onBeforeUnmount can already have run - leaving the designer
   // before those requests finish is easy, and the route guard allows it because
   // dirtyBaseline is still null. It cleared a lockInterval that did not exist yet, and
@@ -1312,7 +1309,7 @@ provide('designer', {
       <BsModal v-if="action == 'restore'" @close="resetAction()" icon="undo">
         <template #title> {{ t('designer.restoreBackup') }} </template>
         <template #default>
-          <div v-if="repoConfigMode" class="text-muted mb-2">{{ t('designer.restoreConfigOnly') }}</div>
+          <div class="text-muted mb-2">{{ t('designer.restoreLocalOnly') }}</div>
           <div v-if="backups.length === 0" class="text-muted">{{ t('designer.noBackups') }}</div>
           <template v-else>
             <BsInput

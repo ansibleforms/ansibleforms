@@ -2453,7 +2453,6 @@ export default {
       themeSystem: 'Seguir el navegador',
       configSource: 'Origen de configuración',
       configSourceHelp: 'Elija de dónde se carga la configuración (categorías, roles, constantes).',
-      tabConfiguration: 'Configuración',
       configSourceDatabase: 'Base de datos',
       duplicateConstantKey: "Clave de constante '{key}' duplicada, las claves deben ser únicas en el mismo nivel.",
       constantKeyRequired: 'Se requiere una clave de constante en la fila {row}.',
@@ -2462,14 +2461,6 @@ export default {
       duplicateCategoryName: "Nombre de categoría '{name}' duplicado, los nombres deben ser únicos en el mismo nivel.",
       invalidCategoryName:
         "Nombre de categoría no válido en la fila {row}: '{name}'. Un nombre debe tener entre 2 y 50 caracteres y no puede contener '/'.",
-      importToDatabase: 'Importar config.yaml a base de datos',
-      exportToFile: 'Exportar base de datos a config.yaml',
-      importConfirmTitle: 'Importar a la base de datos',
-      importConfirmText:
-        'Esto sobrescribirá la configuración almacenada en la base de datos con el contenido de config.yaml. ¿Continuar?',
-      exportConfirmTitle: 'Exportar a archivo',
-      exportConfirmText:
-        'Esto sobrescribirá config.yaml en el disco con la configuración almacenada en la base de datos. ¿Continuar?',
       envGroupDatabase: 'Base de datos',
       envGroupServer: 'Servidor',
       envGroupSecurity: 'Seguridad',
@@ -3157,8 +3148,7 @@ export default {
     fixWarnings: 'Corrija las advertencias antes de guardar.',
     newFormExists: "El formulario 'Nuevo Formulario' ya existe.",
     backupRestored: 'Copia de seguridad restaurada',
-    restoreConfigOnly:
-      'Los formularios están almacenados en git y no se ven afectados; solo se restaurará la configuración base (categorías, roles, constantes).',
+    restoreLocalOnly: 'Restaura los archivos locales del Designer de una copia; los repositorios vienen de git.',
     chooseIcon: 'Elegir icono',
     chooseBackground: 'Elegir fondo',
     searchIcons: 'Buscar iconos',

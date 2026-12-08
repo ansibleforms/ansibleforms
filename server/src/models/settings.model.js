@@ -26,12 +26,9 @@ var Settings=function(settings){
     // generic PUT /settings, which knows nothing about config content : writing the
     // config through it would bypass the designer-lock 423, the yaml parse +
     // Form.validateConfig check, the baseHash concurrency check AND the restore
-    // point. Config content only ever goes through saveConfig -> saveActiveConfig
-    // (or importConfig), which do all four. config_source stays : switching the
-    // mode IS the settings page's job, and it writes no config content.
-    if(settings.config_source !== undefined){
-      this.config_source = settings.config_source || null;
-    }
+    // point. Config content only ever goes through saveConfig -> saveActiveConfig, which does
+    // all four. config_source is no longer written : the configuration is always the database's
+    // files (lib/contentStore.js), the column unused until 8.0.
     if(settings.default_language !== undefined){
       this.default_language = settings.default_language || null;
     }
@@ -360,7 +357,6 @@ Settings.find = function () {
   return mysql.do("SELECT * FROM AnsibleForms.`settings` limit 1;")
     .then((res)=>{
       if(res.length>0){
-        res[0].enableConfigInDatabase = appConfig.enableConfigInDatabase
         // internal bookkeeping (secrets/importVaultEnv.js, lib/syslogServers.js), not settings
         delete res[0].vault_env_imported_at
         delete res[0].syslog_env_imported_at

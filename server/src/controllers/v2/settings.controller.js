@@ -9,7 +9,6 @@ import Helpers from '../../lib/common.js';
 import i18n from '../../lib/i18n.js';
 import { isMasked } from '../../lib/secretMask.js';
 import yaml from 'yaml';
-import appConfig from '../../../config/app.config.js';
 import { auditConfigChange, configHash as auditConfigHash } from '../../lib/configAudit.js';
 import { readableSettingsFields, writableSettingsFields } from '../../lib/settingsSections.js';
 import { assertAdminRoleUnchanged, assertKeepsOwnAdmin } from '../../lib/adminGrants.js';
@@ -53,10 +52,7 @@ const ROW_TYPES = ['defaults', 'name', 'links'];
 const find = async function(req, res) {
     try {
       const settings = await Settings.find();
-      // Expose the env-derived config mode so the client (settings page + designer)
-      // knows whether the active config lives in the database.
       if (settings) {
-        settings.enableConfigInDatabase = appConfig.enableConfigInDatabase;
         // where each type kept in one file is (source_defaults : { repository, repo_file }, or
         // null) : the Repository line of its page, read by whoever reads that page's settings
         const sources = await Promise.all(SINGLE_FILE_TYPES.map((key) => RepoObjects.singleSource(key)));
@@ -66,7 +62,7 @@ const find = async function(req, res) {
       const readable = readableSettingsFields(req);
       if (settings && readable) {
         for (const key of Object.keys(settings)) {
-          if (!readable.has(key) && key !== 'enableConfigInDatabase') delete settings[key];
+          if (!readable.has(key)) delete settings[key];
         }
       }
       res.json(RestResult.single(settings));
