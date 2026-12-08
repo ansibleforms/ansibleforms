@@ -320,7 +320,6 @@ export default {
       'AnsibleForms 全体の日時はこのタイムゾーンで表示されます。サーバーログとジョブ出力には、サーバーが書き込んだ時刻がそのまま残ります。',
     formsView: 'フォームの表示',
     preview: 'プレビュー',
-    tabAppearance: '外観',
     tabDateTime: '日付と時刻',
     tabLanguage: '言語',
     tabTheme: 'テーマ',

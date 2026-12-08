@@ -314,7 +314,6 @@ export default {
     timezoneHint: 'AnsibleForms 中的日期和时间均按此时区显示。服务器日志和作业输出保留服务器写入的时间。',
     formsView: '表单视图',
     preview: '预览',
-    tabAppearance: '外观',
     tabDateTime: '日期和时间',
     tabLanguage: '语言',
     tabTheme: '主题',

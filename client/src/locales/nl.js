@@ -322,7 +322,6 @@ export default {
       'Datums en tijden in heel AnsibleForms worden in deze tijdzone getoond. Het serverlog en de joboutput houden de tijden die de server erin schreef.',
     formsView: 'Weergave formulieren',
     preview: 'Voorbeeld',
-    tabAppearance: 'Weergave',
     tabDateTime: 'Datum en tijd',
     tabLanguage: 'Taal',
     tabTheme: 'Thema',

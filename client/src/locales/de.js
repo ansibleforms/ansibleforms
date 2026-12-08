@@ -322,7 +322,6 @@ export default {
       'Datum und Uhrzeit werden in ganz AnsibleForms in dieser Zeitzone angezeigt. Das Serverprotokoll und die Jobausgabe behalten die Zeiten, die der Server hineingeschrieben hat.',
     formsView: 'Formularansicht',
     preview: 'Vorschau',
-    tabAppearance: 'Darstellung',
     tabDateTime: 'Datum und Uhrzeit',
     tabLanguage: 'Sprache',
     tabTheme: 'Design',

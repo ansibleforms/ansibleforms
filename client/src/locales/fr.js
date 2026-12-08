@@ -321,7 +321,6 @@ export default {
       "Les dates et heures d'AnsibleForms sont affichées dans ce fuseau horaire. Le journal du serveur et la sortie des jobs gardent les heures écrites par le serveur.",
     formsView: 'Affichage des formulaires',
     preview: 'Aperçu',
-    tabAppearance: 'Apparence',
     tabDateTime: 'Date et heure',
     tabLanguage: 'Langue',
     tabTheme: 'Thème',

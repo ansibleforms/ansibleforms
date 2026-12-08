@@ -322,7 +322,6 @@ export default {
       "Date e orari in tutto AnsibleForms sono mostrati in questo fuso orario. Il log del server e l'output dei job mantengono gli orari scritti dal server.",
     formsView: 'Vista dei form',
     preview: 'Anteprima',
-    tabAppearance: 'Aspetto',
     tabDateTime: 'Data e ora',
     tabLanguage: 'Lingua',
     tabTheme: 'Tema',

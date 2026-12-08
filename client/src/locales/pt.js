@@ -320,7 +320,6 @@ export default {
       'As datas e horas em todo o AnsibleForms são apresentadas neste fuso horário. O registo do servidor e o resultado das tarefas mantêm as horas que o servidor neles escreveu.',
     formsView: 'Vista de formulários',
     preview: 'Pré-visualização',
-    tabAppearance: 'Aparência',
     tabDateTime: 'Data e hora',
     tabLanguage: 'Idioma',
     tabTheme: 'Tema',

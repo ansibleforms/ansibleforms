@@ -319,7 +319,6 @@ export default {
       'Dates and times across AnsibleForms are shown in this time zone. The server log and job output keep the times the server wrote in them.',
     formsView: 'Forms view',
     preview: 'Preview',
-    tabAppearance: 'Appearance',
     tabDateTime: 'Date and time',
     tabLanguage: 'Language',
     tabTheme: 'Theme',

@@ -321,7 +321,6 @@ export default {
       'Las fechas y horas de AnsibleForms se muestran en esta zona horaria. El registro del servidor y la salida de los jobs mantienen las horas que escribió el servidor.',
     formsView: 'Vista de formularios',
     preview: 'Vista previa',
-    tabAppearance: 'Apariencia',
     tabDateTime: 'Fecha y hora',
     tabLanguage: 'Idioma',
     tabTheme: 'Tema',

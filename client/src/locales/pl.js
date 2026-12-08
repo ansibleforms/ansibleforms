@@ -321,7 +321,6 @@ export default {
       'Daty i godziny w całym AnsibleForms są wyświetlane w tej strefie czasowej. Dziennik serwera i wyniki zadań zachowują godziny zapisane przez serwer.',
     formsView: 'Widok formularzy',
     preview: 'Podgląd',
-    tabAppearance: 'Wygląd',
     tabDateTime: 'Data i godzina',
     tabLanguage: 'Język',
     tabTheme: 'Motyw',
