@@ -108,18 +108,19 @@ watch(
 );
 // the bell : a menu of what waits for someone - the paused jobs, what waits for an approval (the
 // jobs, the runners, the builders), the repositories whose last pull or push failed - each with
-// its count, the ones the user may see ; the bell's own count their total
+// its count, its label singular or plural by it, the ones the user may see ; the bell's own count
+// their total
 const bellItems = computed(() =>
   [
     {
       key: 'paused',
-      label: t('nav.jobsPaused'),
+      label: t('nav.jobsPaused', Number(store.pausedJobs) || 0),
       count: Number(store.pausedJobs) || 0,
       to: jobsPath('paused'),
     },
     {
       key: 'jobs',
-      label: t('nav.jobsWaiting'),
+      label: t('nav.jobsWaiting', Number(store.approvals) || 0),
       // the Jobs menu's Waiting for approval icon
       icon: 'hourglass-half',
       count: Number(store.approvals) || 0,
@@ -127,27 +128,27 @@ const bellItems = computed(() =>
     },
     {
       key: 'runners',
-      label: t('nav.runnersWaiting'),
+      label: t('nav.runnersWaiting', store.runnerApprovals),
       icon: 'rocket',
       count: store.runnerApprovals,
       to: '/settings/runners',
     },
     {
       key: 'builders',
-      label: t('nav.buildersWaiting'),
+      label: t('nav.buildersWaiting', store.builderApprovals),
       icon: 'hammer',
       count: store.builderApprovals,
       to: '/settings/builders',
     },
     {
       key: 'pull',
-      label: t('nav.reposPullFailed'),
+      label: t('nav.reposPullFailed', store.repoFailures.pull),
       count: store.repoFailures.pull,
       to: '/settings/repositories',
     },
     {
       key: 'push',
-      label: t('nav.reposPushFailed'),
+      label: t('nav.reposPushFailed', store.repoFailures.push),
       count: store.repoFailures.push,
       to: '/settings/repositories',
     },

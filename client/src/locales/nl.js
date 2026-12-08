@@ -255,12 +255,12 @@ export default {
   },
   nav: {
     bellEmpty: 'Niets wacht op u',
-    jobsPaused: 'Gepauzeerde jobs',
-    jobsWaiting: 'Jobs die wachten op goedkeuring',
-    buildersWaiting: 'Builders die wachten op goedkeuring',
-    runnersWaiting: 'Runners die wachten op goedkeuring',
-    reposPullFailed: 'Repositories met een mislukte pull',
-    reposPushFailed: 'Repositories met een mislukte push',
+    jobsPaused: 'Gepauzeerde job | Gepauzeerde jobs',
+    jobsWaiting: 'Job die wacht op goedkeuring | Jobs die wachten op goedkeuring',
+    buildersWaiting: 'Builder die wacht op goedkeuring | Builders die wachten op goedkeuring',
+    runnersWaiting: 'Runner die wacht op goedkeuring | Runners die wachten op goedkeuring',
+    reposPullFailed: 'Repository met een mislukte pull | Repositories met een mislukte pull',
+    reposPushFailed: 'Repository met een mislukte push | Repositories met een mislukte push',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'De ontwerper is door u vergrendeld.',
     designerLockedBy: 'De ontwerper is vergrendeld door {user}.',

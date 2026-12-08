@@ -254,12 +254,15 @@ export default {
   },
   nav: {
     bellEmpty: 'Nic na Ciebie nie czeka',
-    jobsPaused: 'Wstrzymane zadania',
-    jobsWaiting: 'Zadania czekające na zatwierdzenie',
-    buildersWaiting: 'Buildery czekające na zatwierdzenie',
-    runnersWaiting: 'Runnery czekające na zatwierdzenie',
-    reposPullFailed: 'Repozytoria z nieudanym pull',
-    reposPushFailed: 'Repozytoria z nieudanym push',
+    jobsPaused: 'Wstrzymane zadanie | Wstrzymane zadania | Wstrzymanych zadań',
+    jobsWaiting:
+      'Zadanie czekające na zatwierdzenie | Zadania czekające na zatwierdzenie | Zadań czekających na zatwierdzenie',
+    buildersWaiting:
+      'Builder czekający na zatwierdzenie | Buildery czekające na zatwierdzenie | Builderów czekających na zatwierdzenie',
+    runnersWaiting:
+      'Runner czekający na zatwierdzenie | Runnery czekające na zatwierdzenie | Runnerów czekających na zatwierdzenie',
+    reposPullFailed: 'Repozytorium z nieudanym pull | Repozytoria z nieudanym pull | Repozytoriów z nieudanym pull',
+    reposPushFailed: 'Repozytorium z nieudanym push | Repozytoria z nieudanym push | Repozytoriów z nieudanym push',
     // the lock on the Designer link while someone holds the designer, in its tooltip
     designerLockedByMe: 'Projektant jest zablokowany przez ciebie.',
     designerLockedBy: 'Projektant jest zablokowany przez użytkownika {user}.',
