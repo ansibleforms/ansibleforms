@@ -95,4 +95,12 @@ const { t } = useI18n();
     display: inline-flex;
   }
 }
+// the color theme's header is the colour picked : the lines white, as its links, and their hover
+:global([data-bs-theme='color'] .af-burger) {
+  color: #fff;
+}
+:global([data-bs-theme='color'] .af-burger:hover),
+:global([data-bs-theme='color'] .af-burger:focus-visible) {
+  background-color: var(--af-navbar-hover-bg);
+}
 </style>
