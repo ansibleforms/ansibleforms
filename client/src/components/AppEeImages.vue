@@ -1378,15 +1378,24 @@ defineExpose({
 </script>
 
 <template>
-  <!-- the images built for an older release of the app : rebuilt from here -->
-  <div v-if="stale.length" class="alert alert-warning d-flex align-items-center gap-2">
+  <!-- the images built for an older release of the app : rebuilt from here ; looking as
+       far from the toolbar above (2px less, its buttons' gaps widen it) as from the editor under it -->
+  <div
+    v-if="stale.length"
+    class="alert alert-warning d-flex align-items-center gap-2"
+    style="margin: 0.625rem 0 0.8125rem"
+  >
     <FaIcon icon="triangle-exclamation" />
     <span class="flex-grow-1">{{
       t('designer.rte.staleImages', { count: stale.length, version: store.version }, stale.length)
     }}</span>
-    <BsButton icon="hammer" :disabled="busy || !canBuild || !onlineBuilders" @click="rebuildStale">{{
-      t('designer.rte.rebuildAll')
-    }}</BsButton>
+    <!-- no builder online : why it is disabled, on hover (a disabled button takes no hover, its
+         wrapper does) -->
+    <span :title="!onlineBuilders ? t('designer.rte.noBuilder') : undefined">
+      <BsButton icon="hammer" :disabled="busy || !canBuild || !onlineBuilders" @click="rebuildStale">{{
+        t('designer.rte.rebuild')
+      }}</BsButton>
+    </span>
   </div>
   <!-- its first load : its editor and its explorer as grey placeholders (AppSkeleton), never its
        empty state -->
@@ -1483,7 +1492,7 @@ defineExpose({
                 >ansible-core<span class="text-danger ms-1">*</span></label
               >
               <div class="input-group">
-                <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="microchip" /></span>
+                <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="fac,ansible" /></span>
                 <select id="rte-core" v-model="coreChoice" class="form-select">
                   <option v-for="c in coreChoices" :key="c.value" :value="c.value">
                     {{ c.label }}
@@ -1864,7 +1873,7 @@ defineExpose({
         <template v-else-if="insert === 'rteCore'">
           <label class="form-label fw-bold" for="ins-core">ansible-core</label>
           <div class="input-group">
-            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="microchip" /></span>
+            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="fac,ansible" /></span>
             <select id="ins-core" v-model="ins.core" class="form-select">
               <option v-for="r in insertCores" :key="r" :value="r">ansible-core {{ r }}</option>
             </select>

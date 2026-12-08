@@ -2834,8 +2834,8 @@ export default {
       buildersOnline: '1 builder en ligne | {count} builders en ligne',
       status: 'Statut',
       staleImages:
-        '1 environnement a une image construite pour une version antérieure à {version}. | {count} environnements ont des images construites pour une version antérieure à {version}.',
-      rebuildAll: 'Les reconstruire',
+        '1 environnement a une image construite pour une version antérieure à la version actuelle {version}. | {count} environnements ont des images construites pour une version antérieure à la version actuelle {version}.',
+      rebuild: 'Reconstruire',
       rebuildStarted: '1 build lancé | {count} builds lancés',
       copy: 'Copier',
       askedFrom: 'Demandé depuis {host}, empreinte {fingerprint}',

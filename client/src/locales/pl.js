@@ -2812,8 +2812,8 @@ export default {
       buildersOnline: '{count} builder online | {count} buildery online | {count} builderów online',
       status: 'Stan',
       staleImages:
-        '{count} środowisko ma obraz zbudowany dla wydania starszego niż {version}. | {count} środowiska mają obrazy zbudowane dla wydania starszego niż {version}. | {count} środowisk ma obrazy zbudowane dla wydania starszego niż {version}.',
-      rebuildAll: 'Przebuduj je',
+        '{count} środowisko ma obraz zbudowany dla wydania starszego niż obecne {version}. | {count} środowiska mają obrazy zbudowane dla wydania starszego niż obecne {version}. | {count} środowisk ma obrazy zbudowane dla wydania starszego niż obecne {version}.',
+      rebuild: 'Przebuduj',
       rebuildStarted: 'Rozpoczęto {count} budowę | Rozpoczęto {count} budowy | Rozpoczęto {count} budów',
       copy: 'Kopiuj',
       askedFrom: 'Prośba z {host}, odcisk {fingerprint}',

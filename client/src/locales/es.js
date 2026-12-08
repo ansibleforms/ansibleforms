@@ -2768,8 +2768,8 @@ export default {
       buildersOnline: '1 builder en línea | {count} builders en línea',
       status: 'Estado',
       staleImages:
-        '1 entorno tiene una imagen compilada para una versión anterior a {version}. | {count} entornos tienen imágenes compiladas para una versión anterior a {version}.',
-      rebuildAll: 'Recompilarlos',
+        '1 entorno tiene una imagen compilada para una versión anterior a la actual {version}. | {count} entornos tienen imágenes compiladas para una versión anterior a la actual {version}.',
+      rebuild: 'Recompilar',
       rebuildStarted: '1 compilación iniciada | {count} compilaciones iniciadas',
       copy: 'Copiar',
       askedFrom: 'Solicitado desde {host}, huella {fingerprint}',

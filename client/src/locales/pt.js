@@ -2763,8 +2763,8 @@ export default {
       buildersOnline: '{count} builder online | {count} builders online',
       status: 'Estado',
       staleImages:
-        '1 ambiente tem uma imagem compilada para uma versão anterior a {version}. | {count} ambientes têm imagens compiladas para uma versão anterior a {version}.',
-      rebuildAll: 'Recompilá-los',
+        '1 ambiente tem uma imagem compilada para uma versão anterior à atual {version}. | {count} ambientes têm imagens compiladas para uma versão anterior à atual {version}.',
+      rebuild: 'Recompilar',
       rebuildStarted: '1 compilação iniciada | {count} compilações iniciadas',
       copy: 'Copiar',
       askedFrom: 'Pedido a partir de {host}, impressão digital {fingerprint}',

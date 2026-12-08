@@ -2758,8 +2758,8 @@ export default {
       buildersOnline: '1 builder online | {count} builder online',
       status: 'Stato',
       staleImages:
-        "1 ambiente ha un'immagine creata per una release precedente a {version}. | {count} ambienti hanno immagini create per una release precedente a {version}.",
-      rebuildAll: 'Ricreali',
+        "1 ambiente ha un'immagine creata per una release precedente all'attuale {version}. | {count} ambienti hanno immagini create per una release precedente all'attuale {version}.",
+      rebuild: 'Ricrea',
       rebuildStarted: '1 build avviata | {count} build avviate',
       copy: 'Copia',
       askedFrom: 'Richiesto da {host}, impronta {fingerprint}',

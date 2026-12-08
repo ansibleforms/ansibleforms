@@ -2832,8 +2832,8 @@ export default {
       buildersOnline: '{count} builder en línia | {count} builders en línia',
       status: 'Estat',
       staleImages:
-        '1 entorn té una imatge compilada per a una versió anterior a {version}. | {count} entorns tenen imatges compilades per a una versió anterior a {version}.',
-      rebuildAll: 'Recompila-los',
+        "1 entorn té una imatge compilada per a una versió anterior a l'actual {version}. | {count} entorns tenen imatges compilades per a una versió anterior a l'actual {version}.",
+      rebuild: 'Recompila',
       rebuildStarted: '1 compilació iniciada | {count} compilacions iniciades',
       copy: 'Copia',
       askedFrom: 'Sol·licitat des de {host}, empremta {fingerprint}',

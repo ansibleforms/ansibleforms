@@ -2756,8 +2756,8 @@ export default {
       buildersOnline: '1 builder online | {count} builders online',
       status: 'Status',
       staleImages:
-        '1 uitvoeringsomgeving heeft een image gebouwd voor een oudere release dan {version}. | {count} uitvoeringsomgevingen hebben images gebouwd voor een oudere release dan {version}.',
-      rebuildAll: 'Opnieuw bouwen',
+        '1 uitvoeringsomgeving heeft een image gebouwd voor een oudere release dan de huidige {version}. | {count} uitvoeringsomgevingen hebben images gebouwd voor een oudere release dan de huidige {version}.',
+      rebuild: 'Opnieuw bouwen',
       rebuildStarted: '1 build gestart | {count} builds gestart',
       copy: 'Kopiëren',
       askedFrom: 'Gevraagd vanaf {host}, vingerafdruk {fingerprint}',

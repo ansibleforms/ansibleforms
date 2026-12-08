@@ -2780,8 +2780,8 @@ export default {
       buildersOnline: '1 Builder online | {count} Builder online',
       status: 'Status',
       staleImages:
-        '1 Ausführungsumgebung hat ein Image, gebaut für ein älteres Release als {version}. | {count} Ausführungsumgebungen haben Images, gebaut für ein älteres Release als {version}.',
-      rebuildAll: 'Neu bauen',
+        '1 Ausführungsumgebung hat ein Image, gebaut für ein älteres Release als das aktuelle {version}. | {count} Ausführungsumgebungen haben Images, gebaut für ein älteres Release als das aktuelle {version}.',
+      rebuild: 'Neu bauen',
       rebuildStarted: '1 Build gestartet | {count} Builds gestartet',
       copy: 'Kopieren',
       askedFrom: 'Angefragt von {host}, Fingerprint {fingerprint}',

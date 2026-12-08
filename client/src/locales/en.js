@@ -2709,8 +2709,8 @@ export default {
       buildersOnline: '1 builder online | {count} builders online',
       status: 'Status',
       staleImages:
-        '1 execution environment has an image built for an older release than {version}. | {count} execution environments have images built for an older release than {version}.',
-      rebuildAll: 'Rebuild them',
+        '1 execution environment has an image built for an older release than the current {version}. | {count} execution environments have images built for an older release than the current {version}.',
+      rebuild: 'Rebuild',
       rebuildStarted: '1 build started | {count} builds started',
       copy: 'Copy',
       askedFrom: 'Asked from {host}, fingerprint {fingerprint}',
