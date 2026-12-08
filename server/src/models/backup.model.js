@@ -1,4 +1,5 @@
 
+import { writeContentBackup, CONTENT_BACKUP_NAME } from "../lib/contentBackup.js";
 import Cmd from '../lib/cmd.js';
 import dbConfig from '../../config/db.config.js';
 import { promises as fs, createReadStream } from 'fs';
@@ -865,7 +866,7 @@ function formatBytes(bytes) {
 async function checkImportedBackup(folder) {
   const notBackup = (why) => new Errors.BadRequestError(`Not a backup made by AnsibleForms: ${why}`);
   // step 1 : only what a backup folder holds, each of its kind
-  const allowedFiles = new Set(['ansibleforms.sql', 'meta.yaml', ENV_BACKUP_NAME, LINKS_MANIFEST, 'config.yaml', path.basename(appConfig.configPath || 'config.yaml')]);
+  const allowedFiles = new Set(['ansibleforms.sql', 'meta.yaml', ENV_BACKUP_NAME, LINKS_MANIFEST, CONTENT_BACKUP_NAME, 'config.yaml', path.basename(appConfig.configPath || 'config.yaml')]);
   let st;
   try {
     st = await fs.lstat(folder);
@@ -993,6 +994,10 @@ class BackupModel {
     // Deliberately NOT restored automatically : see restoreFormsAndFolder.
     await copyEnvWithoutMasterSecrets(MANAGED_ENV_PATH, path.join(backupFolder, ENV_BACKUP_NAME));
 
+    // the Designer's local files, from the database : what the Designer's Restore puts back
+    // (lib/contentBackup.js)
+    await writeContentBackup(backupFolder);
+
     // Backup forms directory
     const formsDir = appConfig.formsFolderPath;
     const destDir = path.join(backupFolder, 'forms');
@@ -1117,8 +1122,9 @@ class BackupModel {
       // the password reaches the command through its environment : Cmd puts it in place of
       // "$AF_DB_PASSWORD" when it splits the command, so the command text (logged, shown, in an
       // error) never holds it, and a wrapper (docker exec ...) still gets it as an argument ;
-      // the operator's MYSQL_* settings go with it (mysqlClientEnv), MYSQL_PWD excepted
-      const dumpCmd = `${appConfig.mysqldumpCommand} -h ${shQuote(dbHost)} -u${shQuote(dbUser)} -p"$AF_DB_PASSWORD" -P ${shQuote(dbPort)} ${RUNTIME_TABLES} ${shQuote(dbName)}`;
+      // the operator's MYSQL_* settings go with it (mysqlClientEnv), MYSQL_PWD excepted ; the
+      // Designer's files (content_files, binary) dumped as hex, never bytes a restore could mangle
+      const dumpCmd = `${appConfig.mysqldumpCommand} --hex-blob -h ${shQuote(dbHost)} -u${shQuote(dbUser)} -p"$AF_DB_PASSWORD" -P ${shQuote(dbPort)} ${RUNTIME_TABLES} ${shQuote(dbName)}`;
       const cmdObj = {
         command: dumpCmd,
         directory: process.cwd(),

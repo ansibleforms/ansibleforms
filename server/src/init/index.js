@@ -2,7 +2,6 @@ import logger from "../lib/logger.js";
 import Settings from '../models/settings.model.js';
 import { DEFAULT_LOGO } from '../lib/defaultlogo.js';
 import Ssh from '../models/ssh.model.js';
-import Form from '../models/form.model.js';
 import Job from '../models/job.model.js';
 import Schema, { importSsoEnvOnce } from '../models/schema.model.js';
 import mysql from "../models/db.model.js";
@@ -10,6 +9,7 @@ import Repository from '../models/repository.model.js';
 import Schedule from '../models/schedule.model.js';
 import RepoObjects from '../lib/repoObjects/index.js';
 import { importAllRepositories } from '../lib/repoContent.js';
+import { importLocalContent } from '../lib/contentImport.js';
 import BackupModel from '../models/backup.model.js';
 import cronService from '../services/cron.service.js';
 import appConfig from "../../config/app.config.js";
@@ -274,9 +274,6 @@ const initOnce = async function({ boot = false } = {}){
   if(startBackground){
     backgroundStarted = true
 
-    logger.info("Checking backup folder")
-    Form.initBackupFolder()
-
     // the jobs this process followed before it restarted, and the jobs nobody follows (from
     // before 7, when no job named its node). A job another app node follows is left alone :
     // that node is alive, or the worker's dead-node sweep ends it (Job.abandonDeadNodes).
@@ -387,6 +384,15 @@ const initOnce = async function({ boot = false } = {}){
   // ran is what the Designer and the jobs read (lib/repoContent.js)
   logger.info("Reading the repositories' Designer files into the database")
   await importAllRepositories()
+
+  // the Designer's local files of before (the local folders, the base configuration's roles,
+  // categories and constants, the staged forms) into the database, once ; a new install gets the
+  // seed's files (lib/contentImport.js). A failure is said : the next start tries again
+  try {
+    await importLocalContent()
+  } catch (e) {
+    logger.error(`The Designer's local files could not be imported into the database: ${e.message}`)
+  }
 
   logger.info("Initializing cron service for scheduled tasks")
   // Initialize all cron jobs from database (repositories, schedules)

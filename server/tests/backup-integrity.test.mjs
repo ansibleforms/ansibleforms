@@ -7,6 +7,8 @@
 // Importing the same mock modules here hands back the same objects, and setting
 // fields on them is how this drives the model without touching a real database.
 import { test, describe, beforeEach, afterEach, vi } from "vitest";
+// the Designer's files in a backup come from the database : none here (tests/content-backup.test.mjs)
+vi.mock("../src/lib/contentBackup.js", () => ({ writeContentBackup: async () => 0, CONTENT_BACKUP_NAME: "content.json.gz" }));
 
 // the database a restore releases the jobs and claims of the backup's time in : every
 // statement recorded, never a real connection
