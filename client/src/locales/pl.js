@@ -3192,6 +3192,7 @@ export default {
     newFormExists: "Formularz 'New Form' już istnieje.",
     backupRestored: 'Przywrócono kopię zapasową',
     restoreLocalOnly: 'Przywraca lokalne pliki Designera z kopii aplikacji; repozytoria pochodzą z git.',
+    localRoot: 'Lokalne',
     chooseIcon: 'Wybierz ikonę',
     chooseBackground: 'Wybierz tło',
     searchIcons: 'Szukaj ikon',

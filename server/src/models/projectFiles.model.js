@@ -1,10 +1,10 @@
 'use strict';
-// The designer's Playbooks, Vars files and Inventories sections : the files of the playbooks
-// folder, of the vars files folder and of the inventories - the playbooks repository's
-// (use_for_playbooks), the vars folder of the forms repository, the inventories repositories'
-// (use_for_inventories) - or the local folder (ANSIBLE_PATH, VARS_FILES_PATH, INVENTORY_PATH).
-// Listed, read, written and deleted here ; a repository's are then pushed to its remote (Push,
-// as the forms' Save to repo).
+// The designer's Playbooks, Vars files, Inventories and Workflows sections. The playbooks are files :
+// the playbooks repository's (use_for_playbooks) or the local folder (ANSIBLE_PATH). The vars files,
+// the inventories and the workflows are in the database (lib/contentStore.js, their roots
+// lib/contentRoots.js) : the local ones, and the repositories' (read in after each git operation) ;
+// a save of a repository's file writes it into the working tree too. Listed, read, written and
+// deleted here ; a repository's are then pushed to its remote (Push, as the forms' Save to repo).
 //
 // A kind has one root ; the playbooks the first repository used for them, then each other one under
 // its name (a form names it with playbookRepository) ; the inventories have the local folder (one folder per inventory) and
@@ -27,6 +27,9 @@ import ansibleConfig from "../../config/ansible.config.js";
 import Repository from "./repository.model.js";
 import Repo from "./repo.model.js";
 import { configRepoFromPath } from "../lib/forms-git.js";
+import contentStore from "../lib/contentStore.js";
+import { isContentPath, renderToTree, rootPath } from "../lib/contentFs.js";
+import { CONTENT_KINDS, contentRoots, storePath, filesOf } from "../lib/contentRoots.js";
 import { workflowsKeyOf } from "../lib/workflowDefs.js";
 import { FILE_KINDS, MAX_FILE_BYTES, MAX_LISTED_FILES, safeRelativePath, isInside, isTextBuffer } from "../lib/projectFiles.js";
 import { ownerTest, assertNotOwned, assertContentNotOwned } from "../lib/repoObjects/ownedPaths.js";
@@ -55,22 +58,15 @@ const PUSH_LABEL = { playbooks: "Playbooks", vars: "Vars files", inventories: "I
  */
 ProjectFiles.roots = async function (kind) {
   if (!FILE_KINDS.includes(kind)) throw new Errors.BadRequestError(`Unknown kind of files '${kind}'`);
-  if (kind === "inventories") {
-    // the local folder, then each repository that is an inventory
-    return (await Repository.getInventoryRoots()).map((r) => ({ prefix: r.repository || "", root: path.resolve(r.root), repository: r.repository }));
-  }
-  if (kind === "workflows") {
-    // the local folder, then each repository used for workflows, under its name
-    return (await Repository.getWorkflowsRoots()).map((r) => ({ prefix: r.repository || "", root: path.resolve(r.root), repository: r.repository }));
-  }
-  const root = path.resolve(kind === "playbooks" ? (await Repository.getAnsiblePath()) || ansibleConfig.path : await Repository.getVarsFilesPath());
+  // the vars files, the inventories and the workflows : in the database (their root a /@content
+  // path, lib/contentRoots.js)
+  if (CONTENT_KINDS.includes(kind)) return contentRoots(kind);
+  const root = path.resolve((await Repository.getAnsiblePath()) || ansibleConfig.path);
   const roots = [{ prefix: "", root, repository: configRepoFromPath(root, path.resolve(appConfig.repoPath)) }];
-  if (kind === "playbooks") {
-    // the other repositories used for playbooks, each under its name and whole : a form names one
-    // with playbookRepository and its playbook runs from that repository's root
-    for (const r of (await Repository.playbooksRepositories()).slice(1)) {
-      roots.push({ prefix: r.name, root: path.resolve(Repo.folderOf(r.name)), repository: r.name });
-    }
+  // the other repositories used for playbooks, each under its name and whole : a form names one
+  // with playbookRepository and its playbook runs from that repository's root
+  for (const r of (await Repository.playbooksRepositories()).slice(1)) {
+    roots.push({ prefix: r.name, root: path.resolve(Repo.folderOf(r.name)), repository: r.name });
   }
   return roots;
 };
@@ -138,6 +134,11 @@ async function resolveIn(root, rel) {
   }
   const abs = path.resolve(root, safe);
   if (!isInside(root, abs)) throw new Errors.BadRequestError(`'${rel}' is not a valid file path`);
+  // a root of the database : no hidden part (a dot file is never read in), nothing on disk
+  if (isContentPath(root)) {
+    if (safe.split("/").some((x) => x.startsWith("."))) throw new Errors.BadRequestError(`'${rel}' is not a valid file path`);
+    return { rel: safe, abs };
+  }
   // the deepest part that exists, as the disk resolves it (links followed), stays inside too
   const realRoot = await fs.promises.realpath(root).catch(() => root);
   let probe = abs;
@@ -165,8 +166,10 @@ ProjectFiles.absolutes = async function (kind, rels) {
   const out = new Map();
   for (const rel of rels || []) {
     try {
-      const { root, inner } = rootIn(roots, rel);
-      out.set(rel, path.resolve(root, String(inner).replace(/^\/+/, "")));
+      // a repository's file of the database : its working tree's path, the one its playbooks and
+      // its forms are compared by
+      const { root, inner, disk } = rootIn(roots, rel);
+      out.set(rel, path.resolve(disk || root, String(inner).replace(/^\/+/, "")));
     } catch {
       // a path of no folder : nothing to compare
     }
@@ -190,9 +193,10 @@ ProjectFiles.absolutes = async function (kind, rels) {
  *   BadRequestError: the path names no root of the kind, is not valid, or leads out of it.
  */
 ProjectFiles.locate = async function (kind, rel) {
-  const { root, prefix, inner } = await rootOf(kind, rel);
+  const { root, prefix, inner, disk } = await rootOf(kind, rel);
   const file = await resolveIn(root, inner);
-  return { abs: file.abs, name: shown(prefix, file.rel) };
+  // a repository's file of the database : its working tree's path (ProjectFiles.absolutes)
+  return { abs: disk ? path.join(disk, file.rel) : file.abs, name: shown(prefix, file.rel) };
 };
 
 /**
@@ -271,15 +275,36 @@ ProjectFiles.list = async function (kind) {
       }
     }
   };
+  // a root of the database : its files, as the walk would list them
+  const listStored = async (r) => {
+    for (const f of await filesOf(r)) {
+      const parts = f.rel.split("/");
+      if (parts.length > 13 || parts.some((x) => x.startsWith("."))) continue;
+      if (!r.prefix && repoNames.has(parts[0])) continue;
+      if (r.disk && owned(path.join(r.disk, f.rel))) continue;
+      if (files.length >= MAX_LISTED_FILES) {
+        truncated = true;
+        return;
+      }
+      files.push({ path: shown(r.prefix, f.rel), size: f.size, modified: f.modifiedAt });
+    }
+  };
+  // a local folder of the database's named as an inventories repository : hidden by it (said once)
+  for (const r of roots.filter((x) => x.store && !x.prefix)) {
+    const tops = new Set((await filesOf(r)).map((f) => f.rel.split("/")[0]));
+    for (const name of tops) if (repoNames.has(name)) logger.warning(`The local inventory ${name} is hidden by the inventories repository of that name`);
+  }
   let exists = false;
   const repositories = [];
   for (const r of roots) {
-    const here = fs.existsSync(r.root);
+    // a root of the database is always there (empty, it lists nothing)
+    const here = r.store ? true : fs.existsSync(r.root);
     exists = exists || here;
-    if (here) await walk(r.root, "", 0, r.prefix);
+    if (r.store) await listStored(r);
+    else if (here) await walk(r.root, "", 0, r.prefix);
     if (r.repository) {
       let dirty = false;
-      if (here) {
+      if (r.store ? fs.existsSync(r.disk) : here) {
         try {
           dirty = await Repo.hasChanges(r.repository);
         } catch (e) {
@@ -289,7 +314,7 @@ ProjectFiles.list = async function (kind) {
       // where its root is in the repository ('playbooks' for the first playbooks repository's
       // playbooks folder, '' for its root) : a form naming it with playbookRepository names its
       // playbook from the repository's root
-      const folder = path.relative(path.resolve(Repo.folderOf(r.repository)), r.root).split(path.sep).join("/");
+      const folder = path.relative(path.resolve(Repo.folderOf(r.repository)), r.disk || r.root).split(path.sep).join("/");
       repositories.push({ name: r.repository, prefix: r.prefix, folder: folder.startsWith("..") ? "" : folder, dirty });
     }
   }
@@ -297,7 +322,9 @@ ProjectFiles.list = async function (kind) {
     repository: repositories.length ? repositories.map((r) => r.name).join(", ") : null,
     repositories,
     roots: roots.map((r) => r.prefix),
-    path: roots.find((r) => !r.prefix)?.root || null,
+    // a local root of the database has no folder : the explorer names it Local
+    path: roots.find((r) => !r.prefix && !r.store)?.root || null,
+    local: roots.some((r) => !r.prefix && r.store && !r.repository),
     exists,
     truncated,
     dirty: repositories.some((r) => r.dirty),
@@ -321,8 +348,18 @@ ProjectFiles.list = async function (kind) {
  *   BadRequestError: the path is not valid, the file is too big or not text.
  */
 ProjectFiles.read = async function (kind, rel) {
-  const { root, repository, prefix, inner } = await rootOf(kind, rel);
+  const r = await rootOf(kind, rel);
+  const { root, repository, prefix, inner } = r;
   const file = await resolveIn(root, inner);
+  if (r.store) {
+    const name = shown(prefix, file.rel);
+    if (r.disk) await assertNotOwned(repository, path.join(r.disk, file.rel), name);
+    const stored = await contentStore.read(r.store, storePath(r, file.rel));
+    if (!stored) throw new Errors.NotFoundError(`File '${name}' not found`);
+    if (stored.size > MAX_FILE_BYTES) throw new Errors.BadRequestError(`File '${name}' is too big to edit here`);
+    if (!isTextBuffer(stored.content)) throw new Errors.BadRequestError(`File '${name}' is not a text file`);
+    return { path: name, content: stored.content.toString("utf8") };
+  }
   await assertNotOwned(repository, file.abs, shown(prefix, file.rel));
   const stat = await fs.promises.stat(file.abs).catch(() => null);
   if (!stat || !stat.isFile()) throw new Errors.NotFoundError(`File '${shown(prefix, file.rel)}' not found`);
@@ -354,9 +391,17 @@ ProjectFiles.read = async function (kind, rel) {
  *   BadRequestError: the path is not valid.
  */
 async function versionedFile(kind, rel) {
-  const { root, repository, prefix, inner } = await rootOf(kind, rel);
+  const r = await rootOf(kind, rel);
+  const { root, repository, prefix, inner } = r;
   const file = await resolveIn(root, inner);
   const name = shown(prefix, file.rel);
+  if (r.store) {
+    // its history : a repository's in git (its working tree), a local one's in the database
+    if (r.disk) await assertNotOwned(repository, path.join(r.disk, file.rel), name);
+    const stored = await contentStore.read(r.store, storePath(r, file.rel));
+    if (!stored) throw new Errors.NotFoundError(`File '${name}' not found`);
+    return { root: r.disk, repository, name, inner: file.rel, store: r.store, stored: storePath(r, file.rel), current: stored };
+  }
   await assertNotOwned(repository, file.abs, name);
   const stat = await fs.promises.stat(file.abs).catch(() => null);
   if (!stat || !stat.isFile()) throw new Errors.NotFoundError(`File '${name}' not found`);
@@ -383,8 +428,20 @@ ProjectFiles.versions = async function (kind, rel) {
   if (f.repository) {
     return { path: f.name, repository: f.repository, source: "git", versions: await gitVersions(f.root, f.inner) };
   }
-  const current = await fs.promises.readFile(f.abs, "utf8");
-  return { path: f.name, repository: null, source: "local", versions: await snapshotVersions(kind, f.name, current) };
+  // a local playbook's : its snapshots (one taken on each save that changes it)
+  if (!f.store) {
+    const current = await fs.promises.readFile(f.abs, "utf8");
+    return { path: f.name, repository: null, source: "local", versions: await snapshotVersions(kind, f.name, current) };
+  }
+  // a local file of the database's : the versions it keeps (its last saves), newest first
+  const versions = (await contentStore.versions(f.store, f.stored)).map((v) => ({
+    id: String(v.id),
+    date: v.savedAt,
+    author: v.savedBy,
+    subject: "",
+    current: v.sha256 === f.current?.sha256,
+  }));
+  return { path: f.name, repository: null, source: "local", versions };
 };
 
 /**
@@ -405,7 +462,16 @@ ProjectFiles.versions = async function (kind, rel) {
  */
 ProjectFiles.version = async function (kind, rel, id) {
   const f = await versionedFile(kind, rel);
-  const content = f.repository ? await gitVersion(f.root, f.inner, id) : await snapshotVersion(kind, f.name, id);
+  let content;
+  if (f.repository) content = await gitVersion(f.root, f.inner, id);
+  else if (!f.store) content = await snapshotVersion(kind, f.name, id);
+  else {
+    if (!/^\d{1,15}$/.test(String(id ?? ""))) throw new Errors.BadRequestError("The version is not a version id");
+    const v = await contentStore.versionOf(f.store, f.stored, Number(id));
+    if (!v) throw new Errors.NotFoundError(`'${f.name}' has no version ${id}`);
+    if (!isTextBuffer(v.content)) throw new Errors.BadRequestError(`Version ${id} of '${f.name}' is not text`);
+    content = v.content.toString("utf8");
+  }
   return { path: f.name, id, content };
 };
 
@@ -453,6 +519,66 @@ function assertOneWorkflowsKey(abs, content, name) {
 }
 
 /**
+ * The local inventories written back to their old folder (INVENTORY_PATH), as the database holds
+ * them : the runners of before 7.12.0 read them there, and a playbook names them by that path, until
+ * 8.0. Nothing for another kind or a repository's inventory (its working tree is written already).
+ *
+ * Args:
+ *   kind (string): the kind written.
+ *   root (object): the root written in.
+ */
+async function mirrorInventories(kind, root) {
+  if (kind !== "inventories" || root.repository) return;
+  const { renderLocalInventories } = await import("../lib/contentImport.js");
+  await renderLocalInventories();
+}
+
+/**
+ * Writes a file of the database (the vars files, the inventories, the workflows) : a compare and
+ * set on what is there, a repository's also written into its working tree, while holding its
+ * claim. A local file keeps its earlier text as a version (lib/contentStore.js).
+ *
+ * Args:
+ *   kind (string): the kind.
+ *   r (object): its root (contentRoots).
+ *   file (object): { rel } - the file in the root.
+ *   name (string): the file as the explorer shows it.
+ *   content (string): its text.
+ *   onlyNew (boolean): refuse when the file is there already.
+ *   user (string|null): who saves.
+ *
+ * Returns:
+ *   Promise<object>: { path, repository, content (the text written) }.
+ *
+ * Raises:
+ *   AccessDeniedError, BadRequestError, ConflictError: as ProjectFiles.write.
+ */
+async function writeStored(kind, r, file, name, content, onlyNew, user) {
+  const { repository } = r;
+  const disk = r.disk ? path.join(r.disk, file.rel) : null;
+  if (disk) await assertNotOwned(repository, disk, name);
+  await assertContentNotOwned(file.rel, content, name);
+  if (disk) await assertNotFormsFile(disk, name);
+  if (kind === "workflows") assertOneWorkflowsKey(file.rel, content, name);
+  const where = storePath(r, file.rel);
+  return withWriteClaim(repository, async () => {
+    // step 1 : the text it replaces (null : a new file)
+    const before = await contentStore.read(r.store, where);
+    if (before && onlyNew) throw new Errors.ConflictError(`File '${name}' exists already`);
+    const previous = before ? before.content.toString("utf8") : null;
+    // step 2 : a YAML file the save changes starts with the document start marker (savedYamlText)
+    const written = !onlyNew && YAML_FILE.test(file.rel) ? savedYamlText(content, previous) : content;
+    // step 3 : written as it was read (another save meanwhile : refused), a repository's into its
+    // working tree too
+    await contentStore.write(r.store, where, written, { baseHash: before ? before.sha256 : null, user });
+    if (repository) renderToTree(repository, where, written);
+    await mirrorInventories(kind, r);
+    logger.notice(`Saved ${kind} file ${name}${repository ? ` in repository '${repository}'` : ""}`);
+    return { path: name, repository, content: written };
+  });
+}
+
+/**
  * Writes a file (a new one, or over the one there), its folders made as needed. A YAML file (.yml,
  * .yaml) a save changes starts with the document start marker (---), given it when it has none
  * (savedYamlText) ; the answer gives the text written.
@@ -474,12 +600,14 @@ function assertOneWorkflowsKey(abs, content, name) {
  *     its content would give a key of a type its repository holds (assertContentNotOwned), or it
  *     is a form file (Form.formsFileTest).
  */
-ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
+ProjectFiles.write = async function (kind, rel, content, onlyNew = false, user = null) {
   if (typeof content !== "string") throw new Errors.BadRequestError("The content must be text");
   if (Buffer.byteLength(content, "utf8") > MAX_FILE_BYTES) throw new Errors.BadRequestError("The content is too big to save here");
-  const { root, repository, prefix, inner } = await rootOf(kind, rel);
+  const r = await rootOf(kind, rel);
+  const { root, repository, prefix, inner } = r;
   const file = await resolveIn(root, inner);
   const name = shown(prefix, file.rel);
+  if (r.store) return writeStored(kind, r, file, name, content, onlyNew, user);
   await assertNotOwned(repository, file.abs, name);
   await assertContentNotOwned(file.abs, content, name);
   await assertNotFormsFile(file.abs, name);
@@ -521,9 +649,24 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
  *     or it is a form file (Form.formsFileTest).
  */
 ProjectFiles.remove = async function (kind, rel) {
-  const { root, repository, prefix, inner } = await rootOf(kind, rel);
+  const r = await rootOf(kind, rel);
+  const { root, repository, prefix, inner } = r;
   const file = await resolveIn(root, inner);
   const name = shown(prefix, file.rel);
+  if (r.store) {
+    if (r.disk) {
+      await assertNotOwned(repository, path.join(r.disk, file.rel), name);
+      await assertNotFormsFile(path.join(r.disk, file.rel), name);
+    }
+    return withWriteClaim(repository, async () => {
+      if (!(await contentStore.remove(r.store, storePath(r, file.rel)))) throw new Errors.NotFoundError(`File '${name}' not found`);
+      // a repository's : gone from its working tree too, for its Push
+      if (repository) renderToTree(repository, storePath(r, file.rel), null);
+      await mirrorInventories(kind, r);
+      logger.notice(`Deleted ${kind} file ${name}${repository ? ` in repository '${repository}'` : ""}`);
+      return { path: name, repository };
+    });
+  }
   await assertNotOwned(repository, file.abs, name);
   await assertNotFormsFile(file.abs, name);
   return withWriteClaim(repository, async () => {
@@ -564,30 +707,22 @@ ProjectFiles.adoptInventory = async function (local, repository) {
   const repo = roots.find((r) => r.repository && r.repository === repository);
   if (!repo) throw new Errors.BadRequestError(`'${repository}' is no repository used for inventories`);
   // its checkout cloned, and the folder it reads as its root there
-  if (!fs.existsSync(path.join(Repo.checkoutOf(repository), ".git")) || !fs.existsSync(repo.root)) throw new Errors.ConflictError(`Repository '${repository}' is not cloned yet`);
-  const localRoot = roots.find((r) => !r.repository)?.root || path.resolve(appConfig.inventoryPath);
-  const src = path.join(localRoot, name);
-  const stat = await fs.promises.lstat(src).catch(() => null);
-  if (!isInside(localRoot, src) || !stat || !stat.isDirectory()) throw new Errors.NotFoundError(`There is no local inventory '${name}'`);
+  if (!fs.existsSync(path.join(Repo.checkoutOf(repository), ".git")) || !fs.existsSync(repo.disk)) throw new Errors.ConflictError(`Repository '${repository}' is not cloned yet`);
+  const localRoot = roots.find((r) => !r.repository);
+  const theirs = await contentStore.readAll(localRoot.store, { prefix: name });
+  if (!theirs.length) throw new Errors.NotFoundError(`There is no local inventory '${name}'`);
   return withWriteClaim(repository, async () => {
     const files = [];
-    // its files only (no link followed), each in the same place in the repository
-    const walk = async (dir) => {
-      for (const entry of await fs.promises.readdir(dir, { withFileTypes: true })) {
-        const abs = path.join(dir, entry.name);
-        if (entry.isDirectory()) await walk(abs);
-        else if (entry.isFile()) {
-          const rel = path.relative(src, abs);
-          const dest = path.join(repo.root, rel);
-          if (!isInside(repo.root, dest) || rel.split(path.sep).includes(".git")) continue;
-          await fs.promises.mkdir(path.dirname(dest), { recursive: true });
-          await fs.promises.copyFile(abs, dest);
-          files.push(rel.split(path.sep).join("/"));
-        }
-      }
-    };
-    await walk(src);
-    await fs.promises.rm(src, { recursive: true, force: true });
+    // each file in the same place in the repository, over the one there ; no hidden part
+    for (const f of theirs) {
+      const rel = f.path.slice(name.length + 1);
+      if (rel.split("/").some((x) => x.startsWith("."))) continue;
+      await contentStore.write(repo.store, rel, f.content, { mode: f.mode, user: "designer" });
+      renderToTree(repository, rel, f.content.toString("utf8"));
+      files.push(rel);
+    }
+    for (const f of theirs) await contentStore.remove(localRoot.store, f.path);
+    await mirrorInventories("inventories", localRoot);
     logger.notice(`Moved the local inventory '${name}' into repository '${repository}' (${files.length} files)`);
     return { repository, files };
   });
@@ -598,28 +733,22 @@ ProjectFiles.adoptInventory = async function (local, repository) {
 // ===========================================================================
 
 /**
- * The local folder of a kind of files : where its files are while no repository holds them.
- *
- * Args:
- *   kind (string): 'playbooks', 'vars' or 'workflows'.
+ * The local folder of the playbooks : where they are while no repository holds them (the vars files
+ * and the workflows are in the database : adoptStored).
  *
  * Returns:
  *   string: the folder (absolute).
  */
-function localFolderOf(kind) {
-  if (kind === "playbooks") return path.resolve(ansibleConfig.path);
-  if (kind === "vars") return path.resolve(appConfig.varsFilesPath);
-  return path.resolve(appConfig.workflowsPath);
+function localFolderOf() {
+  return path.resolve(ansibleConfig.path);
 }
 
 /**
- * Where a kind's local files go in a repository, the repository checked first : the playbooks in
- * the first repository used for them (its playbooks folder when it has one, as the section reads
- * it), the vars files in the vars folder of a forms repository, a workflow file at the root of a
- * repository used for workflows.
+ * Where the local playbooks go in a repository, the repository checked first : the first
+ * repository used for them (its playbooks folder when it has one, as the section reads it).
  *
  * Args:
- *   kind (string): 'playbooks', 'vars' or 'workflows'.
+ *   kind (string): 'playbooks' (any other refused).
  *   repository (string): the repository.
  *
  * Returns:
@@ -631,26 +760,13 @@ function localFolderOf(kind) {
  */
 async function adoptTargetOf(kind, repository) {
   const name = String(repository ?? "");
-  let target;
-  if (kind === "playbooks") {
-    // the section's root is the first repository used for playbooks : the others are read under
-    // their names, never the local folder's place
-    const first = (await Repository.playbooksRepositories())[0];
-    if (!first || first.name !== name) throw new Errors.BadRequestError(`'${name}' is not the first repository used for playbooks`);
-    const folder = Repo.folderOf(name);
-    target = fs.existsSync(path.join(folder, "playbooks")) ? path.join(folder, "playbooks") : folder;
-  } else if (kind === "vars") {
-    // the vars files are the forms' own : the vars folder of a forms repository
-    if (!(await Repository.findFormsRepositories()).some((r) => r.name === name)) throw new Errors.BadRequestError(`'${name}' is no forms repository`);
-    target = path.join(Repo.folderOf(name), "vars");
-  } else if (kind === "workflows") {
-    if (!(await ProjectFiles.roots(kind)).some((r) => r.repository && r.repository === name)) {
-      throw new Errors.BadRequestError(`'${name}' is no repository used for workflows`);
-    }
-    target = Repo.folderOf(name);
-  } else {
-    throw new Errors.BadRequestError(`The ${kind} do not move into a repository this way`);
-  }
+  if (kind !== "playbooks") throw new Errors.BadRequestError(`The ${kind} do not move into a repository this way`);
+  // the section's root is the first repository used for playbooks : the others are read under
+  // their names, never the local folder's place
+  const first = (await Repository.playbooksRepositories())[0];
+  if (!first || first.name !== name) throw new Errors.BadRequestError(`'${name}' is not the first repository used for playbooks`);
+  const folder = Repo.folderOf(name);
+  const target = fs.existsSync(path.join(folder, "playbooks")) ? path.join(folder, "playbooks") : folder;
   // its checkout cloned, and the folder it reads as its root there
   if (!fs.existsSync(path.join(Repo.checkoutOf(name), ".git")) || !fs.existsSync(Repo.folderOf(name))) throw new Errors.ConflictError(`Repository '${name}' is not cloned yet`);
   return path.resolve(target);
@@ -713,8 +829,9 @@ async function localFilesIn(root, skip) {
  *   NotFoundError: the file is no local file of that kind.
  */
 async function adoptFiles(kind, rel, repository, opts = {}) {
+  if (CONTENT_KINDS.includes(kind)) return adoptStored(kind, rel, repository, opts);
   const target = await adoptTargetOf(kind, repository);
-  const localRoot = localFolderOf(kind);
+  const localRoot = localFolderOf();
   const file = await resolveIn(localRoot, String(rel ?? ""));
   const stat = await fs.promises.lstat(file.abs).catch(() => null);
   if (!stat || !stat.isFile() || (opts.skip && opts.skip(file.abs))) throw new Errors.NotFoundError(`There is no local file '${file.rel}'`);
@@ -748,6 +865,60 @@ async function adoptFiles(kind, rel, repository, opts = {}) {
     const root = (await ProjectFiles.roots(kind)).find((x) => x.repository === repository && (x.root === target || isInside(x.root, target)));
     const shownNow = (r) => (root ? shown(root.prefix, path.relative(root.root, path.resolve(target, r)).split(path.sep).join("/")) : r);
     return { repository, path: shownNow(file.rel), files: moving.map(shownNow) };
+  });
+}
+
+/**
+ * Moves local files of the database (the vars files, a workflow file) into a repository, as
+ * adoptFiles moves a local playbook : a workflow file on its own, every local vars file with the
+ * one open (the repository's vars folder takes the local vars' place). Each keeps its path, a file
+ * the repository has there already refusing the move (nothing moved) ; each is written into the
+ * working tree for the Push.
+ *
+ * Args:
+ *   kind (string): 'vars' or 'workflows'.
+ *   rel (string): the local file open, as the explorer shows it.
+ *   repository (string): the repository (cloned, used for that kind).
+ *   opts (object): { skip ((path) => true for a file left where it is) }.
+ *
+ * Returns:
+ *   Promise<object>: { repository, path, files } as adoptFiles.
+ *
+ * Raises:
+ *   BadRequestError, ConflictError, NotFoundError: as adoptFiles.
+ */
+async function adoptStored(kind, rel, repository, opts = {}) {
+  const name = String(repository ?? "");
+  // the repository : a forms repository for the vars files (its vars folder), one used for
+  // workflows for a workflow file (its root)
+  if (kind === "vars") {
+    if (!(await Repository.findFormsRepositories()).some((r) => r.name === name)) throw new Errors.BadRequestError(`'${name}' is no forms repository`);
+  } else if (!(await ProjectFiles.roots(kind)).some((r) => r.repository && r.repository === name)) {
+    throw new Errors.BadRequestError(`'${name}' is no repository used for workflows`);
+  }
+  if (!fs.existsSync(path.join(Repo.checkoutOf(name), ".git")) || !fs.existsSync(Repo.folderOf(name))) throw new Errors.ConflictError(`Repository '${name}' is not cloned yet`);
+  const sub = kind === "vars" ? "vars" : "";
+  // the kind's local files (for the vars files, also while a repository's vars folder is read)
+  const local = { store: { kind }, sub: "", root: rootPath({ kind }), repository: null };
+  const file = await resolveIn(local.root, String(rel ?? ""));
+  const skipped = (r) => !!(opts.skip && opts.skip(`${local.root}/${r}`));
+  const all = (await filesOf(local)).map((f) => f.rel).filter((r) => !r.split("/").some((x) => x.startsWith(".")) && !skipped(r));
+  if (!all.includes(file.rel)) throw new Errors.NotFoundError(`There is no local file '${file.rel}'`);
+  const moving = kind === "workflows" ? [file.rel] : all.sort();
+  return withWriteClaim(name, async () => {
+    const target = { repository: name };
+    const at = (r) => (sub ? `${sub}/${r}` : r);
+    // checked first, all of them : a move is whole or none
+    for (const r of moving) {
+      if (await contentStore.read(target, at(r))) throw new Errors.ConflictError(`Repository '${name}' has a file '${r}' already`);
+    }
+    await contentStore.move(local.store, target, moving.map((r) => ({ from: r, to: at(r) })), { user: "designer" });
+    for (const r of moving) renderToTree(name, at(r), await contentStore.readText(target, at(r)));
+    logger.notice(`Moved ${moving.length} local ${kind} file(s) into repository '${name}'`);
+    // their paths as the explorer shows them now : under the root the repository is
+    const root = (await ProjectFiles.roots(kind)).find((x) => x.repository === name);
+    const shownNow = (r) => (root ? shown(root.prefix, root.sub ? at(r).slice(root.sub.length + 1) : at(r)) : r);
+    return { repository: name, path: shownNow(file.rel), files: moving.map(shownNow) };
   });
 }
 

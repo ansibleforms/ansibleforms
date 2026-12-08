@@ -266,6 +266,59 @@ async function seedNewInstall(lines) {
 }
 
 /**
+ * The local inventories written to their folder of before (INVENTORY_PATH) as the database holds
+ * them : the runners read them there, and a playbook may name them by that path, until 8.0 (the
+ * job's own folder then). Each file written with its mode ; a file there the database no longer
+ * has is removed (and the folders left empty), except the hidden ones and the ones too large to be
+ * imported. A failure is said, never thrown : the database is the inventories' store.
+ *
+ * Returns:
+ *   Promise<number>: the files written.
+ */
+export async function renderLocalInventories() {
+  const folder = appConfig.inventoryPath;
+  if (!folder) return 0;
+  try {
+    const root = path.resolve(folder);
+    const files = await contentStore.readAll({ kind: "inventories" });
+    const kept = new Set();
+    let n = 0;
+    for (const f of files) {
+      const abs = path.resolve(root, f.path);
+      if (!abs.startsWith(root + path.sep)) continue;
+      kept.add(abs);
+      const same = fs.existsSync(abs) && fs.readFileSync(abs).equals(f.content);
+      if (!same) {
+        fs.mkdirSync(path.dirname(abs), { recursive: true });
+        fs.writeFileSync(abs, f.content);
+        n++;
+      }
+      fs.chmodSync(abs, Number(f.mode) || 0o644);
+    }
+    if (fs.existsSync(root)) {
+      for (const f of walk(root, [])) {
+        if (f.size > contentStore.MAX_CONTENT_BYTES || kept.has(path.resolve(f.abs))) continue;
+        fs.rmSync(f.abs, { force: true });
+      }
+      // the folders left empty (an inventory deleted or moved into a repository), the folder kept
+      const prune = (dir) => {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (!e.isDirectory() || e.name.startsWith(".")) continue;
+          const sub = path.join(dir, e.name);
+          prune(sub);
+          if (!fs.readdirSync(sub).length) fs.rmdirSync(sub);
+        }
+      };
+      prune(root);
+    }
+    return n;
+  } catch (e) {
+    logger.error(`The local inventories could not be written to ${folder}: ${e.message}`);
+    return 0;
+  }
+}
+
+/**
  * Imports the Designer's local files into the database, once (the first start of 7.12.0) : the
  * local folders, then the base configuration's keys a local section does not give yet, then the
  * staged forms ; a new install gets the seed's files. The caller holds the worker lock.
@@ -283,9 +336,10 @@ export async function importLocalContent() {
   // nothing anywhere : a new install
   if (!imported && !(await contentStore.list({ kind: "roles" })).length) await seedNewInstall(lines);
   await mysql.do("INSERT IGNORE INTO AnsibleForms.`schema_migrations` (name, version, applied_at) VALUES (?, ?, NOW())", [CONTENT_IMPORT_MARKER, appVersion]);
+  await renderLocalInventories();
   const message = lines.length ? `Imported the Designer's local files into the database: ${lines.join(" ; ")}` : "The Designer's local files: none to import";
   logger.notice(message);
   return message;
 }
 
-export default { CONTENT_IMPORT_MARKER, contentImported, importLocalContent };
+export default { CONTENT_IMPORT_MARKER, contentImported, importLocalContent, renderLocalInventories };

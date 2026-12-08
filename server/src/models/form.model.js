@@ -1,4 +1,5 @@
 'use strict';
+import { varsRoot, readIn } from "../lib/contentRoots.js";
 import { assertOneEveryoneRole, renameLegacyRole } from "../lib/defaultRole.js";
 import appConfig from './../../config/app.config.js';
 import logger from "../lib/logger.js";
@@ -323,17 +324,14 @@ async function loadVarsFiles(varsFiles) {
   // handed back so the caller can put them in the errors the client renders.
   const problems = [];
   
-  // Get vars files path from repository or default local path
-  const varsFilesPath = await Repository.getVarsFilesPath();
+  // the vars files' root : a forms repository's vars/ folder, else the local vars files (in the
+  // database, lib/contentRoots.js)
+  const root = await varsRoot();
 
   for (const varsFile of varsFiles) {
-    // Support both absolute and relative paths
-    // Relative paths are resolved against vars files path (from repository or local)
-    const absPath = path.isAbsolute(varsFile) 
-      ? path.resolve(varsFile)
-      : path.resolve(varsFilesPath, varsFile);
-    
-    const ext = path.extname(absPath).toLowerCase();
+    // a path relative to the vars files ; an absolute one into the old folders read as the file
+    // it is now (deprecated, lib/contentRoots.js readIn)
+    const ext = path.extname(String(varsFile)).toLowerCase();
     // Validate file extension
     if (ext !== '.yml' && ext !== '.yaml') {
       logger.warning(`Skipping varsFile '${varsFile}': must end with .yml or .yaml`);
@@ -342,9 +340,10 @@ async function loadVarsFiles(varsFiles) {
     }
 
     try {
-      logger.debug(`Loading varsFile: ${varsFile} (resolved to ${absPath})`);
+      logger.debug(`Loading varsFile: ${varsFile} (from ${root.root})`);
 
-      const rawData = fs.readFileSync(absPath, 'utf8');
+      const rawData = await readIn(root, varsFile);
+      if (rawData === null) throw new Error(`there is no such vars file`);
       const data = yaml.parse(rawData);
 
       // Validate that the file contains a dict/object

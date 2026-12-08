@@ -137,6 +137,9 @@ export async function restoreContentBackup(folder, opts = {}) {
     total.changed += out.changed.length;
     total.removed += out.removed.length;
   }
+  // the local inventories where the runners read them (lib/contentImport.js)
+  const { renderLocalInventories } = await import("./contentImport.js");
+  await renderLocalInventories();
   logger.notice(`Restored the local Designer files from backup ${folder}: ${total.added} added, ${total.changed} changed, ${total.removed} removed`);
   return total;
 }

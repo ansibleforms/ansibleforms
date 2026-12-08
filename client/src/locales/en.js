@@ -3085,6 +3085,7 @@ export default {
     newFormExists: "Form 'New Form' already exists.",
     backupRestored: 'Backup restored',
     restoreLocalOnly: 'Puts back the local Designer files of an app backup; repositories come from git.',
+    localRoot: 'Local',
     chooseIcon: 'Choose icon',
     chooseBackground: 'Choose background',
     searchIcons: 'Search icons',

@@ -448,7 +448,7 @@ describe("a varsFile that cannot be read is reported", () => {
   const fn = src.slice(src.indexOf("async function loadVarsFiles"), src.indexOf("function getFormInfo"));
 
   test("the slice really is the function, so these assertions are not vacuous", () => {
-    assert.match(fn, /varsFilesPath/);
+    assert.match(fn, /varsRoot\(\)/);
   });
 
   test("failures are collected, not just logged", () => {

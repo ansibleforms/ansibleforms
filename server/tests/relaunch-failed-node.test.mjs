@@ -4,6 +4,8 @@
 // is the same (its hash) ; an Ascender workflow job through Ascender's `nodes: failed` ; and
 // issue #1082 : Ascender's retries, carried over and forced nodes on the graph and in the output.
 import { describe, test, expect, vi, beforeEach } from "vitest";
+// the workflow files : the local ones, kept in the test's folder (helpers/diskContent.mjs)
+vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -62,7 +64,7 @@ workflow_job_templates:
           unified_job_template: { name: licence${extra}.yaml, type: job_template }
 `;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "af-wf-relaunch-"));
-Repository.getWorkflowsRoots = async () => [{ repository: null, root }];
+(await import("../config/app.config.js")).default.workflowsPath = root;
 
 /**
  * A fake job model : each node's job ends with the status `outcome` gives its playbook, its

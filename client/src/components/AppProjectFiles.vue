@@ -125,7 +125,7 @@ const roots = computed(() => {
 const root = computed(() =>
   explorerRoot(
     listing.value.files.map((f) => f.path),
-    { roots: roots.value, folders: extraFolders.value, descend: !isInventories.value },
+    { roots: roots.value, folders: extraFolders.value, descend: !isInventories.value, localName: t('designer.localRoot') },
   ),
 );
 /**

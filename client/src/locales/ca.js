@@ -3213,6 +3213,7 @@ export default {
     newFormExists: "El formulari 'New Form' ja existeix.",
     backupRestored: "S'ha restaurat la còpia de seguretat",
     restoreLocalOnly: "Restaura els fitxers locals del Designer d'una còpia; els repositoris venen de git.",
+    localRoot: 'Local',
     chooseIcon: 'Tria una icona',
     chooseBackground: 'Tria un fons',
     searchIcons: 'Cerca icones',

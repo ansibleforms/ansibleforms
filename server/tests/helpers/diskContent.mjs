@@ -36,6 +36,10 @@ const LOCAL_FOLDERS = {
 // each root's version : bumped on a write
 const epochs = new Map();
 
+// a local file's earlier contents, newest first, by root and path (the real store's versions table)
+const kept = new Map();
+let versionIds = 0;
+
 /**
  * A text's or a buffer's sha256.
  *
@@ -195,10 +199,11 @@ export async function readAll(root, opts = {}) {
   const synthesized = baseKeyFiles(root, dir).map((f) => ({ ...f, sha256: sha256(f.content), size: f.content.length, mode: 0o644, modified_at: null, modified_by: null }));
   if (synthesized.length) return synthesized;
   return walk(dir)
-    .filter((p) => !opts.prefix || p.startsWith(opts.prefix))
+    .filter((p) => !opts.prefix || p.startsWith(`${String(opts.prefix).replace(/\/+$/, "")}/`))
     .map((p) => {
       const content = fs.readFileSync(path.join(dir, p));
-      return { path: p, content, sha256: sha256(content), size: content.length, mode: fs.statSync(path.join(dir, p)).mode & 0o777, modified_at: null, modified_by: null };
+      const st = fs.statSync(path.join(dir, p));
+      return { path: p, content, sha256: sha256(content), size: content.length, mode: st.mode & 0o777, modifiedAt: st.mtime, modifiedBy: null };
     });
 }
 
@@ -235,6 +240,12 @@ export async function write(root, p, content, opts = {}) {
   fs.writeFileSync(abs, buf);
   const changed = !before || !before.equals(buf);
   if (changed) bump(root);
+  // a local file keeps what it was before, its last KEPT_VERSIONS only (as the real store)
+  if (changed && before && !rootOf(root).repository) {
+    const key = `${epochOf(root)}:${p}`;
+    const list = [{ id: ++versionIds, content: before, sha256: sha256(before), savedAt: new Date(), savedBy: opts.user ?? null }, ...(kept.get(key) || [])];
+    kept.set(key, list.slice(0, KEPT_VERSIONS));
+  }
   return { path: p, sha256: sha256(buf), changed };
 }
 
@@ -247,15 +258,23 @@ export async function remove(root, p, opts = {}) {
   }
   if (opts.baseHash && sha256(fs.readFileSync(abs)) !== opts.baseHash) throw Object.assign(new Error(`'${p}' changed meanwhile`), { status: 409 });
   fs.rmSync(abs, { force: true });
+  // the folders it leaves empty, up to the root's own : a database has no folders
+  for (let d = path.dirname(abs); d.startsWith(dir + path.sep); d = path.dirname(d)) {
+    if (fs.readdirSync(d).length) break;
+    fs.rmdirSync(d);
+  }
   bump(root);
   return true;
 }
 
 export async function move(from, to, moves) {
   let moved = 0;
-  for (const [src, dest] of moves) {
+  for (const m of moves) {
+    // { from, to } as the real store's ; [from, to] as before
+    const [src, dest] = Array.isArray(m) ? m : [m.from, m.to];
+    if (await read(to, dest)) throw Object.assign(new Error(`'${dest}' already exists`), { status: 409 });
     const f = await read(from, src);
-    if (!f) continue;
+    if (!f) throw Object.assign(new Error(`'${src}' is gone`), { status: 409 });
     await write(to, dest, f.content);
     await remove(from, src);
     moved++;
@@ -283,12 +302,14 @@ export async function replaceAll(root, files) {
 
 export async function renameRepository() {}
 export async function removeRepository() {}
-export async function versions_() {
-  return [];
+export async function versions_(root, p) {
+  if (rootOf(root).repository) return [];
+  return (kept.get(`${epochOf(root)}:${p}`) || []).map(({ content, ...v }) => v);
 }
 export { versions_ as versions };
-export async function versionOf() {
-  return null;
+export async function versionOf(root, p, id) {
+  if (rootOf(root).repository) return null;
+  return (kept.get(`${epochOf(root)}:${p}`) || []).find((v) => v.id === Number(id)) || null;
 }
 
 export default { MAX_CONTENT_BYTES, MAX_PATH, LOCAL_KINDS, KEPT_VERSIONS, sha256, rootOf, epochOf, checkPath, version, list, readAll, read, readText, treeHash, write, remove, move, replaceAll, renameRepository, removeRepository, versions: versions_, versionOf };

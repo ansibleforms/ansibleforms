@@ -3143,6 +3143,7 @@ export default {
     newFormExists: "O formulário 'New Form' já existe.",
     backupRestored: 'Cópia de segurança restaurada',
     restoreLocalOnly: 'Repõe os ficheiros locais do Designer de uma cópia; os repositórios vêm do git.',
+    localRoot: 'Local',
     chooseIcon: 'Escolher ícone',
     chooseBackground: 'Escolher fundo',
     searchIcons: 'Pesquisar ícones',

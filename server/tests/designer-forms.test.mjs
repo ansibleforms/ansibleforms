@@ -25,18 +25,22 @@ vi.mock("../src/models/db.model.js", () => ({
     do: async (sql) => {
       if (/FROM AnsibleForms\.`repositories` WHERE use_for_forms/.test(sql)) return [{ name: "forms", status: "success", head: "abc" }];
       if (/FROM AnsibleForms\.`runners`/.test(sql)) return runners;
+      // a repository used for workflows whose folder is the whole tree (forms, playbooks) : on when a
+      // test says so
+      if (/use_for_workflows/.test(sql)) return globalThis.afTreeRepo ? [{ name: "tree" }] : [];
       return [];
     },
   },
 }));
 vi.mock("../src/models/repo.model.js", () => {
-  const folderOf = (name) => path.join(ROOT, name);
+  // the tree repository (afTreeRepo) : the whole test folder
+  const folderOf = (name) => (name === "tree" ? ROOT : path.join(ROOT, name));
   return { default: { folderOf, checkoutOf: folderOf, assertFolder: () => {}, setPath: () => {}, pathOf: () => "", isValidName: () => true }, repoFolder: folderOf };
 });
 vi.mock("../src/models/settings.model.js", () => ({ default: { findConfigYaml: async () => ({}), resolveConfigInDatabase: () => false, moveBaseKeysToFilesQuietly: async () => [], getActiveConfig: async () => fs.readFileSync(path.join(ROOT, "config.yaml"), "utf8") } }));
 vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"));
 
-const { isolateRealConfig } = await import("./helpers/realConfig.mjs");
+const { isolateRealConfig, setLocalFolders } = await import("./helpers/realConfig.mjs");
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 const { default: Form, duplicateNotice } = await import("../src/models/form.model.js");
 const { designsAllForms, duplicateShown, designerConfig, designerSave, fileVisibility, designerListing, assertFileShown, assertWorkflowFileShown, designerGitOutput, designerRepositories } = await import("../src/lib/designerForms.js");
@@ -66,6 +70,7 @@ const call = async (handler, req) => {
 
 beforeEach(() => {
   runners = [];
+  globalThis.afTreeRepo = false;
   for (const name of fs.readdirSync(ROOT)) fs.rmSync(path.join(ROOT, name), { recursive: true, force: true });
   const dir = path.join(ROOT, "forms", "forms");
   fs.mkdirSync(dir, { recursive: true });
@@ -180,9 +185,9 @@ describe("designAllPlaybooks and designAllWorkflows : what the user's forms use,
   const files = async (kind, user) => (await designerListing(kind, await ProjectFiles.list(kind), user)).files.map((f) => f.path).sort();
   const opts = (o) => ({ ...limited, options: { ...limited.options, designAllForms: true, ...o } });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     ansibleConfig.path = path.join(ROOT, "playbooks");
-    appConfig.workflowsPath = path.join(ROOT, "workflows");
+    await setLocalFolders({ workflows: path.join(ROOT, "workflows") });
     // Ops deploy runs x.yaml (the fixture's) ; a playbook form of team's, two workflow forms
     fs.writeFileSync(
       path.join(ROOT, "forms", "forms", "flows.yaml"),
@@ -314,59 +319,50 @@ describe("designAllPlaybooks and designAllWorkflows off : no other way to a hidd
   const flow = (name, nodes) => YAML.stringify({ workflow_job_templates: [{ name, related: { workflow_nodes: nodes.map((n, i) => ({ identifier: `n${i}`, ...n })) } }] });
   const files = async (kind) => (await designerListing(kind, await ProjectFiles.list(kind), user)).files.map((f) => f.path).sort();
 
-  beforeEach(() => {
+  beforeEach(async () => {
     ansibleConfig.path = path.join(ROOT, "playbooks");
-    appConfig.workflowsPath = path.join(ROOT, "workflows");
+    await setLocalFolders({ workflows: path.join(ROOT, "workflows") });
     for (const f of ["x.yaml", "team.yml", "team-node.yml", "rte-node.yml"]) write("playbooks", f, "- hosts: secret\n");
   });
 
   test("another explorer whose folder holds the forms and the playbooks shows neither a hidden playbook nor a form file", async () => {
     fs.writeFileSync(path.join(DIR(), "team.yaml"), YAML.stringify(form("Team play", ["team"], { playbook: "team.yml" })));
-    // the workflows' folder : the whole tree, as a repository used for forms, playbooks and workflows is
-    appConfig.workflowsPath = ROOT;
+    // the workflows' root : the whole tree, a repository used for forms, playbooks and workflows
+    globalThis.afTreeRepo = true;
     const listed = await files("workflows");
-    assert.ok(listed.includes("playbooks/x.yaml"), "a playbook of theirs stays");
-    assert.equal(listed.includes("playbooks/team.yml"), false, "the hidden playbook");
-    assert.deepEqual(listed.filter((f) => f.startsWith("forms/")), [], "the form files");
-    await assert.rejects(assertFileShown("workflows", "playbooks/team.yml", user, "read"), { status: 404 });
-    await assert.rejects(assertFileShown("workflows", "forms/forms/team.yaml", user, "read"), { status: 404 });
-    await assert.rejects(assertFileShown("workflows", "forms/forms/team.yaml", user, "save"), { status: 409 });
+    assert.ok(listed.includes("tree/playbooks/x.yaml"), "a playbook of theirs stays");
+    assert.equal(listed.includes("tree/playbooks/team.yml"), false, "the hidden playbook");
+    assert.deepEqual(listed.filter((f) => f.startsWith("tree/forms/")), [], "the form files");
+    await assert.rejects(assertFileShown("workflows", "tree/playbooks/team.yml", user, "read"), { status: 404 });
+    await assert.rejects(assertFileShown("workflows", "tree/forms/forms/team.yaml", user, "read"), { status: 404 });
+    await assert.rejects(assertFileShown("workflows", "tree/forms/forms/team.yaml", user, "save"), { status: 409 });
     // a designer of every form reads them, as before
     const all = { ...limited, options: { ...limited.options, designAllForms: true } };
-    assert.ok((await designerListing("workflows", await ProjectFiles.list("workflows"), all)).files.some((f) => f.path === "forms/forms/team.yaml"));
+    assert.ok((await designerListing("workflows", await ProjectFiles.list("workflows"), all)).files.some((f) => f.path === "tree/forms/forms/team.yaml"));
   });
 
   test("a form file is never written through another explorer, for anyone : neither changed, made nor deleted", async () => {
-    appConfig.workflowsPath = ROOT;
+    globalThis.afTreeRepo = true;
     const denied = { status: 403, message: /is a form file: it is written by the designer's forms, where it is checked/ };
     const before = fs.readFileSync(path.join(DIR(), "deploy.yaml"), "utf8");
     // a hidden form given the user's role, a new form of a hidden one's name : Form.save's checks skipped
-    await assert.rejects(ProjectFiles.write("workflows", "forms/forms/deploy.yaml", YAML.stringify(form("Team deploy", ["team", "ops"]))), denied);
-    await assert.rejects(ProjectFiles.write("workflows", "forms/forms/a.yaml", YAML.stringify(form("Team deploy", ["ops"])), true), denied);
-    // the staging folder, not made yet (the forms model reads its own configuration)
-    const { default: formsConfig } = await import("../config/app.config.js");
-    const staging = formsConfig.formsStagingPath;
-    formsConfig.formsStagingPath = path.join(ROOT, "staging");
-    try {
-      await assert.rejects(ProjectFiles.write("workflows", "staging/new.yaml", YAML.stringify(form("New", ["ops"])), true), denied);
-    } finally {
-      formsConfig.formsStagingPath = staging;
-    }
-    await assert.rejects(ProjectFiles.remove("workflows", "forms/forms/deploy.yaml"), denied);
+    await assert.rejects(ProjectFiles.write("workflows", "tree/forms/forms/deploy.yaml", YAML.stringify(form("Team deploy", ["team", "ops"]))), denied);
+    await assert.rejects(ProjectFiles.write("workflows", "tree/forms/forms/a.yaml", YAML.stringify(form("Team deploy", ["ops"])), true), denied);
+    await assert.rejects(ProjectFiles.remove("workflows", "tree/forms/forms/deploy.yaml"), denied);
     assert.equal(fs.readFileSync(path.join(DIR(), "deploy.yaml"), "utf8"), before);
     assert.equal(fs.existsSync(path.join(DIR(), "a.yaml")), false);
     // read : the designer of every form still may
-    assert.equal((await ProjectFiles.read("workflows", "forms/forms/deploy.yaml")).content, before);
+    assert.equal((await ProjectFiles.read("workflows", "tree/forms/forms/deploy.yaml")).content, before);
     // the rest of the tree stays writable
-    await ProjectFiles.write("workflows", "playbooks/x.yaml", "- hosts: all\n");
+    await ProjectFiles.write("workflows", "tree/playbooks/x.yaml", "- hosts: all\n");
   });
 
   test("a forms repository serving its forms from its root : its yaml files are form files, its other files are not", async () => {
     fs.renameSync(DIR(), path.join(ROOT, "forms", "flat"));
-    appConfig.workflowsPath = ROOT;
-    await assert.rejects(ProjectFiles.write("workflows", "forms/flat/deploy.yaml", "x: 1\n"), { status: 403 });
-    await assert.rejects(ProjectFiles.write("workflows", "forms/new.yml", "x: 1\n", true), { status: 403 });
-    await ProjectFiles.write("workflows", "forms/notes.txt", "notes\n", true);
+    globalThis.afTreeRepo = true;
+    await assert.rejects(ProjectFiles.write("workflows", "tree/forms/flat/deploy.yaml", "x: 1\n"), { status: 403 });
+    await assert.rejects(ProjectFiles.write("workflows", "tree/forms/new.yml", "x: 1\n", true), { status: 403 });
+    await ProjectFiles.write("workflows", "tree/forms/notes.txt", "notes\n", true);
   });
 
   test("a new or changed expression the server runs : refused while something is hidden from them, theirs kept", async () => {
@@ -529,7 +525,7 @@ describe("the routes outside the designer's config name nothing hidden from a li
   });
 
   test("a credential's Used by tab : no hidden form, no hidden workflow file", async () => {
-    appConfig.workflowsPath = path.join(ROOT, "workflows");
+    await setLocalFolders({ workflows: path.join(ROOT, "workflows") });
     fs.mkdirSync(appConfig.workflowsPath, { recursive: true });
     const node = { identifier: "n0", unified_job_template: { type: "job_template", name: "x.yaml" }, related: { credentials: [{ name: "vault-team" }] } };
     const wf = (name) => YAML.stringify({ workflow_job_templates: [{ name, related: { workflow_nodes: [node] } }] });

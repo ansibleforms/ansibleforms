@@ -39,3 +39,24 @@ export function isolateRealConfig(root, base) {
   realConfig.useYtt = false;
   return realConfig;
 }
+
+// the config key of each local section's folder of before
+const FOLDER_KEYS = { vars: "varsFilesPath", inventories: "inventoryPath", workflows: "workflowsPath", forms: "formsFolderPath", categories: "categoriesPath", constants: "constantsPath" };
+
+/**
+ * Points the folders of local sections at a test's own folders, in both configs : the real one,
+ * where helpers/diskContent.mjs keeps the local files, and the mocked one src reads through the
+ * alias (the local inventories are written back to its INVENTORY_PATH, lib/contentImport.js).
+ *
+ * Args:
+ *   folders (object): { vars, inventories, workflows, forms, categories, constants } - each a
+ *     folder (made when missing).
+ */
+export async function setLocalFolders(folders) {
+  const { default: mocked } = await import("../__mocks__/app.config.js");
+  for (const [kind, dir] of Object.entries(folders)) {
+    fs.mkdirSync(dir, { recursive: true });
+    realConfig[FOLDER_KEYS[kind]] = dir;
+    mocked[FOLDER_KEYS[kind]] = dir;
+  }
+}

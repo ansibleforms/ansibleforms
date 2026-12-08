@@ -3215,6 +3215,7 @@ export default {
     newFormExists: "Le formulaire 'New Form' existe déjà.",
     backupRestored: 'Sauvegarde restaurée',
     restoreLocalOnly: "Restaure les fichiers locaux du Designer d'une sauvegarde ; les dépôts viennent de git.",
+    localRoot: 'Local',
     chooseIcon: 'Choisir une icône',
     chooseBackground: 'Choisir un arrière-plan',
     searchIcons: 'Rechercher des icônes',

@@ -3,6 +3,8 @@
 // node, runs it on from its next node(s), from the nodes kept as they ended ; an abort of a paused
 // job ends it at once ; a pause asked while the last node runs lets the job end as usual.
 import { describe, test, expect, vi, beforeEach } from "vitest";
+// the workflow files : the local ones, kept in the test's folder (helpers/diskContent.mjs)
+vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -118,7 +120,7 @@ workflow_job_templates:
 `;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "af-wf-pause-"));
 fs.writeFileSync(path.join(root, "new-vm.yml"), WORKFLOW);
-Repository.getWorkflowsRoots = async () => [{ repository: null, root }];
+(await import("../config/app.config.js")).default.workflowsPath = root;
 const HASH = workflowHash(workflowsOf(WORKFLOW)[0]);
 
 const alice = { username: "alice", type: "local", roles: ["public"], groups: [], options: {} };
