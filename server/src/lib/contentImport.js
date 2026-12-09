@@ -266,30 +266,38 @@ async function seedNewInstall(lines) {
   lines.push("a new install: the seed's roles, Default category and demo forms");
 }
 
+// the folders of before the local files of a kind are written back to, for what reads them there :
+// a runner sharing the app's files (RTE_FILES=local, the database mode) reads the inventories, and a
+// playbook may read a vars file by its path (the runner mounts the vars folder into its jobs)
+const RENDERED_FOLDERS = { inventories: () => appConfig.inventoryPath, vars: () => appConfig.varsFilesPath };
+
 /**
- * The local inventories written to a folder as the database holds them : their folder of before
- * (INVENTORY_PATH) by default, where a runner with the controller's files (RTE_FILES=local, the
- * database mode) reads them and a playbook may name them by that path. Each file written with its
- * mode, only when it changed (so a bundle of the folder keeps its hash) ; a file there the
- * database no longer has is removed (and the folders left empty), except the hidden ones and the
- * ones too large to be imported. A failure is said, never thrown : the database is their store.
+ * The local files of a kind written to a folder as the database holds them. Each file written
+ * with its mode, only when it changed (so a bundle of the folder keeps its hash). In a shared folder
+ * (INVENTORY_PATH, VARS_FILES_PATH) only the files the app removed go, with the folders they leave
+ * empty : a file put there by something else is never deleted. A folder of the app's own (prune) is
+ * made exactly the database's, but its hidden files and the ones too large to be imported. A
+ * failure is said, never thrown : the database is their store.
  *
  * Args:
- *   folder (string): where they go ; INVENTORY_PATH when not given.
+ *   kind (string): 'inventories' or 'vars'.
+ *   opts (object): { folder (where ; the kind's folder of before when not given), removed (the
+ *     paths the app removed, relative to the folder), prune (true : remove anything else there) }.
  *
  * Returns:
  *   Promise<number>: the files written.
  */
-export async function renderLocalInventories(folder = appConfig.inventoryPath) {
+export async function renderLocalFiles(kind, { folder = RENDERED_FOLDERS[kind]?.(), removed = [], prune = false } = {}) {
   if (!folder) return 0;
   try {
     const root = path.resolve(folder);
-    const files = await contentStore.readAll({ kind: "inventories" });
+    const inside = (abs) => abs.startsWith(root + path.sep);
+    const files = await contentStore.readAll({ kind });
     const kept = new Set();
     let n = 0;
     for (const f of files) {
       const abs = path.resolve(root, f.path);
-      if (!abs.startsWith(root + path.sep)) continue;
+      if (!inside(abs)) continue;
       kept.add(abs);
       const same = fs.existsSync(abs) && fs.readFileSync(abs).equals(f.content);
       if (!same) {
@@ -299,27 +307,46 @@ export async function renderLocalInventories(folder = appConfig.inventoryPath) {
       }
       fs.chmodSync(abs, Number(f.mode) || 0o644);
     }
-    if (fs.existsSync(root)) {
-      for (const f of walk(root, [])) {
-        if (f.size > contentStore.MAX_CONTENT_BYTES || kept.has(path.resolve(f.abs))) continue;
-        fs.rmSync(f.abs, { force: true });
-      }
-      // the folders left empty (an inventory deleted or moved into a repository), the folder kept
-      const prune = (dir) => {
+    if (!fs.existsSync(root)) return n;
+    // what goes : everything the database has not (the app's own folder), else what the app removed
+    const gone = prune
+      ? walk(root, []).filter((f) => f.size <= contentStore.MAX_CONTENT_BYTES).map((f) => path.resolve(f.abs))
+      : removed.map((p) => path.resolve(root, p)).filter(inside);
+    for (const abs of gone) {
+      if (kept.has(abs)) continue;
+      fs.rmSync(abs, { force: true });
+      // the folders it leaves empty, up to the folder's own
+      for (let d = path.dirname(abs); inside(d) && fs.existsSync(d) && !fs.readdirSync(d).length; d = path.dirname(d)) fs.rmdirSync(d);
+    }
+    if (prune) {
+      const empty = (dir) => {
         for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
           if (!e.isDirectory() || e.name.startsWith(".")) continue;
           const sub = path.join(dir, e.name);
-          prune(sub);
+          empty(sub);
           if (!fs.readdirSync(sub).length) fs.rmdirSync(sub);
         }
       };
-      prune(root);
+      empty(root);
     }
     return n;
   } catch (e) {
-    logger.error(`The local inventories could not be written to ${folder}: ${e.message}`);
+    logger.error(`The local ${kind} files could not be written to ${folder}: ${e.message}`);
     return 0;
   }
+}
+
+/**
+ * The local inventories written to INVENTORY_PATH as the database holds them (renderLocalFiles).
+ *
+ * Args:
+ *   removed (string[]): the paths the app removed.
+ *
+ * Returns:
+ *   Promise<number>: the files written.
+ */
+export async function renderLocalInventories(removed = []) {
+  return renderLocalFiles("inventories", { removed });
 }
 
 // where a controller renders the local inventories it packs for a runner without files of its own
@@ -338,7 +365,7 @@ export const PACKED_INVENTORIES_DIR = path.join(os.tmpdir(), "ansibleforms-inven
 export async function packedLocalInventories() {
   fs.mkdirSync(PACKED_INVENTORIES_DIR, { recursive: true, mode: 0o700 });
   fs.chmodSync(PACKED_INVENTORIES_DIR, 0o700);
-  await renderLocalInventories(PACKED_INVENTORIES_DIR);
+  await renderLocalFiles("inventories", { folder: PACKED_INVENTORIES_DIR, prune: true });
   return PACKED_INVENTORIES_DIR;
 }
 
@@ -360,7 +387,8 @@ export async function importLocalContent() {
   // nothing anywhere : a new install
   if (!imported && !(await contentStore.list({ kind: "roles" })).length) await seedNewInstall(lines);
   await mysql.do("INSERT IGNORE INTO AnsibleForms.`schema_migrations` (name, version, applied_at) VALUES (?, ?, NOW())", [CONTENT_IMPORT_MARKER, appVersion]);
-  await renderLocalInventories();
+  await renderLocalFiles("inventories");
+  await renderLocalFiles("vars");
   const message = lines.length ? `Imported the Designer's local files into the database: ${lines.join(" ; ")}` : "The Designer's local files: none to import";
   logger.notice(message);
   return message;
@@ -373,7 +401,6 @@ export const DEPRECATED_CONTENT_ENV = [
   "ENABLE_CONFIG_IN_DATABASE",
   "FORMS_FOLDER_PATH",
   "FORMS_STAGING_PATH",
-  "VARS_FILES_PATH",
   "WORKFLOWS_PATH",
   "CATEGORIES_PATH",
   "CONSTANTS_PATH",
@@ -397,4 +424,4 @@ export function contentEnvWarnings(env = process.env) {
   );
 }
 
-export default { CONTENT_IMPORT_MARKER, contentImported, importLocalContent, renderLocalInventories, contentEnvWarnings, DEPRECATED_CONTENT_ENV };
+export default { CONTENT_IMPORT_MARKER, contentImported, importLocalContent, renderLocalFiles, renderLocalInventories, contentEnvWarnings, DEPRECATED_CONTENT_ENV };

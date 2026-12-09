@@ -51,6 +51,21 @@ describe("the local inventories packed for a job", () => {
     assert.equal(fs.statSync(file).mtimeMs, before);
   });
 
+  test("in the shared folder, only what the app removed goes ; a file put there by something else stays", async () => {
+    const shared = path.join(base, "shared");
+    fs.mkdirSync(path.join(shared, "other"), { recursive: true });
+    fs.writeFileSync(path.join(shared, "other/theirs.yaml"), "x: 1\n");
+    await contentImport.renderLocalFiles("inventories", { folder: shared });
+    assert.ok(fs.existsSync(path.join(shared, "staging/inventory.yaml")));
+    await contentImport.renderLocalFiles("inventories", { folder: shared, removed: ["staging/group_vars/all.yaml", "../escape.yaml"] });
+    assert.equal(fs.existsSync(path.join(shared, "staging/group_vars")), true, "still in the database : written again");
+    await store.remove({ repository: "", kind: "inventories" }, "staging/group_vars/all.yaml");
+    await contentImport.renderLocalFiles("inventories", { folder: shared, removed: ["staging/group_vars/all.yaml"] });
+    assert.equal(fs.existsSync(path.join(shared, "staging/group_vars")), false, "removed, its empty folder too");
+    assert.ok(fs.existsSync(path.join(shared, "other/theirs.yaml")), "never deleted");
+    await store.write({ repository: "", kind: "inventories" }, "staging/group_vars/all.yaml", Buffer.from("x: 1\n"));
+  });
+
   test("what the database no longer has goes, its folder too", async () => {
     await store.remove({ repository: "", kind: "inventories" }, "lab/hosts.py");
     const dir = await contentImport.packedLocalInventories();

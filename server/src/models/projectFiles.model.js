@@ -519,18 +519,20 @@ function assertOneWorkflowsKey(abs, content, name) {
 }
 
 /**
- * The local inventories written back to their old folder (INVENTORY_PATH), as the database holds
- * them : the runners of before 7.12.0 read them there, and a playbook names them by that path, until
- * 8.0. Nothing for another kind or a repository's inventory (its working tree is written already).
+ * The local inventories and vars files written back to their folders (INVENTORY_PATH,
+ * VARS_FILES_PATH) as the database holds them (lib/contentImport.js renderLocalFiles) : a runner
+ * sharing the app's files reads the inventories there, and a playbook may read either by its path.
+ * Nothing for another kind or a repository's file (its working tree is written already).
  *
  * Args:
  *   kind (string): the kind written.
  *   root (object): the root written in.
+ *   removed (string[]): the paths removed, gone from the folder too.
  */
-async function mirrorInventories(kind, root) {
-  if (kind !== "inventories" || root.repository) return;
-  const { renderLocalInventories } = await import("../lib/contentImport.js");
-  await renderLocalInventories();
+async function mirrorLocal(kind, root, removed = []) {
+  if ((kind !== "inventories" && kind !== "vars") || root.repository) return;
+  const { renderLocalFiles } = await import("../lib/contentImport.js");
+  await renderLocalFiles(kind, { removed });
 }
 
 /**
@@ -572,7 +574,7 @@ async function writeStored(kind, r, file, name, content, onlyNew, user) {
     // working tree too
     await contentStore.write(r.store, where, written, { baseHash: before ? before.sha256 : null, user });
     if (repository) renderToTree(repository, where, written);
-    await mirrorInventories(kind, r);
+    await mirrorLocal(kind, r);
     logger.notice(`Saved ${kind} file ${name}${repository ? ` in repository '${repository}'` : ""}`);
     return { path: name, repository, content: written };
   });
@@ -662,7 +664,7 @@ ProjectFiles.remove = async function (kind, rel) {
       if (!(await contentStore.remove(r.store, storePath(r, file.rel)))) throw new Errors.NotFoundError(`File '${name}' not found`);
       // a repository's : gone from its working tree too, for its Push
       if (repository) renderToTree(repository, storePath(r, file.rel), null);
-      await mirrorInventories(kind, r);
+      await mirrorLocal(kind, r, [storePath(r, file.rel)]);
       logger.notice(`Deleted ${kind} file ${name}${repository ? ` in repository '${repository}'` : ""}`);
       return { path: name, repository };
     });
@@ -722,7 +724,7 @@ ProjectFiles.adoptInventory = async function (local, repository) {
       files.push(rel);
     }
     for (const f of theirs) await contentStore.remove(localRoot.store, f.path);
-    await mirrorInventories("inventories", localRoot);
+    await mirrorLocal("inventories", localRoot, theirs.map((f) => f.path));
     logger.notice(`Moved the local inventory '${name}' into repository '${repository}' (${files.length} files)`);
     return { repository, files };
   });

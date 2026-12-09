@@ -131,15 +131,15 @@ export function contentBackups() {
 export async function restoreContentBackup(folder, opts = {}) {
   const files = readContentBackup(folder);
   const total = { added: 0, changed: 0, removed: 0 };
+  // the local inventories and vars files written back to their folders, the ones gone removed there
+  const { renderLocalFiles } = await import("./contentImport.js");
   for (const kind of LOCAL_KINDS) {
     const out = await contentStore.replaceAll({ kind }, files.filter((f) => f.kind === kind), { user: opts.user, keepVersions: true });
     total.added += out.added.length;
     total.changed += out.changed.length;
     total.removed += out.removed.length;
+    if (kind === "inventories" || kind === "vars") await renderLocalFiles(kind, { removed: out.removed });
   }
-  // the local inventories where the runners read them (lib/contentImport.js)
-  const { renderLocalInventories } = await import("./contentImport.js");
-  await renderLocalInventories();
   logger.notice(`Restored the local Designer files from backup ${folder}: ${total.added} added, ${total.changed} changed, ${total.removed} removed`);
   return total;
 }

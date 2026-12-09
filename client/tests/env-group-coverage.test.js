@@ -108,7 +108,8 @@ describe('the environment settings tabs', () => {
   });
 
   it('shows none of the deprecated folders of the Designer', () => {
-    // imported once into the database (server lib/contentImport.js), removed in 8.0
+    // imported once into the database (server lib/contentImport.js), removed in 8.0 ; the folders the
+    // app writes the local inventories and vars files back to are a mount of the install
     for (const n of ['CONFIG_PATH', 'ENABLE_CONFIG_IN_DATABASE', 'FORMS_FOLDER_PATH', 'FORMS_STAGING_PATH', 'VARS_FILES_PATH', 'INVENTORY_PATH', 'WORKFLOWS_PATH', 'CATEGORIES_PATH', 'CONSTANTS_PATH']) {
       expect(owned.test(n), n).toBe(true);
       expect(groupsOf(groups, n), n).toEqual([]);

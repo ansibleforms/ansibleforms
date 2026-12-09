@@ -1899,14 +1899,15 @@
   - name: VARS_FILES_PATH
     type: string
     allowed: a valid directory path
-    short: Vars files folder (deprecated)
+    short: Vars files folder
     default: "%PERSISTENT_FOLDER%/vars"
     version: 6.1.0
     description: |
-      **Deprecated since 7.12.0, removed in 8.0.** The local vars files folder of before. Its files were
-      imported once into the database on the first start of 7.12.0. A form's relative varsFiles are read
-      there, or in a forms repository's vars folder ; an absolute path into this folder still works, with
-      a warning.
+      The local vars files are kept in the database since 7.12.0 and edited in the designer's Vars
+      files section, unless a forms repository has a vars folder. A form's relative `varsFiles` are
+      read from them; an absolute path into this folder still works, with a warning.
+      The app writes them to this folder as the database holds them, on each change, for a playbook
+      that reads one by its path: the runner mounts this folder into its jobs.
   - name: INVENTORY_PATH
     type: string
     allowed: a valid directory path
