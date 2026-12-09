@@ -144,14 +144,10 @@ async function triggerRestore(item) {
             {{ t('admin.backups.notFound') }}
           </span>
         </li>
-        <li class="list-group-item">
+        <!-- a backup of before 7.12.0 : its config.yaml and forms folder, when it has them -->
+        <li v-if="backup.configYamlExists" class="list-group-item">
           <strong>{{ t('admin.backups.configYaml') }}:</strong>
-          <span v-if="backup.configYamlExists">
-            {{ backup.configYamlName }} ({{ Helpers.humanFileSize(backup.configYamlSize) }})
-          </span>
-          <span v-else>
-            {{ t('admin.backups.notFound') }}
-          </span>
+          <span>{{ backup.configYamlName }} ({{ Helpers.humanFileSize(backup.configYamlSize) }})</span>
         </li>
         <li class="list-group-item">
           <strong>{{ t('admin.backups.envFile') }}:</strong>
@@ -163,14 +159,11 @@ async function triggerRestore(item) {
             {{ t('admin.backups.notFound') }}
           </span>
         </li>
-        <li class="list-group-item">
+        <li v-if="backup.formsDirExists" class="list-group-item">
           <strong>{{ t('admin.backups.formsDirectory') }}:</strong>
-          <span v-if="backup.formsDirExists">
+          <span>
             {{ backup.formsDirName }}/ ({{ t('admin.backups.fileCount', backup.formsDirFileCount) }},
             {{ Helpers.humanFileSize(backup.formsDirTotalSize) }})
-          </span>
-          <span v-else>
-            {{ t('admin.backups.notFound') }}
           </span>
         </li>
       </ul>

@@ -152,6 +152,8 @@ async function describeBackup(folder) {
   const configYaml = path.join(backupFolder, path.basename(appConfig.configPath));
   const formsDir = path.join(backupFolder, 'forms');
   const envFile = path.join(backupFolder, ENV_BACKUP_NAME);
+  // config.yaml and the forms folder : only in a backup of before 7.12.0 (the Designer's files
+  // are in the dump since)
   let description = '';
   try {
     const metaRaw = await fs.readFile(path.join(backupFolder, 'meta.yaml'), 'utf8');
@@ -969,13 +971,11 @@ class BackupModel {
   }
 
   static async backupFormsAndFolder(backupFolder) {
-    logger.info(`Copying config/yaml files and forms folder to ${backupFolder}`)
-    
-    // Backup config.yaml (new structure)
-    const configFile = appConfig.configPath;
-    const destConfigFile = path.join(backupFolder, path.basename(configFile));
-    await copyFileIfExists(configFile, destConfigFile);
-    
+    logger.info(`Writing the environment file and the Designer's local files to ${backupFolder}`)
+
+    // config.yaml and the forms folder are no longer copied : since 7.12.0 the Designer's files
+    // are in the database (the dump has them) and in CONTENT_BACKUP_NAME below ; a backup of
+    // before still holds them, and restoreFormsAndFolder puts them back
     // Backup the managed environment file. Everything the settings page writes lives here,
     // and without this a restore onto a fresh host silently loses all of it.
     //
@@ -997,17 +997,6 @@ class BackupModel {
     // the Designer's local files, from the database : what the Designer's Restore puts back
     // (lib/contentBackup.js)
     await writeContentBackup(backupFolder);
-
-    // Backup forms directory
-    const formsDir = appConfig.formsFolderPath;
-    const destDir = path.join(backupFolder, 'forms');
-    await copyDir(formsDir, destDir);
-    // and its symbolic links : the copy above holds what they point to, this says they were
-    // links, so a restore makes them links again rather than plain copies (applyLinks)
-    const links = await recordLinks(formsDir);
-    if (links.length) {
-      await fs.writeFile(path.join(backupFolder, LINKS_MANIFEST), JSON.stringify({ links }, null, 2), 'utf8');
-    }
   }
 
 
@@ -1046,6 +1035,9 @@ class BackupModel {
     return { restored: true, restartRequired: true, folder };
   }
 
+  // a backup of before 7.12.0 : its config.yaml and forms folder put back where the one-time
+  // import of the Designer's files reads them (lib/contentImport.js) ; a later backup has neither,
+  // and nothing changes here (replaceDir and copyFileIfExists skip what is not there)
   static async restoreFormsAndFolder(restoreFolder) {
     logger.info(`Restoring config/yaml files and forms folder from ${restoreFolder}`)
     
