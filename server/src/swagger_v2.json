@@ -975,77 +975,36 @@
     "/settings/importConfig": {
       "put": {
         "tags": ["settings"],
-        "summary": "Import configuration from config.yaml",
-        "description": "Loads the config.yaml (or the deprecated forms.yaml) file into the database, replacing the database copy. A restore point of that database copy is written to the backups first. Refused while the designer holds the config lock, and to a user without the admin role when the file changes the groups or users of the admin role or is a ytt template.",
+        "summary": "Import configuration from config.yaml (gone)",
+        "deprecated": true,
+        "description": "Removed in 7.12.0 and answers 410 Gone : the configuration is always in the database, config.yaml was imported once on the upgrade. The route goes in 8.0.",
         "security": [ { "bearerAuth": [] } ],
         "responses": {
-          "200": {
-            "description": "Config imported successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": { "type": "string" }
-                  }
-                }
-              }
-            }
-          },
-          "403": { "description": "Only an admin can import a file that changes who is an admin, or whose roles cannot be read (a ytt template)" },
-          "423": { "description": "Configuration is locked by the designer" },
-          "500": { "description": "Failed to import config" }
+          "410": { "description": "Gone: the configuration is always in the database since 7.12.0" }
         }
       }
     },
     "/settings/exportConfig": {
       "put": {
         "tags": ["settings"],
-        "summary": "Export configuration to config.yaml",
-        "description": "Writes the database config out to the config.yaml file (the repository copy when a use_for_config repository holds it). A restore point of the old file is written to the backups first. Refused when the database is not the active config source or holds no config, and while the designer holds the config lock.",
+        "summary": "Export configuration to config.yaml (gone)",
+        "deprecated": true,
+        "description": "Removed in 7.12.0 and answers 410 Gone : the configuration is always in the database, a repository's files are written into its working tree on each save. The route goes in 8.0.",
         "security": [ { "bearerAuth": [] } ],
         "responses": {
-          "200": {
-            "description": "Config exported successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": { "type": "string" }
-                  }
-                }
-              }
-            }
-          },
-          "400": { "description": "The database is not the active config source, or there is no config in the database to export" },
-          "423": { "description": "Configuration is locked by the designer" },
-          "500": { "description": "Failed to export config" }
+          "410": { "description": "Gone: the configuration is always in the database since 7.12.0" }
         }
       }
     },
     "/config/mode": {
       "get": {
         "tags": ["config"],
-        "summary": "Get the active config mode",
-        "description": "Returns whether the active form configuration lives in the database, resolved from the config_source setting with the ENABLE_CONFIG_IN_DATABASE environment default as fallback. Designer access is enough, so a designer without settings access can learn the mode.",
+        "summary": "Get the active config mode (gone)",
+        "deprecated": true,
+        "description": "Removed in 7.12.0 and answers 410 Gone : there is one mode, the configuration is always in the database. The route goes in 8.0.",
         "security": [ { "bearerAuth": [] } ],
         "responses": {
-          "200": {
-            "description": "Config mode retrieved successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "configInDatabase": { "type": "boolean", "description": "True when the active config is stored in the database" }
-                  }
-                }
-              }
-            }
-          },
-          "401": { "description": "Unauthorized - no designer access" },
-          "500": { "description": "Failed to get the forms config" }
+          "410": { "description": "Gone: the configuration is always in the database since 7.12.0" }
         }
       }
     },

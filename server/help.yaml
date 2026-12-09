@@ -236,13 +236,12 @@
     version: 6.1.0
     type: string
     allowed: a valid file path
-    short: config.yaml path
+    short: config.yaml path (deprecated)
     default: "%PERSISTENT_FOLDER%/config.yaml"
-    description: | 
-      The config.yaml file contains the base configuration (the roles).  The categories and the
-      constants are in files of their own (CATEGORIES_PATH, CONSTANTS_PATH): the ones a config.yaml
-      of before holds move there on the start.  Forms are not in this file either: they are stored
-      in the forms folder (FORMS_FOLDER_PATH).
+    description: |
+      **Deprecated since 7.12.0, removed in 8.0.** The base configuration file of before. Its roles,
+      categories and constants were imported once into the database, as local files of the designer's
+      sections, on the first start of 7.12.0 ; it is no longer read after that.
   - name: CONFIG_SEED_PATH
     version: 6.3.0
     type: string
@@ -322,22 +321,22 @@
     version: 6.1.0
     type: string
     allowed: a valid directory path
-    short: Forms folder
+    short: Forms folder (deprecated)
     default: "%PERSISTENT_FOLDER%/forms"
-    description: | 
-      The directory where individual form YAML files are stored.
-      Forms can be organized in subdirectories within this folder.
+    description: |
+      **Deprecated since 7.12.0, removed in 8.0.** The local forms folder of before. Its files were
+      imported once into the database on the first start of 7.12.0 ; the local forms are kept there
+      since, and this folder is no longer read.
   - name: FORMS_STAGING_PATH
     version: 6.1.0
     type: string
     allowed: a valid directory path
-    short: Forms staging folder
-    hint: Where forms live that are not yet committed to a repository.
+    short: Forms staging folder (deprecated)
     default: "%PERSISTENT_FOLDER%/forms_staging"
     description: |
-      When forms come from a git repository, a form created or edited in the designer is written
-      here first and only lands in the repository once it is pushed. The loader reads this folder
-      alongside the repository ones, so a staged form is usable immediately.
+      **Deprecated since 7.12.0, removed in 8.0.** The staging folder of before, where new forms waited
+      for a Push. Its forms were moved into the first forms repository on the first start of 7.12.0 ; a
+      new forms file is now saved straight into the forms repository chosen for it.
   - name: FORMS_BACKUP_PATH
     version: 4.0.3
     type: string
@@ -351,16 +350,12 @@
     version: 4.0.3
     type: number
     allowed: a whole number where 0 disables the cleanup
-    short: Backup retention (days)
-    hint: How long a config restore point is kept. 0 keeps them for ever.
+    short: Backup retention (days) (deprecated)
     default: "60"
     description: |
-      When backups are made, they are kept for this many days before being removed.
-      This applies to form backups made through the designer (not database backups).
-
-      0 keeps every restore point, matching AUDIT_RETENTION_DAYS, JOB_RETENTION_DAYS and
-      NIGHTLY_BACKUP_RETENTION. It used to mean the opposite here - everything older than a
-      day was removed - while the status page reported it as "never".
+      **Deprecated since 7.12.0 and ignored, removed in 8.0.** How long the restore points of
+      config.yaml were kept. They are gone : the designer's Restore puts back the local files from the
+      app's own backups (Settings > Backups), kept as NIGHTLY_BACKUP_RETENTION says.
   - name: NIGHTLY_BACKUP_RETENTION
     version: 6.1.0
     type: number
@@ -1472,13 +1467,11 @@
     - name: 1
       description: Enables the config.yaml in database
     default: 0
-    short: Store the configuration in the database
-    hint: Stores config.yaml in the database instead of on disk.
-    description: | 
-      If you use git repositories to store the forms, you can choose to store the master config.yaml in git as well.  
-      Or, you can choose to have the config.yaml in the database instead. Having a clean separation: master config.yaml in database, and the actual forms in git.
-      
-      This gives the config.yaml in the database the highest priority in the loading order.
+    short: Store the configuration in the database (deprecated)
+    description: |
+      **Deprecated since 7.12.0, removed in 8.0.** Whether the base configuration was served from its
+      database copy. The configuration is always in the database now : the copy it named was imported
+      once on the first start of 7.12.0, and this variable is no longer read after that.
     version: 6.1.0
   - name: GIT_CLONE_COMMAND
     type: string
@@ -1906,14 +1899,14 @@
   - name: VARS_FILES_PATH
     type: string
     allowed: a valid directory path
-    short: Vars files folder
+    short: Vars files folder (deprecated)
     default: "%PERSISTENT_FOLDER%/vars"
     version: 6.1.0
     description: |
-      Base directory for resolving relative paths in form varsFiles property.
-      Absolute paths in varsFiles are used as-is.
-      Relative paths are resolved against this directory.
-      Allows centralized management of shared variable files across forms.
+      **Deprecated since 7.12.0, removed in 8.0.** The local vars files folder of before. Its files were
+      imported once into the database on the first start of 7.12.0. A form's relative varsFiles are read
+      there, or in a forms repository's vars folder ; an absolute path into this folder still works, with
+      a warning.
   - name: INVENTORY_PATH
     type: string
     allowed: a valid directory path
@@ -1931,42 +1924,33 @@
   - name: WORKFLOWS_PATH
     type: string
     allowed: a valid directory path
-    short: Workflows folder
-    hint: The local workflow files (AWX export syntax), edited in the designer.
+    short: Workflows folder (deprecated)
     default: "%PERSISTENT_FOLDER%/workflows"
     version: 7.0.0
     description: |
-      The local workflows folder: workflow files in the AWX export syntax (their workflows under
-      controller_workflows, the default for a new file, or workflow_job_templates as AWX exports
-      them; a job template node running one of the designer's playbooks), edited in the
-      designer's Workflows section, next to the repositories used for workflows.
-      A workflow form runs one with `workflow: <name>`.
+      **Deprecated since 7.12.0, removed in 8.0.** The local workflows folder of before. Its workflow
+      files were imported once into the database on the first start of 7.12.0 ; the local workflows are
+      kept there since, next to the repositories used for workflows.
   - name: CATEGORIES_PATH
     type: string
     allowed: a valid directory path
-    short: Categories folder
-    hint: The local categories files, edited in the designer.
+    short: Categories folder (deprecated)
     default: "%PERSISTENT_FOLDER%/categories"
     version: 7.9.0
     description: |
-      The local categories folder: the files giving `controller_categories`, in any folder below
-      it, edited in the designer's Categories section while no repository is used for categories.
-      A Push moves them into the repository then used for them. The `categories` of config.yaml
-      (or of its database copy) move into `categories.yaml` here on the start, their comments kept,
-      after a restore point, while this folder has none of them yet and config.yaml is no ytt template.
+      **Deprecated since 7.12.0, removed in 8.0.** The local categories folder of before. Its files were
+      imported once into the database on the first start of 7.12.0 ; the local categories are kept there
+      since, and a Push moves them into the repository used for categories.
   - name: CONSTANTS_PATH
     type: string
     allowed: a valid directory path
-    short: Constants folder
-    hint: The local constants files, edited in the designer.
+    short: Constants folder (deprecated)
     default: "%PERSISTENT_FOLDER%/constants"
     version: 7.9.0
     description: |
-      The local constants folder: the files giving `controller_constants`, in any folder below
-      it, edited in the designer's Constants section while no repository is used for constants.
-      A Push moves them into the repository then used for them. The `constants` of config.yaml
-      (or of its database copy) move into `constants.yaml` here on the start, their comments kept,
-      after a restore point, while this folder has none of them yet and config.yaml is no ytt template.
+      **Deprecated since 7.12.0, removed in 8.0.** The local constants folder of before. Its files were
+      imported once into the database on the first start of 7.12.0 ; the local constants are kept there
+      since, and a Push moves them into the repository used for constants.
   - name: ENCRYPTION_SECRET
     type: string
     allowed: a strong encryption string
@@ -2129,8 +2113,7 @@
   link: forms
   itemName: attribute
   description: |
-    AnsibleForms reads the forms configuration from the main `config.yaml` file.   
-    The config.yaml file contains the `roles`.  The `categories` and the `constants` live in files of their own, under `controller_categories` and `controller_constants`: in the local folders (`CATEGORIES_PATH`, `CONSTANTS_PATH`) or in a repository used for them.  The ones a config.yaml of before holds move into `categories.yaml` and `constants.yaml` of those folders on the start.  The forms are not in it either: each form lives in a file of its own in the `forms` folder (`FORMS_FOLDER_PATH`), or in a forms repository.  Below are the 3 main attributes of the configuration.
+    The forms configuration is kept in the database since 7.12.0: the `roles`, the `categories` and the `constants` each in files of their own, under `controller_roles`, `controller_categories` and `controller_constants`, edited in the designer as local files or kept in a repository used for them (read into the database after each pull).  A `config.yaml` of before was imported once on the first start of 7.12.0, its keys each into a local file (`roles.yaml`, `categories.yaml`, `constants.yaml`).  The forms are not in them: each form lives in a forms file of the designer, local or in a forms repository.  Below are the 3 main attributes of the configuration.
   items:
   - name: categories
     type: array
@@ -7243,14 +7226,13 @@
         each repository involved and on each one's page. The designer refuses a new form whose name another
         forms repository already defines
       
-      **Configuration File Discovery:**
-      - AnsibleForms will use the FIRST config.yaml found across all form repositories, in the order they were added
-      - If multiple config files are found, a warning is logged
-      - You can have a single central config repository for shared categories/roles/constants
-      - Or use the local `persistent/config.yaml` file (checked if no repository config found)
+      **The roles, the categories and the constants:**
+      - Each is read from the one repository used for it (Roles, Categories, Constants), its own file
+        (`roles.yaml`, `categories.yaml`, `constants.yaml`), else from the designer's local files
+      - You can have a single central repository for the shared categories, roles and constants
       
       **Best Practices:**
-      - Keep config.yaml in only ONE repository or use the local persistent/config.yaml
+      - Keep the roles, the categories and the constants in ONE repository, or as local files
       - Organize forms by team/project using separate repositories
       - Use unique form names across all repositories to avoid conflicts
       - Repository order matters: forms are loaded in the order the repositories were added
@@ -7258,7 +7240,7 @@
       **Example Setup:**
       ```
       Repository 1 (Central Config):
-        - config.yaml (categories, roles, constants)
+        - roles.yaml, categories.yaml, constants.yaml
       
       Repository 2 (Network Team):
         - forms/
