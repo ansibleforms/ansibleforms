@@ -158,7 +158,7 @@ export async function startApp(){
   for (const warning of entraEnvWarnings()) logger.warning(warning);
   // the names of before 7.8 still set : AF_ROLE=app (lib/controllerEnv.js)
   for (const warning of controllerEnvWarnings()) logger.warning(warning);
-  // the Designer's folders and config.yaml of before 7.12.0, imported once (lib/contentImport.js)
+  // the Designer's folders and config.yaml of before 7.11.0, imported once (lib/contentImport.js)
   for (const warning of contentEnvWarnings()) logger.warning(warning);
   // the config seed reload's seconds of before 7.8 (CONFIG_SEED_RELOAD_SECONDS) : still read as a
   // cron while CONFIG_SEED_RELOAD_CRON is not set, said once with the cron it reads as

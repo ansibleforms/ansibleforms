@@ -977,10 +977,10 @@
         "tags": ["settings"],
         "summary": "Import configuration from config.yaml (gone)",
         "deprecated": true,
-        "description": "Removed in 7.12.0 and answers 410 Gone : the configuration is always in the database, config.yaml was imported once on the upgrade. The route goes in 8.0.",
+        "description": "Removed in 7.11.0 and answers 410 Gone : the configuration is always in the database, config.yaml was imported once on the upgrade. The route goes in 8.0.",
         "security": [ { "bearerAuth": [] } ],
         "responses": {
-          "410": { "description": "Gone: the configuration is always in the database since 7.12.0" }
+          "410": { "description": "Gone: the configuration is always in the database since 7.11.0" }
         }
       }
     },
@@ -989,10 +989,10 @@
         "tags": ["settings"],
         "summary": "Export configuration to config.yaml (gone)",
         "deprecated": true,
-        "description": "Removed in 7.12.0 and answers 410 Gone : the configuration is always in the database, a repository's files are written into its working tree on each save. The route goes in 8.0.",
+        "description": "Removed in 7.11.0 and answers 410 Gone : the configuration is always in the database, a repository's files are written into its working tree on each save. The route goes in 8.0.",
         "security": [ { "bearerAuth": [] } ],
         "responses": {
-          "410": { "description": "Gone: the configuration is always in the database since 7.12.0" }
+          "410": { "description": "Gone: the configuration is always in the database since 7.11.0" }
         }
       }
     },
@@ -1001,10 +1001,10 @@
         "tags": ["config"],
         "summary": "Get the active config mode (gone)",
         "deprecated": true,
-        "description": "Removed in 7.12.0 and answers 410 Gone : there is one mode, the configuration is always in the database. The route goes in 8.0.",
+        "description": "Removed in 7.11.0 and answers 410 Gone : there is one mode, the configuration is always in the database. The route goes in 8.0.",
         "security": [ { "bearerAuth": [] } ],
         "responses": {
-          "410": { "description": "Gone: the configuration is always in the database since 7.12.0" }
+          "410": { "description": "Gone: the configuration is always in the database since 7.11.0" }
         }
       }
     },

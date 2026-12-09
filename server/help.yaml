@@ -239,9 +239,9 @@
     short: config.yaml path (deprecated)
     default: "%PERSISTENT_FOLDER%/config.yaml"
     description: |
-      **Deprecated since 7.12.0, removed in 8.0.** The base configuration file of before. Its roles,
+      **Deprecated since 7.11.0, removed in 8.0.** The base configuration file of before. Its roles,
       categories and constants were imported once into the database, as local files of the designer's
-      sections, on the first start of 7.12.0 ; it is no longer read after that.
+      sections, on the first start of 7.11.0 ; it is no longer read after that.
   - name: CONFIG_SEED_PATH
     version: 6.3.0
     type: string
@@ -324,8 +324,8 @@
     short: Forms folder (deprecated)
     default: "%PERSISTENT_FOLDER%/forms"
     description: |
-      **Deprecated since 7.12.0, removed in 8.0.** The local forms folder of before. Its files were
-      imported once into the database on the first start of 7.12.0 ; the local forms are kept there
+      **Deprecated since 7.11.0, removed in 8.0.** The local forms folder of before. Its files were
+      imported once into the database on the first start of 7.11.0 ; the local forms are kept there
       since, and this folder is no longer read.
   - name: FORMS_STAGING_PATH
     version: 6.1.0
@@ -334,8 +334,8 @@
     short: Forms staging folder (deprecated)
     default: "%PERSISTENT_FOLDER%/forms_staging"
     description: |
-      **Deprecated since 7.12.0, removed in 8.0.** The staging folder of before, where new forms waited
-      for a Push. Its forms were moved into the first forms repository on the first start of 7.12.0 ; a
+      **Deprecated since 7.11.0, removed in 8.0.** The staging folder of before, where new forms waited
+      for a Push. Its forms were moved into the first forms repository on the first start of 7.11.0 ; a
       new forms file is now saved straight into the forms repository chosen for it.
   - name: FORMS_BACKUP_PATH
     version: 4.0.3
@@ -346,7 +346,7 @@
     default: "%PERSISTENT_FOLDER%/forms_backups"
     description: |
       The designer keeps the last versions of each playbook file it saves here (its Versions
-      panel). The other designer files keep theirs in the database since 7.12.0, and a
+      panel). The other designer files keep theirs in the database since 7.11.0, and a
       repository's file has its git history.
   - name: OLD_BACKUP_DAYS
     version: 4.0.3
@@ -355,7 +355,7 @@
     short: Backup retention (days) (deprecated)
     default: "60"
     description: |
-      **Deprecated since 7.12.0 and ignored, removed in 8.0.** How long the restore points of
+      **Deprecated since 7.11.0 and ignored, removed in 8.0.** How long the restore points of
       config.yaml were kept. They are gone : the designer's Restore puts back the local files from the
       app's own backups (Settings > Backups), kept as NIGHTLY_BACKUP_RETENTION says.
   - name: NIGHTLY_BACKUP_RETENTION
@@ -1471,9 +1471,9 @@
     default: 0
     short: Store the configuration in the database (deprecated)
     description: |
-      **Deprecated since 7.12.0, removed in 8.0.** Whether the base configuration was served from its
+      **Deprecated since 7.11.0, removed in 8.0.** Whether the base configuration was served from its
       database copy. The configuration is always in the database now : the copy it named was imported
-      once on the first start of 7.12.0, and this variable is no longer read after that.
+      once on the first start of 7.11.0, and this variable is no longer read after that.
     version: 6.1.0
   - name: GIT_CLONE_COMMAND
     type: string
@@ -1907,7 +1907,7 @@
     default: "%PERSISTENT_FOLDER%/vars"
     version: 6.1.0
     description: |
-      The local vars files are kept in the database since 7.12.0 and edited in the designer's Vars
+      The local vars files are kept in the database since 7.11.0 and edited in the designer's Vars
       files section, unless a forms repository has a vars folder. A form's relative `varsFiles` are
       read from them; an absolute path into this folder still works, with a warning.
       The app writes them to this folder as the database holds them, on each change, for a playbook
@@ -1921,7 +1921,7 @@
     version: 7.0.0
     description: |
       The local inventories, one folder each (staging/inventory.yaml, with its group_vars and
-      host_vars), are kept in the database since 7.12.0 and edited in the designer's Inventories
+      host_vars), are kept in the database since 7.11.0 and edited in the designer's Inventories
       section, next to the repositories used for inventories (each of them an inventory). A
       playbook form names one with `inventory: <name>`.
       The app writes them to this folder as the database holds them, on each change: a runner that
@@ -1935,8 +1935,8 @@
     default: "%PERSISTENT_FOLDER%/workflows"
     version: 7.0.0
     description: |
-      **Deprecated since 7.12.0, removed in 8.0.** The local workflows folder of before. Its workflow
-      files were imported once into the database on the first start of 7.12.0 ; the local workflows are
+      **Deprecated since 7.11.0, removed in 8.0.** The local workflows folder of before. Its workflow
+      files were imported once into the database on the first start of 7.11.0 ; the local workflows are
       kept there since, next to the repositories used for workflows.
   - name: CATEGORIES_PATH
     type: string
@@ -1945,8 +1945,8 @@
     default: "%PERSISTENT_FOLDER%/categories"
     version: 7.9.0
     description: |
-      **Deprecated since 7.12.0, removed in 8.0.** The local categories folder of before. Its files were
-      imported once into the database on the first start of 7.12.0 ; the local categories are kept there
+      **Deprecated since 7.11.0, removed in 8.0.** The local categories folder of before. Its files were
+      imported once into the database on the first start of 7.11.0 ; the local categories are kept there
       since, and a Push moves them into the repository used for categories.
   - name: CONSTANTS_PATH
     type: string
@@ -1955,8 +1955,8 @@
     default: "%PERSISTENT_FOLDER%/constants"
     version: 7.9.0
     description: |
-      **Deprecated since 7.12.0, removed in 8.0.** The local constants folder of before. Its files were
-      imported once into the database on the first start of 7.12.0 ; the local constants are kept there
+      **Deprecated since 7.11.0, removed in 8.0.** The local constants folder of before. Its files were
+      imported once into the database on the first start of 7.11.0 ; the local constants are kept there
       since, and a Push moves them into the repository used for constants.
   - name: ENCRYPTION_SECRET
     type: string
@@ -2120,7 +2120,7 @@
   link: forms
   itemName: attribute
   description: |
-    The forms configuration is kept in the database since 7.12.0: the `roles`, the `categories` and the `constants` each in files of their own, under `controller_roles`, `controller_categories` and `controller_constants`, edited in the designer as local files or kept in a repository used for them (read into the database after each pull).  A `config.yaml` of before was imported once on the first start of 7.12.0, its keys each into a local file (`roles.yaml`, `categories.yaml`, `constants.yaml`).  The forms are not in them: each form lives in a forms file of the designer, local or in a forms repository.  Below are the 3 main attributes of the configuration.
+    The forms configuration is kept in the database since 7.11.0: the `roles`, the `categories` and the `constants` each in files of their own, under `controller_roles`, `controller_categories` and `controller_constants`, edited in the designer as local files or kept in a repository used for them (read into the database after each pull).  A `config.yaml` of before was imported once on the first start of 7.11.0, its keys each into a local file (`roles.yaml`, `categories.yaml`, `constants.yaml`).  The forms are not in them: each form lives in a forms file of the designer, local or in a forms repository.  Below are the 3 main attributes of the configuration.
   items:
   - name: categories
     type: array

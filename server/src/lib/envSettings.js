@@ -85,7 +85,7 @@ export const REFUSED = {
 // seed reload's, and its deprecated CONFIG_SEED_RELOAD_SECONDS goes with it (still read, not shown).
 // So are the runner hub's loops' seconds (RUNNER_DISPATCH_SECONDS and the like), and the switches
 // of the tasks that may be turned off (NIGHTLY_BACKUP_ENABLED and the like), beside their cron.
-// The Designer's files of before 7.12.0 (config.yaml, its database copy and the local folders)
+// The Designer's files of before 7.11.0 (config.yaml, its database copy and the local folders)
 // are imported once into the database (lib/contentImport.js) : their variables are read for that
 // import only, deprecated and removed in 8.0, not shown ; so is OLD_BACKUP_DAYS (their restore points).
 // INVENTORY_PATH and VARS_FILES_PATH are where the app writes the local inventories and vars files

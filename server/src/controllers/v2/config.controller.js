@@ -673,7 +673,7 @@ const workflowsCredentials = async function(req,res){
 }
 
 // the config mode (whether the configuration lived in the database or in config.yaml) : gone in
-// 7.12.0, every Designer file is in the database ; 410 Gone until the route goes in 8.0
+// 7.11.0, every Designer file is in the database ; 410 Gone until the route goes in 8.0
 const configMode = async function(req,res){
   res.status(410).json(RestResult.error("Gone", "The configuration is always in the database: this mode no longer exists."))
 }

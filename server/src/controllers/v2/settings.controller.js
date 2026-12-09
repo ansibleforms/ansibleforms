@@ -247,7 +247,7 @@ const update = async function(req, res) {
     }
 };
 
-// config.yaml is no longer read nor written (7.12.0) : the roles, the categories and the constants
+// config.yaml is no longer read nor written (7.11.0) : the roles, the categories and the constants
 // are files in the database, edited in the Designer. Both routes answer 410 Gone until they go in 8.0.
 const importConfig = async function(req, res) {
     res.status(410).json(RestResult.error("Gone", "config.yaml is no longer imported: edit the roles, the categories and the constants in the Designer."));

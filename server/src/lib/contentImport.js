@@ -1,7 +1,7 @@
 // ===========================================================================
 // THE DESIGNER'S LOCAL FILES INTO THE DATABASE, ONCE
 // ===========================================================================
-// Before 7.12.0 the Designer's local content was files : the base configuration (the database
+// Before 7.11.0 the Designer's local content was files : the base configuration (the database
 // copy, a forms repository's config.yaml or CONFIG_PATH) giving the roles, the categories and the
 // constants, and the local folders (FORMS_FOLDER_PATH, VARS_FILES_PATH, INVENTORY_PATH,
 // WORKFLOWS_PATH, CATEGORIES_PATH, CONSTANTS_PATH, FORMS_STAGING_PATH). The first start of this
@@ -370,7 +370,7 @@ export async function packedLocalInventories() {
 }
 
 /**
- * Imports the Designer's local files into the database, once (the first start of 7.12.0) : the
+ * Imports the Designer's local files into the database, once (the first start of 7.11.0) : the
  * local folders, then the base configuration's keys a local section does not give yet, then the
  * staged forms ; a new install gets the seed's files. The caller holds the worker lock.
  *
@@ -394,7 +394,7 @@ export async function importLocalContent() {
   return message;
 }
 
-// the variables of the Designer's files of before 7.12.0 : read once, by the import ; OLD_BACKUP_DAYS
+// the variables of the Designer's files of before 7.11.0 : read once, by the import ; OLD_BACKUP_DAYS
 // kept the restore points of config.yaml, which are gone (the app's backups hold the local files)
 export const DEPRECATED_CONTENT_ENV = [
   "CONFIG_PATH",
@@ -419,8 +419,8 @@ export const DEPRECATED_CONTENT_ENV = [
 export function contentEnvWarnings(env = process.env) {
   return DEPRECATED_CONTENT_ENV.filter((name) => env[name] !== undefined && env[name] !== "").map((name) =>
     name === "OLD_BACKUP_DAYS"
-      ? "OLD_BACKUP_DAYS is deprecated and ignored since 7.12.0 (removed in 8.0): the Designer's restore points are the app's backups"
-      : `${name} is deprecated since 7.12.0 (removed in 8.0): the Designer's files are in the database, its files were imported once and are no longer read`,
+      ? "OLD_BACKUP_DAYS is deprecated and ignored since 7.11.0 (removed in 8.0): the Designer's restore points are the app's backups"
+      : `${name} is deprecated since 7.11.0 (removed in 8.0): the Designer's files are in the database, its files were imported once and are no longer read`,
   );
 }
 

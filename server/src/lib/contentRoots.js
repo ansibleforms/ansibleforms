@@ -198,7 +198,7 @@ export async function readIn(root, file) {
   if (path.isAbsolute(value)) {
     const at = contentOfDiskPath(value);
     if (!at) return null;
-    logger.warning(`The path '${value}' is deprecated since 7.12.0 and removed in 8: the files are in the database, name it relative to its section`);
+    logger.warning(`The path '${value}' is deprecated since 7.11.0 and removed in 8: the files are in the database, name it relative to its section`);
     return contentStore.readText(at.store, at.path);
   }
   return contentStore.readText(root.store, storePath(root, value.replace(/^\.\//, "")));

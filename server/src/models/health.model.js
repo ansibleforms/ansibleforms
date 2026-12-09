@@ -711,7 +711,7 @@ async function storageCheck() {
 // that does not exist yet is judged by its parent, because that is what decides whether
 // it can be created.
 async function writableCheck() {
-  // the Designer's files are in the database since 7.12.0 (config.yaml and the local folders
+  // the Designer's files are in the database since 7.11.0 (config.yaml and the local folders
   // imported once) : only the local inventories are still written to a folder, for the runners
   const targets = [
     ['formsBackups', appConfig.formsBackupPath],

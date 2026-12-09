@@ -117,7 +117,7 @@ describe("doBackup leaves nothing behind when it fails", () => {
     assert.match(meta, /good one/);
     // a new file : it starts with the document start marker
     assert.equal(meta, "---\ndescription: good one\n");
-    // since 7.12.0 the Designer's files are in the dump : config.yaml and the forms folder are not copied
+    // since 7.11.0 the Designer's files are in the dump : config.yaml and the forms folder are not copied
     await assert.rejects(fs.access(path.join(result.backupFolder, "config.yaml")));
     await assert.rejects(fs.access(path.join(result.backupFolder, "forms")));
   });
@@ -212,7 +212,7 @@ describe("the environment file is captured but never silently restored", () => {
     assert.match(text, /removed from this backup on purpose/);
   });
 
-  test("a backup of before 7.12.0 : its forms folder's symbolic links are restored as links", async () => {
+  test("a backup of before 7.11.0 : its forms folder's symbolic links are restored as links", async () => {
     const shared = path.join(tmpRoot, "shared");
     await fs.mkdir(shared, { recursive: true });
     await fs.writeFile(path.join(shared, "s.yaml"), "shared");
