@@ -322,8 +322,8 @@ ProjectFiles.list = async function (kind) {
     repository: repositories.length ? repositories.map((r) => r.name).join(", ") : null,
     repositories,
     roots: roots.map((r) => r.prefix),
-    // a local root of the database has no folder : the explorer names it Local
-    path: roots.find((r) => !r.prefix && !r.store)?.root || null,
+    // a local root of the database : its path /@content/local/<kind>, the explorer names it by its kind
+    path: roots.find((r) => !r.prefix && !r.repository)?.root || null,
     local: roots.some((r) => !r.prefix && r.store && !r.repository),
     exists,
     truncated,

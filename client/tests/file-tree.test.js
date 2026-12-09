@@ -198,12 +198,11 @@ describe("the root row : the section's own folder", () => {
     expect(explorerRoot([], { roots: [{ repository: null, path: 'C:\\af\\forms' }] }).name).toBe('forms');
   });
 
-  test('local content of the database : named by the label given, Local by default', () => {
-    const roots = [{ prefix: '', repository: null, folder: '', path: '/@content/local/categories' }];
-    expect(explorerRoot(['a.yaml'], { roots })).toEqual({ name: 'Local', title: 'Local', path: '' });
-    expect(explorerRoot(['a.yaml'], { roots, localName: 'Lokal' })).toEqual({ name: 'Lokal', title: 'Lokal', path: '' });
-    // no path at all (the vars files, the inventories, the workflows)
-    expect(explorerRoot([], { roots: [{ prefix: '', repository: null, folder: '', path: '' }] }).name).toBe('Local');
+  test('local content of the database : named by its section, no database path shown', () => {
+    const roots = [{ prefix: '', repository: null, folder: '', path: '/@content/local/constants' }];
+    expect(explorerRoot(['a.yaml'], { roots })).toEqual({ name: 'constants', title: 'constants', path: '' });
+    const vars = [{ prefix: '', repository: null, folder: '', path: '/@content/local/vars' }];
+    expect(explorerRoot([], { roots: vars }).name).toBe('vars');
   });
 
   test("paths under a repository's name : that repository's folder, else the own one", () => {

@@ -3087,7 +3087,6 @@ export default {
     newFormExists: "フォーム 'New Form' はすでに存在します。",
     backupRestored: 'バックアップを復元しました',
     restoreLocalOnly: 'アプリのバックアップから Designer のローカルファイルを復元します。リポジトリは git から取得します。',
-    localRoot: 'ローカル',
     chooseIcon: 'アイコンを選択',
     chooseBackground: '背景を選択',
     searchIcons: 'アイコンを検索',

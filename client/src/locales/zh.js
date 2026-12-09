@@ -3010,7 +3010,6 @@ export default {
     newFormExists: "表单 'New Form' 已存在。",
     backupRestored: '备份已恢复',
     restoreLocalOnly: '从应用备份恢复 Designer 的本地文件；仓库内容来自 git。',
-    localRoot: '本地',
     chooseIcon: '选择图标',
     chooseBackground: '选择背景',
     searchIcons: '搜索图标',

@@ -3141,7 +3141,6 @@ export default {
     newFormExists: "Formulier 'New Form' bestaat al.",
     backupRestored: 'Backup hersteld',
     restoreLocalOnly: 'Zet de lokale Designer-bestanden van een back-up terug; repositories komen uit git.',
-    localRoot: 'Lokaal',
     chooseIcon: 'Pictogram kiezen',
     chooseBackground: 'Achtergrond kiezen',
     searchIcons: 'Pictogrammen zoeken',

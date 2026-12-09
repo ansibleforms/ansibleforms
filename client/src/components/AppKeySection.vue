@@ -239,7 +239,7 @@ function keyRoot(key) {
   return own
     ? explorerRoot(
         keyFileRows(key).map((r) => r.file || ''),
-        { roots: [own], localName: t('designer.localRoot') },
+        { roots: [own] },
       )
     : null;
 }

@@ -801,7 +801,7 @@ const formsOwnRoot = computed(() => {
     : { prefix: '', repository: null, folder: '', path: list[0].path };
 });
 const formsRoot = computed(() =>
-  formsOwnRoot.value ? explorerRoot(files.value, { roots: [formsOwnRoot.value], localName: t('designer.localRoot') }) : null,
+  formsOwnRoot.value ? explorerRoot(files.value, { roots: [formsOwnRoot.value] }) : null,
 );
 /**
  * Where a new forms file goes by default (lib/fileTree.js newItemFolder) : beside the others, in the

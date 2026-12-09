@@ -3141,7 +3141,6 @@ export default {
     newFormExists: "Il modulo 'New Form' esiste già.",
     backupRestored: 'Backup ripristinato',
     restoreLocalOnly: 'Ripristina i file locali del Designer da un backup; i repository vengono da git.',
-    localRoot: 'Locale',
     chooseIcon: 'Scegli icona',
     chooseBackground: 'Scegli sfondo',
     searchIcons: 'Cerca icone',
