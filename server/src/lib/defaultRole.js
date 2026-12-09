@@ -32,7 +32,7 @@ export function everyoneEntry(roles) {
   const found = list.find((r) => r?.name === DEFAULT_ROLE) || list.find((r) => r?.name === LEGACY_DEFAULT_ROLE);
   if (found?.name === LEGACY_DEFAULT_ROLE && !warnedLegacy) {
     warnedLegacy = true;
-    logger.warning("Role 'public' is deprecated since 7: rename it to 'default' in config.yaml (forms listing public keep working)");
+    logger.warning("Role 'public' is deprecated since 7: rename it to 'default' in its roles file (forms listing public keep working)");
   }
   return found;
 }
