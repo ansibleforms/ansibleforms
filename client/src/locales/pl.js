@@ -2908,6 +2908,7 @@ export default {
       sharedWorkflowNames:
         'Workflow o nazwie {names} jest też w innym pliku: formularz, który uruchamia go po nazwie, zatrzymuje się. Zmień jego nazwę lub podaj w formularzu jego plik.',
       folderHelp: 'Ścieżka folderu; zostaje, gdy zapiszesz w nim plik.',
+      whereHelp: 'Repozytorium nowego pliku albo pliki lokalne.',
       create: 'Utwórz',
       deleteConfirm: 'Usunąć {name}?',
     },

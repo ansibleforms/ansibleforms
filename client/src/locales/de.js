@@ -2876,6 +2876,7 @@ export default {
       sharedWorkflowNames:
         'Ein Workflow namens {names} steht auch in einer anderen Datei: ein Formular, das ihn über seinen Namen startet, bricht ab. Benennen Sie ihn um, oder nennen Sie im Formular seine Datei.',
       folderHelp: 'Der Pfad des Ordners; er bleibt, sobald eine Datei darin gespeichert ist.',
+      whereHelp: 'Das Repository der neuen Datei, oder die lokalen Dateien.',
       create: 'Anlegen',
       deleteConfirm: '{name} löschen?',
     },

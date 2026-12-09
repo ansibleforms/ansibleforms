@@ -2926,6 +2926,7 @@ export default {
       sharedWorkflowNames:
         "Un workflow anomenat {names} també és en un altre fitxer: un formulari que l'executa pel seu nom s'atura. Canvia-li el nom, o indica el seu fitxer al formulari.",
       folderHelp: "La ruta de la carpeta; es conserva quan s'hi desa un fitxer.",
+      whereHelp: 'El repositori del fitxer nou, o els fitxers locals.',
       create: 'Crea',
       deleteConfirm: 'Suprimir {name}?',
     },

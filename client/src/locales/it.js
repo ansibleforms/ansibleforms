@@ -2854,6 +2854,7 @@ export default {
       sharedWorkflowNames:
         'Un workflow chiamato {names} è anche in un altro file: un modulo che lo avvia per nome si ferma. Rinominalo, o indica il suo file nel modulo.',
       folderHelp: 'Il percorso della cartella; resta quando vi si salva un file.',
+      whereHelp: 'Il repository del nuovo file, o i file locali.',
       create: 'Crea',
       deleteConfirm: 'Eliminare {name}?',
     },

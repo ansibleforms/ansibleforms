@@ -2858,6 +2858,7 @@ export default {
       sharedWorkflowNames:
         'Um workflow chamado {names} está também em outro arquivo: um formulário que o executa pelo nome para. Renomeie-o, ou indique o seu arquivo no formulário.',
       folderHelp: 'O caminho da pasta; mantém-se quando um ficheiro é guardado nela.',
+      whereHelp: 'O repositório do novo ficheiro, ou os ficheiros locais.',
       create: 'Criar',
       deleteConfirm: 'Eliminar {name}?',
     },

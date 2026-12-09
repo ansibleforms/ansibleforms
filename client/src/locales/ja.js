@@ -2799,6 +2799,7 @@ export default {
       sharedWorkflowNames:
         '{names} という名前のワークフローが別のファイルにもあります。名前で実行するフォームは停止します。名前を変えるか、フォームでファイルを指定してください。',
       folderHelp: 'フォルダーのパス。ファイルを保存すると残ります。',
+      whereHelp: '新しいファイルを置くリポジトリ、またはローカルファイル。',
       create: '作成',
       deleteConfirm: '{name} を削除しますか？',
     },
