@@ -12,6 +12,7 @@
 // demo forms (templates/seed).
 
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import YAML from "yaml";
@@ -266,17 +267,20 @@ async function seedNewInstall(lines) {
 }
 
 /**
- * The local inventories written to their folder of before (INVENTORY_PATH) as the database holds
- * them : the runners read them there, and a playbook may name them by that path, until 8.0 (the
- * job's own folder then). Each file written with its mode ; a file there the database no longer
- * has is removed (and the folders left empty), except the hidden ones and the ones too large to be
- * imported. A failure is said, never thrown : the database is the inventories' store.
+ * The local inventories written to a folder as the database holds them : their folder of before
+ * (INVENTORY_PATH) by default, where a runner with the controller's files (RTE_FILES=local, the
+ * database mode) reads them and a playbook may name them by that path. Each file written with its
+ * mode, only when it changed (so a bundle of the folder keeps its hash) ; a file there the
+ * database no longer has is removed (and the folders left empty), except the hidden ones and the
+ * ones too large to be imported. A failure is said, never thrown : the database is their store.
+ *
+ * Args:
+ *   folder (string): where they go ; INVENTORY_PATH when not given.
  *
  * Returns:
  *   Promise<number>: the files written.
  */
-export async function renderLocalInventories() {
-  const folder = appConfig.inventoryPath;
+export async function renderLocalInventories(folder = appConfig.inventoryPath) {
   if (!folder) return 0;
   try {
     const root = path.resolve(folder);
@@ -316,6 +320,26 @@ export async function renderLocalInventories() {
     logger.error(`The local inventories could not be written to ${folder}: ${e.message}`);
     return 0;
   }
+}
+
+// where a controller renders the local inventories it packs for a runner without files of its own
+// (RTE_FILES=transfer) : its own, so a job gets them as the database holds them, whichever
+// controller sends it and whatever another one wrote to a shared INVENTORY_PATH
+export const PACKED_INVENTORIES_DIR = path.join(os.tmpdir(), "ansibleforms-inventories");
+
+/**
+ * The local inventories rendered from the database into this controller's own folder
+ * (PACKED_INVENTORIES_DIR, readable by this user only), for a job's bundle : unpacked by the runner
+ * into the job's own folder.
+ *
+ * Returns:
+ *   Promise<string>: the folder.
+ */
+export async function packedLocalInventories() {
+  fs.mkdirSync(PACKED_INVENTORIES_DIR, { recursive: true, mode: 0o700 });
+  fs.chmodSync(PACKED_INVENTORIES_DIR, 0o700);
+  await renderLocalInventories(PACKED_INVENTORIES_DIR);
+  return PACKED_INVENTORIES_DIR;
 }
 
 /**

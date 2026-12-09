@@ -1911,16 +1911,18 @@
     type: string
     allowed: a valid directory path
     short: Inventories folder
-    hint: The local inventories, one folder each, edited in the designer.
+    hint: Where the local inventories are written for a runner sharing the app's files.
     default: "%PERSISTENT_FOLDER%/inventories"
     version: 7.0.0
     description: |
-      The local inventories folder: one folder per inventory (staging/inventory.yaml, with its
-      group_vars and host_vars), edited in the designer's Inventories section, next to the
-      repositories used for inventories (each of them an inventory). A playbook form names one
-      with `inventory: <name>`.
-      Read by the runner as well, where the playbook runs: set it there too (or mount the same
-      folder) when the runner runs elsewhere.
+      The local inventories, one folder each (staging/inventory.yaml, with its group_vars and
+      host_vars), are kept in the database since 7.12.0 and edited in the designer's Inventories
+      section, next to the repositories used for inventories (each of them an inventory). A
+      playbook form names one with `inventory: <name>`.
+      The app writes them to this folder as the database holds them, on each change: a runner that
+      reads the app's files (RTE_FILES=local, the database mode) finds them here, so mount the same
+      folder there. A runner without files of its own (RTE_FILES=transfer) gets them with each job,
+      unpacked into the job's own folder.
   - name: WORKFLOWS_PATH
     type: string
     allowed: a valid directory path
@@ -3717,7 +3719,7 @@
         group: workflow
         version: 4.0.0
         description: |
-          In ansible core we temporarily store the extravars in a json file.  After run, this file is removed.  Use this property to disable this behaviour.
+          The runner writes the extravars to a json file in the job's own private folder, removed when the job ends.  Use this property to keep that file: it is moved to the `ansibleforms-kept` folder of the runner's temporary folder (`/tmp/ansibleforms-kept/extravars_<job id>.json`), readable by the runner's user only.  The file of the credentials is never kept.
 
           **Note**: You can also dynamically set this property by using a field called `__keepExtravars__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static diff field.  The field must result in a boolean (expression or checkbox)          
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              

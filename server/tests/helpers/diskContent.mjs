@@ -238,6 +238,8 @@ export async function write(root, p, content, opts = {}) {
   const buf = Buffer.isBuffer(content) ? content : Buffer.from(String(content));
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, buf);
+  // the permission bits, as the real store keeps them (an inventory script stays executable)
+  if (Number.isInteger(opts.mode)) fs.chmodSync(abs, opts.mode & 0o777);
   const changed = !before || !before.equals(buf);
   if (changed) bump(root);
   // a local file keeps what it was before, its last KEPT_VERSIONS only (as the real store)
