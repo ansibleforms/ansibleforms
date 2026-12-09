@@ -43,7 +43,6 @@ const git = (...args) =>
 
 describe("the earlier versions of a designer file", () => {
   let ProjectFiles;
-  let Versions;
   beforeAll(async () => {
     // the local inventories, and the production repository (an inventory) with a history
     fs.mkdirSync(path.join(base, "local/staging"), { recursive: true });
@@ -66,7 +65,7 @@ describe("the earlier versions of a designer file", () => {
     Repository.getFormsFolders = async () => [];
     Repo.hasChanges = vi.fn(async () => false);
     ({ default: ProjectFiles } = await import("../src/models/projectFiles.model.js"));
-    Versions = await import("../src/lib/fileVersions.js");
+    await import("../src/lib/fileVersions.js");
   });
   afterAll(() => fs.rmSync(base, { recursive: true, force: true }));
 

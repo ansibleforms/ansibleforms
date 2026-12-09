@@ -100,7 +100,6 @@ vi.mock("../src/models/db.model.js", () => ({
 const { runWorkflow, pausedRun, canceledGraph, pauseState } = await import("../src/models/workflowRun.js");
 const { workflowsOf } = await import("../src/lib/workflowDefs.js");
 const { workflowHash } = await import("../src/lib/workflowRelaunch.js");
-const { default: Repository } = await import("../src/models/repository.model.js");
 const { default: Job, pausable } = await import("../src/models/job.model.js");
 
 // ─── a "New VM" workflow : create the VM, configure the OS, register it in the CMDB ───

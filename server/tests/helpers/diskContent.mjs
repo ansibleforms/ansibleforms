@@ -208,7 +208,7 @@ export async function readAll(root, opts = {}) {
 }
 
 export async function list(root, opts = {}) {
-  return (await readAll(root, opts)).map(({ content, ...rest }) => rest);
+  return (await readAll(root, opts)).map(({ content: _content, ...rest }) => rest);
 }
 
 export async function read(root, p) {
@@ -306,7 +306,7 @@ export async function renameRepository() {}
 export async function removeRepository() {}
 export async function versions_(root, p) {
   if (rootOf(root).repository) return [];
-  return (kept.get(`${epochOf(root)}:${p}`) || []).map(({ content, ...v }) => v);
+  return (kept.get(`${epochOf(root)}:${p}`) || []).map(({ content: _content, ...v }) => v);
 }
 export { versions_ as versions };
 export async function versionOf(root, p, id) {

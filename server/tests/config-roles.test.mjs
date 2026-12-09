@@ -40,7 +40,6 @@ const write = (file, obj) => {
   fs.writeFileSync(abs, typeof obj === "string" ? obj : YAML.stringify(obj));
 };
 const readObj = (file) => YAML.parse(fs.readFileSync(path.join(fx.ROOT, "access", file), "utf8"));
-const read = (file) => fs.readFileSync(file, "utf8");
 const served = async () => YAML.parse(keys.composeConfig("", await keys.keySources())).roles;
 
 const ADMIN = { name: "admin", groups: ["local/admins"] };

@@ -39,7 +39,6 @@ vi.mock("../src/models/db.model.js", () => ({
 const { runWorkflow, previousRun } = await import("../src/models/workflowRun.js");
 const { workflowsOf } = await import("../src/lib/workflowDefs.js");
 const { workflowHash, carriedNodes, fromFailedNodeCheck } = await import("../src/lib/workflowRelaunch.js");
-const { default: Repository } = await import("../src/models/repository.model.js");
 const { default: axios } = await import("axios");
 const { Awx, workflowNodeOf, nodeAttempts, attemptLabel, printedWorkflowKeys, failedNodesRelaunchBody } = await import("../src/runners/awx/api.js");
 const { default: Job } = await import("../src/models/job.model.js");

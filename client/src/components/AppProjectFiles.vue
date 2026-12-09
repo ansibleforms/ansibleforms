@@ -397,11 +397,19 @@ function startCreate(kind, folder = '') {
 const whereChoices = computed(() => {
   if (isInventories.value || roots.value.length < 2) return [];
   const own = roots.value[0];
-  const ownName = own.repository || String(listing.value.path || '').split('/').pop() || props.kind;
+  const ownName =
+    own.repository ||
+    String(listing.value.path || '')
+      .split('/')
+      .pop() ||
+    props.kind;
   return [{ value: '', label: ownName }, ...roots.value.slice(1).map((r) => ({ value: r.prefix, label: r.prefix }))];
 });
 // the place's dropdown shown : a new file or folder of a section with several places
-const asksWhere = computed(() => whereChoices.value.length > 0 && !creating.value?.inventory && ['file', 'folder'].includes(creating.value?.kind));
+const asksWhere = computed(
+  () =>
+    whereChoices.value.length > 0 && !creating.value?.inventory && ['file', 'folder'].includes(creating.value?.kind),
+);
 // what the dialog asks : a path, or a name (a group's, a host's)
 const asksName = computed(() => ['group_vars', 'host_vars', 'inventory'].includes(creating.value?.kind));
 // the inventories at the top : the local folders and the repositories, a new one's name never one of them

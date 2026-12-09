@@ -134,7 +134,6 @@ describe("a workflow loop follows its job only while it is under way", () => {
       "workflow_job_templates:\n  - name: gate\n    related:\n      workflow_nodes:\n" +
         "        - identifier: ok\n          unified_job_template: { name: Approve it, type: workflow_approval_template }\n",
     );
-    const Repository = (await import("../src/models/repository.model.js")).default;
     (await import("../config/app.config.js")).default.workflowsPath = root;
     // the job : running on the first two looks (the node starts, then asks), abandoned by a sweep meanwhile
     let looks = 0;
@@ -171,7 +170,6 @@ describe("a workflow loop follows its job only while it is under way", () => {
       "workflow_job_templates:\n  - name: gate\n    related:\n      workflow_nodes:\n" +
         "        - identifier: ok\n          unified_job_template: { name: Approve it, type: workflow_approval_template }\n",
     );
-    const Repository = (await import("../src/models/repository.model.js")).default;
     (await import("../config/app.config.js")).default.workflowsPath = root;
     // the job's status as the database holds it ; an approver rejects it once it waits
     let status = "running";

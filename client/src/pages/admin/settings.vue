@@ -35,7 +35,16 @@ const envGroupOrder = [
     // CONFIG_SEED_PATH : refused (REFUSED in lib/envSettings.js), shown read only with its reason,
     // so an operator sees a seed is in force ; when it is read again is the Config seed reload
     // task's (Jobs > System > the task > Schedule)
-    exact: ['PORT', 'HTTPS', 'HTTPS_KEY', 'HTTPS_CERT', 'TRUST_PROXY', 'API_BODY_LIMIT_MB', 'MAX_HTTP_HEADER_SIZE', 'CONFIG_SEED_PATH'],
+    exact: [
+      'PORT',
+      'HTTPS',
+      'HTTPS_KEY',
+      'HTTPS_CERT',
+      'TRUST_PROXY',
+      'API_BODY_LIMIT_MB',
+      'MAX_HTTP_HEADER_SIZE',
+      'CONFIG_SEED_PATH',
+    ],
   },
   {
     key: 'database',
@@ -332,8 +341,7 @@ function resolveLanguage(obj) {
 const settingsDirty = computed(() => {
   if (originalItem.value === null) return false;
   return (
-    item.value.url !== originalItem.value.url ||
-    resolveLanguage(item.value) !== resolveLanguage(originalItem.value)
+    item.value.url !== originalItem.value.url || resolveLanguage(item.value) !== resolveLanguage(originalItem.value)
   );
 });
 
@@ -642,7 +650,6 @@ onMounted(async () => {
         <BsButton icon="save" :disabled="!anyDirty" @click="saveActiveTab()">{{ t('settings.common.save') }}</BsButton>
       </template>
     </AppSettings>
-
   </AppSettingsPage>
 </template>
 <style scoped>

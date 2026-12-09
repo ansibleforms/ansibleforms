@@ -46,7 +46,6 @@ const read = (file) => fs.readFileSync(file, "utf8");
 // valid roles, as the base schema wants them : the admin role and the default one every set has
 const VALID = [{ name: "admin", groups: ["local/admins"] }, { name: "default", groups: [] }];
 const OLD = { name: "old", groups: ["local/old"] };
-const ROLES_TEXT = "  - name: admin\n    groups:\n      - local/admins\n  - name: default\n    groups: []\n";
 
 beforeEach(() => {
   warnings.length = 0;
