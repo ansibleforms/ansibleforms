@@ -2854,6 +2854,7 @@ export default {
       sharedWorkflowNames:
         'Un workflow llamado {names} está también en otro archivo: un formulario que lo ejecuta por su nombre se detiene. Renómbrelo, o indique su archivo en el formulario.',
       folderHelp: 'La ruta de la carpeta; se conserva cuando se guarda un archivo en ella.',
+      whereHelp: 'El repositorio del nuevo archivo, o los archivos locales.',
       create: 'Crear',
       deleteConfirm: '¿Eliminar {name}?',
     },

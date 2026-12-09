@@ -381,11 +381,27 @@ function startCreate(kind, folder = '') {
   } else if (kind === 'group_vars' || kind === 'host_vars') {
     creating.value = { kind, name: '', inventory: folder };
   } else {
-    // a folder row's own, else the default folder (newFolderPath)
+    // a folder row's own, else the default folder (newFolderPath) ; with several places (the local
+    // files or the first repository, then each repository under its name) the place is chosen in
+    // the dialog, the path typed inside it
     const dir = folder || newFolderPath.value;
-    creating.value = { kind, path: dir ? `${dir}/` : '' };
+    const first = dir.split('/')[0];
+    const where = whereChoices.value.some((w) => w.value && w.value === first) ? first : '';
+    const inner = where ? dir.split('/').slice(1).join('/') : dir;
+    creating.value = { kind, path: inner ? `${inner}/` : '', where };
   }
 }
+// the places a new file or folder may go in, when the section has several (the workflows, the
+// playbooks) : its own (the local files, or its first repository) and each repository listed under
+// its name ; none for the inventories (a new inventory is local, a file goes in the one selected)
+const whereChoices = computed(() => {
+  if (isInventories.value || roots.value.length < 2) return [];
+  const own = roots.value[0];
+  const ownName = own.repository || String(listing.value.path || '').split('/').pop() || props.kind;
+  return [{ value: '', label: ownName }, ...roots.value.slice(1).map((r) => ({ value: r.prefix, label: r.prefix }))];
+});
+// the place's dropdown shown : a new file or folder of a section with several places
+const asksWhere = computed(() => whereChoices.value.length > 0 && !creating.value?.inventory && ['file', 'folder'].includes(creating.value?.kind));
 // what the dialog asks : a path, or a name (a group's, a host's)
 const asksName = computed(() => ['group_vars', 'host_vars', 'inventory'].includes(creating.value?.kind));
 // the inventories at the top : the local folders and the repositories, a new one's name never one of them
@@ -576,7 +592,8 @@ async function create() {
     return;
   }
   // a path typed in an inventory goes under its folder (group_vars/ : production/group_vars)
-  const path = c.inventory ? inInventory(c.inventory, c.path) : (c.path || '').trim().replace(/^\/+|\/+$/g, '');
+  const typed = (c.path || '').trim().replace(/^\/+|\/+$/g, '');
+  const path = c.inventory ? inInventory(c.inventory, c.path) : typed && [c.where, typed].filter(Boolean).join('/');
   if (!path) return;
   if (c.kind === 'folder') {
     extraFolders.value = [...new Set([...extraFolders.value, path])];
@@ -1088,7 +1105,20 @@ defineExpose({
       :disabled="!createValue || !!inventoryNameProblem || working"
       @create="create()"
       @close="creating = null"
-    />
+    >
+      <!-- where it goes, when the section has several places -->
+      <BsInput
+        v-if="asksWhere"
+        :isFloating="false"
+        type="select"
+        icon="code-branch"
+        v-model="creating.where"
+        :values="whereChoices"
+        name="newFileWhere"
+        :label="t('designer.pushRepoLabel')"
+        :help="t('designer.files.whereHelp')"
+      />
+    </AppNameDialog>
     <!-- import : a file from the computer, its path (or its inventory's name) checked as typed -->
     <AppImportFileDialog
       v-if="importing"

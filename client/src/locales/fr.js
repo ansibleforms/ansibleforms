@@ -2922,6 +2922,7 @@ export default {
       sharedWorkflowNames:
         "Un workflow nommé {names} est aussi dans un autre fichier : un formulaire qui le lance par son nom s'arrête. Renommez-le, ou nommez son fichier dans le formulaire.",
       folderHelp: "Le chemin du dossier ; il est gardé dès qu'un fichier y est enregistré.",
+      whereHelp: 'Le dépôt du nouveau fichier, ou les fichiers locaux.',
       create: 'Créer',
       deleteConfirm: 'Supprimer {name} ?',
     },

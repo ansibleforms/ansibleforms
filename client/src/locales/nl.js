@@ -2844,6 +2844,7 @@ export default {
       sharedWorkflowNames:
         'Een workflow met de naam {names} staat ook in een ander bestand: een formulier dat hem bij zijn naam start, stopt. Hernoem hem, of noem zijn bestand in het formulier.',
       folderHelp: 'Het pad van de map; hij blijft zodra er een bestand in is opgeslagen.',
+      whereHelp: 'De repository van het nieuwe bestand, of de lokale bestanden.',
       create: 'Aanmaken',
       deleteConfirm: '{name} verwijderen?',
     },

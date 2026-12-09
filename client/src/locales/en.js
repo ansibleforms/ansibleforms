@@ -2794,6 +2794,7 @@ export default {
       sharedWorkflowNames:
         'A workflow named {names} is in another file too: a form that runs it by its name stops. Rename it, or name its file in the form.',
       folderHelp: "The folder's path; it is kept once a file is saved in it.",
+      whereHelp: 'The repository the new file goes to, or the local files.',
       create: 'Create',
       deleteConfirm: 'Delete {name}?',
     },

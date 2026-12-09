@@ -2719,6 +2719,7 @@ export default {
       sharedWorkflowNames:
         '名为 {names} 的工作流也在另一个文件中：按名称运行它的表单会停止。请重命名它，或在表单中指定它的文件。',
       folderHelp: '文件夹的路径;在其中保存文件后会保留。',
+      whereHelp: '新文件所在的仓库，或本地文件。',
       create: '创建',
       deleteConfirm: '删除 {name}？',
     },
