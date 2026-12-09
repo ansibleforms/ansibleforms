@@ -55,7 +55,6 @@ describe('the counted texts', () => {
   it('were found, so these checks are not vacuous', () => {
     expect(PLURAL_KEYS).toEqual(
       expect.arrayContaining([
-        'admin.backups.fileCount',
         'settings.settingsPage.subkeyCount',
         'form.itemCount',
         'form.unevaluated',
@@ -83,29 +82,29 @@ describe('the counted texts', () => {
 
 describe('a counted text shows the right form', () => {
   it('in English, including 0', () => {
-    expect(t('en', 'admin.backups.fileCount', 0)).toBe('0 files');
-    expect(t('en', 'admin.backups.fileCount', 1)).toBe('1 file');
-    expect(t('en', 'admin.backups.fileCount', 7)).toBe('7 files');
+    expect(t('en', 'settings.settingsPage.subkeyCount', 0)).toBe('0 subkeys');
+    expect(t('en', 'settings.settingsPage.subkeyCount', 1)).toBe('1 subkey');
+    expect(t('en', 'settings.settingsPage.subkeyCount', 7)).toBe('7 subkeys');
   });
 
   it('in Polish, with its three forms', () => {
-    const files = (n) => t('pl', 'admin.backups.fileCount', n);
-    expect(files(1)).toBe('1 plik');
-    expect(files(3)).toBe('3 pliki');
-    expect(files(5)).toBe('5 plików');
-    expect(files(12)).toBe('12 plików');
-    expect(files(22)).toBe('22 pliki');
-    expect(files(0)).toBe('0 plików');
+    const files = (n) => t('pl', 'settings.settingsPage.subkeyCount', n);
+    expect(files(1)).toBe('1 podklucz');
+    expect(files(3)).toBe('3 podklucze');
+    expect(files(5)).toBe('5 podkluczy');
+    expect(files(12)).toBe('12 podkluczy');
+    expect(files(22)).toBe('22 podklucze');
+    expect(files(0)).toBe('0 podkluczy');
   });
 
   it('in French, where 0 is singular', () => {
-    expect(t('fr', 'admin.backups.fileCount', 0)).toBe('0 fichier');
-    expect(t('fr', 'admin.backups.fileCount', 2)).toBe('2 fichiers');
+    expect(t('fr', 'settings.settingsPage.subkeyCount', 0)).toBe('0 sous-clé');
+    expect(t('fr', 'settings.settingsPage.subkeyCount', 2)).toBe('2 sous-clés');
   });
 
   it('in Japanese, with its one form', () => {
-    expect(t('ja', 'admin.backups.fileCount', 1)).toBe('1 個のファイル');
-    expect(t('ja', 'admin.backups.fileCount', 7)).toBe('7 個のファイル');
+    expect(t('ja', 'settings.settingsPage.subkeyCount', 1)).toBe('1 個のサブキー');
+    expect(t('ja', 'settings.settingsPage.subkeyCount', 7)).toBe('7 個のサブキー');
   });
 
   it('with other values next to the count', () => {

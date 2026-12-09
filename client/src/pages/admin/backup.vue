@@ -71,17 +71,6 @@ const details = computed(() => {
       label: t('admin.backups.backupFile'),
       value: fileState(b.backupFileExists, b.backupFileName, Helpers.humanFileSize(b.backupFileSize)),
     },
-    // a backup of before 7.12.0 : its config.yaml, shown only when it has one
-    ...(b.configYamlExists
-      ? [
-          {
-            key: 'configYaml',
-            icon: 'file-code',
-            label: t('admin.backups.configYaml'),
-            value: fileState(true, b.configYamlName, Helpers.humanFileSize(b.configYamlSize)),
-          },
-        ]
-      : []),
     {
       key: 'envFile',
       icon: 'file-shield',
@@ -90,21 +79,6 @@ const details = computed(() => {
       // restored on request only, never with the backup : said where the file is shown
       help: b.envFileExists ? t('admin.backups.envFileHelp') : '',
     },
-    // and its forms folder
-    ...(b.formsDirExists
-      ? [
-          {
-            key: 'formsDirectory',
-            icon: 'folder-tree',
-            label: t('admin.backups.formsDirectory'),
-            value: fileState(
-              true,
-              `${b.formsDirName}/`,
-              `${t('admin.backups.fileCount', b.formsDirFileCount)}, ${Helpers.humanFileSize(b.formsDirTotalSize)}`,
-            ),
-          },
-        ]
-      : []),
   ];
 });
 
