@@ -21,6 +21,7 @@
 import fs from 'fs';
 import path from 'path';
 import contentStore from './contentStore.js';
+import { stripTrailingSlashes } from './url.js';
 import Repo from '../models/repo.model.js';
 
 // ─── roots ───────────────────────────────────────────────────────────────────
@@ -123,7 +124,7 @@ export class ContentSnapshot {
     if (this.edits.has(p)) return this.edits.get(p) !== null;
     if (this.loaded.has(p)) return true;
     // a folder : any file under it
-    const dir = `${String(p).replace(/\/+$/, '')}/`;
+    const dir = `${stripTrailingSlashes(p)}/`;
     return this.paths().some((f) => f.startsWith(dir));
   }
 

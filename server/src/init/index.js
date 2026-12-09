@@ -71,6 +71,27 @@ export async function waitForDatabase() {
 // can each ask for it. A second caller waits for the run in progress and gets its result,
 // rather than patching the schema and applying the seed next to it.
 let initRun = null;
+/**
+ * Reads the Designer's files into the database : the repositories' (forms, categories,
+ * constants, roles, vars, inventories, workflows, runtime environments : what changed in git
+ * while no worker ran, lib/repoContent.js), then once the local files of before 7.11.0 (the
+ * local folders, the base configuration's roles, categories and constants, the staged forms ; a
+ * new install gets the seed's files, lib/contentImport.js). Runs on a ready schema only : at the
+ * start, or when the worker's retry has just created or upgraded it.
+ *
+ * Returns:
+ *   Promise<void>: a failure of the local import is logged ; the next start tries it again.
+ */
+async function importContent(){
+  logger.info("Reading the repositories' Designer files into the database")
+  await importAllRepositories()
+  try {
+    await importLocalContent()
+  } catch (e) {
+    logger.error(`The Designer's local files could not be imported into the database: ${e.message}`)
+  }
+}
+
 const init = function(opts = {}){
   if (!initRun) initRun = initOnce(opts).finally(() => { initRun = null; });
   return initRun;
@@ -367,8 +388,10 @@ const initOnce = async function({ boot = false } = {}){
   }
 
   if(!startBackground){
-    // re-entered : the background below is running already, but a schema created just now
-    // has schedules and repository crons the registry has not seen
+    // re-entered : the background below is running already, but a schema created or upgraded
+    // just now has the Designer's files still to import (the first start's import found no
+    // table), and schedules and repository crons the registry has not seen
+    if(schemaIsReady) await importContent()
     await cronService.resync()
     return schemaIsReady
   }
@@ -379,20 +402,8 @@ const initOnce = async function({ boot = false } = {}){
   logger.info("Synchronizing the objects of the repositories (credentials, runners, schedules ...)")
   await RepoObjects.syncAll()
 
-  // the repositories' Designer files (forms, categories, constants, roles, vars, inventories,
-  // workflows, runtime environments) read into the database : what changed in git while no worker
-  // ran is what the Designer and the jobs read (lib/repoContent.js)
-  logger.info("Reading the repositories' Designer files into the database")
-  await importAllRepositories()
-
-  // the Designer's local files of before (the local folders, the base configuration's roles,
-  // categories and constants, the staged forms) into the database, once ; a new install gets the
-  // seed's files (lib/contentImport.js). A failure is said : the next start tries again
-  try {
-    await importLocalContent()
-  } catch (e) {
-    logger.error(`The Designer's local files could not be imported into the database: ${e.message}`)
-  }
+  // the Designer's files into the database, on a schema that has their table
+  if(schemaIsReady) await importContent()
 
   logger.info("Initializing cron service for scheduled tasks")
   // Initialize all cron jobs from database (repositories, schedules)

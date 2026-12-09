@@ -14,6 +14,7 @@ import appConfig from "../../config/app.config.js";
 import logger from "./logger.js";
 import Errors from "./errors.js";
 import contentStore, { LOCAL_KINDS } from "./contentStore.js";
+import mysql from "../models/db.model.js";
 
 // the file's name in a backup folder
 export const CONTENT_BACKUP_NAME = "content.json.gz";
@@ -46,9 +47,17 @@ function folderPath(folder) {
  *   backupFolder (string): the backup folder's path.
  *
  * Returns:
- *   Promise<number>: the number of files written into it.
+ *   Promise<number>: the number of files written into it ; 0, and no file, on a schema of before
+ *   7.11.0 (the backup before its upgrade).
  */
 export async function writeContentBackup(backupFolder) {
+  // the backup before the upgrade of a schema of before 7.11.0 : no content_files table yet, so
+  // no Designer files in the database ; its config.yaml and folders are imported after the upgrade
+  const table = await mysql.do("SHOW TABLES FROM ?? WHERE ?? = ?", ["AnsibleForms", "Tables_in_AnsibleForms", "content_files"]);
+  if (!table.length) {
+    logger.info(`No Designer files in the database yet: no ${CONTENT_BACKUP_NAME} in ${backupFolder}`);
+    return 0;
+  }
   const files = [];
   for (const kind of LOCAL_KINDS) {
     for (const f of await contentStore.readAll({ kind })) {

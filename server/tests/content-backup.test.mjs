@@ -11,7 +11,11 @@ process.env.DB_HOST ||= "127.0.0.1";
 process.env.DB_PORT ||= "3306";
 process.env.DB_USER ||= "test";
 process.env.DB_PASSWORD ||= "test";
-vi.mock("../src/models/db.model.js", () => ({ default: { do: async () => [] } }));
+// the content_files table : there, unless a test takes it away (a schema of before 7.11.0)
+const schema = vi.hoisted(() => ({ hasContentTable: true }));
+vi.mock("../src/models/db.model.js", () => ({
+  default: { do: async (sql) => (/^SHOW TABLES/.test(sql) && schema.hasContentTable ? [{ Tables_in_AnsibleForms: "content_files" }] : []) },
+}));
 // the Designer's files : in the test's folders (helpers/diskContent.mjs)
 vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 
@@ -27,6 +31,7 @@ const FOLDER = "20261209101500";
 const local = (...p) => path.join(real.formsFolderPath, ...p);
 
 beforeEach(() => {
+  schema.hasContentTable = true;
   appConfig.backupPath = path.join(ROOT, "backups");
   fs.rmSync(appConfig.backupPath, { recursive: true, force: true });
   fs.mkdirSync(path.join(appConfig.backupPath, FOLDER), { recursive: true });
@@ -48,6 +53,12 @@ describe("a backup name", () => {
 });
 
 describe("written, listed and restored", () => {
+  test("the backup before the upgrade of a schema of before 7.11.0 : no table, no file, no error", async () => {
+    schema.hasContentTable = false;
+    expect(await backup.writeContentBackup(path.join(appConfig.backupPath, FOLDER))).toBe(0);
+    expect(fs.existsSync(path.join(appConfig.backupPath, FOLDER, backup.CONTENT_BACKUP_NAME))).toBe(false);
+  });
+
   test("the local files written with their kind, listed with the backup's date and description", async () => {
     fs.writeFileSync(path.join(appConfig.backupPath, FOLDER, "meta.yaml"), "description: before the upgrade\n");
     const n = await backup.writeContentBackup(path.join(appConfig.backupPath, FOLDER));
