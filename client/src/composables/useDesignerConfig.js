@@ -183,6 +183,24 @@ export function useDesignerConfig({
   }
   const isDirty = computed(() => dirtyBaseline.value !== null && contentSnapshot() !== dirtyBaseline.value);
 
+  /**
+   * The sections a save writes : the ones whose content differs from the baseline (contentSnapshot's
+   * parts : the forms, the categories and the constants with their files).
+   *
+   * Returns:
+   *   string[]: of 'forms', 'categories', 'constants', in that order.
+   */
+  function changedSections() {
+    const before = JSON.parse(dirtyBaseline.value || '{}');
+    const now = JSON.parse(contentSnapshot());
+    const differs = (...parts) => parts.some((get) => JSON.stringify(get(before)) !== JSON.stringify(get(now)));
+    const out = [];
+    if (differs((x) => x.f)) out.push('forms');
+    if (differs((x) => x.c, (x) => x.h?.categories, (x) => x.t?.categories)) out.push('categories');
+    if (differs((x) => x.k, (x) => x.h?.constants, (x) => x.t?.constants)) out.push('constants');
+    return out;
+  }
+
   // PARSED content, the same comparison isDirty uses.
   //
   // This compared the raw text, so the two disagreed: pressing Enter at the end of a form,
@@ -1090,6 +1108,8 @@ export function useDesignerConfig({
     saving.value = true;
     // the sections whose files are saved whole : their texts stay as typed after the save
     const raw = Object.values(KEY_SECTIONS).filter((key) => keyRaw.value[key]);
+    // what the save writes, named in its message
+    const sections = changedSections();
     try {
       // the configuration's save is needed when the forms changed, or the categories or the
       // constants that have no files saved whole
@@ -1119,7 +1139,9 @@ export function useDesignerConfig({
       // a section saved whole from now on (its first files made) : its files read as they are on
       // disk are the baseline
       if (Object.values(KEY_SECTIONS).some((key) => keyRaw.value[key] !== raw.includes(key))) setDirtyBaseline();
-      toast.success(t('designer.formsSaved'));
+      // the sections saved by name (Constants saved), several in one message
+      const names = sections.map((key) => t(`designer.saved.${key}`));
+      toast.success(names.length === 1 ? t('designer.savedOne', { what: names[0] }) : t('designer.savedSome', { what: names.join(', ') }));
       if (formsRepos.value.length > 0) await loadFormsRepos(); // saved to a working tree => now unpushed
     } catch (err) {
       toast.error(Helpers.parseAxiosResponseError(err));
