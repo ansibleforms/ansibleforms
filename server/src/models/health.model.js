@@ -122,8 +122,8 @@ async function databaseUserCheck() {
 // the exact failure this page exists to surface.
 async function diskCheck() {
   // the backup folder is the biggest writer and is created at startup ; fall back to the
-  // config directory, which always exists
-  const candidates = [appConfig.backupPath, path.dirname(appConfig.configPath), process.cwd()];
+  // repositories' folder, then the working directory
+  const candidates = [appConfig.backupPath, appConfig.repoPath, process.cwd()].filter(Boolean);
   var stat = null, target = null;
   for (const dir of candidates) {
     try {

@@ -3,9 +3,9 @@
 /*                                                                */
 /*  A backup's page (/settings/backups/<folder>), opened from the */
 /*  backups' list : what the backup holds, read only - its        */
-/*  folder, date and description, then its database dump,         */
-/*  config.yaml, environment file and forms folder, each found or */
-/*  not with its size. Download (a .tar.gz), Restore (the list's  */
+/*  folder, date and description, then its database dump and its */
+/*  environment file, each found or not with its size. Download   */
+/*  (a .tar.gz), Restore (the list's                              */
 /*  dialog, AppBackupRestore) and Delete top right.               */
 /*                                                                */
 /******************************************************************/

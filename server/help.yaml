@@ -341,11 +341,13 @@
     version: 4.0.3
     type: string
     allowed: a valid directory path
-    short: Form backups folder
-    hint: The folder the forms backups are written to.
+    short: Playbook versions folder
+    hint: Where the earlier versions of the playbooks edited in the designer are kept.
     default: "%PERSISTENT_FOLDER%/forms_backups"
-    description: | 
-      When backups are made, they end up in this path    
+    description: |
+      The designer keeps the last versions of each playbook file it saves here (its Versions
+      panel). The other designer files keep theirs in the database since 7.12.0, and a
+      repository's file has its git history.
   - name: OLD_BACKUP_DAYS
     version: 4.0.3
     type: number
@@ -1505,19 +1507,21 @@
       description: Shows the designer
     default: 1    
     short: Enable the internal designer
-    hint: Shows the built-in config.yaml designer in the menu.
-    description: | 
-      Although we encourage you to use an editor such as **Visual Studio Code** to edit the config.yaml file, preferably with some form of source control.  AnsibleForms comes with an internal yaml designer.  
-      And although only admins can see the designer, you might want to disable it completely by setting this variable to 0.
+    hint: Shows the built-in designer in the menu.
+    description: |
+      The designer edits the forms, roles, categories, constants, workflows, vars files,
+      inventories and playbooks. To keep them as code, use repositories, preferably edited in an
+      editor such as **Visual Studio Code**. Only admins see the designer; set this variable to 0
+      to disable it completely.
     version: 4.0.0
   - name: USE_YTT
     type: number
     allowed: 0, 1
     choices:
       - name: 0
-        description: Does not execute ytt on the config.yaml
+        description: Does not execute ytt on the forms files
       - name: 1
-        description: Executes ytt on the config.yaml
+        description: Executes ytt on the forms files
     default: 0
     short: Enable the ytt interpreter
     description: |
