@@ -196,8 +196,22 @@ export function useDesignerConfig({
     const differs = (...parts) => parts.some((get) => JSON.stringify(get(before)) !== JSON.stringify(get(now)));
     const out = [];
     if (differs((x) => x.f)) out.push('forms');
-    if (differs((x) => x.c, (x) => x.h?.categories, (x) => x.t?.categories)) out.push('categories');
-    if (differs((x) => x.k, (x) => x.h?.constants, (x) => x.t?.constants)) out.push('constants');
+    if (
+      differs(
+        (x) => x.c,
+        (x) => x.h?.categories,
+        (x) => x.t?.categories,
+      )
+    )
+      out.push('categories');
+    if (
+      differs(
+        (x) => x.k,
+        (x) => x.h?.constants,
+        (x) => x.t?.constants,
+      )
+    )
+      out.push('constants');
     return out;
   }
 
@@ -1163,7 +1177,11 @@ export function useDesignerConfig({
       if (Object.values(KEY_SECTIONS).some((key) => keyRaw.value[key] !== raw.includes(key))) setDirtyBaseline();
       // the sections saved by name (Constants saved), several in one message
       const names = sections.map((key) => t(`designer.saved.${key}`));
-      toast.success(names.length === 1 ? t('designer.savedOne', { what: names[0] }) : t('designer.savedSome', { what: names.join(', ') }));
+      toast.success(
+        names.length === 1
+          ? t('designer.savedOne', { what: names[0] })
+          : t('designer.savedSome', { what: names.join(', ') }),
+      );
       // the save took a server-side snapshot (Form.save backs up whenever there is
       // something to snapshot, the same condition canRestore describes) : refresh
       // the list, otherwise the backup you most want to undo to is missing from
