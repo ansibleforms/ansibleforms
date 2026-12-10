@@ -2,14 +2,13 @@ import logger from "../lib/logger.js";
 import Settings from '../models/settings.model.js';
 import { DEFAULT_LOGO } from '../lib/defaultlogo.js';
 import Ssh from '../models/ssh.model.js';
+import Form from '../models/form.model.js';
 import Job from '../models/job.model.js';
 import Schema, { importSsoEnvOnce } from '../models/schema.model.js';
 import mysql from "../models/db.model.js";
 import Repository from '../models/repository.model.js';
 import Schedule from '../models/schedule.model.js';
 import RepoObjects from '../lib/repoObjects/index.js';
-import { importAllRepositories } from '../lib/repoContent.js';
-import { importLocalContent } from '../lib/contentImport.js';
 import BackupModel from '../models/backup.model.js';
 import cronService from '../services/cron.service.js';
 import appConfig from "../../config/app.config.js";
@@ -71,27 +70,6 @@ export async function waitForDatabase() {
 // can each ask for it. A second caller waits for the run in progress and gets its result,
 // rather than patching the schema and applying the seed next to it.
 let initRun = null;
-/**
- * Reads the Designer's files into the database : the repositories' (forms, categories,
- * constants, roles, vars, inventories, workflows, runtime environments : what changed in git
- * while no worker ran, lib/repoContent.js), then once the local files of before 7.11.0 (the
- * local folders, the base configuration's roles, categories and constants, the staged forms ; a
- * new install gets the seed's files, lib/contentImport.js). Runs on a ready schema only : at the
- * start, or when the worker's retry has just created or upgraded it.
- *
- * Returns:
- *   Promise<void>: a failure of the local import is logged ; the next start tries it again.
- */
-async function importContent(){
-  logger.info("Reading the repositories' Designer files into the database")
-  await importAllRepositories()
-  try {
-    await importLocalContent()
-  } catch (e) {
-    logger.error(`The Designer's local files could not be imported into the database: ${e.message}`)
-  }
-}
-
 const init = function(opts = {}){
   if (!initRun) initRun = initOnce(opts).finally(() => { initRun = null; });
   return initRun;
@@ -295,6 +273,9 @@ const initOnce = async function({ boot = false } = {}){
   if(startBackground){
     backgroundStarted = true
 
+    logger.info("Checking backup folder")
+    Form.initBackupFolder()
+
     // the jobs this process followed before it restarted, and the jobs nobody follows (from
     // before 7, when no job named its node). A job another app node follows is left alone :
     // that node is alive, or the worker's dead-node sweep ends it (Job.abandonDeadNodes).
@@ -388,10 +369,8 @@ const initOnce = async function({ boot = false } = {}){
   }
 
   if(!startBackground){
-    // re-entered : the background below is running already, but a schema created or upgraded
-    // just now has the Designer's files still to import (the first start's import found no
-    // table), and schedules and repository crons the registry has not seen
-    if(schemaIsReady) await importContent()
+    // re-entered : the background below is running already, but a schema created just now
+    // has schedules and repository crons the registry has not seen
     await cronService.resync()
     return schemaIsReady
   }
@@ -402,8 +381,9 @@ const initOnce = async function({ boot = false } = {}){
   logger.info("Synchronizing the objects of the repositories (credentials, runners, schedules ...)")
   await RepoObjects.syncAll()
 
-  // the Designer's files into the database, on a schema that has their table
-  if(schemaIsReady) await importContent()
+  // the base configuration's categories and constants into files of their own, once (after the
+  // repositories' objects : a key a repository holds is not moved) ; a failure is said, never fatal
+  await Settings.moveBaseKeysToFilesQuietly()
 
   logger.info("Initializing cron service for scheduled tasks")
   // Initialize all cron jobs from database (repositories, schedules)

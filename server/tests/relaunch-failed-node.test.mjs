@@ -4,8 +4,6 @@
 // is the same (its hash) ; an Ascender workflow job through Ascender's `nodes: failed` ; and
 // issue #1082 : Ascender's retries, carried over and forced nodes on the graph and in the output.
 import { describe, test, expect, vi, beforeEach } from "vitest";
-// the workflow files : the local ones, kept in the test's folder (helpers/diskContent.mjs)
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -39,6 +37,7 @@ vi.mock("../src/models/db.model.js", () => ({
 const { runWorkflow, previousRun } = await import("../src/models/workflowRun.js");
 const { workflowsOf } = await import("../src/lib/workflowDefs.js");
 const { workflowHash, carriedNodes, fromFailedNodeCheck } = await import("../src/lib/workflowRelaunch.js");
+const { default: Repository } = await import("../src/models/repository.model.js");
 const { default: axios } = await import("axios");
 const { Awx, workflowNodeOf, nodeAttempts, attemptLabel, printedWorkflowKeys, failedNodesRelaunchBody } = await import("../src/runners/awx/api.js");
 const { default: Job } = await import("../src/models/job.model.js");
@@ -63,7 +62,7 @@ workflow_job_templates:
           unified_job_template: { name: licence${extra}.yaml, type: job_template }
 `;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "af-wf-relaunch-"));
-(await import("../config/app.config.js")).default.workflowsPath = root;
+Repository.getWorkflowsRoots = async () => [{ repository: null, root }];
 
 /**
  * A fake job model : each node's job ends with the status `outcome` gives its playbook, its

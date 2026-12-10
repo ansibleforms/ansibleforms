@@ -60,24 +60,17 @@ vi.mock("child_process", async (importOriginal) => {
       child.stdout = Object.assign(new EventEmitter(), { setEncoding() {} });
       child.stderr = Object.assign(new EventEmitter(), { setEncoding() {} });
       child.stdin = Object.assign(new EventEmitter(), { end(data) { child.stdinWritten = data; } });
-      // what ansible-playbook would read : the files its arguments name (-e @file, --limit @file),
-      // from the working folder when a name is bare, as ansible does
-      const named = (prefix, base) => {
-        const arg = args.find((x) => x.startsWith("@") && path.basename(x.slice(1)) === `${prefix}11${base}`);
-        return arg ? path.resolve(options.cwd, arg.slice(1)) : path.join(options.cwd, `${prefix}11${base}`);
-      };
-      const fileOf = (name) => named(name.replace(/11.*$/, ""), name.replace(/^.*11/, ""));
-      const read = (name) => JSON.parse(fs.readFileSync(fileOf(name), "utf8"));
+      // what ansible-playbook would read : the extravars files, while it runs
+      const read = (name) => JSON.parse(fs.readFileSync(path.join(options.cwd, name), "utf8"));
       // and their modes, and the ssh connections folder as it is while the playbook runs
-      const mode = (name) => fs.statSync(fileOf(name)).mode & 0o777;
+      const mode = (name) => fs.statSync(path.join(options.cwd, name)).mode & 0o777;
       const cpDir = options.env?.ANSIBLE_SSH_CONTROL_PATH_DIR;
       // a re-run's limit file, as it is while the playbook runs
-      const limitPath = fileOf("limit_11.txt");
+      const limitPath = path.join(options.cwd, "limit_11.txt");
       const limitFile = fs.existsSync(limitPath) ? { content: fs.readFileSync(limitPath, "utf8"), mode: fs.statSync(limitPath).mode & 0o777 } : null;
       spawned.push({
         limitFile,
         file, args, options, extravars: read("extravars_11.json"), hidden: read("he_extravars_11.json"),
-        files: { extravars: fileOf("extravars_11.json"), hidden: fileOf("he_extravars_11.json"), limit: limitPath },
         modes: { extravars: mode("extravars_11.json"), hidden: mode("he_extravars_11.json") },
         cpDirMode: cpDir && fs.existsSync(cpDir) ? fs.statSync(cpDir).mode & 0o777 : null,
       });
@@ -298,38 +291,13 @@ describe("a playbook job runs from its jobs row", () => {
 });
 
 describe("the files and the ssh connections of a job are its own", () => {
-  test.skipIf(process.platform === "win32")("the extravars files are readable by this user only", async () => {
+  test.skipIf(process.platform === "win32")("the extravars files are readable by this user only, a file already there too", async () => {
+    // a file of that name left 0644 (an older version, a kept extravars file) : 0600 once written
+    fs.writeFileSync(path.join(dir, "he_extravars_11.json"), "{}", { mode: 0o644 });
+    fs.chmodSync(path.join(dir, "he_extravars_11.json"), 0o644);
     row({ __playbook__: "site.yml", __ansibleCredentials__: "ssh" });
     await runToEnd(() => runJob());
     assert.deepEqual(spawned[0].modes, { extravars: 0o600, hidden: 0o600 });
-  });
-
-  test("each job's files are in a private folder of its own, none in the playbook folder, removed at its end", async () => {
-    row({ __playbook__: "site.yml", __ansibleCredentials__: "ssh" });
-    await runToEnd(() => runJob());
-    await runToEnd(() => runJob(), 2);
-    const [first, second] = spawned.map((s) => path.dirname(s.files.extravars));
-    assert.notEqual(first, second, "never shared between jobs");
-    assert.equal(path.dirname(first), os.tmpdir());
-    assert.match(path.basename(first), /^af_job_11_/);
-    assert.equal(path.dirname(spawned[0].files.hidden), first, "the secrets with them");
-    assert.ok(spawned[0].args.includes(`@${spawned[0].files.extravars}`), "passed by their full path");
-    assert.deepEqual(fs.readdirSync(dir), [], "nothing written into the playbook folder");
-    assert.equal(fs.existsSync(first), false, "removed when the job ended");
-    assert.equal(fs.existsSync(second), false, "a failed job's as well");
-  });
-
-  test("keepExtravars keeps the extravars file, never the secrets, out of the job's folder", async () => {
-    row({ __playbook__: "site.yml", __ansibleCredentials__: "ssh", __keepExtravars__: true });
-    await runToEnd(() => runJob());
-    const kept = path.join(core.keptExtravarsFolder(), "extravars_11.json");
-    try {
-      assert.ok(fs.existsSync(kept));
-      assert.equal(fs.existsSync(path.join(core.keptExtravarsFolder(), "he_extravars_11.json")), false);
-      if (process.platform !== "win32") assert.equal(fs.statSync(core.keptExtravarsFolder()).mode & 0o777, 0o700);
-    } finally {
-      fs.rmSync(kept, { force: true });
-    }
   });
 
   test("each job has its own private ssh connections folder, removed at its end", async () => {
@@ -358,11 +326,11 @@ describe("a re-run on the failed hosts of a job", () => {
   test("its hosts are in a private limit file while the playbook runs, removed at its end", async () => {
     row({ __playbook__: "site.yml", __limit__: "web,07,db:01,&webservers,", __limitHosts__: ["web,07", "db:01"], __limitWithin__: ["&webservers"] });
     await runToEnd(() => runJob());
-    const { args, limitFile, files } = spawned[0];
-    assert.deepEqual(args.slice(args.indexOf("--limit"), args.indexOf("--limit") + 2), ["--limit", `@${files.limit}`]);
+    const { args, limitFile } = spawned[0];
+    assert.deepEqual(args.slice(args.indexOf("--limit"), args.indexOf("--limit") + 2), ["--limit", "@limit_11.txt"]);
     assert.equal(limitFile.content, "web,07\ndb:01\n&webservers\n");
     if (process.platform !== "win32") assert.equal(limitFile.mode, 0o600);
-    assert.equal(fs.existsSync(files.limit), false, "removed with the extravars files");
+    assert.equal(fs.existsSync(path.join(dir, "limit_11.txt")), false, "removed with the extravars files");
   });
 
   test("no host that can be written : the job fails, it never runs on every host", async () => {

@@ -15,11 +15,7 @@ vi.mock("../src/models/db.model.js", () => ({ default: { do: async () => [] } })
 vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"));
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "af-wf-key-"));
-// the workflow files : the local ones, kept in the test's folder (helpers/diskContent.mjs)
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
-vi.mock("../src/models/repository.model.js", () => ({ default: { findFormsRepositories: async () => [] } }));
-const { default: appConfig } = await import("../config/app.config.js");
-appConfig.workflowsPath = root;
+vi.mock("../src/models/repository.model.js", () => ({ default: { getWorkflowsRoots: async () => [{ repository: null, root }] } }));
 
 // one workflow of two nodes, under the key given
 const file = (key, name) =>

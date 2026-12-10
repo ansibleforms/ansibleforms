@@ -83,7 +83,7 @@ const projectFilesController = {
       await assertFileShown(req.params.kind, req.body?.path, req.user?.user, 'save');
       // a workflow whose nodes run a playbook or a workflow hidden from the user : refused
       if (req.params.kind === 'workflows') await assertWorkflowFileShown(req.body?.content, req.user?.user);
-      const saved = await ProjectFiles.write(req.params.kind, req.body?.path, req.body?.content, false, req.user?.user?.username);
+      const saved = await ProjectFiles.write(req.params.kind, req.body?.path, req.body?.content);
       // a workflow named as one in another file : a form running it by name would stop
       if (req.params.kind === 'workflows') saved.sharedNames = await sharedWorkflowNames(req.body?.content).catch(() => []);
       res.json(RestResult.single(saved));
@@ -96,7 +96,7 @@ const projectFilesController = {
       if (!(await holdsLock(req, res))) return;
       await assertFileShown(req.params.kind, req.body?.path, req.user?.user, 'create');
       if (req.params.kind === 'workflows') await assertWorkflowFileShown(req.body?.content ?? '', req.user?.user);
-      res.status(201).json(RestResult.single(await ProjectFiles.write(req.params.kind, req.body?.path, req.body?.content ?? '', true, req.user?.user?.username)));
+      res.status(201).json(RestResult.single(await ProjectFiles.write(req.params.kind, req.body?.path, req.body?.content ?? '', true)));
     } catch (err) {
       Errors.ReturnError(res, err);
     }

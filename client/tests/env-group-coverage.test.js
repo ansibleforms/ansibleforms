@@ -98,22 +98,9 @@ describe('the environment settings tabs', () => {
     ).toEqual([]);
   });
 
-  it('keeps the former Other variable with the feature it serves', () => {
+  it('keeps the two former Other variables with the feature they serve', () => {
+    expect(groupsOf(groups, 'FORMS_STAGING_PATH')).toEqual(['jobs']);
     expect(groupsOf(groups, 'BACKUP_COMMAND_TIMEOUT_SECONDS')).toEqual(['backups']);
-  });
-
-  it('shows the config seed on Server, and no Configuration tab', () => {
-    expect(groupsOf(groups, 'CONFIG_SEED_PATH')).toEqual(['server']);
-    expect(groups.map((g) => g.key)).not.toContain('configuration');
-  });
-
-  it('shows none of the deprecated folders of the Designer', () => {
-    // imported once into the database (server lib/contentImport.js), removed in 8.0 ; the folders the
-    // app writes the local inventories and vars files back to are a mount of the install
-    for (const n of ['CONFIG_PATH', 'ENABLE_CONFIG_IN_DATABASE', 'FORMS_FOLDER_PATH', 'FORMS_STAGING_PATH', 'VARS_FILES_PATH', 'INVENTORY_PATH', 'WORKFLOWS_PATH', 'CATEGORIES_PATH', 'CONSTANTS_PATH']) {
-      expect(owned.test(n), n).toBe(true);
-      expect(groupsOf(groups, n), n).toEqual([]);
-    }
   });
 
   it('does not claim a variable that belongs to another page', () => {

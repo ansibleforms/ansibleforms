@@ -10,8 +10,6 @@
 //  - A step job (waitForCompletion) and an approved job whose run threw stayed 'running' for
 //    good : only a log line said they had failed.
 import { describe, test, expect, vi, beforeEach } from "vitest";
-// the workflow files : the local ones, kept in the test's folder (helpers/diskContent.mjs)
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 
 process.env.LOG_PATH = process.env.LOG_PATH || "/tmp/ansibleforms-test-logs";
 process.env.DB_HOST ||= "127.0.0.1";
@@ -134,7 +132,8 @@ describe("a workflow loop follows its job only while it is under way", () => {
       "workflow_job_templates:\n  - name: gate\n    related:\n      workflow_nodes:\n" +
         "        - identifier: ok\n          unified_job_template: { name: Approve it, type: workflow_approval_template }\n",
     );
-    (await import("../config/app.config.js")).default.workflowsPath = root;
+    const Repository = (await import("../src/models/repository.model.js")).default;
+    Repository.getWorkflowsRoots = async () => [{ repository: null, root }];
     // the job : running on the first two looks (the node starts, then asks), abandoned by a sweep meanwhile
     let looks = 0;
     answer = (sql) => {
@@ -170,7 +169,8 @@ describe("a workflow loop follows its job only while it is under way", () => {
       "workflow_job_templates:\n  - name: gate\n    related:\n      workflow_nodes:\n" +
         "        - identifier: ok\n          unified_job_template: { name: Approve it, type: workflow_approval_template }\n",
     );
-    (await import("../config/app.config.js")).default.workflowsPath = root;
+    const Repository = (await import("../src/models/repository.model.js")).default;
+    Repository.getWorkflowsRoots = async () => [{ repository: null, root }];
     // the job's status as the database holds it ; an approver rejects it once it waits
     let status = "running";
     answer = (sql) => {

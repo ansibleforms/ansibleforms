@@ -16,9 +16,6 @@ process.env.DB_PORT ||= "3306";
 process.env.DB_USER ||= "test";
 process.env.DB_PASSWORD ||= "test";
 
-// the workflows and the inventories : in the test's folders (helpers/diskContent.mjs), a
-// repository's in its working tree, the local ones in fx.ROOT/local
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 vi.mock("../src/models/db.model.js", async () => ({ default: (await import("./fixtures/repoObjects.mjs")).db }));
 vi.mock("../src/models/repo.model.js", async () => {
   const fx = await import("./fixtures/repoObjects.mjs");
@@ -51,11 +48,6 @@ vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"
 const fx = await import("./fixtures/repoObjects.mjs");
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 const { default: ProjectFiles } = await import("../src/models/projectFiles.model.js");
-await (await import("./helpers/realConfig.mjs")).setLocalFolders({
-  workflows: path.join(fx.ROOT, "local"),
-  inventories: path.join(fx.ROOT, "local"),
-  vars: path.join(fx.ROOT, "vars"),
-});
 
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 const write = (rel, text) => {

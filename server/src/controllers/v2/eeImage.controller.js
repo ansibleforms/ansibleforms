@@ -122,7 +122,7 @@ const eeImageController = {
     try {
       if (!(await holdsLock(req, res))) return;
       const where = { usage: 'rte', repository: req.query.repository, file: req.query.file };
-      res.json(RestResult.single(await writeKeyedFile(where, req.body?.text, req.body?.hash, req.user?.user?.username)));
+      res.json(RestResult.single(await writeKeyedFile(where, req.body?.text, req.body?.hash)));
     } catch (err) {
       Errors.ReturnError(res, err);
     }
@@ -130,7 +130,7 @@ const eeImageController = {
   async create(req, res) {
     try {
       if (!(await holdsLock(req, res))) return;
-      res.json(RestResult.single(await RteImages.saveImage(req.body?.image, { repository: req.body?.repository, folder: req.body?.folder, user: req.user?.user?.username })));
+      res.json(RestResult.single(await RteImages.saveImage(req.body?.image, { repository: req.body?.repository, folder: req.body?.folder })));
     } catch (err) {
       Errors.ReturnError(res, err);
     }
@@ -138,7 +138,7 @@ const eeImageController = {
   async update(req, res) {
     try {
       if (!(await holdsLock(req, res))) return;
-      res.json(RestResult.single(await RteImages.saveImage(req.body?.image, { original: req.params.name, user: req.user?.user?.username })));
+      res.json(RestResult.single(await RteImages.saveImage(req.body?.image, { original: req.params.name })));
     } catch (err) {
       Errors.ReturnError(res, err);
     }
@@ -146,7 +146,7 @@ const eeImageController = {
   async remove(req, res) {
     try {
       if (!(await holdsLock(req, res))) return;
-      res.json(RestResult.single(await RteImages.removeImage(req.params.name, req.user?.user?.username)));
+      res.json(RestResult.single(await RteImages.removeImage(req.params.name)));
     } catch (err) {
       Errors.ReturnError(res, err);
     }

@@ -347,17 +347,38 @@ describe("an unsupported dbConfig is an error, not an empty result", () => {
   });
 });
 
-describe("the forms listing and the delete pass see the same files", () => {
-  // They disagreed once, and the disagreement destroyed data : a file the loader did not list
-  // was an unknown file to the delete pass, removed on the next designer save. ONE listing of a
-  // folder's files in the database (listFormFiles) now serves both, the files a usage type owns
-  // left out of both the same way.
+describe("the forms walk and the delete pass see the same files", () => {
+  // They disagreed, and the disagreement destroyed data. readdirSync does not follow
+  // symlinks, so a Dirent for one is neither isFile() nor isDirectory(): the loader's
+  // walk (isFile) skipped a symlinked form yaml entirely - not listed, not in the
+  // designer, not even a warning - while listYamlFiles matches on the EXTENSION and
+  // still saw it. On the next designer save it was an unknown file whose form names were
+  // not among the saved ones, so it was removed. Measured: the form was absent from
+  // /config/formlist with no warning, and present after the fix.
   const src = readFileSync(path.join(here, "../src/models/form.model.js"), "utf8");
+  // ONE walk now serves both (walkYamlFiles) ; tests/forms-walk.test.mjs runs it
+  const walk = src.slice(src.indexOf("function walkYamlFiles("), src.indexOf("function listYamlFiles"));
 
-  test("both read the folder through listFormFiles, with the same skip test", () => {
-    assert.match(src, /const files = listFormFiles\(formsdir, owned\)/);
-    assert.match(src, /listFormFiles\(dirEntry, owned\)/);
-    assert.equal((src.match(/const owned = await formsSkip\(\)/g) || []).length, 2);
+  test("the slice really is the walk, so these assertions are not vacuous", () => {
+    assert.match(walk, /readdirSync/);
+  });
+
+  test("it resolves symlinks", () => {
+    assert.match(walk, /entry\.isSymbolicLink\(\)/);
+    assert.match(walk, /fs\.statSync\(fullPath\)/, "statSync follows the link, lstat would not");
+  });
+
+  test("a broken symlink is reported, not dropped silently", () => {
+    assert.match(walk, /does not resolve/);
+  });
+
+  test("both walks skip .git, being the same walk", () => {
+    assert.match(walk, /entry\.name === "\.git"/);
+    const lister = src.slice(src.indexOf("function listYamlFiles"), src.indexOf("function listYamlFiles") + 200);
+    assert.match(lister, /return walkYamlFiles\(dir, undefined, skip\)/);
+    assert.match(src, /files = walkYamlFiles\(formsdirpath, warn, owned\)/);
+    // the files a usage type owns left out of both the same way
+    assert.match(src, /listYamlFiles\(dirEntry\.path, owned\)/);
   });
 });
 
@@ -378,12 +399,12 @@ describe("forms live in files only (7.0.0)", () => {
     assert.match(load, /var unvalidatedForms = entries\.filter\(\(e, i\) => status\[i\] === USED \|\| !e\.form\?\.name\)\.map\(\(e\) => e\.form\);/);
   });
 
-  test("the save refuses a form without a file, and writes the configuration's keys without forms", () => {
+  test("the save refuses a form without a file, and writes the base config without forms", () => {
     assert.match(save, /Every form must be saved to a file in the forms folder/);
     const refuse = save.indexOf("Every form must be saved");
-    const write = save.indexOf("await writeConfigKeys(formsConfig");
+    const write = save.indexOf("yaml.stringify(formsConfig)");
     assert.ok(refuse > -1 && write > refuse);
-    assert.match(save.slice(write - 400, write), /delete formsConfig\.forms/);
+    assert.match(save.slice(write - 800, write), /delete formsConfig\.forms/);
   });
 
   test("nothing reads forms.yaml or FORMS_PATH any more", () => {
@@ -448,7 +469,7 @@ describe("a varsFile that cannot be read is reported", () => {
   const fn = src.slice(src.indexOf("async function loadVarsFiles"), src.indexOf("function getFormInfo"));
 
   test("the slice really is the function, so these assertions are not vacuous", () => {
-    assert.match(fn, /varsRoot\(\)/);
+    assert.match(fn, /varsFilesPath/);
   });
 
   test("failures are collected, not just logged", () => {

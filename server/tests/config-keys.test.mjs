@@ -4,8 +4,6 @@
 // written back to the file it was read from, or a new file of its own ; the Config usage of before
 // split into the three by the schema patch, and the seed's use_for_config folded into them.
 import { test, describe, beforeEach, afterEach, vi } from "vitest";
-// the Designer's files : in the test's folders (helpers/diskContent.mjs)
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
@@ -33,7 +31,6 @@ const keys = await import("../src/lib/configKeys.js");
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 // the models that import it as ./../../config/app.config.js read the real one
 const realConfig = (await import("../config/app.config.js")).default;
-const { isolateRealConfig } = await import("./helpers/realConfig.mjs");
 
 // the base configuration : a file of the test's own
 const BASE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "af-config-")), "config.yaml");
@@ -46,6 +43,7 @@ const read = (file) => fs.readFileSync(file, "utf8");
 // valid roles, as the base schema wants them : the admin role and the default one every set has
 const VALID = [{ name: "admin", groups: ["local/admins"] }, { name: "default", groups: [] }];
 const OLD = { name: "old", groups: ["local/old"] };
+const ROLES_TEXT = "  - name: admin\n    groups:\n      - local/admins\n  - name: default\n    groups: []\n";
 
 beforeEach(() => {
   warnings.length = 0;
@@ -61,7 +59,6 @@ beforeEach(() => {
   fs.writeFileSync(BASE, YAML.stringify({ roles: [{ name: "base-role" }], categories: [{ name: "Base" }], constants: { base: 1 } }));
   appConfig.configPath = BASE;
   realConfig.configPath = BASE;
-  isolateRealConfig(path.dirname(BASE), BASE);
 });
 
 describe("each key from its own file", () => {
@@ -75,7 +72,7 @@ describe("each key from its own file", () => {
       ["categories", "design", "categories.yaml", false],
       ["constants", "design", "constants.yaml", false],
     ]);
-    const doc = YAML.parse(keys.composeConfig("", sources));
+    const doc = YAML.parse(keys.composeConfig(read(BASE), sources, read));
     assert.deepEqual(doc.roles, VALID);
     assert.deepEqual(doc.categories, [{ name: "Ops" }]);
     assert.deepEqual(doc.constants, { env: "prod" });
@@ -90,9 +87,9 @@ describe("each key from its own file", () => {
     assert.deepEqual(await keys.repositoryDeprecations("access"), [{ key: "roles", file: "roles.yaml", notice: keys.deprecationNotice(roles) }]);
     assert.match(await keys.deprecationLines("access"), /^\nDeprecated: roles read from config.yaml/);
     // only its own key : the categories of that config.yaml are not the design repository's
-    const doc = YAML.parse(keys.composeConfig("", await keys.keySources()));
+    const doc = YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read));
     assert.deepEqual(doc.roles, [OLD, ...VALID]);
-    assert.equal(doc.categories, undefined, "no file gives them : none (the app's default then)");
+    assert.deepEqual(doc.categories, [{ name: "Base" }]);
     writeRaw("access", "roles.yaml", { controller_roles: [{ name: "new", groups: ["local/new"] }, ...VALID] });
     [roles] = await keys.keySources();
     assert.equal(path.basename(roles.path), "roles.yaml");
@@ -130,6 +127,10 @@ describe("written back to the file it was read from", () => {
     assert.deepEqual(readObj("design", "categories/categories.yaml"), { controller_categories: [{ name: "Ops" }] });
     assert.deepEqual(readObj("design", "constants/constants.yaml"), { controller_constants: { a: 1 } });
     assert.equal(rest.roles, undefined);
+    // what no repository holds goes to the base, the base's other keys kept
+    const base = YAML.parse(keys.mergeIntoBase(read(BASE), { extra: true }));
+    assert.deepEqual(base.roles, [{ name: "base-role" }]);
+    assert.equal(base.extra, true);
   });
 
   test("a key whose repository is not cloned : not read, and a save of it refused, never written to the base", async () => {
@@ -139,7 +140,7 @@ describe("written back to the file it was read from", () => {
     const roles = sources.find((s) => s.key === "roles");
     assert.equal(roles.missing, true);
     // never read on this node : closed, never the base's
-    assert.deepEqual(YAML.parse(keys.composeConfig("", sources)).roles, [{ name: "admin", groups: ["local/admins"] }, { name: "default", groups: [] }]);
+    assert.deepEqual(YAML.parse(keys.composeConfig(read(BASE), sources, read)).roles, [{ name: "admin", groups: ["local/admins"] }, { name: "default", groups: [] }]);
     await assert.rejects(keys.writeConfigKeys({ roles: [{ name: "admin" }], categories: [] }, sources, { claim: false }), {
       status: 409,
       message: /The roles are held by repository 'access', which is not cloned/,
@@ -166,12 +167,16 @@ describe("as it is written : its comments, a ytt template", () => {
     const { default: Settings } = await import("../src/models/settings.model.js");
     const shown = await Settings.getActiveConfig();
     assert.match(shown, /# who may do what\nroles:\n {2}# the admins\n {2}- name: admin/);
+    // the base's own keys and comments kept around it
+    assert.match(shown, /categories:\n {2}- name: Base/);
     // a role added in the editor, with a comment of its own : the file keeps both
     const edited = shown.replace("      - local/admins\n", "      - local/admins\n  # the operators\n  - name: ops\n    groups:\n      - local/ops\n");
     await Settings.saveActiveConfig(edited, { ignoreDesignerLock: true });
     const file = read(path.join(fx.ROOT, "access", "config.yaml"));
     assert.match(file, /^---\n# who may do what\nroles:\n {2}# the admins\n {2}- name: admin/);
     assert.match(file, /# the operators\n {2}- name: ops/);
+    // the base unchanged : not written
+    assert.deepEqual(YAML.parse(read(BASE)), { roles: [{ name: "base-role" }], categories: [{ name: "Base" }], constants: { base: 1 } });
   });
 
   test("a key file that is a ytt template : said templated, never written over, the same value saved left alone", async () => {
@@ -193,6 +198,20 @@ describe("as it is written : its comments, a ytt template", () => {
       message: /The constants are in design\/constants\.yaml, a ytt template: change them in git/,
     });
     assert.equal(read(path.join(fx.ROOT, "design", "constants.yaml")), TEMPLATE);
+    // the base a ytt template : a key it holds changed is refused, unchanged it is not written
+    const base = "#@ load(\"@ytt:data\", \"data\")\nextra: #@ data.values.extra\n";
+    assert.equal(keys.mergeIntoBase(base, { extra: "x" }, { extra: "x" }), null);
+    assert.throws(() => keys.mergeIntoBase(base, { extra: "y" }, { extra: "x" }), { status: 409, message: /The base configuration is a ytt template/ });
+    // a key of a usage type (controller_syslog) : never written into a base configuration
+    assert.throws(() => keys.mergeIntoBase("extra: 1\n", { extra: 1, controller_syslog: [{ name: "s" }] }, { extra: 1 }), {
+      status: 403,
+      message: /controller_syslog:, a key of the objects the app keeps in a repository/,
+    });
+    // a plain base : its comments kept, only the key changed written
+    assert.equal(keys.mergeIntoBase("# ours\nextra: 1\nother: 2\n", { extra: 3, other: 2 }, { extra: 1, other: 2 }), "---\n# ours\nextra: 3\nother: 2\n");
+    fs.writeFileSync(BASE, base);
+    assert.equal(await Settings.isTemplated(), true);
+    fs.writeFileSync(BASE, "roles: []\n");
     fs.rmSync(path.join(fx.ROOT, "design", "constants.yaml"));
     assert.equal(await Settings.isTemplated(), false);
   });
@@ -200,7 +219,7 @@ describe("as it is written : its comments, a ytt template", () => {
   test("a save giving a key of a repository not cloned as it is served : not refused (the designer sends every key)", async () => {
     fx.cloneEmpty("design");
     const sources = await keys.keySources();
-    const served = YAML.parse(keys.composeConfig("", sources));
+    const served = YAML.parse(keys.composeConfig(read(BASE), sources, read));
     assert.doesNotThrow(() => keys.assertKeysWritable(served, sources, served));
     const { rest } = await keys.writeConfigKeys({ ...served, categories: [{ name: "Ops" }] }, sources, { claim: false, served });
     assert.equal(rest.roles, undefined, "never written to the base in its place");
@@ -208,6 +227,49 @@ describe("as it is written : its comments, a ytt template", () => {
     assert.throws(() => keys.assertKeysWritable({ ...served, roles: [{ name: "admin" }] }, sources, served), { status: 409, message: /held by repository 'access', which is not cloned/ });
   });
 
+  test("a designer backup restored : the keys a repository holds go back to its file, not into the base", async () => {
+    writeRaw("access", "roles.yaml", `# the roles\ncontroller_roles:\n${ROLES_TEXT}`);
+    fx.cloneEmpty("design");
+    const backups = fs.mkdtempSync(path.join(os.tmpdir(), "af-config-backups-"));
+    realConfig.formsBackupPath = backups;
+    realConfig.formsFolderPath = path.join(backups, "forms-folder");
+    realConfig.oldBackupDays = 3650;
+    const { default: Form } = await import("../src/models/form.model.js");
+    const name = await Form.backup(true);
+    assert.ok(name);
+    // changed since : in git and in the base
+    writeRaw("access", "roles.yaml", `# the roles\ncontroller_roles:\n${ROLES_TEXT}  - name: later\n    groups:\n      - local/later\n`);
+    fs.writeFileSync(BASE, YAML.stringify({ roles: [{ name: "base-role" }], categories: [{ name: "Base" }], constants: { base: 2 } }));
+    await Form.restoreBackup(name, true);
+    assert.equal(read(path.join(fx.ROOT, "access", "roles.yaml")), `# the roles\ncontroller_roles:\n${ROLES_TEXT}`);
+    assert.deepEqual(YAML.parse(read(BASE)).roles, [{ name: "base-role" }], "the repository's roles not baked into the base");
+    // the constants design holds (no file of its own yet) : given one, as a save would
+    assert.deepEqual(readObj("design", "constants/constants.yaml"), { controller_constants: { base: 1 } });
+    assert.deepEqual(YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read)).constants, { base: 1 });
+  });
+
+  test("a designer backup restored while the configuration is kept in the database : the keys to their file, the rest to the database", async () => {
+    writeRaw("access", "roles.yaml", `# the roles\ncontroller_roles:\n${ROLES_TEXT}`);
+    fx.cloneEmpty("design");
+    const dbBase = YAML.stringify({ roles: [{ name: "db-role" }], categories: [{ name: "Base" }], constants: { base: 1 } });
+    fx.state.tables.settings = [{ id: 1, config_source: "database", config_yaml: dbBase }];
+    const backups = fs.mkdtempSync(path.join(os.tmpdir(), "af-config-backups-"));
+    realConfig.formsBackupPath = backups;
+    realConfig.formsFolderPath = path.join(backups, "forms-folder");
+    realConfig.oldBackupDays = 3650;
+    const { default: Form } = await import("../src/models/form.model.js");
+    const name = await Form.backup(true);
+    assert.ok(name);
+    // changed since : in git and in the database
+    writeRaw("access", "roles.yaml", `# the roles\ncontroller_roles:\n${ROLES_TEXT}  - name: later\n    groups:\n      - local/later\n`);
+    fx.state.tables.settings[0].config_yaml = YAML.stringify({ roles: [{ name: "db-role" }], categories: [{ name: "Base" }], constants: { base: 2 } });
+    await Form.restoreBackup(name, true);
+    assert.equal(read(path.join(fx.ROOT, "access", "roles.yaml")), `# the roles\ncontroller_roles:\n${ROLES_TEXT}`);
+    const restored = YAML.parse(fx.state.tables.settings[0].config_yaml);
+    assert.deepEqual(restored.roles, [{ name: "db-role" }], "the repository's roles not baked into the database's base");
+    assert.deepEqual(readObj("design", "constants/constants.yaml"), { controller_constants: { base: 1 } });
+    assert.equal(YAML.parse(read(BASE)).constants.base, 1, "the config file untouched");
+  });
 });
 
 describe("the Config usage of before", () => {
@@ -294,10 +356,10 @@ describe("the Config usage of before", () => {
 describe("a key file with anchors, or one that is not read", () => {
   test("a 7.3 config.yaml whose roles name an anchor of its constants : laid as the values they read as", async () => {
     writeRaw("access", "config.yaml", "constants:\n  admins: &admins\n    - local/admin\nroles:\n  - name: admin\n    groups: *admins\n");
-    const doc = YAML.parse(keys.composeConfig("", await keys.keySources()));
+    const doc = YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read));
     // the default role it does not give : the closed one beside (a repository always gives it)
     assert.deepEqual(doc.roles, [{ name: "admin", groups: ["local/admin"] }, { name: "default", groups: [] }]);
-    assert.equal(doc.constants, undefined, "the constants are not the access repository's");
+    assert.deepEqual(doc.constants, { base: 1 }, "the constants are not the access repository's");
   });
 
   test("a base whose replaced key has an anchor another key names : the base read as it was, that key replaced", async () => {
@@ -305,17 +367,17 @@ describe("a key file with anchors, or one that is not read", () => {
     // the roles' repository cloned without a roles file : the base's (not cloned, they would be closed)
     fx.cloneEmpty("access");
     const base = "constants: &c\n  base: 1\nextra: *c\n";
-    const doc = YAML.parse(keys.composeConfig(base, await keys.keySources()));
+    const doc = YAML.parse(keys.composeConfig(base, await keys.keySources(), read));
     assert.deepEqual(doc, { constants: { env: "prod" }, extra: { base: 1 } });
   });
 
   test("a key file that is not read : its key as last read, else the base's ; said on its page and in its pull output", async () => {
     writeRaw("access", "roles.yaml", { controller_roles: VALID });
-    assert.deepEqual(YAML.parse(keys.composeConfig("", await keys.keySources())).roles, VALID);
+    assert.deepEqual(YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read)).roles, VALID);
     // a top-level list, then not YAML at all : the roles last read stay
     for (const broken of ["- name: admin\n", "controller_roles: [\n", "controller_roles:\n  admin: {}\n"]) {
       writeRaw("access", "roles.yaml", broken);
-      const doc = YAML.parse(keys.composeConfig("", await keys.keySources()));
+      const doc = YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read));
       assert.deepEqual(doc.roles, VALID, broken);
     }
     assert.match((await keys.repositoryKeyProblems("access"))[0].reason, /its roles must be a list/);
@@ -324,7 +386,7 @@ describe("a key file with anchors, or one that is not read", () => {
     fx.rowNamed("repositories", "design").use_for_categories = 0;
     fx.state.tables.repositories.push({ id: 3, name: "late", use_for_categories: 1 });
     writeRaw("late", "categories.yaml", "- Ops\n");
-    assert.deepEqual(YAML.parse(keys.composeConfig("", await keys.keySources())).categories, undefined);
+    assert.deepEqual(YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read)).categories, [{ name: "Base" }]);
     assert.deepEqual(await keys.repositoryKeyProblems("late"), [{ key: "categories", file: "categories.yaml", reason: "not a YAML dictionary" }]);
     // a save of its key : refused, the file never overwritten by halves
     const sources = await keys.keySources();
@@ -341,14 +403,14 @@ describe("a key file with anchors, or one that is not read", () => {
 
   test("a key's own file without its key (a plain map, a typo) : not read, said ; config.yaml of before may leave keys out", async () => {
     writeRaw("design", "constants.yaml", { controller_constants: { env: "prod" } });
-    assert.deepEqual(YAML.parse(keys.composeConfig("", await keys.keySources())).constants, { env: "prod" });
+    assert.deepEqual(YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read)).constants, { env: "prod" });
     // the plain map : the constants last read stay, never the base's
     writeRaw("design", "constants.yaml", { env: "test" });
-    assert.deepEqual(YAML.parse(keys.composeConfig("", await keys.keySources())).constants, { env: "prod" });
+    assert.deepEqual(YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read)).constants, { env: "prod" });
     assert.deepEqual(await keys.repositoryKeyProblems("design"), [{ key: "constants", file: "constants.yaml", reason: "it does not give its constants (a top-level 'controller_constants:' key)" }]);
     // a typo in the roles' key : the roles last read (else closed), never the base's
     writeRaw("access", "roles.yaml", { role: [{ name: "everyone", groups: ["local/users"] }] });
-    assert.deepEqual(YAML.parse(keys.composeConfig("", await keys.keySources())).roles.map((r) => r.name), ["admin", "default"]);
+    assert.deepEqual(YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read)).roles.map((r) => r.name), ["admin", "default"]);
     assert.match(await keys.deprecationLines("access"), /\nNot read: roles\.yaml: it does not give its roles/);
     // config.yaml of before giving the roles only : read, the categories the base's
     fs.rmSync(path.join(fx.ROOT, "access", "roles.yaml"));
@@ -356,7 +418,7 @@ describe("a key file with anchors, or one that is not read", () => {
     fx.rowNamed("repositories", "access").use_for_categories = 1;
     fx.rowNamed("repositories", "design").use_for_categories = 0;
     assert.deepEqual(await keys.repositoryKeyProblems("access"), []);
-    assert.deepEqual(YAML.parse(keys.composeConfig("", await keys.keySources())).categories, undefined);
+    assert.deepEqual(YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read)).categories, [{ name: "Base" }]);
   });
 
   test("the forms load with a key file broken in git : the roles last read served, never a failure", async () => {
@@ -379,6 +441,27 @@ describe("the config seed's use_for_config, the configuration kept in the databa
     assert.deepEqual(dropped, ["cfg", "off"]);
     assert.deepEqual(folded, []);
     assert.deepEqual(doc.repositories.items, [repo("cfg"), repo("off"), repo("forms", { use_for_forms: true })]);
+  });
+});
+
+describe("the base configuration saved from a text while a repository holds a key", () => {
+  const served = { categories: [{ name: "Default", icon: "bars" }], constants: { old: 1 }, roles: [{ name: "admin" }] };
+  const base = "categories:\n  - name: Default\n    icon: bars\nconstants:\n  old: 1\n";
+  const held = ["roles"];
+
+  test("a key the text no longer gives : taken out of the base ; its new comments kept", async () => {
+    const text = "# my categories\ncategories:\n  - name: Default # the main one\n    icon: bars\nroles:\n  - name: admin\n";
+    const next = keys.mergeIntoBase(base, keys.withoutHeldKeys(YAML.parse(text), [{ key: "roles" }]), served, { text, held });
+    assert.equal(next, "---\n# my categories\ncategories:\n  - name: Default # the main one\n    icon: bars\n");
+  });
+
+  test("the text as served : nothing written ; a held key or one never served is never taken out", async () => {
+    const text = "categories:\n  - name: Default\n    icon: bars\nconstants:\n  old: 1\nroles:\n  - name: admin\n";
+    assert.equal(keys.mergeIntoBase(base, keys.withoutHeldKeys(YAML.parse(text), [{ key: "roles" }]), served, { text, held }), null);
+    const withStale = `${base}roles:\n  - name: stale\n`;
+    assert.equal(keys.mergeIntoBase(withStale, keys.withoutHeldKeys(YAML.parse(text), [{ key: "roles" }]), served, { text, held }), null);
+    // the designer's save (no text, no held keys) : a key it leaves out stays
+    assert.equal(keys.mergeIntoBase(base, { categories: served.categories }, served), null);
   });
 });
 
@@ -423,6 +506,35 @@ describe("the config seed applied with use_for_config", () => {
   });
 });
 
+describe("the editor saved after a key file's anchors were laid as their values", () => {
+  test("the keys not touched keep their text in the base : their comments, their aliases", async () => {
+    // the constants held by a repository ; the base's roles name an anchor of the base's constants :
+    // the configuration shown is the whole text as read, its comments and aliases gone
+    const base = "# my config\ncategories:\n  # the ops team\n  - name: Ops # main\n    icon: bars\nconstants: &c\n  admins: &admins\n    - local/admins\nroles:\n  # admin role\n  - name: admin\n    groups: *admins\n";
+    const sources = [{ key: "constants", repository: "design", path: "/x/constants.yaml", exists: true }];
+    const shown = keys.composeConfig(base, sources, () => "controller_constants:\n  env: prod\n");
+    assert.doesNotMatch(shown, /# admin role/);
+    const served = YAML.parse(shown);
+    // a category added, nothing else changed
+    const text = shown.replace("icon: bars", "icon: bars\n  - name: Dev\n    icon: code");
+    const next = keys.mergeIntoBase(base, keys.withoutHeldKeys(YAML.parse(text), sources), served, { text, servedText: shown, held: ["constants"] });
+    assert.match(next, /roles:\n {2}# admin role\n {2}- name: admin\n {4}groups: \*admins\n/);
+    assert.match(next, /^---\n# my config\n/);
+    assert.deepEqual(YAML.parse(next).categories, [{ name: "Ops", icon: "bars" }, { name: "Dev", icon: "code" }]);
+    // only a comment changed : written as the text has it
+    // the settings' editor : the same, the text it showed being the one served
+    fx.rowNamed("repositories", "access").use_for_roles = 0;
+    fs.writeFileSync(BASE, base);
+    writeRaw("design", "constants.yaml", "controller_constants:\n  env: prod\n");
+    const { default: Settings } = await import("../src/models/settings.model.js");
+    const editor = await Settings.getActiveConfig();
+    await Settings.saveActiveConfig(editor.replace("icon: bars", "icon: bars\n  - name: Dev\n    icon: code"), { ignoreDesignerLock: true });
+    assert.match(read(BASE), /roles:\n {2}# admin role\n {2}- name: admin\n {4}groups: \*admins\n/);
+    const commented = shown.replace("categories:", "# the teams\ncategories:");
+    assert.match(keys.mergeIntoBase(base, keys.withoutHeldKeys(YAML.parse(commented), sources), served, { text: commented, servedText: shown, held: ["constants"] }), /# the teams\ncategories:/);
+  });
+});
+
 describe("a config.yaml of before giving several keys, one of them not read", () => {
   // the roles and the categories of one config.yaml : each read and checked on its own, its last
   // good value its own
@@ -434,16 +546,14 @@ describe("a config.yaml of before giving several keys, one of them not read", ()
     ];
   };
   const base = "roles:\n  - name: base-role\ncategories:\n  - name: Base\n";
-  // the sources read through a snapshot giving the file's text as it is now
-  const withFile = (src, text) => src.map((x) => ({ ...x, snap: { read: () => text, exists: () => true, filesUnder: () => [] } }));
 
   test("its roles broken : the roles last read, never the broken ones the categories' read of the same file kept", async () => {
     let file = "roles:\n  - name: admin\n    groups:\n      - local/admins\ncategories:\n  - name: Ops\n";
     const src = sources("legacy-roles");
-    assert.deepEqual(YAML.parse(keys.composeConfig(base, withFile(src, file))).roles, [{ name: "admin", groups: ["local/admins"] }]);
+    assert.deepEqual(YAML.parse(keys.composeConfig(base, src, () => file)).roles, [{ name: "admin", groups: ["local/admins"] }]);
     file = "roles:\n  admin:\n    groups:\n      - local/admins\ncategories:\n  - name: Ops\n";
     for (let i = 0; i < 3; i++) {
-      const doc = YAML.parse(keys.composeConfig(base, withFile(src, file)));
+      const doc = YAML.parse(keys.composeConfig(base, src, () => file));
       assert.deepEqual(doc.roles, [{ name: "admin", groups: ["local/admins"] }], `read ${i + 1}`);
       assert.deepEqual(doc.categories, [{ name: "Ops" }]);
     }
@@ -452,9 +562,9 @@ describe("a config.yaml of before giving several keys, one of them not read", ()
   test("its categories broken, its roles read : the categories last read, not the broken ones", async () => {
     let file = "roles:\n  - name: admin\ncategories:\n  - name: Ops\n";
     const src = sources("legacy-categories");
-    keys.composeConfig(base, withFile(src, file));
+    keys.composeConfig(base, src, () => file);
     file = "roles:\n  - name: admin\ncategories:\n  Ops: {}\n";
-    assert.deepEqual(YAML.parse(keys.composeConfig(base, withFile(src, file))).categories, [{ name: "Ops" }]);
+    assert.deepEqual(YAML.parse(keys.composeConfig(base, src, () => file)).categories, [{ name: "Ops" }]);
   });
 });
 
@@ -464,9 +574,9 @@ describe("a roles file never read on this node, broken", () => {
     fx.state.tables.repositories.push({ id: 3, name: "fresh-roles", use_for_roles: 1 });
     fs.writeFileSync(BASE, YAML.stringify({ roles: [{ name: "admin", groups: ["corp/everyone"] }, { name: "default", groups: [] }], categories: [{ name: "Base" }] }));
     writeRaw("fresh-roles", "roles.yaml", "controller_roles:\n  admin: {}\n");
-    const doc = YAML.parse(keys.composeConfig("", await keys.keySources()));
+    const doc = YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read));
     assert.deepEqual(doc.roles, [{ name: "admin", groups: ["local/admins"] }, { name: "default", groups: [] }]);
-    assert.equal(doc.categories, undefined, "the other keys untouched : the design repository gives none");
+    assert.deepEqual(doc.categories, [{ name: "Base" }], "the other keys untouched");
     assert.match(await keys.deprecationLines("fresh-roles"), /the roles last read from it \(else only the admin role of local\/admins\) are used/);
     // the users : a member of corp/everyone is no admin, a local admin still is
     const { default: User } = await import("../src/models/user.model.js");
@@ -515,7 +625,7 @@ describe("a key file not there to read : gone from its repository, or its reposi
     fx.rowNamed("repositories", "access").use_for_roles = 0;
     fx.state.tables.repositories.push({ id: 3, name, ...flags });
   };
-  const served = async () => YAML.parse(keys.composeConfig(base, await keys.keySources()));
+  const served = async () => YAML.parse(keys.composeConfig(base, await keys.keySources(), read));
   const admins = (doc) => doc.roles.find((r) => r.name === "admin").users || [];
 
   test("roles.yaml read, then deleted in git : the roles last read, never the base's ; said on its page and in its pull output", async () => {
@@ -545,14 +655,14 @@ describe("a key file not there to read : gone from its repository, or its reposi
     assert.deepEqual((await served()).roles, repoRoles.controller_roles);
   });
 
-  test("the categories and the constants : the same rule, the text composed over as their last resort", async () => {
+  test("the categories and the constants : the same rule, the base's as their last resort", async () => {
     holding("gone-design", { use_for_categories: 1, use_for_constants: 1 });
     fx.rowNamed("repositories", "design").use_for_categories = 0;
     fx.rowNamed("repositories", "design").use_for_constants = 0;
-    // never read, not cloned : the text composed over's (none in the app : composeConfig("", ...)), said
+    // never read, not cloned : the base's, said
     assert.deepEqual((await served()).categories, [{ name: "Base" }]);
     assert.deepEqual((await keys.repositoryKeyProblems("gone-design")).map((p) => p.reason), ["its repository is not cloned", "its repository is not cloned"]);
-    // never there on this node : the same, nothing said (the first save writes the file)
+    // never there on this node : the base's, nothing said (the first save writes the file)
     fx.cloneEmpty("gone-design");
     assert.deepEqual((await served()).constants, { base: 1 });
     assert.deepEqual(await keys.repositoryKeyProblems("gone-design"), []);
@@ -590,7 +700,7 @@ describe("the roles, categories and constants the app writes : block style, neve
     writeRaw("access", "roles.yaml", FLOW_ROLES);
     fx.cloneEmpty("design");
     const sources = await keys.keySources();
-    const shown = keys.composeConfig("", sources);
+    const shown = keys.composeConfig(read(BASE), sources, read);
     assert.match(shown, /^roles: \[ ?\{ ?name: admin, groups: \[ ?local\/admins ?\], users: \[ ?local\/root ?\] ?\}, ?\{ ?name: default, groups: \[ ?\] ?\} ?\]\n/m);
     const text = shown.replace(/users: \[ ?local\/root ?\]/, "users: [local/root, local/bob]");
     await keys.writeConfigKeys(YAML.parse(text), sources, { claim: false, text, served: YAML.parse(shown) });
@@ -598,6 +708,9 @@ describe("the roles, categories and constants the app writes : block style, neve
       read(path.join(fx.ROOT, "access", "roles.yaml")),
       "---\ncontroller_roles:\n  - name: admin\n    groups:\n      - local/admins\n    users:\n      - local/root\n      - local/bob\n  - name: default\n    groups: []\nnotes: [kept]\n",
     );
+    // the base saved from a text : a key it writes in block style too
+    const base = keys.mergeIntoBase("# ours\nextra: 1\n", { extra: { hosts: ["a"] } }, { extra: 1 }, { text: "extra: {hosts: [a]}\n" });
+    assert.equal(base, "---\n# ours\nextra:\n  hosts:\n    - a\n");
   });
 });
 
@@ -612,7 +725,7 @@ describe("the categories and the constants spread over files of their own", () =
   test("every file giving them : read and joined, in the files' order", async () => {
     spread();
     const sources = await keys.keySources();
-    const doc = YAML.parse(keys.composeConfig("", sources));
+    const doc = YAML.parse(keys.composeConfig(read(BASE), sources, read));
     assert.deepEqual(doc.categories, [{ name: "Ops", icon: "cog" }, { name: "Network" }]);
     assert.deepEqual(doc.constants, { env: "prod", vlan: 12 });
   });
@@ -621,8 +734,8 @@ describe("the categories and the constants spread over files of their own", () =
     spread();
     writeRaw("design", "more.yaml", { controller_categories: [{ name: "Ops" }] });
     const sources = await keys.keySources();
-    const doc = YAML.parse(keys.composeConfig("", sources));
-    assert.equal(doc.categories, undefined, "no file gives them : none (the app's default then)");
+    const doc = YAML.parse(keys.composeConfig(read(BASE), sources, read));
+    assert.deepEqual(doc.categories, [{ name: "Base" }]);
     const problems = await keys.repositoryKeyProblems("design");
     assert.match(problems.find((p) => p.key === "categories").reason, /'Ops' is given by categories\.yaml and by more\.yaml/);
   });
@@ -693,6 +806,54 @@ describe("the categories and the constants spread over files of their own", () =
   });
 });
 
+describe("the categories and the constants of the base configuration, split into their local folder", () => {
+  let local;
+  let before;
+  beforeEach(() => {
+    before = [appConfig.categoriesPath, appConfig.constantsPath, appConfig.formsFolderPath];
+    local = fs.mkdtempSync(path.join(os.tmpdir(), "af-categories-"));
+    appConfig.categoriesPath = local;
+    appConfig.constantsPath = fs.mkdtempSync(path.join(os.tmpdir(), "af-constants-"));
+    appConfig.formsFolderPath = fs.mkdtempSync(path.join(os.tmpdir(), "af-forms-"));
+    // no repository holds them
+    fx.reset({ repositories: [{ id: 1, name: "access", use_for_roles: 1 }], settings: [{ id: 1, config_yaml: null, config_source: null }] });
+  });
+  afterEach(() => {
+    [appConfig.categoriesPath, appConfig.constantsPath, appConfig.formsFolderPath] = before;
+  });
+
+  test("no file gives them : the base configuration's, splittable into their local folder ('' for the base)", async () => {
+    assert.equal((await keys.keySources()).some((s) => s.key === "categories"), false);
+    const files = await keys.keyEntryFiles();
+    assert.deepEqual(files.categories, { repository: null, local: true, path: local, files: [], first: "", entries: {}, splittable: true, problem: null });
+  });
+
+  test("the first save putting them in files : made in their local folder, read from there on", async () => {
+    const sources = await keys.keySources();
+    const homes = { categories: { Ops: "categories.yaml", Network: "teams/net.yaml" } };
+    const made = keys.newLocalSources(sources, homes);
+    assert.deepEqual(made.map((s) => [s.key, s.local, s.exists]), [["categories", true, false]]);
+    await keys.writeConfigKeys({ categories: [{ name: "Ops" }, { name: "Network" }] }, [...sources, ...made], { claim: false, homes });
+    assert.deepEqual(YAML.parse(read(path.join(local, "categories.yaml"))), { controller_categories: [{ name: "Ops" }] });
+    assert.deepEqual(YAML.parse(read(path.join(local, "teams/net.yaml"))), { controller_categories: [{ name: "Network" }] });
+    // read from the files, laid over the base's
+    const again = await keys.keySources();
+    const doc = YAML.parse(keys.composeConfig(read(BASE), again, read));
+    assert.deepEqual(doc.categories, [{ name: "Ops" }, { name: "Network" }]);
+    assert.deepEqual((await keys.keyEntryFiles()).categories.entries, { Ops: "categories.yaml", Network: "teams/net.yaml" });
+  });
+
+  test("a file giving them in the forms folder : not theirs, never read", async () => {
+    fs.writeFileSync(path.join(appConfig.formsFolderPath, "cats.yaml"), YAML.stringify({ controller_categories: [{ name: "Ops" }] }));
+    assert.equal((await keys.keySources()).some((s) => s.key === "categories"), false);
+    assert.deepEqual((await keys.keyEntryFiles()).categories.files, []);
+  });
+
+  test("homes naming no file (all in the base) : nothing split", async () => {
+    assert.deepEqual(keys.newLocalSources(await keys.keySources(), { categories: { Ops: "" } }), []);
+  });
+});
+
 describe("the local categories and constants pushed : moved into the repository now used for them", () => {
   let local;
   let before;
@@ -702,8 +863,6 @@ describe("the local categories and constants pushed : moved into the repository 
     appConfig.categoriesPath = local;
     appConfig.constantsPath = fs.mkdtempSync(path.join(os.tmpdir(), "af-constants-"));
     appConfig.formsFolderPath = fs.mkdtempSync(path.join(os.tmpdir(), "af-forms-"));
-    // the local sections are read where the real config names them (helpers/diskContent.mjs)
-    Object.assign(realConfig, { categoriesPath: appConfig.categoriesPath, constantsPath: appConfig.constantsPath, formsFolderPath: appConfig.formsFolderPath });
     // the design repository just made for them, cloned
     fx.reset({ repositories: [{ id: 1, name: "access", use_for_roles: 1 }, { id: 2, name: "design", use_for_categories: 1 }], settings: [{ id: 1, config_yaml: null, config_source: null }] });
     fs.mkdirSync(path.join(fx.ROOT, "design", ".git"), { recursive: true });
@@ -720,13 +879,11 @@ describe("the local categories and constants pushed : moved into the repository 
     assert.deepEqual(moved, { key: "categories", repository: "design", files: ["categories/categories.yaml", "categories/teams/net.yaml"] });
     assert.deepEqual(readObj("design", "categories/teams/net.yaml"), { controller_categories: [{ name: "Network" }] });
     assert.equal(fs.existsSync(path.join(local, "categories.yaml")), false, "the local files gone");
-    const doc = YAML.parse(keys.composeConfig("", await keys.keySources()));
+    const doc = YAML.parse(keys.composeConfig(read(BASE), await keys.keySources(), read));
     assert.deepEqual(doc.categories, [{ name: "Ops" }, { name: "Network" }]);
   });
 
   test("none : the key as served written to its own file, in its own folder ; nothing without a value", async () => {
-    // no local file gives them
-    fs.writeFileSync(BASE, YAML.stringify({ roles: VALID }));
     const moved = await keys.adoptKeyFiles("categories", "design", { served: [{ name: "Base" }] });
     assert.deepEqual(moved.files, ["categories/categories.yaml"]);
     assert.deepEqual(readObj("design", "categories/categories.yaml"), { controller_categories: [{ name: "Base" }] });

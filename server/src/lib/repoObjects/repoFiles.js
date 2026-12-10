@@ -321,34 +321,6 @@ export function scanRepository(dir) {
 }
 
 /**
- * The scan of files given as texts (the database's, lib/contentFs.js) : the same as a working
- * tree's (scanRepository), its YAML files only, with no link nor folder that cannot be read.
- *
- * Args:
- *   dir (string): the root the files are under (named in the scan).
- *   files (object[]): [{ file (relative, with forward slashes), text }].
- *
- * Returns:
- *   object: the scan (scanRepository's shape).
- */
-export function scanTexts(dir, files) {
-  const found = [];
-  const unreadable = [];
-  const stamp = [];
-  for (const f of files || []) {
-    if (!YAML_FILE.test(f.file) || f.file.split("/").some((seg) => seg.startsWith("."))) continue;
-    const text = String(f.text ?? "");
-    stamp.push(`${f.file}:${text.length}:${text}`);
-    const content = contentOf(text);
-    if (content.errors.length) unreadable.push({ file: f.file, errors: content.errors, hints: content.hints });
-    else if (content.keys.length || content.misfits?.length) {
-      found.push({ file: f.file, keys: content.keys, data: content.data, misfits: content.misfits || [], size: text.length, mtimeMs: 0 });
-    }
-  }
-  return scanOf(dir, found, unreadable, [], stamp, []);
-}
-
-/**
  * A scan's object, its lists sorted by path, with its lookups.
  *
  * Args:
@@ -403,25 +375,10 @@ export function holdsTypeKeys(abs) {
 }
 
 /**
- * Whether a text gives a type's key at its top level (holdsTypeKeys, for a file read from the
- * database) : one that cannot be read counts when its lines seem to give one.
- *
- * Args:
- *   text (string): the file's text.
- *
- * Returns:
- *   boolean: true when it does.
- */
-export function textHoldsTypeKeys(text) {
-  const content = contentOf(text);
-  return content.keys.length > 0 || (content.errors.length > 0 && content.hints.length > 0);
-}
-
-/**
  * Forgets the files parsed.
  */
 export function forgetScans() {
   parsed.clear();
 }
 
-export default { contentOf, scanRepository, scanTexts, holdsTypeKeys, textHoldsTypeKeys, forgetScans };
+export default { contentOf, scanRepository, holdsTypeKeys, forgetScans };

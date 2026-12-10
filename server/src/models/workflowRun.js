@@ -30,6 +30,7 @@
 //     paused, its run stops, and what it needs to go on is kept on the job. A resume (Job.resume),
 //     on any node, runs it again from the nodes kept as they ended (resume), while the workflow is
 //     the same. A pause asked while the last nodes run lets it end as usual.
+import fs from "fs";
 import path from "path";
 import logger from "../lib/logger.js";
 import mysql from "./db.model.js";
@@ -40,7 +41,6 @@ import { workflowsOf, mentionsWorkflowsKey, workflowErrors, nextStep, workflowFa
 import { workflowSummaryLines } from "../lib/workflowSummary.js";
 import { workflowHash, carriedNodes } from "../lib/workflowRelaunch.js";
 import { selfRepository } from "../lib/selfRepository.js";
-import { contentRoots, filesOf } from "../lib/contentRoots.js";
 
 // how often the run looks at its jobs, its approval and an abort
 const TICK_MS = 1000;
@@ -54,26 +54,50 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // ─── finding a workflow ───────────────────────────────────────────────────────
 
 /**
- * Every workflow of the designer's : in the local workflow files and the repositories used for
- * workflows (in the database, lib/contentRoots.js), a file's workflows each.
+ * The YAML files under a folder.
+ *
+ * Args:
+ *   root (string): the folder.
+ *   depth (number): how deep it may go still.
  *
  * Returns:
- *   Promise<object[]>: { workflow (workflowsOf), file (its path : a repository's in its working
- *     tree, a local one's /@content/...), rel, repository (the repository the file is in ; null :
- *     a local file) }.
+ *   string[]: the files' absolute paths.
+ */
+function yamlFilesIn(root, depth = MAX_DEPTH_DIRS) {
+  let entries;
+  try {
+    entries = fs.readdirSync(root, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const files = [];
+  for (const e of entries) {
+    if (e.name.startsWith(".")) continue;
+    const full = path.join(root, e.name);
+    if (e.isDirectory() && depth > 0) files.push(...yamlFilesIn(full, depth - 1));
+    else if (e.isFile() && /\.ya?ml$/i.test(e.name)) files.push(full);
+  }
+  return files;
+}
+
+/**
+ * Every workflow of the designer's : in the workflows folder (WORKFLOWS_PATH) and the
+ * repositories used for workflows, a file's workflows each.
+ *
+ * Returns:
+ *   Promise<object[]>: { workflow (workflowsOf), file (its absolute path), rel, repository (the
+ *     repository the file is in ; null : the workflows folder) }.
  */
 async function allWorkflows() {
   const found = [];
-  for (const root of await contentRoots("workflows")) {
-    const { repository } = root;
-    for (const f of await filesOf(root, { content: true })) {
-      // a YAML file, at most MAX_DEPTH_DIRS folders deep, no hidden part
-      const parts = f.rel.split("/");
-      if (!/\.ya?ml$/i.test(f.rel) || parts.length > MAX_DEPTH_DIRS + 1 || parts.some((x) => x.startsWith("."))) continue;
-      // its path as the designer's visibility compares it (ProjectFiles.absolutes) : a repository's
-      // in its working tree (where its playbooks and forms are too), a local one's /@content/...
-      const file = root.disk ? path.join(root.disk, f.rel) : `${root.root}/${f.rel}`;
-      const text = f.content.toString("utf8");
+  for (const { root, repository } of await Repository.getWorkflowsRoots()) {
+    for (const file of yamlFilesIn(root)) {
+      let text;
+      try {
+        text = fs.readFileSync(file, "utf8");
+      } catch {
+        continue;
+      }
       // no workflows key named (controller_workflows, workflow_job_templates) : no workflow file
       if (!mentionsWorkflowsKey(text)) continue;
       let workflows;
@@ -84,8 +108,8 @@ async function allWorkflows() {
         logger.warning(`Workflow file '${file}' is not read: ${e.message}`);
         continue;
       }
-      // its path in its folder, as a form names it (workflows/deploy.yml)
-      const rel = f.rel;
+      // its path in its folder, as a form names it (workflows/deploy.yml), with forward slashes
+      const rel = path.relative(root, file).split(path.sep).join("/");
       for (const wf of workflows) found.push({ workflow: wf, file, rel, repository: repository || null });
     }
   }

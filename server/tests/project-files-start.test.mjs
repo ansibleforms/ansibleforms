@@ -2,10 +2,7 @@
 // file (.yml, .yaml) the save changes starts with the document start marker (---), given it when it
 // has none ; a file the save does not change, a ytt template, a file of another kind (.ini, .py)
 // and a new file (POST) are written as sent. The answer gives the text written.
-import { test, describe, beforeAll, afterAll, vi } from "vitest";
-// the local inventories : in the test's folder (helpers/diskContent.mjs) ; no repository
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
-vi.mock("../src/models/db.model.js", () => ({ default: { do: async () => [] } }));
+import { test, describe, beforeAll, afterAll } from "vitest";
 import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
@@ -60,7 +57,7 @@ describe("a designer file saved : its document start marker", () => {
   beforeAll(async () => {
     fs.mkdirSync(path.join(base, "local/staging"), { recursive: true });
     const { default: Repository } = await import("../src/models/repository.model.js");
-    await (await import("./helpers/realConfig.mjs")).setLocalFolders({ inventories: path.join(base, "local") });
+    Repository.getInventoryRoots = async () => [{ repository: null, root: path.join(base, "local") }];
     Repository.claimForWrite = async () => undefined;
     Repository.getFormsFolders = async () => [];
     ({ default: ProjectFiles } = await import("../src/models/projectFiles.model.js"));

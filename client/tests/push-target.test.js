@@ -26,10 +26,14 @@ describe('a file of a files section', () => {
 });
 
 describe('the categories and the constants', () => {
-  it('are local in no repository : their files are the local ones in the database', () => {
+  it('are local in no repository : their local files, or a base configuration kept locally', () => {
     expect(keyIsLocal({ repository: 'design', local: false, files: ['c.yaml'] })).toBe(false);
-    expect(keyIsLocal({ repository: null, local: true, files: ['c.yaml'] })).toBe(true);
-    expect(keyIsLocal({ repository: null, local: true, files: [] })).toBe(true);
+    expect(keyIsLocal({ repository: null, local: true, files: ['c.yaml'] }, { baseRepository: 'forms' })).toBe(true);
+    expect(keyIsLocal({ repository: null, local: true, files: [] }, { baseRepository: 'forms' })).toBe(false);
+    expect(keyIsLocal({ repository: null, local: true, files: [] }, { baseRepository: null })).toBe(true);
+    expect(
+      keyIsLocal({ repository: null, local: false, files: [] }, { baseRepository: 'forms', configInDatabase: true }),
+    ).toBe(true);
     expect(keyIsLocal(null)).toBe(false);
   });
 });

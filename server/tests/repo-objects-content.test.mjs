@@ -14,12 +14,9 @@
 //                relative to its file
 //   the keys     the roles read from the file giving them, any name ; two files : neither read
 import { test, describe, beforeEach, vi } from "vitest";
-// the Designer's files : in the test's folders (helpers/diskContent.mjs)
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
-import os from "os";
 import YAML from "yaml";
 
 process.env.DB_HOST ||= "127.0.0.1";
@@ -36,8 +33,6 @@ vi.mock("../src/routes/v2/app.routes.js", () => ({ forgetAppDefaults: () => {} }
 vi.mock("../src/lib/liveEvents.js", () => ({ publish: () => {}, onLive: () => {} }));
 
 const fx = await import("./fixtures/repoObjects.mjs");
-const { isolateRealConfig } = await import("./helpers/realConfig.mjs");
-const LOCAL = fs.mkdtempSync(path.join(os.tmpdir(), "af-content-local-"));
 const { default: RepoObjects } = await import("../src/lib/repoObjects/index.js");
 const { default: CrudModel } = await import("../src/models/crud.model.js");
 const { contentOf, scanRepository, holdsTypeKeys } = await import("../src/lib/repoObjects/repoFiles.js");
@@ -62,8 +57,6 @@ beforeEach(() => {
   process.env.RTE_SECRET = "rte-token";
   fx.reset({ repositories: [{ id: 1, name: "ops", uri: "https://git/ops.git", use_for_credentials: 1, use_for_runners: 1 }] });
   CrudModel.flushAllLocal();
-  // the local sections : folders of the test's own (helpers/diskContent.mjs)
-  isolateRealConfig(LOCAL, path.join(LOCAL, "config.yaml"));
 });
 
 // ─── where ─────────────────────────────────────────────────────────────────────
@@ -150,7 +143,7 @@ describe("a plain key is no type's : only controller_ and the type's key", () =>
     write("all", "requirements.yml", requirements);
     assert.deepEqual(contentOf(requirements).keys, []);
     assert.deepEqual(await keys.repositoryKeyProblems("all"), []);
-    const sources = (await keys.keySources()).filter((s) => !s.local);
+    const sources = await keys.keySources();
     assert.deepEqual(sources.map((s) => [s.key, s.file]), [["roles", "roles.yaml"]]);
     await keys.writeConfigKeys({ roles: [{ name: "admin", groups: ["local/admins"] }, { name: "ops" }] }, sources, { claim: false });
     assert.equal(fx.textOf("all", "requirements.yml"), requirements);
@@ -585,7 +578,7 @@ describe("the roles, the categories and the constants, by their key", () => {
 
   test("read from the file giving them, any name, any folder ; several keys in one file", async () => {
     write("access", "team/access.yml", { controller_roles: [{ name: "admin", groups: ["local/admins"] }], controller_constants: { env: "prod" } });
-    const sources = (await keys.keySources()).filter((s) => !s.local);
+    const sources = await keys.keySources();
     assert.deepEqual(sources.map((s) => [s.key, s.file, s.exists]), [["roles", "team/access.yml", true], ["constants", "team/access.yml", true]]);
     assert.deepEqual(await keys.repositoryKeyProblems("access"), []);
   });

@@ -13,13 +13,6 @@ process.env.DB_PORT = process.env.DB_PORT || "3306";
 process.env.DB_USER = process.env.DB_USER || "test";
 process.env.DB_PASSWORD = process.env.DB_PASSWORD || "test";
 
-// the inventories : in the test's folders (helpers/diskContent.mjs), the local ones in INVENTORY_PATH,
-// a repository's in its folder ; the production repository is used for inventories
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
-vi.mock("../src/models/db.model.js", () => ({
-  default: { do: async (sql) => (/use_for_inventories/.test(String(sql)) ? [{ name: "production" }] : []) },
-}));
-
 const { resolveInventory } = await import("../src/lib/inventories.js");
 
 describe("an inventory by its name", () => {
@@ -65,11 +58,10 @@ describe("the inventories: the local folder and the repositories that are invent
     fs.writeFileSync(path.join(base, "repos/production/group_vars/all.yaml"), "x: 1\n");
     const { default: Repository } = await import("../src/models/repository.model.js");
     const { default: Repo } = await import("../src/models/repo.model.js");
-    const { default: appConfig } = await import("../config/app.config.js");
-    appConfig.inventoryPath = path.join(base, "local");
-    // the config src reads (the alias of vitest.config.js) : the local inventories written back there
-    (await import("./__mocks__/app.config.js")).default.inventoryPath = path.join(base, "local");
-    Repo.folderOf = (name) => path.join(base, "repos", name);
+    Repository.getInventoryRoots = async () => [
+      { repository: null, root: path.join(base, "local") },
+      { repository: "production", root: path.join(base, "repos/production") },
+    ];
     Repository.claimForWrite = async () => undefined;
     // no forms repository : no form file among them (Form.formsFileTest)
     Repository.getFormsFolders = async () => [];

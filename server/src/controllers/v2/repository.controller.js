@@ -389,8 +389,8 @@ const sync = async function(req, res) {
 // a 'dirty' flag (uncommitted/unpushed changes) and the config-origin repo name
 const formsRepos = async function(req, res) {
   try {
-    const { repositories, configRepo, formsFolders } = await Repository.formsRepoStatus();
-    res.json(RestResult.single({ count: repositories.length, repositories, configRepo, formsFolders }));
+    const { repositories, configRepo, staged, formsFolders } = await Repository.formsRepoStatus();
+    res.json(RestResult.single({ count: repositories.length, repositories, configRepo, staged, formsFolders }));
   } catch(err) {
     res.status(err.status || 500).json(RestResult.error(i18n.t(req, 'resources.failedFindRepositories'), err.message || String(err)));
   }

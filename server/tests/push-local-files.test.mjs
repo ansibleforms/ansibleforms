@@ -14,14 +14,6 @@ process.env.DB_PORT = process.env.DB_PORT || "3306";
 process.env.DB_USER = process.env.DB_USER || "test";
 process.env.DB_PASSWORD = process.env.DB_PASSWORD || "test";
 
-// the vars files and the workflows : in the test's folders (helpers/diskContent.mjs), the local
-// ones in their folders, a repository's in its own ; the repositories used for workflows by the
-// usages below (globalThis : the mock is hoisted above them)
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
-vi.mock("../src/models/db.model.js", () => ({
-  default: { do: async (sql) => (/use_for_workflows/.test(String(sql)) ? globalThis.afPushUsed("workflows").map((name) => ({ name })) : []) },
-}));
-
 // ===========================================================================
 // THE FOLDERS : the local ones and the repositories' working trees
 // ===========================================================================
@@ -43,7 +35,6 @@ beforeAll(async () => {
   const ansibleConfig = (await import("../config/ansible.config.js")).default;
   appConfig.workflowsPath = local("workflows");
   appConfig.varsFilesPath = local("vars");
-  await (await import("./helpers/realConfig.mjs")).setLocalFolders({ workflows: local("workflows"), vars: local("vars") });
   ansibleConfig.path = local("playbooks");
   const { default: Repository } = await import("../src/models/repository.model.js");
   const { default: Repo } = await import("../src/models/repo.model.js");
@@ -51,10 +42,14 @@ beforeAll(async () => {
   Repo.checkoutOf = (name) => repo(name);
   Repo.hasChanges = vi.fn(async () => true);
   const of = (usage) => Object.keys(used).filter((n) => used[n].includes(usage));
-  globalThis.afPushUsed = of;
   Repository.playbooksRepositories = async () => of("playbooks").map((name, i) => ({ id: i + 1, name }));
   Repository.findFormsRepositories = async () => of("forms").map((name, i) => ({ id: i + 1, name }));
+  Repository.getWorkflowsRoots = async () => [{ repository: null, root: local("workflows") }, ...of("workflows").map((name) => ({ repository: name, root: repo(name) }))];
   Repository.getAnsiblePath = async () => (of("playbooks").length ? repo(of("playbooks")[0]) : "");
+  Repository.getVarsFilesPath = async () => {
+    const withVars = of("forms").find((n) => fs.existsSync(path.join(repo(n), "vars")));
+    return withVars ? path.join(repo(withVars), "vars") : local("vars");
+  };
   Repository.claimForWrite = async () => undefined;
   Repository.getFormsFolders = async () => [];
   ({ default: ProjectFiles } = await import("../src/models/projectFiles.model.js"));

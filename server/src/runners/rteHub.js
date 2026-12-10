@@ -1465,9 +1465,7 @@ async function jobFileHashes(inventoryRepos, playbookRepository = "") {
     : (await Repository.getAnsiblePath()) || ansibleConfig.path;
   const playbooks = playbooksRoot ? await bundleOf(playbooksRoot) : null;
   const inventories = [];
-  // the local inventories as the database holds them (never this controller's INVENTORY_PATH)
-  const { packedLocalInventories } = await import("../lib/contentImport.js");
-  const local = await bundleOf(await packedLocalInventories());
+  const local = await bundleOf(appConfig.inventoryPath);
   if (local) inventories.push({ repository: null, hash: local.hash });
   for (const name of inventoryRepos) {
     const b = await bundleOf(Repo.folderOf(name));

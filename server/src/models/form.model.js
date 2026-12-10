@@ -1,13 +1,13 @@
 'use strict';
-import { varsRoot, readIn } from "../lib/contentRoots.js";
 import { assertOneEveryoneRole, renameLegacyRole } from "../lib/defaultRole.js";
 import appConfig from './../../config/app.config.js';
 import logger from "../lib/logger.js";
 import fs from "fs";
 import crypto from "crypto";
-import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
+import fse from "fs-extra";
+import moment from "moment";
 import _ from "lodash";
 import Errors from '../lib/errors.js';
 import { execFileSync } from 'child_process';
@@ -15,18 +15,15 @@ import yaml from "yaml";
 import Ajv from 'ajv';
 import quote from 'shell-quote/quote.js';
 import Repository from './repository.model.js';
-import { resolveTargetDir, claimAllOrRollback } from "../lib/forms-git.js";
+import { resolveTargetDir, configRepoFromPath, claimAllOrRollback } from "../lib/forms-git.js";
 import Helpers from "../lib/common.js";
 import Settings from './settings.model.js';
 import AJVErrorParser from './ajvErrorParser.model.js';
 import Repo, { repoFolder } from "./repo.model.js";
-import { findOwner, ownerTest, realPathOf } from "../lib/repoObjects/ownedPaths.js";
+import { findOwner, formsSkipTest, realPathOf } from "../lib/repoObjects/ownedPaths.js";
 import { isInside } from "../lib/projectFiles.js";
-import { keySources, composeConfig, deprecationNotice, writeConfigKeys, assertKeysWritable, CLOSED_ROLES } from "../lib/configKeys.js";
-import { ContentSnapshot, rootPath, diskPathOf } from "../lib/contentFs.js";
-import { textHoldsTypeKeys } from "../lib/repoObjects/repoFiles.js";
-import { contentBackups, readContentBackup, restoreContentBackup } from "../lib/contentBackup.js";
-import { savedYamlText } from "../lib/repoObjects/yamlFile.js";
+import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources } from "../lib/configKeys.js";
+import { updateMapFile, savedYamlText, withoutSaveMarker } from "../lib/repoObjects/yamlFile.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
 import { appVersion } from "../lib/version.js";
 import { copyStatuses, copyKey, clashingCopies, copiesClash, USED, DUPLICATE } from "../lib/formEngine/appVersion.js";
@@ -61,8 +58,104 @@ const formsSchema = (() => {
 const FORM_TYPES = new Set((formSchema.oneOf || []).flatMap((branch) => branch?.properties?.type?.enum || []));
 const jsonSchemaDraft6 = JSON.parse(fs.readFileSync(path.join(__dirname, "../../node_modules/ajv/lib/refs/json-schema-draft-06.json"), "utf8"));
 
+// The paths, read from appConfig each time they are used : the settings page changes
+// FORMS_BACKUP_PATH, CONFIG_PATH and FORMS_FOLDER_PATH without a restart (lib/envSettings.js)
+const backupPath = () => appConfig.formsBackupPath
+const configFileName = () => path.basename(appConfig.configPath)
+const formsPath = () => appConfig.formsFolderPath
+const formsBackupPath = () => path.join(backupPath(),'forms')
+const configFileBackupPath = () => path.join(backupPath(),configFileName())
+// A snapshot is normally of the ACTIVE config, and a restore reinstates it into
+// whatever source is active at that moment. The two writes that REPLACE one source
+// with the other - Settings.exportConfig (database -> file) and
+// Settings.importConfig (file -> database) - snapshot the source they are about to
+// destroy, so such a snapshot belongs to a FIXED source and must be reinstated
+// there, not into the active one : restoring an export's snapshot into the database
+// would overwrite the live config with a stale disk copy, the exact opposite of
+// undoing the export. The backup name therefore carries that source
+// ('config.file.yaml.bak.<ts>', 'config.database.yaml.bak.<ts>'), which also keeps
+// the two kinds apart in the backups list. They still end in 'yaml.bak.<ts>', so
+// the backups list, the suffix parser and the retention cleanup keep working
+// unchanged, and an 'active' snapshot keeps its plain historical name.
+const configBackupPathForSource = function(source){
+  if(source!=='file' && source!=='database') return configFileBackupPath()
+  const parsed = path.parse(configFileName())
+  return path.join(backupPath(),`${parsed.name}.${source}${parsed.ext}`)
+}
+// the snapshot sources that carry their name ; anything else is an 'active' snapshot
+const fixedBackupSources = ['file','database']
+
+
 const pathDelimiterRegex = new RegExp(`(?<!\\\\)${path.delimiter}`, 'g');
 
+/**
+ * Extracts the '.bak.<17 digit timestamp>' suffix of a backup name.
+ *
+ * The name comes straight from the URL of the restore / delete endpoints, so it is
+ * validated here : a name without the suffix used to crash with a TypeError
+ * (reading [1] of a null match), which surfaced as a 500 instead of a clear 400.
+ *
+ * Args:
+ *   t (string): The backup name, e.g. 'config.yaml.bak.20261018120000000'.
+ *
+ * Returns:
+ *   string: The suffix, e.g. '.bak.20261018120000000'.
+ *
+ * Raises:
+ *   BadRequestError: When the name is not a string or carries no valid suffix.
+ */
+function getBackupSuffix(t){
+  const match = typeof t === 'string' ? /(\.bak\.[0-9]{17})$/.exec(t) : null
+  if(!match){
+    throw new Errors.BadRequestError(`Invalid backup name '${String(t)}'`)
+  }
+  return match[1]
+}
+// Which source a stored snapshot was taken from, told by the artifact that exists
+// for its timestamp : a 'file' / 'database' snapshot carries its source in the name,
+// an older or plain one is an 'active' snapshot.
+function backupConfigSource(backupName){
+  const suffix = getBackupSuffix(backupName)
+  for(const source of fixedBackupSources){
+    if(fs.existsSync(configBackupPathForSource(source)+suffix)) return source
+  }
+  return 'active'
+}
+// Whether a config RESTORE must write into the database. The database only counts
+// when it really holds a config : with an empty config_yaml the config is served
+// from disk/repository (see getBaseConfig), and writing to the database anyway
+// would flip the effective source to the database as a side effect.
+// Form.restore and Form.restoreBackup MUST share this one expression : the former
+// refuses a restore that would only touch local folders while git serves the
+// forms, and if the latter disagreed it would take its disk branch anyway and
+// write into a repository working tree - leaving an uncommitted change that breaks
+// the next scheduled pull, which is exactly what that guard exists to forbid.
+async function resolveRestoreInDatabase(){
+  const settings = await Settings.findConfigYaml()
+  return Settings.resolveConfigInDatabase(settings) && !!(settings.config_yaml && settings.config_yaml.trim())
+}
+// Copy a config snapshot onto the file the config is read from : a repository copy
+// wins over the local one, exactly like the designer save and
+// Settings.saveActiveConfig resolve it. When that file lives in a repository
+// working tree, claim its write-lock so this write can't race a concurrent
+// scheduled pull/sync (issue #414).
+// text : the text to write in its place (the snapshot's base, its keys held by repositories
+// written back to their files, restoreActiveSnapshot) ; none : the snapshot copied as it is
+async function restoreConfigFile(snapshot, text){
+  const targetConfigPath = (await Repository.getConfigPath()) || appConfig.configPath
+  logger.debug(`Copying config file '${snapshot}'->'${targetConfigPath}'`)
+  const repoName = configRepoFromPath(targetConfigPath, appConfig.repoPath)
+  const token = repoName ? await Repository.claimForWrite(repoName) : undefined
+  try{
+    fse.ensureDirSync(path.dirname(targetConfigPath))
+    if(text === undefined) fse.copySync(snapshot,targetConfigPath)
+    else fs.writeFileSync(targetConfigPath, text)
+  }finally{
+    if(repoName && token !== undefined){
+      await Repository.releaseWrite(repoName, token).catch(e => logger.error(`Failed to release write-lock on '${repoName}': ${e.message}`))
+    }
+  }
+}
 ajv.addMetaSchema(jsonSchemaDraft6);
 var Form=function(data){
   this.forms = data.forms;
@@ -124,66 +217,204 @@ function execYtt(file,libdir) {
 }
 
 /**
- * Where a designer save writes : the forms folders (formsFolders), and the repositories it writes
- * into, each cloned (a repository's file is written into its working tree too, so Push commits it) :
- * the forms repositories, and the ones holding the roles, the categories or the constants
- * (lib/configKeys.js keySources). They are claimed for the write (issue #414).
- *
- * Returns:
- *   Promise<object>: { formsDirs, repoMode (a repository is used for forms), repoNames, keySources }.
- *
- * Raises:
- *   Error: a forms repository is not cloned yet.
+ * The config file : a repository's config.yaml when one serves the config, else the
+ * local CONFIG_PATH (created from the template when it does not exist yet).
  */
+async function getConfigPath() {
+  const repoConfigPath = await Repository.getConfigPath();
+  if (repoConfigPath && fs.existsSync(repoConfigPath)) {
+    logger.info(`Using config from repository: ${repoConfigPath}`);
+    return repoConfigPath;
+  }
+  logger.info(`Using config file: ${appConfig.configPath}`);
+  return appConfig.configPath;
+}
+
+// forms repositories are read AND write (issue #414) : the designer saves a
+// form file back into the repository working tree it was loaded from. This
+// resolves the write targets : the forms folders (with their repository name)
+// and the config file path, mirroring where they are read from. In repository
+// mode a staging folder is added : a brand new form (not yet in any repository)
+// is written there and stays visible until a 'Push to repo' assigns it to a
+// chosen repository.
 async function getSaveTargets() {
-  const formsDirs = await formsFolders()
-  const repoMode = formsDirs.some((d) => d.name)
-  for (const d of formsDirs.filter((x) => x.name)) {
-    if (!fs.existsSync(path.join(repoFolder(d.name), ".git"))) {
-      throw new Error(`The forms repository '${d.name}' is not cloned yet ; clone it from the repositories settings first`)
+  const repoFolders = await Repository.getFormsFolders()
+  const repoMode = repoFolders.length > 0
+  for (const folder of repoFolders) {
+    // its checkout : cloned or not
+    const repoDir = repoFolder(folder.name)
+    if (!fs.existsSync(path.join(repoDir, ".git"))) {
+      throw new Error(`The forms repository '${folder.name}' is not cloned yet ; clone it from the repositories settings first`)
     }
   }
-  const names = new Set(formsDirs.map((d) => d.name).filter(Boolean))
+  // config is written where it is read from : Repository.getConfigPath() (the same
+  // resolution the READ path and Settings.saveActiveConfig use) wins over the local
+  // file. It must be consulted regardless of repoMode : a use_for_config repository
+  // holds the config even when it is not a forms repository, and writing to the
+  // local config.yaml then silently discarded every category/role edit, because the
+  // repository copy kept being served.
+  var targetConfigPath = appConfig.configPath
+  const repoConfigPath = await Repository.getConfigPath()
+  if (repoConfigPath) {
+    targetConfigPath = repoConfigPath
+  } else if (repoMode && repoFolders.length === 1) {
+    // no config in any repository yet : adopt the single forms repository root (the folder it
+    // reads as its root)
+    targetConfigPath = path.join(Repo.folderOf(repoFolders[0].name), "config.yaml")
+  }
+  // staging is the default target for new files in repository mode ; it is
+  // listed last so an existing repository file is always matched first
+  const stagingDir = { name: null, path: appConfig.formsStagingPath, staging: true }
+  const formsDirs = repoMode ? [...repoFolders, stagingDir] : [{ name: null, path: formsPath() }]
+  // the distinct git repositories this save writes into : the forms repos plus
+  // the repo that holds config.yaml (it may be a separate use_for_config repo,
+  // and then there are no forms repos at all - which is why this is not gated on
+  // repoMode) ; used to lock them for the duration of the write (issue #414)
+  const names = new Set(repoFolders.map(f => f.name).filter(Boolean))
+  const configRepo = configRepoFromPath(targetConfigPath, appConfig.repoPath)
+  if (configRepo) names.add(configRepo)
+  // and the repositories that hold the roles, the categories or the constants (lib/configKeys.js)
   const sources = await keySources()
   for (const source of sources) if (!source.missing && source.repository) names.add(source.repository)
-  return { formsDirs, repoMode, repoNames: [...names], keySources: sources }
+  const repoNames = [...names]
+  return { configPath: targetConfigPath, formsDirs, repoMode, repoNames, keySources: sources }
 }
 
 // ===========================================================================
 // YAML FILE WALK
 // ===========================================================================
 /**
- * The yaml files of a forms folder, relative to it, sorted : its files in the database under its
- * path (formsFolders). Hidden files and folders are never listed (a repository's import leaves them
- * out too), nor a file skip says to leave out.
+ * Recursively lists the yaml files of a forms folder, relative to that folder.
+ *
+ * This ONE walk serves both the loader (Form.load) and the delete pass of a designer
+ * save (listYamlFiles). They used to be two separate walks that disagreed about
+ * symbolic links : the loader followed a symlinked folder while the delete pass did
+ * not, so a form deleted in the designer stayed on disk when it lived inside a
+ * symlinked folder. Sharing the walk keeps both sides seeing exactly the same set.
+ *
+ * Rules :
+ * - the .git folder is skipped (a repository served from its root would otherwise
+ *   re-stat the whole object store on every request for the form list) ;
+ * - a symbolic link is resolved : a link to a folder is walked, a link to a yaml file
+ *   is listed, a broken link is reported and skipped ;
+ * - every folder is visited at most once, by its REAL path, so a link pointing back
+ *   up the tree (a loop) cannot recurse forever ;
+ * - a folder that cannot be read (permissions, vanished mid-walk) is reported and
+ *   skipped on its own ; the files already collected from the other folders are
+ *   kept. Before, one unreadable subfolder threw out of the whole walk and the
+ *   complete forms folder looked empty.
+ *
+ * - a file or a folder skip says to skip (one a usage type of a repository owns, or a
+ *   file giving a type's key : lib/repoObjects/ownedPaths.js formsSkipTest) is neither
+ *   listed nor walked.
  *
  * Args:
- *   dir (object): the folder (formsFolders : { path, snap }).
- *   skip (function|null): (path, text) => truthy for a file to leave out (formsSkip) ; none : none.
+ *   root (string): The forms folder to walk.
+ *   onWarn (function): Optional callback receiving a human readable warning for
+ *     every skipped folder or broken link. Defaults to logger.warning.
+ *   skip (function|null): Optional (absolute path) => truthy for a file or a folder
+ *     to leave out. Defaults to none.
  *
  * Returns:
- *   string[]: the files, relative to the folder.
+ *   string[]: The yaml file paths, relative to root, in walk order.
+ *
+ * Raises:
+ *   Error: When root itself cannot be read ; the callers treat that as "this forms
+ *     folder failed to load" and skip it as a whole.
  */
-function listFormFiles(dir, skip = null) {
-  return dir.snap.filesUnder(dir.path)
-    .filter((f) => /\.(yaml|yml)$/i.test(f.file) && !f.file.split("/").some((seg) => seg.startsWith(".")))
-    .filter((f) => !(skip && skip(path.join(dir.path, f.file), f.text)))
-    .map((f) => f.file)
+function walkYamlFiles(root, onWarn = (m) => logger.warning(m), skip = null) {
+  const files = []
+  const visited = new Set()
+  const walk = (dir, isRoot) => {
+    // step 1 : loop guard on the real path (a symlink back up the tree)
+    let real
+    try {
+      real = fs.realpathSync(dir)
+    } catch (e) {
+      if (isRoot) throw e
+      onWarn(`Skipping folder '${dir}': it cannot be resolved (${e.code || e.message})`)
+      return
+    }
+    if (visited.has(real)) {
+      onWarn(`Skipping folder '${dir}': it was already visited (a symbolic link loop)`)
+      return
+    }
+    visited.add(real)
+    // step 2 : read the folder ; an unreadable subfolder is skipped on its own,
+    // only the root itself is fatal for the caller
+    let entries
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch (e) {
+      if (isRoot) throw e
+      onWarn(`Skipping folder '${dir}': it cannot be read (${e.code || e.message})`)
+      return
+    }
+    // step 3 : collect yaml files, descend into folders
+    for (const entry of entries) {
+      if (entry.name === ".git") continue
+      const fullPath = path.join(dir, entry.name)
+      // a file or a folder the caller leaves out (owned by a usage type) : never listed nor walked
+      if (skip && skip(fullPath)) continue
+      // A SYMLINK is neither isDirectory() nor isFile() - readdirSync does not follow
+      // them - so resolve it. A symlinked form yaml is a normal way to share one form
+      // between an app and a git checkout, and must be both listed and deletable.
+      let isDir = entry.isDirectory()
+      let isFile = entry.isFile()
+      if (entry.isSymbolicLink()) {
+        try {
+          const st = fs.statSync(fullPath) // follows the link
+          isDir = st.isDirectory()
+          isFile = st.isFile()
+        } catch (e) {
+          // a broken symlink : name it rather than dropping it silently
+          onWarn(`Skipping '${fullPath}': it is a symbolic link that does not resolve (${e.code || e.message})`)
+          continue
+        }
+      }
+      if (isDir) {
+        walk(fullPath, false)
+      } else if (isFile && /\.(yaml|yml)$/i.test(entry.name)) {
+        // relative to the root so getFormsFromFile(root, rel) and the save agree
+        files.push(path.relative(root, fullPath))
+      }
+    }
+  }
+  walk(root, true)
+  return files
 }
 
-/**
- * What the forms loader leaves out, as a test made once for many files : a repository's file a
- * usage type owns (lib/repoObjects/ownedPaths.js ownerTest, on its path in the working tree), and
- * any file giving a type's key at its top level (credentials:, roles: ...) : a form never gives one.
- *
- * Returns:
- *   Promise<function>: (path, text) => truthy when the file is left out.
- */
-async function formsSkip() {
-  const owned = await ownerTest()
-  return (p, text) => {
-    const disk = diskPathOf(p)
-    return (disk && owned(disk)) || textHoldsTypeKeys(text)
+// recursively list the yaml files of a forms folder, relative to it ; used to
+// remove forms that were deleted in the designer (same walk as the loader, the files a
+// usage type owns left out the same way : skip, formsSkipTest's)
+function listYamlFiles(dir, skip = null) {
+  return walkYamlFiles(dir, undefined, skip)
+}
+
+function copyConfigTemplate(to) {
+  try{
+    logger.warning("No config found in database or config.yaml... creating empty one from template")
+    var configTemplatePath = path.join(__dirname,"../../templates/seed/config.yaml.template")
+    fs.copyFileSync(configTemplatePath, to)
+    logger.warning("Config file copied from template")
+  } catch (e) {
+    logger.error(`Failed to copy config from template.`,e);
+    throw new Error(Helpers.getError(e,"There is no config.yaml nor could one be created from template."), { cause: e })
+  }
+}
+
+function copyFormsDirectoryTemplate(toDir) {
+  // declared outside the try : the catch reports the path, and a const inside the
+  // try block is not in scope there (a ReferenceError would then replace the real
+  // copy error with a confusing one)
+  const formsDirTemplatePath = path.join(__dirname, "../../templates/seed/forms.template");
+  try {
+    logger.warning("No forms directory found... creating empty one from template");
+    fse.copySync(formsDirTemplatePath, toDir, { overwrite: false, errorOnExist: false });
+    logger.warning("Directory copied");
+  } catch (e) {
+    logger.error(`Failed to copy forms directory from template '${formsDirTemplatePath}'.`, e);
+    throw new Error(Helpers.getError(e, "There is no forms directory nor could there be one created from template."), { cause: e });
   }
 }
 
@@ -208,7 +439,7 @@ let renameRetried = false
  *   saved (false : the write was refused) }.
  */
 async function saveRenamedRole(renamed) {
-  if (await Settings.isTemplated()) {
+  if (appConfig.useYtt && !Settings.resolveConfigInDatabase(await Settings.findConfigYaml())) {
     logger.warning("Role 'public' is renamed 'default' in the config loaded: rename it in the ytt template too")
     return { text: renamed, saved: true }
   }
@@ -226,56 +457,72 @@ async function saveRenamedRole(renamed) {
 }
 
 /**
- * A Designer file's text as served : as it is in the database, or rendered with ytt (USE_YTT), the
- * lib/ folder beside it in the same root with it. ytt reads files only : the file and that folder
- * are written to a private temporary folder for it, removed after.
+ * A configuration file's text : read, or rendered with ytt (USE_YTT), its lib folder beside it.
  *
  * Args:
- *   text (string): the file's text, from the database.
- *   file (string): its path (lib/contentFs.js : /@content/repo/<name>/..., /@content/local/<kind>/...).
- *   source (object): its key's source (lib/configKeys.js keySources), or its forms folder
- *     (formsFolders), whose snapshot holds the lib/ folder's files ; none : the file is rendered
- *     alone.
- *   libDir (string): the lib/ folder's path ; none : the one beside the file.
+ *   file (string): the file.
  *
  * Returns:
- *   string: the text, rendered when ytt is on.
+ *   string: its text.
  */
-export function renderContent(text, file, source, libDir) {
-  if (!appConfig.useYtt) return text
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "af-ytt-"))
-  try {
-    fs.chmodSync(dir, 0o700)
-    const main = path.join(dir, path.basename(file))
-    fs.writeFileSync(main, text, { mode: 0o600 })
-    const lib = path.join(dir, "lib")
-    fs.mkdirSync(lib)
-    for (const f of source?.snap ? source.snap.filesUnder(libDir || path.join(path.dirname(file), "lib")) : []) {
-      const dest = path.join(lib, f.file)
-      if (!dest.startsWith(lib + path.sep)) continue
-      fs.mkdirSync(path.dirname(dest), { recursive: true })
-      fs.writeFileSync(dest, f.text, { mode: 0o600 })
-    }
-    return execYtt(main, lib)
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true })
-  }
+function renderConfigFile(file) {
+  return appConfig.useYtt ? execYtt(file, path.join(path.dirname(file), "/lib")) : fs.readFileSync(file, 'utf8')
 }
 
-/**
- * The configuration's roles, categories and constants, each from its files in the database (a
- * repository's, else its local section's : lib/configKeys.js), parsed, as every Form.load and role
- * check reads them.
- *
- * Returns:
- *   Promise<object>: { roles, categories, constants }.
- *
- * Raises:
- *   Error: the text they make is not valid YAML.
- */
 async function getBaseConfig() {
+  var rawdata=''
+
+  const settings = await Settings.findConfigYaml()
+  const useDatabase = Settings.resolveConfigInDatabase(settings)
+
+  if(useDatabase){
+    if(settings.config_yaml && settings.config_yaml.trim()){
+      logger.info(`Using config from database`)
+      rawdata = settings.config_yaml
+    }else{
+      logger.warning("No config found in the database, falling back to disk file")
+    }
+  }
+
+  if(!rawdata){
+    const configPath = await getConfigPath();
+
+    // Create config.yaml from template if it doesn't exist
+    if (!fs.existsSync(configPath)) {
+      copyConfigTemplate(configPath);
+    }
+    
+    // Also ensure the forms directory exists
+    if (!fs.existsSync(formsPath())) {
+      copyFormsDirectoryTemplate(formsPath());
+    }
+    // at this point we have a config file and forms directory
+
+    if (appConfig.useYtt) {
+      // try to process ytt
+      try{
+        const yttLibDir=path.join(path.dirname(configPath),"/lib");
+        rawdata = execYtt(configPath,yttLibDir);
+      } catch (e) {
+        logger.error(`Failed to load '${configPath}' with ytt.`,e);
+        throw new Error(Helpers.getError(e,"Error processing the config file with ytt."), { cause: e })
+      }
+    } else {
+      // try to read the file
+      try{
+        logger.info(`Using config from file: ${configPath}`)      
+        rawdata = fs.readFileSync(configPath, 'utf8');
+      } catch (e) {
+        logger.error(`Failed to load '${configPath}'.`,e);
+        throw new Error(Helpers.getError(e,"Error reading the config file."), { cause: e })
+      }
+    }
+  }
+
+  // the roles, the categories and the constants a repository holds, each from its own file (or its
+  // config.yaml, deprecated), laid over the base (lib/configKeys.js)
   const sources = await keySources()
-  let rawdata = composeConfig('', sources, renderContent)
+  rawdata = composeConfig(rawdata, sources, renderConfigFile)
 
   // now let's see if it's valid yaml - kept by the text's hash, a deep copy each time : the base
   // config is read on every Form.load and every role check
@@ -294,14 +541,7 @@ async function getBaseConfig() {
       rawdata = result.text
       if (!result.saved) retryAt = Date.now() + 60000
     }
-    const parsed = yaml.parse(rawdata)
-    // a key no file gives yet (a new install before its first files, every file of a key removed) :
-    // the Default category (the base schema wants one), no constants, and the roles closed (the
-    // admins' admin role and a default role without options) rather than none
-    const config = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}
-    if (config.roles === undefined || config.roles === null) config.roles = structuredClone(CLOSED_ROLES)
-    if (config.categories === undefined || config.categories === null) config.categories = [{ name: "Default", icon: "bars" }]
-    if (config.constants === undefined || config.constants === null) config.constants = {}
+    const config = yaml.parse(rawdata)
     logger.debug("Base config loaded and is valid YAML")
     baseConfigCache = { hash, config: structuredClone(config), retryAt }
     return config;
@@ -324,14 +564,17 @@ async function loadVarsFiles(varsFiles) {
   // handed back so the caller can put them in the errors the client renders.
   const problems = [];
   
-  // the vars files' root : a forms repository's vars/ folder, else the local vars files (in the
-  // database, lib/contentRoots.js)
-  const root = await varsRoot();
+  // Get vars files path from repository or default local path
+  const varsFilesPath = await Repository.getVarsFilesPath();
 
   for (const varsFile of varsFiles) {
-    // a path relative to the vars files ; an absolute one into the old folders read as the file
-    // it is now (deprecated, lib/contentRoots.js readIn)
-    const ext = path.extname(String(varsFile)).toLowerCase();
+    // Support both absolute and relative paths
+    // Relative paths are resolved against vars files path (from repository or local)
+    const absPath = path.isAbsolute(varsFile) 
+      ? path.resolve(varsFile)
+      : path.resolve(varsFilesPath, varsFile);
+    
+    const ext = path.extname(absPath).toLowerCase();
     // Validate file extension
     if (ext !== '.yml' && ext !== '.yaml') {
       logger.warning(`Skipping varsFile '${varsFile}': must end with .yml or .yaml`);
@@ -340,10 +583,9 @@ async function loadVarsFiles(varsFiles) {
     }
 
     try {
-      logger.debug(`Loading varsFile: ${varsFile} (from ${root.root})`);
+      logger.debug(`Loading varsFile: ${varsFile} (resolved to ${absPath})`);
 
-      const rawData = await readIn(root, varsFile);
-      if (rawData === null) throw new Error(`there is no such vars file`);
+      const rawData = fs.readFileSync(absPath, 'utf8');
       const data = yaml.parse(rawData);
 
       // Validate that the file contains a dict/object
@@ -413,13 +655,25 @@ function getFormInfo(form,formName='',loadFullConfig=false) {
 const parsedFiles = new Map();
 const MAX_CACHED_FILES = 5000;
 
-function cachedForms(formPath, key, read) {
+function fileKey(formPath) {
+  try {
+    const st = fs.statSync(formPath);
+    return `${st.mtimeMs}:${st.size}`;
+  } catch {
+    return null;
+  }
+}
+
+function cachedForms(formPath, read) {
   if (appConfig.useYtt) return read();
-  const hit = parsedFiles.get(formPath);
+  const key = fileKey(formPath);
+  const hit = key && parsedFiles.get(formPath);
   if (hit && hit.key === key) return cloneTagged(hit.forms, hit.key, formPath);
   const forms = read();
-  if (parsedFiles.size >= MAX_CACHED_FILES) parsedFiles.delete(parsedFiles.keys().next().value);
-  parsedFiles.set(formPath, { key, forms: structuredClone(forms) });
+  if (key) {
+    if (parsedFiles.size >= MAX_CACHED_FILES) parsedFiles.delete(parsedFiles.keys().next().value);
+    parsedFiles.set(formPath, { key, forms: structuredClone(forms) });
+  }
   return cloneTagged(forms, key, formPath);
 }
 
@@ -446,43 +700,30 @@ function validatedForm(form) {
   return valid;
 }
 
-/**
- * The forms of a file of a forms folder, each with its file as its source : kept by the text's
- * hash, a deep copy each time.
- *
- * Args:
- *   dir (object): the folder (formsFolders : { path, snap }).
- *   filename (string): the file, relative to it.
- *
- * Returns:
- *   object[]: the forms.
- *
- * Raises:
- *   Error: the file is not there, ytt failed, or it is not valid YAML.
- */
-function getFormsFromFile(dir, filename){
-  const formPath = path.join(dir.path, filename);
-  let text;
-  try {
-    text = dir.snap.read(formPath);
-  } catch (e) {
-    throw new Error(`Failed to load '${formPlace(dir, filename)}'.`, { cause: e });
-  }
-  const key = crypto.createHash("sha256").update(text).digest("hex");
-  return cachedForms(formPath, key, () => readFormsFile(dir, filename, text));
+function getFormsFromFile(formsPath,filename){
+  const formPath = path.join(formsPath, filename);
+  return cachedForms(formPath, () => readFormsFile(formsPath, filename));
 }
 
-function readFormsFile(dir, filename, text){
+function readFormsFile(formsPath,filename){
   var rawData;
+  const formPath = path.join(formsPath, filename);
   if (appConfig.useYtt) {
     try{
-      // processed with ytt, the lib folder beside the forms folder with it
-      rawData = renderContent(text, path.join(dir.path, filename), dir, path.join(path.dirname(dir.path), "lib"));
+      // process with ytt
+      const yttLibDir=path.join(path.dirname(formsPath),"/lib");
+      rawData = execYtt(formPath, yttLibDir);
     } catch (e) {
-      throw new Error(`Failed to load '${formPlace(dir, filename)}' and process with ytt.`,{ cause: e });
+      throw new Error(`Failed to load '${formPath}' and process with ytt.`,{ cause: e });
+
     }
   } else {
-    rawData = text;
+    try{
+      // read the file
+      rawData =fs.readFileSync(formPath,'utf8');
+    } catch (e) {
+      throw new Error(`Failed to load '${formPath}'.`,{ cause: e });
+    }
   }
 
   logger.info(`merging file ${filename}`)
@@ -494,7 +735,7 @@ function readFormsFile(dir, filename, text){
     }
     return forms;
   } catch (e) {
-    throw new Error(`Failed to parse '${formPlace(dir, filename)}' as yaml.`, { cause: e });
+    throw new Error(`Failed to parse '${formPath}' as yaml.`,e);
   }  
 }
 
@@ -523,32 +764,24 @@ function checkFormRole(form, userRoles) {
 // ===========================================================================
 
 /**
- * The folders the forms are read from, in the order they are read : each forms repository's (in
- * the order they were added, Repository.getFormsFolders), its forms/ folder when it has one, else
- * its root ; the local forms when no repository is used for forms. Each folder is a path in the
- * database (lib/contentFs.js), read through one snapshot shared by all of them.
+ * The folders the forms are read from, in the order they are read : each forms repository's
+ * (in the order they were added, Repository.getFormsFolders), then the staging folder (new forms not pushed yet) ; the
+ * local forms folder when no repository is used for forms.
  *
  * Returns:
- *   Promise<object[]>: [{ name (the repository, null for the local forms), path, dedicated (the
- *     folder holds forms only : a save may remove a file of a form deleted), snap }].
+ *   Promise<object[]>: [{ name (the repository, null for a local folder), path, staging }].
  */
 async function formsFolders() {
-  const repos = await Repository.getFormsFolders()
-  if (!repos.length) {
-    const snap = await new ContentSnapshot().load([{ kind: "forms" }])
-    return [{ name: null, path: rootPath({ kind: "forms" }), dedicated: true, snap }]
-  }
-  const snap = await new ContentSnapshot().load(repos.map((r) => ({ repository: r.name })))
-  return repos.map((r) => {
-    const root = rootPath({ repository: r.name })
-    const sub = `${root}/forms`
-    return snap.exists(sub) ? { name: r.name, path: sub, dedicated: true, snap } : { name: r.name, path: root, dedicated: false, snap }
-  })
+  const repoFolders = await Repository.getFormsFolders()
+  const stagingPath = appConfig.formsStagingPath
+  return repoFolders.length > 0
+    ? [...repoFolders, ...(fs.existsSync(stagingPath) ? [{ name: null, path: stagingPath, staging: true }] : [])]
+    : [{ name: null, path: appConfig.formsFolderPath }]
 }
 
 /**
  * Where a form file is, as people read it : its repository and its path in it
- * (forms-ops/forms/deploy.yaml), or the local file.
+ * (forms-ops/forms/deploy.yaml), the staging folder's (staging/deploy.yaml), or the local file.
  *
  * Args:
  *   dir (object): its folder (formsFolders).
@@ -559,7 +792,8 @@ async function formsFolders() {
  */
 function formPlace(dir, source) {
   // in the folder the repository reads as its root, as every path of it the app shows
-  if (dir.name) return `${dir.name}/${path.posix.relative(rootPath({ repository: dir.name }), path.posix.join(dir.path, source))}`
+  if (dir.name) return `${dir.name}/${path.relative(Repo.folderOf(dir.name), path.join(dir.path, source)).split(path.sep).join("/")}`
+  if (dir.staging) return `staging/${source}`
   return source
 }
 
@@ -597,20 +831,35 @@ export function duplicateNotice(name, used, skipped) {
 async function collectForms(formsdirs, warn, error) {
   const out = []
   // what the usage types own and the files giving a type's key, tested once for every folder
-  const owned = await formsSkip()
+  const owned = await formsSkipTest()
   // when several forms repos exist, tag each form with the repo it came from so a save writes it
   // back there even if another repo has a same-named file
   const tagRepository = formsdirs.filter((d) => d.name).length > 1
   for (const formsdir of formsdirs) {
     const formsdirpath = formsdir.path
-    // its yaml files in the database, sorted for a deterministic order
-    const files = listFormFiles(formsdir, owned)
-    if (!files.length) continue
+    var files;
+    try {
+      // walk directory recursively and collect relative paths for .yml/.yaml files ;
+      // walkYamlFiles skips an unreadable subfolder on its own (with a warning) and
+      // guards against symbolic link loops
+      if (fs.existsSync(formsdirpath)) {
+        files = walkYamlFiles(formsdirpath, warn, owned);
+      } else {
+        warn(`Failed to load forms directory '${formsdirpath}'.`);
+        continue; // skip this directory
+      }
+    } catch (e) {
+      warn(`Failed to load forms directory '${formsdirpath}'.`, e);
+      continue; // skip this directory
+    }
+    if (!files?.length) continue
     logger.debug(`Found ${files.length} form file(s) in '${formsdirpath}'`)
+    // sort for deterministic order
+    files.sort();
     for (const item of files) {
       logger.debug(`Loading forms from file ${item} in ${formsdirpath}`);
       try{
-        const fileForms = getFormsFromFile(formsdir,item) // get the forms from the file, including subpaths
+        const fileForms = getFormsFromFile(formsdirpath,item) // get the forms from the file, including subpaths
         // tag with the originating repository so a save writes it back there
         // (disambiguates same-named files across repos) ; only when needed
         if (tagRepository && formsdir.name) {
@@ -721,7 +970,7 @@ Form.duplicateLines = async function(repository) {
  *     designer has as they are.
  */
 async function skippedCopies(formsDirs) {
-  const entries = await collectForms(formsDirs, () => {}, () => {})
+  const entries = await collectForms(formsDirs.filter((d) => fs.existsSync(d.path)), () => {}, () => {})
   const status = statusesOf(entries)
   const skipped = new Map()
   const unchecked = new Map()
@@ -754,8 +1003,9 @@ Form.formsFileTest = async function() {
     const rel = path.relative(root, p)
     return !!rel && !rel.startsWith("..") && !path.isAbsolute(rel)
   }
-  // the forms repositories' folders (the local forms are in the database : no path on disk is one)
-  const folders = await Repository.getFormsFolders()
+  // the forms repositories' folders, and the staging and the local forms folders whether they are
+  // read now or not (a file made there is a form once they are) ; a folder not configured holds none
+  const folders = [...(await Repository.getFormsFolders()), { name: null, path: appConfig.formsStagingPath }, { name: null, path: appConfig.formsFolderPath }]
   const roots = folders.filter((d) => d.path).map((d) => ({ own: !d.name || !!d.staging || !!d.dedicated, paths: [path.resolve(d.path), realPathOf(d.path)] }))
   return (abs) => {
     const candidates = [path.resolve(abs), realPathOf(abs)]
@@ -835,7 +1085,7 @@ Form.nameTaken = (name) => `The form name '${name}' is already taken`
  */
 async function assertNoDuplicateForms(groups, formsDirs, conceal = false) {
   // where each name is defined now, by folder
-  const existing = await collectForms(formsDirs, () => {}, () => {})
+  const existing = await collectForms(formsDirs.filter((d) => fs.existsSync(d.path)), () => {}, () => {})
   const clashes = []
   for (const g of groups) for (const f of g.forms || []) {
     // the copies of the name that could be loaded together with this one (appVersion : copies for
@@ -854,6 +1104,12 @@ Form.load = async function(userRoles,formName='',loadFullConfig=false,baseOnly=f
   logger.debug(`Loading forms with userRoles=${userRoles}, formName=${formName}, loadFullConfig=${loadFullConfig}, baseOnly=${baseOnly}`)
   var errors = []
   var warnings = []
+  
+  // the forms folders with their repository name, in the order they are read (formsFolders) :
+  // the forms repositories in the order they were added, then the staging folder ; or the local folder
+  const formsdirs = await formsFolders()
+
+  logger.debug(`Loading forms from ${formsdirs.length} folder(s): ${formsdirs.map(d => d.path).join(", ")}`)
 
   function warn(message) {
     logger.warning(message);
@@ -902,10 +1158,6 @@ Form.load = async function(userRoles,formName='',loadFullConfig=false,baseOnly=f
   if (unvalidatedBase.forms !== undefined && unvalidatedBase.forms !== null && !(Array.isArray(unvalidatedBase.forms) && unvalidatedBase.forms.length === 0)) {
     error("The base config has a 'forms' section. Since 7.0.0 forms are no longer read from the base config - move each form to its own file in the forms folder (FORMS_FOLDER_PATH).")
   }
-  // the forms folders with their repository name, in the order they are read (formsFolders) : the
-  // forms repositories in the order they were added ; or the local forms
-  const formsdirs = await formsFolders()
-  logger.debug(`Loading forms from ${formsdirs.length} folder(s): ${formsdirs.map(d => d.path).join(", ")}`)
   // every form of the folders, with where it is, in the order they are read
   const entries = await collectForms(formsdirs, warn, error)
   // what each copy is for this version of AnsibleForms (appVersion, lib/formEngine/appVersion.js) :
@@ -1139,16 +1391,33 @@ function collectSubformsForForm(parentForm, unvalidated, errors){
   return result
 }
 
-/**
- * The backups the Designer can restore from : the app's backups (Settings > Backups) holding its
- * local files (lib/contentBackup.js), the latest first.
- *
- * Returns:
- *   object[]: [{ file (the backup folder's name), date, description }].
- */
+// load the forms config
 Form.backups = function() {
-  return contentBackups()
-}
+  logger.info(`Loading backups`)
+  var files
+  var backups=[]
+  try{
+    files = fs.readdirSync(backupPath())
+    if(files){
+      // filter only backups
+      files=files.filter((item)=>item.match(/y[a]{0,1}ml\.bak\.[0-9]{17}$/g))
+      // parse the backup data
+      backups=files.map(file => {
+        var item=file.substring(file.length-17)
+        // snapshots taken before the timestamp fix were written with 'kk' (1-24), so
+        // a backup made at midnight carries hour '24' on its own date. Moment refuses
+        // to parse that ('Invalid date' in the list, and a broken sort), so read it
+        // back as hour 00 of the same day - which is the moment it was really taken
+        var hour=item.slice(8,10)==='24' ? '00' : item.slice(8,10)
+        var dt=moment(item.slice(0,8)+"T"+hour+item.slice(10,14)+","+item.slice(14))
+        return {'file':file,'date':dt.format("YYYY-MM-DD HH:mm:ss")}
+      }).sort((a, b) => a.date < b.date && 1 || -1);
+    }
+  }catch(e){
+    logger.warning("Failed to load backups. "+e)
+  }
+  return backups
+};
 /**
  * Reject duplicate role names.
  *
@@ -1451,6 +1720,244 @@ Form.parse = function(data){
   }
   return formsConfig
 }
+Form.removeOld=function(days=60){
+  // 0 KEEPS EVERYTHING, like every other retention setting in this product.
+  //
+  // `old > days` with days=0 deleted every restore point more than a day old - so the one
+  // value an operator would reach for to mean "never prune" was the most destructive one
+  // available, and it applies to the snapshots taken before each config-replacing write,
+  // which are the only way back from a bad import.
+  //
+  // The Status page already asserted the opposite in as many words: it prints
+  // 'restore points never' for 0 with the note "0 deletes nothing, for every one of
+  // these". That page's whole premise is that it never claims a fact it has not
+  // established, so the code is what was wrong here, not the note.
+  //
+  // A non-numeric value already behaved this way by accident (`old > NaN` is false);
+  // it is explicit now rather than incidental.
+  const keep = parseInt(days, 10)
+  if(!(keep >= 1)){
+    logger.debug("Config restore point retention is disabled (OLD_BACKUP_DAYS), keeping all snapshots")
+    return
+  }
+  days = keep
+  var items = fs.readdirSync(backupPath())
+  if(items && items.length){
+    // filter only backup yamls
+    items=items.filter((item)=>item.match(/\.bak\.[0-9]{17}$/g))
+    // read files
+    items.forEach((item) => {
+      var dt=item.substring(item.length-17) // get time part
+      var iso=moment(dt.slice(0,8)) // get date part
+      var old=moment().diff(moment(iso),"days") // how old ?
+      if(old>days){ // date is older than x days ?
+        logger.debug("Removing old backup item")
+        fse.removeSync(path.join(backupPath(),item)) // remove backup
+      }else{
+        //logger.debug(`Keeping ${file} [${old} days]`)
+      }
+    });
+  }
+}
+// configOnly : snapshot only the base config (repo mode keeps forms in git, so
+// the forms directories are never snapshotted ; only the DB/disk config is).
+// source : 'active' snapshots the config that is really being served (database,
+// repository or local file) ; 'file' snapshots the on-disk config file and
+// 'database' the database copy, even when that is not the active source - see
+// below. A 'file' / 'database' snapshot is named after its source
+// (configBackupPathForSource) so the restore reinstates it there.
+Form.backup = async function(configOnly=false,source='active'){
+  logger.info(configOnly ? "Making backup of config" : "Making backup of config and forms")
+  const sourceFormsPath = formsPath()
+  // 'HH' (00-23), not 'kk' (1-24) : with 'kk' a backup taken at midnight was named
+  // hour '24', which moment can no longer reparse (see Form.backups)
+  var timestamp=moment().format("YYYYMMDDHHmmssSSS")
+  var backupformsdir=formsBackupPath() +".bak."+timestamp
+  var backupconfigfile=configBackupPathForSource(source) +".bak."+timestamp
+  var backupfile=path.parse(backupconfigfile).base
+  Form.removeOld(appConfig.oldBackupDays) // read now : OLD_BACKUP_DAYS changes without a restart
+
+  // Back up the ACTIVE base config, whatever serves it : the database (when
+  // config_source or the env default says so and config_yaml is not empty), a
+  // repository working tree, or the local config.yaml - Settings.getActiveConfig
+  // resolves exactly that, the same way the designer save does. Snapshotting
+  // appConfig.configPath instead would write nothing at all in repository mode
+  // (that file is then stale or absent), while still reporting a backup name.
+  var activeConfig
+  const sourceLabel = source==='file' ? 'config file' : (source==='database' ? 'database config' : 'active config')
+  if(source==='file'){
+    // source 'file' : snapshot the on-disk config file itself, for a write that
+    // REPLACES that file with the database copy (Settings.exportConfig). There the
+    // active config is the database, so an 'active' snapshot would only preserve
+    // what is being written and the disk contents would be lost. The path is
+    // resolved exactly like the one that write targets, and Form.restoreBackup
+    // reinstates the snapshot onto that same file.
+    const diskConfigPath = (await Repository.getConfigPath()) || appConfig.configPath
+    logger.debug(`Backing up the config file '${diskConfigPath}'`)
+    activeConfig = fs.existsSync(diskConfigPath) ? fs.readFileSync(diskConfigPath,'utf8') : ''
+  }else if(source==='database'){
+    // source 'database' : snapshot the database copy itself, for a write that
+    // REPLACES it with the config file (Settings.importConfig). In file mode the
+    // ACTIVE config IS that file, so an 'active' snapshot would preserve the very
+    // content being imported and lose the database copy unrecoverably.
+    logger.debug("Backing up the database config")
+    const dbSettings = await Settings.findConfigYaml()
+    activeConfig = dbSettings.config_yaml || ''
+  }else{
+    activeConfig = await Settings.getActiveConfig()
+  }
+  var configBackedUp = false
+  // an empty (or whitespace-only) source is not a restore point : a fresh install
+  // with no config yet must not leave a bogus empty snapshot behind
+  if(activeConfig && activeConfig.trim()){
+    logger.debug(`Snapshotting the ${sourceLabel} -> '${backupconfigfile}'`)
+    fse.ensureDirSync(path.dirname(backupconfigfile))
+    fs.writeFileSync(backupconfigfile, activeConfig)
+    configBackedUp = true
+  }else{
+    logger.warning(`There is no ${sourceLabel} to back up`)
+  }
+
+  // in config-only mode (repo mode + DB config) the forms live in git : only the
+  // base config is snapshotted, the forms directory is left to git
+  if(!configOnly){
+    // Back up forms directory
+    if(fs.existsSync(sourceFormsPath)){
+      logger.debug(`Copying forms directory '${sourceFormsPath}'->'${backupformsdir}'`)
+      fse.removeSync(backupformsdir) // just in case, remove it (unlikely hit)
+      fse.ensureDirSync(backupformsdir) // make backupdir
+      fse.copySync(sourceFormsPath,backupformsdir) // make backup
+    }
+  }
+  // the returned name IS the config backup file name : it is what the backup list
+  // shows and what Form.restore uses as its rollback point. Never report one for a
+  // file that was not written, or a failed restore would silently not be undone.
+  if(!configBackedUp){
+    logger.warning("No config snapshot was written, so no backup is reported")
+    // the forms directory above was already written under a timestamp nobody is
+    // ever handed : Form.restore sees no rollback point and never calls Form.remove
+    // for it, so it would linger for the whole retention period.
+    // Named exactly like Form.remove names it, so nothing can be left behind
+    for(const orphan of [backupformsdir]){
+      if(fs.existsSync(orphan)){
+        logger.debug(`Removing orphaned forms backup '${orphan}'`)
+        fse.removeSync(orphan)
+      }
+    }
+    return null
+  }
+  return backupfile
+}
+// remove unique backupname with forms folder
+Form.remove = function(backupName){
+  logger.debug(`Removing old backup '${backupName}'`)
+  var backupformsdir=formsBackupPath()+getBackupSuffix(backupName)
+
+  // Remove the config.yaml backup, whichever source it was taken from (a timestamp
+  // only ever carries one of them, see configBackupPathForSource ; all are tried so
+  // no orphan can be left behind)
+  for(const source of ['active',...fixedBackupSources]){
+    const backupconfigfile=configBackupPathForSource(source)+getBackupSuffix(backupName)
+    if(fs.existsSync(backupconfigfile)){
+      logger.debug(`Removing config file '${backupconfigfile}'`)
+      fse.removeSync(backupconfigfile)
+    }
+  }
+
+  // Remove forms directory backup
+  if(fs.existsSync(backupformsdir)){
+    logger.debug(`Removing forms directory '${backupformsdir}'`)
+    fse.removeSync(backupformsdir)
+  }
+}
+/**
+ * The keys of an 'active' config snapshot a repository holds now (the roles, the categories, the
+ * constants : lib/configKeys.js), each written back to its file - its claim taken - when the
+ * snapshot's differs from what is served : the snapshot is the configuration as it was served,
+ * the base with those keys laid over it. Copied whole onto the base, those keys would land in the
+ * base, where the repository's file hides them, and the restore would change nothing of them.
+ *
+ * Args:
+ *   snapshot (string): the snapshot file.
+ *   toDatabase (boolean): whether the base is the database copy (else the config file).
+ *
+ * Returns:
+ *   Promise<string|null|undefined>: the base's text to write ; null when the base's keys are the
+ *     ones there (nothing to write) ; undefined when no repository holds a key, or the snapshot is
+ *     a ytt template (the snapshot written as it is, as before).
+ *
+ * Raises:
+ *   Errors.ConflictError: a key that cannot be written (its repository not cloned, its file or the
+ *     base a ytt template).
+ */
+async function restoreHeldKeys(snapshot, toDatabase){
+  const sources = await keySources()
+  const text = fs.readFileSync(snapshot,'utf8')
+  if(!sources.length || isTemplate(text)) return undefined
+  const doc = yaml.parse(text) || {}
+  let served
+  let servedText
+  try{
+    servedText = (await Settings.getActiveConfig()) || ''
+    served = yaml.parse(servedText) || {}
+  }catch{
+    served = undefined
+    servedText = undefined
+  }
+  const targetConfigPath = (await Repository.getConfigPath()) || appConfig.configPath
+  const baseText = toDatabase ? (await Settings.findConfigYaml()).config_yaml : (fs.existsSync(targetConfigPath) ? fs.readFileSync(targetConfigPath,'utf8') : '')
+  // the base's text first : a change it refuses (a ytt template) refused before a file is written
+  const base = mergeIntoBase(baseText, withoutHeldKeys(doc, sources), served, { text, servedText, held: sources.map((s) => s.key) })
+  await writeConfigKeys(doc, sources, { claim: true, served, text })
+  return base
+}
+Form.restoreBackup = async function(backupName,configOnly=false){
+  const targetFormsPath = formsPath()
+  const suffix = getBackupSuffix(backupName)
+  var backupformsdir=formsBackupPath()+suffix
+  // a snapshot taken from a FIXED source lives under its own name and goes back to
+  // that source ; only a plain 'active' snapshot follows whatever is serving the
+  // config at restore time
+  const configSource = backupConfigSource(backupName)
+  var backupconfigfile=configBackupPathForSource(configSource)+suffix
+
+  // Restore config.yaml
+  if(fs.existsSync(backupconfigfile)){
+    const toDatabase = configSource==='database' || (configSource==='active' && await resolveRestoreInDatabase())
+    // an 'active' snapshot is the configuration as it was served : the keys a repository holds
+    // now go back to their files, the rest to the base (null : the base unchanged)
+    // a restore is no user's save : the files it writes keep the start they have (withoutSaveMarker)
+    const text = configSource==='active' ? await withoutSaveMarker(() => restoreHeldKeys(backupconfigfile, toDatabase)) : undefined
+    if(text === null){
+      logger.debug(`The base config of '${backupconfigfile}' is the one there : not written`)
+    }else if(toDatabase){
+      // the base config lives in the database : reinstate the snapshot into the
+      // settings row (writing only to disk would leave the DB config untouched). A
+      // 'database' snapshot (Settings.importConfig) goes here even when a file is
+      // what currently serves the config.
+      logger.debug(`Restoring database config from '${backupconfigfile}'`)
+      await Settings.update({ config_yaml: text ?? fs.readFileSync(backupconfigfile,'utf8') })
+    }else{
+      // a 'file' snapshot (Settings.exportConfig) goes back onto the config file,
+      // which is what undoing that export means - reinstating it into the database
+      // would replace the live config with a stale disk copy instead
+      await restoreConfigFile(backupconfigfile, text)
+    }
+  }
+
+  // in config-only mode (repo mode + DB config) the served forms come from git :
+  // only the base config is reinstated, the forms directory is not touched
+  if(!configOnly){
+
+    // Restore forms directory
+    if(fs.existsSync(backupformsdir)){
+      logger.debug(`Copying forms directory '${backupformsdir}'->'${targetFormsPath}'`)
+      fse.removeSync(targetFormsPath) // just in case, remove it (unlikely hit)
+      fse.ensureDirSync(targetFormsPath) // make backupdir
+      fse.copySync(backupformsdir,targetFormsPath) // make backup
+    }
+  }
+}
 /**
  * Refuses a designer save that names the same form twice.
  *
@@ -1492,10 +1999,15 @@ Form.save = async function(data, options = {}){
     throw new Errors.BadRequestError(Helpers.getError(err))
   }
   assertUniqueFormNames(formsConfig.forms)
-  const { formsDirs, repoNames, keySources: keySourcesHeld } = await getSaveTargets()
-  // the configuration served now : a key is written only when the save changes it (the designer
-  // sends every key with each save of a form) (lib/configKeys.js)
-  const served = await getBaseConfig().catch(() => undefined)
+  const { configPath: targetConfigPath, formsDirs, repoMode, repoNames, keySources: keySourcesFound } = await getSaveTargets()
+  // the categories or the constants of the base configuration the designer puts in files of their
+  // own : their files made in their local folder (CATEGORIES_PATH, CONSTANTS_PATH), their key taken out of the base (lib/configKeys.js)
+  const splitOut = newLocalSources(keySourcesFound, options.homes)
+  const keySourcesHeld = [...keySourcesFound, ...splitOut]
+  // the configuration served now : a key a repository holds is written only when the save changes
+  // it (the designer sends every key with each save of a form), the base only when one of its keys
+  // changed (lib/configKeys.js)
+  const served = keySourcesHeld.length ? await getBaseConfig().catch(() => undefined) : undefined
   // a key changed that cannot be written (its repository not cloned, its file a ytt template) :
   // refused before anything is written
   assertKeysWritable(formsConfig, keySourcesHeld, served, options.homes)
@@ -1530,7 +2042,8 @@ Form.save = async function(data, options = {}){
   // No '..' part at all : the folder it is joined to may be a repository's root, where
   // '../other/roles.yaml' reached the next repository's files
   for (const g of Object.values(groups)) {
-    if (g.source.includes("\0") || path.isAbsolute(g.source) || path.win32.isAbsolute(g.source) || g.source.split(/[\\/]/).some((seg) => seg === ".." || seg.startsWith(".")) || !path.posix.normalize(g.source.replace(/\\/g, "/")).replace(/^\.\//, "")) {
+    const probe = path.resolve(formsPath(), g.source)
+    if (g.source.includes("\0") || path.isAbsolute(g.source) || path.win32.isAbsolute(g.source) || g.source.split(/[\\/]/).includes("..") || !probe.startsWith(path.resolve(formsPath()) + path.sep)) {
       throw new Errors.BadRequestError(`Invalid form source '${g.source}': must be a path inside the forms folder`)
     }
   }
@@ -1541,27 +2054,28 @@ Form.save = async function(data, options = {}){
     ? [await Repository.getAnsiblePath(), await Repository.getVarsFilesPath()].filter(Boolean).map((f) => path.resolve(f))
     : []
 
-  // resolve the target folder per group : its own repository, then the folder holding the file,
-  // then the first forms repository (the local forms when none)
+  // resolve the target folder per group (own repo, then existing holder, then staging)
   for (const g of Object.values(groups)) {
-    g.dir = resolveTargetDir(g.repository, g.source, formsDirs, (d, src) => d.snap.exists(path.join(d.path, src)))
-    for (const d of [g.dir]) {
+    g.dir = resolveTargetDir(g.repository, g.source, formsDirs, (d, src) => fs.existsSync(path.join(d.path, src)))
+    // A new file goes to the staging folder, and a Push moves it into the forms repository pushed
+    // (Repository.flushStagingInto) : each check below is made where it is written, and in each one
+    const into = [...(g.dir ? [g.dir] : []), ...(g.dir?.staging ? formsDirs.filter((d) => d.name) : [])]
+    for (const d of into) {
       const target = path.join(d.path, g.source)
-      // its place in the repository's working tree, where the disk's checks are made
-      const disk = diskPathOf(target)
       // a file a usage type of a repository owns (a file giving roles:, credentials:, general:
-      // ... of a repository holding them : lib/repoObjects/ownedPaths.js), in whichever
-      // repository the file really lands (links followed) : never written as a forms file
-      const owner = disk ? await findOwner(disk) : null
+      // ... of a repository holding them, config.yaml : lib/repoObjects/ownedPaths.js), in
+      // whichever repository the file really lands (links followed) : never written as a forms
+      // file
+      const owner = await findOwner(target)
       if (owner) throw new Errors.ConflictError(`The form file '${g.source}' belongs to the ${owner.label} of repository '${owner.repository}': save the form to another file`)
       // the playbooks or the vars files of a repository serving its forms from its root, or a file
       // there holding no form (a playbook, an inventory) : not the forms', saving a form named
       // like one of its plays would replace it. A forms folder of its own holds forms only.
       if (!d.name || d.dedicated) continue
-      if (otherFolders.some((f) => isInside(Repo.folderOf(d.name), f) && (isInside(f, disk) || isInside(f, realPathOf(disk))))) {
+      if (otherFolders.some((f) => isInside(path.resolve(d.path), f) && (isInside(f, target) || isInside(f, realPathOf(target))))) {
         throw new Errors.ConflictError(`The form file '${g.source}' is in the playbooks or the vars files folder: save the form to another file`)
       }
-      const onDisk = d.snap.exists(target) ? readFileForms(d.snap.read(target), g.source) : null
+      const onDisk = fs.existsSync(target) ? readFileForms(target, g.source) : null
       if (onDisk?.forms.length && !onDisk.forms.some((f) => f.isForm)) {
         throw new Errors.ConflictError(`The file '${g.source}' holds no forms: save the form to another file`)
       }
@@ -1576,6 +2090,10 @@ Form.save = async function(data, options = {}){
   for (const g of Object.values(groups)) for (const f of g.forms) { delete f.repository; delete f.source; }
   formsConfig.forms.forEach(f => { delete f.repository; delete f.source; })
 
+  // determine write target before locking to avoid querying settings inside the lock
+  const configSettings = await Settings.findConfigYaml()
+  const useDatabase = Settings.resolveConfigInDatabase(configSettings)
+
   // lock the working trees for the duration of the write so a concurrent
   // pull/sync/clone/reset can't run git on the same files (issue #414). All-or-
   // nothing : a failed claim rolls back the ones already taken and throws a
@@ -1584,7 +2102,22 @@ Form.save = async function(data, options = {}){
     name => Repository.claimForWrite(name),
     (name, token) => Repository.releaseWrite(name, token))
 
+  // declared once for both branches below : two `var backupfile` in the same
+  // function scope is the same variable, so only the branch that runs assigns it
+  let backupfile
   try {
+    if (!repoMode) {
+      // local mode : snapshot before overwriting (in repo mode the git history is the backup)
+      backupfile=await Form.backup()
+      logger.debug(backupfile ? `Succesfull backup to ${backupfile}` : "No backup was made, there is no config yet")
+    } else if (useDatabase) {
+      // repo mode, but the base config lives in the database : git covers the
+      // forms, yet the DB config has no git history, so snapshot it (config only)
+      // before overwriting so a bad config save can still be rolled back
+      backupfile=await Form.backup(true)
+      logger.debug(backupfile ? `Succesfull config backup to ${backupfile}` : "No config backup was made, there is no config yet")
+    }
+
     // every form name the save is writing, across ALL folders - a file is only a deletion
     // candidate when none of the names it defines survive anywhere
     const savedFormNames = new Set(
@@ -1601,9 +2134,7 @@ Form.save = async function(data, options = {}){
       .map(f => copyKey(f)))
     // what the usage types own, and the files giving a type's key : never a candidate for removal,
     // as the loader never reads them
-    const owned = await formsSkip()
-    // the snapshot every forms folder is read through : the files edited, saved at the end
-    const snap = formsDirs[0].snap
+    const owned = await formsSkipTest()
     for (const dirEntry of formsDirs) {
       const dirGroups = Object.values(groups).filter(g => g.dir === dirEntry)
       const dirFiles = dirGroups.map(g => g.source)
@@ -1617,8 +2148,8 @@ Form.save = async function(data, options = {}){
         // are written back as they were, in their places : saving another form of the file
         // must not drop them (formsToKeep)
         let kept = []
-        if (snap.exists(target)) {
-          const onDisk = readFileForms(snap.read(target), g.source)
+        if (fs.existsSync(target)) {
+          const onDisk = readFileForms(target, g.source)
           if (onDisk === null) {
             // the loader left the whole file out, so none of its forms were in the designer :
             // writing over it would lose them all
@@ -1653,23 +2184,27 @@ Form.save = async function(data, options = {}){
           if (kept.length) logger.info(`Keeping ${kept.map(k => k.name ? `'${k.name}'` : '(a form with no name)').join(", ")} in '${target}' as it was : it does not load or is a skipped duplicate, so the designer never had it`)
         }
         logger.debug(`saving ${forms.length==1 ? `single form '${forms[0].name}'` : `forms ${forms.map(x => x.name)}`} to '${target}'`)
+        // ensure parent directory exists for nested paths
+        fse.ensureDirSync(path.dirname(target));
         // step 1 : the file's text as the save makes it, and the one it has now (null : a new file)
         const next = formsFileText(forms, kept)
-        const before = snap.exists(target) ? snap.read(target) : null
+        const before = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null
         // step 2 : a file whose forms the save does not change is not written at all : its text,
         // its comments and its start stay as they are
         if (before !== null && sameYaml(before, next)) continue
         // step 3 : written, starting with the document start marker (---), given it when it has
         // none : the save changes the file (savedYamlText)
-        snap.write(target, savedYamlText(next, before));
+        fs.writeFileSync(target, savedYamlText(next, before));
       }
-      // a dedicated forms folder (the local forms, a repository's forms/) is fully managed : the
-      // yaml files of deleted forms are removed ; a repository ROOT serving forms can hold
-      // unrelated yaml files, there nothing is ever deleted.
+      // a dedicated forms folder is fully managed : the yaml files of deleted
+      // forms are removed ; a repository ROOT serving forms can hold unrelated
+      // yaml files, there nothing is ever deleted. The staging folder is always
+      // fully managed.
       // dirEntry.dedicated, NOT the basename : a repository named 'forms' has a ROOT path
       // ending in /forms, which the old test could not tell from a dedicated subfolder.
-      if (dirEntry.dedicated === true) {
-        for (const existing of listFormFiles(dirEntry, owned)) {
+      const managed = !repoMode || dirEntry.staging || dirEntry.dedicated === true
+      if (managed && fs.existsSync(dirEntry.path)) {
+        for (const existing of listYamlFiles(dirEntry.path, owned)) {
           if (!dirFiles.includes(existing)) {
             // "absent from the payload" is NOT the same as "the user deleted it".
             // Form.load silently drops a file it cannot parse, a form failing validation,
@@ -1683,7 +2218,7 @@ Form.save = async function(data, options = {}){
             // gone from the config. Anything unreadable, or still naming a form that
             // survived, is left alone and reported.
             const fullPath = path.join(dirEntry.path, existing)
-            const onDisk = readFileForms(snap.read(fullPath), existing)
+            const onDisk = readFileForms(fullPath, existing)
             if (onDisk === null) {
               logger.warning(`Not removing '${existing}' from '${dirEntry.path}': it could not be parsed, so it was never loaded and cannot have been deleted here`)
               continue
@@ -1705,7 +2240,7 @@ Form.save = async function(data, options = {}){
                 logger.info(`Keeping ${kept.map(k => k.name ? `'${k.name}'` : '(a form with no name)').join(", ")} in '${existing}' : the designer never had it ; the other forms of the file were deleted`)
                 // the save changes the file : it starts with the document start marker (---),
                 // given it when it has none (savedYamlText)
-                snap.write(fullPath, savedYamlText(kept.map(k => k.text).join(""), snap.read(fullPath)))
+                fs.writeFileSync(fullPath, savedYamlText(kept.map(k => k.text).join(""), fs.readFileSync(fullPath, 'utf8')))
               } else {
                 logger.warning(`Not removing '${existing}' from '${dirEntry.path}': its forms do not load or are skipped duplicates, so the designer never had them`)
               }
@@ -1718,20 +2253,43 @@ Form.save = async function(data, options = {}){
               continue
             }
             logger.debug(`Removing deleted form file '${existing}' from '${dirEntry.path}'`)
-            snap.remove(fullPath)
+            fse.removeSync(fullPath)
           }
         }
       }
     }
 
-    // the forms saved : each file a compare-and-set on the file as read (a file changed meanwhile
-    // refuses the save), a repository's written into its working tree too
-    await snap.save({ user: options.user })
-
-    // the configuration's keys : categories, roles, constants - each written back to the file it
-    // is read from when the save changes it (lib/configKeys.js), their claims held above
+    // the base config only : categories, roles, constants - the forms are in their files
     delete formsConfig.forms
-    await writeConfigKeys(formsConfig, keySourcesHeld, { claim: false, served, homes: options.homes, user: options.user })
+    // the base as it is now : its database copy, or its file (none : null, a new one)
+    const baseNow = useDatabase ? configSettings.config_yaml : (fs.existsSync(targetConfigPath) ? fs.readFileSync(targetConfigPath, 'utf8') : null)
+    // written whole : a base the save changes starts with the document start marker (---), given
+    // it when it has none ; one it does not change stays as it is (savedYamlText)
+    let configYaml = savedYamlText(yaml.stringify(formsConfig), baseNow)
+    // the keys a repository holds : each written back to the file it was read from (its claim held
+    // above), the rest into the base config, its other keys kept (lib/configKeys.js)
+    if (keySourcesHeld.length) {
+      const baseText = baseNow ?? ''
+      // the base's text first : a change it refuses (a ytt template) refused before a file is
+      // written ; null : none of its keys changed, nothing to write
+      configYaml = mergeIntoBase(baseText, withoutHeldKeys(formsConfig, keySourcesHeld), served)
+      // split out of the base : its key no longer there, never in two places
+      if (splitOut.length && String(configYaml ?? baseText).trim()) configYaml = updateMapFile(configYaml ?? baseText, Object.fromEntries(splitOut.map((s) => [s.key, undefined])))
+      await writeConfigKeys(formsConfig, keySourcesHeld, { claim: false, served, homes: options.homes })
+    }
+
+    // null, or the text the base has already : not written (a file the save does not change is
+    // never touched)
+    if (configYaml === null || (!useDatabase && configYaml === baseNow)) {
+      logger.debug("The base config is unchanged: not written")
+    } else if (useDatabase) {
+      logger.debug("Writing base config to database")
+      await Settings.update({ config_yaml: configYaml })
+    } else {
+      logger.debug(`Writing base file '${targetConfigPath}'`)
+      fse.ensureDirSync(path.dirname(targetConfigPath));
+      fs.writeFileSync(targetConfigPath, configYaml);
+    }
   }
   catch(err) {
     // handle error
@@ -1792,7 +2350,7 @@ function notLoaded(item, filename) {
  * the parsed node is kept, and written again with its comments and styles.
  *
  * Args:
- *   text (string): the file's text.
+ *   fullPath (string): the file.
  *   filename (string): the file, relative to its forms folder.
  *
  * Returns:
@@ -1800,11 +2358,11 @@ function notLoaded(item, filename) {
  *   single (the file holds one form, not a list) } ; null when the file cannot be read or parsed as forms (the loader then left
  *   the whole file out).
  */
-function readFileForms(text, filename) {
+function readFileForms(fullPath, filename) {
   let raw
   let doc
   try {
-    raw = String(text)
+    raw = fs.readFileSync(fullPath, "utf8")
     doc = yaml.parseDocument(raw)
   } catch {
     return null
@@ -1908,57 +2466,63 @@ function formsFileText(forms, kept) {
 }
 
 /**
- * The roles a backup's local Designer files hold, for a check before they are restored.
+ * The roles a configuration backup holds, for a check before it is restored.
  *
  * Args:
- *   backupName (string): the backup folder's name.
+ *   backupName (string): the backup.
  *
  * Returns:
- *   Promise<object[]|null>: the roles served once restored ; null when a repository holds the
- *     roles (the local ones are then not served : the restore changes none).
+ *   object[]|null: its roles ; null when the backup holds no base configuration.
  */
-Form.backupRoles = async function(backupName){
-  const files = readContentBackup(backupName).filter((f) => f.kind === "roles" && /\.(yaml|yml)$/i.test(f.path))
-  if (!(await keySources()).find((k) => k.key === "roles")?.local) return null
-  const roles = []
-  for (const f of files) {
-    try {
-      const data = yaml.parse(f.content.toString("utf8")) || {}
-      for (const v of [data.roles, data.controller_roles]) if (Array.isArray(v)) roles.push(...v)
-    } catch {
-      // a file that cannot be read gives none
-    }
-  }
-  return roles
+Form.backupRoles = function(backupName){
+  const suffix = getBackupSuffix(backupName)
+  const file = configBackupPathForSource(backupConfigSource(backupName))+suffix
+  if(!fs.existsSync(file)) return null
+  return yaml.parse(fs.readFileSync(file,'utf8'))?.roles || []
 }
 
-/**
- * Restores the Designer's local files (the local forms, categories, constants, roles, vars,
- * inventories and workflows) from one of the app's backups. A repository's files come from git and
- * are not touched.
- *
- * Args:
- *   backupName (string): the backup folder's name (Form.backups).
- *   backupBeforeRestore (boolean): a new backup of the app is made first.
- *   user (string): who restores.
- *
- * Returns:
- *   Promise<boolean>: true once restored.
- *
- * Raises:
- *   Errors.BadRequestError: the name is no backup folder's.
- *   Errors.NotFoundError: the backup holds no Designer files.
- */
-Form.restore = async function(backupName, backupBeforeRestore, user){
-  logger.info(`Restoring the Designer's files from backup '${backupName}'`)
-  // checked first : a name that is not a backup's is refused before a backup is made
-  readContentBackup(backupName)
-  if (backupBeforeRestore) {
-    const { default: Backup } = await import("./backup.model.js")
-    await Backup.doBackup(`Before restoring the Designer's files from ${backupName}`)
+Form.restore = async function(backupName,backupBeforeRestore){
+  logger.info(`Restoring backup '${backupName}'`)
+  var tmpbackup
+  const { repoMode } = await getSaveTargets()
+  // the SAME expression Form.restoreBackup routes on : with a different one this
+  // guard could pass while the restore below still took the disk branch and wrote
+  // config.yaml into a repository working tree (issue : config_source='database'
+  // with a config_yaml that is still empty, e.g. right after switching source)
+  const useDatabase = await resolveRestoreInDatabase()
+  if (repoMode && !useDatabase) {
+    // forms live in git repositories and no config is in the database : the
+    // snapshots only cover the local folders, restoring them would not affect
+    // the served forms
+    throw new Error("Forms are managed in git repositories ; restore a previous state from the git history instead")
   }
-  await restoreContentBackup(backupName, { user })
-  return true
+  // in repo mode only the DB base config is restorable ; the forms stay in git
+  const configOnly = repoMode
+  try {
+    // first backup current (config only in repo mode : no repo working tree is touched)
+    // ; a null means nothing was snapshotted, so there is no rollback point either.
+    // Snapshot the same source the restore is about to write : undoing a failed
+    // restore of a 'file' / 'database' snapshot must reinstate that source, not
+    // whatever happens to be the active one.
+    tmpbackup=await Form.backup(configOnly,backupConfigSource(backupName))
+    if(!tmpbackup){
+      logger.warning("Could not snapshot the current config before restoring ; this restore can not be undone")
+    }
+    await Form.restoreBackup(backupName,configOnly)
+    if(!backupBeforeRestore && tmpbackup)
+      Form.remove(tmpbackup)
+    return true
+  }catch(e){
+    logger.error(`Failed to restore '${backupName}'.` + e)
+    if(tmpbackup){
+      try{
+        await Form.restoreBackup(tmpbackup,configOnly)
+      }catch(err){
+        logger.error(`Failed to undo failed restore '${tmpbackup}' !!`)
+      }
+    }
+    return false
+  }
 }
 // Form.loadByName = async function(form,user,forApproval=false){
 //   var forms = await Form.load()
@@ -1981,6 +2545,15 @@ Form.restore = async function(backupName, backupBeforeRestore, user){
 //   }
 
 // }
+// create the backup path, and clear backups past their retention
+Form.initBackupFolder=function(){
+  try{
+    fs.mkdirSync(backupPath(), { recursive: true })
+  }catch(e){
+    logger.error("Failed to init backup folder\n",e)
+  }
+  Form.removeOld(appConfig.oldBackupDays) // read now : OLD_BACKUP_DAYS changes without a restart
+}
 export default  Form;
 // the form file cache, for the tests
-export { getFormsFromFile };
+export { getFormsFromFile, walkYamlFiles };

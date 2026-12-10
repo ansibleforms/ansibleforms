@@ -26,25 +26,29 @@ const env = ref({});
 // $, so REST_ALLOWED_HOSTS and REST_DENIED_HOSTS - the outbound allow/deny lists - fell
 // into the 'Other' catch-all instead of appearing under Security.
 const envGroupOrder = [
+  // First, and an env group like the rest : the setting it holds IS an environment variable,
+  // and it belongs beside the import/export actions that move the configuration between disk
+  // and database. The database `config_source` column stays as a fallback for instances that
+  // set it before 6.3.0, but nothing writes it any more - one control, one store.
+  // CONFIG_SEED_PATH sits here because it answers "where does the configuration come
+  // from". It is refused (see REFUSED in lib/envSettings.js), so it renders read-only with
+  // its reason - which is the point: an operator needs to see that a seed is in force.
+  // ALLOW_ENV_EDIT is not shown : switched off, every variable says so in its own row.
+  {
+    key: 'configuration',
+    label: () => t('settings.settingsPage.tabConfiguration'),
+    icon: 'right-left',
+    // config.yaml's path with the rest of where the configuration comes from ; when the seed is
+    // read again is the Config seed reload task's (Jobs > System > the task > Schedule)
+    exact: ['CONFIG_PATH', 'ENABLE_CONFIG_IN_DATABASE', 'CONFIG_SEED_PATH'],
+  },
   {
     key: 'server',
     label: () => t('settings.settingsPage.envGroupServer'),
     icon: 'globe',
     // no BASE_URL : it is in OWNED_ELSEWHERE, which is filtered out before the groups are
     // consulted, so listing it here only claimed a variable this page never renders
-    // CONFIG_SEED_PATH : refused (REFUSED in lib/envSettings.js), shown read only with its reason,
-    // so an operator sees a seed is in force ; when it is read again is the Config seed reload
-    // task's (Jobs > System > the task > Schedule)
-    exact: [
-      'PORT',
-      'HTTPS',
-      'HTTPS_KEY',
-      'HTTPS_CERT',
-      'TRUST_PROXY',
-      'API_BODY_LIMIT_MB',
-      'MAX_HTTP_HEADER_SIZE',
-      'CONFIG_SEED_PATH',
-    ],
+    exact: ['PORT', 'HTTPS', 'HTTPS_KEY', 'HTTPS_CERT', 'TRUST_PROXY', 'API_BODY_LIMIT_MB', 'MAX_HTTP_HEADER_SIZE'],
   },
   {
     key: 'database',
@@ -63,6 +67,7 @@ const envGroupOrder = [
       'AUDIT_RETENTION_DAYS',
       'LOG_RETENTION_DAYS',
       'NIGHTLY_BACKUP_RETENTION',
+      'OLD_BACKUP_DAYS',
     ],
   },
   {
@@ -107,7 +112,10 @@ const envGroupOrder = [
     key: 'jobs',
     label: () => t('settings.settingsPage.envGroupJobs'),
     icon: 'fac,ansible',
+    // the forms' folders with the jobs' : where the forms that launch them live
     exact: [
+      'FORMS_FOLDER_PATH',
+      'FORMS_STAGING_PATH',
       'JOBS_LIST_SIZE',
       'JOB_PAUSE_MAX_HOURS',
       'RTE_QUEUE_MINUTES',
@@ -115,6 +123,11 @@ const envGroupOrder = [
       'REGEX_FILTER_JOB_OUTPUT',
       'UPLOAD_PATH',
       'UPLOAD_MAX_GB',
+      'VARS_FILES_PATH',
+      'INVENTORY_PATH',
+      'WORKFLOWS_PATH',
+      'CATEGORIES_PATH',
+      'CONSTANTS_PATH',
       'AWX_API_PREFIX',
       'AWX_LOST_MINUTES',
       'AWX_WORKFLOW_POLL_MAX_SECONDS',
@@ -169,7 +182,7 @@ const envGroupOrder = [
 // exact name or declared prefix - no regex, so no anchor to get wrong
 // the tab shown, kept in the address (/settings/general/server) : a link or a bookmark opens it,
 // Back returns to the last
-const { activeTab, tabLink } = useRouteTab('server', (key) => envGroupOrder.some((g) => g.key === key));
+const { activeTab, tabLink } = useRouteTab('configuration', (key) => envGroupOrder.some((g) => g.key === key));
 // the title names the tab : General › Server, each step a link (the page to its plain address)
 const titleCrumbs = computed(() => {
   // searching : every tab's matches, so the title names none of them
@@ -177,7 +190,7 @@ const titleCrumbs = computed(() => {
   const group = envGroupOrder.find((g) => g.key === activeTab.value);
   if (!group) return [];
   return [
-    { title: t('sidebar.ansibleForms'), icon: 'toolbox', to: tabLink('server') },
+    { title: t('sidebar.ansibleForms'), icon: 'toolbox', to: tabLink('configuration') },
     { title: group.label(), icon: group.icon, to: tabLink(group.key) },
   ];
 });
@@ -324,8 +337,10 @@ const envGroups = computed(() => {
 const authenticated = ref(false);
 // the page's values read once : until then its fields as grey placeholders
 const loaded = ref(false);
-const item = ref({ url: '' });
+const item = ref({ url: '', config_yaml: '', config_source: null });
 const originalItem = ref(null);
+const showImportConfirm = ref(false);
+const showExportConfirm = ref(false);
 
 const rules = computed(() => ({
   item: {
@@ -334,6 +349,10 @@ const rules = computed(() => ({
 }));
 const $v = useVuelidate(rules, { item });
 
+function resolveConfigSource(obj) {
+  return obj.config_source || (obj.enableConfigInDatabase ? 'database' : 'file');
+}
+
 function resolveLanguage(obj) {
   return obj.default_language || 'en';
 }
@@ -341,7 +360,9 @@ function resolveLanguage(obj) {
 const settingsDirty = computed(() => {
   if (originalItem.value === null) return false;
   return (
-    item.value.url !== originalItem.value.url || resolveLanguage(item.value) !== resolveLanguage(originalItem.value)
+    item.value.url !== originalItem.value.url ||
+    resolveConfigSource(item.value) !== resolveConfigSource(originalItem.value) ||
+    resolveLanguage(item.value) !== resolveLanguage(originalItem.value)
   );
 });
 
@@ -367,8 +388,8 @@ async function saveSettings() {
   }
   try {
     // the theme and its colour are Settings > Appearance > Defaults's
-    const { url, default_language } = item.value;
-    await axios.put('/api/v2/settings/', { url, default_language });
+    const { url, config_source, default_language } = item.value;
+    await axios.put('/api/v2/settings/', { url, config_source, default_language });
     toast.success(t('settings.common.nameUpdated', { name: t('settings.settingsPage.label') }));
     await loadItem();
     return true;
@@ -379,6 +400,26 @@ async function saveSettings() {
     // an error toast and a success toast for one button press, half applied.
     toast.error(Helpers.parseAxiosResponseError(err));
     return false;
+  }
+}
+
+async function importConfigToDatabase() {
+  showImportConfirm.value = false;
+  try {
+    const result = await axios.put('/api/v2/settings/importConfig', {});
+    toast.success(result.data.message);
+  } catch (err) {
+    toast.error(Helpers.parseAxiosResponseError(err));
+  }
+}
+
+async function exportConfigToFile() {
+  showExportConfirm.value = false;
+  try {
+    const result = await axios.put('/api/v2/settings/exportConfig', {});
+    toast.success(result.data.message);
+  } catch (err) {
+    toast.error(Helpers.parseAxiosResponseError(err));
   }
 }
 
@@ -640,6 +681,22 @@ onMounted(async () => {
                   </div>
                 </div>
               </template>
+              <!-- After the fields, not before them: these move the whole configuration
+                 between disk and database, so they read as an action on the settings
+                 above rather than a heading over them. mt-4 to separate them from the last
+                 field, and a small mb-2 so they do not sit hard against the card edge -
+                 deliberately smaller than a field's mb-3, which the :last-child rule below
+                 zeroes precisely because it stacks on the card's own padding. -->
+              <template v-if="group.key === 'configuration' && !searching">
+                <div class="mt-4 mb-2 d-flex align-items-center">
+                  <BsButton icon="file-import" @click="showImportConfirm = true">{{
+                    t('settings.settingsPage.importToDatabase')
+                  }}</BsButton>
+                  <BsButton icon="file-export" cssClass="ms-3" @click="showExportConfirm = true">{{
+                    t('settings.settingsPage.exportToFile')
+                  }}</BsButton>
+                </div>
+              </template>
             </div>
           </template>
         </template>
@@ -650,6 +707,32 @@ onMounted(async () => {
         <BsButton icon="save" :disabled="!anyDirty" @click="saveActiveTab()">{{ t('settings.common.save') }}</BsButton>
       </template>
     </AppSettings>
+
+    <!-- Modal - confirm import config.yaml to database -->
+    <BsModal v-if="showImportConfirm" @close="showImportConfirm = false" icon="file-import">
+      <template #title> {{ t('settings.settingsPage.importConfirmTitle') }} </template>
+      <template #default>
+        <p class="py-3 fs-6 user-select-none">
+          {{ t('settings.settingsPage.importConfirmText') }}
+        </p>
+      </template>
+      <template #footer>
+        <BsButton icon="file-import" @click="importConfigToDatabase()">{{ t('common.confirm') }}</BsButton>
+      </template>
+    </BsModal>
+
+    <!-- Modal - confirm export database to config.yaml -->
+    <BsModal v-if="showExportConfirm" @close="showExportConfirm = false" icon="file-export">
+      <template #title> {{ t('settings.settingsPage.exportConfirmTitle') }} </template>
+      <template #default>
+        <p class="py-3 fs-6 user-select-none">
+          {{ t('settings.settingsPage.exportConfirmText') }}
+        </p>
+      </template>
+      <template #footer>
+        <BsButton icon="file-export" @click="exportConfigToFile()">{{ t('common.confirm') }}</BsButton>
+      </template>
+    </BsModal>
   </AppSettingsPage>
 </template>
 <style scoped>

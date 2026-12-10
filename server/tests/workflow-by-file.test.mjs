@@ -13,11 +13,7 @@ process.env.DB_PASSWORD ||= "test";
 vi.mock("../src/models/db.model.js", () => ({ default: { do: async () => [] } }));
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "af-wf-"));
-// the workflow files : the local ones, kept in the test's folder (helpers/diskContent.mjs)
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
-vi.mock("../src/models/repository.model.js", () => ({ default: { findFormsRepositories: async () => [] } }));
-const { default: appConfig } = await import("../config/app.config.js");
-appConfig.workflowsPath = root;
+vi.mock("../src/models/repository.model.js", () => ({ default: { getWorkflowsRoots: async () => [{ repository: null, root }] } }));
 
 const wf = (...names) =>
   `workflow_job_templates:\n${names

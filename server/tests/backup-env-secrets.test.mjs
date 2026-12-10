@@ -15,8 +15,6 @@
 // So the rule under test is not "does this one pattern work" but "does the filter agree
 // with the reader", which is why every case below is asserted with dotenv itself.
 import { test, describe, expect, vi, beforeEach, afterAll } from "vitest";
-// the Designer's files in a backup come from the database : none here (tests/content-backup.test.mjs)
-vi.mock("../src/lib/contentBackup.js", () => ({ writeContentBackup: async () => 0, CONTENT_BACKUP_NAME: "content.json.gz" }));
 import dotenv from "dotenv";
 import path from "path";
 import os from "os";

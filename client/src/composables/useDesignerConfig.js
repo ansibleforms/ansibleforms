@@ -183,38 +183,6 @@ export function useDesignerConfig({
   }
   const isDirty = computed(() => dirtyBaseline.value !== null && contentSnapshot() !== dirtyBaseline.value);
 
-  /**
-   * The sections a save writes : the ones whose content differs from the baseline (contentSnapshot's
-   * parts : the forms, the categories and the constants with their files).
-   *
-   * Returns:
-   *   string[]: of 'forms', 'categories', 'constants', in that order.
-   */
-  function changedSections() {
-    const before = JSON.parse(dirtyBaseline.value || '{}');
-    const now = JSON.parse(contentSnapshot());
-    const differs = (...parts) => parts.some((get) => JSON.stringify(get(before)) !== JSON.stringify(get(now)));
-    const out = [];
-    if (differs((x) => x.f)) out.push('forms');
-    if (
-      differs(
-        (x) => x.c,
-        (x) => x.h?.categories,
-        (x) => x.t?.categories,
-      )
-    )
-      out.push('categories');
-    if (
-      differs(
-        (x) => x.k,
-        (x) => x.h?.constants,
-        (x) => x.t?.constants,
-      )
-    )
-      out.push('constants');
-    return out;
-  }
-
   // PARSED content, the same comparison isDirty uses.
   //
   // This compared the raw text, so the two disagreed: pressing Enter at the end of a form,
@@ -772,6 +740,8 @@ export function useDesignerConfig({
       formMeta.value[currentForm.value]?.repository || (formsRepos.value.length === 1 ? formsRepos.value[0].name : ''),
   );
   const configRepo = ref(''); // the repository that holds config.yaml
+  const stagedForms = ref(false); // new forms saved but not yet pushed to a repo
+  const configInDatabase = ref(false); // true when config_yaml is stored in and served from the database
 
   const isConfigTab = computed(() => ['Categories', 'Constants'].includes(currentTab.value));
   // whether an editor is currently mounted and targeting real content : config
@@ -789,14 +759,20 @@ export function useDesignerConfig({
   // configuration has changes too
   const textToolsOn = computed(() => !busy.value && !!editorTarget.value);
   const textChangesOn = computed(() => textToolsOn.value && isDirty.value);
+  // repo mode with the base config in the database : a restore only affects the
+  // config (categories/roles/constants), the forms stay in git
+  const repoConfigMode = computed(() => configInDatabase.value && formsRepos.value.length > 0);
+  // the restore action is available whenever there is something to snapshot :
+  // local mode (no repos) or the base config lives in the database
+  const canRestore = computed(() => formsRepos.value.length === 0 || configInDatabase.value);
   const syncing = ref(false);
   const loadingRepos = ref(false);
   const showLoadModal = ref(false);
   const loadRepo = ref('');
 
-  // unpushed work : a repository with uncommitted or unpushed changes (a new form saved into it
-  // too). Drives the "you have unpushed changes" indicator on Push.
-  const hasUnpushed = computed(() => formsRepos.value.some((r) => r.dirty));
+  // unpushed work : a repository with uncommitted/unpushed changes, or new forms
+  // still staged. Drives the "you have unpushed changes" indicator on Save (repository).
+  const hasUnpushed = computed(() => stagedForms.value || formsRepos.value.some((r) => r.dirty));
   // a save is in flight : a second Save (a double click, Ctrl+S held) used to post the same
   // buffers again while the first request was still out - two backups, and on a repository two
   // commits racing each other
@@ -817,10 +793,20 @@ export function useDesignerConfig({
       formsRepos.value = result.data?.repositories || [];
       formsFolders.value = result.data?.formsFolders || [];
       configRepo.value = result.data?.configRepo || '';
+      stagedForms.value = !!result.data?.staged;
       formsReposKnown.value = true;
     } catch (err) {
       // a transient failure must not wipe the repo list (it would hide the push
       // button and the unpushed indicator for work that is still unpushed)
+    }
+  }
+
+  async function loadConfigMode() {
+    try {
+      const result = await axios.get('/api/v2/config/mode');
+      configInDatabase.value = !!result.data?.configInDatabase;
+    } catch (err) {
+      // non-critical; default to false
     }
   }
 
@@ -910,6 +896,7 @@ export function useDesignerConfig({
       try {
         const url = name ? `/api/v2/forms-repos/pull/${encodeURIComponent(name)}` : `/api/v2/forms-repos/pull`;
         const result = await axios.post(url, {});
+        stagedForms.value = false;
         await reloadFromDisk();
         toast.success(t('designer.loadDone'));
         // a repository whose changes are not pushed yet is not pulled (a single pull is refused
@@ -957,7 +944,13 @@ export function useDesignerConfig({
     const tab = currentTab.value;
     if (tab === 'Forms') return formsReposKnown.value && !formsRepos.value.some((r) => r.forms);
     const key = KEY_SECTIONS[tab];
-    return !!key && keyIsLocal(keyInfo.value[key]);
+    return (
+      !!key &&
+      keyIsLocal(keyInfo.value[key], {
+        baseRepository: keyInfo.value.baseRepository,
+        configInDatabase: configInDatabase.value,
+      })
+    );
   });
 
   /**
@@ -1119,8 +1112,6 @@ export function useDesignerConfig({
     saving.value = true;
     // the sections whose files are saved whole : their texts stay as typed after the save
     const raw = Object.values(KEY_SECTIONS).filter((key) => keyRaw.value[key]);
-    // what the save writes, named in its message
-    const sections = changedSections();
     try {
       // the configuration's save is needed when the forms changed, or the categories or the
       // constants that have no files saved whole
@@ -1150,13 +1141,12 @@ export function useDesignerConfig({
       // a section saved whole from now on (its first files made) : its files read as they are on
       // disk are the baseline
       if (Object.values(KEY_SECTIONS).some((key) => keyRaw.value[key] !== raw.includes(key))) setDirtyBaseline();
-      // the sections saved by name (Constants saved), several in one message
-      const names = sections.map((key) => t(`designer.saved.${key}`));
-      toast.success(
-        names.length === 1
-          ? t('designer.savedOne', { what: names[0] })
-          : t('designer.savedSome', { what: names.join(', ') }),
-      );
+      toast.success(t('designer.formsSaved'));
+      // the save took a server-side snapshot (Form.save backs up whenever there is
+      // something to snapshot, the same condition canRestore describes) : refresh
+      // the list, otherwise the backup you most want to undo to is missing from
+      // Restore until the page is reloaded
+      if (combined && canRestore.value) await loadBackups();
       if (formsRepos.value.length > 0) await loadFormsRepos(); // saved to a working tree => now unpushed
     } catch (err) {
       toast.error(Helpers.parseAxiosResponseError(err));
@@ -1280,10 +1270,14 @@ export function useDesignerConfig({
     formsReposKnown,
     currentFormRepository,
     configRepo,
+    stagedForms,
+    configInDatabase,
     isConfigTab,
     editorTarget,
     textToolsOn,
     textChangesOn,
+    repoConfigMode,
+    canRestore,
     syncing,
     loadingRepos,
     showLoadModal,
@@ -1295,6 +1289,7 @@ export function useDesignerConfig({
     busyOrTemplated,
     formReadOnly,
     loadFormsRepos,
+    loadConfigMode,
     loadConfigTemplated,
     defaultRepo,
     reloadFromDisk,

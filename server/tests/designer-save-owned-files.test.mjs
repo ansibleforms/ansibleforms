@@ -3,8 +3,6 @@
 // forms from its root, used for the roles as well, took a form saved as roles.yaml over its roles. A
 // new file is staged, and the next Push moves it into the forms repository : checked there too.
 import { test, beforeEach, vi } from "vitest";
-// the Designer's files : in the test's folders (helpers/diskContent.mjs)
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
 import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
@@ -127,10 +125,10 @@ test("a playbook, the playbooks folder and the vars folder of a forms repository
   REPOS.splice(0, REPOS.length, { ...OPS, use_for_playbooks: 1 });
   fs.mkdirSync(ops("playbooks"));
   fs.mkdirSync(ops("vars"));
-  // a new form file in a folder of its own saves (into the repository, for the next Push)
+  // a new form file in a folder of its own saves (staged, for the next Push)
   const ok = await save([form("Deploy", "deploy.yaml"), form("New", "team/new.yaml")]);
   assert.equal(ok.code, 200, JSON.stringify(ok.body));
-  assert.match(fs.readFileSync(ops(path.join("team", "new.yaml")), "utf8"), /name: New/);
+  assert.match(fs.readFileSync(path.join(appConfig.formsStagingPath, "team", "new.yaml"), "utf8"), /name: New/);
   // a playbook at the root : a form named like one of its plays would replace that play
   const PLAYS = "- name: Site\n  hosts: all\n  tasks: []\n";
   fs.writeFileSync(ops("site.yml"), PLAYS);

@@ -23,12 +23,6 @@ process.env.DB_PASSWORD ||= "test";
 
 // the working trees, a folder of the test's own
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "af-repository-git-"));
-// the repositories' Designer files (lib/repoContent.js) : not what this file tests, read as nothing
-vi.mock("../src/lib/repoContent.js", () => ({
-  importRepositoryContent: async () => "",
-  importAllRepositories: async () => {},
-  default: { importRepositoryContent: async () => "", importAllRepositories: async () => {} },
-}));
 vi.mock("../src/models/repo.model.js", () => ({
   default: {
     folderOf: (name) => path.join(ROOT, name),

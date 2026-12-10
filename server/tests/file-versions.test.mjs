@@ -2,11 +2,6 @@
 // version's text from a commit, in a local folder the snapshots its saves keep ; and a runtime
 // environment's entry in an earlier version of its file. A real git repository in a temp folder.
 import { test, describe, beforeAll, afterAll, vi } from "vitest";
-// the inventories : in the test's folders (helpers/diskContent.mjs) ; production used for them
-vi.mock("../src/lib/contentStore.js", async () => await import("./helpers/diskContent.mjs"));
-vi.mock("../src/models/db.model.js", () => ({
-  default: { do: async (sql) => (/use_for_inventories/.test(String(sql)) ? [{ name: "production" }] : []) },
-}));
 import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
@@ -43,6 +38,7 @@ const git = (...args) =>
 
 describe("the earlier versions of a designer file", () => {
   let ProjectFiles;
+  let Versions;
   beforeAll(async () => {
     // the local inventories, and the production repository (an inventory) with a history
     fs.mkdirSync(path.join(base, "local/staging"), { recursive: true });
@@ -59,13 +55,15 @@ describe("the earlier versions of a designer file", () => {
     git("commit", "-q", "-m", "renamed");
     const { default: Repository } = await import("../src/models/repository.model.js");
     const { default: Repo } = await import("../src/models/repo.model.js");
-    await (await import("./helpers/realConfig.mjs")).setLocalFolders({ inventories: path.join(base, "local") });
-    Repo.folderOf = (name) => path.join(base, "repos", name);
+    Repository.getInventoryRoots = async () => [
+      { repository: null, root: path.join(base, "local") },
+      { repository: "production", root: path.join(base, "repos/production") },
+    ];
     Repository.claimForWrite = async () => undefined;
     Repository.getFormsFolders = async () => [];
     Repo.hasChanges = vi.fn(async () => false);
     ({ default: ProjectFiles } = await import("../src/models/projectFiles.model.js"));
-    await import("../src/lib/fileVersions.js");
+    Versions = await import("../src/lib/fileVersions.js");
   });
   afterAll(() => fs.rmSync(base, { recursive: true, force: true }));
 
@@ -111,28 +109,30 @@ describe("the earlier versions of a designer file", () => {
     assert.ok(versions.every((v) => !v.current));
   });
 
-  test("a local file : the text each save replaces kept in the database, the latest ten", async () => {
+  test("a local file : the text each save replaces kept as a snapshot, the latest ten", async () => {
     const rel = "staging/inventory.yaml";
     assert.deepEqual((await ProjectFiles.versions("inventories", rel)).versions, [], "none before a save");
     await ProjectFiles.write("inventories", rel, "all: {}\n");
     assert.deepEqual((await ProjectFiles.versions("inventories", rel)).versions, [], "a save that changes nothing keeps none");
-    for (let i = 1; i <= 12; i++) await ProjectFiles.write("inventories", rel, `v: ${i}\n`, false, "alice");
+    for (let i = 1; i <= 12; i++) await ProjectFiles.write("inventories", rel, `v: ${i}\n`);
     const out = await ProjectFiles.versions("inventories", rel);
     assert.equal(out.source, "local");
-    assert.equal(out.versions.length, 10);
-    assert.equal(out.versions[0].author, "alice");
-    assert.ok(out.versions[0].date instanceof Date);
+    assert.equal(out.versions.length, Versions.SNAPSHOTS_KEPT);
+    assert.equal(out.versions[0].author, null);
+    assert.match(out.versions[0].date, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
     // newest first : the text the last save replaced (a YAML file : saved with the document start
     // marker, ---)
     assert.equal((await ProjectFiles.version("inventories", rel, out.versions[0].id)).content, "---\nv: 11\n");
     assert.equal((await ProjectFiles.version("inventories", rel, out.versions[9].id)).content, "---\nv: 2\n");
     assert.ok(out.versions.every((v) => !v.current));
+    // in a hidden folder of the backups
+    assert.ok(Versions.snapshotFolder("inventories", rel).startsWith(path.join(base, "backups", ".file-snapshots", "inventories")));
   });
 
-  test("a version id that is not one is refused", async () => {
+  test("a snapshot id that is not one is refused", async () => {
     const rel = "staging/inventory.yaml";
-    await assert.rejects(ProjectFiles.version("inventories", rel, "../../x"), /not a version id/);
-    await assert.rejects(ProjectFiles.version("inventories", rel, "999999"), /has no version/);
+    await assert.rejects(ProjectFiles.version("inventories", rel, "../../x"), /not a snapshot id/);
+    await assert.rejects(ProjectFiles.version("inventories", rel, "20000101000000000"), /has no snapshot/);
   });
 });
 

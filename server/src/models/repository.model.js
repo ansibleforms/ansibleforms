@@ -5,6 +5,7 @@ import helpers from "../lib/common.js";
 import Repo from "./repo.model.js";
 import path from "path";
 import fs from "fs";
+import fse from "fs-extra";
 import appConfig from "../../config/app.config.js";
 import CrudModel from './crud.model.js';
 import Credential from './credential.model.v2.js';
@@ -32,6 +33,94 @@ import { publish } from "../lib/liveEvents.js";
 // the user git sends with a token when a credential keeps none : any one works with a GitHub,
 // GitLab or Azure DevOps token, oauth2 is GitLab's documented one
 export const GIT_TOKEN_USER = 'oauth2';
+
+// ===========================================================================
+// STAGING FOLDER HELPERS
+// ===========================================================================
+/**
+ * Lists the yaml files of the staging folder recursively, relative to it.
+ *
+ * The .git folder is skipped, a symlinked folder is followed once (by its real
+ * path, so a link loop cannot recurse forever), a broken link or an unreadable
+ * subfolder is skipped.
+ *
+ * Args:
+ *   root (string): The staging folder.
+ *
+ * Returns:
+ *   string[]: The relative yaml paths, sorted ; empty when the folder is missing.
+ */
+function stagedYamlFiles(root) {
+  const files = []
+  const visited = new Set()
+  if (!root || !fs.existsSync(root)) return files
+  const walk = (dir) => {
+    // step 1 : loop guard and read ; an unreadable folder is skipped
+    let entries
+    try {
+      const real = fs.realpathSync(dir)
+      if (visited.has(real)) return
+      visited.add(real)
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch (e) {
+      logger.warning(`Skipping staging folder '${dir}': ${e.code || e.message}`)
+      return
+    }
+    // step 2 : collect yaml files, descend into folders (links resolved)
+    for (const entry of entries) {
+      if (entry.name === ".git") continue
+      const full = path.join(dir, entry.name)
+      let isDir = entry.isDirectory()
+      let isFile = entry.isFile()
+      if (entry.isSymbolicLink()) {
+        try {
+          const st = fs.statSync(full)
+          isDir = st.isDirectory()
+          isFile = st.isFile()
+        } catch {
+          continue // a broken link
+        }
+      }
+      if (isDir) walk(full)
+      else if (isFile && /\.(yaml|yml)$/i.test(entry.name)) files.push(path.relative(root, full))
+    }
+  }
+  walk(root)
+  return files.sort()
+}
+
+/**
+ * Removes the empty subfolders of a folder, deepest first.
+ *
+ * Args:
+ *   dir (string): The folder to clean.
+ *   keepSelf (boolean): true to keep `dir` itself even when it ends up empty.
+ *
+ * Returns:
+ *   boolean: true when `dir` is empty afterwards.
+ */
+function removeEmptyFolders(dir, keepSelf = false) {
+  let entries
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return false
+  }
+  let empty = true
+  for (const entry of entries) {
+    // only real folders : a symlinked folder is someone else's content
+    if (entry.isDirectory() && removeEmptyFolders(path.join(dir, entry.name), false)) continue
+    empty = false
+  }
+  if (empty && !keepSelf) {
+    try {
+      fs.rmdirSync(dir)
+    } catch {
+      return false
+    }
+  }
+  return empty
+}
 
 /**
  * The repository-backed objects (lib/repoObjects : the schedules, the credentials, the runners
@@ -64,27 +153,6 @@ async function repoObjects() {
 async function objectsAfterFreshClone(name, repo, activate) {
   if (!objectTypesOf(repo).length) return ""
   return (await repoObjects()).afterGit(name, repo, { activate, reset: true })
-}
-
-/**
- * Reads a repository's Designer files (forms, categories, constants, roles, vars, inventories,
- * workflows, runtime environments) from its working tree into the database (lib/repoContent.js),
- * under the claim the caller holds : after every clone, pull and push, whatever object types it
- * holds. A failure is said in its output and logged, never thrown : git's own work is done.
- *
- * Args:
- *   name (string): the repository.
- *
- * Returns:
- *   Promise<string>: the lines for its output, '' when nothing changed.
- */
-async function contentAfterGit(name) {
-  try {
-    return await (await import("../lib/repoContent.js")).importRepositoryContent(name)
-  } catch (e) {
-    logger.error(`Repository '${name}': its Designer files could not be read: ${helpers.getError(e)}`)
-    return `Designer files not read: ${helpers.getError(e)}\n`
-  }
 }
 
 /**
@@ -363,8 +431,6 @@ class Repository extends CrudModel {
         await Repository.writeState("update AnsibleForms.`repositories` set status = ? where name = ?", [repo.status ?? null, newName])
         // its objects (schedules, credentials ...) say they come from it under its new name
         await (await repoObjects()).renameRepository(name, newName).catch((e) => logger.error(`The objects of repository '${name}' still name it so: ${helpers.getError(e)}`))
-        // its Designer files in the database follow it too
-        await (await import("../lib/contentStore.js")).renameRepository(name, newName).catch((e) => logger.error(`The Designer files of repository '${name}' still name it so: ${helpers.getError(e)}`))
         await Repository.afterUsageChange(repo, newName, opts)
         if (pathChanged) await Repository.rereadAfterPathChange(repo, data, newName)
         Repository.resumeIfEnabled(repo, data, newName)
@@ -540,11 +606,6 @@ class Repository extends CrudModel {
       const flags = OBJECT_FLAGS.join(", ")
       const rows = await mysql.do(`SELECT ${flags} FROM AnsibleForms.\`repositories\` WHERE name = ?`, [name])
       const report = await (await repoObjects()).afterUsageChange(before, name, rows?.[0] || {}, { report: opts.report })
-      // its Designer files as its usages now read them (a usage turned off drops its files), under
-      // its write claim : never while a pull or a push runs git on it
-      const objects = await repoObjects()
-      const lines = await objects.withWriteClaim(name, () => contentAfterGit(name)).catch((e) => `Designer files not read: ${helpers.getError(e)}\n`)
-      if (lines) await Repository.writeState("update AnsibleForms.`repositories` set pull_output = CONCAT(COALESCE(pull_output, ''), ?) where name = ?", [lines, name], { name }).catch(() => {})
       if (Object.values(report).some((r) => r.turnedOff)) Repository.evictCache({ name })
       // what it did after the lines of the pull it ran : its page's last pull output tells it all
       await Repository.appendUsageReport(name, report)
@@ -637,8 +698,6 @@ class Repository extends CrudModel {
     // eviction GET /api/v2/repository/<name> kept answering 200 with a deleted
     // repository.
     const deleted = await Repository.writeState("DELETE FROM AnsibleForms.`repositories` WHERE name = ?", [name], { name, id: repo?.id });
-    // its Designer files in the database go with it (the files in git are not touched)
-    await (await import("../lib/contentStore.js")).removeRepository(name).catch((e) => logger.error(`The Designer files of repository '${name}' could not be removed: ${helpers.getError(e)}`))
     return deleted;
   }
 
@@ -982,10 +1041,10 @@ class Repository extends CrudModel {
     }
   }
 
-  // migration path (issue #414) : when the only forms repository is cloned and holds no forms yet,
-  // the local forms (in the database) move into its forms folder, each at its own path, and are
-  // written into its working tree ; nothing is pushed until the first Push. The roles, the
-  // categories and the constants stay local (each section's Push moves them)
+  // migration path (issue #414) : when the only forms repository is cloned and
+  // contains no forms content yet, its working tree is seeded with the local
+  // designer forms (config.yaml + forms folder) ; nothing is pushed until the
+  // first 'Push to repo'
   static async seedFormsRepo(name) {
     const formsRepos = await Repository.findFormsRepositories()
     if (formsRepos.length !== 1 || formsRepos[0].name !== name) {
@@ -999,15 +1058,14 @@ class Repository extends CrudModel {
     if (hasContent) {
       return ""
     }
-    const { default: contentStore } = await import("../lib/contentStore.js")
-    const { renderToTree } = await import("../lib/contentFs.js")
-    const local = (await contentStore.list({ kind: "forms" })).filter((f) => !f.path.split("/").some((x) => x.startsWith(".")))
-    if (!local.length) return ""
-    const moves = local.map((f) => ({ from: f.path, to: `forms/${f.path}` }))
-    await contentStore.move({ kind: "forms" }, { repository: name }, moves, { user: "designer" })
-    for (const m of moves) renderToTree(name, m.to, await contentStore.readText({ repository: name }, m.to))
-    logger.notice(`Seeded forms repository '${name}' with the local designer forms (${moves.length} files)`)
-    return "\nThe repository was empty: the local designer forms moved into it, use 'Push to repo' to publish them"
+    if (fs.existsSync(appConfig.configPath)) {
+      fse.copySync(appConfig.configPath, path.join(repoDir, "config.yaml"))
+    }
+    if (fs.existsSync(appConfig.formsFolderPath)) {
+      fse.copySync(appConfig.formsFolderPath, path.join(repoDir, "forms"))
+    }
+    logger.notice(`Seeded forms repository '${name}' with the local designer forms`)
+    return "\nThe repository was empty: the working tree was seeded with the local designer forms, use 'Push to repo' to publish them"
   }
 
   // when claimed=true the caller already holds the atomic status='running' lock
@@ -1052,8 +1110,6 @@ class Repository extends CrudModel {
       // again (objectsAfterFreshClone)
       if (fresh || opts.reset) output += await objectsAfterFreshClone(name, repo, first)
       else if (objectTypesOf(repo).length) output += await (await repoObjects()).afterGit(name, repo, { activate: false, reset: false })
-      // its Designer files read into the database, still under the claim
-      output += await contentAfterGit(name)
       // its configuration keys read from config.yaml : deprecated, said (lib/configKeys.js)
       output += await deprecationLines(name)
       // a form name it shares with another forms repository : which copy is used, which skipped
@@ -1135,8 +1191,6 @@ class Repository extends CrudModel {
       if (objectTypesOf(pullRepo).length) {
         output += await (await repoObjects()).afterGit(name, pullRepo, opts.reset ? { activate: false, reset: true } : undefined)
       }
-      // its Designer files read into the database, still under the claim
-      output += await contentAfterGit(name)
       // its configuration keys read from config.yaml : deprecated, said (lib/configKeys.js)
       output += await deprecationLines(name)
       // a form name it shares with another forms repository : which copy is used, which skipped
@@ -1240,10 +1294,19 @@ class Repository extends CrudModel {
     return repos
   }
 
+  // are there new forms staged (created in the designer, not yet pushed to a
+  // repository) ? they live in the staging folder until a 'Push to repo'
+  // A designer save keeps a form's relative path ('team/deploy.yaml'), so staged
+  // forms can sit in subfolders : the whole staging tree is walked (stagedYamlFiles),
+  // not only its top level, or a nested new form was never flagged nor pushed.
+  static hasStagedForms() {
+    return stagedYamlFiles(appConfig.formsStagingPath).length > 0
+  }
+
   // the forms repositories with a 'dirty' flag (uncommitted or unpushed changes) and a 'forms' one,
-  // the config-origin repository name, and the forms folders ([{ repository (null : the local
-  // forms, in the database), folder (in it : 'forms' or ''), path (absolute ; /@content/local/forms
-  // for the local ones) }])
+  // the config-origin repository name, whether new forms are staged but not yet pushed (issue
+  // #414), and the forms folders ([{ repository (null : the local one), folder (in it : 'forms'
+  // or ''), path (absolute) }])
   static async formsRepoStatus() {
     const repositories = await Repository.findPushableRepositories()
     const configRepo = await Repository.getConfigRepoName()
@@ -1259,8 +1322,8 @@ class Repository extends CrudModel {
     const folders = await Repository.getFormsFolders()
     const formsFolders = folders.length
       ? folders.map((d) => ({ repository: d.name, folder: d.dedicated ? "forms" : "", path: d.path }))
-      : [{ repository: null, folder: "", path: "/@content/local/forms" }]
-    return { repositories: withDirty, configRepo, formsFolders }
+      : [{ repository: null, folder: "", path: path.resolve(appConfig.formsFolderPath) }]
+    return { repositories: withDirty, configRepo, staged: Repository.hasStagedForms(), formsFolders }
   }
 
   // each repository with `unpushed` : its working tree has changes not committed, or commits not
@@ -1388,8 +1451,44 @@ class Repository extends CrudModel {
     return fs.existsSync(formsSub) ? formsSub : repoDir
   }
 
+  // move every staged new form into this repository's forms folder (issue #414) ;
+  // staged forms are the new files the designer created that are not yet bound
+  // to a repository. Returns the list of moved file names.
+  //
+  // The staging tree is walked recursively and every form keeps its RELATIVE path
+  // in the repository ('team/deploy.yaml' lands in '<forms folder>/team/deploy.yaml') :
+  // a designer save writes a form to its relative path, and only moving the top
+  // level left nested new forms behind in staging forever.
+  static flushStagingInto(name) {
+    const stagingPath = appConfig.formsStagingPath
+    if (!fs.existsSync(stagingPath)) {
+      return []
+    }
+    const moved = []
+    const dest = Repository.formsFolderOf(name)
+    for (const rel of stagedYamlFiles(stagingPath)) {
+      const target = path.join(dest, rel)
+      if (fs.existsSync(target)) {
+        // refuse to clobber an existing form file ; leave it staged so the user can rename
+        logger.warning(`Staged form '${rel}' collides with an existing file in '${name}', leaving it staged`)
+        continue
+      }
+      // the parent folders of a nested form are created in the repository
+      fse.ensureDirSync(path.dirname(target))
+      fse.moveSync(path.join(stagingPath, rel), target)
+      moved.push(rel)
+    }
+    // the subfolders the move emptied are removed, the staging root itself is kept
+    removeEmptyFolders(stagingPath, true)
+    if (moved.length) {
+      logger.notice(`Assigned ${moved.length} new form(s) to repository '${name}': ${moved.join(", ")}`)
+    }
+    return moved
+  }
+
   // commit & push the working tree of a forms repository (issue #414) ; the
-  // designer saves into the tree (and the database), this publishes those saves to the remote.
+  // designer saves into the tree, this publishes those saves to the remote.
+  // New forms staged in the designer are assigned to this repository first.
   // The designer's playbooks are pushed the same way, from their repository
   // (use_for_playbooks), with their own message ; its vars files from the forms repository.
   static async sync(name, triggeredBy, message = undefined) {
@@ -1421,6 +1520,9 @@ class Repository extends CrudModel {
       }
       // the folder it reads as its root, the only one its Push stages : there, or nothing is pushed
       Repo.assertFolder(name)
+      // bind the new staged forms to this repository before committing (only a
+      // forms repo receives staged forms ; a config-only repo just pushes config)
+      if (syncRepo.use_for_forms) Repository.flushStagingInto(name)
       // a repository that only holds objects (schedules, credentials ...) says which in its commit
       const objects = objectTypesOf(syncRepo).map((key) => typeOf(key).label)
       const what = !syncRepo.use_for_forms && objects.length ? objects.join(", ").replace(/^./, (c) => c.toUpperCase()) : "Forms"
@@ -1429,8 +1531,6 @@ class Repository extends CrudModel {
       // still under the claim, as a pull reads them - left unread, the next app edit would write a
       // file deleted in git back, and the next Push resurrect it (a fresh clone was read already)
       if (!cloned && objectTypesOf(syncRepo).length) output += await (await repoObjects()).afterGit(name, syncRepo)
-      // its Designer files as the rebase left them, still under the claim
-      output += await contentAfterGit(name)
       status = "success"
     } catch (e) {
       output = e.message

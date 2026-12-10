@@ -13,14 +13,14 @@
 /*  both said, neither built.                                     */
 /*                                                                */
 /******************************************************************/
+import fs from "fs";
 import path from "path";
 import mysql from "../models/db.model.js";
 import Repo from "../models/repo.model.js";
 import Repository from "../models/repository.model.js";
 import Errors from "./errors.js";
 import logger from "./logger.js";
-import { scanTexts, forgetScans } from "./repoObjects/repoFiles.js";
-import { ContentSnapshot, rootPath } from "./contentFs.js";
+import { scanRepository, forgetScans } from "./repoObjects/repoFiles.js";
 import { fileKeyOf, fileKeysOf, fileKeyIn } from "./repoObjects/types.js";
 import { editListEntry, appendListEntries, removeListEntry, applyEdits, fileInRepository } from "./repoObjects/yamlFile.js";
 import { withWriteClaim } from "./repoObjects/engine.js";
@@ -235,9 +235,7 @@ export async function rteRepositories() {
 export async function listImages() {
   const found = [];
   for (const repository of await rteRepositories()) {
-    // its files as the database holds them (read in after each git operation)
-    const { snap, root } = await snapshotOf(repository);
-    const scan = scanTexts(Repo.folderOf(repository), snap.filesUnder(root));
+    const scan = scanRepository(Repo.folderOf(repository));
     for (const { file, value } of scan.holding("rte")) {
       for (const entry of value || []) {
         let image = entry;
@@ -348,35 +346,19 @@ export async function imageVersion(name, id) {
 // ===========================================================================
 
 /**
- * A repository's files, as the database holds them.
+ * A file of a repository, read ('' for a new one).
  *
  * Args:
- *   repository (string): the repository.
- *
- * Returns:
- *   Promise<object>: { snap (a ContentSnapshot of it), root (its path, /@content/repo/<name>) }.
- */
-async function snapshotOf(repository) {
-  const snap = await new ContentSnapshot().load([{ repository }]);
-  return { snap, root: rootPath({ repository }) };
-}
-
-/**
- * A file of a repository, read ('' for a new one) : its path checked to stay in the repository.
- *
- * Args:
- *   snap (ContentSnapshot): the repository's files.
  *   repository (string): the repository.
  *   file (string): its path in it.
  *
  * Returns:
- *   object: { p (its path in the snapshot), text }.
+ *   object: { abs, text }.
  */
-function fileOf(snap, repository, file) {
-  // refused when it leaves the repository (the same check as on disk)
-  fileInRepository(Repo.folderOf(repository), file);
-  const p = `${rootPath({ repository })}/${file}`;
-  return { p, text: snap.exists(p) ? snap.read(p) : "" };
+function fileOf(repository, file) {
+  const abs = fileInRepository(Repo.folderOf(repository), file);
+  const text = fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : "";
+  return { abs, text };
 }
 
 /**
@@ -386,7 +368,7 @@ function fileOf(snap, repository, file) {
  *
  * Args:
  *   input (object): the definition.
- *   opts (object): { original (its name before, for an existing one), user (who saves), repository (where a new one
+ *   opts (object): { original (its name before, for an existing one), repository (where a new one
  *     goes), folder (the folder of the repository a new one's own folder goes in, '' : its root) }.
  *
  * Returns:
@@ -417,8 +399,7 @@ export async function saveImage(input, opts = {}) {
     file = folderFileOf(image.name, folder);
   }
   await withWriteClaim(repository, async () => {
-    const { snap } = await snapshotOf(repository);
-    const { p, text } = fileOf(snap, repository, file);
+    const { abs, text } = fileOf(repository, file);
     let next;
     if (original) {
       next = editListEntry(withCurrentKey(text), RTE_KEY, original.name, (doc, map) => {
@@ -431,26 +412,21 @@ export async function saveImage(input, opts = {}) {
     } else {
       next = appendListEntries(withCurrentKey(text), RTE_KEY, [image], KEY_ORDER);
     }
-    snap.write(p, next);
+    await fs.promises.mkdir(path.dirname(abs), { recursive: true });
+    await fs.promises.writeFile(abs, next, "utf8");
     // renamed, in a folder of its own (its old name, holding only it, at the root or in a folder) :
-    // the folder takes the new name (each of its files moved), unless one of that name is there
+    // the folder takes the new name, unless one of that name is there already
     const parent = path.posix.dirname(path.posix.dirname(file));
     const above = parent === "." ? "" : parent;
     if (original && original.name !== image.name && file === folderFileOf(original.name, above)) {
       const alone = all.filter((f) => f.repository === repository && f.file === file).length === 1;
       // its name is a plain folder name (NAME : no slash, no leading dot), so it stays in the repository
-      const from = path.posix.dirname(p);
-      const to = `${path.posix.dirname(from)}/${image.name}`;
-      if (alone && !snap.exists(to)) {
-        for (const f of snap.filesUnder(from)) {
-          snap.write(`${to}/${f.file}`, f.text);
-          snap.remove(`${from}/${f.file}`);
-        }
+      const target = path.join(path.dirname(path.dirname(abs)), image.name);
+      if (alone && !fs.existsSync(target)) {
+        await fs.promises.rename(path.dirname(abs), target);
         file = folderFileOf(image.name, above);
       }
     }
-    // saved : the database, then the working tree for the Push
-    await snap.save({ user: opts.user });
   });
   forgetScans();
   logger.notice(`Saved execution environment '${image.name}' in ${repository}/${file}`);
@@ -462,7 +438,6 @@ export async function saveImage(input, opts = {}) {
  *
  * Args:
  *   name (string): its name.
- *   user (string|null): who removes it.
  *
  * Returns:
  *   Promise<object>: { name, repository, file }.
@@ -470,16 +445,22 @@ export async function saveImage(input, opts = {}) {
  * Raises:
  *   NotFoundError: no repository gives it.
  */
-export async function removeImage(name, user = null) {
+export async function removeImage(name) {
   const { repository, file } = await getImage(name);
   await withWriteClaim(repository, async () => {
-    const { snap } = await snapshotOf(repository);
-    const { p, text } = fileOf(snap, repository, file);
+    const { abs, text } = fileOf(repository, file);
     const out = removeListEntry(withCurrentKey(text), RTE_KEY, name);
-    // nothing left in it : the file goes (the folders it leaves empty with it, renderToTree)
-    if (out.empty) snap.remove(p);
-    else snap.write(p, out.text);
-    await snap.save({ user });
+    if (out.empty) {
+      await fs.promises.unlink(abs);
+      // its own folder goes with it, when nothing else is left in it, and each folder above it
+      // left empty so (a folder it was made in), up to the repository's root
+      const root = path.resolve(Repo.folderOf(repository));
+      let dir = path.dirname(abs);
+      while (dir.startsWith(root + path.sep) && !(await fs.promises.readdir(dir)).length) {
+        await fs.promises.rmdir(dir);
+        dir = path.dirname(dir);
+      }
+    } else await fs.promises.writeFile(abs, out.text, "utf8");
   });
   forgetScans();
   logger.notice(`Removed execution environment '${name}' from ${repository}/${file}`);

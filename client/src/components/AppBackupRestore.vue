@@ -145,10 +145,29 @@ async function triggerRestore(item) {
           </span>
         </li>
         <li class="list-group-item">
+          <strong>{{ t('admin.backups.configYaml') }}:</strong>
+          <span v-if="backup.configYamlExists">
+            {{ backup.configYamlName }} ({{ Helpers.humanFileSize(backup.configYamlSize) }})
+          </span>
+          <span v-else>
+            {{ t('admin.backups.notFound') }}
+          </span>
+        </li>
+        <li class="list-group-item">
           <strong>{{ t('admin.backups.envFile') }}:</strong>
           <span v-if="backup.envFileExists">
             {{ backup.envFileName }} ({{ Helpers.humanFileSize(backup.envFileSize) }})
             <div class="form-text">{{ t('admin.backups.envFileHelp') }}</div>
+          </span>
+          <span v-else>
+            {{ t('admin.backups.notFound') }}
+          </span>
+        </li>
+        <li class="list-group-item">
+          <strong>{{ t('admin.backups.formsDirectory') }}:</strong>
+          <span v-if="backup.formsDirExists">
+            {{ backup.formsDirName }}/ ({{ t('admin.backups.fileCount', backup.formsDirFileCount) }},
+            {{ Helpers.humanFileSize(backup.formsDirTotalSize) }})
           </span>
           <span v-else>
             {{ t('admin.backups.notFound') }}

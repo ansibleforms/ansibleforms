@@ -7,8 +7,6 @@
 // Importing the same mock modules here hands back the same objects, and setting
 // fields on them is how this drives the model without touching a real database.
 import { test, describe, beforeEach, afterEach, vi } from "vitest";
-// the Designer's files in a backup come from the database : none here (tests/content-backup.test.mjs)
-vi.mock("../src/lib/contentBackup.js", () => ({ writeContentBackup: async () => 0, CONTENT_BACKUP_NAME: "content.json.gz" }));
 
 // the database a restore releases the jobs and claims of the backup's time in : every
 // statement recorded, never a real connection
@@ -110,16 +108,15 @@ describe("doBackup leaves nothing behind when it fails", () => {
     assert.deepEqual(await listFolders(), [], "an empty dump is not a restore point");
   });
 
-  test("a successful dump keeps the folder and writes meta.yaml, no config.yaml or forms folder", async () => {
+  test("a successful dump keeps the folder, copies config.yaml and writes meta.yaml", async () => {
     const result = await BackupModel.doBackup("good one");
     assert.equal((await listFolders()).length, 1);
     const meta = await fs.readFile(path.join(result.backupFolder, "meta.yaml"), "utf8");
     assert.match(meta, /good one/);
     // a new file : it starts with the document start marker
     assert.equal(meta, "---\ndescription: good one\n");
-    // since 7.11.0 the Designer's files are in the dump : config.yaml and the forms folder are not copied
-    await assert.rejects(fs.access(path.join(result.backupFolder, "config.yaml")));
-    await assert.rejects(fs.access(path.join(result.backupFolder, "forms")));
+    const copied = await fs.readFile(path.join(result.backupFolder, "config.yaml"), "utf8");
+    assert.match(copied, /categories/);
   });
 });
 
@@ -212,16 +209,19 @@ describe("the environment file is captured but never silently restored", () => {
     assert.match(text, /removed from this backup on purpose/);
   });
 
-  test("a backup of before 7.11.0 : its forms folder's symbolic links are restored as links", async () => {
+  test("the forms folder's symbolic links are listed beside its copy, and restored as links", async () => {
     const shared = path.join(tmpRoot, "shared");
     await fs.mkdir(shared, { recursive: true });
     await fs.writeFile(path.join(shared, "s.yaml"), "shared");
-    // the backup as 7.11 wrote it : the forms folder's copy, and its links listed beside it
-    const folder = path.join(tmpRoot, "links");
-    await fs.mkdir(path.join(folder, "forms", "linked"), { recursive: true });
-    await fs.writeFile(path.join(folder, "forms", "linked", "s.yaml"), "shared");
-    await fs.writeFile(path.join(folder, "forms-links.json"), JSON.stringify({ links: [{ path: "linked", target: "../../shared" }] }));
     await fs.mkdir(appConfig.formsFolderPath, { recursive: true });
+    await fs.symlink("../../shared", path.join(appConfig.formsFolderPath, "linked"));
+    const folder = path.join(tmpRoot, "links");
+    await fs.mkdir(folder, { recursive: true });
+    await BackupModel.backupFormsAndFolder(folder);
+    const manifest = JSON.parse(await fs.readFile(path.join(folder, "forms-links.json"), "utf8"));
+    assert.deepEqual(manifest.links, [{ path: "linked", target: "../../shared" }]);
+    // the copy holds the content, for a restore where the target is gone
+    assert.equal(await fs.readFile(path.join(folder, "forms", "linked", "s.yaml"), "utf8"), "shared");
     await BackupModel.restoreFormsAndFolder(folder);
     assert.equal(await fs.readlink(path.join(appConfig.formsFolderPath, "linked")), "../../shared");
   });

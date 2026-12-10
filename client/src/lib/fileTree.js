@@ -160,11 +160,9 @@ export function explorerRoot(paths, { roots = [], folders = [], descend = true }
   const base = prefixed || own;
   const join = (...parts) => parts.filter(Boolean).join('/');
 
-  // Step 1: local content : named by its folder, the section's (/@content/local/constants :
-  // constants), its title the same, no path of the database shown ; a local folder by its own name
+  // Step 1: local content : the local folder, its rows as listed
   if (!base.repository) {
     const name = lastName(base.path);
-    if (String(base.path || '').startsWith('/@content/')) return { name, title: name, path: '' };
     return { name, title: String(base.path || name), path: '' };
   }
 

@@ -122,8 +122,8 @@ async function databaseUserCheck() {
 // the exact failure this page exists to surface.
 async function diskCheck() {
   // the backup folder is the biggest writer and is created at startup ; fall back to the
-  // repositories' folder, then the working directory
-  const candidates = [appConfig.backupPath, appConfig.repoPath, process.cwd()].filter(Boolean);
+  // config directory, which always exists
+  const candidates = [appConfig.backupPath, path.dirname(appConfig.configPath), process.cwd()];
   var stat = null, target = null;
   for (const dir of candidates) {
     try {
@@ -370,11 +370,18 @@ async function lastBackupCheck() {
   return check('lastBackup', OK, newest.date, detail);
 }
 
-// NOT a check : a fact about this instance, in the information block. The configuration is the
-// database's files always (lib/contentStore.js) ; whether one of them is a ytt template
+// NOT a check : there is no failing value for "where does the config come from". It is a
+// fact about this instance, so it goes in the information block.
 async function configSourceFacts() {
+  const settings = await Settings.findConfigYaml();
+  const inDatabase = Settings.resolveConfigInDatabase(settings);
+  // its base and each file a repository holds a key in, as they are written
   const templated = await Settings.isTemplated().catch(() => false);
-  return { source: 'database', templated };
+  return {
+    source: inDatabase ? 'database' : 'file/repository',
+    configInDatabase: inDatabase,
+    templated,
+  };
 }
 
 // A stale designer lock survives restarts and makes every config save, import and
@@ -711,13 +718,18 @@ async function storageCheck() {
 // that does not exist yet is judged by its parent, because that is what decides whether
 // it can be created.
 async function writableCheck() {
-  // the Designer's files are in the database since 7.11.0 (config.yaml and the local folders
-  // imported once) : only the local inventories are still written to a folder, for the runners
   const targets = [
+    ['config', path.dirname(appConfig.configPath)],
+    ['forms', appConfig.formsFolderPath],
+    ['formsStaging', appConfig.formsStagingPath],
     ['formsBackups', appConfig.formsBackupPath],
     ['backups', appConfig.backupPath],
     ['uploads', appConfig.uploadPath],
+    ['vars', appConfig.varsFilesPath],
     ['inventories', appConfig.inventoryPath],
+    ['workflows', appConfig.workflowsPath],
+    ['categories', appConfig.categoriesPath],
+    ['constants', appConfig.constantsPath],
     ['repositories', appConfig.repoPath],
     ['logs', logConfig.path],
   ].filter(([, dir]) => !!dir);
@@ -942,6 +954,7 @@ Health.check = async function () {
   try {
     const cfg = await configSourceFacts();
     add('configSource', cfg.source, {
+      configInDatabase: cfg.configInDatabase,
       templated: cfg.templated,
       // a ytt template is not a fault, but it puts every visual editor in read-only
       note: cfg.templated ? 'The config is a ytt template, so the designer and config editors are read-only' : null,
@@ -949,14 +962,15 @@ Health.check = async function () {
   } catch (e) {
     logger.debug(`Health info: config source unavailable: ${e.message || e}`);
   }
-  // All three in one line on purpose : 0 means 'delete nothing' for each of them, but they
-  // are separate code paths and the value is easiest to get wrong when you can only
+  // All four in one line on purpose : 0 means 'delete nothing' for each of them, but they
+  // are four separate code paths and the value is easiest to get wrong when you can only
   // see one at a time. Nightly backups are a COUNT, not days, hence the separate wording.
   const days = (n) => (Number(n) > 0 ? `${n} days` : 'never');
-  add('retention', `jobs ${days(appConfig.jobRetentionDays)}, audit ${days(appConfig.auditRetentionDays)}, backups ${appConfig.nightlyBackupRetention > 0 ? appConfig.nightlyBackupRetention : 'never'}`, {
+  add('retention', `jobs ${days(appConfig.jobRetentionDays)}, audit ${days(appConfig.auditRetentionDays)}, backups ${appConfig.nightlyBackupRetention > 0 ? appConfig.nightlyBackupRetention : 'never'}, restore points ${days(appConfig.oldBackupDays)}`, {
     jobRetentionDays: appConfig.jobRetentionDays,
     auditRetentionDays: appConfig.auditRetentionDays,
     nightlyBackupRetention: appConfig.nightlyBackupRetention,
+    configRestorePointDays: appConfig.oldBackupDays,
     note: '0 deletes nothing, for every one of these',
   });
   try {

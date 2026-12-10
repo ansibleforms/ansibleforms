@@ -117,7 +117,7 @@ describe('a save in flight cannot swallow the edits typed during it', () => {
   it('the baseline is captured before the request, not after', () => {
     const fn = designer.slice(
       designer.indexOf('const formConfig = assembleForms();'),
-      designer.indexOf('toast.success(names.length'),
+      designer.indexOf("toast.success(t('designer.formsSaved'))"),
     );
     const capture = fn.indexOf('captureBaseline()');
     const send = fn.indexOf('await Form.save(');
