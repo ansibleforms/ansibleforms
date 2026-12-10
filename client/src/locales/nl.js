@@ -2579,9 +2579,8 @@ export default {
       folder: 'Map',
       date: 'Datum',
       description: 'Beschrijving',
-      backupFile: 'Back-up bestand',
+      backupFile: 'Databaseback-up',
       notFound: 'Niet gevonden',
-      configYaml: 'config.yaml',
       // one per folder a backup holds (server BACKUP_FOLDERS)
       folders: {
         forms: 'Formulieren map',

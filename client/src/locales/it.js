@@ -2581,9 +2581,8 @@ export default {
       folder: 'Cartella',
       date: 'Data',
       description: 'Descrizione',
-      backupFile: 'File di backup',
+      backupFile: 'Backup del database',
       notFound: 'Non trovato',
-      configYaml: 'config.yaml',
       // one per folder a backup holds (server BACKUP_FOLDERS)
       folders: {
         forms: 'Directory moduli',

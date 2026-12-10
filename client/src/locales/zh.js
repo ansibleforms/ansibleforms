@@ -2465,9 +2465,8 @@ export default {
       folder: '文件夹',
       date: '日期',
       description: '描述',
-      backupFile: '备份文件',
+      backupFile: '数据库备份',
       notFound: '未找到',
-      configYaml: 'config.yaml',
       // one per folder a backup holds (server BACKUP_FOLDERS)
       folders: {
         forms: '表单目录',

@@ -2586,9 +2586,8 @@ export default {
       folder: 'Pasta',
       date: 'Data',
       description: 'Descrição',
-      backupFile: 'Ficheiro de cópia de segurança',
+      backupFile: 'Cópia da base de dados',
       notFound: 'Não encontrado',
-      configYaml: 'config.yaml',
       // one per folder a backup holds (server BACKUP_FOLDERS)
       folders: {
         forms: 'Diretório de formulários',

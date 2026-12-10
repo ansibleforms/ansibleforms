@@ -2601,9 +2601,8 @@ export default {
       folder: 'Ordner',
       date: 'Datum',
       description: 'Beschreibung',
-      backupFile: 'Backup-Datei',
+      backupFile: 'Datenbanksicherung',
       notFound: 'Nicht gefunden',
-      configYaml: 'config.yaml',
       // one per folder a backup holds (server BACKUP_FOLDERS)
       folders: {
         forms: 'Formularverzeichnis',

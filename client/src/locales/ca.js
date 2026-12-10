@@ -2655,9 +2655,8 @@ export default {
       folder: 'Carpeta',
       date: 'Data',
       description: 'Descripció',
-      backupFile: 'Fitxer de còpia de seguretat',
+      backupFile: 'Còpia de la base de dades',
       notFound: "No s'ha trobat",
-      configYaml: 'config.yaml',
       // one per folder a backup holds (server BACKUP_FOLDERS)
       folders: {
         forms: 'Directori de formularis',

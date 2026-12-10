@@ -144,11 +144,6 @@ async function triggerRestore(item) {
             {{ t('admin.backups.notFound') }}
           </span>
         </li>
-        <!-- config.yaml : deprecated, listed only when the backup has one -->
-        <li v-if="backup.configYamlExists" class="list-group-item">
-          <strong>{{ t('admin.backups.configYaml') }}:</strong>
-          {{ backup.configYamlName }} ({{ Helpers.humanFileSize(backup.configYamlSize) }})
-        </li>
         <li class="list-group-item">
           <strong>{{ t('admin.backups.envFile') }}:</strong>
           <span v-if="backup.envFileExists">

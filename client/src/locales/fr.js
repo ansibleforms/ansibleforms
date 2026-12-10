@@ -2657,9 +2657,8 @@ export default {
       folder: 'Dossier',
       date: 'Date',
       description: 'Description',
-      backupFile: 'Fichier de sauvegarde',
+      backupFile: 'Sauvegarde de la base de données',
       notFound: 'Introuvable',
-      configYaml: 'config.yaml',
       // one per folder a backup holds (server BACKUP_FOLDERS)
       folders: {
         forms: 'Répertoire des formulaires',

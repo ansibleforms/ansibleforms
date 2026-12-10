@@ -2590,9 +2590,8 @@ export default {
       folder: 'Carpeta',
       date: 'Fecha',
       description: 'Descripción',
-      backupFile: 'Archivo de copia de seguridad',
+      backupFile: 'Copia de la base de datos',
       notFound: 'No encontrado',
-      configYaml: 'config.yaml',
       // one per folder a backup holds (server BACKUP_FOLDERS)
       folders: {
         forms: 'Directorio de formularios',

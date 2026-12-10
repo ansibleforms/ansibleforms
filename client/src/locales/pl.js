@@ -2636,9 +2636,8 @@ export default {
       folder: 'Folder',
       date: 'Data',
       description: 'Opis',
-      backupFile: 'Plik kopii zapasowej',
+      backupFile: 'Kopia bazy danych',
       notFound: 'Nie znaleziono',
-      configYaml: 'config.yaml',
       // one per folder a backup holds (server BACKUP_FOLDERS)
       folders: {
         forms: 'Katalog formularzy',

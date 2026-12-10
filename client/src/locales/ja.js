@@ -2530,9 +2530,8 @@ export default {
       folder: 'フォルダー',
       date: '日付',
       description: '説明',
-      backupFile: 'バックアップファイル',
+      backupFile: 'データベースのバックアップ',
       notFound: '見つかりません',
-      configYaml: 'config.yaml',
       // one per folder a backup holds (server BACKUP_FOLDERS)
       folders: {
         forms: 'フォームディレクトリ',
