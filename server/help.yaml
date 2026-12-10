@@ -236,13 +236,15 @@
     version: 6.1.0
     type: string
     allowed: a valid file path
-    short: config.yaml path
+    short: config.yaml path (deprecated)
     default: "%PERSISTENT_FOLDER%/config.yaml"
     description: | 
-      The config.yaml file contains the base configuration (the roles).  The categories and the
-      constants are in files of their own (CATEGORIES_PATH, CONSTANTS_PATH): the ones a config.yaml
-      of before holds move there on the start.  Forms are not in this file either: they are stored
-      in the forms folder (FORMS_FOLDER_PATH).
+      **Deprecated since 7.11.0, removed in 8.0.** config.yaml held the base configuration: the
+      roles, the categories and the constants. Each is in files of its own now (ROLES_PATH,
+      CATEGORIES_PATH, CONSTANTS_PATH, or a repository used for them): the ones config.yaml holds
+      move there on the start, after a restore point. What cannot move (a ytt template, a read
+      only file) stays in config.yaml and is read from it until 8.0, said in the log. Forms are not
+      in this file: they are in the forms folder (FORMS_FOLDER_PATH).
   - name: CONFIG_SEED_PATH
     version: 6.3.0
     type: string
@@ -1472,13 +1474,12 @@
     - name: 1
       description: Enables the config.yaml in database
     default: 0
-    short: Store the configuration in the database
-    hint: Stores config.yaml in the database instead of on disk.
+    short: Store the configuration in the database (deprecated)
     description: | 
-      If you use git repositories to store the forms, you can choose to store the master config.yaml in git as well.  
-      Or, you can choose to have the config.yaml in the database instead. Having a clean separation: master config.yaml in database, and the actual forms in git.
-      
-      This gives the config.yaml in the database the highest priority in the loading order.
+      **Deprecated since 7.11.0, removed in 8.0.** Kept config.yaml in the database instead of on
+      disk. The roles, the categories and the constants of that database copy move into files of
+      their own on the start (ROLES_PATH, CATEGORIES_PATH, CONSTANTS_PATH, or a repository used for
+      them), after a restore point; what cannot move is read from the copy until 8.0.
     version: 6.1.0
   - name: GIT_CLONE_COMMAND
     type: string
@@ -1941,6 +1942,19 @@
       them; a job template node running one of the designer's playbooks), edited in the
       designer's Workflows section, next to the repositories used for workflows.
       A workflow form runs one with `workflow: <name>`.
+  - name: ROLES_PATH
+    type: string
+    allowed: a valid directory path
+    short: Roles folder
+    hint: The local roles files, edited on the Roles page.
+    default: "%PERSISTENT_FOLDER%/roles"
+    version: 7.11.0
+    description: |
+      The local roles folder: the files giving `controller_roles`, in any folder below it, edited on
+      the Roles page while no repository is used for roles. Each role is checked on its own, as a
+      repository's. The `roles` of config.yaml (or of its database copy) move into `roles.yaml`
+      here on the start, their comments kept, after a restore point, while this folder has none of
+      them yet and config.yaml is no ytt template.
   - name: CATEGORIES_PATH
     type: string
     allowed: a valid directory path
@@ -2129,8 +2143,7 @@
   link: forms
   itemName: attribute
   description: |
-    AnsibleForms reads the forms configuration from the main `config.yaml` file.   
-    The config.yaml file contains the `roles`.  The `categories` and the `constants` live in files of their own, under `controller_categories` and `controller_constants`: in the local folders (`CATEGORIES_PATH`, `CONSTANTS_PATH`) or in a repository used for them.  The ones a config.yaml of before holds move into `categories.yaml` and `constants.yaml` of those folders on the start.  The forms are not in it either: each form lives in a file of its own in the `forms` folder (`FORMS_FOLDER_PATH`), or in a forms repository.  Below are the 3 main attributes of the configuration.
+    **config.yaml is deprecated since 7.11.0 and no longer read in 8.0.** The `roles`, the `categories` and the `constants` live in files of their own, under `controller_roles`, `controller_categories` and `controller_constants`: in the local folders (`ROLES_PATH`, `CATEGORIES_PATH`, `CONSTANTS_PATH`) or in a repository used for them.  The ones a config.yaml of before holds move into `roles.yaml`, `categories.yaml` and `constants.yaml` of those folders on the start, after a restore point.  The forms are not in it either: each form lives in a file of its own in the `forms` folder (`FORMS_FOLDER_PATH`), or in a forms repository.  Below are the 3 main attributes of the configuration.
   items:
   - name: categories
     type: array
@@ -7243,14 +7256,13 @@
         each repository involved and on each one's page. The designer refuses a new form whose name another
         forms repository already defines
       
-      **Configuration File Discovery:**
-      - AnsibleForms will use the FIRST config.yaml found across all form repositories, in the order they were added
-      - If multiple config files are found, a warning is logged
-      - You can have a single central config repository for shared categories/roles/constants
-      - Or use the local `persistent/config.yaml` file (checked if no repository config found)
+      **Roles, categories and constants:**
+      - Each comes from the repository marked for it (Use for roles, categories, constants), in files of their own
+      - Without one, from the local folders (`ROLES_PATH`, `CATEGORIES_PATH`, `CONSTANTS_PATH`)
+      - config.yaml is deprecated since 7.11.0: its keys move into those files, and it is no longer read in 8.0
       
       **Best Practices:**
-      - Keep config.yaml in only ONE repository or use the local persistent/config.yaml
+      - Keep the roles, the categories and the constants in one repository, or in the local folders
       - Organize forms by team/project using separate repositories
       - Use unique form names across all repositories to avoid conflicts
       - Repository order matters: forms are loaded in the order the repositories were added
@@ -7258,7 +7270,7 @@
       **Example Setup:**
       ```
       Repository 1 (Central Config):
-        - config.yaml (categories, roles, constants)
+        - roles.yaml, categories/categories.yaml, constants/constants.yaml
       
       Repository 2 (Network Team):
         - forms/
@@ -8630,7 +8642,7 @@
       
       ## Repository Switches (6.1.0+)
       
-      - **use for config** - Repository contains config.yaml (categories, roles, constants)
+      - **use for roles, categories, constants** - Repository contains their files (`controller_roles`, `controller_categories`, `controller_constants`; config.yaml is deprecated since 7.11.0)
       - **use for forms** - Repository contains forms (supports multiple repositories, forms are merged)
       - **use for playbooks** - Repository contains Ansible playbooks and roles
       - **use for vars files** - Repository contains vars files for forms
@@ -8639,7 +8651,7 @@
       
       Each repository can contain subfolders or files directly in the root:
       
-      - **config.yaml** - Placed in repository root (when using "use for config")
+      - **roles.yaml**, **categories/**, **constants/** - Their files, in any folder (when using "use for roles, categories, constants")
       - **forms/** subfolder or root - Forms YAML files (when using "use for forms")
       - **playbooks/** subfolder or root - Ansible playbooks (when using "use for playbooks")
       - **vars/** subfolder or root - Vars files (when using "use for vars files")
@@ -8650,7 +8662,7 @@
       
       **Single repository approach** (all in one):
       - Enable all switches on one repository
-      - Structure: `config.yaml` in root, `forms/`, `playbooks/`, and `vars/` subfolders
+      - Structure: `roles.yaml` in root, `categories/`, `constants/`, `forms/`, `playbooks/`, and `vars/` subfolders
       
       **Multiple repository approach** (separated):
       - Use separate repositories for config, forms, playbooks, and vars files
@@ -8658,18 +8670,17 @@
       - Forms can come from multiple repositories (will be merged)
       
       **Important notes:**
-      - Only ONE repository should have "use for config" enabled (warning if multiple)
+      - Only ONE repository should be used for each of the roles, the categories and the constants
       - Only ONE repository should have "use for playbooks" enabled (playbooks cannot be merged)
       - Only ONE repository should have "use for vars files" enabled
       - MULTIPLE repositories can have "use for forms" enabled (forms will be merged)
       
       ## Configuration Priority
       
-      Config loading (first match wins):
-      1. Database (if imported)
-      2. Repository with "use for config" enabled
-      3. Repository with "use for forms" enabled (backwards compatibility)
-      4. Local CONFIG_PATH file
+      The roles, the categories and the constants, each (first match wins):
+      1. The repository used for it
+      2. Its local folder (`ROLES_PATH`, `CATEGORIES_PATH`, `CONSTANTS_PATH`)
+      3. config.yaml (deprecated since 7.11.0, no longer read in 8.0): what could not move into files of their own
       
       ## Additional Features
       

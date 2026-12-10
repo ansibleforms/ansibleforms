@@ -974,9 +974,10 @@
     },
     "/settings/importConfig": {
       "put": {
+        "deprecated": true,
         "tags": ["settings"],
         "summary": "Import configuration from config.yaml",
-        "description": "Loads the config.yaml (or the deprecated forms.yaml) file into the database, replacing the database copy. A restore point of that database copy is written to the backups first. Refused while the designer holds the config lock, and to a user without the admin role when the file changes the groups or users of the admin role or is a ytt template.",
+        "description": "Deprecated since 7.11.0, removed in 8.0: the roles, the categories and the constants are in files of their own. Loads the config.yaml (or the deprecated forms.yaml) file into the database, replacing the database copy. A restore point of that database copy is written to the backups first. Refused while the designer holds the config lock, and to a user without the admin role when the file changes the groups or users of the admin role or is a ytt template.",
         "security": [ { "bearerAuth": [] } ],
         "responses": {
           "200": {
@@ -1000,9 +1001,10 @@
     },
     "/settings/exportConfig": {
       "put": {
+        "deprecated": true,
         "tags": ["settings"],
         "summary": "Export configuration to config.yaml",
-        "description": "Writes the database config out to the config.yaml file (the repository copy when a use_for_config repository holds it). A restore point of the old file is written to the backups first. Refused when the database is not the active config source or holds no config, and while the designer holds the config lock.",
+        "description": "Deprecated since 7.11.0, removed in 8.0: the roles, the categories and the constants are in files of their own. Writes the database config out to the config.yaml file (the repository copy when a use_for_config repository holds it). A restore point of the old file is written to the backups first. Refused when the database is not the active config source or holds no config, and while the designer holds the config lock.",
         "security": [ { "bearerAuth": [] } ],
         "responses": {
           "200": {
