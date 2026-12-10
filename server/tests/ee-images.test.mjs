@@ -78,11 +78,11 @@ describe("in the repositories", () => {
     assert.equal(list.length, 2);
     for (const f of list) assert.match(f.error, /given 2 times/);
   });
-  test("a new one goes to rte.yaml of a folder of its name ; a save keeps the file's comments and the other entries", async () => {
+  test("a new one goes to execution_environment.yaml of a folder of its name ; a save keeps the file's comments and the other entries", async () => {
     await images.saveImage({ name: "rte-new" });
-    assert.match(read("images", "rte-new/rte.yaml"), /runner_execution_environments:\n\s+- name: rte-new/);
+    assert.match(read("images", "rte-new/execution_environment.yaml"), /runner_execution_environments:\n\s+- name: rte-new/);
     // a new file : it starts with the document start marker
-    assert.match(read("images", "rte-new/rte.yaml"), /^---\nrunner_execution_environments:\n/);
+    assert.match(read("images", "rte-new/execution_environment.yaml"), /^---\nrunner_execution_environments:\n/);
     write("images", "teams/infra.yml", "# the infra team's images\nrunner_rte:\n  # vmware\n  - name: rte-vmware\n    base: rte-core\n  - name: rte-other\n");
     forgetScans();
     await images.saveImage({ ...VMWARE, description: "VMware playbooks" }, { original: "rte-vmware" });
@@ -105,20 +105,28 @@ describe("in the repositories", () => {
     await images.saveImage({ name: "first" });
     forgetScans();
     const saved = await images.saveImage({ name: "second" }, { original: "first" });
-    assert.equal(saved.file, "second/rte.yaml");
+    assert.equal(saved.file, "second/execution_environment.yaml");
     assert.equal(fs.existsSync(path.join(fx.ROOT, "images", "first")), false);
-    assert.match(read("images", "second/rte.yaml"), /- name: second/);
+    assert.match(read("images", "second/execution_environment.yaml"), /- name: second/);
     forgetScans();
     await images.removeImage("second");
     assert.equal(fs.existsSync(path.join(fx.ROOT, "images", "second")), false);
   });
-  test("a new one in the folder given : rte.yaml of its folder there ; renamed, its folder follows ; removed, the folders left empty go", async () => {
+  test("one in rte.yaml of its own folder, as before 7.11.0 : renamed, the folder follows, its file keeps its name", async () => {
+    write("images", "old/rte.yaml", YAML.stringify({ runner_execution_environments: [{ name: "old" }] }));
+    forgetScans();
+    const renamed = await images.saveImage({ name: "older" }, { original: "old" });
+    assert.equal(renamed.file, "older/rte.yaml");
+    assert.equal(fs.existsSync(path.join(fx.ROOT, "images", "old")), false);
+    assert.match(read("images", "older/rte.yaml"), /- name: older/);
+  });
+  test("a new one in the folder given : execution_environment.yaml of its folder there ; renamed, its folder follows ; removed, the folders left empty go", async () => {
     const saved = await images.saveImage({ name: "rte-team" }, { folder: "teams/infra/" });
-    assert.equal(saved.file, "teams/infra/rte-team/rte.yaml");
-    assert.match(read("images", "teams/infra/rte-team/rte.yaml"), /- name: rte-team/);
+    assert.equal(saved.file, "teams/infra/rte-team/execution_environment.yaml");
+    assert.match(read("images", "teams/infra/rte-team/execution_environment.yaml"), /- name: rte-team/);
     forgetScans();
     const renamed = await images.saveImage({ name: "rte-infra" }, { original: "rte-team" });
-    assert.equal(renamed.file, "teams/infra/rte-infra/rte.yaml");
+    assert.equal(renamed.file, "teams/infra/rte-infra/execution_environment.yaml");
     assert.equal(fs.existsSync(path.join(fx.ROOT, "images", "teams/infra/rte-team")), false);
     forgetScans();
     await images.removeImage("rte-infra");

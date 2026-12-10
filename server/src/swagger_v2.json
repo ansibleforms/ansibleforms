@@ -182,7 +182,7 @@
           "designer"
         ],
         "summary": "Add an execution environment",
-        "description": "Writes a new execution environment to rte.yaml in a new folder of its name, in the repository given (the only one when there is one), at its root or in the folder given. Requires designer access; a change also requires the designer lock.",
+        "description": "Writes a new execution environment to execution_environment.yaml in a new folder of its name, in the repository given (the only one when there is one), at its root or in the folder given. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
             "description": "OK"
