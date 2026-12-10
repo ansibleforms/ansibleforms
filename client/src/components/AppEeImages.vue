@@ -413,6 +413,7 @@ const root = computed(() => {
 const rows = computed(() => {
   const f = query.value;
   const images = byRepository.value.flatMap((g) => g.list).filter((img) => !f || img.name.toLowerCase().includes(f));
+  if (pendingImage.value) images.push(pendingImage.value);
   // the images of each file
   const byFile = new Map();
   for (const img of images) {
@@ -443,6 +444,15 @@ const folders = computed(() => rows.value.filter((r) => r.type !== 'image' && !r
 const allFolded = computed(() => allCollapsed(folders.value));
 // the explorer's width (useExplorerResize, as every section's)
 const { treeWidthPct, startResize } = useExplorerResize('.af-files');
+
+// the new image not saved yet (Create, then Save) : listed in the explorer at the file Save writes
+// (<folder>/<name>/execution_environment.yaml), marked as changed
+const pendingImage = computed(() => {
+  if (!isNew.value || !draft.value) return null;
+  const name = String(draft.value.name || '').trim() || '…';
+  const file = [newFolder.value, name, 'execution_environment.yaml'].filter(Boolean).join('/');
+  return { name, repository: newRepository.value, file, pending: true };
+});
 
 const byRepository = computed(() => {
   const groups = new Map();
@@ -734,10 +744,10 @@ const newNameError = computed(() => {
 });
 
 /**
- * Create : the new execution environment saved at once with its name and defaults (its file made,
- * listed in the explorer), then opened to fill in. A save refused leaves it open, not saved.
+ * Create : the new execution environment opened with its name, to fill in ; listed in the explorer
+ * at once (pendingImage), its file written by Save.
  */
-async function createImage() {
+function createImage() {
   const name = newName.value.trim();
   if (!name || newNameError.value) return;
   asking.value = false;
@@ -746,7 +756,6 @@ async function createImage() {
   draft.value = draftOf({ name });
   draft.value.ansible_core = newestFor(draft.value.python);
   original.value = '';
-  await save();
 }
 
 // ===========================================================================
@@ -1766,12 +1775,12 @@ defineExpose({
             v-else
             class="d-flex justify-content-between align-items-center py-1 tree-node tree-file"
             :class="{
-              'tree-active': item.name === selected && !isNew,
-              'tree-dirty': item.name === selected && dirty,
+              'tree-active': item.img.pending || (item.name === selected && !isNew),
+              'tree-dirty': item.img.pending || (item.name === selected && dirty),
             }"
             role="button"
             :style="{ paddingLeft: item.depth * 1.25 + 1 + 'rem' }"
-            @click="open(item.name)"
+            @click="item.img.pending || open(item.name)"
           >
             <span class="d-flex align-items-center min-w-0">
               <!-- the file it is (its own file), or one image among others of its file -->
@@ -1783,7 +1792,11 @@ defineExpose({
               <span class="text-truncate" :title="item.img.error || item.img.file">{{ item.label }}</span>
             </span>
             <span v-if="!readOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
-              <span role="button" class="tree-del-btn" @click.stop="remove(item.name)" :title="t('designer.rte.remove')"
+              <span
+                role="button"
+                class="tree-del-btn"
+                @click.stop="item.img.pending ? revert() : remove(item.name)"
+                :title="t('designer.rte.remove')"
                 ><FaIcon icon="times"
               /></span>
             </span>
