@@ -3734,7 +3734,7 @@
         group: workflow
         version: 4.0.0
         description: |
-          In ansible core we temporarily store the extravars in a json file.  After run, this file is removed.  Use this property to disable this behaviour.
+          The runner writes the extravars to a json file in the job's own private folder, removed when the job ends.  Use this property to keep that file: it is moved to the `ansibleforms-kept` folder of the runner's temporary folder (`/tmp/ansibleforms-kept/extravars_<job id>.json`), readable by the runner's user only.  The file of the credentials is never kept.
 
           **Note**: You can also dynamically set this property by using a field called `__keepExtravars__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static diff field.  The field must result in a boolean (expression or checkbox)          
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              
