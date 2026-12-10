@@ -1503,7 +1503,7 @@ defineExpose({
               >
               <div class="input-group">
                 <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="font" /></span>
-                <input id="rte-name" v-model="draft.name" class="form-control" placeholder="rte-vmware" />
+                <input id="rte-name" v-model="draft.name" class="form-control" placeholder="vmware" />
               </div>
               <div class="form-text">{{ t('designer.rte.nameHelp') }}</div>
             </div>
@@ -1656,7 +1656,7 @@ defineExpose({
                   id="rte-path"
                   v-model="draft.registry_path"
                   class="form-control"
-                  :placeholder="'af/' + (draft.name || 'rte-vmware')"
+                  :placeholder="'af/' + (draft.name || 'vmware')"
                 />
               </div>
             </div>
@@ -1823,7 +1823,7 @@ defineExpose({
             v-model="newName"
             class="form-control"
             :class="{ 'is-invalid': newNameError }"
-            placeholder="rte-vmware"
+            placeholder="vmware"
             autofocus
             @keydown.enter.prevent="createImage()"
           />
@@ -1984,7 +1984,7 @@ defineExpose({
                 id="ins-path"
                 v-model="ins.path"
                 class="form-control"
-                :placeholder="'af/' + (draft.name || 'rte-vmware')"
+                :placeholder="'af/' + (draft.name || 'vmware')"
               />
             </div>
           </template>
