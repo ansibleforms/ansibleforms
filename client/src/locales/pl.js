@@ -2499,10 +2499,6 @@ export default {
       defaultThemeHelp:
         'Motyw dla użytkowników, którzy żadnego nie wybrali. Zgodnie z przeglądarką pokazuje jasny lub ciemny jak w przeglądarce.',
       themeSystem: 'Zgodnie z przeglądarką',
-      configSource: 'Źródło konfiguracji',
-      configSourceHelp: 'Wybierz, skąd jest wczytywana konfiguracja (kategorie, role, stałe).',
-      tabConfiguration: 'Konfiguracja',
-      configSourceDatabase: 'Baza danych',
       duplicateConstantKey: "Zduplikowany klucz stałej '{key}', klucze muszą być unikalne na tym samym poziomie.",
       constantKeyRequired: 'Klucz stałej jest wymagany w wierszu {row}.',
       constantValueInvalid: "Stała '{key}' nie jest prawidłowym yaml: {error}",
@@ -2510,14 +2506,6 @@ export default {
       duplicateCategoryName: "Zduplikowana nazwa kategorii '{name}', nazwy muszą być unikalne na tym samym poziomie.",
       invalidCategoryName:
         "Nieprawidłowa nazwa kategorii w wierszu {row}: '{name}'. Nazwa musi mieć od 2 do 50 znaków i nie może zawierać '/'.",
-      importToDatabase: 'Importuj config.yaml do bazy danych',
-      exportToFile: 'Eksportuj bazę danych do config.yaml',
-      importConfirmTitle: 'Import do bazy danych',
-      importConfirmText:
-        'Spowoduje to nadpisanie konfiguracji zapisanej w bazie danych zawartością pliku config.yaml. Kontynuować?',
-      exportConfirmTitle: 'Eksport do pliku',
-      exportConfirmText:
-        'Spowoduje to nadpisanie pliku config.yaml na dysku konfiguracją zapisaną w bazie danych. Kontynuować?',
       envGroupDatabase: 'Baza danych',
       envGroupServer: 'Serwer',
       envGroupSecurity: 'Bezpieczeństwo',
@@ -2651,7 +2639,17 @@ export default {
       backupFile: 'Plik kopii zapasowej',
       notFound: 'Nie znaleziono',
       configYaml: 'config.yaml',
-      formsDirectory: 'Katalog formularzy',
+      // one per folder a backup holds (server BACKUP_FOLDERS)
+      folders: {
+        forms: 'Katalog formularzy',
+        roles: 'Katalog ról',
+        categories: 'Katalog kategorii',
+        constants: 'Katalog stałych',
+        workflows: 'Katalog workflow',
+        vars: 'Katalog plików vars',
+        inventories: 'Katalog inwentarzy',
+        staging: 'Katalog stagingu',
+      },
       envFile: 'Plik środowiska',
       envFileHelp:
         'Przywracany tylko na żądanie: opisuje hosta, z którego pochodzi kopia zapasowa. Główne sekrety (master secrets) nigdy nie są dołączane.',

@@ -2397,10 +2397,6 @@ export default {
       defaultThemeHelp:
         "The theme for users who haven't chosen one. Follow the browser shows light or dark as their browser is set.",
       themeSystem: 'Follow the browser',
-      configSource: 'Configuration source',
-      configSourceHelp: 'Choose where the configuration (categories, roles, constants) is loaded from.',
-      tabConfiguration: 'Configuration',
-      configSourceDatabase: 'Database',
       duplicateConstantKey: "Duplicate constant key '{key}', keys must be unique within the same level.",
       constantKeyRequired: 'Constant key is required on row {row}.',
       constantValueInvalid: "Constant '{key}' is not valid yaml: {error}",
@@ -2408,14 +2404,6 @@ export default {
       duplicateCategoryName: "Duplicate category name '{name}', names must be unique within the same level.",
       invalidCategoryName:
         "Invalid category name on row {row}: '{name}'. A name must be 2 to 50 characters and cannot contain '/'.",
-      importToDatabase: 'Import config.yaml to database',
-      exportToFile: 'Export database to config.yaml',
-      importConfirmTitle: 'Import to database',
-      importConfirmText:
-        'This will overwrite the configuration stored in the database with the contents of config.yaml. Continue?',
-      exportConfirmTitle: 'Export to file',
-      exportConfirmText:
-        'This will overwrite config.yaml on disk with the configuration stored in the database. Continue?',
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
       envGroupSecurity: 'Security',
@@ -2549,7 +2537,17 @@ export default {
       backupFile: 'Backup file',
       notFound: 'Not found',
       configYaml: 'config.yaml',
-      formsDirectory: 'Forms directory',
+      // one per folder a backup holds (server BACKUP_FOLDERS)
+      folders: {
+        forms: 'Forms directory',
+        roles: 'Roles directory',
+        categories: 'Categories directory',
+        constants: 'Constants directory',
+        workflows: 'Workflows directory',
+        vars: 'Vars files directory',
+        inventories: 'Inventories directory',
+        staging: 'Staging directory',
+      },
       envFile: 'Environment file',
       envFileHelp:
         'Restored on request only: it describes the host the backup came from. The master secrets are never included.',

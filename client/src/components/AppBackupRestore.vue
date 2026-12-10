@@ -144,14 +144,10 @@ async function triggerRestore(item) {
             {{ t('admin.backups.notFound') }}
           </span>
         </li>
-        <li class="list-group-item">
+        <!-- config.yaml : deprecated, listed only when the backup has one -->
+        <li v-if="backup.configYamlExists" class="list-group-item">
           <strong>{{ t('admin.backups.configYaml') }}:</strong>
-          <span v-if="backup.configYamlExists">
-            {{ backup.configYamlName }} ({{ Helpers.humanFileSize(backup.configYamlSize) }})
-          </span>
-          <span v-else>
-            {{ t('admin.backups.notFound') }}
-          </span>
+          {{ backup.configYamlName }} ({{ Helpers.humanFileSize(backup.configYamlSize) }})
         </li>
         <li class="list-group-item">
           <strong>{{ t('admin.backups.envFile') }}:</strong>
@@ -163,15 +159,10 @@ async function triggerRestore(item) {
             {{ t('admin.backups.notFound') }}
           </span>
         </li>
-        <li class="list-group-item">
-          <strong>{{ t('admin.backups.formsDirectory') }}:</strong>
-          <span v-if="backup.formsDirExists">
-            {{ backup.formsDirName }}/ ({{ t('admin.backups.fileCount', backup.formsDirFileCount) }},
-            {{ Helpers.humanFileSize(backup.formsDirTotalSize) }})
-          </span>
-          <span v-else>
-            {{ t('admin.backups.notFound') }}
-          </span>
+        <!-- one line per folder of the Designer the backup holds -->
+        <li v-for="f in backup.folders || []" :key="f.name" class="list-group-item">
+          <strong>{{ t(`admin.backups.folders.${f.name}`) }}:</strong>
+          {{ f.name }}/ ({{ t('admin.backups.fileCount', f.fileCount) }}, {{ Helpers.humanFileSize(f.totalSize) }})
         </li>
       </ul>
       <br />

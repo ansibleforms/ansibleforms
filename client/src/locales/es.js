@@ -2451,10 +2451,6 @@ export default {
       defaultThemeHelp:
         'El tema para los usuarios que no han elegido uno. Seguir el navegador lo muestra claro u oscuro según su navegador.',
       themeSystem: 'Seguir el navegador',
-      configSource: 'Origen de configuración',
-      configSourceHelp: 'Elija de dónde se carga la configuración (categorías, roles, constantes).',
-      tabConfiguration: 'Configuración',
-      configSourceDatabase: 'Base de datos',
       duplicateConstantKey: "Clave de constante '{key}' duplicada, las claves deben ser únicas en el mismo nivel.",
       constantKeyRequired: 'Se requiere una clave de constante en la fila {row}.',
       constantValueInvalid: "La constante '{key}' no es yaml válido: {error}",
@@ -2462,14 +2458,6 @@ export default {
       duplicateCategoryName: "Nombre de categoría '{name}' duplicado, los nombres deben ser únicos en el mismo nivel.",
       invalidCategoryName:
         "Nombre de categoría no válido en la fila {row}: '{name}'. Un nombre debe tener entre 2 y 50 caracteres y no puede contener '/'.",
-      importToDatabase: 'Importar config.yaml a base de datos',
-      exportToFile: 'Exportar base de datos a config.yaml',
-      importConfirmTitle: 'Importar a la base de datos',
-      importConfirmText:
-        'Esto sobrescribirá la configuración almacenada en la base de datos con el contenido de config.yaml. ¿Continuar?',
-      exportConfirmTitle: 'Exportar a archivo',
-      exportConfirmText:
-        'Esto sobrescribirá config.yaml en el disco con la configuración almacenada en la base de datos. ¿Continuar?',
       envGroupDatabase: 'Base de datos',
       envGroupServer: 'Servidor',
       envGroupSecurity: 'Seguridad',
@@ -2605,7 +2593,17 @@ export default {
       backupFile: 'Archivo de copia de seguridad',
       notFound: 'No encontrado',
       configYaml: 'config.yaml',
-      formsDirectory: 'Directorio de formularios',
+      // one per folder a backup holds (server BACKUP_FOLDERS)
+      folders: {
+        forms: 'Directorio de formularios',
+        roles: 'Directorio de roles',
+        categories: 'Directorio de categorías',
+        constants: 'Directorio de constantes',
+        workflows: 'Directorio de flujos de trabajo',
+        vars: 'Directorio de archivos vars',
+        inventories: 'Directorio de inventarios',
+        staging: 'Directorio de staging',
+      },
       envFile: 'Archivo de entorno',
       envFileHelp:
         'Se restaura solo a petición: describe el host del que proviene la copia. Los secretos maestros nunca se incluyen.',

@@ -160,6 +160,15 @@ async function describeBackup(folder) {
   const backupFileExists = await fs.stat(backupFile).then(() => true).catch(() => false);
   const backupFileSize = await getFileSize(backupFile);
   const formsDirStats = await getDirStats(formsDir);
+  // each of the Designer's local folders it holds, by its name (BACKUP_FOLDERS) : the backup's
+  // page shows one field per folder
+  const folders = [];
+  for (const f of BACKUP_FOLDERS) {
+    const dir = path.join(backupFolder, f.name);
+    if (!(await fs.stat(dir).then((st) => st.isDirectory()).catch(() => false))) continue;
+    const stats = await getDirStats(dir);
+    folders.push({ name: f.name, fileCount: stats.fileCount, totalSize: stats.totalSize });
+  }
   return {
     folder,
     date: Helpers.dateFromBackupFolder(folder),
@@ -181,7 +190,8 @@ async function describeBackup(folder) {
     configYamlSize: await getFileSize(configYaml),
     backupFileSize,
     formsDirFileCount: formsDirStats.fileCount,
-    formsDirTotalSize: formsDirStats.totalSize
+    formsDirTotalSize: formsDirStats.totalSize,
+    folders
   };
 }
 
@@ -258,9 +268,34 @@ async function copyDir(src, dest, visited = new Set()) {
   }
 }
 
-// the file in a backup folder that lists the symbolic links of the forms folder (recordLinks) :
-// the backup holds their content (copyDir follows them), the restore makes them links again
-const LINKS_MANIFEST = 'forms-links.json';
+// The Designer's local folders a backup copies, each into a folder of its name : the forms, the
+// roles, the categories and the constants (config.yaml of before split into files of their own),
+// the workflows, the vars files, the inventories and the staged forms. The playbooks
+// (ANSIBLE_PATH) are not copied : they are the runner's, kept in a repository or backed up with
+// the persistent volume. A backup of before 7.11.0 holds only the forms.
+export const BACKUP_FOLDERS = Object.freeze([
+  { name: 'forms', setting: 'formsFolderPath' },
+  { name: 'roles', setting: 'rolesPath' },
+  { name: 'categories', setting: 'categoriesPath' },
+  { name: 'constants', setting: 'constantsPath' },
+  { name: 'workflows', setting: 'workflowsPath' },
+  { name: 'vars', setting: 'varsFilesPath' },
+  { name: 'inventories', setting: 'inventoryPath' },
+  { name: 'staging', setting: 'formsStagingPath' },
+]);
+
+/**
+ * The file in a backup folder that lists the symbolic links of one of its folders (recordLinks) :
+ * the backup holds their content (copyDir follows them), the restore makes them links again.
+ * forms-links.json for the forms, as before 7.11.0, <name>-links.json for each other.
+ *
+ * Args:
+ *   name (string): the folder's name in the backup (BACKUP_FOLDERS).
+ *
+ * Returns:
+ *   string: the manifest's file name.
+ */
+const linksManifestOf = (name) => `${name}-links.json`;
 
 /**
  * The symbolic links in a folder, as they are written (readlink : a relative target stays
@@ -842,14 +877,14 @@ function formatBytes(bytes) {
  * Checks an unpacked folder is a backup this application made, and tidies it for the backup
  * path. A backup folder holds the database dump (ansibleforms.sql, written by mysqldump or
  * mariadb-dump, not empty) and meta.yaml (a mapping) ; it may hold config.yaml, managed.env, the
- * forms folder and the forms' symbolic links manifest, and nothing else.
+ * Designer's local folders (BACKUP_FOLDERS) and their symbolic links manifests, and nothing else.
  *
  * Two things a download never carries are refused or removed, as they would turn a restore into
  * something else :
  * - a managed.env holding a master secret (ENCRYPTION_SECRET, ACCESS_TOKEN_SECRET) : a backup
  *   never has one (copyEnvWithoutMasterSecrets), and restore-env would install it ;
- * - a symbolic link of the manifest whose target is absolute or leaves the forms folder : the
- *   restore would make that link in the live forms folder. It is dropped from the manifest (its
+ * - a symbolic link of a manifest whose target is absolute or leaves its folder : the restore
+ *   would make that link in the live folder. It is dropped from the manifest (its
  *   content, when the archive has it, is restored as a plain copy).
  * The special mode bits (setuid, setgid, sticky) are cleared, and managed.env is 0600.
  *
@@ -865,7 +900,8 @@ function formatBytes(bytes) {
 async function checkImportedBackup(folder) {
   const notBackup = (why) => new Errors.BadRequestError(`Not a backup made by AnsibleForms: ${why}`);
   // step 1 : only what a backup folder holds, each of its kind
-  const allowedFiles = new Set(['ansibleforms.sql', 'meta.yaml', ENV_BACKUP_NAME, LINKS_MANIFEST, 'config.yaml', path.basename(appConfig.configPath || 'config.yaml')]);
+  const allowedFiles = new Set(['ansibleforms.sql', 'meta.yaml', ENV_BACKUP_NAME, 'config.yaml', path.basename(appConfig.configPath || 'config.yaml'), ...BACKUP_FOLDERS.map((f) => linksManifestOf(f.name))]);
+  const allowedFolders = new Set(BACKUP_FOLDERS.map((f) => f.name));
   let st;
   try {
     st = await fs.lstat(folder);
@@ -874,7 +910,7 @@ async function checkImportedBackup(folder) {
   }
   if (!st.isDirectory()) throw notBackup('it holds no backup folder');
   for (const entry of await fs.readdir(folder, { withFileTypes: true })) {
-    if (entry.name === 'forms' && entry.isDirectory()) continue;
+    if (allowedFolders.has(entry.name) && entry.isDirectory()) continue;
     if (allowedFiles.has(entry.name) && entry.isFile()) continue;
     throw notBackup(`'${entry.name}' is not part of a backup`);
   }
@@ -910,25 +946,27 @@ async function checkImportedBackup(folder) {
   } catch (e) {
     if (e.code !== 'ENOENT') throw e;
   }
-  // step 5 : the links manifest, its links inside the forms folder only
-  const manifest = path.join(folder, LINKS_MANIFEST);
-  let links = null;
-  try {
-    links = JSON.parse(await fs.readFile(manifest, 'utf8')).links;
-  } catch (e) {
-    if (e.code !== 'ENOENT') throw notBackup(`${LINKS_MANIFEST} is not readable`);
-  }
-  if (links !== null) {
-    if (!Array.isArray(links)) throw notBackup(`${LINKS_MANIFEST} is not readable`);
-    const formsRoot = path.resolve('/forms');
+  // step 5 : each folder's links manifest, its links inside that folder only
+  for (const f of BACKUP_FOLDERS) {
+    const name = linksManifestOf(f.name);
+    const manifest = path.join(folder, name);
+    let links = null;
+    try {
+      links = JSON.parse(await fs.readFile(manifest, 'utf8')).links;
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw notBackup(`${name} is not readable`);
+    }
+    if (links === null) continue;
+    if (!Array.isArray(links)) throw notBackup(`${name} is not readable`);
+    const root = path.resolve(`/${f.name}`);
     const kept = links.filter((link) => {
       const rel = String(link?.path || '');
       if (!rel || typeof link.target !== 'string' || unsafeEntryPath(rel) || path.isAbsolute(link.target)) return false;
-      const resolved = path.resolve(path.dirname(path.join(formsRoot, rel)), link.target);
-      return resolved.startsWith(formsRoot + path.sep);
+      const resolved = path.resolve(path.dirname(path.join(root, rel)), link.target);
+      return resolved.startsWith(root + path.sep);
     });
     if (kept.length !== links.length) {
-      logger.warning(`Imported backup: ${links.length - kept.length} symbolic link(s) pointing outside the forms folder are restored as copies, not links`);
+      logger.warning(`Imported backup: ${links.length - kept.length} symbolic link(s) pointing outside the ${f.name} folder are restored as copies, not links`);
       await fs.writeFile(manifest, JSON.stringify({ links: kept }, null, 2), 'utf8');
     }
   }
@@ -968,9 +1006,10 @@ class BackupModel {
   }
 
   static async backupFormsAndFolder(backupFolder) {
-    logger.info(`Copying config/yaml files and forms folder to ${backupFolder}`)
+    logger.info(`Copying config.yaml, the environment file and the Designer's local folders to ${backupFolder}`)
     
-    // Backup config.yaml (new structure)
+    // config.yaml : read until 8.0 for what was not moved into files of their own (deprecated),
+    // copied while it is there
     const configFile = appConfig.configPath;
     const destConfigFile = path.join(backupFolder, path.basename(configFile));
     await copyFileIfExists(configFile, destConfigFile);
@@ -993,15 +1032,18 @@ class BackupModel {
     // Deliberately NOT restored automatically : see restoreFormsAndFolder.
     await copyEnvWithoutMasterSecrets(MANAGED_ENV_PATH, path.join(backupFolder, ENV_BACKUP_NAME));
 
-    // Backup forms directory
-    const formsDir = appConfig.formsFolderPath;
-    const destDir = path.join(backupFolder, 'forms');
-    await copyDir(formsDir, destDir);
-    // and its symbolic links : the copy above holds what they point to, this says they were
-    // links, so a restore makes them links again rather than plain copies (applyLinks)
-    const links = await recordLinks(formsDir);
-    if (links.length) {
-      await fs.writeFile(path.join(backupFolder, LINKS_MANIFEST), JSON.stringify({ links }, null, 2), 'utf8');
+    // the Designer's local folders, each into a folder of its name (BACKUP_FOLDERS) ; one not set
+    // or not there is left out
+    for (const f of BACKUP_FOLDERS) {
+      const dir = appConfig[f.setting];
+      if (!dir || !(await fs.stat(dir).then((st) => st.isDirectory()).catch(() => false))) continue;
+      await copyDir(dir, path.join(backupFolder, f.name));
+      // and its symbolic links : the copy above holds what they point to, this says they were
+      // links, so a restore makes them links again rather than plain copies (applyLinks)
+      const links = await recordLinks(dir);
+      if (links.length) {
+        await fs.writeFile(path.join(backupFolder, linksManifestOf(f.name)), JSON.stringify({ links }, null, 2), 'utf8');
+      }
     }
   }
 
@@ -1042,27 +1084,30 @@ class BackupModel {
   }
 
   static async restoreFormsAndFolder(restoreFolder) {
-    logger.info(`Restoring config/yaml files and forms folder from ${restoreFolder}`)
+    logger.info(`Restoring config.yaml and the Designer's local folders from ${restoreFolder}`)
     
     // Restore config.yaml (new structure)
     const configFile = appConfig.configPath;
     const configYamlBackup = path.join(restoreFolder, path.basename(configFile));
     await copyFileIfExists(configYamlBackup, configFile);
     
-    // Restore forms directory : REPLACED by the backup's copy (not merged into it),
-    // so forms created after the backup do not survive the restore ; see replaceDir
-    // for the staging / swap / roll back
-    const formsDir = appConfig.formsFolderPath;
-    const formsDirBackup = path.join(restoreFolder, 'forms');
-    // the symbolic links it had (a backup from before this manifest has none listed : its links
-    // come back as copies, as they always did)
-    let links = [];
-    try {
-      links = JSON.parse(await fs.readFile(path.join(restoreFolder, LINKS_MANIFEST), 'utf8')).links || [];
-    } catch (e) {
-      if (e.code !== 'ENOENT') logger.warning(`Could not read the symbolic links of the backup's forms folder, they are restored as copies: ${e.message}`);
+    // each of the Designer's local folders the backup holds : REPLACED by the backup's copy (not
+    // merged into it), so files made after the backup do not survive the restore ; see
+    // replaceDir for the staging / swap / roll back. A folder the backup does not hold (one of
+    // before 7.11.0 holds only the forms) is left as it is
+    for (const f of BACKUP_FOLDERS) {
+      const dir = appConfig[f.setting];
+      if (!dir) continue;
+      // the symbolic links it had (a backup from before this manifest has none listed : its links
+      // come back as copies, as they always did)
+      let links = [];
+      try {
+        links = JSON.parse(await fs.readFile(path.join(restoreFolder, linksManifestOf(f.name)), 'utf8')).links || [];
+      } catch (e) {
+        if (e.code !== 'ENOENT') logger.warning(`Could not read the symbolic links of the backup's ${f.name} folder, they are restored as copies: ${e.message}`);
+      }
+      await replaceDir(path.join(restoreFolder, f.name), dir, { links });
     }
-    await replaceDir(formsDirBackup, formsDir, { links });
   }
 
 
@@ -1295,8 +1340,8 @@ class BackupModel {
    * ever end up in the archive.
    *
    * What a backup folder holds : the database dump (ansibleforms.sql, its stored credentials
-   * encrypted), config.yaml, the forms folder, meta.yaml (its description), the forms' symbolic
-   * links manifest when there were any, and managed.env WITHOUT the master secrets
+   * encrypted), config.yaml, the Designer's local folders (BACKUP_FOLDERS), meta.yaml (its
+   * description), their symbolic links manifests when there were any, and managed.env WITHOUT the master secrets
    * (copyEnvWithoutMasterSecrets), which can still hold other credentials (VAULT_TOKEN, a mail
    * password) : the same 0600 file the folder holds, which is why the route is a backup operator's.
    *

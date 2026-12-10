@@ -2393,10 +2393,6 @@ export default {
       defaultThemeHelp:
         'テーマを選んでいないユーザーのテーマ。「ブラウザーに合わせる」はブラウザーの設定に合わせてライトまたはダークで表示します。',
       themeSystem: 'ブラウザーに合わせる',
-      configSource: '設定のソース',
-      configSourceHelp: '設定 (カテゴリ、ロール、定数) の読み込み元を選択します。',
-      tabConfiguration: '設定',
-      configSourceDatabase: 'データベース',
       duplicateConstantKey: "定数のキー '{key}' が重複しています。キーは同じ階層内で一意である必要があります。",
       constantKeyRequired: '{row} 行目に定数のキーが必要です。',
       constantValueInvalid: "定数 '{key}' は有効な YAML ではありません: {error}",
@@ -2404,12 +2400,6 @@ export default {
       duplicateCategoryName: "カテゴリ名 '{name}' が重複しています。名前は同じ階層内で一意である必要があります。",
       invalidCategoryName:
         "{row} 行目のカテゴリ名が無効です: '{name}'。名前は 2 から 50 文字で、'/' を含めることはできません。",
-      importToDatabase: 'config.yaml をデータベースにインポート',
-      exportToFile: 'データベースを config.yaml にエクスポート',
-      importConfirmTitle: 'データベースにインポート',
-      importConfirmText: 'データベースに保存されている設定を config.yaml の内容で上書きします。続行しますか?',
-      exportConfirmTitle: 'ファイルにエクスポート',
-      exportConfirmText: 'ディスク上の config.yaml をデータベースに保存されている設定で上書きします。続行しますか?',
       envGroupDatabase: 'データベース',
       envGroupServer: 'サーバー',
       envGroupSecurity: 'セキュリティ',
@@ -2543,7 +2533,17 @@ export default {
       backupFile: 'バックアップファイル',
       notFound: '見つかりません',
       configYaml: 'config.yaml',
-      formsDirectory: 'フォームディレクトリ',
+      // one per folder a backup holds (server BACKUP_FOLDERS)
+      folders: {
+        forms: 'フォームディレクトリ',
+        roles: 'ロールディレクトリ',
+        categories: 'カテゴリディレクトリ',
+        constants: '定数ディレクトリ',
+        workflows: 'ワークフローディレクトリ',
+        vars: 'vars ファイルディレクトリ',
+        inventories: 'インベントリディレクトリ',
+        staging: 'ステージングディレクトリ',
+      },
       envFile: '環境ファイル',
       envFileHelp:
         '要求した場合にのみ復元されます。バックアップ元のホストの情報が含まれています。マスターシークレットは含まれません。',

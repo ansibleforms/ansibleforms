@@ -2441,10 +2441,6 @@ export default {
       defaultThemeHelp:
         'Het thema voor gebruikers die er geen kozen. Browser volgen toont licht of donker zoals hun browser.',
       themeSystem: 'Browser volgen',
-      configSource: 'Configuratiebron',
-      configSourceHelp: 'Kies waar de configuratie (categorieën, rollen, constanten) wordt geladen.',
-      tabConfiguration: 'Configuratie',
-      configSourceDatabase: 'Database',
       duplicateConstantKey: "Dubbele constantesleutel '{key}', sleutels moeten uniek zijn binnen hetzelfde niveau.",
       constantKeyRequired: 'Een constantesleutel is verplicht op rij {row}.',
       constantValueInvalid: "Constante '{key}' is geen geldige yaml: {error}",
@@ -2452,14 +2448,6 @@ export default {
       duplicateCategoryName: "Dubbele categorienaam '{name}', namen moeten uniek zijn binnen hetzelfde niveau.",
       invalidCategoryName:
         "Ongeldige categorienaam op rij {row}: '{name}'. Een naam moet 2 tot 50 tekens bevatten en mag geen '/' bevatten.",
-      importToDatabase: 'config.yaml importeren naar database',
-      exportToFile: 'Database exporteren naar config.yaml',
-      importConfirmTitle: 'Importeren naar database',
-      importConfirmText:
-        'Hiermee wordt de in de database opgeslagen configuratie overschreven met de inhoud van config.yaml. Doorgaan?',
-      exportConfirmTitle: 'Exporteren naar bestand',
-      exportConfirmText:
-        'Hiermee wordt config.yaml op schijf overschreven met de in de database opgeslagen configuratie. Doorgaan?',
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
       envGroupSecurity: 'Beveiliging',
@@ -2594,7 +2582,17 @@ export default {
       backupFile: 'Back-up bestand',
       notFound: 'Niet gevonden',
       configYaml: 'config.yaml',
-      formsDirectory: 'Formulieren map',
+      // one per folder a backup holds (server BACKUP_FOLDERS)
+      folders: {
+        forms: 'Formulieren map',
+        roles: 'Rollen map',
+        categories: 'Categorieën map',
+        constants: 'Constanten map',
+        workflows: 'Workflows map',
+        vars: 'Vars-bestanden map',
+        inventories: 'Inventarissen map',
+        staging: 'Staging map',
+      },
       envFile: 'Omgevingsbestand',
       envFileHelp:
         'Alleen op verzoek hersteld: het beschrijft de host waarvan de back-up komt. De hoofdsleutels zitten er nooit in.',

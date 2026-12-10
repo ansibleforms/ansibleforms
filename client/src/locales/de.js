@@ -2461,10 +2461,6 @@ export default {
       defaultThemeHelp:
         'Das Design für Benutzer, die keines gewählt haben. Dem Browser folgen zeigt hell oder dunkel wie im Browser eingestellt.',
       themeSystem: 'Dem Browser folgen',
-      configSource: 'Konfigurationsquelle',
-      configSourceHelp: 'Wählen Sie, woher die Konfiguration (Kategorien, Rollen, Konstanten) geladen wird.',
-      tabConfiguration: 'Konfiguration',
-      configSourceDatabase: 'Datenbank',
       duplicateConstantKey:
         "Doppelter Konstantenschlüssel '{key}', Schlüssel müssen innerhalb derselben Ebene eindeutig sein.",
       constantKeyRequired: 'Auf Zeile {row} ist ein Konstantenschlüssel erforderlich.',
@@ -2473,14 +2469,6 @@ export default {
       duplicateCategoryName: "Doppelter Kategoriename '{name}', Namen müssen innerhalb derselben Ebene eindeutig sein.",
       invalidCategoryName:
         "Ungültiger Kategoriename in Zeile {row}: '{name}'. Ein Name muss 2 bis 50 Zeichen lang sein und darf kein '/' enthalten.",
-      importToDatabase: 'config.yaml in Datenbank importieren',
-      exportToFile: 'Datenbank in config.yaml exportieren',
-      importConfirmTitle: 'In Datenbank importieren',
-      importConfirmText:
-        'Dadurch wird die in der Datenbank gespeicherte Konfiguration mit dem Inhalt von config.yaml überschrieben. Fortfahren?',
-      exportConfirmTitle: 'In Datei exportieren',
-      exportConfirmText:
-        'Dadurch wird config.yaml auf der Festplatte mit der in der Datenbank gespeicherten Konfiguration überschrieben. Fortfahren?',
       envGroupDatabase: 'Datenbank',
       envGroupServer: 'Server',
       envGroupSecurity: 'Sicherheit',
@@ -2616,7 +2604,17 @@ export default {
       backupFile: 'Backup-Datei',
       notFound: 'Nicht gefunden',
       configYaml: 'config.yaml',
-      formsDirectory: 'Formularverzeichnis',
+      // one per folder a backup holds (server BACKUP_FOLDERS)
+      folders: {
+        forms: 'Formularverzeichnis',
+        roles: 'Rollenverzeichnis',
+        categories: 'Kategorienverzeichnis',
+        constants: 'Konstantenverzeichnis',
+        workflows: 'Workflow-Verzeichnis',
+        vars: 'Verzeichnis der Vars-Dateien',
+        inventories: 'Inventarverzeichnis',
+        staging: 'Staging-Verzeichnis',
+      },
       envFile: 'Umgebungsdatei',
       envFileHelp:
         'Nur auf Anfrage wiederhergestellt: sie beschreibt den Host, von dem das Backup stammt. Die Hauptschlüssel sind nie enthalten.',

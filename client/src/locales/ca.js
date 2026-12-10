@@ -2516,10 +2516,6 @@ export default {
       defaultThemeHelp:
         "El tema per als usuaris que no n'han triat cap. Segueix el navegador el mostra clar o fosc segons el navegador.",
       themeSystem: 'Segueix el navegador',
-      configSource: 'Origen de la configuració',
-      configSourceHelp: "Tria d'on es carrega la configuració (categories, rols, constants).",
-      tabConfiguration: 'Configuració',
-      configSourceDatabase: 'Base de dades',
       duplicateConstantKey: "Clau de constant duplicada '{key}', les claus han de ser úniques dins del mateix nivell.",
       constantKeyRequired: 'Cal la clau de la constant a la fila {row}.',
       constantValueInvalid: "La constant '{key}' no és YAML vàlid: {error}",
@@ -2527,14 +2523,6 @@ export default {
       duplicateCategoryName: "Nom de categoria duplicat '{name}', els noms han de ser únics dins del mateix nivell.",
       invalidCategoryName:
         "Nom de categoria no vàlid a la fila {row}: '{name}'. Un nom ha de tenir entre 2 i 50 caràcters i no pot contenir '/'.",
-      importToDatabase: 'Importa config.yaml a la base de dades',
-      exportToFile: 'Exporta la base de dades a config.yaml',
-      importConfirmTitle: 'Importa a la base de dades',
-      importConfirmText:
-        'Això sobreescriurà la configuració desada a la base de dades amb el contingut de config.yaml. Vols continuar?',
-      exportConfirmTitle: 'Exporta a un fitxer',
-      exportConfirmText:
-        'Això sobreescriurà el config.yaml del disc amb la configuració desada a la base de dades. Vols continuar?',
       envGroupDatabase: 'Base de dades',
       envGroupServer: 'Servidor',
       envGroupSecurity: 'Seguretat',
@@ -2670,7 +2658,17 @@ export default {
       backupFile: 'Fitxer de còpia de seguretat',
       notFound: "No s'ha trobat",
       configYaml: 'config.yaml',
-      formsDirectory: 'Directori de formularis',
+      // one per folder a backup holds (server BACKUP_FOLDERS)
+      folders: {
+        forms: 'Directori de formularis',
+        roles: 'Directori de rols',
+        categories: 'Directori de categories',
+        constants: 'Directori de constants',
+        workflows: 'Directori de fluxos de treball',
+        vars: 'Directori de fitxers vars',
+        inventories: "Directori d'inventaris",
+        staging: 'Directori de staging',
+      },
       envFile: "Fitxer d'entorn",
       envFileHelp:
         "Només es restaura si es demana: descriu l'amfitrió d'on prové la còpia de seguretat. Els secrets mestres no s'hi inclouen mai.",

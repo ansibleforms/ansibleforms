@@ -2443,10 +2443,6 @@ export default {
       defaultThemeHelp:
         'Il tema per gli utenti che non ne hanno scelto uno. Segui il browser lo mostra chiaro o scuro come il browser.',
       themeSystem: 'Segui il browser',
-      configSource: 'Origine configurazione',
-      configSourceHelp: 'Scegli da dove viene caricata la configurazione (categorie, ruoli, costanti).',
-      tabConfiguration: 'Configurazione',
-      configSourceDatabase: 'Database',
       duplicateConstantKey: "Chiave costante '{key}' duplicata, le chiavi devono essere univoche allo stesso livello.",
       constantKeyRequired: 'La chiave della costante è obbligatoria alla riga {row}.',
       constantValueInvalid: "La costante '{key}' non è yaml valido: {error}",
@@ -2454,14 +2450,6 @@ export default {
       duplicateCategoryName: "Nome categoria '{name}' duplicato, i nomi devono essere univoci allo stesso livello.",
       invalidCategoryName:
         "Nome categoria non valido alla riga {row}: '{name}'. Un nome deve contenere da 2 a 50 caratteri e non può contenere '/'.",
-      importToDatabase: 'Importa config.yaml nel database',
-      exportToFile: 'Esporta database su config.yaml',
-      importConfirmTitle: 'Importa nel database',
-      importConfirmText:
-        'Questo sovrascriverà la configurazione memorizzata nel database con il contenuto di config.yaml. Continuare?',
-      exportConfirmTitle: 'Esporta su file',
-      exportConfirmText:
-        'Questo sovrascriverà config.yaml sul disco con la configurazione memorizzata nel database. Continuare?',
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
       envGroupSecurity: 'Sicurezza',
@@ -2596,7 +2584,17 @@ export default {
       backupFile: 'File di backup',
       notFound: 'Non trovato',
       configYaml: 'config.yaml',
-      formsDirectory: 'Directory moduli',
+      // one per folder a backup holds (server BACKUP_FOLDERS)
+      folders: {
+        forms: 'Directory moduli',
+        roles: 'Directory ruoli',
+        categories: 'Directory categorie',
+        constants: 'Directory costanti',
+        workflows: 'Directory workflow',
+        vars: 'Directory file vars',
+        inventories: 'Directory inventari',
+        staging: 'Directory di staging',
+      },
       envFile: 'File di ambiente',
       envFileHelp:
         "Ripristinato solo su richiesta: descrive l'host da cui proviene il backup. I segreti principali non sono mai inclusi.",

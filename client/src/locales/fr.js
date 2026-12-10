@@ -2517,10 +2517,6 @@ export default {
       defaultThemeHelp:
         "Le thème des utilisateurs qui n'en ont pas choisi. Suivre le navigateur l'affiche clair ou sombre comme leur navigateur.",
       themeSystem: 'Suivre le navigateur',
-      configSource: 'Source de configuration',
-      configSourceHelp: "Choisissez d'où la configuration (catégories, rôles, constantes) est chargée.",
-      tabConfiguration: 'Configuration',
-      configSourceDatabase: 'Base de données',
       duplicateConstantKey: "Clé de constante '{key}' en double, les clés doivent être uniques au même niveau.",
       constantKeyRequired: 'Une clé de constante est requise à la ligne {row}.',
       constantValueInvalid: "La constante '{key}' n'est pas du yaml valide : {error}",
@@ -2528,14 +2524,6 @@ export default {
       duplicateCategoryName: "Nom de catégorie '{name}' en double, les noms doivent être uniques au même niveau.",
       invalidCategoryName:
         "Nom de catégorie invalide à la ligne {row} : '{name}'. Un nom doit comporter de 2 à 50 caractères et ne peut pas contenir '/'.",
-      importToDatabase: 'Importer config.yaml vers la base de données',
-      exportToFile: 'Exporter la base de données vers config.yaml',
-      importConfirmTitle: 'Importer dans la base de données',
-      importConfirmText:
-        'Cela remplacera la configuration stockée dans la base de données par le contenu de config.yaml. Continuer ?',
-      exportConfirmTitle: 'Exporter vers un fichier',
-      exportConfirmText:
-        'Cela remplacera config.yaml sur le disque par la configuration stockée dans la base de données. Continuer ?',
       envGroupDatabase: 'Base de données',
       envGroupServer: 'Serveur',
       envGroupSecurity: 'Sécurité',
@@ -2672,7 +2660,17 @@ export default {
       backupFile: 'Fichier de sauvegarde',
       notFound: 'Introuvable',
       configYaml: 'config.yaml',
-      formsDirectory: 'Répertoire des formulaires',
+      // one per folder a backup holds (server BACKUP_FOLDERS)
+      folders: {
+        forms: 'Répertoire des formulaires',
+        roles: 'Répertoire des rôles',
+        categories: 'Répertoire des catégories',
+        constants: 'Répertoire des constantes',
+        workflows: 'Répertoire des workflows',
+        vars: 'Répertoire des fichiers vars',
+        inventories: 'Répertoire des inventaires',
+        staging: 'Répertoire de staging',
+      },
       envFile: "Fichier d'environnement",
       envFileHelp:
         "Restauré uniquement sur demande : il décrit l'hôte d'origine de la sauvegarde. Les secrets maîtres n'y sont jamais inclus.",

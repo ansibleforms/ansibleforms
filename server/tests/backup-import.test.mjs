@@ -263,6 +263,23 @@ test('a link of the manifest pointing outside the forms folder is dropped, the o
   expect(kept.links).toEqual([{ path: 'inside', target: 'sub' }]);
 });
 
+test("each of the Designer's folders and its links manifest is part of a backup, a stranger folder is not", async () => {
+  const folders = ['roles', 'categories', 'constants', 'workflows', 'vars', 'inventories', 'staging'].flatMap((name) => [
+    tarEntry(`${FOLDER}/${name}/`, { type: '5' }),
+    tarEntry(`${FOLDER}/${name}/${name}.yaml`, { body: `${name}: []\n` }),
+  ]);
+  const manifest = JSON.stringify({ links: [{ path: 'inside', target: 'sub' }, { path: 'up', target: '../..' }] });
+  const res = await importArchive(tarGz(...backupEntries(), ...folders, tarEntry(`${FOLDER}/roles-links.json`, { body: manifest })));
+  expect(res.status).toBe(200);
+  const { folder } = await res.json();
+  expect(await fs.readFile(path.join(appConfig.backupPath, folder, 'roles', 'roles.yaml'), 'utf8')).toBe('roles: []\n');
+  // the link leaving the roles folder dropped, as the forms' are
+  const kept = JSON.parse(await fs.readFile(path.join(appConfig.backupPath, folder, 'roles-links.json'), 'utf8'));
+  expect(kept.links).toEqual([{ path: 'inside', target: 'sub' }]);
+  const stranger = await importArchive(tarGz(...backupEntries('20200101000001'), tarEntry('20200101000001/playbooks/', { type: '5' })));
+  expect(stranger.status).toBe(400);
+});
+
 test('an archive over the upload limit is refused with a 413', async () => {
   BackupModel.importLimits.maxArchiveBytes = 200;
   // a valid archive, with bytes enough to pass the limit
