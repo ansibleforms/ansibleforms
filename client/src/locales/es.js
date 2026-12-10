@@ -2704,7 +2704,6 @@ export default {
       newRegistry: 'Añadir registro',
       newSigningKey: 'Añadir clave de firma',
       folder: 'Carpeta',
-      rootFolder: 'Raíz del repositorio',
       folderHelp: 'Su propia carpeta va en esta carpeta del repositorio.',
       folderInvalid: "Nombres de carpeta separados por barras, sin barra inicial ni '..'.",
       folderTaken: 'Esta carpeta ya existe.',

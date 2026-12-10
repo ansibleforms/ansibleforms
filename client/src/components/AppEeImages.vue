@@ -659,7 +659,7 @@ async function newImage(folder) {
   // a folder row's own, else the last one made, else the default one (defaultFolder) ; the
   // repository's own row ('') is the default one too, its root picked in the dialog when wanted
   const wanted = folder ? folder : lastFolder.value || defaultFolder.value;
-  newFolder.value = folderChoices.value.includes(wanted) ? wanted : '';
+  newFolder.value = folderChoices.value.includes(wanted) ? wanted : defaultFolder.value;
   asking.value = true;
 }
 
@@ -669,15 +669,17 @@ const makingFolder = ref(null);
 const lastFolder = ref('');
 
 /**
- * The folders a new image may go in : those of the images' files (an image's own folder left out :
- * a folder of its name holding its own file) and those made with New folder, by path.
+ * The folders a new image may go in : execution_environments/ (the section's root in its repository,
+ * defaultFolder) and the folders under it, those of the images' files (an image's own folder left
+ * out : a folder of its name holding its own file) and those made with New folder, by path.
  */
 const folderChoices = computed(() => {
+  const top = defaultFolder.value;
   const files = images.value.map((i) => String(i.file || ''));
   const own = new Set(files.filter((f) => OWN_FILE.test(f)).map((f) => f.replace(OWN_FILE, '')));
   const found = treeFolders(files).filter((d) => !own.has(d));
-  const first = defaultFolder.value ? [defaultFolder.value] : [];
-  return [...new Set([...found, ...extraFolders.value, ...first])].sort((a, b) => a.localeCompare(b));
+  const under = (d) => !top || d === top || d.startsWith(`${top}/`);
+  return [...new Set([top, ...found, ...extraFolders.value])].filter(under).sort((a, b) => a.localeCompare(b));
 });
 
 /**
@@ -1815,12 +1817,11 @@ defineExpose({
         </div>
         <div v-if="newNameError" class="invalid-feedback d-block">{{ newNameError }}</div>
         <div v-else class="form-text">{{ t('designer.rte.nameHelp') }}</div>
-        <template v-if="folderChoices.length">
+        <template v-if="folderChoices.length > 1">
           <label class="form-label fw-bold mt-3" for="rte-new-folder">{{ t('designer.rte.folder') }}</label>
           <div class="input-group">
             <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="folder" /></span>
             <select id="rte-new-folder" v-model="newFolder" class="form-select">
-              <option value="">{{ t('designer.rte.rootFolder') }}</option>
               <option v-for="f in folderChoices" :key="f" :value="f">{{ f }}</option>
             </select>
           </div>

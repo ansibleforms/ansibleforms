@@ -2716,7 +2716,6 @@ export default {
       newRegistry: 'Registry hinzufügen',
       newSigningKey: 'Signaturschlüssel hinzufügen',
       folder: 'Ordner',
-      rootFolder: 'Wurzel des Repositorys',
       folderHelp: 'Sein eigener Ordner kommt in diesen Ordner des Repositorys.',
       folderInvalid: "Ordnernamen mit Schrägstrichen trennen, ohne führenden Schrägstrich oder '..'.",
       folderTaken: 'Diesen Ordner gibt es bereits.',

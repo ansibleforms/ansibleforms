@@ -2642,7 +2642,6 @@ export default {
       newRegistry: 'レジストリを追加',
       newSigningKey: '署名キーを追加',
       folder: 'フォルダー',
-      rootFolder: 'リポジトリのルート',
       folderHelp: '専用フォルダーはリポジトリのこのフォルダーに作成されます。',
       folderInvalid: "フォルダー名をスラッシュで区切り、先頭のスラッシュや '..' は使えません。",
       folderTaken: 'このフォルダーは既に存在します。',

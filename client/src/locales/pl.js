@@ -2748,7 +2748,6 @@ export default {
       newRegistry: 'Dodaj rejestr',
       newSigningKey: 'Dodaj klucz podpisu',
       folder: 'Folder',
-      rootFolder: 'Katalog główny repozytorium',
       folderHelp: 'Jego własny folder trafi do tego folderu repozytorium.',
       folderInvalid: "Nazwy folderów oddzielone ukośnikami, bez ukośnika na początku i '..'.",
       folderTaken: 'Ten folder już istnieje.',

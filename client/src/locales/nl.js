@@ -2692,7 +2692,6 @@ export default {
       newRegistry: 'Registry toevoegen',
       newSigningKey: 'Ondertekeningssleutel toevoegen',
       folder: 'Map',
-      rootFolder: 'Hoofdmap van de repository',
       folderHelp: 'Zijn eigen map komt in deze map van de repository.',
       folderInvalid: "Mapnamen gescheiden door slashes, zonder slash vooraan of '..'.",
       folderTaken: 'Deze map bestaat al.',

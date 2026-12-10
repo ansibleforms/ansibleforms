@@ -2768,7 +2768,6 @@ export default {
       newRegistry: 'Afegeix un registre',
       newSigningKey: 'Afegeix una clau de signatura',
       folder: 'Carpeta',
-      rootFolder: 'Arrel del repositori',
       folderHelp: 'La seva carpeta va en aquesta carpeta del repositori.',
       folderInvalid: "Noms de carpeta separats per barres, sense barra inicial ni '..'.",
       folderTaken: 'Aquesta carpeta ja existeix.',

@@ -2770,7 +2770,6 @@ export default {
       newRegistry: 'Ajouter un registre',
       newSigningKey: 'Ajouter une clé de signature',
       folder: 'Dossier',
-      rootFolder: 'Racine du dépôt',
       folderHelp: 'Son propre dossier va dans ce dossier du dépôt.',
       folderInvalid: "Des noms de dossier séparés par des barres obliques, sans barre initiale ni '..'.",
       folderTaken: 'Ce dossier existe déjà.',

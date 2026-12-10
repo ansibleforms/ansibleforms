@@ -2694,7 +2694,6 @@ export default {
       newRegistry: 'Aggiungi registro',
       newSigningKey: 'Aggiungi chiave di firma',
       folder: 'Cartella',
-      rootFolder: 'Radice del repository',
       folderHelp: 'La sua cartella va in questa cartella del repository.',
       folderInvalid: "Nomi di cartella separati da barre, senza barra iniziale né '..'.",
       folderTaken: 'Questa cartella esiste già.',

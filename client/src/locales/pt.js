@@ -2699,7 +2699,6 @@ export default {
       newRegistry: 'Adicionar registo',
       newSigningKey: 'Adicionar chave de assinatura',
       folder: 'Pasta',
-      rootFolder: 'Raiz do repositório',
       folderHelp: 'A sua própria pasta vai nesta pasta do repositório.',
       folderInvalid: "Nomes de pasta separados por barras, sem barra inicial nem '..'.",
       folderTaken: 'Esta pasta já existe.',

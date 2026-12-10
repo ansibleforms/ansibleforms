@@ -2645,7 +2645,6 @@ export default {
       newRegistry: 'Add registry',
       newSigningKey: 'Add signing key',
       folder: 'Folder',
-      rootFolder: 'Repository root',
       folderHelp: 'Its own folder goes in this folder of the repository.',
       folderInvalid: "Use folder names separated by slashes, without a leading slash or '..'.",
       folderTaken: 'This folder exists already.',

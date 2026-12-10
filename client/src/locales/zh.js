@@ -2574,7 +2574,6 @@ export default {
       newRegistry: '添加镜像仓库',
       newSigningKey: '添加签名密钥',
       folder: '文件夹',
-      rootFolder: '仓库根目录',
       folderHelp: '其专属文件夹放在仓库的此文件夹中。',
       folderInvalid: "用斜杠分隔文件夹名，不能以斜杠开头，也不能含 '..'。",
       folderTaken: '此文件夹已存在。',
