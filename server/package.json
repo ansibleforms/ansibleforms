@@ -67,7 +67,7 @@
     "semver": "~7.8.6",
     "shell-quote": "1.12.0",
     "swagger-ui-express": "~5.0.1",
-    "tar": "^8.0.4",
+    "tar": "^8.1.5",
     "thenby": "~1.4.1",
     "undici": "~8.14.0",
     "winston": "~3.19.0",
