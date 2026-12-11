@@ -228,14 +228,23 @@ export function useDesignerConfig({
   // Parsed is the honest side: assembleForms() serializes the PARSED objects, so a
   // whitespace or comment-only edit can never reach the server anyway - marking it unsaved
   // promises something the save path cannot deliver.
+  // the texts read so (each row of the tree asks for its form and its form as loaded, on every
+  // redraw) : by text, so a form is read once per text ; emptied with each load
+  const canonicalTexts = new Map();
   function parsedForm(raw) {
     if (raw === undefined) return undefined;
+    if (canonicalTexts.has(raw)) return canonicalTexts.get(raw);
+    let out;
     try {
-      return JSON.stringify(YAML.parse(raw));
+      out = JSON.stringify(YAML.parse(raw));
     } catch {
       // unparsable: fall back to the text
-      return raw;
+      out = raw;
     }
+    // each text typed is one more : emptied once there are many (read again as needed)
+    if (canonicalTexts.size > 5000) canonicalTexts.clear();
+    canonicalTexts.set(raw, out);
+    return out;
   }
   function isFormDirty(id) {
     if (!baselineRaw.value.forms[id] && forms.value[id]) return true;
@@ -283,6 +292,35 @@ export function useDesignerConfig({
   // every folder the forms files are in (lib/fileTree.js)
   const folders = computed(() => treeFolders(files.value));
 
+  // each form's YAML read once per text (by its id) : the forms list and the map of the forms read
+  // every form on each change of any of them, each keystroke included ; with hundreds of forms that
+  // was a whole read of all of them every time. A form is read again only when its own text changed.
+  const parsedForms = new Map();
+
+  /**
+   * A form's YAML, read : from the cache while its text is the same (readForm ; parsedForm is the
+   * text the tree compares, to mark a form unsaved).
+   *
+   * Args:
+   *   id (string): the form's id (form_0, form_1...).
+   *
+   * Returns:
+   *   object: { value } read, or { error } when it does not parse.
+   */
+  function readForm(id) {
+    const text = forms.value[id];
+    const hit = parsedForms.get(id);
+    if (hit && hit.text === text) return hit;
+    let entry;
+    try {
+      entry = { text, value: YAML.parse(text) };
+    } catch (error) {
+      entry = { text, error };
+    }
+    parsedForms.set(id, entry);
+    return entry;
+  }
+
   const formsObj = computed(() => {
     // Assemble the saved forms in per-file DISPLAY order, so drag-to-reorder
     // (which only updates formOrderMap) is persisted in the saved file. The
@@ -300,8 +338,11 @@ export function useDesignerConfig({
     }
     return orderedIds.map((x) => {
       try {
-        var result = YAML.parse(forms.value[x]);
-        if (result.name) {
+        const read = readForm(x);
+        if (read.error) throw read.error;
+        // a copy : the cached form itself is never changed
+        const result = read.value && typeof read.value === 'object' ? { ...read.value } : null;
+        if (result?.name) {
           const meta = formMeta.value[x];
           if (meta?.source) result.source = meta.source;
           if (meta?.repository) result.repository = meta.repository;
@@ -379,7 +420,9 @@ export function useDesignerConfig({
     }
     return Object.keys(forms.value).map((x) => {
       try {
-        var tmp = YAML.parse(forms.value[x]);
+        const read = readForm(x);
+        if (read.error) throw read.error;
+        const tmp = read.value;
         if (tmp && tmp.name) {
           return {
             id: x,
@@ -592,6 +635,9 @@ export function useDesignerConfig({
     try {
       const formConfig = await Form.loadAll();
       formsFileHashes.value = formConfig.fileHashes || {};
+      // the forms read anew : their ids (form_0, ...) are given again, none of the cache kept
+      parsedForms.clear();
+      canonicalTexts.clear();
       categories.value = YAML.stringify(formConfig.categories);
       roles.value = YAML.stringify(formConfig.roles);
       // none in the configuration : none here either (a reload keeps nothing of the text before)

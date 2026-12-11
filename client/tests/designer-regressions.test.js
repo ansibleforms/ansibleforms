@@ -171,7 +171,7 @@ describe('the tree marker and the Save button agree', () => {
   it('an unparsable buffer falls back to the raw text rather than colliding', () => {
     // two different unparsable drafts must not both stringify to the same thing
     const fn = designer.slice(designer.indexOf('function parsedForm'), designer.indexOf('function isFormDirty'));
-    expect(fn).toMatch(/catch \{\s*(\/\/[^\n]*\s*)?return raw;\s*\}/);
+    expect(fn).toMatch(/catch \{\s*(\/\/[^\n]*\s*)?(return raw|out = raw);\s*\}/);
   });
 });
 
