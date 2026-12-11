@@ -201,7 +201,9 @@ function loadFutureCounts() {
 // MOUNT
 
 onMounted(loadCounts);
-onMounted(loadFutureCounts);
+// as soon as the user's profile is known (a sign-in straight onto a jobs page opens the menu before
+// it is read : what the user may see is not known yet), and again with each new one
+watch(() => store.profile?.options, loadFutureCounts, { immediate: true });
 // a schedule or a stored job added or deleted on its page : read again when the page changes
 watch(() => route.path, loadFutureCounts);
 // and again whenever the jobs change (lib/liveEvents.js) : the counts follow a job starting,
