@@ -48,7 +48,7 @@
     "luxon": "3.7.2",
     "moment": "~2.31.0",
     "moment-timezone": "0.6.6",
-    "mongodb": "~7.9.1",
+    "mongodb": "~7.10.0",
     "mssql": "~12.8.4",
     "multer": "~2.5.0",
     "mysql2": "^3.26.0",
