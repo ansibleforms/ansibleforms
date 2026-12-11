@@ -1,7 +1,7 @@
-// The base configuration's categories and constants moved, once, into files of their own
+// The base configuration's roles, categories and constants moved, once, into files of their own
 // (models/settings.model.js moveBaseKeysToFiles, lib/configKeys.js splitBaseKey and baseKeyMoves) :
-// from the CONFIG_PATH file or the database copy into CATEGORIES_PATH/categories.yaml and
-// CONSTANTS_PATH/constants.yaml, their comments kept, after a restore point ; the configuration
+// from the CONFIG_PATH file or the database copy into ROLES_PATH/roles.yaml,
+// CATEGORIES_PATH/categories.yaml and CONSTANTS_PATH/constants.yaml, their comments kept, after a restore point ; the configuration
 // composed afterwards the same ; left as they are on a ytt template, a read only file, a folder
 // with files of them already or a repository holding them ; nothing done a second time.
 import { test, describe, beforeEach, afterEach, vi } from "vitest";
@@ -81,12 +81,13 @@ beforeEach(() => {
   appConfig.configPath = BASE;
   realConfig.formsBackupPath = tmp("af-backups-");
   realConfig.useYtt = false;
+  appConfig.rolesPath = path.join(tmp("af-local-"), "roles");
   appConfig.categoriesPath = path.join(tmp("af-local-"), "categories");
   appConfig.constantsPath = path.join(tmp("af-local-"), "constants");
   appConfig.formsFolderPath = tmp("af-forms-");
 });
 afterEach(() => {
-  for (const key of ["configPath", "categoriesPath", "constantsPath", "formsFolderPath"]) appConfig[key] = before[key];
+  for (const key of ["configPath", "rolesPath", "categoriesPath", "constantsPath", "formsFolderPath"]) appConfig[key] = before[key];
   for (const key of ["configPath", "formsBackupPath", "useYtt"]) realConfig[key] = before.real[key];
 });
 
@@ -99,6 +100,7 @@ afterEach(() => {
  */
 const composed = async () => YAML.parse(await Settings.getActiveConfig());
 
+const rolesFile = () => path.join(appConfig.rolesPath, "roles.yaml");
 const categoriesFile = () => path.join(appConfig.categoriesPath, "categories.yaml");
 const constantsFile = () => path.join(appConfig.constantsPath, "constants.yaml");
 const backups = () => fs.readdirSync(realConfig.formsBackupPath).filter((f) => /\.bak\.\d{17}$/.test(f));
@@ -134,14 +136,16 @@ describe("moved from the CONFIG_PATH file", () => {
     const served = await composed();
     const moved = await Settings.moveBaseKeysToFiles();
     assert.deepEqual(moved, [
+      { key: "roles", path: rolesFile() },
       { key: "categories", path: categoriesFile() },
       { key: "constants", path: constantsFile() },
     ]);
     // the files, their comments kept
+    assert.equal(read(rolesFile()), "---\n# who may do what\ncontroller_roles:\n  - name: admin\n    groups:\n      - local/admins\n  - name: default\n    groups: []\n");
     assert.equal(read(categoriesFile()), keys.splitBaseKey(BASE_TEXT, "categories").file);
     assert.equal(read(constantsFile()), "---\n# values the forms share\ncontroller_constants:\n  env: prod # the environment\n  ports: [80, 443]\n");
-    // the base : its header, the roles and their comment as they were
-    assert.equal(read(BASE), "# AnsibleForms configuration\n\n# who may do what\nroles:\n  - name: admin\n    groups:\n      - local/admins\n  - name: default\n    groups: []\n");
+    // the base : nothing left in it, its header kept as a comment
+    assert.equal(read(BASE), "{}\n\n# AnsibleForms configuration\n");
     // the restore point : the file as it was
     const points = backups();
     assert.equal(points.length, 1);
@@ -158,9 +162,9 @@ describe("moved from the CONFIG_PATH file", () => {
 
   test("run again : nothing done, the files and the base as the first run left them", async () => {
     await Settings.moveBaseKeysToFiles();
-    const texts = [read(BASE), read(categoriesFile()), read(constantsFile())];
+    const texts = [read(BASE), read(rolesFile()), read(categoriesFile()), read(constantsFile())];
     assert.deepEqual(await Settings.moveBaseKeysToFiles(), []);
-    assert.deepEqual([read(BASE), read(categoriesFile()), read(constantsFile())], texts);
+    assert.deepEqual([read(BASE), read(rolesFile()), read(categoriesFile()), read(constantsFile())], texts);
     assert.equal(backups().length, 1);
   });
 
@@ -173,16 +177,36 @@ describe("moved from the CONFIG_PATH file", () => {
   });
 });
 
+describe("the roles moved", () => {
+  test("served the same from their file, each checked ; a save of them on the Roles page goes to that file", async () => {
+    const served = await composed();
+    await Settings.moveBaseKeysToFiles();
+    assert.deepEqual((await composed()).roles, served.roles);
+    const sources = await keys.keySources();
+    const roles = sources.find((s) => s.key === "roles");
+    assert.deepEqual([roles.local, roles.path], [true, rolesFile()]);
+  });
+
+  test("a repository holding the roles : the base's are not moved, said", async () => {
+    fx.reset({ repositories: [{ id: 1, name: "access", use_for_roles: 1 }], settings: [{ id: 1, config_yaml: null, config_source: null }] });
+    fx.cloneEmpty("access");
+    const moved = await Settings.moveBaseKeysToFiles();
+    assert.deepEqual(moved.map((m) => m.key), ["categories", "constants"]);
+    assert.match(read(BASE), /^roles:/m);
+    assert.equal(fs.existsSync(rolesFile()), false);
+    assert.ok(said.some((l) => /The roles of .* stay there: repository 'access' holds them/.test(l)), said.join("\n"));
+  });
+});
+
 describe("moved from the database copy", () => {
   test("the base kept in the database : the files written, the copy saved without them, its restore point", async () => {
     fs.writeFileSync(BASE, "categories:\n  - name: FromTheFile\n    icon: x\n");
     fx.reset({ repositories: [], settings: [{ id: 1, config_yaml: BASE_TEXT, config_source: "database" }] });
     const served = await composed();
     const moved = await Settings.moveBaseKeysToFiles();
-    assert.deepEqual(moved.map((m) => m.key), ["categories", "constants"]);
+    assert.deepEqual(moved.map((m) => m.key), ["roles", "categories", "constants"]);
     const [row] = fx.state.tables.settings;
-    assert.doesNotMatch(row.config_yaml, /categories|constants/);
-    assert.match(row.config_yaml, /^# AnsibleForms configuration\n/);
+    assert.equal(row.config_yaml, "{}\n\n# AnsibleForms configuration\n");
     assert.equal(read(categoriesFile()), keys.splitBaseKey(BASE_TEXT, "categories").file);
     // the config file is not the base here : left as it is
     assert.equal(read(BASE), "categories:\n  - name: FromTheFile\n    icon: x\n");
@@ -225,7 +249,7 @@ describe("left as they are", () => {
     fs.writeFileSync(path.join(appConfig.categoriesPath, "teams.yaml"), "controller_categories:\n  - name: Default\n    icon: bars\n");
     const served = await composed();
     const moved = await Settings.moveBaseKeysToFiles();
-    assert.deepEqual(moved.map((m) => m.key), ["constants"]);
+    assert.deepEqual(moved.map((m) => m.key), ["roles", "constants"]);
     assert.match(read(BASE), /^categories:/m);
     assert.doesNotMatch(read(BASE), /^constants:/m);
     assert.equal(fs.existsSync(categoriesFile()), false);
@@ -237,7 +261,7 @@ describe("left as they are", () => {
     fx.reset({ repositories: [{ id: 1, name: "design", use_for_categories: 1 }], settings: [{ id: 1, config_yaml: null, config_source: null }] });
     fx.cloneEmpty("design");
     const moved = await Settings.moveBaseKeysToFiles();
-    assert.deepEqual(moved.map((m) => m.key), ["constants"]);
+    assert.deepEqual(moved.map((m) => m.key), ["roles", "constants"]);
     assert.match(read(BASE), /^categories:/m);
     assert.ok(said.some((l) => /The categories of .* stay there: repository 'design' holds them/.test(l)), said.join("\n"));
   });

@@ -7,7 +7,7 @@
 /*  (lib/repoObjects/types.js), any name, any folder. Read from   */
 /*  the files as they are, never copied into the database ; a     */
 /*  save writes the entry back where it was (its comments and     */
-/*  the rest of the file kept), a new one to rte.yaml in a folder */
+/*  the rest of the file kept), a new one to its NEW_FILE in a folder */
 /*  of its name, and Push commits and pushes. An image's          */
 /*  name is unique across the repositories : two of a name are    */
 /*  both said, neither built.                                     */
@@ -50,10 +50,12 @@ export function withCurrentKey(text) {
   for (const old of LEGACY_KEYS) out = out.replace(new RegExp(`^(["']?)${old}\\1([ \\t]*:)`, "m"), `$1${RTE_KEY}$1$2`);
   return out;
 }
-export const NEW_FILE = "rte.yaml";
+export const NEW_FILE = "execution_environment.yaml";
+// the files an image's own folder holds it in : NEW_FILE, and rte.yaml, the name before 7.11.0
+export const OWN_FILES = Object.freeze([NEW_FILE, "rte.yaml"]);
 
 /**
- * The file a new image goes to : rte.yaml of a folder of its name, the folder that holds the image
+ * The file a new image goes to : execution_environment.yaml of a folder of its name, the folder that holds the image
  * in its repository (its name is a valid folder name, NAME), at the repository's root or in the
  * folder given.
  *
@@ -363,7 +365,7 @@ function fileOf(repository, file) {
 
 /**
  * Saves an image : over its entry where its old name is (a rename included, its folder renamed with
- * it when the folder is its own), else as rte.yaml of a new folder of its name in the repository
+ * it when the folder is its own), else as execution_environment.yaml of a new folder of its name in the repository
  * given (the only one, when there is one), at its root or in the folder given.
  *
  * Args:
@@ -418,13 +420,16 @@ export async function saveImage(input, opts = {}) {
     // the folder takes the new name, unless one of that name is there already
     const parent = path.posix.dirname(path.posix.dirname(file));
     const above = parent === "." ? "" : parent;
-    if (original && original.name !== image.name && file === folderFileOf(original.name, above)) {
+    // (its own folder : its old name, holding execution_environment.yaml, or rte.yaml of before 7.11.0)
+    const base = path.posix.basename(file);
+    const ownFolder = OWN_FILES.includes(base) && path.posix.basename(path.posix.dirname(file)) === original?.name;
+    if (original && original.name !== image.name && ownFolder) {
       const alone = all.filter((f) => f.repository === repository && f.file === file).length === 1;
       // its name is a plain folder name (NAME : no slash, no leading dot), so it stays in the repository
       const target = path.join(path.dirname(path.dirname(abs)), image.name);
       if (alone && !fs.existsSync(target)) {
         await fs.promises.rename(path.dirname(abs), target);
-        file = folderFileOf(image.name, above);
+        file = above ? `${above}/${image.name}/${base}` : `${image.name}/${base}`;
       }
     }
   });

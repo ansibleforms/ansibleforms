@@ -395,6 +395,57 @@ export function makeControlPathDir(jobid) {
 }
 
 /**
+ * Makes a job's own folder for its files : the extravars, the hidden extravars holding its
+ * secrets and a re-run's limit, under the temporary folder (mkdtemp, readable by this user only).
+ * They were written into the playbook folder, a shared folder or a repository's working tree,
+ * where every job and every process reading the folder found them ; each job has its own now, as
+ * on AWX, removed when it ends (removeJobFolder).
+ *
+ * Args:
+ *   jobid (number|string): the job.
+ *
+ * Returns:
+ *   string: the folder.
+ */
+export function makeJobFolder(jobid) {
+  const safeId = String(jobid).replace(/[^0-9A-Za-z_-]/g, "");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `af_job_${safeId}_`));
+  fs.chmodSync(dir, 0o700);
+  return dir;
+}
+
+/**
+ * Removes a job's own folder (makeJobFolder) and what is left in it, quietly.
+ *
+ * Args:
+ *   dir (string): the folder, empty or none for nothing.
+ *
+ * Returns:
+ *   void
+ */
+export function removeJobFolder(dir) {
+  if (!dir) return;
+  try {
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch (e) {
+    logger.debug(`The job folder ${dir} could not be removed: ${e.message}`);
+  }
+}
+
+/**
+ * Where a job's extravars file is kept when its form says keepExtravars : a folder of the temporary
+ * folder, readable by this user only, as the job's own folder goes when the job ends.
+ *
+ * Returns:
+ *   string: the folder, made when missing.
+ */
+export function keptExtravarsFolder() {
+  const dir = path.join(os.tmpdir(), "ansibleforms-kept");
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  return dir;
+}
+
+/**
  * Removes a job's ssh connections folder (makeControlPathDir) and what is left in it, quietly :
  * an ssh still kept open has its socket gone with it, so no later job can use it.
  *
@@ -748,11 +799,14 @@ async function launchPlaybook(ev, secrets, jobid, counter, resume = null) {
   // the folder the job's ssh connections are kept open in (makeControlPathDir) : its own, so no
   // job logs in on a connection another job opened ; removed in the cleanup below
   let controlPathDir = "";
+  // the job's own folder : its extravars, hidden extravars and limit files (makeJobFolder)
+  let jobFolder = "";
   // from the moment the key is ready, every way out goes through the cleanup below : a step
   // that throws before the playbook starts (its folder, its arguments) as well as the end of
   // the playbook, so the job's ssh-agent never keeps the decrypted key once the job is over
   try {
     controlPathDir = makeControlPathDir(jobid);
+    jobFolder = makeJobFolder(jobid);
     if (sshKey) {
       try {
         const ready = await prepareSshKey(jobid, sshKey.key, sshKey.passphrase);
@@ -767,8 +821,9 @@ async function launchPlaybook(ev, secrets, jobid, counter, resume = null) {
     }
     // a credential's password is never a template
     hiddenExtravars = JSON.stringify(markUnsafe(hiddenExtravars));
-    const extravarsFileName = `extravars_${jobid}.json`;
-    const hiddenExtravarsFileName = `he_${extravarsFileName}`;
+    // in the job's own folder, never in the playbook folder : ansible-playbook gets their full paths
+    const extravarsFileName = path.join(jobFolder, `extravars_${jobid}.json`);
+    const hiddenExtravarsFileName = path.join(jobFolder, `he_extravars_${jobid}.json`);
     logger.debug(`Extravars File: ${extravarsFileName}`);
     let directory;
     try {
@@ -790,7 +845,7 @@ async function launchPlaybook(ev, secrets, jobid, counter, resume = null) {
       await currentIO().end(jobid, counter + 1, "stderr", "failed", "[ERROR]: none of the failed hosts can be re-run: their names are read by ansible as patterns");
       return false;
     }
-    const limitFileName = rerun ? `limit_${jobid}.txt` : "";
+    const limitFileName = rerun ? path.join(jobFolder, `limit_${jobid}.txt`) : "";
     const built = buildAnsibleArgs(extravars, { extravarsFileName, hiddenExtravarsFileName, vaultPassword, limitFileName });
     const inventory = built.inventory;
     // every playbook records checkpoints, where its job's I/O can store them (a socket mode)
@@ -845,8 +900,9 @@ async function launchPlaybook(ev, secrets, jobid, counter, resume = null) {
     // the key's folder and the job's ssh-agent, whatever the end (a failure, an abort, or an
     // error before the playbook started)
     if (sshKey?.cleanup) await sshKey.cleanup();
-    // and the job's ssh connections folder (makeControlPathDir)
+    // and the job's ssh connections folder (makeControlPathDir), and its own folder
     removeControlPathDir(controlPathDir);
+    removeJobFolder(jobFolder);
   }
 }
 
@@ -901,8 +957,15 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
   var limitpath;
   const removeExtravarsFiles = () => {
     for (const [file, keep] of [[filepath, keepExtravars], [he_filepath, false], [limitpath, false]]) {
-      if (!file || keep) continue;
+      if (!file) continue;
       try {
+        if (keep) {
+          // kept (keepExtravars) : out of the job's folder, which goes, into the kept folder
+          const kept = path.join(keptExtravarsFolder(), path.basename(file));
+          fs.renameSync(file, kept);
+          logger.notice(`[Job ${jobid}] Extravars kept in ${kept}`);
+          continue;
+        }
         fs.unlinkSync(file);
       } catch (e) {
         if (e.code !== "ENOENT") logger.error(`[Job ${jobid}] Could not remove ${file}: ${e.message}`);
@@ -933,20 +996,21 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
       if (!directory || !fs.existsSync(directory)) {
         throw new Error(`the playbook folder ${directory || "(none)"} does not exist on runner ${runnerIdentity()}: mount the playbooks or the repository there, or set ANSIBLE_PATH`);
       }
+      // a full path (the job's own folder, launchPlaybook) as it is ; a bare name in the folder
       if (extravarsFileName) {
         logger.debug(`Storing extravars to file ${extravarsFileName}`);
-        filepath = path.join(directory, extravarsFileName);
+        filepath = path.resolve(directory, extravarsFileName);
         // both hold the job's secrets : readable by this user only (writePrivateFile)
         writePrivateFile(filepath, extravars);
 
         logger.debug(
           `Storing hidden extravars to file ${hiddenExtravarsFileName}`
         );
-        he_filepath = path.join(directory, hiddenExtravarsFileName);
+        he_filepath = path.resolve(directory, hiddenExtravarsFileName);
         writePrivateFile(he_filepath, hiddenExtravars);
         // a re-run on the failed hosts : its hosts, one per line, readable by this user only
         if (limitFileName) {
-          limitpath = path.join(directory, limitFileName);
+          limitpath = path.resolve(directory, limitFileName);
           writePrivateFile(limitpath, limitContent);
         }
       } else {

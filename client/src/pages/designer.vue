@@ -235,6 +235,7 @@ const {
   currentForm,
   currentFormName,
   editorTarget,
+  ensureFormOpened,
   fileTextMessage,
   forms,
   formsForPreview,
@@ -530,10 +531,14 @@ watch(
 // back to the YAML, another form is previewed (or shown in the visual tab) in its place
 // a view without a YAML tab (the RTE builds, the builders) opens on its Visual one
 watch(currentTab, (tab) => (editorView.value = hasYaml(tab) ? 'yaml' : 'visual'));
-watch(currentForm, (form) => {
+watch(currentForm, async (form) => {
   if (currentTab.value !== 'Forms' || editorView.value === 'yaml') return;
   if (!form) editorView.value = 'yaml';
-  else if (editorView.value === 'preview') formsSection.value?.refreshPreview();
+  else if (editorView.value === 'preview') {
+    // its file read first (the Designer reads a file when one of its forms is opened)
+    await ensureFormOpened(form);
+    if (currentForm.value === form) formsSection.value?.refreshPreview();
+  }
 });
 
 const lockAge = computed(() => {

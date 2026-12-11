@@ -103,6 +103,20 @@ describe('the environment settings tabs', () => {
     expect(groupsOf(groups, 'BACKUP_COMMAND_TIMEOUT_SECONDS')).toEqual(['backups']);
   });
 
+  it('shows the config seed on Server, and no Configuration tab', () => {
+    expect(groupsOf(groups, 'CONFIG_SEED_PATH')).toEqual(['server']);
+    expect(groups.map((g) => g.key)).not.toContain('configuration');
+  });
+
+  it("shows the roles folder with the other Designer folders, and none of config.yaml's", () => {
+    expect(groupsOf(groups, 'ROLES_PATH')).toEqual(['jobs']);
+    // deprecated since 7.11.0, read until 8.0
+    for (const n of ['CONFIG_PATH', 'ENABLE_CONFIG_IN_DATABASE']) {
+      expect(owned.test(n), n).toBe(true);
+      expect(groupsOf(groups, n), n).toEqual([]);
+    }
+  });
+
   it('does not claim a variable that belongs to another page', () => {
     // VAULT_* have their own page, BASE_URL is reported on Status - claiming either here
     // would put an uneditable or duplicated field back on this page

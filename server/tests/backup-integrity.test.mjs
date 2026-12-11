@@ -120,6 +120,68 @@ describe("doBackup leaves nothing behind when it fails", () => {
   });
 });
 
+describe("every local folder of the Designer is backed up, one folder each", () => {
+  const FOLDERS = {
+    formsFolderPath: "forms", rolesPath: "roles", categoriesPath: "categories", constantsPath: "constants",
+    workflowsPath: "workflows", varsFilesPath: "vars", inventoryPath: "inventories", formsStagingPath: "staging",
+  };
+  const live = (setting) => path.join(tmpRoot, "live", FOLDERS[setting]);
+
+  beforeEach(async () => {
+    for (const setting of Object.keys(FOLDERS)) {
+      appConfig[setting] = live(setting);
+      await fs.mkdir(live(setting), { recursive: true });
+      await fs.writeFile(path.join(live(setting), `${FOLDERS[setting]}.yaml`), `${FOLDERS[setting]}: before\n`);
+    }
+  });
+  afterEach(() => {
+    for (const setting of Object.keys(FOLDERS)) delete appConfig[setting];
+  });
+
+  test("each folder is copied under its name and listed with its file count", async () => {
+    const { backupFolder } = await BackupModel.doBackup("folders");
+    for (const name of Object.values(FOLDERS)) {
+      assert.equal(await fs.readFile(path.join(backupFolder, name, `${name}.yaml`), "utf8"), `${name}: before\n`);
+    }
+    const described = await BackupModel.getBackupByFolder(path.basename(backupFolder));
+    assert.deepEqual(described.folders.map((f) => [f.name, f.fileCount]), Object.values(FOLDERS).map((n) => [n, 1]));
+  });
+
+  test("a folder not set or not there is left out", async () => {
+    delete appConfig.rolesPath;
+    await fs.rm(live("workflowsPath"), { recursive: true });
+    const { backupFolder } = await BackupModel.doBackup("some");
+    const names = (await BackupModel.getBackupByFolder(path.basename(backupFolder))).folders.map((f) => f.name);
+    assert.equal(names.includes("roles"), false);
+    assert.equal(names.includes("workflows"), false);
+    assert.equal(names.includes("forms"), true);
+  });
+
+  test("a restore puts each folder back, and leaves one the backup does not hold as it is", async () => {
+    const folder = path.join(tmpRoot, "restore-folders");
+    await fs.mkdir(folder, { recursive: true });
+    await BackupModel.backupFormsAndFolder(folder);
+    // a backup of before 7.11.0 : the forms only
+    await fs.rm(path.join(folder, "inventories"), { recursive: true });
+    for (const setting of Object.keys(FOLDERS)) {
+      await fs.writeFile(path.join(live(setting), `${FOLDERS[setting]}.yaml`), `${FOLDERS[setting]}: after\n`);
+      await fs.writeFile(path.join(live(setting), "new.yaml"), "made after the backup\n");
+    }
+    await BackupModel.restoreFormsAndFolder(folder);
+    for (const [setting, name] of Object.entries(FOLDERS)) {
+      const text = await fs.readFile(path.join(live(setting), `${name}.yaml`), "utf8");
+      const made = await fs.stat(path.join(live(setting), "new.yaml")).then(() => true, () => false);
+      if (name === "inventories") {
+        assert.equal(text, "inventories: after\n");
+        assert.equal(made, true);
+      } else {
+        assert.equal(text, `${name}: before\n`, name);
+        assert.equal(made, false, name);
+      }
+    }
+  });
+});
+
 describe("backup validity is reported", () => {
   test("an empty dump is invalid, a real one is valid, and list agrees with detail", async () => {
     const bad = path.join(tmpRoot, "20260101000000");

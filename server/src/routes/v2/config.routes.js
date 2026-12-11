@@ -29,6 +29,8 @@ router.put('/keyfiles/file', middleware.checkDesignerMiddleware, middleware.chec
 router.post('/keyfiles/adopt', middleware.checkDesignerMiddleware, middleware.checkFormDesignMiddleware, configController.adoptKeys);
 // get the config (no admin)
 router.get('/', middleware.checkDesignerMiddleware, configController.findAll);
+// one forms file, whole : the Designer reads a file when one of its forms is opened
+router.get('/formsfile', middleware.checkDesignerMiddleware, configController.formsFile);
 // get list, just the icons and names (no admin)
 router.get('/formlist', configController.findList);
 // every form, its roles and its runners : the settings pages' Forms tabs

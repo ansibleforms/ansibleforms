@@ -29,6 +29,7 @@ import { canonicalJson } from '../../lib/formEngine/output.js';
 import { mayEnvVar } from '../../lib/settingsSections.js';
 import { saveEnvValues, EnvSaveError, ENV_MASK } from '../../lib/envSave.js';
 import RepoObjects from '../../lib/repoObjects/index.js';
+import { formsIndex, formsOfFile, sentFileKeys, withUnsentFiles } from '../../lib/formsIndex.js';
 import { designsAllForms, designsEverything, designerConfig, designerWarnings, designerForms, designerWorkflowFiles, designerSave, assertFilesShown, assertServerCodeKept } from '../../lib/designerForms.js';
 
 /**
@@ -206,6 +207,21 @@ const saveKeyFile = async function(req,res){
     Errors.ReturnError(res, err)
   }
 }
+/**
+ * The configuration as the Designer is given it : every form (loadFullConfig), and without
+ * designAllForms only the forms of the user's roles, the subforms they use read only
+ * (lib/designerForms.js).
+ *
+ * Args:
+ *   user (object): the user, their roles and options.
+ *
+ * Returns:
+ *   Promise<object>: { categories, roles, constants, forms }.
+ */
+async function shownConfig(user){
+  var forms = await Form.load(undefined,undefined,true) // true means load all forms, not just the ones for the user
+  return designsAllForms(user) ? forms : await designerConfig(forms, user, await Form.unloaded())
+}
 const findAll = async function(req,res){
   try{
     var user = req?.user?.user || {}
@@ -216,11 +232,41 @@ const findAll = async function(req,res){
     // start could not move them yet (a config.yaml made from the template since) : the designer
     // shows each file whole ; a failure is said, the read goes on
     await Settings.moveBaseKeysToFilesQuietly()
-    var forms = await Form.load(undefined,undefined,true) // true means load all forms, not just the ones for the user
-    // without designAllForms : the forms of the user's roles, the subforms they use read only (lib/designerForms.js)
-    res.json(RestResult.single(designsAllForms(user) ? forms : await designerConfig(forms, user, await Form.unloaded())))
+    const shown = await shownConfig(user)
+    // the hash of each forms file shown, sent back with a save : a file changed meanwhile refused
+    // (Form.fileHashes)
+    const fileHashes = await Form.fileHashes(shown?.forms)
+    // ?index : each form summarized, its file read whole when it is opened (GET /config/formsfile,
+    // lib/formsIndex.js)
+    const forms = req.query?.index ? formsIndex(shown?.forms) : shown?.forms
+    res.json(RestResult.single({ ...shown, forms, fileHashes }))
   }catch(err){
     res.status(500).json(RestResult.error(i18n.t(req, 'config.failedGetFormsConfig'), helpers.getError(err)))
+  }
+}
+
+/**
+ * The forms of one forms file, whole, as the Designer is given them, with the file's hash : the
+ * Designer reads a file when one of its forms is opened (lib/formsIndex.js).
+ *
+ * Args:
+ *   req (object): the request : its query { repository (none : the local forms folder), source }.
+ *   res (object): the response : { forms, hash } (no hash : the file is not on disk).
+ */
+const formsFile = async function(req,res){
+  try{
+    var user = req?.user?.user || {}
+    if(!user.roles.includes("admin") && !user.options?.showDesigner){
+      return res.status(403).json(RestResult.error(i18n.t(req, 'config.onlyAdminsOrDesigners')))
+    }
+    const { repository, source } = req.query || {}
+    if(typeof source !== 'string' || !source) throw new Errors.BadRequestError('A forms file is required (source)')
+    const shown = await shownConfig(user)
+    const forms = formsOfFile(shown?.forms, repository || null, source)
+    const hashes = await Form.fileHashes(forms)
+    res.json(RestResult.single({ forms, hash: Object.values(hashes)[0] }))
+  }catch(err){
+    Errors.ReturnError(res, err)
   }
 }
 
@@ -497,6 +543,17 @@ const save = async function(req,res){
   if(lock.match || lock.free){
     const newConfig = new Form(req.body);
     try{
+      // files : the forms of these files only were sent (the Designer reads a file when it is
+      // opened) ; every other file's forms put back as they are on disk, so the rest of the save
+      // sees the whole document (lib/formsIndex.js)
+      const files = sentFileKeys(req.body?.files)
+      if(files){
+        try {
+          newConfig.forms = withUnsentFiles(newConfig.forms, (await shownConfig(user))?.forms, files)
+        } catch (err) {
+          return res.status(400).json(RestResult.error(i18n.t(req, 'config.failedSaveForms'), helpers.getError(err)))
+        }
+      }
       // the roles are the admin's : a designer saves forms, categories and constants
       let incomingRoles = null
       try { incomingRoles = Form.parse(newConfig)?.roles || [] } catch { incomingRoles = null }
@@ -538,7 +595,7 @@ const save = async function(req,res){
       // a name taken said without where, to a designer limited to some forms
       // homes : the file the designer puts each category and constant in
       const homes = homesOf(req.body?.homes)
-      var forms = await Form.save(newConfig, { conceal: !designsAllForms(user), homes })
+      var forms = await Form.save(newConfig, { conceal: !designsAllForms(user), homes, hashes: req.body?.hashes })
       if(forms) {
         // read back what was actually written rather than re-serializing req.body :
         // the stored document is what the recorded hash has to describe
@@ -715,6 +772,7 @@ export default {
   workflowsCredentials,
   findOne,
   findAll,
+  formsFile,
   keyFiles,
   adoptKeys,
   backups,

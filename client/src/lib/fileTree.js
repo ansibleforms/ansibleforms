@@ -187,7 +187,7 @@ export const SECTION_FOLDERS = Object.freeze({
   vars: 'vars',
   inventories: 'inventories',
   workflows: 'workflows',
-  rte: 'rte',
+  rte: 'execution_environments',
 });
 
 /**

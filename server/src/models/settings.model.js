@@ -362,9 +362,10 @@ Settings.importConfig = async function({ assertRoles } = {}){
     // imported lazily : form.model.js imports THIS module, so a static import would be a
     // cycle and Form would still be in its temporal dead zone at module-init time
     const { default: Form } = await import('./form.model.js')
-    // the categories and the constants a file of their own gives (a repository's, or the local
-    // folders' the base's were moved into : moveBaseKeysToFiles) laid over the file's, as they
-    // are served : a config.yaml without them is the usual case then, not a config without them
+    // the roles, the categories and the constants a file of their own gives (a repository's, or
+    // the local folders' the base's were moved into : moveBaseKeysToFiles) laid over the file's,
+    // as they are served : a config.yaml without them is the usual case then, not a config
+    // without them
     let served
     try {
       served = yaml.parse(composeConfig(configFile, await keySources(), (file) => fs.readFileSync(file, 'utf8'))) || {}
@@ -374,10 +375,10 @@ Settings.importConfig = async function({ assertRoles } = {}){
     // same three sections saveConfig checks - forms are validated per form on load
     Form.validateConfig({
       categories: served?.categories || parsed?.categories || [],
-      roles: parsed?.roles || [],
+      roles: served?.roles || parsed?.roles || [],
       constants: served?.constants || parsed?.constants || {}
     })
-    roles = parsed?.roles || []
+    roles = served?.roles || parsed?.roles || []
   }else{
     logger.warning(`${configPath} is a ytt template, importing it without validation`)
   }
@@ -563,10 +564,11 @@ Settings.resetMoveNoticesForTests = function () {
 }
 
 /**
- * Moves the categories and the constants the base configuration holds (the plain categories: and
- * constants: keys of the CONFIG_PATH file, or of the database copy when it serves the config) into
- * files of their own, once : CATEGORIES_PATH/categories.yaml under controller_categories: and
- * CONSTANTS_PATH/constants.yaml under controller_constants:, each holding the base's value as the
+ * Moves the roles, the categories and the constants the base configuration holds (the plain roles:,
+ * categories: and constants: keys of the CONFIG_PATH file, or of the database copy when it serves
+ * the config) into files of their own, once : ROLES_PATH/roles.yaml under controller_roles:,
+ * CATEGORIES_PATH/categories.yaml under controller_categories: and CONSTANTS_PATH/constants.yaml
+ * under controller_constants:, each holding the base's value as the
  * base writes it, its comments with it (lib/configKeys.js splitBaseKey) ; the key then taken out of
  * the base, its other lines and comments kept. The configuration composed afterwards is the same
  * (the files laid over the base, composeConfig), and the designer shows each file whole, its
@@ -609,18 +611,18 @@ Settings.moveBaseKeysToFiles = async function () {
     text = fs.readFileSync(configPath, 'utf8')
   }
   // nothing to move : said nowhere
-  if (!/^(categories|constants)\s*:/m.test(text)) return []
+  if (!/^(roles|categories|constants)\s*:/m.test(text)) return []
 
   // ---- the base left as it is : a template, a file the app cannot write ----
   if (isTemplate(text) || (!useDatabase && appConfig.useYtt)) {
-    sayMoveSkip(`The categories and the constants of ${where} stay there: it is a ytt template, move them into files of their own by hand`)
+    sayMoveSkip(`The roles, the categories and the constants of ${where} stay there: it is a ytt template, move them into files of their own by hand`)
     return []
   }
   if (!useDatabase) {
     try {
       fs.accessSync(configPath, fs.constants.W_OK)
     } catch {
-      sayMoveSkip(`The categories and the constants of ${where} stay there: the file is read only`)
+      sayMoveSkip(`The roles, the categories and the constants of ${where} stay there: the file is read only`)
       return []
     }
   }
@@ -667,7 +669,7 @@ Settings.moveBaseKeysToFilesQuietly = async function () {
   try {
     return await Settings.moveBaseKeysToFiles()
   } catch (e) {
-    logger.warning(`The categories and the constants of the base configuration could not be moved into files of their own: ${e.message || e}`)
+    logger.warning(`The roles, the categories and the constants of the base configuration could not be moved into files of their own: ${e.message || e}`)
     return []
   }
 }

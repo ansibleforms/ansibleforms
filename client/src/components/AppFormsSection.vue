@@ -80,7 +80,25 @@ const {
   textToolsOn,
   toggleCollapse,
   treeFilter,
+  ensureFormsRead,
 } = inject('designer');
+
+/**
+ * Reads the forms files given whole before a change to them (the Designer reads a file when one of
+ * its forms is opened) : a save sends the files read, so a change to a file not read would be lost.
+ *
+ * Args:
+ *   sources (Array<string|null|undefined>): the files (a form's source).
+ *   ids (string[]): forms, whose files are read too.
+ *
+ * Returns:
+ *   Promise<void>: settles once read.
+ */
+async function readFirst(sources = [], ids = []) {
+  const wanted = new Set(sources.filter((x) => x != null));
+  const inFiles = Object.keys(forms.value).filter((id) => wanted.has(formMeta.value[id]?.source));
+  await ensureFormsRead([...ids, ...inFiles]);
+}
 
 // the Add constant dialog (AppAddConstantDialog), from Insert constant
 const showAddConstant = ref(false);
@@ -585,7 +603,7 @@ function repositoryForSource(source) {
   return Object.values(formMeta.value).find((m) => m?.source === source && m?.repository)?.repository;
 }
 
-function doImport() {
+async function doImport() {
   if (busyOrTemplated.value) {
     toast.warning(t('designer.readOnly'));
     return;
@@ -600,6 +618,7 @@ function doImport() {
     toast.warning(t('designer.importNoTarget'));
     return;
   }
+  await readFirst([target]);
   const targetRepo = repositoryForSource(target);
   const renamed = [];
   let firstId = null;
@@ -917,10 +936,12 @@ function onDragStart(id, event) {
   event.dataTransfer.effectAllowed = 'move';
 }
 
-function onDropOnFile(targetSource, event) {
+async function onDropOnFile(targetSource, event) {
   event.preventDefault();
   const id = dragFormId.value;
-  if (!id || !forms.value[id]) return;
+  if (!id || !(id in forms.value)) return;
+  await readFirst([targetSource], [id]);
+  if (!forms.value[id]) return;
   if (formMeta.value[id]?.source === targetSource) return;
   if (!formMeta.value[id]) formMeta.value[id] = {};
   formMeta.value[id].source = targetSource;
@@ -928,7 +949,7 @@ function onDropOnFile(targetSource, event) {
   dropTargetId.value = null;
 }
 
-function onDropOnForm(targetId, event) {
+async function onDropOnForm(targetId, event) {
   event.preventDefault();
   event.stopPropagation();
   const dragId = dragFormId.value;
@@ -937,6 +958,7 @@ function onDropOnForm(targetId, event) {
     dragFormId.value = null;
     return;
   }
+  await readFirst([], [dragId, targetId]);
   const dragMap = idmapping.value.find((x) => x.id === dragId);
   const targetMap = idmapping.value.find((x) => x.id === targetId);
   if (!dragMap || !targetMap) {
@@ -1021,7 +1043,7 @@ function moveFormOrder(oldSource, newSource) {
   formOrderMap.value = next;
 }
 
-function doRenameFile() {
+async function doRenameFile() {
   const newName = (renameValue.value || '').trim();
   // the base file has no filename to rename (see ctxRenameFile)
   if (!renameSource.value || !newName || newName === renameSource.value) {
@@ -1032,6 +1054,7 @@ function doRenameFile() {
     toast.error(t('designer.newFileInvalid'));
     return;
   }
+  await readFirst([renameSource.value]);
   moveFormOrder(renameSource.value, newName);
   for (const id of Object.keys(forms.value)) {
     if (formMeta.value[id]?.source === renameSource.value) {
@@ -1070,13 +1093,14 @@ function uniqueFileName(source) {
 // a form belongs to lives in formMeta
 function nextFormId() {
   let idx = Object.keys(forms.value).length;
-  while (forms.value[`form_${idx}`]) idx++;
+  while (`form_${idx}` in forms.value) idx++;
   return `form_${idx}`;
 }
 
-function ctxDuplicateForm() {
+async function ctxDuplicateForm() {
   const srcId = ctxMenu.value.target.id;
   closeContextMenu();
+  await readFirst([], [srcId]);
   if (!forms.value[srcId]) return;
   try {
     const parsed = YAML.parse(forms.value[srcId]);
@@ -1094,7 +1118,7 @@ function ctxDuplicateForm() {
 // and with free form names. Written through the document api, so the comments of
 // the originals travel along (unlike the form-level duplicate, which predates
 // those helpers and round-trips through parse/stringify).
-function ctxDuplicateFile() {
+async function ctxDuplicateFile() {
   const source = ctxMenu.value.target.source;
   closeContextMenu();
   if (busyOrTemplated.value) {
@@ -1104,6 +1128,7 @@ function ctxDuplicateFile() {
   // the base file is not a file on disk (see confirmDeleteFile) : there is
   // nothing to copy it to
   if (!source) return;
+  await readFirst([source]);
   const formIds = Object.keys(forms.value).filter((id) => formMeta.value[id]?.source === source);
   if (formIds.length === 0) return;
   const newSource = uniqueFileName(source);
@@ -1151,9 +1176,10 @@ function ctxAddFormToFile() {
   addForm(source);
 }
 
-function ctxDownloadFile() {
+async function ctxDownloadFile() {
   const source = ctxMenu.value.target.source;
   closeContextMenu();
+  await readFirst([source]);
   const formIds = Object.keys(forms.value).filter((id) => formMeta.value[id]?.source === source);
   const content = formIds.map((id) => forms.value[id]).join('\n---\n');
   downloadText(content, source || 'forms.yaml');
@@ -1170,13 +1196,15 @@ function confirmDeleteFile(source) {
   action.value = 'deleteFile';
 }
 
-function doDeleteFile() {
+async function doDeleteFile() {
   const source = fileToDelete.value;
   // never leave the modal open on a Delete that can't do anything
   if (!source) {
     action.value = null;
     return;
   }
+  // read first : a save then names the file, emptied, and removes it
+  await readFirst([source]);
   const formIds = Object.keys(forms.value).filter((id) => formMeta.value[id]?.source === source);
   if (formIds.length) {
     formIds.forEach((id) => {
@@ -1222,7 +1250,7 @@ function ctxMoveFileToFolder() {
   showMoveFileModal.value = true;
 }
 
-function doMoveFileToFolder() {
+async function doMoveFileToFolder() {
   const source = moveFileSource.value;
   if (source == null) return;
   const fileName = source.includes('/') ? source.substring(source.lastIndexOf('/') + 1) : source;
@@ -1231,6 +1259,7 @@ function doMoveFileToFolder() {
     showMoveFileModal.value = false;
     return;
   }
+  await readFirst([source]);
   moveFormOrder(source, newSource);
   for (const id of Object.keys(forms.value)) {
     if (formMeta.value[id]?.source === source) {
@@ -1254,10 +1283,11 @@ function confirmDeleteFolder(folder) {
   action.value = 'deleteFolder';
 }
 
-function doDeleteFolder() {
+async function doDeleteFolder() {
   const folder = fileToDelete.value;
   if (!folder) return;
   const sources = files.value.filter((s) => s && s.startsWith(folder + '/'));
+  await readFirst(sources);
   for (const source of sources) {
     const formIds = Object.keys(forms.value).filter((id) => formMeta.value[id]?.source === source);
     formIds.forEach((id) => {
@@ -1288,8 +1318,9 @@ function ctxDeleteFormFromMenu() {
   deleteForm(id);
 }
 
-function doMoveToFile() {
+async function doMoveToFile() {
   showMoveModal.value = false;
+  await readFirst([moveTarget.value], [moveFormId.value]);
   if (!moveFormId.value || !forms.value[moveFormId.value]) return;
   if (!formMeta.value[moveFormId.value]) formMeta.value[moveFormId.value] = {};
   if (moveTarget.value) formMeta.value[moveFormId.value].source = moveTarget.value;
@@ -1312,7 +1343,7 @@ function addForm(file) {
   }
 
   let idx = Object.keys(forms.value).length;
-  while (forms.value[`form_${idx}`]) idx++;
+  while (`form_${idx}` in forms.value) idx++;
   const id = `form_${idx}`;
   formMeta.value[id] = { source: file };
   forms.value[id] = YAML.stringify({ ...formTemplate });
@@ -1321,10 +1352,12 @@ function addForm(file) {
   return true;
 }
 
-function doDeleteForm() {
+async function doDeleteForm() {
   // delete the form by id from forms list. Keyed on the id, not on the name : a
   // form whose yaml doesn't parse has no name of its own (currentFormName falls
   // back to the internal id) and deleting it is exactly what is wanted then.
+  // Its file read first : a save sends the files read.
+  if (currentForm.value) await readFirst([], [currentForm.value]);
   if (currentForm.value) {
     delete forms.value[currentForm.value];
     delete formMeta.value[currentForm.value];
@@ -1442,8 +1475,12 @@ defineExpose({ actions, refreshPreview, tools, visualEditor });
       <template v-if="loaded">
         <!-- nothing selected (or the selection was just deleted) : the
              pane would be blank, so say what to do with it -->
+        <!-- the form opened is in a file being read (the Designer reads a file when it is opened) -->
+        <div v-if="!editorTarget && currentForm && forms[currentForm] === null" class="p-4 text-body-secondary">
+          <FaIcon icon="spinner" spin class="me-2" />{{ t('common.loading') }}
+        </div>
         <AppDesignerEmpty
-          v-if="!editorTarget"
+          v-else-if="!editorTarget"
           icon="pen-to-square"
           :title="t('designer.noFiles')"
           :text="t('designer.files.noFiles', { button: t('designer.newFile') })"

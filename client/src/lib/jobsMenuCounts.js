@@ -48,15 +48,18 @@ export function futureCounts() {
  *   Promise<void>: settles once all three are read.
  */
 export async function loadFutureCounts(options) {
+  // the user's profile not read yet : what they may see is not known, nothing read
+  if (!options) return;
   const counts = futureCounts();
   const read = async (link, url) => {
     if (!mayOpen(link, options)) return null;
     try {
       const result = await axios.get(url);
       return result.data?.count ?? result.data?.records?.length ?? null;
-    } catch {
-      // a hint : without it the menu still works
-      return null;
+    } catch (err) {
+      // a hint : without it the menu still works. The session over (401) : left unread, so the
+      // next sign-in reads it again (preloadJobsMenu reads the ones never read)
+      return err?.response?.status === 401 ? undefined : null;
     }
   };
   const show = (key, link, url) =>

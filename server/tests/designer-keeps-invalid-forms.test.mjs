@@ -189,3 +189,31 @@ describe("the save endpoint", () => {
     expect(res.body.details).toMatch(/Form 'Rows' is not valid/);
   });
 });
+
+describe("a forms file changed since the designer read it", () => {
+  beforeEach(() => {
+    fs.rmSync(dirs.forms, { recursive: true, force: true });
+    fs.mkdirSync(dirs.forms, { recursive: true });
+    fs.writeFileSync(path.join(dirs.forms, "deploy.yaml"), fileText);
+  });
+  const saveWith = (forms, hashes) => Form.save({ forms: yaml.stringify({ categories, roles, constants: {}, forms }) }, { hashes });
+
+  test("each forms file's hash given with the forms (Form.fileHashes)", async () => {
+    const loaded = await Form.load(undefined, undefined, true);
+    const hashes = await Form.fileHashes(loaded.forms);
+    expect(Object.keys(hashes)).toEqual(["\0deploy.yaml"]);
+    expect(hashes["\0deploy.yaml"]).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  test("its save refused, nothing written ; saved with the hash it has now", async () => {
+    const hashes = await Form.fileHashes((await Form.load(undefined, undefined, true)).forms);
+    fs.appendFileSync(path.join(dirs.forms, "deploy.yaml"), "# changed by another tab\n");
+    const err = await saveWith([deploy({ description: "edited" }), remove], hashes).catch((e) => e);
+    expect(err.status).toBe(409);
+    expect(err.message).toMatch(/Form file 'deploy.yaml' changed meanwhile/);
+    expect(read("deploy.yaml")).not.toMatch(/edited/);
+    const now = await Form.fileHashes((await Form.load(undefined, undefined, true)).forms);
+    await saveWith([deploy({ description: "edited" }), remove], now);
+    expect(read("deploy.yaml")).toMatch(/edited/);
+  });
+});

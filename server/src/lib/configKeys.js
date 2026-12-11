@@ -73,9 +73,10 @@ export const LEGACY_FILE = "config.yaml";
 export const repositoryNewFileOf = (k) => (k.checked ? k.file : `${k.key}/${k.file}`);
 
 // the folder a key's files are in : its repository's, else its own local folder (no repository
-// holding the categories or the constants : their files in CATEGORIES_PATH or CONSTANTS_PATH,
-// read and written as a repository's ; never the forms folder, whose files are forms)
-const LOCAL_FOLDER = { categories: "categoriesPath", constants: "constantsPath" };
+// holding the roles, the categories or the constants : their files in ROLES_PATH, CATEGORIES_PATH
+// or CONSTANTS_PATH, read and written as a repository's ; never the forms folder, whose files are
+// forms)
+const LOCAL_FOLDER = { roles: "rolesPath", categories: "categoriesPath", constants: "constantsPath" };
 const localRoot = (key) => appConfig[LOCAL_FOLDER[key]] || "";
 export const rootOf = (source) => (source.local ? localRoot(source.key) : Repo.folderOf(source.repository));
 // where a key's files are, as the messages say it
@@ -83,7 +84,7 @@ const labelOf = (source) => (source.local ? `the local ${source.key} folder` : s
 
 /**
  * The local source of a key no repository holds : the files of its local folder giving it
- * (CATEGORIES_PATH, CONSTANTS_PATH).
+ * (ROLES_PATH, CATEGORIES_PATH, CONSTANTS_PATH) ; the roles checked as a repository's are.
  *
  * Args:
  *   k (object): the key (CONFIG_KEYS).
@@ -96,7 +97,7 @@ const labelOf = (source) => (source.local ? `the local ${source.key} folder` : s
  */
 function localSource(k, scans = new Map(), always = false) {
   const dir = localRoot(k.key);
-  if (k.checked || !dir) return null;
+  if (!dir) return null;
   // its folder made the first time a save puts its entries in files of their own
   if (!fs.existsSync(dir)) {
     if (!always) return null;
@@ -1441,8 +1442,9 @@ export function splitBaseKey(baseText, key) {
 }
 
 /**
- * What the base configuration's categories and constants become, each in a file of its own in its
- * local folder (CATEGORIES_PATH/categories.yaml, CONSTANTS_PATH/constants.yaml) : the move
+ * What the base configuration's roles, categories and constants become, each in a file of its own
+ * in its local folder (ROLES_PATH/roles.yaml, CATEGORIES_PATH/categories.yaml,
+ * CONSTANTS_PATH/constants.yaml) : the move
  * Settings.moveBaseKeysToFiles makes once. A key is moved only when the base holds it with an
  * entry and nothing gives it yet : no repository holds it (the base's is then not served) and its
  * local folder has no file giving it (the base's then stays where it is, served as before). Nothing
@@ -1461,7 +1463,7 @@ export async function baseKeyMoves(baseText) {
   const moves = [];
   const skipped = [];
   let text = String(baseText ?? "");
-  for (const k of CONFIG_KEYS.filter((x) => !x.checked)) {
+  for (const k of CONFIG_KEYS) {
     // the key taken out of the text as the previous key left it
     let split;
     try {

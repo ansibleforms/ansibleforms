@@ -4,7 +4,7 @@
 /*  A backup's page (/settings/backups/<folder>), opened from the */
 /*  backups' list : what the backup holds, read only - its        */
 /*  folder, date and description, then its database dump,         */
-/*  config.yaml, environment file and forms folder, each found or */
+/*  environment file and Designer folders, each found or          */
 /*  not with its size. Download (a .tar.gz), Restore (the list's  */
 /*  dialog, AppBackupRestore) and Delete top right.               */
 /*                                                                */
@@ -72,12 +72,6 @@ const details = computed(() => {
       value: fileState(b.backupFileExists, b.backupFileName, Helpers.humanFileSize(b.backupFileSize)),
     },
     {
-      key: 'configYaml',
-      icon: 'file-code',
-      label: t('admin.backups.configYaml'),
-      value: fileState(b.configYamlExists, b.configYamlName, Helpers.humanFileSize(b.configYamlSize)),
-    },
-    {
       key: 'envFile',
       icon: 'file-shield',
       label: t('admin.backups.envFile'),
@@ -85,16 +79,17 @@ const details = computed(() => {
       // restored on request only, never with the backup : said where the file is shown
       help: b.envFileExists ? t('admin.backups.envFileHelp') : '',
     },
-    {
-      key: 'formsDirectory',
+    // one field per folder of the Designer the backup holds (an older backup : the forms only)
+    ...(b.folders || []).map((f) => ({
+      key: `folder-${f.name}`,
       icon: 'folder-tree',
-      label: t('admin.backups.formsDirectory'),
+      label: t(`admin.backups.folders.${f.name}`),
       value: fileState(
-        b.formsDirExists,
-        `${b.formsDirName}/`,
-        `${t('admin.backups.fileCount', b.formsDirFileCount)}, ${Helpers.humanFileSize(b.formsDirTotalSize)}`,
+        true,
+        `${f.name}/`,
+        `${t('admin.backups.fileCount', f.fileCount)}, ${Helpers.humanFileSize(f.totalSize)}`,
       ),
-    },
+    })),
   ];
 });
 

@@ -77,6 +77,9 @@ replaces each item and how to move over while still on 6.5.
 | `enableLogin` (role option) | `allowLogin` | 6.3.0 |
 | datasources and data schemas (their tables are dropped), the AnsibleForms Galaxy collection | none - an import runs as a playbook of your own | 7.0.0 |
 | `NAV_HOME_LABEL`, `NAV_HOME_ICON` | none - the header's first link is always Forms, as every page's title names it | 7.0.0 |
+| `CONFIG_PATH` and its `config.yaml` (its `roles:`, `categories:` and `constants:` move once into files of their own at the start, after a restore point ; what cannot move, a ytt template or a read only file, stays read from it, said in the log ; `CONFIG_PATH` set logs a warning at start) | the files of their own, under `controller_roles`, `controller_categories` and `controller_constants`, in `ROLES_PATH`, `CATEGORIES_PATH` and `CONSTANTS_PATH`, or in a repository used for them | 7.11.0 |
+| `ENABLE_CONFIG_IN_DATABASE` and the database copy of `config.yaml` (moved the same way ; set, it logs a warning at start) | the same files of their own | 7.11.0 |
+| `PUT /api/v2/settings/importConfig` and `PUT /api/v2/settings/exportConfig` (no longer in Settings > General ; each call logs a warning) | the same files of their own | 7.11.0 |
 
 
 ## Deprecating something

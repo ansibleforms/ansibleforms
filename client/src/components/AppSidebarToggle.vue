@@ -35,7 +35,7 @@ const { t } = useI18n();
 </template>
 <style lang="scss" scoped>
 // PatternFly's hamburger : the lines as they rest, the arrow's lines on hover, and how they move ;
-// its lines longer and thicker (each 25px long, the three 19px high in all)
+// the size of the header's other icons (each line about 22px long, 2.4px thick)
 .af-burger {
   --af-burger-top: path('M-0.5,1 L10.5,1');
   --af-burger-arrow: path('M-0.5,5 L-0.5,5 L-0.5,5');
@@ -49,13 +49,13 @@ const { t } = useI18n();
   // closer to the window's edge than the header's own padding (2.5rem) : the lines start where the
   // left menu's icons do
   margin-left: -0.7rem;
-  margin-right: 1.875rem;
+  margin-right: 1.625rem;
   padding: 0;
   border: 0;
   border-radius: var(--bs-border-radius);
   background: transparent;
   color: var(--bs-body-color);
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   cursor: pointer;
   &:hover,
   &:focus-visible {
@@ -77,7 +77,7 @@ const { t } = useI18n();
   path {
     fill: none;
     stroke: currentcolor;
-    stroke-width: 1.5;
+    stroke-width: 1.35;
     stroke-linecap: round;
     stroke-linejoin: round;
     transition: d 0.25s cubic-bezier(0, 0, 0.2, 1);

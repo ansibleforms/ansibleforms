@@ -24,11 +24,11 @@
 /******************************************************************/
 import fs from "fs";
 import path from "path";
-import crypto from "crypto";
 import YAML from "yaml";
 import Ajv from "ajv";
 import { fileURLToPath } from "url";
 import Errors from "./errors.js";
+import { hashOf, assertUnchanged } from "./fileHash.js";
 import logger from "./logger.js";
 import Repo from "../models/repo.model.js";
 import AJVErrorParser from "../models/ajvErrorParser.model.js";
@@ -51,16 +51,8 @@ export const KEYED_USAGES = ["categories", "constants", "rte"];
 // the largest file read or written whole : the same bound as the Designer's other files
 const MAX_BYTES = 2 * 1024 * 1024;
 
-/**
- * The hash a file's text is known by : what a save sends back to say which text it changes.
- *
- * Args:
- *   text (string|null): the text ; null for a file that is not there.
- *
- * Returns:
- *   string: its sha256, hex ; '' for no file.
- */
-export const hashOf = (text) => (text === null || text === undefined ? "" : crypto.createHash("sha256").update(String(text), "utf8").digest("hex"));
+// the hash a file's text is known by (lib/fileHash.js), given with it to its callers
+export { hashOf };
 
 // ===========================================================================
 // WHERE A FILE IS
@@ -403,7 +395,7 @@ export async function writeKeyedFile(where, text, baseHash) {
   const write = async () => {
     // step 2 : the file as it is now : the one the caller read, never a template
     const current = textAt(at.abs);
-    if (hashOf(current) !== baseHash) throw new Errors.ConflictError(`${at.label} changed meanwhile: reload it`);
+    assertUnchanged(current, baseHash, at.label);
     if (current !== null && isTemplate(current)) throw new Errors.ConflictError(`${at.label} is a ytt template: change it in git`);
     if (remove && current === null) throw new Errors.NotFoundError(`${at.label} is not there`);
     if (!remove) written = savedYamlText(text, current);

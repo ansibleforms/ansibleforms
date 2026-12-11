@@ -30,7 +30,7 @@ export const changedMeanwhile = (e) =>
  * The saves of the files a section reads whole.
  *
  * Returns:
- *   object: { putHashed, confirmRemovals }.
+ *   object: { putHashed, sendHashed, confirmRemovals }.
  */
 export function useSectionSave() {
   const { t } = useI18n();
@@ -52,13 +52,8 @@ export function useSectionSave() {
    *   Error: the file changed meanwhile (designer.keyFiles.changedMeanwhile) ; any other refusal as
    *     it came.
    */
-  async function putHashed(url, body, params, label) {
-    try {
-      return await axios.put(url, body, { params });
-    } catch (e) {
-      if (changedMeanwhile(e)) throw new Error(t('designer.keyFiles.changedMeanwhile', { file: label }), { cause: e });
-      throw e;
-    }
+  function putHashed(url, body, params, label) {
+    return sendHashed('put', url, body, params, label);
   }
 
   /**
@@ -76,7 +71,35 @@ export function useSectionSave() {
     return askConfirm(question, { title, icon: 'trash', details: [gone.join(', ')] });
   }
 
-  return { putHashed, confirmRemovals };
+  /**
+   * Sends a file's save or delete with the hash it was read with (any method) ; a file changed
+   * meanwhile is said so, by its name, as putHashed says it.
+   *
+   * Args:
+   *   method (string): 'post', 'put' or 'delete'.
+   *   url (string): the address.
+   *   body (object|null): what is sent (post, put) ; null for a delete.
+   *   params (object): the address's query (a delete's path and hash).
+   *   label (string): the file, as the user reads it in the message.
+   *
+   * Returns:
+   *   Promise<object>: the server's answer.
+   *
+   * Raises:
+   *   Error: the file changed meanwhile ; any other refusal as it came.
+   */
+  async function sendHashed(method, url, body, params, label) {
+    try {
+      return method === 'delete'
+        ? await axios.delete(url, { params })
+        : await axios[method](url, body, params ? { params } : undefined);
+    } catch (e) {
+      if (changedMeanwhile(e)) throw new Error(t('designer.keyFiles.changedMeanwhile', { file: label }), { cause: e });
+      throw e;
+    }
+  }
+
+  return { putHashed, sendHashed, confirmRemovals };
 }
 
 export default useSectionSave;

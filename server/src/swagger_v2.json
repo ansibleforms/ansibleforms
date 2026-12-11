@@ -182,7 +182,7 @@
           "designer"
         ],
         "summary": "Add an execution environment",
-        "description": "Writes a new execution environment to rte.yaml in a new folder of its name, in the repository given (the only one when there is one), at its root or in the folder given. Requires designer access; a change also requires the designer lock.",
+        "description": "Writes a new execution environment to execution_environment.yaml in a new folder of its name, in the repository given (the only one when there is one), at its root or in the folder given. Requires designer access; a change also requires the designer lock.",
         "responses": {
           "200": {
             "description": "OK"
@@ -974,9 +974,10 @@
     },
     "/settings/importConfig": {
       "put": {
+        "deprecated": true,
         "tags": ["settings"],
         "summary": "Import configuration from config.yaml",
-        "description": "Loads the config.yaml (or the deprecated forms.yaml) file into the database, replacing the database copy. A restore point of that database copy is written to the backups first. Refused while the designer holds the config lock, and to a user without the admin role when the file changes the groups or users of the admin role or is a ytt template.",
+        "description": "Deprecated since 7.11.0, removed in 8.0: the roles, the categories and the constants are in files of their own. Loads the config.yaml (or the deprecated forms.yaml) file into the database, replacing the database copy. A restore point of that database copy is written to the backups first. Refused while the designer holds the config lock, and to a user without the admin role when the file changes the groups or users of the admin role or is a ytt template.",
         "security": [ { "bearerAuth": [] } ],
         "responses": {
           "200": {
@@ -1000,9 +1001,10 @@
     },
     "/settings/exportConfig": {
       "put": {
+        "deprecated": true,
         "tags": ["settings"],
         "summary": "Export configuration to config.yaml",
-        "description": "Writes the database config out to the config.yaml file (the repository copy when a use_for_config repository holds it). A restore point of the old file is written to the backups first. Refused when the database is not the active config source or holds no config, and while the designer holds the config lock.",
+        "description": "Deprecated since 7.11.0, removed in 8.0: the roles, the categories and the constants are in files of their own. Writes the database config out to the config.yaml file (the repository copy when a use_for_config repository holds it). A restore point of the old file is written to the backups first. Refused when the database is not the active config source or holds no config, and while the designer holds the config lock.",
         "security": [ { "bearerAuth": [] } ],
         "responses": {
           "200": {
@@ -7389,6 +7391,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "hash",
+            "in": "query",
+            "required": false,
+            "description": "The hash the file was read with; a file changed since is refused with 409. Left out: not checked.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7700,7 +7711,18 @@
           "config"
         ],
         "summary": "Get the forms configuration",
-        "description": "Returns the categories, the roles, the constants and the forms, as the designer edits them, with the load's errors and warnings. With the role option designAllForms off (it is on by default, and always for admins) only the forms whose roles hold one of the user's roles are returned, with the subforms no hidden form uses; a subform a hidden form uses as well as one of theirs is added with readOnly: true, and the warnings and errors naming a hidden form are left out. Requires designer access (SHOW_DESIGNER on and the showDesigner role option).",
+        "description": "Returns the categories, the roles, the constants and the forms, as the designer edits them, with fileHashes (each forms file's hash, keyed \"<repository>\\u0000<path>\"). With index=1 each form is only summarized (name, type, icon, image, tileClass, categories, order, appVersion, description, roles, source, repository, readOnly, and summary: true); GET /config/formsfile gives a file's forms whole. The rest: with the load's errors and warnings. With the role option designAllForms off (it is on by default, and always for admins) only the forms whose roles hold one of the user's roles are returned, with the subforms no hidden form uses; a subform a hidden form uses as well as one of theirs is added with readOnly: true, and the warnings and errors naming a hidden form are left out. Requires designer access (SHOW_DESIGNER on and the showDesigner role option).",
+        "parameters": [
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "description": "1 : each form summarized, never its fields",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "RestResult with the configuration"
@@ -7710,6 +7732,51 @@
           },
           "500": {
             "description": "Failed to read the forms config"
+          }
+        }
+      }
+    },
+    "/config/formsfile": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "config"
+        ],
+        "summary": "One forms file, whole",
+        "description": "The forms of one forms file as GET /config gives them (with designAllForms off, only those the user sees), in their order, and the file's hash, sent back by a save in hashes. Requires designer access (SHOW_DESIGNER on and the showDesigner role option).",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "required": false,
+            "description": "The forms repository (none : the local forms folder)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to its forms folder",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ forms, hash } (no hash : the file is not on disk)"
+          },
+          "400": {
+            "description": "No file given"
+          },
+          "403": {
+            "description": "No access (missing role option)"
           }
         }
       }
@@ -13205,12 +13272,16 @@
           "content": {
             "type": "string",
             "description": "The file content as text."
+          },
+          "hash": {
+            "type": "string",
+            "description": "On a save: the hash the file was read with (GET .../file gives it); a file changed since is refused with 409. Left out: not checked."
           }
         }
       },
       "FormsConfigDocument": {
         "type": "object",
-        "description": "The forms configuration (categories, roles, constants, forms) as an object; a non-admin may not change the roles. homes (optional): { categories, constants: { name: file } }, the file of its repository each category and constant is saved in (a new file is made, one left empty removed).",
+        "description": "The forms configuration (categories, roles, constants, forms) as an object; a non-admin may not change the roles. homes (optional): { categories, constants: { name: file } }, the file of its repository each category and constant is saved in (a new file is made, one left empty removed). hashes (optional): { \"<repository>\\u0000<path>\": hash }, each forms file's hash as GET /config gave it in fileHashes; a forms file changed since is refused with 409. files (optional): [{ repository, source }], the forms files whose forms are sent; the forms of every other file are kept as they are on disk (a form sent into such a file is added to them).",
         "additionalProperties": true
       },
       "Announcement": {

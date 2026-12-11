@@ -3,7 +3,8 @@
 /*  useDesignerConfig : the configuration the designer's Forms,   */
 /*  Categories and Constants sections edit together. The forms,   */
 /*  the categories, the constants and the roles as texts, read    */
-/*  at once (Form.loadAll) and saved at once (Form.save, the      */
+/*  as an index (Form.loadAll), each forms file whole when one   */
+/*  of its forms is opened (Form.loadFile), saved at once (the    */
 /*  files of the categories and the constants saved whole first : */
 /*  useKeyFiles) ; what was last read or saved (the baseline the  */
 /*  unsaved changes are measured from), the warnings that hold a  */
@@ -15,7 +16,7 @@
 /*  keeps every change, the explorers' folding and the search.    */
 /*                                                                */
 /******************************************************************/
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import Form from '@/lib/Form';
 import { findBySlug } from '@/lib/formsPath';
 import { firstExplorerFile } from '@/config/fileExplorer';
@@ -25,6 +26,7 @@ import YAML from 'yaml';
 import { copyStatuses, clashingCopies, OTHER_VERSION, REPLACED, INVALID } from '@engine/appVersion.js';
 import { toast } from 'vue-sonner';
 import Helpers from '@/lib/Helpers';
+import { pushRepository } from '@/lib/repositoryPush';
 import axios from 'axios';
 import { KEY_SECTIONS, isFileText, fileKeyOf } from '@/lib/keyFiles';
 import { skippedPulls } from '@/lib/pullResults';
@@ -82,6 +84,7 @@ export function useDesignerConfig({
     keyBuffers,
     keySelected,
     keyRaw,
+    keyRead,
     keySplit,
     loadKeyFiles,
     saveKeyTexts,
@@ -183,6 +186,38 @@ export function useDesignerConfig({
   }
   const isDirty = computed(() => dirtyBaseline.value !== null && contentSnapshot() !== dirtyBaseline.value);
 
+  /**
+   * The sections a save writes : the ones whose content differs from the baseline (contentSnapshot's
+   * parts : the forms, the categories and the constants with their files).
+   *
+   * Returns:
+   *   string[]: of 'forms', 'categories', 'constants', in that order.
+   */
+  function changedSections() {
+    const before = JSON.parse(dirtyBaseline.value || '{}');
+    const now = JSON.parse(contentSnapshot());
+    const differs = (...parts) => parts.some((get) => JSON.stringify(get(before)) !== JSON.stringify(get(now)));
+    const out = [];
+    if (differs((x) => x.f)) out.push('forms');
+    if (
+      differs(
+        (x) => x.c,
+        (x) => x.h?.categories,
+        (x) => x.t?.categories,
+      )
+    )
+      out.push('categories');
+    if (
+      differs(
+        (x) => x.k,
+        (x) => x.h?.constants,
+        (x) => x.t?.constants,
+      )
+    )
+      out.push('constants');
+    return out;
+  }
+
   // PARSED content, the same comparison isDirty uses.
   //
   // This compared the raw text, so the two disagreed: pressing Enter at the end of a form,
@@ -195,14 +230,23 @@ export function useDesignerConfig({
   // Parsed is the honest side: assembleForms() serializes the PARSED objects, so a
   // whitespace or comment-only edit can never reach the server anyway - marking it unsaved
   // promises something the save path cannot deliver.
+  // the texts read so (each row of the tree asks for its form and its form as loaded, on every
+  // redraw) : by text, so a form is read once per text ; emptied with each load
+  const canonicalTexts = new Map();
   function parsedForm(raw) {
     if (raw === undefined) return undefined;
+    if (canonicalTexts.has(raw)) return canonicalTexts.get(raw);
+    let out;
     try {
-      return JSON.stringify(YAML.parse(raw));
+      out = JSON.stringify(YAML.parse(raw));
     } catch {
       // unparsable: fall back to the text
-      return raw;
+      out = raw;
     }
+    // each text typed is one more : emptied once there are many (read again as needed)
+    if (canonicalTexts.size > 5000) canonicalTexts.clear();
+    canonicalTexts.set(raw, out);
+    return out;
   }
   function isFormDirty(id) {
     if (!baselineRaw.value.forms[id] && forms.value[id]) return true;
@@ -250,12 +294,42 @@ export function useDesignerConfig({
   // every folder the forms files are in (lib/fileTree.js)
   const folders = computed(() => treeFolders(files.value));
 
-  const formsObj = computed(() => {
-    // Assemble the saved forms in per-file DISPLAY order, so drag-to-reorder
-    // (which only updates formOrderMap) is persisted in the saved file. The
-    // ordered source list is derived from idmapping (which depends only on
-    // forms/formMeta) rather than from `files` (which is derived from this
-    // computed), to avoid a circular computed dependency.
+  // each form's YAML read once per text (by its id) : the forms list and the map of the forms read
+  // every form on each change of any of them, each keystroke included ; with hundreds of forms that
+  // was a whole read of all of them every time. A form is read again only when its own text changed.
+  const parsedForms = new Map();
+
+  /**
+   * A form's YAML, read : from the cache while its text is the same (readForm ; parsedForm is the
+   * text the tree compares, to mark a form unsaved).
+   *
+   * Args:
+   *   id (string): the form's id (form_0, form_1...).
+   *
+   * Returns:
+   *   object: { value } read, or { error } when it does not parse.
+   */
+  function readForm(id) {
+    const text = forms.value[id];
+    // a form of a file not read yet : its summary from the index (its name, type, icon...)
+    if (text == null && formMeta.value[id]?.summary) return { text, value: formMeta.value[id].summary };
+    const hit = parsedForms.get(id);
+    if (hit && hit.text === text) return hit;
+    let entry;
+    try {
+      entry = { text, value: YAML.parse(text) };
+    } catch (error) {
+      entry = { text, error };
+    }
+    parsedForms.set(id, entry);
+    return entry;
+  }
+
+  // the forms' ids in per-file DISPLAY order, so drag-to-reorder (which only updates formOrderMap)
+  // is persisted in the saved file. The ordered source list is derived from idmapping (which
+  // depends only on forms/formMeta) rather than from `files` (which is derived from formsObj), to
+  // avoid a circular computed dependency.
+  const orderedFormIds = computed(() => {
     const sources = [];
     for (const m of idmapping.value) {
       if (!sources.includes(m.source)) sources.push(m.source);
@@ -265,25 +339,332 @@ export function useDesignerConfig({
     for (const id of Object.keys(forms.value)) {
       if (!orderedIds.includes(id)) orderedIds.push(id);
     }
-    return orderedIds.map((x) => {
-      try {
-        var result = YAML.parse(forms.value[x]);
-        if (result.name) {
-          const meta = formMeta.value[x];
-          if (meta?.source) result.source = meta.source;
-          if (meta?.repository) result.repository = meta.repository;
-          return result;
-        } else {
-          throw new Error('parsing issue');
-        }
-      } catch {
-        // same as idmapping : the file a form belongs to is known from formMeta and does
-        // not depend on its yaml parsing. It also keeps the plain-assembly fallback from
-        // writing an unparsable form out under a "Parsing issues" source.
-        return { name: x, source: formMeta.value[x]?.source };
-      }
-    });
+    return orderedIds;
   });
+
+  // every form : read whole, or its summary while its file is not read (the tree, the menu
+  // preview, the form dialogs) ; savedFormsObj : the forms a save sends, the ones read whole
+  const formsObj = computed(() => orderedFormIds.value.map(formObjOf));
+  const savedFormsObj = computed(() => orderedFormIds.value.filter(isFormRead).map(formObjOf));
+
+  /**
+   * A form as an object, with the file it is in (source, repository).
+   *
+   * Args:
+   *   x (string): the form's id.
+   *
+   * Returns:
+   *   object: the form ; { name: id, source } when it does not parse.
+   */
+  function formObjOf(x) {
+    try {
+      const read = readForm(x);
+      if (read.error) throw read.error;
+      // a copy : the cached form itself is never changed
+      const result = read.value && typeof read.value === 'object' ? { ...read.value } : null;
+      if (result?.name) {
+        const meta = formMeta.value[x];
+        if (meta?.source) result.source = meta.source;
+        if (meta?.repository) result.repository = meta.repository;
+        return result;
+      } else {
+        throw new Error('parsing issue');
+      }
+    } catch {
+      // same as idmapping : the file a form belongs to is known from formMeta and does
+      // not depend on its yaml parsing. It also keeps the plain-assembly fallback from
+      // writing an unparsable form out under a "Parsing issues" source.
+      return { name: x, source: formMeta.value[x]?.source };
+    }
+  }
+
+  // ─── The files of the categories and the constants : read when their section is entered ────────
+  const keyFilesRead = ref(false);
+  let keyFilesReading = null;
+
+  /**
+   * Reads where the categories and the constants are, and each of their files (loadKeyFiles), the
+   * first time the Categories or the Constants section is entered. Reading them is never a change :
+   * the baseline gets them, and a category added from a form meanwhile stays, in its file.
+   *
+   * Returns:
+   *   Promise<void>: settles once read.
+   */
+  function ensureKeyFiles() {
+    if (keyFilesRead.value || !loaded.value) return Promise.resolve();
+    if (keyFilesReading) return keyFilesReading;
+    const generation = loadGeneration;
+    keyFilesReading = (async () => {
+      const wasClean = !isDirty.value;
+      // the texts as they are now, and as they were read : a change made meanwhile is put back
+      const typed = { categories: categories.value, constants: constants.value };
+      const before = { categories: baselineRaw.value.categories, constants: baselineRaw.value.constants };
+      await loadKeyFiles();
+      if (generation !== loadGeneration) return;
+      keyFilesRead.value = true;
+      if (wasClean) {
+        setDirtyBaseline();
+        return;
+      }
+      // unsaved changes : the baseline's categories and constants as the files are on disk
+      const snapshot = JSON.parse(dirtyBaseline.value || '{}');
+      Object.assign(snapshot, { c: categoriesObj.value, k: constantsObj.value, h: keyHomes(), t: keyFileTexts() });
+      dirtyBaseline.value = JSON.stringify(snapshot);
+      const combined = JSON.parse(combinedBaseline.value || '{}');
+      Object.assign(combined, {
+        c: keyRaw.value.categories ? null : categoriesObj.value,
+        k: keyRaw.value.constants ? null : constantsObj.value,
+        h: savedHomes() || null,
+      });
+      combinedBaseline.value = JSON.stringify(combined);
+      baselineRaw.value = {
+        ...baselineRaw.value,
+        categories: categories.value,
+        constants: constants.value,
+        keyBuffers: { categories: { ...keyBuffers.value.categories }, constants: { ...keyBuffers.value.constants } },
+      };
+      // a text changed before the files were read (a category added from a form) : put back, each
+      // entry into its file
+      for (const key of Object.values(KEY_SECTIONS)) {
+        if (typed[key] !== before[key]) (key === 'categories' ? categories : constants).value = typed[key];
+      }
+    })().finally(() => {
+      keyFilesReading = null;
+    });
+    return keyFilesReading;
+  }
+  watch(currentTab, (tab) => {
+    if (KEY_SECTIONS[tab]) ensureKeyFiles();
+  });
+
+  // the form opened : its file read whole, and its subforms' (the form's preview shows them)
+  watch(currentForm, (id) => {
+    if (id && loaded.value) ensureFormOpened(id);
+  });
+
+  // ─── The forms files read : the forms come as an index, a file whole when it is opened ─────────
+  // the files whose forms are read whole, by their key (formsFileKey)
+  const loadedFiles = ref(new Set());
+  // the reads in flight, by their key : a second ask waits for the same read
+  const loadingFiles = new Map();
+  // each load of the configuration counts one : a file read that a reload overtook is dropped
+  let loadGeneration = 0;
+
+  /**
+   * The key of a forms file : its repository (none : local) and its path.
+   *
+   * Args:
+   *   meta (object): a form's meta ({ source, repository }).
+   *
+   * Returns:
+   *   string: "<repository>\0<source>", the server's key (Form.fileHashes).
+   */
+  function formsFileKey(meta) {
+    return `${meta?.repository || ''}\0${meta?.source || ''}`;
+  }
+
+  /** Whether a form is read whole (its file read), not only its summary. */
+  function isFormRead(id) {
+    return forms.value[id] != null;
+  }
+
+  /**
+   * Reads the forms files of these forms whole, the ones not read yet (the forms of the index
+   * keep their place, their summary replaced by the form).
+   *
+   * Args:
+   *   ids (string[]): forms' ids.
+   *
+   * Returns:
+   *   Promise<void>: settles once their files are read ; a failure is said.
+   */
+  async function ensureFormsRead(ids) {
+    const keys = [
+      ...new Set(ids.filter((id) => id && forms.value[id] === null).map((id) => formsFileKey(formMeta.value[id]))),
+    ];
+    await Promise.all(keys.map((key) => readFormsFile(key)));
+  }
+
+  /**
+   * Reads the forms files of a form and of the subforms it uses, the ones not read yet : the
+   * form's preview and its visual editor show its subforms' fields.
+   *
+   * Args:
+   *   id (string): the form's id.
+   *
+   * Returns:
+   *   Promise<void>: settles once read.
+   */
+  async function ensureFormOpened(id) {
+    const seen = new Set();
+    let todo = [id];
+    while (todo.length) {
+      await ensureFormsRead(todo);
+      const next = [];
+      for (const x of todo) {
+        if (!x || seen.has(x)) continue;
+        seen.add(x);
+        const value = readForm(x).value;
+        const names = subformNamesIn(value?.fields);
+        // a wizard's steps name their subforms too
+        if (Array.isArray(value?.wizard))
+          for (const step of value.wizard) if (typeof step?.subform === 'string') names.add(step.subform);
+        for (const name of names) {
+          const sub = idmapping.value.find((m) => m.name === name && !seen.has(m.id));
+          if (sub) next.push(sub.id);
+        }
+      }
+      todo = next;
+    }
+  }
+
+  /**
+   * The subforms the fields name (a list's or a yaml field's subform, a step's fields included).
+   *
+   * Args:
+   *   fields (any): a form's fields.
+   *   out (Set<string>): where the names go.
+   *
+   * Returns:
+   *   Set<string>: the names.
+   */
+  function subformNamesIn(fields, out = new Set()) {
+    if (!Array.isArray(fields)) return out;
+    for (const field of fields) {
+      if (field?.subform && typeof field.subform === 'string') out.add(field.subform);
+      if (Array.isArray(field?.fields)) subformNamesIn(field.fields, out);
+    }
+    return out;
+  }
+
+  /**
+   * Reads one forms file whole (Form.loadFile) : its forms take the place of their summaries.
+   *
+   * Args:
+   *   key (string): the file's key (formsFileKey).
+   *
+   * Returns:
+   *   Promise<void>: settles once read ; a failure is said, the summaries stay.
+   */
+  function readFormsFile(key) {
+    if (loadedFiles.value.has(key)) return Promise.resolve();
+    if (loadingFiles.has(key)) return loadingFiles.get(key);
+    const generation = loadGeneration;
+    const [repository, source] = key.split('\0');
+    const read = (async () => {
+      try {
+        const result = await Form.loadFile(repository || null, source);
+        // a reload meanwhile : its index is not the one this file was asked for
+        if (generation !== loadGeneration) return;
+        applyFormsFile(key, result?.forms || [], result?.hash);
+      } catch (err) {
+        toast.error(Helpers.parseAxiosResponseError(err, t('designer.loadFailed')));
+      } finally {
+        loadingFiles.delete(key);
+      }
+    })();
+    loadingFiles.set(key, read);
+    return read;
+  }
+
+  /**
+   * Puts a forms file's forms, read whole, in the place of their summaries ; the baseline gets
+   * them too, so reading a file is never a change.
+   *
+   * Args:
+   *   key (string): the file's key (formsFileKey).
+   *   list (object[]): its forms, as the server gives them (each with its source).
+   *   hash (string|undefined): the file's hash, sent back with a save.
+   */
+  function applyFormsFile(key, list, hash) {
+    const wasClean = !isDirty.value;
+    const nextForms = { ...forms.value };
+    const nextMeta = { ...formMeta.value };
+    const nextBaseline = { ...baselineRaw.value.forms };
+    // the summaries of this file, each to be filled by its form (by its name)
+    const waiting = Object.keys(nextForms).filter((id) => nextForms[id] === null && formsFileKey(nextMeta[id]) === key);
+    // the forms of this file read already : moved into it before it was read, kept as edited
+    const here = new Set(
+      Object.keys(nextForms)
+        .filter((id) => nextForms[id] != null && formsFileKey(nextMeta[id]) === key)
+        .map((id) => readForm(id).value?.name),
+    );
+    const filled = {};
+    for (const f of list) {
+      const { source, repository, readOnly, ...form } = f || {};
+      const i = waiting.findIndex((id) => nextMeta[id]?.summary?.name === form.name);
+      if (i < 0 && here.has(form.name)) continue;
+      const id = i >= 0 ? waiting.splice(i, 1)[0] : nextFormId(nextForms);
+      const text = YAML.stringify(form);
+      nextForms[id] = text;
+      nextMeta[id] = { source, repository, readOnly: !!readOnly };
+      nextBaseline[id] = text;
+      filled[id] = form.name;
+    }
+    // summaries whose form is no longer in the file (changed on disk since the index)
+    for (const id of waiting) {
+      delete nextForms[id];
+      delete nextMeta[id];
+    }
+    const before = { snapshot: dirtyBaseline.value, combined: combinedBaseline.value };
+    formMeta.value = nextMeta;
+    forms.value = nextForms;
+    baselineRaw.value = { ...baselineRaw.value, forms: nextBaseline };
+    loadedFiles.value = new Set([...loadedFiles.value, key]);
+    if (hash) formsFileHashes.value = { ...formsFileHashes.value, [key]: hash };
+    if (wasClean) {
+      setDirtyBaseline();
+      return;
+    }
+    // unsaved changes elsewhere : the baseline's summaries of this file replaced by the forms read
+    dirtyBaseline.value = withFormsRead(before.snapshot, key, filled);
+    combinedBaseline.value = withFormsRead(before.combined, key, filled);
+  }
+
+  /**
+   * A baseline snapshot with a file's summaries replaced by its forms, read whole.
+   *
+   * Args:
+   *   snapshot (string|null): the snapshot (contentSnapshot or combinedSnapshot), JSON.
+   *   key (string): the file's key.
+   *   filled (object): { id: name } of the forms read.
+   *
+   * Returns:
+   *   string|null: the snapshot with the forms read.
+   */
+  function withFormsRead(snapshot, key, filled) {
+    if (!snapshot) return snapshot;
+    const data = JSON.parse(snapshot);
+    const byName = new Map(Object.entries(filled).map(([id, name]) => [name, formObjOf(id)]));
+    const used = new Set();
+    const out = [];
+    let last = -1;
+    for (const f of data.f || []) {
+      if (f?.summary && formsFileKey(f) === key) {
+        const full = byName.get(f.name);
+        if (full) {
+          out.push(full);
+          used.add(f.name);
+          last = out.length - 1;
+        }
+        continue;
+      }
+      out.push(f);
+      if (formsFileKey(f) === key) last = out.length - 1;
+    }
+    // forms of the file the index did not have : after the file's others
+    const added = [...byName.entries()].filter(([name]) => !used.has(name)).map(([, f]) => f);
+    out.splice(last + 1, 0, ...added);
+    data.f = out;
+    return JSON.stringify(data);
+  }
+
+  /** An id no form has (form_<n>). */
+  function nextFormId(map) {
+    let n = Object.keys(map).length;
+    while (`form_${n}` in map) n++;
+    return `form_${n}`;
+  }
 
   // Only a shape the server would reject outright is refused here : the section
   // must be a yaml sequence. Anything beyond that (an entry without an icon, an
@@ -346,7 +727,9 @@ export function useDesignerConfig({
     }
     return Object.keys(forms.value).map((x) => {
       try {
-        var tmp = YAML.parse(forms.value[x]);
+        const read = readForm(x);
+        if (read.error) throw read.error;
+        const tmp = read.value;
         if (tmp && tmp.name) {
           return {
             id: x,
@@ -550,17 +933,39 @@ export function useDesignerConfig({
 
   // methods
 
+  // each forms file's hash as it was read (GET /api/v2/config fileHashes) : sent back with a save,
+  // so a forms file changed meanwhile (another tab, a pull) is refused (server lib/fileHash.js)
+  const formsFileHashes = ref({});
+
   async function loadForms() {
     loadFailed.value = false;
     try {
-      const formConfig = await Form.loadAll();
+      // the index : each form's summary, its file read whole when one of its forms is opened
+      // (readFormsFile) ; a file read that this load overtakes is dropped
+      loadGeneration++;
+      const formConfig = await Form.loadAll(true);
+      formsFileHashes.value = formConfig.fileHashes || {};
+      loadedFiles.value = new Set();
+      // the forms read anew : their ids (form_0, ...) are given again, none of the cache kept
+      parsedForms.clear();
+      canonicalTexts.clear();
+      // the files of the categories and the constants of before forgotten : read again when their
+      // section is entered (ensureKeyFiles), their texts the configuration's until then
+      keyInfo.value = { categories: null, constants: null };
+      keyRaw.value = { categories: false, constants: false };
+      keyRead.value = { categories: {}, constants: {} };
+      keyBuffers.value = { categories: {}, constants: {} };
       categories.value = YAML.stringify(formConfig.categories);
       roles.value = YAML.stringify(formConfig.roles);
       // none in the configuration : none here either (a reload keeps nothing of the text before)
       constants.value = formConfig.constants ? YAML.stringify(formConfig.constants) : '';
-      // where the categories and the constants are, each file's text (before the baseline : a load is
-      // never a change)
-      await loadKeyFiles();
+      // where the categories and the constants are, and each file's text : read when the Categories or
+      // the Constants section is entered (ensureKeyFiles) ; until then their texts are the
+      // configuration's, as the forms read them
+      keyFilesRead.value = false;
+      keyFilesReading = null;
+      if (KEY_SECTIONS[currentTab.value]) await loadKeyFiles();
+      keyFilesRead.value = !!KEY_SECTIONS[currentTab.value];
       // the forms, read whole before they take the place of the ones on screen : a reload keeps
       // those on screen while the files of the categories and the constants are read
       const nextForms = {};
@@ -573,7 +978,9 @@ export function useDesignerConfig({
         delete f.source;
         delete f.repository;
         delete f.readOnly;
-        nextForms[id] = YAML.stringify(f);
+        // a summary (the index) : its text null until its file is read
+        if (f.summary) nextMeta[id].summary = f;
+        nextForms[id] = f.summary ? null : YAML.stringify(f);
       });
       // Drag order belongs to the document that was on screen, and form ids are POSITIONAL
       // (form_0, form_1, ...) so they are reused by the next load. Keeping the map across a
@@ -594,6 +1001,8 @@ export function useDesignerConfig({
       // the freshly loaded content is the clean baseline (only on success, so a
       // failed/partial load doesn't mark a blank designer as "clean" and saveable)
       setDirtyBaseline();
+      // the form shown, read whole (and its subforms) : the others when they are opened
+      await ensureFormOpened(currentForm.value);
     } catch (err) {
       // a (re)load failed after the content was cleared : don't leave a blank
       // editor paired with a stale baseline (that reads as dirty and would let a
@@ -683,7 +1092,7 @@ export function useDesignerConfig({
       categories: categoriesObj.value,
       roles: rolesObj.value,
       constants: constantsObj.value,
-      forms: formsObj.value,
+      forms: savedFormsObj.value,
     });
   }
 
@@ -692,8 +1101,9 @@ export function useDesignerConfig({
     try {
       const sources = [];
       for (const m of idmapping.value) if (!sources.includes(m.source)) sources.push(m.source);
-      const orderedIds = sources.flatMap((s) => formIdsForSave(s));
-      for (const id of Object.keys(forms.value)) if (!orderedIds.includes(id)) orderedIds.push(id);
+      // the forms read whole only : the files not read keep theirs (savedFiles)
+      const orderedIds = sources.flatMap((s) => formIdsForSave(s)).filter(isFormRead);
+      for (const id of Object.keys(forms.value)) if (!orderedIds.includes(id) && isFormRead(id)) orderedIds.push(id);
 
       const out = new YAML.Document({});
       const section = (raw, fallback) => {
@@ -752,7 +1162,7 @@ export function useDesignerConfig({
   const editorTarget = computed(() => {
     if (!loaded.value) return false;
     if (isConfigTab.value) return true;
-    return currentTab.value === 'Forms' && !!currentForm.value && forms.value[currentForm.value] !== undefined;
+    return currentTab.value === 'Forms' && !!currentForm.value && forms.value[currentForm.value] != null;
   });
   // the text tools of the forms, the categories and the constants (useSectionTools) : Format and
   // Download once an editor shows content and nothing is in flight, Diff and Revert while the
@@ -1010,8 +1420,7 @@ export function useDesignerConfig({
     let done = false;
     try {
       await axios.post('/api/v2/config/keyfiles/adopt', { key, repository: name });
-      await axios.post(`/api/v2/forms-repos/sync/${encodeURIComponent(name)}`, {});
-      toast.success(t('designer.files.pushed', { repository: name }));
+      await pushRepository(`/api/v2/forms-repos/sync/${encodeURIComponent(name)}`, name);
       done = true;
     } catch (err) {
       toast.error(Helpers.parseAxiosResponseError(err));
@@ -1112,6 +1521,8 @@ export function useDesignerConfig({
     saving.value = true;
     // the sections whose files are saved whole : their texts stay as typed after the save
     const raw = Object.values(KEY_SECTIONS).filter((key) => keyRaw.value[key]);
+    // what the save writes, named in its message
+    const sections = changedSections();
     try {
       // the configuration's save is needed when the forms changed, or the categories or the
       // constants that have no files saved whole
@@ -1119,7 +1530,7 @@ export function useDesignerConfig({
       // the roles are Settings' (Settings > Roles) : the ones stored now go back as they are, so
       // a role changed there while the designer was open is never written over with the copy it
       // read at its start
-      if (combined) roles.value = YAML.stringify((await Form.loadAll()).roles);
+      if (combined) roles.value = YAML.stringify((await Form.loadAll(true)).roles);
       const formConfig = combined ? assembleForms() : null;
       // Capture the baseline BEFORE awaiting, from the same buffers that were just
       // assembled into formConfig. It used to be taken after the save resolved, reading the
@@ -1133,15 +1544,25 @@ export function useDesignerConfig({
       // (the configuration's save below then finds them as it sends them : nothing of theirs written)
       withWrittenTexts(baseline, await saveKeyTexts(baseline.raw.keyBuffers));
       // step 2 : the forms (and the categories and the constants of the base configuration)
-      if (combined) await Form.save(formConfig, savedHomes());
+      // the forms of the files read only, those files named : the others kept as they are on disk
+      const { files, hashes } = savedFiles();
+      if (combined) await Form.save(formConfig, savedHomes(), hashes, files);
+      // the forms files' hashes as saved : the next save's
+      if (combined) formsFileHashes.value = (await Form.loadAll(true)).fileHashes || {};
 
       applyBaseline(baseline); // the content that was actually POSTED is the new baseline
-      // where the categories and the constants are now (a first file of their own made)
-      await loadKeyFiles(raw);
+      // where the categories and the constants are now (a first file of their own made), once read
+      if (keyFilesRead.value) await loadKeyFiles(raw);
       // a section saved whole from now on (its first files made) : its files read as they are on
       // disk are the baseline
       if (Object.values(KEY_SECTIONS).some((key) => keyRaw.value[key] !== raw.includes(key))) setDirtyBaseline();
-      toast.success(t('designer.formsSaved'));
+      // the sections saved by name (Constants saved), several in one message
+      const names = sections.map((key) => t(`designer.saved.${key}`));
+      toast.success(
+        names.length === 1
+          ? t('designer.savedOne', { what: names[0] })
+          : t('designer.savedSome', { what: names.join(', ') }),
+      );
       // the save took a server-side snapshot (Form.save backs up whenever there is
       // something to snapshot, the same condition canRestore describes) : refresh
       // the list, otherwise the backup you most want to undo to is missing from
@@ -1153,6 +1574,33 @@ export function useDesignerConfig({
     } finally {
       saving.value = false;
     }
+  }
+
+  /**
+   * The files a save names, and their hashes : the files read whole, and every file of forms read
+   * whole with no summary left (a new file, a file emptied) ; the forms of the other files are kept
+   * as they are on disk (a form moved into such a file is added to them).
+   *
+   * Returns:
+   *   object: { files: [{ repository, source }], hashes: { key: hash } of those files }.
+   */
+  function savedFiles() {
+    const keys = new Set(loadedFiles.value);
+    const withSummaries = new Set(
+      Object.keys(forms.value)
+        .filter((id) => !isFormRead(id))
+        .map((id) => formsFileKey(formMeta.value[id])),
+    );
+    for (const id of Object.keys(forms.value)) {
+      const key = formsFileKey(formMeta.value[id]);
+      if (isFormRead(id) && formMeta.value[id]?.source && !withSummaries.has(key)) keys.add(key);
+    }
+    const files = [...keys].map((key) => {
+      const [repository, source] = key.split('\0');
+      return repository ? { repository, source } : { source };
+    });
+    const hashes = Object.fromEntries(Object.entries(formsFileHashes.value).filter(([key]) => keys.has(key)));
+    return { files, hashes };
   }
 
   /** The order the user dragged a file's forms into, or null when they never did. */
@@ -1234,6 +1682,13 @@ export function useDesignerConfig({
     files,
     folders,
     formsObj,
+    savedFormsObj,
+    isFormRead,
+    ensureFormsRead,
+    ensureFormOpened,
+    loadedFiles,
+    ensureKeyFiles,
+    keyFilesRead,
     categoriesObj,
     rolesObj,
     constantsObj,

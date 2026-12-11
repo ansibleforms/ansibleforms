@@ -33,6 +33,7 @@ import 'ace-builds/src-noconflict/mode-text';
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { jobsPath } from '@/lib/jobsPath';
+import { pushRepository } from '@/lib/repositoryPush';
 import axios from 'axios';
 import YAML from 'yaml';
 import { toast } from 'vue-sonner';
@@ -51,6 +52,7 @@ import {
   SECTION_FOLDERS,
 } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
+import { usePendingFile } from '@/composables/usePendingFile';
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import { useSectionSave } from '@/composables/useSectionSave';
 import { rteDefinitionsFromYaml, pickEntries } from '@/lib/importEntries';
@@ -99,7 +101,10 @@ const builds = ref([]);
 const busy = ref(false);
 // the image open : its name as saved (null for a new one), what it was and what it is now
 const selected = ref(null);
-const isNew = ref(false);
+// a new image not saved yet : listed and open at once, written by Save (usePendingFile, as every
+// section's new file)
+const pendingFile = usePendingFile();
+const isNew = computed(() => !!pendingFile.pending.value);
 const original = ref('');
 const draft = ref(null);
 // a new image's repository, when there are several
@@ -386,13 +391,13 @@ watch(images, (list) => {
 // the folders folded, and the search
 const explorer = useExplorer();
 const { collapsed, toggle, allCollapsed, toggleAll, filter, query } = explorer;
-// the file of an image in a folder of its own (<folder>/<name>/rte.yaml) : that folder is the image,
-// never a folder the images share
-const OWN_FILE = /\/rte\.yaml$/;
+// the file of an image in a folder of its own (<folder>/<name>/execution_environment.yaml, or
+// rte.yaml before 7.11.0) : that folder is the image, never a folder the images share
+const OWN_FILE = /\/(execution_environment|rte)\.yaml$/;
 
 /**
  * The explorer's root row (lib/fileTree.js explorerRoot) : the deepest folder every runtime
- * environment of the repository shares (rte), an image's own folder counted as the image ; the
+ * environment of the repository shares (execution_environments), an image's own folder counted as the image ; the
  * repository itself when they sit at its root. Several repositories have no folder in common :
  * their names, joined.
  */
@@ -405,7 +410,7 @@ const root = computed(() => {
 });
 
 // the explorer's rows, as the forms explorer's : the root, then the folders of the images' files,
-// each file - the image itself when it holds one (a folder of the image's name, its rte.yaml in
+// each file - the image itself when it holds one (a folder of the image's name, its own file in
 // it), else its images under it -, each level its folders first then its files, by name
 // (lib/fileTree.js) ; the search keeps the images it finds, with their file and folders, all open.
 // Folders and files fold ; the folders made with New folder are listed too, empty, while nothing
@@ -413,6 +418,7 @@ const root = computed(() => {
 const rows = computed(() => {
   const f = query.value;
   const images = byRepository.value.flatMap((g) => g.list).filter((img) => !f || img.name.toLowerCase().includes(f));
+  if (pendingImage.value) images.push(pendingImage.value);
   // the images of each file
   const byFile = new Map();
   for (const img of images) {
@@ -432,7 +438,7 @@ const rows = computed(() => {
   return treeRows([...byFile.keys()], shape).flatMap((row) => {
     if (row.type === 'folder') return [row.root ? row : { ...row, title: row.path }];
     const list = byFile.get(row.path);
-    // a file of one image (each new image's rte.yaml, in its folder) : the file is the image
+    // a file of one image (each new image's own file, in its folder) : the file is the image
     if (list.length === 1) return [imageRow(list[0], row.name, row.depth)];
     const under = row.open ? [...list].sort((a, b) => a.name.localeCompare(b.name)) : [];
     return [{ ...row, title: row.path }, ...under.map((img) => imageRow(img, img.name, row.depth + 1))];
@@ -443,6 +449,17 @@ const folders = computed(() => rows.value.filter((r) => r.type !== 'image' && !r
 const allFolded = computed(() => allCollapsed(folders.value));
 // the explorer's width (useExplorerResize, as every section's)
 const { treeWidthPct, startResize } = useExplorerResize('.af-files');
+
+// a new image's file, in a folder of its name (server lib/eeImages.js NEW_FILE)
+const NEW_FILE_NAME = 'execution_environment.yaml';
+// the new image not saved yet (Create, then Save) : listed in the explorer at the file Save writes
+// (<folder>/<name>/execution_environment.yaml), marked as changed
+const pendingImage = computed(() => {
+  if (!isNew.value || !draft.value) return null;
+  const name = String(draft.value.name || '').trim() || '…';
+  const file = [newFolder.value, name, NEW_FILE_NAME].filter(Boolean).join('/');
+  return { name, repository: newRepository.value, file, pending: true };
+});
 
 const byRepository = computed(() => {
   const groups = new Map();
@@ -531,7 +548,7 @@ async function open(name) {
   if (!sameFile && !(await mayLeave())) return;
   if (!(sameFile && dirty.value) && !(await readFile(found.repository, found.file))) return;
   selected.value = name;
-  isNew.value = false;
+  pendingFile.drop();
   showEntry(name);
 }
 
@@ -640,7 +657,7 @@ function writeBack() {
 }
 
 /**
- * Starts a new image : its fields empty, its file rte.yaml of a folder of its name once saved, in
+ * Starts a new image : its fields empty, its file execution_environment.yaml of a folder of its name once saved, in
  * the folder given (a folder row's New file), else the last one made with New folder while it is
  * still there, else the repository's root.
  *
@@ -653,12 +670,13 @@ async function newImage(folder) {
     toast.error(t('designer.rte.noRepository'));
     return;
   }
-  // its name first, in a dialog : the name is its folder's (<folder>/<name>/rte.yaml)
+  // its name first, in a dialog : the name is its folder's (<folder>/<name>/execution_environment.yaml)
   newName.value = '';
   if (!repositories.value.includes(newRepository.value)) newRepository.value = repositories.value[0] || '';
-  // a folder row's own, else the last one made, else the default one (defaultFolder)
-  const wanted = typeof folder === 'string' ? folder : lastFolder.value || defaultFolder.value;
-  newFolder.value = folderChoices.value.includes(wanted) ? wanted : '';
+  // a folder row's own, else the last one made, else the default one (defaultFolder) ; the
+  // repository's own row ('') is the default one too, its root picked in the dialog when wanted
+  const wanted = folder ? folder : lastFolder.value || defaultFolder.value;
+  newFolder.value = folderChoices.value.includes(wanted) ? wanted : defaultFolder.value;
   asking.value = true;
 }
 
@@ -668,30 +686,27 @@ const makingFolder = ref(null);
 const lastFolder = ref('');
 
 /**
- * The folders a new image may go in : those of the images' files (an image's own folder left out :
- * a folder of its name holding its rte.yaml) and those made with New folder, by path.
+ * The folders a new image may go in : execution_environments/ (the section's root in its repository,
+ * defaultFolder) and the folders under it, those of the images' files (an image's own folder left
+ * out : a folder of its name holding its own file) and those made with New folder, by path.
  */
 const folderChoices = computed(() => {
+  const top = defaultFolder.value;
   const files = images.value.map((i) => String(i.file || ''));
-  const own = new Set(files.filter((f) => f.endsWith('/rte.yaml')).map((f) => f.slice(0, -'/rte.yaml'.length)));
+  const own = new Set(files.filter((f) => OWN_FILE.test(f)).map((f) => f.replace(OWN_FILE, '')));
   const found = treeFolders(files).filter((d) => !own.has(d));
-  const first = defaultFolder.value ? [defaultFolder.value] : [];
-  return [...new Set([...found, ...extraFolders.value, ...first])].sort((a, b) => a.localeCompare(b));
+  const under = (d) => !top || d === top || d.startsWith(`${top}/`);
+  return [...new Set([top, ...found, ...extraFolders.value])].filter(under).sort((a, b) => a.localeCompare(b));
 });
 
 /**
- * The folder a new execution environment goes in by default (lib/fileTree.js newItemFolder) : beside
- * the others, in the root's folder ; the first one of its repository in rte/ (rte/<name>/rte.yaml).
+ * The folder a new execution environment goes in by default (lib/fileTree.js newItemFolder) : the
+ * repository's execution_environments/ (execution_environments/<name>/execution_environment.yaml),
+ * also when its others are elsewhere (rte/ before 7.11.0) ; another one can be picked.
  */
 const defaultFolder = computed(() => {
   const repository = newRepository.value || repositories.value[0] || '';
-  const mine = images.value.filter((i) => i.repository === repository).map((i) => String(i.file || ''));
-  if (mine.length) return root.value.path;
-  return newItemFolder([], {
-    roots: [{ prefix: '', repository, folder: '' }],
-    folders: extraFolders.value,
-    convention: SECTION_FOLDERS.rte,
-  });
+  return newItemFolder([], { roots: [{ prefix: '', repository, folder: '' }], convention: SECTION_FOLDERS.rte });
 });
 // why the folder's path is refused, as it is typed ('' : fine) : every folder listed is taken
 const folderProblem = computed(() => {
@@ -735,13 +750,16 @@ const newNameError = computed(() => {
   return '';
 });
 
-/** Create : the new execution environment opened with its name, to fill in and save. */
+/**
+ * Create : the new execution environment opened with its name, to fill in ; listed in the explorer
+ * at once (pendingImage), its file written by Save.
+ */
 function createImage() {
   const name = newName.value.trim();
   if (!name || newNameError.value) return;
   asking.value = false;
   selected.value = null;
-  isNew.value = true;
+  pendingFile.start(NEW_FILE_NAME);
   draft.value = draftOf({ name });
   draft.value.ansible_core = newestFor(draft.value.python);
   original.value = '';
@@ -977,7 +995,7 @@ async function save() {
       await load();
       if (await readFile(res.data.repository, res.data.file)) {
         selected.value = res.data.name;
-        isNew.value = false;
+        pendingFile.drop();
         showEntry(res.data.name);
       }
       return;
@@ -1079,8 +1097,7 @@ async function remove(name = selected.value) {
 async function push() {
   busy.value = true;
   try {
-    const res = await axios.post(`${api}/push`);
-    toast.success(t('designer.rte.pushed', { repository: res.data.repository }));
+    await pushRepository(`${api}/push`);
     unpushed.value = false;
   } catch (e) {
     toast.error(why(e));
@@ -1108,7 +1125,7 @@ async function build() {
 function revert() {
   if (isNew.value) {
     draft.value = null;
-    isNew.value = false;
+    pendingFile.drop();
     return;
   }
   // the file's text as it was read, the image open read from it again
@@ -1492,7 +1509,7 @@ defineExpose({
               >
               <div class="input-group">
                 <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="font" /></span>
-                <input id="rte-name" v-model="draft.name" class="form-control" placeholder="rte-vmware" />
+                <input id="rte-name" v-model="draft.name" class="form-control" placeholder="vmware" />
               </div>
               <div class="form-text">{{ t('designer.rte.nameHelp') }}</div>
             </div>
@@ -1645,7 +1662,7 @@ defineExpose({
                   id="rte-path"
                   v-model="draft.registry_path"
                   class="form-control"
-                  :placeholder="'af/' + (draft.name || 'rte-vmware')"
+                  :placeholder="'af/' + (draft.name || 'vmware')"
                 />
               </div>
             </div>
@@ -1764,15 +1781,15 @@ defineExpose({
             v-else
             class="d-flex justify-content-between align-items-center py-1 tree-node tree-file"
             :class="{
-              'tree-active': item.name === selected && !isNew,
-              'tree-dirty': item.name === selected && dirty,
+              'tree-active': item.img.pending || (item.name === selected && !isNew),
+              'tree-dirty': item.img.pending || (item.name === selected && dirty),
             }"
             role="button"
             :style="{ paddingLeft: item.depth * 1.25 + 1 + 'rem' }"
-            @click="open(item.name)"
+            @click="item.img.pending || open(item.name)"
           >
             <span class="d-flex align-items-center min-w-0">
-              <!-- the file it is (its rte.yaml), or one image among others of its file -->
+              <!-- the file it is (its own file), or one image among others of its file -->
               <FaIcon
                 :icon="item.img.error ? 'triangle-exclamation' : item.label !== item.name ? 'file-code' : 'cube'"
                 :class="item.img.error ? 'text-warning' : 'text-secondary'"
@@ -1781,7 +1798,11 @@ defineExpose({
               <span class="text-truncate" :title="item.img.error || item.img.file">{{ item.label }}</span>
             </span>
             <span v-if="!readOnly" class="d-flex gap-2 flex-shrink-0 ms-2">
-              <span role="button" class="tree-del-btn" @click.stop="remove(item.name)" :title="t('designer.rte.remove')"
+              <span
+                role="button"
+                class="tree-del-btn"
+                @click.stop="item.img.pending ? revert() : remove(item.name)"
+                :title="t('designer.rte.remove')"
                 ><FaIcon icon="times"
               /></span>
             </span>
@@ -1795,55 +1816,46 @@ defineExpose({
       </AppFileExplorer>
     </AppExplorerColumn>
     <!-- New : its name first (its folder's), and its repository when there are several -->
-    <BsModal v-if="asking" size="md" icon="plus" @close="asking = false">
-      <template #title>{{ t('designer.rte.new') }}</template>
-      <template #default>
-        <label class="form-label fw-bold" for="rte-new-name"
-          >{{ t('designer.rte.name') }}<span class="text-danger ms-1">*</span></label
-        >
-        <div class="input-group">
-          <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="font" /></span>
-          <input
-            id="rte-new-name"
-            v-model="newName"
-            class="form-control"
-            :class="{ 'is-invalid': newNameError }"
-            placeholder="rte-vmware"
-            autofocus
-            @keydown.enter.prevent="createImage()"
-          />
-        </div>
-        <div v-if="newNameError" class="invalid-feedback d-block">{{ newNameError }}</div>
-        <div v-else class="form-text">{{ t('designer.rte.nameHelp') }}</div>
-        <template v-if="folderChoices.length">
-          <label class="form-label fw-bold mt-3" for="rte-new-folder">{{ t('designer.rte.folder') }}</label>
-          <div class="input-group">
-            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="folder" /></span>
-            <select id="rte-new-folder" v-model="newFolder" class="form-select">
-              <option value="">{{ t('designer.rte.rootFolder') }}</option>
-              <option v-for="f in folderChoices" :key="f" :value="f">{{ f }}</option>
-            </select>
-          </div>
-          <div class="form-text">{{ t('designer.rte.folderHelp') }}</div>
-        </template>
-        <template v-if="repositories.length > 1">
-          <label class="form-label fw-bold mt-3" for="rte-new-repo"
-            >{{ t('designer.rte.repository') }}<span class="text-danger ms-1">*</span></label
-          >
-          <div class="input-group">
-            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="code-branch" /></span>
-            <select id="rte-new-repo" v-model="newRepository" class="form-select">
-              <option v-for="r in repositories" :key="r" :value="r">{{ r }}</option>
-            </select>
-          </div>
-        </template>
-      </template>
-      <template #footer>
-        <BsButton icon="check" :disabled="!newName.trim() || !!newNameError" @click="createImage()">{{
-          t('common.create')
-        }}</BsButton>
-      </template>
-    </BsModal>
+    <!-- a new image : its name, checked as typed ; its folder and repository when there are several
+         (AppNameDialog, as every section's New dialog) -->
+    <AppNameDialog
+      v-if="asking"
+      v-model="newName"
+      :title="t('designer.rte.new')"
+      icon="plus"
+      inputIcon="font"
+      :label="t('designer.rte.name')"
+      placeholder="vmware"
+      :help="t('designer.rte.nameHelp')"
+      :problem="newNameError"
+      buttonIcon="check"
+      :buttonText="t('common.create')"
+      :disabled="!newName.trim() || !!newNameError"
+      @create="createImage()"
+      @close="asking = false"
+    >
+      <BsInput
+        v-if="folderChoices.length > 1"
+        :isFloating="false"
+        type="select"
+        icon="folder"
+        v-model="newFolder"
+        :values="folderChoices.map((f) => ({ value: f, label: f }))"
+        name="rteNewFolder"
+        :label="t('designer.rte.folder')"
+        :help="t('designer.rte.folderHelp')"
+      />
+      <BsInput
+        v-if="repositories.length > 1"
+        :isFloating="false"
+        type="select"
+        icon="code-branch"
+        v-model="newRepository"
+        :values="repositories.map((r) => ({ value: r, label: r }))"
+        name="rteNewRepository"
+        :label="t('designer.rte.repository')"
+      />
+    </AppNameDialog>
     <!-- New folder : its path, checked as it is typed -->
     <!-- a new folder : its path, checked as typed (AppNameDialog) -->
     <AppNameDialog
@@ -1970,7 +1982,7 @@ defineExpose({
                 id="ins-path"
                 v-model="ins.path"
                 class="form-control"
-                :placeholder="'af/' + (draft.name || 'rte-vmware')"
+                :placeholder="'af/' + (draft.name || 'vmware')"
               />
             </div>
           </template>

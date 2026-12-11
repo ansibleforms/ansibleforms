@@ -21,7 +21,7 @@ describe('a save must not reorder the forms files', () => {
   // repository-backed config that is a whole-file diff on every save.
   it('the save path does not use the display ordering', () => {
     const formsObj = designer.slice(
-      designer.indexOf('const formsObj = computed'),
+      designer.indexOf('const orderedFormIds = computed'),
       designer.indexOf('const idmapping = computed'),
     );
     expect(formsObj).toContain('formIdsForSave');
@@ -61,7 +61,7 @@ describe('the roles are edited in settings, not in the designer', () => {
   });
 
   it('re-reads the stored roles before it assembles what it saves', () => {
-    const reread = fn.indexOf('roles.value = YAML.stringify((await Form.loadAll()).roles)');
+    const reread = fn.indexOf('roles.value = YAML.stringify((await Form.loadAll(true)).roles)');
     expect(reread).toBeGreaterThan(-1);
     expect(reread).toBeLessThan(fn.indexOf('assembleForms()'));
   });
@@ -117,7 +117,7 @@ describe('a save in flight cannot swallow the edits typed during it', () => {
   it('the baseline is captured before the request, not after', () => {
     const fn = designer.slice(
       designer.indexOf('const formConfig = assembleForms();'),
-      designer.indexOf("toast.success(t('designer.formsSaved'))"),
+      designer.indexOf('toast.success(names.length'),
     );
     const capture = fn.indexOf('captureBaseline()');
     const send = fn.indexOf('await Form.save(');
@@ -171,7 +171,7 @@ describe('the tree marker and the Save button agree', () => {
   it('an unparsable buffer falls back to the raw text rather than colliding', () => {
     // two different unparsable drafts must not both stringify to the same thing
     const fn = designer.slice(designer.indexOf('function parsedForm'), designer.indexOf('function isFormDirty'));
-    expect(fn).toMatch(/catch \{\s*(\/\/[^\n]*\s*)?return raw;\s*\}/);
+    expect(fn).toMatch(/catch \{\s*(\/\/[^\n]*\s*)?(return raw|out = raw);\s*\}/);
   });
 });
 
