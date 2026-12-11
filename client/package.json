@@ -55,7 +55,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.13.0",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "happy-dom": "^21.0.4",
     "nodemon": "^3.1.14",
     "pinia": "^4.1.0",
