@@ -2677,7 +2677,6 @@ export default {
       saved: '{name} を {file} に保存しました',
       removeAsk: '{name} をファイルから削除しますか？',
       removed: '{name} を削除しました',
-      pushed: '{repository} にプッシュしました',
       buildStarted: '{builder} で {ref} をビルド中',
       noBuilder: 'オンラインのビルダーがありません: 接続 > ビルダー で起動してください。',
       name: '名前',

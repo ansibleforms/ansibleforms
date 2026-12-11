@@ -21,6 +21,9 @@
 /*      buttonText: String - the Create button's text             */
 /*      disabled: Boolean - the Create button greyed out          */
 /*                                                                */
+/*  slot default: the fields that go with the name (its folder,   */
+/*      its repository), under it                                 */
+/*                                                                */
 /*  @emit:                                                        */
 /*      create: Create, or Enter in the field                     */
 /*      close: the dialog closed                                  */
@@ -57,6 +60,8 @@ const emit = defineEmits(['create', 'close']);
         :errors="problem ? [problem] : []"
         @keyup_enter="emit('create')"
       />
+      <!-- the fields that go with it (where it goes : a folder, a repository), each under it -->
+      <div v-if="$slots.default" class="mt-3"><slot /></div>
     </template>
     <template #footer>
       <BsButton :icon="buttonIcon" :disabled="disabled" @click="emit('create')">{{ buttonText }}</BsButton>

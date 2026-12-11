@@ -2726,7 +2726,6 @@ export default {
       saved: '{name} opgeslagen in {file}',
       removeAsk: '{name} uit zijn bestand verwijderen?',
       removed: '{name} verwijderd',
-      pushed: 'Gepusht naar {repository}',
       buildStarted: '{ref} wordt gebouwd op {builder}',
       noBuilder: 'Geen builder is online: start er een in Verbindingen > Builders.',
       name: 'Naam',

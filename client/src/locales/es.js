@@ -2738,7 +2738,6 @@ export default {
       saved: '{name} guardado en {file}',
       removeAsk: '¿Quitar {name} de su archivo?',
       removed: '{name} quitado',
-      pushed: 'Subido a {repository}',
       buildStarted: 'Compilando {ref} en {builder}',
       noBuilder: 'Ningún builder está en línea: inicia uno en Conexiones > Builders.',
       name: 'Nombre',

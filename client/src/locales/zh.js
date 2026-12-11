@@ -2608,7 +2608,6 @@ export default {
       saved: '{name} 已保存到 {file}',
       removeAsk: '从其文件中移除 {name}？',
       removed: '已移除 {name}',
-      pushed: '已推送到 {repository}',
       buildStarted: '正在 {builder} 上构建 {ref}',
       noBuilder: '没有在线的构建器：请在 连接 > 构建器 中启动一个。',
       name: '名称',

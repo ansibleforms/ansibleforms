@@ -2802,7 +2802,6 @@ export default {
       saved: '{name} desat a {file}',
       removeAsk: 'Vols eliminar {name} del seu fitxer?',
       removed: '{name} eliminat',
-      pushed: 'Pujat a {repository}',
       buildStarted: 'Compilant {ref} a {builder}',
       noBuilder: "Cap builder en línia: inicia'n un a Connexions > Builders.",
       name: 'Nom',

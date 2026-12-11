@@ -25,6 +25,7 @@ import YAML from 'yaml';
 import { copyStatuses, clashingCopies, OTHER_VERSION, REPLACED, INVALID } from '@engine/appVersion.js';
 import { toast } from 'vue-sonner';
 import Helpers from '@/lib/Helpers';
+import { pushRepository } from '@/lib/repositoryPush';
 import axios from 'axios';
 import { KEY_SECTIONS, isFileText, fileKeyOf } from '@/lib/keyFiles';
 import { skippedPulls } from '@/lib/pullResults';
@@ -1047,8 +1048,7 @@ export function useDesignerConfig({
     let done = false;
     try {
       await axios.post('/api/v2/config/keyfiles/adopt', { key, repository: name });
-      await axios.post(`/api/v2/forms-repos/sync/${encodeURIComponent(name)}`, {});
-      toast.success(t('designer.files.pushed', { repository: name }));
+      await pushRepository(`/api/v2/forms-repos/sync/${encodeURIComponent(name)}`, name);
       done = true;
     } catch (err) {
       toast.error(Helpers.parseAxiosResponseError(err));

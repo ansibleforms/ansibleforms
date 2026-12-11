@@ -2750,7 +2750,6 @@ export default {
       saved: '{name} in {file} gespeichert',
       removeAsk: '{name} aus seiner Datei entfernen?',
       removed: '{name} entfernt',
-      pushed: 'Nach {repository} gepusht',
       buildStarted: '{ref} wird auf {builder} gebaut',
       noBuilder: 'Kein Builder ist online: starten Sie einen unter Verbindungen > Builder.',
       name: 'Name',

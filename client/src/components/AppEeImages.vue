@@ -33,6 +33,7 @@ import 'ace-builds/src-noconflict/mode-text';
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { jobsPath } from '@/lib/jobsPath';
+import { pushRepository } from '@/lib/repositoryPush';
 import axios from 'axios';
 import YAML from 'yaml';
 import { toast } from 'vue-sonner';
@@ -51,6 +52,7 @@ import {
   SECTION_FOLDERS,
 } from '@/lib/fileTree';
 import { useExplorer } from '@/composables/useExplorer';
+import { usePendingFile } from '@/composables/usePendingFile';
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import { useSectionSave } from '@/composables/useSectionSave';
 import { rteDefinitionsFromYaml, pickEntries } from '@/lib/importEntries';
@@ -99,7 +101,10 @@ const builds = ref([]);
 const busy = ref(false);
 // the image open : its name as saved (null for a new one), what it was and what it is now
 const selected = ref(null);
-const isNew = ref(false);
+// a new image not saved yet : listed and open at once, written by Save (usePendingFile, as every
+// section's new file)
+const pendingFile = usePendingFile();
+const isNew = computed(() => !!pendingFile.pending.value);
 const original = ref('');
 const draft = ref(null);
 // a new image's repository, when there are several
@@ -445,12 +450,14 @@ const allFolded = computed(() => allCollapsed(folders.value));
 // the explorer's width (useExplorerResize, as every section's)
 const { treeWidthPct, startResize } = useExplorerResize('.af-files');
 
+// a new image's file, in a folder of its name (server lib/eeImages.js NEW_FILE)
+const NEW_FILE_NAME = 'execution_environment.yaml';
 // the new image not saved yet (Create, then Save) : listed in the explorer at the file Save writes
 // (<folder>/<name>/execution_environment.yaml), marked as changed
 const pendingImage = computed(() => {
   if (!isNew.value || !draft.value) return null;
   const name = String(draft.value.name || '').trim() || '…';
-  const file = [newFolder.value, name, 'execution_environment.yaml'].filter(Boolean).join('/');
+  const file = [newFolder.value, name, NEW_FILE_NAME].filter(Boolean).join('/');
   return { name, repository: newRepository.value, file, pending: true };
 });
 
@@ -541,7 +548,7 @@ async function open(name) {
   if (!sameFile && !(await mayLeave())) return;
   if (!(sameFile && dirty.value) && !(await readFile(found.repository, found.file))) return;
   selected.value = name;
-  isNew.value = false;
+  pendingFile.drop();
   showEntry(name);
 }
 
@@ -752,7 +759,7 @@ function createImage() {
   if (!name || newNameError.value) return;
   asking.value = false;
   selected.value = null;
-  isNew.value = true;
+  pendingFile.start(NEW_FILE_NAME);
   draft.value = draftOf({ name });
   draft.value.ansible_core = newestFor(draft.value.python);
   original.value = '';
@@ -988,7 +995,7 @@ async function save() {
       await load();
       if (await readFile(res.data.repository, res.data.file)) {
         selected.value = res.data.name;
-        isNew.value = false;
+        pendingFile.drop();
         showEntry(res.data.name);
       }
       return;
@@ -1090,8 +1097,7 @@ async function remove(name = selected.value) {
 async function push() {
   busy.value = true;
   try {
-    const res = await axios.post(`${api}/push`);
-    toast.success(t('designer.rte.pushed', { repository: res.data.repository }));
+    await pushRepository(`${api}/push`);
     unpushed.value = false;
   } catch (e) {
     toast.error(why(e));
@@ -1119,7 +1125,7 @@ async function build() {
 function revert() {
   if (isNew.value) {
     draft.value = null;
-    isNew.value = false;
+    pendingFile.drop();
     return;
   }
   // the file's text as it was read, the image open read from it again
@@ -1810,54 +1816,46 @@ defineExpose({
       </AppFileExplorer>
     </AppExplorerColumn>
     <!-- New : its name first (its folder's), and its repository when there are several -->
-    <BsModal v-if="asking" size="md" icon="plus" @close="asking = false">
-      <template #title>{{ t('designer.rte.new') }}</template>
-      <template #default>
-        <label class="form-label fw-bold" for="rte-new-name"
-          >{{ t('designer.rte.name') }}<span class="text-danger ms-1">*</span></label
-        >
-        <div class="input-group">
-          <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="font" /></span>
-          <input
-            id="rte-new-name"
-            v-model="newName"
-            class="form-control"
-            :class="{ 'is-invalid': newNameError }"
-            placeholder="vmware"
-            autofocus
-            @keydown.enter.prevent="createImage()"
-          />
-        </div>
-        <div v-if="newNameError" class="invalid-feedback d-block">{{ newNameError }}</div>
-        <div v-else class="form-text">{{ t('designer.rte.nameHelp') }}</div>
-        <template v-if="folderChoices.length > 1">
-          <label class="form-label fw-bold mt-3" for="rte-new-folder">{{ t('designer.rte.folder') }}</label>
-          <div class="input-group">
-            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="folder" /></span>
-            <select id="rte-new-folder" v-model="newFolder" class="form-select">
-              <option v-for="f in folderChoices" :key="f" :value="f">{{ f }}</option>
-            </select>
-          </div>
-          <div class="form-text">{{ t('designer.rte.folderHelp') }}</div>
-        </template>
-        <template v-if="repositories.length > 1">
-          <label class="form-label fw-bold mt-3" for="rte-new-repo"
-            >{{ t('designer.rte.repository') }}<span class="text-danger ms-1">*</span></label
-          >
-          <div class="input-group">
-            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="code-branch" /></span>
-            <select id="rte-new-repo" v-model="newRepository" class="form-select">
-              <option v-for="r in repositories" :key="r" :value="r">{{ r }}</option>
-            </select>
-          </div>
-        </template>
-      </template>
-      <template #footer>
-        <BsButton icon="check" :disabled="!newName.trim() || !!newNameError" @click="createImage()">{{
-          t('common.create')
-        }}</BsButton>
-      </template>
-    </BsModal>
+    <!-- a new image : its name, checked as typed ; its folder and repository when there are several
+         (AppNameDialog, as every section's New dialog) -->
+    <AppNameDialog
+      v-if="asking"
+      v-model="newName"
+      :title="t('designer.rte.new')"
+      icon="plus"
+      inputIcon="font"
+      :label="t('designer.rte.name')"
+      placeholder="vmware"
+      :help="t('designer.rte.nameHelp')"
+      :problem="newNameError"
+      buttonIcon="check"
+      :buttonText="t('common.create')"
+      :disabled="!newName.trim() || !!newNameError"
+      @create="createImage()"
+      @close="asking = false"
+    >
+      <BsInput
+        v-if="folderChoices.length > 1"
+        :isFloating="false"
+        type="select"
+        icon="folder"
+        v-model="newFolder"
+        :values="folderChoices.map((f) => ({ value: f, label: f }))"
+        name="rteNewFolder"
+        :label="t('designer.rte.folder')"
+        :help="t('designer.rte.folderHelp')"
+      />
+      <BsInput
+        v-if="repositories.length > 1"
+        :isFloating="false"
+        type="select"
+        icon="code-branch"
+        v-model="newRepository"
+        :values="repositories.map((r) => ({ value: r, label: r }))"
+        name="rteNewRepository"
+        :label="t('designer.rte.repository')"
+      />
+    </AppNameDialog>
     <!-- New folder : its path, checked as it is typed -->
     <!-- a new folder : its path, checked as typed (AppNameDialog) -->
     <AppNameDialog

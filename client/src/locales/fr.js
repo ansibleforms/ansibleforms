@@ -2804,7 +2804,6 @@ export default {
       saved: '{name} enregistré dans {file}',
       removeAsk: 'Supprimer {name} de son fichier ?',
       removed: '{name} supprimé',
-      pushed: 'Poussé vers {repository}',
       buildStarted: 'Construction de {ref} sur {builder}',
       noBuilder: 'Aucun builder en ligne : démarrez-en un dans Connexions > Builders.',
       name: 'Nom',

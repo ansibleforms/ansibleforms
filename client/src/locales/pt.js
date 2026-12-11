@@ -2733,7 +2733,6 @@ export default {
       saved: '{name} guardado em {file}',
       removeAsk: 'Remover {name} do seu ficheiro?',
       removed: '{name} removido',
-      pushed: 'Enviado para {repository}',
       buildStarted: 'A compilar {ref} em {builder}',
       noBuilder: 'Nenhum builder online: inicie um em Ligações > Builders.',
       name: 'Nome',

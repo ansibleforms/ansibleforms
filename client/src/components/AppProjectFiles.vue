@@ -28,6 +28,7 @@
 /******************************************************************/
 import { noteSectionChange } from '@/composables/useSectionCounts';
 import { ref, computed, watch, onMounted } from 'vue';
+import { pushRepository } from '@/lib/repositoryPush';
 import axios from 'axios';
 import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
@@ -417,8 +418,7 @@ async function push() {
   }
   working.value = true;
   try {
-    await axios.post(`${api.value}/push`);
-    toast.success(t('designer.files.pushed', { repository: listing.value.repository }));
+    await pushRepository(`${api.value}/push`, listing.value.repository);
     await loadList();
   } catch (err) {
     toast.error(Helpers.parseAxiosResponseError(err, 'Failed to push'));
@@ -612,8 +612,7 @@ async function moveAndPush(body) {
   working.value = true;
   try {
     const moved = (await axios.post(`${api.value}/adopt`, body)).data || {};
-    await axios.post(`${api.value}/push`);
-    toast.success(t('designer.files.pushed', { repository: body.repository }));
+    await pushRepository(`${api.value}/push`, body.repository);
     return moved;
   } catch (err) {
     toast.error(Helpers.parseAxiosResponseError(err, 'Failed to push'));

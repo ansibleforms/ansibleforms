@@ -2679,7 +2679,6 @@ export default {
       saved: '{name} saved in {file}',
       removeAsk: 'Remove {name} from its file?',
       removed: '{name} removed',
-      pushed: 'Pushed to {repository}',
       buildStarted: 'Building {ref} on {builder}',
       noBuilder: 'No builder is online: start one under Connections > Builders.',
       name: 'Name',
