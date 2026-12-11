@@ -22,6 +22,7 @@ import path from "path";
 import YAML from "yaml";
 import logger from "../lib/logger.js";
 import Errors from "../lib/errors.js";
+import { hashOf, assertUnchanged } from "../lib/fileHash.js";
 import appConfig from "../../config/app.config.js";
 import ansibleConfig from "../../config/ansible.config.js";
 import Repository from "./repository.model.js";
@@ -313,7 +314,7 @@ ProjectFiles.list = async function (kind) {
  *   rel (string): the file's path, as the explorer shows it.
  *
  * Returns:
- *   object: { path, content }.
+ *   object: { path, content, hash (lib/fileHash.js : what a save sends back) }.
  *
  * Raises:
  *   NotFoundError: there is no such file.
@@ -329,7 +330,8 @@ ProjectFiles.read = async function (kind, rel) {
   if (stat.size > MAX_FILE_BYTES) throw new Errors.BadRequestError(`File '${shown(prefix, file.rel)}' is too big to edit here`);
   const buffer = await fs.promises.readFile(file.abs);
   if (!isTextBuffer(buffer)) throw new Errors.BadRequestError(`File '${shown(prefix, file.rel)}' is not a text file`);
-  return { path: shown(prefix, file.rel), content: buffer.toString("utf8") };
+  const content = buffer.toString("utf8");
+  return { path: shown(prefix, file.rel), content, hash: hashOf(content) };
 };
 
 // ===========================================================================
@@ -462,19 +464,21 @@ function assertOneWorkflowsKey(abs, content, name) {
  *   rel (string): the file's path, as the explorer shows it.
  *   content (string): its text.
  *   onlyNew (boolean): refuse when the file is there already (a new file, not a save).
+ *   baseHash (string, optional): the hash the file was read with ('' : not there) ; a file changed
+ *     since is refused (lib/fileHash.js). Not given : not checked.
  *
  * Returns:
- *   object: { path, repository, content (the text written) }.
+ *   object: { path, repository, content (the text written), hash }.
  *
  * Raises:
  *   BadRequestError: the path or the content is not valid ; a workflow file giving both
  *     controller_workflows and workflow_job_templates (assertOneWorkflowsKey).
- *   ConflictError: onlyNew and the file exists.
+ *   ConflictError: onlyNew and the file exists, or it changed since it was read (baseHash).
  *   AccessDeniedError: a usage type of its repository owns the file (lib/repoObjects/ownedPaths.js),
  *     its content would give a key of a type its repository holds (assertContentNotOwned), or it
  *     is a form file (Form.formsFileTest).
  */
-ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
+ProjectFiles.write = async function (kind, rel, content, onlyNew = false, baseHash = undefined) {
   if (typeof content !== "string") throw new Errors.BadRequestError("The content must be text");
   if (Buffer.byteLength(content, "utf8") > MAX_FILE_BYTES) throw new Errors.BadRequestError("The content is too big to save here");
   const { root, repository, prefix, inner } = await rootOf(kind, rel);
@@ -489,8 +493,9 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
       if (onlyNew) throw new Errors.ConflictError(`File '${name}' exists already`);
       if (!(await fs.promises.stat(file.abs)).isFile()) throw new Errors.BadRequestError(`'${name}' is not a file`);
     }
-    // step 1 : the text it replaces (null : a new file)
+    // step 1 : the text it replaces (null : a new file), the one the caller read (lib/fileHash.js)
     const previous = fs.existsSync(file.abs) ? await fs.promises.readFile(file.abs, "utf8").catch(() => null) : null;
+    assertUnchanged(previous, baseHash, `File '${name}'`);
     // step 2 : a YAML file (.yml, .yaml) the save changes starts with the document start marker
     // (---), given it when it has none (savedYamlText : never a ytt template) ; a new file is
     // written as sent (the designer gives it the marker), any other file as sent
@@ -501,7 +506,7 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
     await fs.promises.mkdir(path.dirname(file.abs), { recursive: true });
     await fs.promises.writeFile(file.abs, written, "utf8");
     logger.notice(`Saved ${kind} file ${name}${repository ? ` in repository '${repository}'` : ""}`);
-    return { path: name, repository, content: written };
+    return { path: name, repository, content: written, hash: hashOf(written) };
   });
 };
 
@@ -511,6 +516,7 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
  * Args:
  *   kind (string): 'playbooks', 'vars' or 'inventories'.
  *   rel (string): the file's path, as the explorer shows it.
+ *   baseHash (string, optional): the hash it was read with ; a file changed since is refused.
  *
  * Returns:
  *   object: { path, repository }.
@@ -520,7 +526,7 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false) {
  *   AccessDeniedError: a usage type of its repository owns the file (lib/repoObjects/ownedPaths.js),
  *     or it is a form file (Form.formsFileTest).
  */
-ProjectFiles.remove = async function (kind, rel) {
+ProjectFiles.remove = async function (kind, rel, baseHash = undefined) {
   const { root, repository, prefix, inner } = await rootOf(kind, rel);
   const file = await resolveIn(root, inner);
   const name = shown(prefix, file.rel);
@@ -529,6 +535,7 @@ ProjectFiles.remove = async function (kind, rel) {
   return withWriteClaim(repository, async () => {
     const stat = await fs.promises.lstat(file.abs).catch(() => null);
     if (!stat || !stat.isFile()) throw new Errors.NotFoundError(`File '${name}' not found`);
+    if (baseHash !== undefined) assertUnchanged(await fs.promises.readFile(file.abs, "utf8"), baseHash, `File '${name}'`);
     await fs.promises.unlink(file.abs);
     let dir = path.dirname(file.abs);
     while (dir !== root && isInside(root, dir) && (await fs.promises.readdir(dir)).length === 0) {

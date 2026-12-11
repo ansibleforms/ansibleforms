@@ -43,6 +43,8 @@ import { inventoryOf, inventoryFileRole, inInventory } from '@/config/inventoryT
 import { treeRows, emptyFolders, explorerRoot, newItemFolder, SECTION_FOLDERS } from '@/lib/fileTree';
 import { repositoryOfFile } from '@/lib/pushTarget';
 import { useExplorer } from '@/composables/useExplorer';
+import { usePendingFile } from '@/composables/usePendingFile';
+import { useSectionSave } from '@/composables/useSectionSave';
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import {
   uploadPathProblem,
@@ -71,9 +73,17 @@ const extraFolders = ref([]); // folders made here, still without a file
 const selected = ref('');
 const content = ref('');
 const loadedContent = ref('');
+// the hash the file open was read with (sent back with its save and its delete : a file changed
+// meanwhile refused, useSectionSave) ; '' for a new file
+const loadedHash = ref('');
+// a new file : listed and open at once, written by Save (usePendingFile, as every section's)
+const pendingFile = usePendingFile();
+const { sendHashed } = useSectionSave();
 const loading = ref(false);
 const working = ref(false);
-const dirty = computed(() => !!selected.value && content.value !== loadedContent.value);
+const dirty = computed(
+  () => !!selected.value && (content.value !== loadedContent.value || pendingFile.is(selected.value)),
+);
 const busy = computed(() => loading.value || working.value);
 // listed at least once : until then, an empty listing only means not loaded yet
 const listed = ref(false);
@@ -122,11 +132,10 @@ const roots = computed(() => {
     ...repos.filter((r) => r.prefix).map((r) => ({ prefix: r.prefix, repository: r.name, folder: r.folder || '' })),
   ];
 });
+// the paths the explorer lists : the files there, and the new one not saved yet
+const shownPaths = computed(() => pendingFile.withPending(listing.value.files.map((f) => f.path)));
 const root = computed(() =>
-  explorerRoot(
-    listing.value.files.map((f) => f.path),
-    { roots: roots.value, folders: extraFolders.value, descend: !isInventories.value },
-  ),
+  explorerRoot(shownPaths.value, { roots: roots.value, folders: extraFolders.value, descend: !isInventories.value }),
 );
 /**
  * Where a new file goes by default (lib/fileTree.js newItemFolder) : beside the section's files, in
@@ -151,10 +160,12 @@ const inNewFolder = (name) => (newFolderPath.value ? `${newFolderPath.value}/${n
  * searched.
  */
 const rows = computed(() =>
-  treeRows(
-    listing.value.files.map((f) => f.path),
-    { collapsed: collapsed.value, filter: filter.value, folders: extraFolders.value, root: root.value },
-  ),
+  treeRows(shownPaths.value, {
+    collapsed: collapsed.value,
+    filter: filter.value,
+    folders: extraFolders.value,
+    root: root.value,
+  }),
 );
 // the folders listed under the root, for Collapse all (the root stays open, its top level shown)
 const shownFolders = computed(() => rows.value.filter((r) => r.type === 'folder' && !r.root).map((r) => r.key));
@@ -247,7 +258,7 @@ async function loadList({ reopen = true } = {}) {
     noteSectionChange(props.kind);
     const paths = new Set(result.data.files.map((f) => f.path));
     extraFolders.value = emptyFolders(extraFolders.value, [...paths]);
-    if (selected.value && !paths.has(selected.value)) {
+    if (selected.value && !paths.has(selected.value) && !pendingFile.is(selected.value)) {
       selected.value = '';
       content.value = loadedContent.value = '';
       gone = true;
@@ -274,6 +285,8 @@ async function open(path, force = false) {
     askThenGo(() => open(path, true));
     return;
   }
+  // a new file not saved : dropped with its changes
+  pendingFile.drop();
   await readFile(path);
 }
 
@@ -289,6 +302,7 @@ async function readFile(path) {
     const result = await axios.get(`${api.value}/file`, { params: { path } });
     selected.value = result.data.path;
     content.value = loadedContent.value = result.data.content;
+    loadedHash.value = result.data.hash || '';
   } catch (err) {
     toast.error(Helpers.parseAxiosResponseError(err, 'Failed to open the file'));
   } finally {
@@ -308,9 +322,51 @@ async function reload() {
   if (path && selected.value === path) await readFile(path);
 }
 
-/** Drops the changes of the file open : the file as saved. */
+/** Drops the changes of the file open : the file as saved ; a new file dropped whole. */
 function revert() {
+  if (pendingFile.is(selected.value)) {
+    discardPending();
+    return;
+  }
   content.value = loadedContent.value;
+}
+
+/**
+ * Starts a new file : listed in the explorer and open at once, marked as changed, written by Save
+ * (usePendingFile). A file there already is said so instead.
+ *
+ * Args:
+ *   path (string): its path.
+ *   text (string): its first text.
+ *   also (object[], optional): the files written with it ({ path, content } : a new inventory's
+ *     group_vars/all.yaml).
+ *   force (boolean, optional): drop the changes of the file open without asking.
+ */
+function beginFile(path, text, also = [], force = false) {
+  if (listing.value.files.some((f) => f.path === path)) {
+    toast.error(t('designer.newFileExists'));
+    return;
+  }
+  // the changes of the file open : asked first, as opening another file asks
+  if (dirty.value && !force) {
+    creating.value = null;
+    askThenGo(() => beginFile(path, text, also, true));
+    return;
+  }
+  pendingFile.start(path, { also });
+  selected.value = path;
+  loadedContent.value = '';
+  loadedHash.value = '';
+  content.value = text;
+  creating.value = null;
+}
+
+/** Drops the new file not saved yet (its × or Undo) : nothing written, the first file open. */
+async function discardPending() {
+  pendingFile.drop();
+  selected.value = '';
+  content.value = loadedContent.value = '';
+  await openFirst();
 }
 
 // ─── write ────────────────────────────────────────────────────────────────────
@@ -320,7 +376,19 @@ async function save() {
   working.value = true;
   try {
     const sent = content.value;
-    const res = await axios.put(`${api.value}/file`, { path: selected.value, content: sent });
+    const path = selected.value;
+    // a new file : written now, with the files that go with it (a new inventory's) ; another : over
+    // the one read, refused when it changed meanwhile (the hash it was read with)
+    const fresh = pendingFile.is(path) ? pendingFile.pending.value : null;
+    const res = fresh
+      ? await sendHashed('post', `${api.value}/file`, { path, content: sent }, null, path)
+      : await sendHashed('put', `${api.value}/file`, { path, content: sent, hash: loadedHash.value }, null, path);
+    if (fresh) {
+      for (const f of fresh.also || []) await postFile(f.path, f.content);
+      pendingFile.drop();
+      selected.value = res.data?.path || path;
+    }
+    loadedHash.value = res.data?.hash || '';
     // a workflow named as one in another file : said now, not when a form fails to start it
     const shared = res.data?.sharedNames || [];
     if (shared.length) toast.warning(t('designer.files.sharedWorkflowNames', { names: shared.join(', ') }));
@@ -560,43 +628,28 @@ async function postFile(path, content) {
   return (await axios.post(`${api.value}/file`, { path, content })).data.path;
 }
 
-/** Creates the file (empty, or '---' for YAML) and opens it, or keeps the new folder. */
+/**
+ * Starts the new file (empty, or '---' for YAML), open and listed, written by Save (beginFile) ; or
+ * keeps the new folder.
+ */
 async function create() {
   const c = creating.value;
   if (c.kind === 'inventory') {
     const name = createValue.value;
     if (!name || inventoryNameProblem.value) return;
-    working.value = true;
-    try {
-      // its inventory.yaml and group_vars/all.yaml, in the local inventories folder
-      await postFile(`${name}/inventory.yaml`, INVENTORY_SKELETON);
-      await postFile(`${name}/group_vars/all.yaml`, newYamlText(''));
-      creating.value = null;
-      await loadList();
-      await open(`${name}/inventory.yaml`, true);
-    } catch (err) {
-      toast.error(Helpers.parseAxiosResponseError(err, 'Failed to create the inventory'));
-    } finally {
-      working.value = false;
-    }
+    // its inventory.yaml, with group_vars/all.yaml written by the same Save, in the local
+    // inventories folder
+    beginFile(`${name}/inventory.yaml`, INVENTORY_SKELETON, [
+      { path: `${name}/group_vars/all.yaml`, content: newYamlText('') },
+    ]);
     return;
   }
   if (asksName.value) {
     const name = createValue.value;
     if (!name) return;
-    working.value = true;
-    try {
-      // web or web.yaml : web.yaml, never web.yaml.yaml
-      const file = /\.ya?ml$/i.test(name) ? name : `${name}.yaml`;
-      const opened = await postFile(`${c.inventory}/${c.kind}/${file}`, newYamlText(''));
-      creating.value = null;
-      await loadList();
-      await open(opened, true);
-    } catch (err) {
-      toast.error(Helpers.parseAxiosResponseError(err, 'Failed to create'));
-    } finally {
-      working.value = false;
-    }
+    // web or web.yaml : web.yaml, never web.yaml.yaml
+    const file = /\.ya?ml$/i.test(name) ? name : `${name}.yaml`;
+    beginFile(`${c.inventory}/${c.kind}/${file}`, newYamlText(''));
     return;
   }
   // a path typed in an inventory goes under its folder (group_vars/ : production/group_vars)
@@ -608,30 +661,13 @@ async function create() {
     creating.value = null;
     return;
   }
-  working.value = true;
-  try {
-    // a new workflow file starts as one workflow (named after the file), to add nodes to
-    const yaml = /\.ya?ml$/i.test(path);
-    const content =
-      yaml && isWorkflows.value
-        ? workflowSkeleton(
-            path
-              .split('/')
-              .pop()
-              .replace(/\.ya?ml$/i, ''),
-          )
-        : yaml
-          ? newYamlText('')
-          : '';
-    const result = await axios.post(`${api.value}/file`, { path, content });
-    creating.value = null;
-    await loadList();
-    await open(result.data.path, true);
-  } catch (err) {
-    toast.error(Helpers.parseAxiosResponseError(err, 'Failed to create the file'));
-  } finally {
-    working.value = false;
-  }
+  // a new workflow file starts as one workflow (named after the file), to add nodes to
+  const yaml = /\.ya?ml$/i.test(path);
+  const name = path
+    .split('/')
+    .pop()
+    .replace(/\.ya?ml$/i, '');
+  beginFile(path, yaml && isWorkflows.value ? workflowSkeleton(name) : yaml ? newYamlText('') : '');
 }
 
 // ─── import : a file from the computer as a new one ───────────────────────────
@@ -751,7 +787,9 @@ async function remove() {
   const path = deleting.value;
   working.value = true;
   try {
-    await axios.delete(`${api.value}/file`, { params: { path } });
+    // the file open : with the hash it was read with, refused when it changed meanwhile
+    const params = path === selected.value && !dirty.value ? { path, hash: loadedHash.value } : { path };
+    await sendHashed('delete', `${api.value}/file`, null, params, path);
     deleting.value = '';
     // the file open deleted : loadList finds it gone, and opens the first file instead
     toast.success(t('designer.files.deleted', { path }));
@@ -847,6 +885,7 @@ async function openFirst() {
 watch(
   () => props.kind,
   () => {
+    pendingFile.drop();
     selected.value = '';
     content.value = loadedContent.value = '';
     extraFolders.value = [];
@@ -1065,7 +1104,10 @@ defineExpose({
         <template #row="{ row: item }">
           <div
             class="d-flex justify-content-between align-items-center py-1 tree-node tree-file"
-            :class="{ 'tree-active': item.path === selected, 'tree-dirty': item.path === selected && dirty }"
+            :class="{
+              'tree-active': item.path === selected,
+              'tree-dirty': (item.path === selected && dirty) || pendingFile.is(item.path),
+            }"
             role="button"
             :style="{ paddingLeft: item.depth * 1.25 + 1 + 'rem' }"
             @click="open(item.path)"
@@ -1081,7 +1123,7 @@ defineExpose({
               <span
                 role="button"
                 class="tree-del-btn"
-                @click.stop="deleting = item.path"
+                @click.stop="pendingFile.is(item.path) ? discardPending() : (deleting = item.path)"
                 :title="t('designer.deleteFile')"
                 ><FaIcon icon="times"
               /></span>

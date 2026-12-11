@@ -53,10 +53,12 @@ const Form = {
     }
   },
 
-  // homes : the file of its repository each category and constant goes to (pages/designer.vue)
-  async save(forms, homes = undefined) {
+  // homes : the file of its repository each category and constant goes to (pages/designer.vue) ;
+  // hashes : each forms file's hash as it was read (loadAll's fileHashes), a file changed
+  // meanwhile refused
+  async save(forms, homes = undefined, hashes = undefined) {
     try {
-      await axios.post(`/api/v2/config`, homes ? { forms, homes } : { forms });
+      await axios.post(`/api/v2/config`, { forms, ...(homes ? { homes } : {}), ...(hashes ? { hashes } : {}) });
       return true;
     } catch (err) {
       if (err.response?.status == 401) {

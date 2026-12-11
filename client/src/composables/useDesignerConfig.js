@@ -582,10 +582,15 @@ export function useDesignerConfig({
 
   // methods
 
+  // each forms file's hash as it was read (GET /api/v2/config fileHashes) : sent back with a save,
+  // so a forms file changed meanwhile (another tab, a pull) is refused (server lib/fileHash.js)
+  const formsFileHashes = ref({});
+
   async function loadForms() {
     loadFailed.value = false;
     try {
       const formConfig = await Form.loadAll();
+      formsFileHashes.value = formConfig.fileHashes || {};
       categories.value = YAML.stringify(formConfig.categories);
       roles.value = YAML.stringify(formConfig.roles);
       // none in the configuration : none here either (a reload keeps nothing of the text before)
@@ -1167,7 +1172,9 @@ export function useDesignerConfig({
       // (the configuration's save below then finds them as it sends them : nothing of theirs written)
       withWrittenTexts(baseline, await saveKeyTexts(baseline.raw.keyBuffers));
       // step 2 : the forms (and the categories and the constants of the base configuration)
-      if (combined) await Form.save(formConfig, savedHomes());
+      if (combined) await Form.save(formConfig, savedHomes(), formsFileHashes.value);
+      // the forms files' hashes as saved : the next save's
+      if (combined) formsFileHashes.value = (await Form.loadAll()).fileHashes || {};
 
       applyBaseline(baseline); // the content that was actually POSTED is the new baseline
       // where the categories and the constants are now (a first file of their own made)

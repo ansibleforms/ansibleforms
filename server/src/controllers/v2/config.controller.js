@@ -218,7 +218,10 @@ const findAll = async function(req,res){
     await Settings.moveBaseKeysToFilesQuietly()
     var forms = await Form.load(undefined,undefined,true) // true means load all forms, not just the ones for the user
     // without designAllForms : the forms of the user's roles, the subforms they use read only (lib/designerForms.js)
-    res.json(RestResult.single(designsAllForms(user) ? forms : await designerConfig(forms, user, await Form.unloaded())))
+    const shown = designsAllForms(user) ? forms : await designerConfig(forms, user, await Form.unloaded())
+    // the hash of each forms file shown, sent back with a save : a file changed meanwhile refused
+    // (Form.fileHashes)
+    res.json(RestResult.single({ ...shown, fileHashes: await Form.fileHashes(shown?.forms) }))
   }catch(err){
     res.status(500).json(RestResult.error(i18n.t(req, 'config.failedGetFormsConfig'), helpers.getError(err)))
   }
@@ -538,7 +541,7 @@ const save = async function(req,res){
       // a name taken said without where, to a designer limited to some forms
       // homes : the file the designer puts each category and constant in
       const homes = homesOf(req.body?.homes)
-      var forms = await Form.save(newConfig, { conceal: !designsAllForms(user), homes })
+      var forms = await Form.save(newConfig, { conceal: !designsAllForms(user), homes, hashes: req.body?.hashes })
       if(forms) {
         // read back what was actually written rather than re-serializing req.body :
         // the stored document is what the recorded hash has to describe

@@ -67,6 +67,22 @@ describe("the earlier versions of a designer file", () => {
   });
   afterAll(() => fs.rmSync(base, { recursive: true, force: true }));
 
+  test("a save or a delete with the hash it was read with : refused once the file changed meanwhile", async () => {
+    fs.writeFileSync(path.join(base, "local/staging/hashed.yaml"), "all: {}\n");
+    const read = await ProjectFiles.read("inventories", "staging/hashed.yaml");
+    assert.match(read.hash, /^[0-9a-f]{64}$/);
+    // changed by another tab : the hash read no longer matches
+    fs.writeFileSync(path.join(base, "local/staging/hashed.yaml"), "all: { hosts: {} }\n");
+    await assert.rejects(ProjectFiles.write("inventories", "staging/hashed.yaml", "all: {}\n", false, read.hash), /changed meanwhile/);
+    await assert.rejects(ProjectFiles.remove("inventories", "staging/hashed.yaml", read.hash), /changed meanwhile/);
+    // read again : saved, the answer giving the new hash ; no hash (an older client) : not checked
+    const again = await ProjectFiles.read("inventories", "staging/hashed.yaml");
+    const saved = await ProjectFiles.write("inventories", "staging/hashed.yaml", "all: {}\n", false, again.hash);
+    assert.equal(saved.hash, (await ProjectFiles.read("inventories", "staging/hashed.yaml")).hash);
+    await ProjectFiles.write("inventories", "staging/hashed.yaml", "all: {}\n");
+    // a new file : '' as its hash, refused once one is there
+    await assert.rejects(ProjectFiles.write("inventories", "staging/hashed.yaml", "x: 1\n", false, ""), /changed meanwhile/);
+  });
   test("in a repository : its git history, newest first, its renames followed", async () => {
     const out = await ProjectFiles.versions("inventories", "production/inventory.yaml");
     assert.equal(out.source, "git");

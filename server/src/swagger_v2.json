@@ -7391,6 +7391,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "hash",
+            "in": "query",
+            "required": false,
+            "description": "The hash the file was read with; a file changed since is refused with 409. Left out: not checked.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13207,12 +13216,16 @@
           "content": {
             "type": "string",
             "description": "The file content as text."
+          },
+          "hash": {
+            "type": "string",
+            "description": "On a save: the hash the file was read with (GET .../file gives it); a file changed since is refused with 409. Left out: not checked."
           }
         }
       },
       "FormsConfigDocument": {
         "type": "object",
-        "description": "The forms configuration (categories, roles, constants, forms) as an object; a non-admin may not change the roles. homes (optional): { categories, constants: { name: file } }, the file of its repository each category and constant is saved in (a new file is made, one left empty removed).",
+        "description": "The forms configuration (categories, roles, constants, forms) as an object; a non-admin may not change the roles. homes (optional): { categories, constants: { name: file } }, the file of its repository each category and constant is saved in (a new file is made, one left empty removed). hashes (optional): { \"<repository>\\u0000<path>\": hash }, each forms file's hash as GET /config gave it in fileHashes; a forms file changed since is refused with 409.",
         "additionalProperties": true
       },
       "Announcement": {

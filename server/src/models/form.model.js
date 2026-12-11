@@ -10,6 +10,7 @@ import fse from "fs-extra";
 import moment from "moment";
 import _ from "lodash";
 import Errors from '../lib/errors.js';
+import { hashOf, assertUnchanged } from '../lib/fileHash.js';
 import { execFileSync } from 'child_process';
 import yaml from "yaml";
 import Ajv from 'ajv';
@@ -1986,6 +1987,64 @@ function assertUniqueFormNames(forms){
 // options.conceal : a refused name is said taken, never where it is (a designer without
 // designAllForms, lib/designerForms.js) ; options.homes : { categories, constants : { name: file } },
 // the file of its repository the designer puts each in (lib/configKeys.js writeItemsAcross)
+/**
+ * The key a forms file is known by in Form.fileHashes and a save's hashes : its repository (''
+ * for none) and its path in its forms folder.
+ *
+ * Args:
+ *   repository (string|null): its repository.
+ *   source (string): its path in its forms folder.
+ *
+ * Returns:
+ *   string: the key.
+ */
+const formsFileKey = (repository, source) => `${repository ?? ""}\0${source}`
+
+/**
+ * The hash of each forms file the forms given come from (lib/fileHash.js) : what the designer
+ * sends back with its save, so a file changed since it was read is refused.
+ *
+ * Args:
+ *   forms (object[]): the forms, as loaded (each with its source, and its repository).
+ *
+ * Returns:
+ *   Promise<object>: { "<repository>\0<source>": hash } of the files there.
+ */
+Form.fileHashes = async function (forms) {
+  const dirs = await formsFolders()
+  const out = {}
+  for (const f of forms || []) {
+    if (!f?.source) continue
+    const key = formsFileKey(f.repository ?? null, f.source)
+    if (key in out) continue
+    const dir = resolveTargetDir(f.repository ?? null, f.source, dirs, (d, src) => fs.existsSync(path.join(d.path, src)))
+    const abs = dir && path.join(dir.path, f.source)
+    if (abs && fs.existsSync(abs)) out[key] = hashOf(fs.readFileSync(abs, "utf8"))
+  }
+  return out
+}
+
+/**
+ * Refuses a save over a forms file changed since the designer read it : the file each group is
+ * written to, its hash now against the one sent back (none sent for a file : not checked).
+ *
+ * Args:
+ *   groups (object[]): the save's groups, each { repository, source, dir }.
+ *   hashes (object|undefined): { "<repository>\0<source>": hash } the designer read.
+ *
+ * Raises:
+ *   Errors.ConflictError: a file changed meanwhile.
+ */
+function assertFormsFilesUnchanged(groups, hashes) {
+  if (!hashes || typeof hashes !== "object") return
+  for (const g of groups) {
+    const key = formsFileKey(g.repository, g.source)
+    if (!(key in hashes) || !g.dir) continue
+    const abs = path.join(g.dir.path, g.source)
+    assertUnchanged(fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : null, hashes[key], `Form file '${g.source}'`)
+  }
+}
+
 Form.save = async function(data, options = {}){
   // The checks of what the user sent come first, and each answers as the user's mistake
   // (lib/errors.js) : the controller turns them into a 400 or a 409 with their message,
@@ -2106,6 +2165,9 @@ Form.save = async function(data, options = {}){
   // function scope is the same variable, so only the branch that runs assigns it
   let backupfile
   try {
+    // a forms file changed since the designer read it (another tab, a pull) : refused before
+    // anything is written, its hash the one the read gave (Form.fileHashes, lib/fileHash.js)
+    assertFormsFilesUnchanged(Object.values(groups), options.hashes)
     if (!repoMode) {
       // local mode : snapshot before overwriting (in repo mode the git history is the backup)
       backupfile=await Form.backup()
