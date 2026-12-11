@@ -1,4 +1,4 @@
-// The line a drag handle shows on hover : 2px, centred in the handle, the border's colour. The
+// The line a drag handle shows on hover : 2px, centred in the handle, the primary (blue) colour. The
 // handle itself is the wider strip the mouse grabs ; used by the designer's explorer
 // (AppExplorerHandle) and the left menus (AppSidebarHandle).
 @mixin resize-line {
@@ -16,6 +16,6 @@
     transition: background 0.15s;
   }
   &:hover::after {
-    background: var(--bs-border-color);
+    background: var(--bs-primary);
   }
 }
