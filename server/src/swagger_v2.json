@@ -7711,7 +7711,18 @@
           "config"
         ],
         "summary": "Get the forms configuration",
-        "description": "Returns the categories, the roles, the constants and the forms, as the designer edits them, with the load's errors and warnings. With the role option designAllForms off (it is on by default, and always for admins) only the forms whose roles hold one of the user's roles are returned, with the subforms no hidden form uses; a subform a hidden form uses as well as one of theirs is added with readOnly: true, and the warnings and errors naming a hidden form are left out. Requires designer access (SHOW_DESIGNER on and the showDesigner role option).",
+        "description": "Returns the categories, the roles, the constants and the forms, as the designer edits them, with fileHashes (each forms file's hash, keyed \"<repository>\\u0000<path>\"). With index=1 each form is only summarized (name, type, icon, image, tileClass, categories, order, appVersion, description, roles, source, repository, readOnly, and summary: true); GET /config/formsfile gives a file's forms whole. The rest: with the load's errors and warnings. With the role option designAllForms off (it is on by default, and always for admins) only the forms whose roles hold one of the user's roles are returned, with the subforms no hidden form uses; a subform a hidden form uses as well as one of theirs is added with readOnly: true, and the warnings and errors naming a hidden form are left out. Requires designer access (SHOW_DESIGNER on and the showDesigner role option).",
+        "parameters": [
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "description": "1 : each form summarized, never its fields",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "RestResult with the configuration"
@@ -7721,6 +7732,51 @@
           },
           "500": {
             "description": "Failed to read the forms config"
+          }
+        }
+      }
+    },
+    "/config/formsfile": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "config"
+        ],
+        "summary": "One forms file, whole",
+        "description": "The forms of one forms file as GET /config gives them (with designAllForms off, only those the user sees), in their order, and the file's hash, sent back by a save in hashes. Requires designer access (SHOW_DESIGNER on and the showDesigner role option).",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "required": false,
+            "description": "The forms repository (none : the local forms folder)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to its forms folder",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ forms, hash } (no hash : the file is not on disk)"
+          },
+          "400": {
+            "description": "No file given"
+          },
+          "403": {
+            "description": "No access (missing role option)"
           }
         }
       }
@@ -13225,7 +13281,7 @@
       },
       "FormsConfigDocument": {
         "type": "object",
-        "description": "The forms configuration (categories, roles, constants, forms) as an object; a non-admin may not change the roles. homes (optional): { categories, constants: { name: file } }, the file of its repository each category and constant is saved in (a new file is made, one left empty removed). hashes (optional): { \"<repository>\\u0000<path>\": hash }, each forms file's hash as GET /config gave it in fileHashes; a forms file changed since is refused with 409.",
+        "description": "The forms configuration (categories, roles, constants, forms) as an object; a non-admin may not change the roles. homes (optional): { categories, constants: { name: file } }, the file of its repository each category and constant is saved in (a new file is made, one left empty removed). hashes (optional): { \"<repository>\\u0000<path>\": hash }, each forms file's hash as GET /config gave it in fileHashes; a forms file changed since is refused with 409. files (optional): [{ repository, source }], the forms files whose forms are sent; the forms of every other file are kept as they are on disk (a form sent into such a file is added to them).",
         "additionalProperties": true
       },
       "Announcement": {

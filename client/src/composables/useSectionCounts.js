@@ -18,7 +18,8 @@ import axios from 'axios';
 const LISTS = {
   // the configuration, before the designer has read it itself : its forms, categories, constants
   Config: {
-    url: '/api/v2/config',
+    // the index (each form summarized) : enough to count, never every form whole
+    url: '/api/v2/config?index=1',
     count: (d) => ({
       Forms: Array.isArray(d?.forms) ? d.forms.length : 0,
       Categories: categoriesCount(d?.categories),

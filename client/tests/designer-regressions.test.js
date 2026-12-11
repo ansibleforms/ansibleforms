@@ -21,7 +21,7 @@ describe('a save must not reorder the forms files', () => {
   // repository-backed config that is a whole-file diff on every save.
   it('the save path does not use the display ordering', () => {
     const formsObj = designer.slice(
-      designer.indexOf('const formsObj = computed'),
+      designer.indexOf('const orderedFormIds = computed'),
       designer.indexOf('const idmapping = computed'),
     );
     expect(formsObj).toContain('formIdsForSave');
@@ -61,7 +61,7 @@ describe('the roles are edited in settings, not in the designer', () => {
   });
 
   it('re-reads the stored roles before it assembles what it saves', () => {
-    const reread = fn.indexOf('roles.value = YAML.stringify((await Form.loadAll()).roles)');
+    const reread = fn.indexOf('roles.value = YAML.stringify((await Form.loadAll(true)).roles)');
     expect(reread).toBeGreaterThan(-1);
     expect(reread).toBeLessThan(fn.indexOf('assembleForms()'));
   });
