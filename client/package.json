@@ -59,7 +59,7 @@
     "happy-dom": "^21.0.4",
     "nodemon": "^3.1.14",
     "pinia": "^4.1.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "sass": "^1.108.2",
     "unplugin-auto-import": "^21.1.0",
     "unplugin-vue-components": "^32.1.0",
