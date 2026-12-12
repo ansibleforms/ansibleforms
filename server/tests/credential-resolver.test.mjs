@@ -34,6 +34,8 @@ vi.mock("../src/models/db.model.js", () => ({
         return rows.filter((r) => r.id == id).map((r) => ({ managed: 0, ...r }));
       }
       if (/WHERE name\s*=\s*\?|WHERE `?name`?\s*=\s*\?/i.test(sql)) {
+        // the resolver's exact-name lookup counts as a lookup too
+        if (/^SELECT host,port/.test(sql)) lookups++;
         const name = Array.isArray(vars) ? vars[0] : vars;
         return rows.filter((r) => r.name === name).map((r) => ({ ...r }));
       }
@@ -62,6 +64,8 @@ const crypto = (await import("../src/lib/crypto.js")).default;
 const Credential = (await import("../src/models/credential.model.v2.js")).default;
 const Errors = (await import("../src/lib/errors.js")).default;
 const { scopeFromRoles, runWithScope } = await import("../src/lib/resourceScope.js");
+// the logger the model imports : vitest.config.js aliases this specifier to the mock
+const logger = (await import("../lib/logger.js")).default;
 
 const dbRow = (over = {}) => ({
   name: "db1", user: "app", password: crypto.encrypt("s3cret"), host: "db.local", port: 3306,
@@ -193,6 +197,59 @@ describe("resolveCredential", () => {
     assert.equal(await Credential.delete(7), true);
     assert.equal(rows.length, 0);
     await assert.rejects(Credential.resolveCredential("db1"), Errors.NotFoundError);
+  });
+});
+
+// issue #1689 : "ops" used to find "ops_readonly", the first row whose name contained it
+describe("a reference matches the whole name", () => {
+
+  test("the exact name wins over an older credential whose name contains it", async () => {
+    rows = [dbRow({ id: 6, name: "ops_readonly", user: "reader" }), dbRow({ id: 27, name: "ops", user: "admin" })];
+    const c = await Credential.resolveCredential("ops");
+    assert.equal(c.name, "ops");
+    assert.equal(c.user, "admin");
+  });
+
+  test("a plain name never finds a credential that only contains it", async () => {
+    rows = [dbRow({ name: "ops_readonly" })];
+    await assert.rejects(Credential.resolveCredential("ops"), Errors.NotFoundError);
+  });
+
+  test("a regex matches whole names, the first row first", async () => {
+    rows = [dbRow({ name: "my_veeam_server1" }), dbRow({ name: "veeam_server2" }), dbRow({ name: "veeam_server1" })];
+    assert.equal((await Credential.resolveCredential("veeam_server[0-9]")).name, "veeam_server2");
+    assert.equal((await Credential.resolveCredential("^ops$", "veeam_server1")).name, "veeam_server1");
+  });
+
+  test("a name holding regex characters finds itself", async () => {
+    rows = [dbRow({ name: "a+b" }), dbRow({ name: "aab" })];
+    assert.equal((await Credential.resolveCredential("a+b")).name, "a+b");
+  });
+
+  test("the fallback follows the same rule", async () => {
+    rows = [dbRow({ name: "cluster10" }), dbRow({ name: "cluster1" })];
+    assert.equal((await Credential.resolveCredential("cluster2", "cluster1")).name, "cluster1");
+  });
+
+  test("a part match is named in the server log only, never in the error", async () => {
+    rows = [dbRow({ name: "ops_readonly" })];
+    const warn = vi.spyOn(logger, "warning").mockImplementation(() => {});
+    try {
+      const err = await Credential.resolveCredential("ops").catch((e) => e);
+      assert.ok(err instanceof Errors.NotFoundError);
+      assert.doesNotMatch(err.message, /ops_readonly/);
+      assert.ok(warn.mock.calls.some(([m]) => /'ops_readonly' contains it/.test(m)));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test("the scope check and the job find the same credential", async () => {
+    rows = [dbRow({ name: "ops_readonly" }), dbRow({ name: "ops" })];
+    const roles = [{ name: "ops", groups: [], credentials: ["ops"] }];
+    const scope = scopeFromRoles({ username: "bob", roles: ["ops"] }, roles);
+    const c = await runWithScope(scope, () => Credential.resolveCredential("ops"));
+    assert.equal(c.name, "ops");
   });
 });
 

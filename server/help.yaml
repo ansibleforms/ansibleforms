@@ -3319,7 +3319,7 @@
           Additionally, you can also set these dynamically by using the a field name __credentials__.  
           **Note**: that this also works in steps, so each step can have its own set of credentials.  
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              
-          **Note**: The credential can be a regex
+          **Note**: The credential is found by its exact name, else by a regex that must match its whole name (`veeam_server[0-9]`), the oldest first when several do.  
           **Note**: A second, fallback, credential kan be passed using a comma  
           **Note**: The value `__self__` sends the connection of AnsibleForms' own database (host, port, user and password).  
           **Note**: Each credential reaches the playbook as an object with its `user` and `password`, and its `host` and `port` when it has them: an SSH, database, mail or LDAP credential, or a user and password or API credential given an optional host and port (`cred_vm.host`, `cred_vm.port`).  
@@ -3332,7 +3332,7 @@
               cred_vm: vcenter_creds # will take the credentials calld vcenter_creds and send them in the object `cred_vm`
               cred_ms: ad_creds # will take the credentials called ad_creds and send them in the object `cred_ms`
               cred_netapp: cluster1,clusters2 # will first search for cluster1 and as fallback to cluster2
-              cred_veeam: veeam_server[0-9],veeam # will first search for a credential matching the regex, and as fallback search for veeam
+              cred_veeam: veeam_server[0-9],veeam # will first search for a credential whose whole name matches the regex, and as fallback search for veeam
               cred_af: __self__ # the connection of the AnsibleForms database
               cred_dns: vault:infra/dns # read straight from the secret store `vault`
               cred_ipam: secret:cyberark:ipam-admin # read straight from the secret store `cyberark`
@@ -7152,7 +7152,8 @@
         // Try to use `fnRestBasic` and `fnRestJwtSecure` if possible, this avoids passwords and tokens going over the network.
 
         // output: a credential object with all properties (username, password, host, port)
-        // the exact name is tried first, then the name as a regex, then the fallback
+        // the exact name is tried first, then the name as a regex matching the whole name
+        // (the oldest credential first when several do), then the fallback the same way
         // server expressions are evaluated from the form definition: a user reaches only
         // the credentials the form's expressions ask for (a raw expression over the api
         // needs settings or designer access)
