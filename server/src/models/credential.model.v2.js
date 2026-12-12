@@ -823,7 +823,8 @@ class CredentialModel extends CrudModel {
 
   // The one place a credential is resolved for use: by database queries, by playbook and
   // AWX jobs and by the REST expression helpers.
-  // nameOrRegex is a MySQL REGEXP ; fallbackName is tried when it matches nothing.
+  // nameOrRegex is the exact name or a MySQL REGEXP matching the whole name ; fallbackName is
+  // tried when it matches nothing.
   // Returns a fresh object on every call - callers reshape it (mysql.js does).
   static async resolveCredential(nameOrRegex, fallbackName = "") {
     // no name in the log : callers pass names taken from extravars, which CodeQL rightly
@@ -1021,15 +1022,88 @@ function assertInlineAllowed(spec, inline, scope = currentScope()) {
 // an SSO credential its tenant (Entra ID) or issuer (Open ID) and its redirect URL too
 // and its type, its client key and the key's passphrase : an SSH one's private key
 // (overlaySshKey), never a CyberArk one's client key
-const ROW_SQL = "SELECT host,port,db_name,name,enabled,user,password,secure,db_type,is_database,vault_path,secret_store,secret_ref,tenant_id,issuer,redirect_uri,credential_type,client_key,key_passphrase FROM AnsibleForms.`credentials` WHERE name REGEXP ?";
+const ROW_COLUMNS = "SELECT host,port,db_name,name,enabled,user,password,secure,db_type,is_database,vault_path,secret_store,secret_ref,tenant_id,issuer,redirect_uri,credential_type,client_key,key_passphrase FROM AnsibleForms.`credentials`";
+// a credential by its exact name : names are unique, so one row at most
+const EXACT_SQL = `${ROW_COLUMNS} WHERE name = ?`;
+// a credential by a pattern, matched against the whole name (wholeName), the lowest id first
+const ROW_SQL = `${ROW_COLUMNS} WHERE name REGEXP ? ORDER BY id`;
 
+/**
+ * A credential reference as the pattern that must match the whole name, the rule the roles'
+ * credential patterns follow (lib/resourceScope.js) : "ops" finds "ops", never "ops_readonly",
+ * and "veeam_server[0-9]" still finds "veeam_server1".
+ *
+ * Args:
+ *   pattern (string): the name or the regex a form, a query or an expression gives.
+ *
+ * Returns:
+ *   string: the pattern anchored, ^(?:pattern)$.
+ */
+function wholeName(pattern) {
+  return `^(?:${pattern})$`;
+}
+
+/**
+ * The row one reference finds : the credential with that exact name, else the one whose whole
+ * name the reference matches as a regex, the lowest id first when several do.
+ *
+ * Args:
+ *   ref (string): the credential's name, or a regex.
+ *
+ * Returns:
+ *   Promise<object|undefined>: the row, undefined when none matches.
+ */
+async function findRow(ref) {
+  const exact = await mysql.do(EXACT_SQL, ref);
+  if (exact?.length) return exact[0];
+  const res = await mysql.do(ROW_SQL, wholeName(ref));
+  return res?.[0];
+}
+
+/**
+ * Logs, for the admins only, the credential a reference found before 7.11.0, when it matched
+ * a part of a name : "ops" used to find "ops_readonly". The job's own error never names it, so
+ * a job's output reveals no credential the user's role may not see.
+ *
+ * Args:
+ *   refs (string[]): the references that found nothing.
+ */
+async function logPartialMatch(refs) {
+  for (const ref of refs) {
+    try {
+      const res = await mysql.do(ROW_SQL, ref);
+      if (res?.length) {
+        // the reference itself stays out of the log : it comes from extravars (see resolveCredential)
+        logger.warning(`A credential reference matches no whole name, though '${res[0].name}' contains it : give the full name, or a pattern ending in .*`);
+        return;
+      }
+    } catch {
+      // an invalid regex : the lookup has already said so
+    }
+  }
+}
+
+/**
+ * The row a credential reference finds, else its fallback's (findRow for each).
+ *
+ * Args:
+ *   nameOrRegex (string): the credential's name, or a regex matching its whole name.
+ *   fallbackName (string): the reference tried when the first finds nothing.
+ *
+ * Returns:
+ *   Promise<object>: the row, its password still encrypted.
+ *
+ * Raises:
+ *   Errors.NotFoundError: neither reference finds a credential.
+ */
 async function lookupRow(nameOrRegex, fallbackName) {
-  let res = await mysql.do(ROW_SQL, nameOrRegex);
-  if (!res.length && fallbackName) res = await mysql.do(ROW_SQL, fallbackName);
-  if (!res.length) {
+  let row = await findRow(nameOrRegex);
+  if (!row && fallbackName) row = await findRow(fallbackName);
+  if (!row) {
+    await logPartialMatch([nameOrRegex, fallbackName].filter(Boolean));
     throw new Errors.NotFoundError(`No credential found with filter ${nameOrRegex}${fallbackName ? ` or ${fallbackName}` : ""}`);
   }
-  return res[0];
+  return row;
 }
 
 // Where the row's user and password live : the store it names, or - for a row written
