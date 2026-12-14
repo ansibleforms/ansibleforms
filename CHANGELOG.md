@@ -5,6 +5,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.11.0](https://github.com/ansibleforms/ansibleforms/compare/7.10.0...7.11.0) (2026-12-12)
+
+
+### Added
+
+* a list protected row can keep some of its fields read only ([#1522](https://github.com/ansibleforms/ansibleforms/issues/1522)) ([19ff76b](https://github.com/ansibleforms/ansibleforms/commit/19ff76b7930fb4d5577db12185c16d714eaa7259))
+* a list's rows can be protected from deletion ([#1522](https://github.com/ansibleforms/ansibleforms/issues/1522)) ([19ff76b](https://github.com/ansibleforms/ansibleforms/commit/19ff76b7930fb4d5577db12185c16d714eaa7259))
+* a new backup can be created manually ([75137ba](https://github.com/ansibleforms/ansibleforms/commit/75137ba1b0ad7c81eaa713296d324948712360a1))
+* a radio's orientation shows its choices side by side or one per line ([#1680](https://github.com/ansibleforms/ansibleforms/issues/1680)) ([ce2240a](https://github.com/ansibleforms/ansibleforms/commit/ce2240a100f9a4afd47c14590bfbf4cb6ddc5c56))
+* an enum's or a radio's defaultColumn picks the default option from its data ([080d5ae](https://github.com/ansibleforms/ansibleforms/commit/080d5aec460355068a2f8af132bac922a9f66246))
+* an enum's or a radio's disabledColumn greys out options that can't be picked ([080d5ae](https://github.com/ansibleforms/ansibleforms/commit/080d5aec460355068a2f8af132bac922a9f66246))
+* an enum's or a radio's helpColumn shows the picked option's own help line ([#1678](https://github.com/ansibleforms/ansibleforms/issues/1678)) ([a49823f](https://github.com/ansibleforms/ansibleforms/commit/a49823f29b52485b937129f1bd1f32e8f603bc39))
+* an external backup can be imported ([75137ba](https://github.com/ansibleforms/ansibleforms/commit/75137ba1b0ad7c81eaa713296d324948712360a1))
+* forms can be starred and filtered as favourites ([#1669](https://github.com/ansibleforms/ansibleforms/issues/1669)) ([cad2fe8](https://github.com/ansibleforms/ansibleforms/commit/cad2fe8af8a608ff07425cb9822a919a263d0a07))
+
+
+### Fixed
+
+* a credential's name or regex matches its whole name ([#1713](https://github.com/ansibleforms/ansibleforms/issues/1713)) ([97928ef](https://github.com/ansibleforms/ansibleforms/commit/97928ef6c1625b08d5fa5053819640181ca869d1))
+* a designer file too large to save is answered 413, Payload too large ([#1674](https://github.com/ansibleforms/ansibleforms/issues/1674)) ([4358fba](https://github.com/ansibleforms/ansibleforms/commit/4358fba945a6568e2a65b846dabdeeb69d860dfe))
+* a menu entry being clicked stays grey, only the one in use is blue ([#1671](https://github.com/ansibleforms/ansibleforms/issues/1671)) ([f039324](https://github.com/ansibleforms/ansibleforms/commit/f039324a7e680d611088e5a13d55911ad59f1b8d))
+* builders small fixes ([#1685](https://github.com/ansibleforms/ansibleforms/issues/1685)) ([60d8a87](https://github.com/ansibleforms/ansibleforms/commit/60d8a87ccdb67c3d904c9375a28a997397da42d2))
+* the jobs menu system's badges show after signing in to the jobs page ([a8a0e7b](https://github.com/ansibleforms/ansibleforms/commit/a8a0e7b131001c63a7e2d6a62243e710d37fdce8))
+
+
+### Changed
+
+* a caret switches the forms page's view ([#1670](https://github.com/ansibleforms/ansibleforms/issues/1670)) ([3948365](https://github.com/ansibleforms/ansibleforms/commit/394836593a865044a4064d4aee8867f0a8dc886f))
+* a hovered menu entry is clearer in both themes ([#1672](https://github.com/ansibleforms/ansibleforms/issues/1672)) ([e83c943](https://github.com/ansibleforms/ansibleforms/commit/e83c94336f36300d27b4db4781a1cefb6ff4ab50))
+* backups copy every local folder of the Designer ([a8a0e7b](https://github.com/ansibleforms/ansibleforms/commit/a8a0e7b131001c63a7e2d6a62243e710d37fdce8))
+* config.yaml deprecated ([a8a0e7b](https://github.com/ansibleforms/ansibleforms/commit/a8a0e7b131001c63a7e2d6a62243e710d37fdce8))
+* deleting a list row asks first ([9c74c21](https://github.com/ansibleforms/ansibleforms/commit/9c74c2106fc4a37a8272ea7b474cab0316351e54))
+* left menu can be resized, hidden and given a default width ([85989cc](https://github.com/ansibleforms/ansibleforms/commit/85989cc920de8e2a7c361a6f90560b7f955a579d))
+* list and YAML subforms open in a dialog ([9c74c21](https://github.com/ansibleforms/ansibleforms/commit/9c74c2106fc4a37a8272ea7b474cab0316351e54))
+* standardize the empty Designer pages ([#1684](https://github.com/ansibleforms/ansibleforms/issues/1684)) ([89a180d](https://github.com/ansibleforms/ansibleforms/commit/89a180df711bd48ecd9145c51eda34c7d6cd84b8))
+* the bell shows only what waits ([#1683](https://github.com/ansibleforms/ansibleforms/issues/1683)) ([0914c1f](https://github.com/ansibleforms/ansibleforms/commit/0914c1ff5be297d74b166431807af1f23bc02a98))
+
 ## [7.10.0](https://github.com/ansibleforms/ansibleforms/compare/7.9.0...7.10.0) (2026-12-07)
 
 
