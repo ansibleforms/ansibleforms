@@ -2126,6 +2126,36 @@
       while none does: the wait grows up to this many seconds, and drops back to one second as soon
       as a node changes. An abort is still noticed within a second. Applied without a restart, to
       the workflows running already.
+  - name: AWX_WEBSOCKET
+    type: boolean
+    version: 7.12.0
+    allowed: 0, 1
+    default: 0
+    short: Follow AWX workflows through the websocket
+    hint: AWX pushes each node change; polling stays the fallback.
+    description: |
+      Follows the running AWX / AAP / Ascender workflows through the websocket of their runner
+      (`/api/websocket/`, beside its API) instead of polling them alone. AWX pushes each change
+      of a node the moment it happens, and the workflow is read at once; while nothing changes it
+      is read about once a minute only, as a safety net. One socket per runner serves all its workflows.
+
+      The socket logs in with a session, so it needs a runner with a user and password: a runner
+      with a token is refused by AWX and its workflows are polled. When the socket is down for
+      longer than `AWX_WEBSOCKET_FALLBACK_SECONDS`, or AWX refuses the subscription, the workflows
+      are polled as without this setting (`AWX_WORKFLOW_POLL_MAX_SECONDS`), and followed through
+      the socket again once it is back. The log says each switch once. Applied without a restart,
+      to the workflows started from then on.
+  - name: AWX_WEBSOCKET_FALLBACK_SECONDS
+    type: number
+    version: 7.12.0
+    allowed: 0 to 600
+    default: 30
+    short: AWX websocket downtime before polling (seconds)
+    hint: Seconds the AWX websocket may be down before its workflows are polled.
+    description: |
+      With `AWX_WEBSOCKET` on, how long the websocket of a runner may stay down (while it
+      reconnects) before the workflows it followed are polled again. 0 polls them at once. A
+      refused subscription falls back at once, whatever this says. Applied without a restart.
   - name: MYSQLDUMP_COMMAND
     short: Database dump command
     hint: Command used to dump the database for a backup.

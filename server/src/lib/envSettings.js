@@ -3,7 +3,7 @@ import path from 'path';
 import { promises as fs, constants as fsConstants } from 'fs';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
-import appConfig, { jobsListSize, awxWorkflowPollMaxSeconds } from '../../config/app.config.js';
+import appConfig, { jobsListSize, awxWorkflowPollMaxSeconds, awxWebsocketOn, awxWebsocketFallbackSeconds } from '../../config/app.config.js';
 import { RTE_SETTINGS } from '../rte/socket/settings.js';
 import mysql from '../models/db.model.js';
 import logger, { logLevelOf, setLogLevel, setLogColor, setLogFormat, rebuildSyslogTransport, rebuildFileTransports } from './logger.js';
@@ -167,6 +167,10 @@ const LIVE = {
   AWX_API_PREFIX: { key: 'awxApiPrefix', parse: v => v },
   // the tracker reads it before every wait : a change applies to the workflows running already
   AWX_WORKFLOW_POLL_MAX_SECONDS: { key: 'awxWorkflowPollMaxSeconds', parse: v => awxWorkflowPollMaxSeconds(v) },
+  // the tracker reads it when it starts following a workflow : the workflows followed from then on
+  AWX_WEBSOCKET: { key: 'awxWebsocket', parse: v => awxWebsocketOn(v) },
+  // runners/awx/websocket.js reads it each time a socket goes down
+  AWX_WEBSOCKET_FALLBACK_SECONDS: { key: 'awxWebsocketFallbackSeconds', parse: v => awxWebsocketFallbackSeconds(v) },
   SHOW_DESIGNER: { key: 'showDesigner', parse: v => v == 1 },
   // the login page reads it per request, through /api/v2/auth/settings
   // app.js mounts the MCP server always, behind a gate reading this per request

@@ -57,6 +57,36 @@ export function awxWorkflowPollMaxSeconds(value) {
   return Math.min(300, Math.max(1, n));
 }
 
+/**
+ * AWX_WEBSOCKET : whether AWX workflows are followed through the AWX websocket (#1612), polling
+ * as the fallback. Off when unset ; on for 1, true or yes.
+ *
+ * Args:
+ *   value (string): the variable.
+ *
+ * Returns:
+ *   boolean: true when on.
+ */
+export function awxWebsocketOn(value) {
+  return ["1", "true", "yes"].includes(String(value ?? "").trim().toLowerCase());
+}
+
+/**
+ * AWX_WEBSOCKET_FALLBACK_SECONDS : how long the AWX websocket may stay down before the workflows
+ * it followed are polled again. 30 when unset or not a number ; 0 (at once) to 600.
+ *
+ * Args:
+ *   value (string): the variable.
+ *
+ * Returns:
+ *   number: the wait, in seconds.
+ */
+export function awxWebsocketFallbackSeconds(value) {
+  const n = parseInt(value, 10);
+  if (Number.isNaN(n)) return 30;
+  return Math.min(600, Math.max(0, n));
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -240,6 +270,10 @@ var app_config = {
   // the longest wait (seconds) between two polls of a running AWX workflow while none of its nodes
   // changes (runners/awx/api.js trackWorkflowJob) ; 1 polls every second, as before 7.9.1
   awxWorkflowPollMaxSeconds: awxWorkflowPollMaxSeconds(process.env.AWX_WORKFLOW_POLL_MAX_SECONDS),
+  // AWX workflows followed through the AWX websocket (runners/awx/websocket.js, #1612), and how
+  // long it may stay down before they are polled again
+  awxWebsocket: awxWebsocketOn(process.env.AWX_WEBSOCKET),
+  awxWebsocketFallbackSeconds: awxWebsocketFallbackSeconds(process.env.AWX_WEBSOCKET_FALLBACK_SECONDS),
   backupPath: process.env.BACKUP_PATH || path.resolve(__dirname + "/../persistent/backups"),
   mysqldumpCommand: process.env.MYSQLDUMP_COMMAND || "mariadb-dump --ssl-verify-server-cert=OFF",
   mysqlCommand: process.env.MYSQL_COMMAND || "mariadb --ssl-verify-server-cert=OFF",

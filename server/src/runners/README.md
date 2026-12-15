@@ -82,6 +82,7 @@ the RTE's `RTE_TOKEN`, its url the inbound RTE's address.
 | `runners/rte.js` | App side of an RTE: health/version check, launch (socket modes: the job written for the hub to send ; database mode: `POST /rte/v1/jobs`), wait for the row's status, cancel. |
 | `runners/awx/index.js` | The awx runner: launch, cancel, check. |
 | `runners/awx/api.js` | The AWX API calls and the output tracking (`Awx.launch`, `launchTemplate`, `trackJob`, `trackWorkflowJob`, `abortJob`, the `find*ByName` lookups), all taking the runner row. |
+| `runners/awx/websocket.js` | `AWX_WEBSOCKET`: one AWX websocket per runner (session login, `workflow_events` subscription, reconnect with backoff) whose events wake `trackWorkflowJob`; polling is the fallback. |
 | `runners/semaphore.js` | The semaphore runner: a Semaphore UI template in the runner's `project`, found by name or id, launched with the form's values as extra vars (`environment`) and the form's `inventory` (by name or id), its task followed once a second (output lines, `success` / `error` / `stopped`), stopped on abort. An inventory or a limit the template does not allow (`task_params`) fails the launch: Semaphore would silently ignore it. |
 | `runners/rundeck.js` | The rundeck runner: a Rundeck job in the runner's `project`, found by `group/name`, name or uuid, run with only the options it declares, its output read on by offset and lastmod (ERROR lines as stderr, each line's `[node]` once the output comes from several nodes), `succeeded` / `aborted` / anything else failed, aborted on abort. |
 | `runners/jenkins.js` | The jenkins runner: a Jenkins job, found by its name or folder path (under the runner's folder), built with only the parameters it declares (`buildWithParameters`, no quiet period), followed through the queue (why it waits, said once; cancelled on abort) and then its console read on by `start` and `X-Text-Size` (whole lines, the console notes taken out), `SUCCESS` / `ABORTED` / anything else failed, stopped on abort. |
@@ -307,6 +308,7 @@ In dev the `dev:rte` script uses `dev-rte-token-not-a-secret`; never outside a d
 | `ANSIBLE_PATH`, `PROCESS_MAX_BUFFER`, `REPO_PATH`, `HOME_PATH`, `UPLOAD_PATH` | RTE | where its playbooks, repositories, SSH key and uploads are |
 | `PORT`, `HTTPS`, `HTTPS_CERT`, `HTTPS_KEY` | RTE | as for the controller |
 | `AWX_API_PREFIX` | app | the AWX API prefix, added to an awx runner uri without an `/api/` path (a uri may carry it : `https://aap.example.com/api/controller/v2`) |
+| `AWX_WEBSOCKET`, `AWX_WEBSOCKET_FALLBACK_SECONDS` | app | AWX workflows followed through the AWX websocket (off) ; how long it may be down before they are polled (30 s) |
 
 All are in `server/help.yaml`. The RTE ones are kept off the controller's settings page on purpose:
 they describe the process, not a setting.
@@ -405,6 +407,7 @@ started them. (The worker role and several controller nodes exist since 7: see
 - `tests/job-abort-remote.test.mjs` - abort through the flag, no shell, process group, vault
   password on stdin, the output limit.
 - `tests/awx-workflow.test.mjs` - AWX tracking against a fake AWX, incl. the 405 cancel.
+- `tests/awx-websocket.test.mjs` - the AWX websocket against a fake AWX: login, subscriptions, an event waking the tracker, the fallback to polling, reconnects.
 - `tests/semaphore-runner.test.mjs` - the semaphore runner against a fake Semaphore: template by
   name or id, extra vars, output once per line, the status map, stop, launch refusals, lost contact.
 - `tests/rundeck-runner.test.mjs` - the rundeck runner against a fake Rundeck: the job by group/name
