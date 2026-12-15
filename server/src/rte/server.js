@@ -286,7 +286,7 @@ export async function startRte({ firstDelayMs, maxDelayMs } = {}) {
 
   const port = appConfig.port;
   const server = httpsConfig.https
-    ? https.createServer({ ...httpServerOptions(), key: httpsConfig.httpsKey, cert: httpsConfig.httpsCert }, app)
+    ? https.createServer({ ...httpServerOptions(), key: httpsConfig.httpsKey, cert: httpsConfig.httpsCert, passphrase: httpsConfig.httpsPassphrase }, app)
     : http.createServer(httpServerOptions(), app);
   // a port that is taken is fatal : an RTE that heartbeats but listens nowhere looks alive
   server.on("error", (err) => {

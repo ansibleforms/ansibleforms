@@ -38,7 +38,7 @@ function startHealthServer() {
   app.get("/health", (req, res) => res.json({ id: nodeId, role: "worker", version: appVersion, worker: holdsWorkerLock() }));
   const port = appConfig.port;
   const server = httpsConfig.https
-    ? https.createServer({ ...httpServerOptions(), key: httpsConfig.httpsKey, cert: httpsConfig.httpsCert }, app)
+    ? https.createServer({ ...httpServerOptions(), key: httpsConfig.httpsKey, cert: httpsConfig.httpsCert, passphrase: httpsConfig.httpsPassphrase }, app)
     : http.createServer(httpServerOptions(), app);
   // a port that is taken is fatal : a worker that works but answers no healthcheck is restarted
   // over and over, and loses the lock each time

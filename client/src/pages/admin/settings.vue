@@ -39,6 +39,7 @@ const envGroupOrder = [
       'PORT',
       'HTTPS',
       'HTTPS_KEY',
+      'HTTPS_KEY_PASSPHRASE',
       'HTTPS_CERT',
       'TRUST_PROXY',
       'API_BODY_LIMIT_MB',
@@ -262,8 +263,8 @@ function envValueOf(name) {
 const isOn = (name) => ['1', 'true'].includes(envValueOf(name).trim().toLowerCase());
 
 /**
- * Whether a field does nothing as the page stands : its switch is off - HTTPS's key and
- * certificate without HTTPS, ytt's settings without ytt.
+ * Whether a field does nothing as the page stands : its switch is off - HTTPS's key, its
+ * passphrase and certificate without HTTPS, ytt's settings without ytt.
  * Greyed out, its value kept, as the announcement's and the environment label's.
  *
  * Args:
@@ -273,7 +274,7 @@ const isOn = (name) => ['1', 'true'].includes(envValueOf(name).trim().toLowerCas
  *   boolean: true when it does nothing now.
  */
 function envOff(e) {
-  if (e.name === 'HTTPS_KEY' || e.name === 'HTTPS_CERT') return !isOn('HTTPS');
+  if (e.name === 'HTTPS_KEY' || e.name === 'HTTPS_KEY_PASSPHRASE' || e.name === 'HTTPS_CERT') return !isOn('HTTPS');
   if (e.name.startsWith('YTT_')) return !isOn('USE_YTT');
   return false;
 }

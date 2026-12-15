@@ -96,17 +96,18 @@ export const OWNED_ELSEWHERE =
 // <service>_TOKEN look like. HTTPS_KEY is deliberately NOT matched: it is a path to a key
 // file, not the key itself, and the path is useful to see. PASSWORD and SECRET are trailing
 // too, for the same reason : PASSWORD_MIN_LENGTH is a number, and it was hidden as a secret.
+// A trailing _PASSPHRASE is a password too : HTTPS_KEY_PASSPHRASE, the TLS key's.
 // A General repository writes these only as ${ENV} references.
-export const SECRET_ENV_NAME = /_PASSWORD$|_SECRET$|_TOKEN$|_SECRET_PREVIOUS$/;
+export const SECRET_ENV_NAME = /_PASSWORD$|_PASSPHRASE$|_SECRET$|_TOKEN$|_SECRET_PREVIOUS$/;
 
 // The server's own variables : its database, its token and encryption secrets, its local admin, the
-// token RTEs join with, its metrics token, and every variable it refuses to edit (REFUSED). A
+// token RTEs join with, its metrics token, its TLS key's passphrase, and every variable it refuses to edit (REFUSED). A
 // repository's object never reads one into a secret field (lib/repoObjects/secrets.js) : whoever
 // may push to the repository would have it sent where their file says (a credential's host, a
 // channel's url), the token secret making them an admin. The tokens an object is meant to carry
 // stay readable : an RTE's (RTE_TOKEN, the credential of its runner), the Vault's (VAULT_TOKEN, a
 // secret store's).
-const SERVER_OWN_VARIABLE = /^(DB_|ACCESS_TOKEN_|ENCRYPTION_|ADMIN_|MYSQL)|^(METRICS_TOKEN|RTE_JOIN_TOKEN)$/;
+const SERVER_OWN_VARIABLE = /^(DB_|ACCESS_TOKEN_|ENCRYPTION_|ADMIN_|MYSQL)|^(METRICS_TOKEN|RTE_JOIN_TOKEN|HTTPS_KEY_PASSPHRASE)$/;
 
 /**
  * Whether a variable is one of the server's own (SERVER_OWN_VARIABLE, REFUSED) : never read into a
@@ -400,9 +401,11 @@ const LIVE_CUSTOM = {
   LOG_VIEW_LINES: (v) => { logConfig.viewLines = parseViewLines(v); },
   // node's setSecureContext replaces the TLS context for new connections, so a renewed
   // certificate needs no restart. Returns false in http mode - there is no context to swap -
-  // and false if the files cannot be read, keeping the working certificate in place.
+  // and false if the files cannot be read or the passphrase does not open the key, keeping the
+  // working certificate in place.
   HTTPS_KEY: () => applySecureContext(),
   HTTPS_CERT: () => applySecureContext(),
+  HTTPS_KEY_PASSPHRASE: () => applySecureContext(),
   // body-parser bakes the limit in at creation, so the pair is rebuilt behind the stable
   // middlewares app.js installed - no per-request cost, no restart
   API_BODY_LIMIT_MB: (v) => { appConfig.apiBodyLimitMb = parseInt(v, 10) || 50; return rebuildBodyParsers(); },

@@ -76,7 +76,7 @@ export const REPOSITORY_REFUSED = [
   // which addresses the app trusts to name a client (its rate limits and lockouts)
   { test: /^TRUST_PROXY$/, reason: "it decides which proxies the app trusts" },
   // how the app listens, and with which certificate and key
-  { test: /^(PORT|HTTPS|HTTPS_KEY|HTTPS_CERT)$/, reason: "it decides how the app listens for connections" },
+  { test: /^(PORT|HTTPS|HTTPS_KEY|HTTPS_CERT|HTTPS_KEY_PASSPHRASE)$/, reason: "it decides how the app listens for connections" },
 ];
 
 /**

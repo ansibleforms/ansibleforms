@@ -909,7 +909,7 @@ export async function startSocketRte(rteMode) {
 
   const port = appConfig.port;
   const server = httpsConfig.https
-    ? https.createServer({ ...httpServerOptions(), key: httpsConfig.httpsKey, cert: httpsConfig.httpsCert }, app)
+    ? https.createServer({ ...httpServerOptions(), key: httpsConfig.httpsKey, cert: httpsConfig.httpsCert, passphrase: httpsConfig.httpsPassphrase }, app)
     : http.createServer(httpServerOptions(), app);
   server.on("error", (err) => {
     console.error(`Runner: cannot listen on port ${port}: ${err.message}`);
