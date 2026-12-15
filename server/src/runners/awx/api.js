@@ -15,6 +15,7 @@ import { rememberRunnerJobUrl } from "../../lib/runnerJobLinks.js";
 import { workflowSummaryLines } from "../../lib/workflowSummary.js";
 import JobEvent from "../../models/jobEvent.model.js";
 import { createAwxEventReader, waitForEventProcessing } from "./events.js";
+import { followJob, followWorkflow, WEBSOCKET_TIMING } from "./websocket.js";
 
 /**
  * The API path a runner's uri lacks : none when the uri carries it
@@ -645,20 +646,39 @@ async function takenOver(jobid) {
  * Each place that used to recurse now assigns the next iteration's parameters and
  * `continue`s, so only the current poll's output is reachable.
  */
-Awx.trackJob = async function (
-  awx,
-  job,
-  jobid,
-  counter,
-  previousoutput,
-  previousoutput2 = undefined,
-  lastrun = false,
-  _retryCount = 0
-) {
+Awx.trackJob = async function (awx, job, jobid, counter, previousoutput, previousoutput2 = undefined, lastrun = false, _retryCount = 0) {
   // workflow jobs have no stdout of their own, we track them node by node
   if (job.type === "workflow_job" || job.related?.workflow_nodes) {
     return Awx.trackWorkflowJob(awx, job, jobid, counter);
   }
+  // AWX_WEBSOCKET on : the job followed on its runner's websocket (#1612), read when AWX pushes
+  // a line of its output or its end, not polled ; null when off, or no runner
+  const stream = awx ? followJob(awx, `${awx.uri}${apiPrefix(awx)}`, job?.id) : null;
+  try {
+    return await trackSingleJob(stream, awx, job, jobid, counter, previousoutput, previousoutput2, lastrun);
+  } finally {
+    stream?.release();
+  }
+};
+
+/**
+ * Follows a single AWX job until it ends : its output and events stored as they come, its
+ * final output and status once it has ended (Awx.trackJob's loop).
+ *
+ * Args:
+ *   stream (Follower|null): the job on the runner's websocket (followJob) ; null : polled.
+ *   awx (object): the runner.
+ *   job (object): the AWX job, as launched.
+ *   jobid (number): the job in AnsibleForms.
+ *   counter (number): the last output row written.
+ *   previousoutput (string|undefined): the output read last.
+ *   previousoutput2 (string|undefined): the output read before it.
+ *   lastrun (boolean): the job had ended at the last read.
+ *
+ * Returns:
+ *   Promise<boolean|string>: true when it succeeded, else the message it ended with.
+ */
+const trackSingleJob = async function (stream, awx, job, jobid, counter, previousoutput, previousoutput2 = undefined, lastrun = false) {
   const awxConfig = awx;
   if (!awxConfig) throw new Errors.ApiError("No AWX runner given");
   var message;
@@ -829,8 +849,20 @@ Awx.trackJob = async function (
               return message;
             }
           } else {
-            // not finished, try again
-            await delay(1000);
+            // not finished, try again : a second later ; followed by the websocket, once AWX
+            // pushes a line of its output or its end (the lines pushed together, one read), or
+            // the safety wait - an abort asked meanwhile still seen within a second
+            if (stream?.live() && !j.finished) {
+              for (let waited = 0; waited < WEBSOCKET_TIMING.safetySeconds; waited++) {
+                if (await stream.wait(1000)) {
+                  await stream.settle(WEBSOCKET_TIMING.jobSettleMs);
+                  break;
+                }
+                if (!stream.live() || (await Job.isAbortRequested(jobid))) break;
+              }
+            } else {
+              await delay(1000);
+            }
             if (j.finished) {
               logger.debug("Getting final stdout");
             }
@@ -1046,6 +1078,23 @@ export function nextWorkflowPoll(previous, changed, max) {
 }
 
 /**
+ * The longest wait between two polls of a running workflow : AWX_WORKFLOW_POLL_MAX_SECONDS ; at
+ * least the websocket's safety wait while the AWX websocket follows the workflow (#1612), whose
+ * events end a wait as soon as the workflow changes : the wait is then only the safety net.
+ *
+ * Args:
+ *   followed (boolean): the AWX websocket follows the workflow now.
+ *   pollMax (number): AWX_WORKFLOW_POLL_MAX_SECONDS.
+ *   safetySeconds (number): the longest wait while the socket follows it.
+ *
+ * Returns:
+ *   number: the longest wait, in seconds.
+ */
+export function workflowPollMax(followed, pollMax, safetySeconds) {
+  return followed ? Math.max(Number(pollMax) || 1, Number(safetySeconds) || 1) : Number(pollMax) || 1;
+}
+
+/**
  * The jobs of a workflow's nodes that run now : the ones whose start the graph needs (#1530).
  *
  * Args:
@@ -1189,181 +1238,202 @@ Awx.trackWorkflowJob = async function (
   const contact = contactTolerance();
   // the wait before the next poll, in seconds (nextWorkflowPoll) : one, longer while nothing changes
   let pollSeconds = 1;
-  for (;;) {
-    // taken over by another node (this one's heartbeat lapsed) : that node follows it now
-    if (await takenOver(jobid)) return TAKEN_OVER;
-    try {
-      // get workflow job info
-      const axiosResult = await axios.get(serverOf(awxConfig) + job.url, axiosConfig);
-      var j = axiosResult.data;
-      if (!j) throw new Error(`could not find workflow job with id ${job.id}`);
-      logger.debug(`awx workflow job status: ` + j.status);
-      // get the workflow nodes
-      const nodes = await Awx.getWorkflowNodes(awx, j);
-      // store the workflow graph json, the client uses this to visualize the workflow
-      const workflowJson = JSON.stringify({
-        id: j.id,
-        name: j.name,
-        status: j.status,
-        nodes,
-      });
-      if (workflowJson != previousWorkflowJson) {
-        await Job.update({ awx_workflow: workflowJson }, jobid);
-      }
-      // a node carried over from the run this one relaunched (Ascender's relaunch from the
-      // failed nodes) : said once, under a banner of its own - it ran no job here
-      for (const node of nodes.filter((n) => n.carried && !n.job && !printed.has(`${n.id}:carried`))) {
-        const banner = workflowStatusLine("WORKFLOW NODE", node.name, node.status, true, node.id, "carried over");
-        const why = node.forced_success ? `, forced as successful: ${node.forced_success_reason || "no reason given"}` : "";
-        await Job.printJobOutput(`${banner}\nok: [carried over from the previous run${why}]`, "stdout", jobid, ++counter);
-        printed.add(`${node.id}:carried`);
-      }
-      // dump the output of the attempts that just finished (in completion order) : every job a
-      // node ran, an earlier attempt superseded by a retry included
-      const finishedStatuses = ["successful", "failed", "error", "canceled"];
-      for (const node of nodes) {
-        for (const a of nodeAttempts(node)) {
-          if (printed.has(a.key)) continue;
-          // its job now : printed once it has ended (a failed one waiting for its retry too) ;
-          // an earlier attempt has ended by definition
-          if (a.current && !finishedStatuses.includes(node.job_status || node.status)) continue;
-          var nodeOutput = "";
-          // the attempt's job, once read : its events are stored after its output
-          var child = null;
-          // its status as its job says it (an earlier attempt failed, whatever the node is now)
-          var attemptStatus = a.current ? node.job_status || node.status : "failed";
-          try {
-            // get the child job (job, project_update, workflow_approval, ...) and grab its output ;
-            // an earlier attempt's job is of the same kind, at the same place but its id
-            const url = a.current
-              ? serverOf(awxConfig) + node.job_url
-              : node.job_url
-                ? serverOf(awxConfig) + String(node.job_url).replace(/\/\d+\/?$/, `/${a.job}/`)
-                : `${awxConfig.uri}${apiPrefix(awxConfig)}/jobs/${a.job}/`;
-            const childResult = await axios.get(url, axiosConfig);
-            // its output and (below) its events : once AWX has saved all of them (it reports
-            // the node as ended a moment before it has saved its last events)
-            const final = await Awx.finalJobRead(awx, jobid, childResult.data);
-            child = final.job;
-            nodeOutput = final.output || "";
-            if (child?.status && finishedStatuses.includes(child.status)) attemptStatus = child.status;
-          } catch (e) {
-            logger.warning(
-              `Failed to get output of workflow node ${node.name} (job ${a.job}): ${e.message}`
+  // AWX_WEBSOCKET on : the workflow followed on its runner's websocket (#1612), whose events end
+  // a wait early ; null when off. Polling stays the fallback : while the socket does not follow
+  // it, the waits are the ones without the setting
+  const stream = followWorkflow(awxConfig, `${awxConfig.uri}${apiPrefix(awxConfig)}`, job?.id);
+  try {
+    for (;;) {
+      // taken over by another node (this one's heartbeat lapsed) : that node follows it now
+      if (await takenOver(jobid)) return TAKEN_OVER;
+      try {
+        // get workflow job info
+        const axiosResult = await axios.get(serverOf(awxConfig) + job.url, axiosConfig);
+        var j = axiosResult.data;
+        if (!j) throw new Error(`could not find workflow job with id ${job.id}`);
+        logger.debug(`awx workflow job status: ` + j.status);
+        // get the workflow nodes
+        const nodes = await Awx.getWorkflowNodes(awx, j);
+        // store the workflow graph json, the client uses this to visualize the workflow
+        const workflowJson = JSON.stringify({
+          id: j.id,
+          name: j.name,
+          status: j.status,
+          nodes,
+        });
+        if (workflowJson != previousWorkflowJson) {
+          await Job.update({ awx_workflow: workflowJson }, jobid);
+        }
+        // a node carried over from the run this one relaunched (Ascender's relaunch from the
+        // failed nodes) : said once, under a banner of its own - it ran no job here
+        for (const node of nodes.filter((n) => n.carried && !n.job && !printed.has(`${n.id}:carried`))) {
+          const banner = workflowStatusLine("WORKFLOW NODE", node.name, node.status, true, node.id, "carried over");
+          const why = node.forced_success ? `, forced as successful: ${node.forced_success_reason || "no reason given"}` : "";
+          await Job.printJobOutput(`${banner}\nok: [carried over from the previous run${why}]`, "stdout", jobid, ++counter);
+          printed.add(`${node.id}:carried`);
+        }
+        // dump the output of the attempts that just finished (in completion order) : every job a
+        // node ran, an earlier attempt superseded by a retry included
+        const finishedStatuses = ["successful", "failed", "error", "canceled"];
+        for (const node of nodes) {
+          for (const a of nodeAttempts(node)) {
+            if (printed.has(a.key)) continue;
+            // its job now : printed once it has ended (a failed one waiting for its retry too) ;
+            // an earlier attempt has ended by definition
+            if (a.current && !finishedStatuses.includes(node.job_status || node.status)) continue;
+            var nodeOutput = "";
+            // the attempt's job, once read : its events are stored after its output
+            var child = null;
+            // its status as its job says it (an earlier attempt failed, whatever the node is now)
+            var attemptStatus = a.current ? node.job_status || node.status : "failed";
+            try {
+              // get the child job (job, project_update, workflow_approval, ...) and grab its output ;
+              // an earlier attempt's job is of the same kind, at the same place but its id
+              const url = a.current
+                ? serverOf(awxConfig) + node.job_url
+                : node.job_url
+                  ? serverOf(awxConfig) + String(node.job_url).replace(/\/\d+\/?$/, `/${a.job}/`)
+                  : `${awxConfig.uri}${apiPrefix(awxConfig)}/jobs/${a.job}/`;
+              const childResult = await axios.get(url, axiosConfig);
+              // its output and (below) its events : once AWX has saved all of them (it reports
+              // the node as ended a moment before it has saved its last events)
+              const final = await Awx.finalJobRead(awx, jobid, childResult.data);
+              child = final.job;
+              nodeOutput = final.output || "";
+              if (child?.status && finishedStatuses.includes(child.status)) attemptStatus = child.status;
+            } catch (e) {
+              logger.warning(
+                `Failed to get output of workflow node ${node.name} (job ${a.job}): ${e.message}`
+              );
+            }
+            const banner = workflowStatusLine(
+              "WORKFLOW NODE",
+              node.name,
+              attemptStatus,
+              true,
+              node.id,
+              // which attempt, only once it was retried : a node that succeeded at its first attempt
+              // reads as one without retries
+              attemptLabel(a)
             );
+            await Job.printJobOutput(
+              `${banner}\n${nodeOutput}`.trim(),
+              "stdout",
+              jobid,
+              ++counter
+            );
+            printed.add(a.key);
+            // its events, after the nodes' before it : in the order of the output, so its lines
+            // pair with them
+            await Awx.storeNodeEvents(awx, jobid, child);
           }
-          const banner = workflowStatusLine(
-            "WORKFLOW NODE",
-            node.name,
-            attemptStatus,
-            true,
-            node.id,
-            // which attempt, only once it was retried : a node that succeeded at its first attempt
-            // reads as one without retries
-            attemptLabel(a)
-          );
-          await Job.printJobOutput(
-            `${banner}\n${nodeOutput}`.trim(),
-            "stdout",
-            jobid,
-            ++counter
-          );
-          printed.add(a.key);
-          // its events, after the nodes' before it : in the order of the output, so its lines
-          // pair with them
-          await Awx.storeNodeEvents(awx, jobid, child);
         }
-      }
-      // check for abort request
-      const abort_requested = await Job.isAbortRequested(jobid);
-      if (abort_requested) {
-        await Job.printJobOutput("Abort requested", "stderr", jobid, ++counter);
-        try {
-          // we try to abort the workflow job
-          await Awx.abortJob(awx, j.id, true);
-          await Job.resetAbortRequested(jobid);
-          await Job.endJobStatus(
-            jobid,
-            ++counter,
-            "stderr",
-            "aborted",
-            "Aborted workflow job"
-          );
-          return "Aborted workflow job";
-        } catch (error) {
-          // 405 : AWX is cancelling already (the abort sent the cancel straight away)
-          if (error instanceof Errors.ConflictError) {
+        // check for abort request
+        const abort_requested = await Job.isAbortRequested(jobid);
+        if (abort_requested) {
+          await Job.printJobOutput("Abort requested", "stderr", jobid, ++counter);
+          try {
+            // we try to abort the workflow job
+            await Awx.abortJob(awx, j.id, true);
             await Job.resetAbortRequested(jobid);
-            await Job.endJobStatus(jobid, ++counter, "stderr", "aborted", "Aborted workflow job");
+            await Job.endJobStatus(
+              jobid,
+              ++counter,
+              "stderr",
+              "aborted",
+              "Aborted workflow job"
+            );
             return "Aborted workflow job";
-          }
-          // abort failed... , revert abort request
-          await Job.printJobOutput(
-            "Abort request denied, reverting abort request",
-            "stderr",
-            jobid,
-            ++counter
-          );
-          await Job.resetAbortRequested(jobid);
-        }
-      }
-      if (j.finished) {
-        // print a summary of all the nodes with their status
-        // the workflow's banner, then a line per node, its status in one column
-        // (lib/workflowSummary.js : the same as a workflow on the RTE)
-        var summary = [workflowStatusLine("WORKFLOW", j.name, j.status, true)];
-        summary.push(...workflowSummaryLines(nodes.map((node) => ({ id: node.id, name: node.name, status: node.status }))));
-        await Job.printJobOutput(summary.join("\n"), "stdout", jobid, ++counter);
-        if (j.status === "successful") {
-          await Job.endJobStatus(
-            jobid,
-            ++counter,
-            "stdout",
-            "success",
-            `ok: [Successfully completed workflow ${j.name}]`
-          );
-          return true;
-        } else {
-          // if error, end with status (aborted or failed)
-          var status = "failed";
-          var message = `Workflow ${j.name} completed with status ${j.status}`;
-          if (j.status == "canceled") {
-            status = "aborted";
-            message = `Workflow ${j.name} was aborted`;
+          } catch (error) {
+            // 405 : AWX is cancelling already (the abort sent the cancel straight away)
+            if (error instanceof Errors.ConflictError) {
+              await Job.resetAbortRequested(jobid);
+              await Job.endJobStatus(jobid, ++counter, "stderr", "aborted", "Aborted workflow job");
+              return "Aborted workflow job";
+            }
+            // abort failed... , revert abort request
+            await Job.printJobOutput(
+              "Abort request denied, reverting abort request",
+              "stderr",
+              jobid,
+              ++counter
+            );
             await Job.resetAbortRequested(jobid);
           }
-          // the line written : a failure as the RTE's ([ERROR]: ...), an abort as it is
-          await Job.endJobStatus(
-            jobid,
-            ++counter,
-            "stderr",
-            status,
-            status == "failed" ? `[ERROR]: ${message}` : message
-          );
-          return message;
         }
+        if (j.finished) {
+          // print a summary of all the nodes with their status
+          // the workflow's banner, then a line per node, its status in one column
+          // (lib/workflowSummary.js : the same as a workflow on the RTE)
+          var summary = [workflowStatusLine("WORKFLOW", j.name, j.status, true)];
+          summary.push(...workflowSummaryLines(nodes.map((node) => ({ id: node.id, name: node.name, status: node.status }))));
+          await Job.printJobOutput(summary.join("\n"), "stdout", jobid, ++counter);
+          if (j.status === "successful") {
+            await Job.endJobStatus(
+              jobid,
+              ++counter,
+              "stdout",
+              "success",
+              `ok: [Successfully completed workflow ${j.name}]`
+            );
+            return true;
+          } else {
+            // if error, end with status (aborted or failed)
+            var status = "failed";
+            var message = `Workflow ${j.name} completed with status ${j.status}`;
+            if (j.status == "canceled") {
+              status = "aborted";
+              message = `Workflow ${j.name} was aborted`;
+              await Job.resetAbortRequested(jobid);
+            }
+            // the line written : a failure as the RTE's ([ERROR]: ...), an abort as it is
+            await Job.endJobStatus(
+              jobid,
+              ++counter,
+              "stderr",
+              status,
+              status == "failed" ? `[ERROR]: ${message}` : message
+            );
+            return message;
+          }
+        }
+        // not finished, try again : a loop, not a call per second, so a workflow that runs for
+        // hours does not hold one stack frame (and its node list) for every poll. The wait grows
+        // while nothing changes (#1611), a second at a time, so an abort asked meanwhile is still
+        // seen within a second : the next poll sends it. While the AWX websocket follows the
+        // workflow (#1612) it is not polled : the next read waits for AWX's next event of it,
+        // or the socket's safety wait
+        const pollMax = appConfig.awxWorkflowPollMaxSeconds;
+        const live = stream?.live() === true;
+        const most = workflowPollMax(live, pollMax, WEBSOCKET_TIMING.safetySeconds);
+        pollSeconds = live ? most : nextWorkflowPoll(pollSeconds, workflowJson != previousWorkflowJson, most);
+        for (let waited = 0; waited < pollSeconds; waited++) {
+          // a second, or less : an event of the workflow pushed on the socket ends the wait,
+          // the ones pushed with it taken by the same read
+          if (stream ? await stream.wait(1000) : await delay(1000, false)) {
+            if (live) await stream.settle(WEBSOCKET_TIMING.settleMs);
+            break;
+          }
+          // the socket fell back to polling meanwhile : no longer than polling waits
+          if (stream && !stream.live() && waited + 1 >= pollMax) break;
+          if (waited + 1 < pollSeconds && (await Job.isAbortRequested(jobid))) break;
+        }
+        job = j;
+        counter++;
+        previousWorkflowJson = workflowJson;
+        contact.ok();
+      } catch (err) {
+        const message = err.toString();
+        logger.error(message);
+        const r = contact.failed();
+        if (r.giveUp) return lostContact(jobid, counter + 1, job, message);
+        logger.warning(`Retrying jobid ${jobid} [${r.failures}] in ${r.waitMs / 1000}s`);
+        await delay(r.waitMs);
       }
-      // not finished, try again : a loop, not a call per second, so a workflow that runs for
-      // hours does not hold one stack frame (and its node list) for every poll. The wait grows
-      // while nothing changes (#1611), a second at a time, so an abort asked meanwhile is still
-      // seen within a second : the next poll sends it
-      pollSeconds = nextWorkflowPoll(pollSeconds, workflowJson != previousWorkflowJson, appConfig.awxWorkflowPollMaxSeconds);
-      for (let waited = 0; waited < pollSeconds; waited++) {
-        await delay(1000);
-        if (waited + 1 < pollSeconds && (await Job.isAbortRequested(jobid))) break;
-      }
-      job = j;
-      counter++;
-      previousWorkflowJson = workflowJson;
-      contact.ok();
-    } catch (err) {
-      const message = err.toString();
-      logger.error(message);
-      const r = contact.failed();
-      if (r.giveUp) return lostContact(jobid, counter + 1, job, message);
-      logger.warning(`Retrying jobid ${jobid} [${r.failures}] in ${r.waitMs / 1000}s`);
-      await delay(r.waitMs);
     }
+  } finally {
+    // done (ended, aborted, lost, taken over) : the socket no longer subscribes to it
+    stream?.release();
   }
 };
 /**
