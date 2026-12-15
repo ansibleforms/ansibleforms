@@ -35,8 +35,8 @@ import {
 /*  awx workflow output view.  Nodes are painted by status        */
 /*  (green=successful, red=failed, ...) and the links are         */
 /*  painted by relation (success, failure, always) ; Ascender's   */
-/*  conditional links are dashed, in their trigger's color, a     */
-/*  diamond on them showing their condition when hovered. A node  */
+/*  conditional links are solid amber, as Ascender draws them,    */
+/*  their condition shown when the line is hovered. A node        */
 /*  carried over from the run a relaunch from the failed node     */
 /*  relaunched is greyed, "from the previous run" ; one forced as */
 /*  successful (Ascender) says so, its reason in its hover card ; */
@@ -314,6 +314,8 @@ const edgeColors = {
   success: 'var(--bs-success)',
   failure: 'var(--bs-danger)',
   always: 'var(--bs-info)',
+  // a conditional link (Ascender) : amber, as Ascender draws it, whatever its trigger
+  condition: 'var(--bs-warning)',
   start: 'var(--bs-secondary)',
 };
 
@@ -440,8 +442,14 @@ function truncate(s, len = 20) {
 const hovered = ref(null);
 // the node in focus : the hovered one ; it and its links stand out, the rest fades
 const focused = hovered;
-// the focused node's own links ; every other node faded, the ones it links to too
+// the focused node's own links ; every other node faded, the ones it links to too. A hovered
+// conditional link is focused the same way : it and its two nodes stand out, the rest fades.
 const related = computed(() => {
+  const l = hoveredLink.value;
+  if (l) {
+    const i = graph.value.links.indexOf(l);
+    return { links: new Set([i]), nodes: new Set([l.from, l.to]) };
+  }
   const id = focused.value?.id;
   if (id == null) return null;
   const links = new Set();
@@ -490,7 +498,7 @@ const card = computed(() => {
 });
 
 // ─── a conditional link (Ascender) under the pointer : its condition ──────────
-// Its diamond hovered, a card over it says when the link is taken : on failure, if deploy = true.
+// Its line hovered, a card at its middle says when the link is taken : on failure, if deploy = true.
 // It ignores the pointer, as the node's card does.
 const hoveredLink = ref(null);
 // the hidden text the condition is measured with, and the card's width
@@ -533,7 +541,7 @@ const linkCard = computed(() => {
   const above = l.my - 10 - LINK_CARD_H;
   return { x, y: above >= 0 ? above : l.my + 10, w, text: linkText(l) };
 });
-// the conditional links, each with its diamond ; the legend shows them only when there are some
+// the conditional links, each hoverable along its line ; the legend shows them only when there are some
 const conditionLinks = computed(() => graph.value.links.filter((l) => l.type === 'condition'));
 
 // the graph's layout (lib/workflowLayout.js : a layered DAG, like the awx workflow visualizer)
@@ -705,7 +713,8 @@ onBeforeUnmount(() => {
             >{{ t('workflow.always') }}</span
           >
           <span v-if="conditionLinks.length" class="awx-workflow-legend"
-            ><span class="legend-line legend-dashed"></span>{{ t('workflow.conditional') }}</span
+            ><span class="legend-line" :style="{ background: edgeColors.condition }"></span
+            >{{ t('workflow.conditional') }}</span
           >
           <span class="awx-tool-sep" />
           <!-- zoom out, the zoom (a click : actual size), zoom in, the whole graph : on the page and
@@ -781,30 +790,27 @@ onBeforeUnmount(() => {
                 :key="'link' + i"
                 :d="l.d"
                 fill="none"
-                :stroke="edgeColors[l.type === 'condition' ? l.trigger : l.type]"
-                :stroke-dasharray="l.type === 'condition' ? '6 4' : null"
+                :stroke="edgeColors[l.type]"
                 stroke-width="2"
                 opacity="0.8"
                 class="awx-link"
                 :class="related ? (related.links.has(i) ? 'awx-link-focus' : 'awx-link-faded') : null"
               />
-              <!-- a conditional link's diamond, in its middle : hovered, its condition -->
-              <rect
+              <!-- a conditional link : a wider invisible line over it, hovered, shows its condition -->
+              <path
                 v-for="(l, i) in conditionLinks"
                 :key="'cond' + i"
-                :x="l.mx - 6"
-                :y="l.my - 6"
-                width="12"
-                height="12"
-                :transform="`rotate(45 ${l.mx} ${l.my})`"
-                class="awx-cond"
-                :style="{ stroke: edgeColors[l.trigger] }"
+                :d="l.d"
+                fill="none"
+                stroke="transparent"
+                stroke-width="12"
+                class="awx-cond-hit"
                 @mouseenter="hoveredLink = l"
                 @mouseleave="hoveredLink = null"
               >
                 <!-- the same, where there is no pointer (touch, a screen reader) -->
                 <title>{{ linkText(l) }}</title>
-              </rect>
+              </path>
               <!-- start node -->
               <g :class="{ 'awx-node-faded': related && !related.nodes.has('start') }">
                 <rect
@@ -1208,10 +1214,6 @@ onBeforeUnmount(() => {
     }
   }
 
-  /* the conditional links : dashed */
-  .legend-dashed {
-    background: repeating-linear-gradient(90deg, var(--bs-secondary) 0 6px, transparent 6px 9px);
-  }
   .legend-line {
     display: inline-block;
     width: 18px;
@@ -1243,14 +1245,11 @@ onBeforeUnmount(() => {
     fill: var(--bs-body-bg);
     stroke-width: 2;
   }
-  /* a conditional link (Ascender) : its diamond, and the card with its condition */
-  .awx-cond {
-    fill: var(--bs-body-bg);
-    stroke-width: 2;
+  /* a conditional link (Ascender) : the wide invisible line that catches the pointer, and the
+     card with its condition */
+  .awx-cond-hit {
     cursor: help;
-    &:hover {
-      fill: var(--af-row-hover-bg);
-    }
+    pointer-events: stroke;
   }
   .awx-cond-card {
     fill: var(--bs-body-bg);

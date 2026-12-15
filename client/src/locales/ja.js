@@ -243,7 +243,7 @@ export default {
     onFailure: '失敗時',
     always: '常に',
     // Ascender's conditional links : the legend, and when one is taken
-    conditional: '条件付き',
+    conditional: '条件時',
     conditionIf: '{trigger}、{condition} の場合',
     conditionUnknown: '{trigger}、条件付き',
     fromPreviousRun: '前回の実行から',

@@ -245,7 +245,7 @@ export default {
     onFailure: 'bij fout',
     always: 'altijd',
     // Ascender's conditional links : the legend, and when one is taken
-    conditional: 'voorwaardelijk',
+    conditional: 'bij voorwaarde',
     conditionIf: '{trigger}, als {condition}',
     conditionUnknown: '{trigger}, onder een voorwaarde',
     fromPreviousRun: 'uit de vorige run',

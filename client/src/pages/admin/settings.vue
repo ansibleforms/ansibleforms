@@ -129,6 +129,8 @@ const envGroupOrder = [
       'AWX_API_PREFIX',
       'AWX_LOST_MINUTES',
       'AWX_WORKFLOW_POLL_MAX_SECONDS',
+      'AWX_WEBSOCKET',
+      'AWX_WEBSOCKET_FALLBACK_SECONDS',
     ],
   },
   {
