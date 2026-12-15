@@ -484,6 +484,7 @@ export default {
     notifications: 'Meldingen',
     logo: 'Logo',
     icon: 'Pictogram',
+    branding: 'Huisstijl',
     defaults: 'Standaardwaarden',
     links: 'Links',
     name: 'Naam',

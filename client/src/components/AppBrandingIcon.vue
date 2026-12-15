@@ -1,9 +1,10 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  Settings > Appearance > Icon : the website icon, shown in     */
-/*  the browser tab and the bookmarks. Stored like the logo       */
-/*  (favicon.controller.js) ; without one, the bundled icon.      */
+/*  Settings > Appearance > Branding, its Icon tab : the website  */
+/*  icon, shown in the browser tab and the bookmarks. Stored like */
+/*  the logo (favicon.controller.js) ; without one, the bundled   */
+/*  icon.                                                         */
 /*                                                                */
 /******************************************************************/
 
@@ -11,23 +12,20 @@ import axios from 'axios';
 import { toast } from 'vue-sonner';
 import TokenStorage from '@/lib/TokenStorage';
 import State from '@/lib/State';
-import Profile from '@/lib/Profile';
 import { useAppStore } from '@/stores/app';
 import { useI18n } from 'vue-i18n';
-import { useSingleTab } from '@/composables/useSingleTab';
 import { useSeedManaged } from '@/composables/useSeedManaged';
 
 const { t } = useI18n();
 
-// one tab, General, as every settings page is a table or in tabs ; named last in the title
-const { tabs, activeTab, crumbs } = useSingleTab({
-  key: 'general',
-  label: () => t('settings.common.tabGeneral'),
-  icon: 'sliders',
-  pageCrumbs: () => [{ title: t('sidebar.icon'), icon: 'bookmark', to: '/settings/icon' }],
+// the page's tabs and the title's steps (pages/admin/branding.vue) ; the active tab a model, as
+// clicking one of them here switches it
+defineProps({
+  tabs: { type: Array, required: true },
+  crumbs: { type: Array, required: true },
 });
+const activeTab = defineModel('tab', { type: String, required: true });
 const store = useAppStore();
-const authenticated = ref(false);
 const fileInput = ref(null);
 const selectedFile = ref(null);
 const preview = ref(null);
@@ -134,89 +132,75 @@ function onIconLoad(event) {
 const { seeded, loadSeedManaged } = useSeedManaged();
 
 onMounted(async () => {
-  authenticated.value = !!(await Profile.load());
   State.loadFavicon();
   await loadSeedManaged();
 });
 </script>
 <template>
-  <AppSettingsPage>
-    <AppSettings
-      v-if="authenticated"
-      icon="bookmark"
-      :title="t('sidebar.icon')"
-      :description="t('favicon.description')"
-      :crumbs="crumbs"
-    >
-      <template #tabs>
-        <ul class="nav nav-tabs mb-0">
-          <li v-for="tab in tabs" :key="tab.key" class="nav-item">
-            <a
-              class="nav-link"
-              :class="{ active: activeTab === tab.key }"
-              href="#"
-              @click.prevent="activeTab = tab.key"
-            >
-              <FaIcon :icon="tab.icon" class="me-1" />
-              {{ tab.label }}
-            </a>
-          </li>
-        </ul>
-      </template>
-      <template #actions>
-        <BsButton
-          icon="upload"
-          :colorClass="!selectedFile || busy ? 'secondary' : 'primary'"
-          :disabled="!selectedFile || busy || seeded('icon')"
-          @click="upload()"
-          >{{ t('favicon.uploadButton') }}</BsButton
-        >
-        <BsButton v-if="store.customFavicon" icon="trash" :disabled="busy || seeded('icon')" @click="removeIcon()">{{
-          t('favicon.remove')
-        }}</BsButton>
-      </template>
-      <template #default>
-        <AppSeedNotice v-if="seeded('icon')" />
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label class="form-label fw-bold mb-2">{{ t('favicon.current') }}</label>
-            <div class="af-icon-box">
-              <!-- as the browser shows it : 16 px in a tab, 32 px on a bookmark -->
-              <img :src="currentIcon" class="af-icon-16" alt="" @load="onIconLoad" />
-              <img :src="currentIcon" class="af-icon-32" alt="" />
-            </div>
-            <!-- which one it is, and its own size (an svg : any size), as the logo page -->
-            <div class="form-text">
-              {{ store.customFavicon ? t('favicon.custom') : t('favicon.default') }}
-              <template v-if="iconSize === 'svg'"> · {{ t('favicon.vector') }}</template>
-              <template v-else-if="iconSize"> · {{ t('favicon.size', iconSize) }}</template>
-            </div>
+  <AppSettings icon="copyright" :title="t('sidebar.branding')" :description="t('favicon.description')" :crumbs="crumbs">
+    <template #tabs>
+      <ul class="nav nav-tabs mb-0">
+        <li v-for="tab in tabs" :key="tab.key" class="nav-item">
+          <a class="nav-link" :class="{ active: activeTab === tab.key }" href="#" @click.prevent="activeTab = tab.key">
+            <FaIcon :icon="tab.icon" class="me-1" />
+            {{ tab.label }}
+          </a>
+        </li>
+      </ul>
+    </template>
+    <template #actions>
+      <BsButton
+        icon="upload"
+        :colorClass="!selectedFile || busy ? 'secondary' : 'primary'"
+        :disabled="!selectedFile || busy || seeded('icon')"
+        @click="upload()"
+        >{{ t('favicon.uploadButton') }}</BsButton
+      >
+      <BsButton v-if="store.customFavicon" icon="trash" :disabled="busy || seeded('icon')" @click="removeIcon()">{{
+        t('favicon.remove')
+      }}</BsButton>
+    </template>
+    <template #default>
+      <AppSeedNotice v-if="seeded('icon')" />
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-bold mb-2">{{ t('favicon.current') }}</label>
+          <div class="af-icon-box">
+            <!-- as the browser shows it : 16 px in a tab, 32 px on a bookmark -->
+            <img :src="currentIcon" class="af-icon-16" alt="" @load="onIconLoad" />
+            <img :src="currentIcon" class="af-icon-32" alt="" />
           </div>
-          <div v-if="preview" class="col-md-6">
-            <label class="form-label fw-bold mb-2">{{ t('favicon.newIcon') }}</label>
-            <div class="af-icon-box position-relative">
-              <button type="button" class="btn-close btn-close-preview" @click="clearPreview"></button>
-              <img :src="preview" class="af-icon-16" alt="" />
-              <img :src="preview" class="af-icon-32" alt="" />
-            </div>
+          <!-- which one it is, and its own size (an svg : any size), as the logo page -->
+          <div class="form-text">
+            {{ store.customFavicon ? t('favicon.custom') : t('favicon.default') }}
+            <template v-if="iconSize === 'svg'"> · {{ t('favicon.vector') }}</template>
+            <template v-else-if="iconSize"> · {{ t('favicon.size', iconSize) }}</template>
           </div>
         </div>
-        <hr class="my-3" />
-        <div>
-          <input
-            ref="fileInput"
-            :disabled="seeded('icon')"
-            class="form-control"
-            style="max-width: 40rem"
-            type="file"
-            accept="image/png,image/x-icon,.ico,image/svg+xml,image/webp,image/gif,image/jpeg"
-            @change="onFileChange"
-          />
+        <div v-if="preview" class="col-md-6">
+          <label class="form-label fw-bold mb-2">{{ t('favicon.newIcon') }}</label>
+          <div class="af-icon-box position-relative">
+            <button type="button" class="btn-close btn-close-preview" @click="clearPreview"></button>
+            <img :src="preview" class="af-icon-16" alt="" />
+            <img :src="preview" class="af-icon-32" alt="" />
+          </div>
         </div>
-        <div class="form-text mt-3">{{ t('favicon.constraints') }}</div>
-      </template>
-    </AppSettings>
-  </AppSettingsPage>
+      </div>
+      <hr class="my-3" />
+      <div>
+        <input
+          ref="fileInput"
+          :disabled="seeded('icon')"
+          class="form-control"
+          style="max-width: 40rem"
+          type="file"
+          accept="image/png,image/x-icon,.ico,image/svg+xml,image/webp,image/gif,image/jpeg"
+          @change="onFileChange"
+        />
+      </div>
+      <div class="form-text mt-3">{{ t('favicon.constraints') }}</div>
+    </template>
+  </AppSettings>
 </template>
 <style scoped lang="scss">
 .af-icon-box {

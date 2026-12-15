@@ -38,11 +38,9 @@ const notificationChannels = () => import('@/pages/admin/notificationChannels.vu
 const notificationChannel = () => import('@/pages/admin/notification-channel.vue');
 const syslogServers = () => import('@/pages/admin/syslogServers.vue');
 const syslogServer = () => import('@/pages/admin/syslog-server.vue');
-const logo = () => import('@/pages/admin/logo.vue');
-const favicon = () => import('@/pages/admin/favicon.vue');
+const brandingPage = () => import('@/pages/admin/branding.vue');
 const defaultsPage = () => import('@/pages/admin/defaults.vue');
 const linksPage = () => import('@/pages/admin/links.vue');
-const namePage = () => import('@/pages/admin/name.vue');
 const labelsPage = () => import('@/pages/admin/labels.vue');
 const labelPage = () => import('@/pages/admin/label.vue');
 const announcementsPage = () => import('@/pages/admin/announcements.vue');
@@ -270,33 +268,21 @@ const routes = [
     component: notificationChannel,
     meta: { permission: ['showSettings', 'showConnectionsSettings'] },
   },
+  // Settings > Appearance > Branding : the app's name, the logo and the website icon, a tab each
   {
-    path: '/settings/logo/:tab?',
-    name: '/settings/logo',
-    component: logo,
+    path: '/settings/branding/:tab?',
+    name: '/settings/branding',
+    component: brandingPage,
     meta: { permission: ['showSettings', 'showAppearanceSettings'] },
   },
-  // Settings > Appearance : the website icon, and the theme and language by default
-  {
-    path: '/settings/icon/:tab?',
-    name: '/settings/icon',
-    component: favicon,
-    meta: { permission: ['showSettings', 'showAppearanceSettings'] },
-  },
+  // Settings > Appearance : the theme and language by default
   {
     path: '/settings/defaults/:tab?',
     name: '/settings/defaults',
     component: defaultsPage,
     meta: { permission: ['showSettings', 'showAppearanceSettings'] },
   },
-  // Settings > Appearance : the app's name, the header's links, the label beside the logo, the
-  // announcements
-  {
-    path: '/settings/name/:tab?',
-    name: '/settings/name',
-    component: namePage,
-    meta: { permission: ['showSettings', 'showAppearanceSettings'] },
-  },
+  // Settings > Appearance : the header's links, the label beside the logo, the announcements
   {
     path: '/settings/links/:tab?',
     name: '/settings/links',

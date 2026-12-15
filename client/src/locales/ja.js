@@ -479,6 +479,7 @@ export default {
     notifications: '通知',
     logo: 'ロゴ',
     icon: 'アイコン',
+    branding: 'ブランディング',
     defaults: '既定値',
     links: 'リンク',
     name: '名前',

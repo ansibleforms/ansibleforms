@@ -61,9 +61,12 @@ export function searchPages(t, options) {
       link: '/settings/general',
     },
     { title: t('sidebar.defaults'), section: settings, icon: 'display', link: '/settings/defaults' },
-    { title: t('sidebar.logo'), section: settings, icon: 'image', link: '/settings/logo' },
-    { title: t('sidebar.icon'), section: settings, icon: 'bookmark', link: '/settings/icon' },
-    { title: t('sidebar.name'), section: settings, icon: 'font', link: '/settings/name' },
+    // Branding, and each of its tabs : a search for the logo finds its tab. The tabs in the order of
+    // their repository types (lib/repositoryUsage.js), as the other Appearance entries
+    { title: t('sidebar.branding'), section: settings, icon: 'copyright', link: '/settings/branding' },
+    { title: t('sidebar.logo'), section: settings, icon: 'image', link: '/settings/branding/logo' },
+    { title: t('sidebar.icon'), section: settings, icon: 'bookmark', link: '/settings/branding/icon' },
+    { title: t('sidebar.name'), section: settings, icon: 'font', link: '/settings/branding/name' },
     { title: t('sidebar.links'), section: settings, icon: 'link', link: '/settings/links' },
     { title: t('sidebar.labels'), section: settings, icon: 'tag', link: '/settings/labels' },
     { title: t('sidebar.announcement'), section: settings, icon: 'bullhorn', link: '/settings/announcements' },

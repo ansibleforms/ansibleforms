@@ -1098,7 +1098,7 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("users", "blocked", "tinyint(4)", false, "0"), messages, success, failed);
   // a local user's latest sign-in, as an LDAP or SSO user's (lib/signInGate.js)
   await checkPromise(addColumn("users", "last_login", "datetime", true, "NULL"), messages, success, failed);
-  // the website icon (Settings > Appearance > Icon), a data url like the logo
+  // the website icon (Settings > Appearance > Branding > Icon), a data url like the logo
   await checkPromise(addColumn("settings", "favicon", "longtext", true, "NULL"), messages, success, failed);
   // Settings > Appearance : the name, the environment label, the announcement and
   // the forms list's view, the time zone and the date format for everyone, the header's own links

@@ -66,7 +66,7 @@ var State = {
       store.logoIsDefault = true;
     }
   },
-  // the website icon (Settings > Appearance > Icon) : the stored one in the browser tab, or
+  // the website icon (Settings > Appearance > Branding > Icon) : the stored one in the browser tab, or
   // the bundled favicon.svg of index.html
   async loadFavicon() {
     const store = useAppStore();
