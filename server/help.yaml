@@ -2136,8 +2136,9 @@
     description: |
       Follows the running AWX / AAP / Ascender workflows through the websocket of their runner
       (`/api/websocket/`, beside its API) instead of polling them alone. AWX pushes each change
-      of a node the moment it happens, and the workflow is read at once; while nothing changes it
-      is read about once a minute only, as a safety net. One socket per runner serves all its workflows.
+      of a node, and the workflow's own end, the moment it happens, and the workflow is read then
+      only: it is not polled, one read every five minutes aside, as a safety net for a lost event.
+      One socket per runner serves all its workflows.
 
       A runner with a user and password opens the socket with a session, as the browser does; a
       runner with a token sends its token with the login page's csrftoken cookie, without a login.

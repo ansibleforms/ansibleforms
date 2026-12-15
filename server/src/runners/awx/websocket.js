@@ -9,7 +9,9 @@
 /*  shared by every workflow followed on it. A pushed event does  */
 /*  not replace the REST reads that print a node's output and     */
 /*  build the graph : it wakes the workflow's tracker, which      */
-/*  reads at once instead of at the end of its wait.              */
+/*  reads then, and only then : a followed workflow is not polled */
+/*  (its nodes' changes come on workflow_events, its own end on   */
+/*  jobs status_changed), one read every safetySeconds aside.     */
 /*                                                                */
 /*  Polling stays the fallback : a workflow the socket does not   */
 /*  follow (not yet subscribed, refused, or the socket down for   */
@@ -35,15 +37,18 @@ import { getHttpsAgent } from "../common.js";
 //                  longer takes) : a refusal is not a blip, it is tried again rarely
 //   pingMs       : a ping this often ; a socket that answered none since the last one is dead
 //   handshakeMs  : the longest a login or the socket's opening may take
-//   safetySeconds: the longest wait between two reads of a workflow the socket follows : an
-//                  event AWX lost, or the workflow's own end (pushed on its jobs group, which
-//                  is not subscribed), is still seen
+//   safetySeconds: the longest wait between two reads of a workflow the socket follows,
+//                  without an event : one AWX lost is still seen (its nodes' changes and its
+//                  own end are pushed, so this is not a poll)
+//   settleMs     : the wait after an event before the read : the events AWX pushes together
+//                  (a node ends, the next is pending, waiting, running) make one read
 export const WEBSOCKET_TIMING = {
   retryMs: [1000, 2000, 5000, 10000, 30000, 60000],
   refusedMs: 300000,
   pingMs: 30000,
   handshakeMs: 10000,
-  safetySeconds: 60,
+  safetySeconds: 300,
+  settleMs: 500,
 };
 
 // the largest message taken from AWX : an event is a few hundred bytes
@@ -288,6 +293,21 @@ class Follower {
   }
 
   /**
+   * Lets the events AWX pushes together come before the read : waits `ms`, then takes the ones
+   * that came meanwhile, the read about to follow showing them all.
+   *
+   * Args:
+   *   ms (number): the wait.
+   *
+   * Returns:
+   *   Promise<void>
+   */
+  async settle(ms) {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    this.pending = false;
+  }
+
+  /**
    * The tracker is done with the workflow : the socket no longer subscribes to it, and closes
    * once it follows none.
    *
@@ -453,7 +473,9 @@ class Channel {
    */
   subscribe() {
     if (this.closed || !this.welcomed || this.ws?.readyState !== WebSocket.OPEN) return;
-    const message = { groups: { workflow_events: this.ids() } };
+    // its nodes' changes (workflow_events), and every job's status (jobs status_changed : the
+    // workflow's own end is pushed only there ; the ones of no followed workflow are dropped)
+    const message = { groups: { workflow_events: this.ids(), jobs: ["status_changed"] } };
     // the csrftoken cookie the socket was opened with, a session's or a token runner's
     if (this.csrftoken) message.xrftoken = this.csrftoken;
     this.ws.send(JSON.stringify(message));
@@ -563,6 +585,8 @@ class Channel {
       }
       // a node of a followed workflow changed : its tracker reads now
       if (msg.group_name === "workflow_events") this.wake(Number(msg.workflow_job_id));
+      // a job's status : a followed workflow's own (its start, its end), the others dropped
+      else if (msg.group_name === "jobs") this.wake(Number(msg.unified_job_id));
     });
     ws.on("unexpected-response", (req, res) => {
       this.failure ||= { reason: `answered ${res.statusCode}` };

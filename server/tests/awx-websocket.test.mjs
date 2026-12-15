@@ -230,6 +230,23 @@ function push(workflowJobId, status = "successful") {
 }
 
 /**
+ * Pushes a job's status to every socket, as AWX does on its jobs status_changed group for every
+ * job (a workflow's own end among them).
+ *
+ * Args:
+ *   jobId (number): the job (a workflow job's id for its own status).
+ *   status (string): its new status.
+ *
+ * Returns:
+ *   void
+ */
+function pushStatus(jobId, status = "successful") {
+  for (const c of wss.clients) {
+    c.send(JSON.stringify({ unified_job_id: jobId, status, group_name: "jobs", type: "workflow_job" }));
+  }
+}
+
+/**
  * Waits until a condition holds.
  *
  * Args:
@@ -278,7 +295,7 @@ beforeEach(() => {
   appConfig.awxWebsocket = true;
   appConfig.awxWebsocketFallbackSeconds = 30;
   appConfig.awxWorkflowPollMaxSeconds = 15;
-  Object.assign(WEBSOCKET_TIMING, { retryMs: [100], refusedMs: 300, pingMs: 30000, handshakeMs: 2000, safetySeconds: 60 });
+  Object.assign(WEBSOCKET_TIMING, { retryMs: [100], refusedMs: 300, pingMs: 30000, handshakeMs: 2000, safetySeconds: 60, settleMs: 50 });
 });
 afterEach(() => {
   closeAllChannels();
@@ -353,7 +370,7 @@ describe("the AWX websocket", () => {
     expect(up.headers.cookie).toMatch(/awx_sessionid=session-1/);
     expect(up.headers.cookie).toMatch(/csrftoken=csrf-after-login/);
     expect(JSON.stringify(up.headers)).not.toContain(PASSWORD);
-    expect(fake.subscriptions[0]).toEqual({ xrftoken: "csrf-after-login", groups: { workflow_events: [11] } });
+    expect(fake.subscriptions[0]).toEqual({ xrftoken: "csrf-after-login", groups: { workflow_events: [11], jobs: ["status_changed"] } });
     f.release();
     expect(openChannels()).toBe(0);
   });
@@ -365,10 +382,10 @@ describe("the AWX websocket", () => {
     await until(() => b.live());
     expect(openChannels()).toBe(1);
     expect(fake.upgrades).toHaveLength(1);
-    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [11, 12] });
+    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [11, 12], jobs: ["status_changed"] });
     a.release();
     await until(() => fake.subscriptions.at(-1).groups.workflow_events.length === 1);
-    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [12] });
+    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [12], jobs: ["status_changed"] });
     expect(b.live()).toBe(true);
     expect(a.live()).toBe(false);
     b.release();
@@ -390,6 +407,13 @@ describe("the AWX websocket", () => {
     expect(await waitA).toBe(true);
     expect(Date.now() - started).toBeLessThan(1000);
     expect(await waitB).toBe(false);
+    // a job's status : its workflow's own wakes it, another job's none
+    const waitC = a.wait(300);
+    pushStatus(999);
+    expect(await waitC).toBe(false);
+    const waitD = a.wait(5000);
+    pushStatus(11);
+    expect(await waitD).toBe(true);
     // an event before the wait : the next wait ends at once
     push(12);
     await new Promise((r) => setTimeout(r, 100));
@@ -441,7 +465,7 @@ describe("the AWX websocket", () => {
     // the denied one is not asked for again
     const c = followWorkflow(credsRunner, api(), 13);
     await until(() => c.live());
-    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [11, 13] });
+    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [11, 13], jobs: ["status_changed"] });
     a.release();
     b.release();
     c.release();
@@ -466,7 +490,7 @@ describe("the AWX websocket", () => {
     fake.down = false;
     await until(() => f.live(), 3000);
     expect(fake.logins).toBeGreaterThan(logins);
-    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [11] });
+    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [11], jobs: ["status_changed"] });
     expect(await f.wait(10)).toBe(true);
     f.release();
   });
@@ -478,7 +502,7 @@ describe("the AWX websocket", () => {
     for (const c of wss.clients) c.terminate();
     await until(() => fake.upgrades.length > upgrades && wss.clients.size === 1, 3000);
     await until(() => f.live());
-    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [11] });
+    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [11], jobs: ["status_changed"] });
     f.release();
   });
 
@@ -501,16 +525,16 @@ const launched = () => ({ id: 1, type: "workflow_job", url: "/api/v2/workflow_jo
 describe("the workflow tracker with the AWX websocket", () => {
   test("an event wakes the tracker : it reads now, not after its wait", async () => {
     const run = Awx.trackWorkflowJob(credsRunner, launched(), 7, 0);
-    // polls at 0, 1 s, 3 s : the next wait is 5 s, longer with the socket up
-    await until(() => fake.polls >= 3 && wss.clients.size === 1, 8000);
-    await new Promise((r) => setTimeout(r, 200));
+    // followed : after the confirmation's catch-up read, it waits for an event
+    await until(() => wss.clients.size === 1 && fake.subscriptions.length >= 1, 8000);
+    await new Promise((r) => setTimeout(r, 1500));
     const polls = fake.polls;
     fake.nodeStatus = "successful";
     fake.finished = true;
     const pushed = Date.now();
     push(1);
     expect(await run).toBe(true);
-    // read at once, not at the end of the 5 s wait
+    // read at once, not at the end of the safety wait
     expect(Date.now() - pushed).toBeLessThan(1500);
     expect(fake.polls).toBe(polls + 1);
     expect(ended.status).toBe("success");
@@ -519,8 +543,33 @@ describe("the workflow tracker with the AWX websocket", () => {
     expect(openChannels()).toBe(0);
   }, 15000);
 
+  test("followed, the tracker is not polled : it reads on events only, the end pushed too", async () => {
+    const run = Awx.trackWorkflowJob(credsRunner, launched(), 7, 0);
+    await until(() => wss.clients.size === 1 && fake.subscriptions.length >= 1, 8000);
+    // the confirmation's catch-up read, then quiet
+    await new Promise((r) => setTimeout(r, 1500));
+    const polls = fake.polls;
+    await new Promise((r) => setTimeout(r, 3000));
+    expect(fake.polls).toBe(polls);
+    // a node changes : one read for the events pushed together
+    push(1, "running");
+    push(1, "running");
+    await until(() => fake.polls === polls + 1, 2000);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(fake.polls).toBe(polls + 1);
+    // the workflow's own end, pushed on jobs status_changed : read at once, done
+    fake.nodeStatus = "successful";
+    fake.finished = true;
+    const pushed = Date.now();
+    pushStatus(1);
+    expect(await run).toBe(true);
+    expect(Date.now() - pushed).toBeLessThan(1500);
+    expect(ended.status).toBe("success");
+  }, 20000);
+
   test("a refused subscription : the tracker polls as without the setting", async () => {
     appConfig.awxWorkflowPollMaxSeconds = 1;
+    fake.xrfMismatch = true;
     const run = Awx.trackWorkflowJob(tokenRunner, launched(), 7, 0);
     await until(() => fake.subscriptions.length >= 1 && fake.polls >= 2, 5000);
     fake.nodeStatus = "successful";

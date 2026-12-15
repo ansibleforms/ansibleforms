@@ -1049,7 +1049,7 @@ export function nextWorkflowPoll(previous, changed, max) {
 /**
  * The longest wait between two polls of a running workflow : AWX_WORKFLOW_POLL_MAX_SECONDS ; at
  * least the websocket's safety wait while the AWX websocket follows the workflow (#1612), whose
- * events end a wait as soon as a node changes : the poll is then only the safety net.
+ * events end a wait as soon as the workflow changes : the wait is then only the safety net.
  *
  * Args:
  *   followed (boolean): the AWX websocket follows the workflow now.
@@ -1370,13 +1370,19 @@ Awx.trackWorkflowJob = async function (
         // hours does not hold one stack frame (and its node list) for every poll. The wait grows
         // while nothing changes (#1611), a second at a time, so an abort asked meanwhile is still
         // seen within a second : the next poll sends it. While the AWX websocket follows the
-        // workflow (#1612) the wait may grow longer : an event of its ends it at once
+        // workflow (#1612) it is not polled : the next read waits for AWX's next event of it,
+        // or the socket's safety wait
         const pollMax = appConfig.awxWorkflowPollMaxSeconds;
-        const most = workflowPollMax(stream?.live() === true, pollMax, WEBSOCKET_TIMING.safetySeconds);
-        pollSeconds = nextWorkflowPoll(pollSeconds, workflowJson != previousWorkflowJson, most);
+        const live = stream?.live() === true;
+        const most = workflowPollMax(live, pollMax, WEBSOCKET_TIMING.safetySeconds);
+        pollSeconds = live ? most : nextWorkflowPoll(pollSeconds, workflowJson != previousWorkflowJson, most);
         for (let waited = 0; waited < pollSeconds; waited++) {
-          // a second, or less : an event of the workflow pushed on the socket ends the wait
-          if (stream ? await stream.wait(1000) : await delay(1000, false)) break;
+          // a second, or less : an event of the workflow pushed on the socket ends the wait,
+          // the ones pushed with it taken by the same read
+          if (stream ? await stream.wait(1000) : await delay(1000, false)) {
+            if (live) await stream.settle(WEBSOCKET_TIMING.settleMs);
+            break;
+          }
           // the socket fell back to polling meanwhile : no longer than polling waits
           if (stream && !stream.live() && waited + 1 >= pollMax) break;
           if (waited + 1 < pollSeconds && (await Job.isAbortRequested(jobid))) break;
