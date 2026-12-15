@@ -240,7 +240,7 @@ export default {
     onFailure: '失败时',
     always: '始终',
     // Ascender's conditional links : the legend, and when one is taken
-    conditional: '条件',
+    conditional: '满足条件时',
     conditionIf: '{trigger}，当 {condition} 时',
     conditionUnknown: '{trigger}，有条件',
     fromPreviousRun: '来自上一次运行',
