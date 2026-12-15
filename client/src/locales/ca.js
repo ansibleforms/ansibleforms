@@ -244,7 +244,7 @@ export default {
     onFailure: "en cas d'error",
     always: 'sempre',
     // Ascender's conditional links : the legend, and when one is taken
-    conditional: 'condicional',
+    conditional: 'segons condició',
     conditionIf: '{trigger}, si {condition}',
     conditionUnknown: '{trigger}, amb una condició',
     fromPreviousRun: "de l'execució anterior",
