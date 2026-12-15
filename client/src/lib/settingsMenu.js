@@ -32,14 +32,12 @@ export function settingsMenu(t) {
       ],
     },
     {
-      // How the instance looks : its defaults, its name, the logo in the top bar, the icon in the
-      // browser tab, the header's links, the label beside the logo, the announcement
+      // How the instance looks : its defaults, its branding (its name, the logo in the top bar, the
+      // icon in the browser tab), the header's links, the label beside the logo, the announcement
       title: t('sidebar.sections.appearance'),
       items: [
         { title: t('sidebar.defaults'), icon: 'display', link: '/settings/defaults' },
-        { title: t('sidebar.name'), icon: 'font', link: '/settings/name' },
-        { title: t('sidebar.logo'), icon: 'image', link: '/settings/logo' },
-        { title: t('sidebar.icon'), icon: 'bookmark', link: '/settings/icon' },
+        { title: t('sidebar.branding'), icon: 'copyright', link: '/settings/branding' },
         { title: t('sidebar.links'), icon: 'link', link: '/settings/links' },
         { title: t('sidebar.labels'), icon: 'tag', link: '/settings/labels' },
         { title: t('sidebar.announcement'), icon: 'bullhorn', link: '/settings/announcements' },

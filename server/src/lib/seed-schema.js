@@ -796,13 +796,13 @@ export const defaultsSection = appearanceSection({
   default_language: str,
 });
 
-// Settings > Appearance > Logo and Icon : an image file's path, relative to the seed file (or the
+// Settings > Appearance > Branding > Logo and Icon : an image file's path, relative to the seed file (or the
 // repository's logo: and icon: maps), read as binary and checked as an upload is ; empty : the
 // bundled one
 export const logoSection = appearanceSection({ logo: str });
 export const iconSection = appearanceSection({ icon: str });
 
-// Settings > Appearance > Name : the app's name (a repository's name: map, the seed's name section)
+// Settings > Appearance > Branding > Name : the app's name (a repository's name: map, the seed's name section)
 export const nameSection = appearanceSection({ app_name: str });
 
 // The header's links (Settings > Appearance > Links) : its own links and whether the Designer's

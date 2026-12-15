@@ -1,5 +1,5 @@
 'use strict';
-// The app's images : the logo (Settings > Appearance > Logo) and the website icon (Icon), each
+// The app's images : the logo (Settings > Appearance > Branding > Logo) and the website icon (Icon), each
 // kept as a data url in the settings row. One set of rules for an upload from the app
 // (controllers/v2/logo.controller.js, favicon.controller.js) and for an image file a Logo or Icon
 // repository or the config seed names (lib/repoObjects/logo.js, icon.js) : its size within the limit,

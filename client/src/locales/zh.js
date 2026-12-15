@@ -468,6 +468,7 @@ export default {
     notifications: '通知',
     logo: '徽标',
     icon: '图标',
+    branding: '品牌',
     defaults: '默认值',
     links: '链接',
     name: '名称',

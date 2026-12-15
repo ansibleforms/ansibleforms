@@ -7941,7 +7941,7 @@
         icon: assets/icon.svg
       ```
 
-      **Name** (`controller_name:`): the app's name, as Settings > Appearance > Name saves it. The config seed has a
+      **Name** (`controller_name:`): the app's name, as Settings > Appearance > Branding > Name saves it. The config seed has a
       `name:` section in the same format.
       ```yaml
       controller_name:

@@ -484,6 +484,7 @@ export default {
     notifications: 'Notifiche',
     logo: 'Logo',
     icon: 'Icona',
+    branding: 'Branding',
     defaults: 'Valori predefiniti',
     links: 'Collegamenti',
     name: 'Nome',

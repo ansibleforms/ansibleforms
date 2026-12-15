@@ -1,5 +1,5 @@
 'use strict';
-// The website icon (the browser tab) : Settings > Appearance > Icon. Kept like the logo, as a
+// The website icon (the browser tab) : Settings > Appearance > Branding > Icon. Kept like the logo, as a
 // data url in the settings table ; none stored means the bundled favicon.svg.
 import multer from 'multer';
 import Settings from '../../models/settings.model.js';

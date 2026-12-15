@@ -1,25 +1,28 @@
 <script setup>
+/******************************************************************/
+/*                                                                */
+/*  Settings > Appearance > Branding, its Logo tab : the logo in  */
+/*  the top bar ; without one, the theme's own.                   */
+/*                                                                */
+/******************************************************************/
 import axios from 'axios';
 import { toast } from 'vue-sonner';
 import TokenStorage from '@/lib/TokenStorage';
 import State from '@/lib/State';
-import Profile from '@/lib/Profile';
 import { useAppStore } from '@/stores/app';
 import { useI18n } from 'vue-i18n';
-import { useSingleTab } from '@/composables/useSingleTab';
 import { useSeedManaged } from '@/composables/useSeedManaged';
 
 const { t } = useI18n();
 
-// one tab, General, as every settings page is a table or in tabs ; named last in the title
-const { tabs, activeTab, crumbs } = useSingleTab({
-  key: 'general',
-  label: () => t('settings.common.tabGeneral'),
-  icon: 'sliders',
-  pageCrumbs: () => [{ title: t('sidebar.logo'), icon: 'image', to: '/settings/logo' }],
+// the page's tabs and the title's steps (pages/admin/branding.vue) ; the active tab a model, as
+// clicking one of them here switches it
+defineProps({
+  tabs: { type: Array, required: true },
+  crumbs: { type: Array, required: true },
 });
+const activeTab = defineModel('tab', { type: String, required: true });
 const store = useAppStore();
-const authenticated = ref(false);
 const fileInput = ref(null);
 const selectedFile = ref(null);
 const preview = ref(null);
@@ -119,90 +122,76 @@ async function removeLogo() {
 const { seeded, loadSeedManaged } = useSeedManaged();
 
 onMounted(async () => {
-  authenticated.value = !!(await Profile.load());
   await measureHeaderLogo();
   await loadSeedManaged();
 });
 </script>
 <template>
-  <AppSettingsPage>
-    <AppSettings
-      v-if="authenticated"
-      icon="image"
-      :title="t('sidebar.logo')"
-      :description="t('logo.description')"
-      :crumbs="crumbs"
-    >
-      <template #tabs>
-        <ul class="nav nav-tabs mb-0">
-          <li v-for="tab in tabs" :key="tab.key" class="nav-item">
-            <a
-              class="nav-link"
-              :class="{ active: activeTab === tab.key }"
-              href="#"
-              @click.prevent="activeTab = tab.key"
-            >
-              <FaIcon :icon="tab.icon" class="me-1" />
-              {{ tab.label }}
-            </a>
-          </li>
-        </ul>
-      </template>
-      <template #actions>
-        <BsButton
-          icon="upload"
-          :colorClass="!selectedFile || busy ? 'secondary' : 'primary'"
-          :disabled="!selectedFile || busy || seeded('logo')"
-          @click="upload()"
-          >{{ t('logo.uploadButton') }}</BsButton
-        >
-        <BsButton
-          v-if="store.customLogo && !store.logoIsDefault"
-          icon="trash"
-          :disabled="busy || seeded('logo')"
-          @click="removeLogo()"
-          >{{ t('logo.remove') }}</BsButton
-        >
-      </template>
-      <template #default>
-        <AppSeedNotice v-if="seeded('logo')" />
-        <div class="row">
-          <div class="col-md-6">
-            <label class="form-label fw-bold mb-2">{{ t('logo.current') }}</label>
-            <div class="logo-display-box">
-              <!-- the image of the header, the default one of the theme too -->
-              <img v-if="headerSrc" :src="headerSrc" class="logo-preview" alt="" />
-            </div>
-            <!-- which one it is, as on the icon page, and its size in the header -->
-            <div class="form-text">
-              {{ store.logoIsDefault ? t('logo.default') : t('logo.custom') }}
-              <template v-if="headerSize"> · {{ t('logo.headerSize', headerSize) }}</template>
-            </div>
+  <AppSettings icon="copyright" :title="t('sidebar.branding')" :description="t('logo.description')" :crumbs="crumbs">
+    <template #tabs>
+      <ul class="nav nav-tabs mb-0">
+        <li v-for="tab in tabs" :key="tab.key" class="nav-item">
+          <a class="nav-link" :class="{ active: activeTab === tab.key }" href="#" @click.prevent="activeTab = tab.key">
+            <FaIcon :icon="tab.icon" class="me-1" />
+            {{ tab.label }}
+          </a>
+        </li>
+      </ul>
+    </template>
+    <template #actions>
+      <BsButton
+        icon="upload"
+        :colorClass="!selectedFile || busy ? 'secondary' : 'primary'"
+        :disabled="!selectedFile || busy || seeded('logo')"
+        @click="upload()"
+        >{{ t('logo.uploadButton') }}</BsButton
+      >
+      <BsButton
+        v-if="store.customLogo && !store.logoIsDefault"
+        icon="trash"
+        :disabled="busy || seeded('logo')"
+        @click="removeLogo()"
+        >{{ t('logo.remove') }}</BsButton
+      >
+    </template>
+    <template #default>
+      <AppSeedNotice v-if="seeded('logo')" />
+      <div class="row">
+        <div class="col-md-6">
+          <label class="form-label fw-bold mb-2">{{ t('logo.current') }}</label>
+          <div class="logo-display-box">
+            <!-- the image of the header, the default one of the theme too -->
+            <img v-if="headerSrc" :src="headerSrc" class="logo-preview" alt="" />
           </div>
-          <div v-if="preview" class="col-md-6">
-            <label class="form-label fw-bold mb-2">{{ t('logo.newLogo') }}</label>
-            <div class="logo-display-box position-relative">
-              <button type="button" class="btn-close btn-close-preview" @click="clearPreview"></button>
-              <img :src="preview" class="logo-preview" />
-            </div>
+          <!-- which one it is, as on the icon page, and its size in the header -->
+          <div class="form-text">
+            {{ store.logoIsDefault ? t('logo.default') : t('logo.custom') }}
+            <template v-if="headerSize"> · {{ t('logo.headerSize', headerSize) }}</template>
           </div>
         </div>
-        <hr class="my-3" />
-        <div>
-          <input
-            ref="fileInput"
-            :disabled="seeded('logo')"
-            class="form-control"
-            style="max-width: 40rem"
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-            @change="onFileChange"
-          />
+        <div v-if="preview" class="col-md-6">
+          <label class="form-label fw-bold mb-2">{{ t('logo.newLogo') }}</label>
+          <div class="logo-display-box position-relative">
+            <button type="button" class="btn-close btn-close-preview" @click="clearPreview"></button>
+            <img :src="preview" class="logo-preview" />
+          </div>
         </div>
-        <div class="form-text mt-3">{{ t('logo.constraints') }}</div>
-      </template>
-    </AppSettings>
-  </AppSettingsPage>
+      </div>
+      <hr class="my-3" />
+      <div>
+        <input
+          ref="fileInput"
+          :disabled="seeded('logo')"
+          class="form-control"
+          style="max-width: 40rem"
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+          @change="onFileChange"
+        />
+      </div>
+      <div class="form-text mt-3">{{ t('logo.constraints') }}</div>
+    </template>
+  </AppSettings>
 </template>
 <style scoped lang="scss">
 .logo-preview {
