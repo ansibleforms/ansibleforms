@@ -137,6 +137,7 @@ export default {
     addFirst: 'Ersten Knoten hinzufügen',
     node: 'Knoten',
     identifier: 'Bezeichner',
+    identifierHint: 'Der eindeutige Name des Knotens im Workflow; Links und Bedingungen verweisen darauf.',
     runs: 'Führt aus',
     name: 'Name',
     timeout: 'Zeitlimit (Sekunden)',

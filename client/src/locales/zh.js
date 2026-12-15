@@ -136,6 +136,7 @@ export default {
     addFirst: '添加第一个节点',
     node: '节点',
     identifier: '标识符',
+    identifierHint: '节点在工作流中的唯一名称；链接和条件都引用它。',
     runs: '运行',
     name: '名称',
     timeout: '超时（秒）',

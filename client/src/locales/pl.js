@@ -138,6 +138,7 @@ export default {
     addFirst: 'Dodaj pierwszy węzeł',
     node: 'Węzeł',
     identifier: 'Identyfikator',
+    identifierHint: 'Unikalna nazwa węzła w workflow; odwołują się do niej połączenia i warunki.',
     runs: 'Uruchamia',
     name: 'Nazwa',
     timeout: 'Limit czasu (sekundy)',

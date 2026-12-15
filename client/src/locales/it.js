@@ -138,6 +138,7 @@ export default {
     addFirst: 'Aggiungi un primo nodo',
     node: 'Nodo',
     identifier: 'Identificatore',
+    identifierHint: 'Il nome univoco del nodo nel workflow; collegamenti e condizioni vi fanno riferimento.',
     runs: 'Esegue',
     name: 'Nome',
     timeout: 'Timeout (secondi)',

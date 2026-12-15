@@ -136,6 +136,7 @@ export default {
     addFirst: 'Add a first node',
     node: 'Node',
     identifier: 'Identifier',
+    identifierHint: "The node's unique name in the workflow; its links and conditions refer to it.",
     runs: 'Runs',
     name: 'Name',
     timeout: 'Timeout (seconds)',

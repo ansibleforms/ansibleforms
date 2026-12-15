@@ -137,6 +137,7 @@ export default {
     addFirst: 'Eerste knooppunt toevoegen',
     node: 'Knooppunt',
     identifier: 'Identifier',
+    identifierHint: 'De unieke naam van het knooppunt; koppelingen en voorwaarden verwijzen ernaar.',
     runs: 'Voert uit',
     name: 'Naam',
     timeout: 'Time-out (seconden)',

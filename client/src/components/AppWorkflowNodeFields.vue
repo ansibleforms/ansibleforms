@@ -148,6 +148,7 @@ function removeCredential(name) {
         />
       </div>
       <div v-if="identifierError" class="invalid-feedback d-block">{{ identifierError }}</div>
+      <div v-else class="form-text">{{ t('workflowEditor.identifierHint') }}</div>
     </div>
     <div class="af-wf-half">
       <label class="form-label fw-bold">{{ t('workflowEditor.runs') }}</label>

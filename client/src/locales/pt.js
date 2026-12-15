@@ -136,6 +136,7 @@ export default {
     addFirst: 'Adicionar um primeiro nó',
     node: 'Nó',
     identifier: 'Identificador',
+    identifierHint: 'O nome único do nó no workflow; as ligações e condições referem-se a ele.',
     runs: 'Executa',
     name: 'Nome',
     timeout: 'Tempo limite (segundos)',

@@ -137,6 +137,7 @@ export default {
     addFirst: 'Ajouter un premier nœud',
     node: 'Nœud',
     identifier: 'Identifiant',
+    identifierHint: 'Le nom unique du nœud dans le workflow ; ses liens et conditions y renvoient.',
     runs: 'Exécute',
     name: 'Nom',
     timeout: 'Délai (secondes)',

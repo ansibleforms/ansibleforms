@@ -136,6 +136,7 @@ export default {
     addFirst: '最初のノードを追加',
     node: 'ノード',
     identifier: '識別子',
+    identifierHint: 'ワークフロー内でのノードの一意な名前。リンクと条件はこの名前を参照します。',
     runs: '実行するもの',
     name: '名前',
     timeout: 'タイムアウト (秒)',

@@ -137,6 +137,7 @@ export default {
     addFirst: 'Afegir un primer node',
     node: 'Node',
     identifier: 'Identificador',
+    identifierHint: "El nom únic del node al workflow; els enllaços i les condicions s'hi refereixen.",
     runs: 'Executa',
     name: 'Nom',
     timeout: 'Temps límit (segons)',
