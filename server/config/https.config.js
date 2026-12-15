@@ -2,12 +2,15 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import logger from '../src/lib/logger.js';
+import { keyPassphraseProblem } from '../src/lib/httpsContext.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 var privatekey=undefined
 var certificate=undefined
+// the passphrase of an encrypted private key (HTTPS_KEY_PASSPHRASE) : never logged
+var passphrase=undefined
 
 if(process.env.HTTPS=="1"){
 
@@ -47,10 +50,18 @@ if(process.env.HTTPS=="1"){
     logger.error("Failed to open https private key and certificate : ",err)
     throw new Error("Failed to open https private key and certificate : " + err.message, { cause: err })
   }
+
+  passphrase = process.env.HTTPS_KEY_PASSPHRASE || undefined
+  const problem = keyPassphraseProblem(privatekey, passphrase)
+  if(problem){
+    logger.error("Failed to open https private key : " + problem)
+    throw new Error("Failed to open https private key : " + problem)
+  }
 }
 
 export default {
   https: (process.env.HTTPS=="1") || false,
   httpsKey: privatekey,
-  httpsCert: certificate
+  httpsCert: certificate,
+  httpsPassphrase: passphrase
 };

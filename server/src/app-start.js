@@ -241,7 +241,7 @@ export async function startApp(){
   logger.notice(`Exposing app under ${appConfig.baseUrl || '/'}`);
   if (httpsConfig.https) {
     logger.notice("Running https !");
-    const credentials = { key: httpsConfig.httpsKey, cert: httpsConfig.httpsCert };
+    const credentials = { key: httpsConfig.httpsKey, cert: httpsConfig.httpsCert, passphrase: httpsConfig.httpsPassphrase };
     httpServer = https.createServer({ ...serverOptions, ...credentials }, rootApp);
     // lets the settings page reload the certificate without a restart
     registerHttpsServer(httpServer);

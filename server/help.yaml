@@ -197,7 +197,25 @@
     allowed: a valid file path
     short: HTTPS private key
     default: "%PERSISTENT_FOLDER%/certificates/key.pem"
-    description: The path to the private key of the server certificate, in BASE64/PEM format.
+    description: |
+      The path to the private key of the server certificate, in BASE64/PEM format.
+      An encrypted private key (`BEGIN ENCRYPTED PRIVATE KEY`, or `Proc-Type: 4,ENCRYPTED`) is
+      opened with `HTTPS_KEY_PASSPHRASE`.
+  - name: HTTPS_KEY_PASSPHRASE
+    version: 7.12.0
+    type: string
+    allowed: the passphrase of the private key
+    short: HTTPS private key passphrase
+    description: |
+      The passphrase of an encrypted private key (`HTTPS_KEY`), for the app, the worker and an
+      inbound runner alike. Provision it as a secret of its own, apart from the key file. A plain
+      key needs none and ignores it.
+
+      An encrypted key without its passphrase, or with a wrong one, stops the start with a
+      message saying which. Changed on the settings page, it is applied at once, as `HTTPS_KEY`
+      and `HTTPS_CERT` are: when it does not open the key, the running certificate stays in
+      place and the log says why. The passphrase is never shown, logged or exported, a General
+      repository sets it only as `${ENV}`, and a playbook does not get it.
   - name: HTTPS_CERT
     type: string
     allowed: a valid file path
@@ -7848,9 +7866,9 @@
       command the server runs (`*_COMMAND`), the app's database (`DB_*`), a path (`*_PATH`),
       `ENABLE_CONFIG_IN_DATABASE`, ytt (`USE_YTT`, `YTT_*`), `EXPRESSION_SANITIZER`, `CONTENT_SECURITY_POLICY`,
       `REST_ALLOWED_HOSTS`, `REST_DENIED_HOSTS`, `REST_IGNORE_CERTS`, the Microsoft sign-in addresses
-      (`ENTRA_*_URI`, `AZURE_*_URI`), `TRUST_PROXY`, `PORT`, `HTTPS`, `HTTPS_KEY` and `HTTPS_CERT`: a map setting one
+      (`ENTRA_*_URI`, `AZURE_*_URI`), `TRUST_PROXY`, `PORT`, `HTTPS`, `HTTPS_KEY`, `HTTPS_KEY_PASSPHRASE` and `HTTPS_CERT`: a map setting one
       is refused, said with why in the pull output, and the app never writes them to it. A variable whose name ends
-      in `_PASSWORD`, `_SECRET`, `_TOKEN` or `_SECRET_PREVIOUS` only as `${ENV}`. A pull applies the map exactly as the page's Save: every value checked first (a map with one bad
+      in `_PASSWORD`, `_PASSPHRASE`, `_SECRET`, `_TOKEN` or `_SECRET_PREVIOUS` only as `${ENV}`. A pull applies the map exactly as the page's Save: every value checked first (a map with one bad
       value changes nothing), the managed file written, the other nodes told, each variable applied at once or
       said to need a restart (in the pull output), and the change audited. The app writes the variables saved from
       the page, each in its documented type: a number as a number, a yes or no as `true` or `false`, a text as
