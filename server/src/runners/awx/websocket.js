@@ -21,7 +21,6 @@
 /*  without the setting.                                          */
 /*                                                                */
 /******************************************************************/
-import crypto from "crypto";
 import axios from "axios";
 import WebSocket from "ws";
 import logger from "../../lib/logger.js";
@@ -98,21 +97,23 @@ export function websocketEndpoints(apiUrl) {
 }
 
 /**
- * The key of a runner's socket : its address, its credentials and its certificate settings,
- * hashed, so two runners that are the same AWX account share a socket and the key holds no
- * secret.
+ * Whether two runners are the same AWX account : the same credentials and the same certificate
+ * settings, compared as they are in memory (never hashed, never stored). Two runners that are
+ * share a socket ; a runner whose credentials changed gets a socket of its own.
  *
  * Args:
- *   awx (object): the runner.
- *   socketUrl (string): its websocket's address.
+ *   a (object): a runner.
+ *   b (object): another.
  *
  * Returns:
- *   string: the key.
+ *   boolean: true when they are the same account.
  */
-export function channelKey(awx, socketUrl) {
-  const who = awx?.use_credentials ? ["user", awx.username || "", awx.password || ""] : ["token", awx?.token || ""];
-  const tls = [!!awx?.ignore_certs, awx?.ca_bundle || ""];
-  return `${socketUrl}#${crypto.createHash("sha256").update(JSON.stringify([...who, ...tls])).digest("hex")}`;
+export function sameAccount(a, b) {
+  const who = (awx) =>
+    awx?.use_credentials ? ["user", awx.username || "", awx.password || ""] : ["token", awx?.token || ""];
+  const tls = (awx) => [!!awx?.ignore_certs, awx?.ca_bundle || ""];
+  const [x, y] = [[...who(a), ...tls(a)], [...who(b), ...tls(b)]];
+  return x.length === y.length && x.every((v, i) => v === y[i]);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -337,8 +338,9 @@ class Follower {
 // A runner's socket
 // ---------------------------------------------------------------------------------------------
 
-// the sockets open or opening, by channelKey
+// the sockets open or opening, by their key (the socket's address and a number)
 const channels = new Map();
+let nextChannel = 1;
 
 /**
  * The websocket of one runner (one AWX account), shared by every workflow followed on it :
@@ -348,7 +350,7 @@ const channels = new Map();
 class Channel {
   /**
    * Args:
-   *   key (string): its key (channelKey).
+   *   key (string): its key in channels.
    *   awx (object): the runner.
    *   endpoints (object): its addresses (websocketEndpoints).
    */
@@ -820,9 +822,10 @@ function follow(awx, apiUrl, awxJobId, group) {
     logger.debug(`AWX websocket : ${awx?.name || "a runner"} has no url for it (${e.message}): polled`);
     return null;
   }
-  const key = channelKey(awx, endpoints.socket);
-  let channel = channels.get(key);
+  // the socket of the same address and account (sameAccount), or a new one
+  let channel = [...channels.values()].find((c) => c.endpoints.socket === endpoints.socket && sameAccount(c.awx, awx));
   if (!channel) {
+    const key = `${endpoints.socket}#${nextChannel++}`;
     channel = new Channel(key, awx, endpoints);
     channels.set(key, channel);
   }

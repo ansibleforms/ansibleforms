@@ -18,7 +18,7 @@ const { Awx, workflowPollMax } = await import("../src/runners/awx/api.js");
 const ws = await import("../src/runners/awx/websocket.js");
 const { default: appConfig, awxWebsocketOn, awxWebsocketFallbackSeconds } = await import("../config/app.config.js");
 
-const { followWorkflow, followJob, websocketEndpoints, cookiesOf, channelKey, closeAllChannels, openChannels, WEBSOCKET_TIMING } = ws;
+const { followWorkflow, followJob, websocketEndpoints, cookiesOf, sameAccount, closeAllChannels, openChannels, WEBSOCKET_TIMING } = ws;
 
 // ---------------------------------------------------------------------------------------------
 // The job's side : stubbed, the tracker's writes kept
@@ -104,7 +104,7 @@ const server = http.createServer((req, res) => {
   const path = url.pathname;
   // the session login : the page sets csrftoken, the form the session
   if (path === "/api/login/" && req.method === "GET") {
-    res.writeHead(200, { "Set-Cookie": ["csrftoken=csrf-before-login; Path=/; SameSite=Lax"], "Content-Type": "text/html" });
+    res.writeHead(200, { "Set-Cookie": ["csrftoken=csrf-before-login; Path=/; SameSite=Lax; Secure"], "Content-Type": "text/html" });
     res.end("<form></form>");
     return;
   }
@@ -122,7 +122,7 @@ const server = http.createServer((req, res) => {
       fake.logins++;
       res.writeHead(302, {
         Location: form.get("next") || "/api/",
-        "Set-Cookie": [`csrftoken=${fake.csrf}; Path=/`, "awx_sessionid=session-1; Path=/; HttpOnly"],
+        "Set-Cookie": [`csrftoken=${fake.csrf}; Path=/; Secure`, "awx_sessionid=session-1; Path=/; HttpOnly; Secure"],
       });
       res.end();
     });
@@ -365,13 +365,26 @@ describe("the addresses and the settings", () => {
     expect(websocketEndpoints("http://awx:8052//api/v2").login).toBe("http://awx:8052/api/login/");
     expect(() => websocketEndpoints("not a url")).toThrow();
   });
-  test("the cookies of an answer, and a key that holds no secret", () => {
+  test("the cookies of an answer, and which runners are the same account", () => {
     expect(cookiesOf(["csrftoken=abc; Path=/", "awx_sessionid=xyz; HttpOnly"])).toEqual({ csrftoken: "abc", awx_sessionid: "xyz" });
     expect(cookiesOf(undefined)).toEqual({});
-    const key = channelKey(credsRunner, "ws://h/api/websocket/");
-    expect(key).not.toContain(PASSWORD);
-    expect(key).toBe(channelKey({ ...credsRunner, name: "other name" }, "ws://h/api/websocket/"));
-    expect(key).not.toBe(channelKey({ ...credsRunner, password: "other" }, "ws://h/api/websocket/"));
+    expect(sameAccount(credsRunner, { ...credsRunner, name: "other name" })).toBe(true);
+    expect(sameAccount(credsRunner, { ...credsRunner, password: "other" })).toBe(false);
+    expect(sameAccount(credsRunner, { ...credsRunner, ignore_certs: true })).toBe(false);
+    expect(sameAccount(credsRunner, tokenRunner)).toBe(false);
+  });
+
+  test("two runners of one account share a socket ; changed credentials get their own", async () => {
+    const a = followWorkflow(credsRunner, api(), 11);
+    const b = followWorkflow({ ...credsRunner, name: "same account" }, api(), 12);
+    await until(() => a.live() && b.live());
+    expect(openChannels()).toBe(1);
+    const c = followWorkflow({ ...credsRunner, password: "changed" }, api(), 13);
+    expect(openChannels()).toBe(2);
+    a.release();
+    b.release();
+    c.release();
+    expect(openChannels()).toBe(0);
   });
   test("AWX_WEBSOCKET is off unless 1, true or yes ; the fallback 30 s, 0 to 600", () => {
     expect(awxWebsocketOn(undefined)).toBe(false);
