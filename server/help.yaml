@@ -2139,8 +2139,9 @@
       of a node the moment it happens, and the workflow is read at once; while nothing changes it
       is read about once a minute only, as a safety net. One socket per runner serves all its workflows.
 
-      The socket logs in with a session, so it needs a runner with a user and password: a runner
-      with a token is refused by AWX and its workflows are polled. When the socket is down for
+      A runner with a user and password opens the socket with a session, as the browser does; a
+      runner with a token sends its token with the login page's csrftoken cookie, without a login.
+      When the socket is down for
       longer than `AWX_WEBSOCKET_FALLBACK_SECONDS`, or AWX refuses the subscription, the workflows
       are polled as without this setting (`AWX_WORKFLOW_POLL_MAX_SECONDS`), and followed through
       the socket again once it is back. The log says each switch once. Applied without a restart,

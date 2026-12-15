@@ -31,8 +31,8 @@ import { getHttpsAgent } from "../common.js";
 // Kept in an object : a test shortens them.
 //   retryMs      : the waits before the next connection after a failure, one after the other,
 //                  the last one repeated
-//   refusedMs    : the wait after AWX refused the subscription (a token runner, a session AWX
-//                  no longer takes) : a refusal is not a blip, it is tried again rarely
+//   refusedMs    : the wait after AWX refused the subscription (a session or a token AWX no
+//                  longer takes) : a refusal is not a blip, it is tried again rarely
 //   pingMs       : a ping this often ; a socket that answered none since the last one is dead
 //   handshakeMs  : the longest a login or the socket's opening may take
 //   safetySeconds: the longest wait between two reads of a workflow the socket follows : an
@@ -102,7 +102,7 @@ export function channelKey(awx, socketUrl) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Session login (Option A of #1612)
+// Who the socket is : a session, or a token with the login page's csrftoken cookie
 // ---------------------------------------------------------------------------------------------
 
 /**
@@ -141,6 +141,31 @@ function cookieHeader(jar) {
 }
 
 /**
+ * Fetches the csrftoken cookie AWX's login page hands out to anyone. The websocket takes a
+ * subscription only with an xrftoken equal to the csrftoken cookie the socket was opened with :
+ * a token runner, which has no session, gets one here, and opens its socket with it and its
+ * Bearer token (AWX checks the cookie, not where it came from).
+ *
+ * Args:
+ *   awx (object): the runner (its certificate settings).
+ *   endpoints (object): its addresses (websocketEndpoints).
+ *   config (object): the request's options (sessionLogin's) ; left out, the socket's.
+ *
+ * Returns:
+ *   Promise<object>: the cookies the page set, by name : csrftoken among them.
+ *
+ * Raises:
+ *   Error: AWX did not answer, or gave no csrftoken.
+ */
+export async function csrfCookie(awx, endpoints, config = undefined) {
+  const options = config || { httpsAgent: getHttpsAgent(awx), timeout: WEBSOCKET_TIMING.handshakeMs, maxRedirects: 0, validateStatus: () => true };
+  const page = await axios.get(endpoints.login, options);
+  const jar = cookiesOf(page.headers?.["set-cookie"]);
+  if (!jar.csrftoken) throw new Error(`its login page gave no csrftoken (${page.status})`);
+  return jar;
+}
+
+/**
  * Logs in to AWX as a browser does : its login page sets the csrftoken cookie, the login form
  * posted with it sets the session cookie (sessionid, awx_sessionid on AWX). The websocket takes
  * both, and the csrftoken again in each subscription (its xrftoken).
@@ -165,9 +190,7 @@ export async function sessionLogin(awx, endpoints) {
     validateStatus: () => true,
   };
   // step 1 : the login page, for the csrftoken the form must send back
-  const page = await axios.get(endpoints.login, config);
-  const jar = cookiesOf(page.headers?.["set-cookie"]);
-  if (!jar.csrftoken) throw new Error(`its login page gave no csrftoken (${page.status})`);
+  const jar = await csrfCookie(awx, endpoints, config);
   // step 2 : the login form
   const form = new URLSearchParams({ username: awx.username || "", password: awx.password || "", next: `${endpoints.root}/` });
   const res = await axios.post(endpoints.login, form.toString(), {
@@ -431,7 +454,7 @@ class Channel {
   subscribe() {
     if (this.closed || !this.welcomed || this.ws?.readyState !== WebSocket.OPEN) return;
     const message = { groups: { workflow_events: this.ids() } };
-    // the csrftoken of the session : none for a token runner (AWX then refuses, #1612 Option B)
+    // the csrftoken cookie the socket was opened with, a session's or a token runner's
     if (this.csrftoken) message.xrftoken = this.csrftoken;
     this.ws.send(JSON.stringify(message));
   }
@@ -449,17 +472,14 @@ class Channel {
     this.failure = null;
     let headers;
     try {
-      // step 1 : who the socket is : a session (Option A), or the token (Option B, refused by
-      // AWX until it skips its csrf check for a token)
+      // step 1 : who the socket is : a session, or the token with the csrftoken cookie of the
+      // login page (its subscriptions need that cookie's value as their xrftoken)
       headers = { Origin: this.endpoints.origin };
       this.csrftoken = null;
-      if (this.awx?.use_credentials) {
-        const jar = await sessionLogin(this.awx, this.endpoints);
-        this.csrftoken = jar.csrftoken;
-        headers.Cookie = cookieHeader(jar);
-      } else {
-        headers.Authorization = `Bearer ${this.awx?.token || ""}`;
-      }
+      const jar = this.awx?.use_credentials ? await sessionLogin(this.awx, this.endpoints) : await csrfCookie(this.awx, this.endpoints);
+      this.csrftoken = jar.csrftoken;
+      headers.Cookie = cookieHeader(jar);
+      if (!this.awx?.use_credentials) headers.Authorization = `Bearer ${this.awx?.token || ""}`;
     } catch (e) {
       this.connecting = false;
       if (!this.closed) this.failed(`could not log in at ${this.endpoints.login}: ${e.message}`);

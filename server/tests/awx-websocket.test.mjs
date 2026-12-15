@@ -182,7 +182,7 @@ server.on("upgrade", (req, socket, head) => {
 wss.on("connection", (client, req) => {
   const cookies = cookiesOf(String(req.headers.cookie || "").split(/;\s*/));
   const bearer = /^Bearer /.test(req.headers.authorization || "");
-  // a session, or a token (Ascender takes it for the connection, not for a subscription)
+  // a session, or a token (with a csrftoken cookie, its subscription is taken too)
   if (!cookies.awx_sessionid && !bearer) {
     client.close();
     return;
@@ -192,7 +192,7 @@ wss.on("connection", (client, req) => {
   client.on("message", (data) => {
     const msg = JSON.parse(String(data));
     fake.subscriptions.push(msg);
-    // the xrftoken must be the session's csrftoken : never so for a token
+    // the xrftoken must be the csrftoken cookie the socket was opened with
     const expected = fake.xrfMismatch ? "another-token" : cookies.csrftoken;
     if (!msg.xrftoken || msg.xrftoken !== expected) {
       client.send(JSON.stringify({ error: "access denied to channel" }));
@@ -398,15 +398,25 @@ describe("the AWX websocket", () => {
     b.release();
   });
 
-  test("a token runner's subscription is refused : polled, tried again later", async () => {
+  test("a token runner is followed : its token and the login page's csrftoken, no login", async () => {
+    const f = followWorkflow(tokenRunner, api(), 11);
+    await until(() => f.live());
+    expect(fake.upgrades[0].headers.authorization).toBe("Bearer tok");
+    expect(fake.upgrades[0].headers.cookie).toMatch(/csrftoken=/);
+    expect(fake.subscriptions[0].xrftoken).toBeTruthy();
+    expect(fake.logins).toBe(0);
+    f.release();
+  });
+
+  test("a token runner whose csrftoken AWX refuses is polled, tried again later", async () => {
+    fake.xrfMismatch = true;
     const f = followWorkflow(tokenRunner, api(), 11);
     await until(() => fake.subscriptions.length >= 1);
-    expect(fake.upgrades[0].headers.authorization).toBe("Bearer tok");
-    expect(fake.subscriptions[0].xrftoken).toBeUndefined();
     expect(f.live()).toBe(false);
-    // refusedMs later : a new socket, refused again
-    await until(() => fake.upgrades.length >= 2, 3000);
-    expect(f.live()).toBe(false);
+    // refusedMs later : a new socket, and once AWX takes it, followed
+    fake.xrfMismatch = false;
+    await until(() => f.live(), 3000);
+    expect(fake.upgrades.length).toBeGreaterThanOrEqual(2);
     f.release();
   });
 
