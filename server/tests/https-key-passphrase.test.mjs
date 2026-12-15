@@ -60,7 +60,8 @@ async function startConfig(key, passphrase) {
   return (await import("../config/https.config.js")).default;
 }
 
-/** Serves TLS with the options as the servers build them, and makes one request to it. */
+/** Serves TLS with the options as the servers build them, and makes one request to it, the
+ *  sample certificate trusted and checked (its CN is ansibleforms). */
 async function handshake(httpsConfig) {
   const server = https.createServer(
     { key: httpsConfig.httpsKey, cert: httpsConfig.httpsCert, passphrase: httpsConfig.httpsPassphrase },
@@ -70,7 +71,7 @@ async function handshake(httpsConfig) {
   try {
     return await new Promise((resolve, reject) => {
       https
-        .get({ host: "127.0.0.1", port: server.address().port, rejectUnauthorized: false }, (res) => {
+        .get({ host: "127.0.0.1", port: server.address().port, ca: cert, servername: "ansibleforms" }, (res) => {
           let body = "";
           res.on("data", (c) => (body += c));
           res.on("end", () => resolve(body));
