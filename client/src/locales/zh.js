@@ -172,7 +172,7 @@ export default {
       unknown: '{runner} 上的模板或作业',
     },
     condition: '运行条件',
-    conditionHint: '节点运行时必须为 true 的 extravar；为空：始终运行。不满足：跳过该节点，其后的节点照常运行。',
+    conditionHint: '仅当此 extravar 为 true 时运行，否则跳过；为空：始终运行。',
     valuesKey: '取值自',
     valuesKeyHint: '只有 extravars 的这个键会传给节点（并复制用户信息）；为空：全部。',
     workflow: '工作流',

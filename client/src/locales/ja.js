@@ -172,8 +172,7 @@ export default {
       unknown: '{runner} のテンプレートまたはジョブ',
     },
     condition: '実行条件',
-    conditionHint:
-      'ノードを実行するために true でなければならない extravar。空：常に実行。満たされない場合はノードをスキップし、後続が実行されます。',
+    conditionHint: 'この extravar が true の時だけ実行し、そうでなければスキップ。空：常に実行。',
     valuesKey: '値の取得元',
     valuesKeyHint: 'extravars のこのキーだけがノードに渡されます（ユーザーはコピー）。空：すべて。',
     workflow: 'ワークフロー',

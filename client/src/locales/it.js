@@ -174,8 +174,7 @@ export default {
       unknown: 'Template o job su {runner}',
     },
     condition: 'Gira quando',
-    conditionHint:
-      'Un extravar che deve essere true perché il nodo giri; vuoto: gira sempre. Non soddisfatto: il nodo viene saltato e ciò che segue gira.',
+    conditionHint: 'Gira solo se questo extravar è true, altrimenti viene saltato; vuoto: gira sempre.',
     valuesKey: 'Valori da',
     valuesKeyHint: "Solo questa chiave degli extravars arriva al nodo, con l'utente copiato; vuoto: tutte.",
     workflow: 'Workflow',

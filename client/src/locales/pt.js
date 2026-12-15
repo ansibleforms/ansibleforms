@@ -172,8 +172,7 @@ export default {
       unknown: 'Modelo ou job em {runner}',
     },
     condition: 'Corre quando',
-    conditionHint:
-      'Um extravar que tem de ser true para o nó correr; vazio: corre sempre. Não cumprido: o nó é ignorado e o que se segue corre.',
+    conditionHint: 'Corre só se este extravar for true, senão é ignorado; vazio: corre sempre.',
     valuesKey: 'Valores de',
     valuesKeyHint: 'Só esta chave dos extravars chega ao nó, com o utilizador copiado; vazio: todas.',
     workflow: 'Workflow',

@@ -173,8 +173,7 @@ export default {
       unknown: 'Sjabloon of job op {runner}',
     },
     condition: 'Draait als',
-    conditionHint:
-      'Een extravar die true moet zijn om het knooppunt te laten draaien; leeg: het draait altijd. Niet voldaan: het knooppunt wordt overgeslagen en wat erna komt draait.',
+    conditionHint: 'Draait alleen als deze extravar true is, anders overgeslagen; leeg: draait altijd.',
     valuesKey: 'Waarden uit',
     valuesKeyHint:
       'Alleen deze sleutel van de extravars bereikt het knooppunt, de gebruiker meegekopieerd; leeg: allemaal.',

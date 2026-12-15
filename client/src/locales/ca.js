@@ -173,8 +173,7 @@ export default {
       unknown: 'Plantilla o job a {runner}',
     },
     condition: "S'executa si",
-    conditionHint:
-      "Un extravar que ha de ser true perquè el node s'executi; buit: s'executa sempre. Si no es compleix: el node s'omet i el que segueix s'executa.",
+    conditionHint: "S'executa només si aquest extravar és true, si no s'omet; buit: s'executa sempre.",
     valuesKey: 'Valors de',
     valuesKeyHint: "Només aquesta clau dels extravars arriba al node, amb l'usuari copiat; buit: totes.",
     workflow: 'Workflow',

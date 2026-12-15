@@ -174,8 +174,7 @@ export default {
       unknown: 'Szablon lub zadanie na {runner}',
     },
     condition: 'Działa, gdy',
-    conditionHint:
-      'Extravar, który musi być true, aby węzeł się uruchomił; puste: zawsze działa. Niespełnione: węzeł jest pomijany, a to, co po nim, działa.',
+    conditionHint: 'Działa tylko, gdy ten extravar jest true, inaczej pominięty; puste: zawsze działa.',
     valuesKey: 'Wartości z',
     valuesKeyHint: 'Tylko ten klucz extravars trafia do węzła, wraz z kopią użytkownika; puste: wszystkie.',
     workflow: 'Workflow',

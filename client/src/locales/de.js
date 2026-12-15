@@ -173,8 +173,7 @@ export default {
       unknown: 'Vorlage oder Job auf {runner}',
     },
     condition: 'Läuft, wenn',
-    conditionHint:
-      'Eine Extravar, die true sein muss, damit der Knoten läuft; leer: er läuft immer. Nicht erfüllt: der Knoten wird übersprungen, und was folgt, läuft.',
+    conditionHint: 'Läuft nur, wenn diese Extravar true ist, sonst übersprungen; leer: läuft immer.',
     valuesKey: 'Werte aus',
     valuesKeyHint: 'Nur dieser Schlüssel der Extravars erreicht den Knoten, der Benutzer wird mitkopiert; leer: alle.',
     workflow: 'Workflow',

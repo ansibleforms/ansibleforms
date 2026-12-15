@@ -173,8 +173,7 @@ export default {
       unknown: 'Modèle ou job sur {runner}',
     },
     condition: "S'exécute si",
-    conditionHint:
-      "Un extravar qui doit être true pour que le nœud s'exécute ; vide : il s'exécute toujours. Non rempli : le nœud est ignoré, et ce qui suit s'exécute.",
+    conditionHint: "S'exécute seulement si cet extravar est true, sinon il est ignoré ; vide : toujours.",
     valuesKey: 'Valeurs de',
     valuesKeyHint: "Seule cette clé des extravars atteint le nœud, l'utilisateur copié avec ; vide : toutes.",
     workflow: 'Workflow',

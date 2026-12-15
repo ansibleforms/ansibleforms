@@ -172,8 +172,7 @@ export default {
       unknown: 'Template or job on {runner}',
     },
     condition: 'Runs when',
-    conditionHint:
-      'An extravar that must be true for the node to run; empty: it always runs. Not met: the node is skipped, and what follows it runs.',
+    conditionHint: 'Runs only if this extravar is true, else it is skipped; empty: it always runs.',
     valuesKey: 'Values from',
     valuesKeyHint: 'Only this key of the extravars reaches the node, the user copied in; empty: all of them.',
     workflow: 'Workflow',
