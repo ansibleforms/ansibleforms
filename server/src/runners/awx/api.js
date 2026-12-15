@@ -15,7 +15,7 @@ import { rememberRunnerJobUrl } from "../../lib/runnerJobLinks.js";
 import { workflowSummaryLines } from "../../lib/workflowSummary.js";
 import JobEvent from "../../models/jobEvent.model.js";
 import { createAwxEventReader, waitForEventProcessing } from "./events.js";
-import { followWorkflow, WEBSOCKET_TIMING } from "./websocket.js";
+import { followJob, followWorkflow, WEBSOCKET_TIMING } from "./websocket.js";
 
 /**
  * The API path a runner's uri lacks : none when the uri carries it
@@ -646,20 +646,39 @@ async function takenOver(jobid) {
  * Each place that used to recurse now assigns the next iteration's parameters and
  * `continue`s, so only the current poll's output is reachable.
  */
-Awx.trackJob = async function (
-  awx,
-  job,
-  jobid,
-  counter,
-  previousoutput,
-  previousoutput2 = undefined,
-  lastrun = false,
-  _retryCount = 0
-) {
+Awx.trackJob = async function (awx, job, jobid, counter, previousoutput, previousoutput2 = undefined, lastrun = false, _retryCount = 0) {
   // workflow jobs have no stdout of their own, we track them node by node
   if (job.type === "workflow_job" || job.related?.workflow_nodes) {
     return Awx.trackWorkflowJob(awx, job, jobid, counter);
   }
+  // AWX_WEBSOCKET on : the job followed on its runner's websocket (#1612), read when AWX pushes
+  // a line of its output or its end, not polled ; null when off, or no runner
+  const stream = awx ? followJob(awx, `${awx.uri}${apiPrefix(awx)}`, job?.id) : null;
+  try {
+    return await trackSingleJob(stream, awx, job, jobid, counter, previousoutput, previousoutput2, lastrun);
+  } finally {
+    stream?.release();
+  }
+};
+
+/**
+ * Follows a single AWX job until it ends : its output and events stored as they come, its
+ * final output and status once it has ended (Awx.trackJob's loop).
+ *
+ * Args:
+ *   stream (Follower|null): the job on the runner's websocket (followJob) ; null : polled.
+ *   awx (object): the runner.
+ *   job (object): the AWX job, as launched.
+ *   jobid (number): the job in AnsibleForms.
+ *   counter (number): the last output row written.
+ *   previousoutput (string|undefined): the output read last.
+ *   previousoutput2 (string|undefined): the output read before it.
+ *   lastrun (boolean): the job had ended at the last read.
+ *
+ * Returns:
+ *   Promise<boolean|string>: true when it succeeded, else the message it ended with.
+ */
+const trackSingleJob = async function (stream, awx, job, jobid, counter, previousoutput, previousoutput2 = undefined, lastrun = false) {
   const awxConfig = awx;
   if (!awxConfig) throw new Errors.ApiError("No AWX runner given");
   var message;
@@ -830,8 +849,20 @@ Awx.trackJob = async function (
               return message;
             }
           } else {
-            // not finished, try again
-            await delay(1000);
+            // not finished, try again : a second later ; followed by the websocket, once AWX
+            // pushes a line of its output or its end (the lines pushed together, one read), or
+            // the safety wait - an abort asked meanwhile still seen within a second
+            if (stream?.live() && !j.finished) {
+              for (let waited = 0; waited < WEBSOCKET_TIMING.safetySeconds; waited++) {
+                if (await stream.wait(1000)) {
+                  await stream.settle(WEBSOCKET_TIMING.jobSettleMs);
+                  break;
+                }
+                if (!stream.live() || (await Job.isAbortRequested(jobid))) break;
+              }
+            } else {
+              await delay(1000);
+            }
             if (j.finished) {
               logger.debug("Getting final stdout");
             }

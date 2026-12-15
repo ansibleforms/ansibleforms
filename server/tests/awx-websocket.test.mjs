@@ -18,7 +18,7 @@ const { Awx, workflowPollMax } = await import("../src/runners/awx/api.js");
 const ws = await import("../src/runners/awx/websocket.js");
 const { default: appConfig, awxWebsocketOn, awxWebsocketFallbackSeconds } = await import("../config/app.config.js");
 
-const { followWorkflow, websocketEndpoints, cookiesOf, channelKey, closeAllChannels, openChannels, WEBSOCKET_TIMING } = ws;
+const { followWorkflow, followJob, websocketEndpoints, cookiesOf, channelKey, closeAllChannels, openChannels, WEBSOCKET_TIMING } = ws;
 
 // ---------------------------------------------------------------------------------------------
 // The job's side : stubbed, the tracker's writes kept
@@ -36,6 +36,7 @@ Job.endJobStatus = async (jobid, counter, type, status, message) => {
 Job.isAbortRequested = async () => false;
 Job.resetAbortRequested = async () => {};
 Job.followedElsewhere = async () => fake.takenOver;
+Job.replaceTrackedOutput = async () => {};
 // a node's output : not what is tested here
 Awx.finalJobRead = async (awx, jobid, job) => ({ job, output: `output of ${job?.id}` });
 Awx.storeNodeEvents = async () => {};
@@ -73,6 +74,10 @@ function resetFake() {
     takenOver: false,
     // the socket holds another csrftoken than the one subscriptions carry (a stale session)
     xrfMismatch: false,
+    // the single job 2 : reads of it, its output so far, whether it ended
+    jobReads: 0,
+    jobOutput: "PLAY [x]",
+    jobFinished: false,
   };
 }
 resetFake();
@@ -121,6 +126,29 @@ const server = http.createServer((req, res) => {
       });
       res.end();
     });
+    return;
+  }
+  // the single job 2 : its record, its output, its events (none)
+  if (path === "/api/v2/jobs/2/") {
+    fake.jobReads++;
+    json(res, 200, {
+      id: 2,
+      type: "job",
+      name: "jt",
+      url: "/api/v2/jobs/2/",
+      status: fake.jobFinished ? "successful" : "running",
+      finished: fake.jobFinished ? "2026-12-15T10:00:00Z" : null,
+      related: { stdout: "/api/v2/jobs/2/stdout/", job_events: "/api/v2/jobs/2/job_events/" },
+    });
+    return;
+  }
+  if (path === "/api/v2/jobs/2/stdout/") {
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end(fake.jobOutput);
+    return;
+  }
+  if (path === "/api/v2/jobs/2/job_events/") {
+    json(res, 200, { count: 0, next: null, results: [] });
     return;
   }
   // the workflow job 1 and its one node
@@ -199,12 +227,12 @@ wss.on("connection", (client, req) => {
       return;
     }
     const next = new Set();
-    for (const id of msg.groups?.workflow_events || []) {
+    for (const id of [...(msg.groups?.workflow_events || []), ...(msg.groups?.job_events || [])]) {
       if (fake.deny.has(id)) {
         client.send(JSON.stringify({ error: `access denied to channel workflow_events for resource id ${id}` }));
         continue;
       }
-      next.add(`workflow_events-${id}`);
+      next.add(`${(msg.groups?.job_events || []).includes(id) ? "job" : "workflow"}_events-${id}`);
     }
     const left = [...current].filter((g) => !next.has(g));
     const joined = [...next].filter((g) => !current.has(g));
@@ -243,6 +271,22 @@ function push(workflowJobId, status = "successful") {
 function pushStatus(jobId, status = "successful") {
   for (const c of wss.clients) {
     c.send(JSON.stringify({ unified_job_id: jobId, status, group_name: "jobs", type: "workflow_job" }));
+  }
+}
+
+/**
+ * Pushes a line of a single job's output to every socket, as AWX does on its job_events group.
+ *
+ * Args:
+ *   jobId (number): the job.
+ *   counter (number): the event's counter.
+ *
+ * Returns:
+ *   void
+ */
+function pushLine(jobId, counter) {
+  for (const c of wss.clients) {
+    c.send(JSON.stringify({ id: 1000 + counter, job: jobId, counter, stdout: `line ${counter}`, group_name: "job_events" }));
   }
 }
 
@@ -295,7 +339,7 @@ beforeEach(() => {
   appConfig.awxWebsocket = true;
   appConfig.awxWebsocketFallbackSeconds = 30;
   appConfig.awxWorkflowPollMaxSeconds = 15;
-  Object.assign(WEBSOCKET_TIMING, { retryMs: [100], refusedMs: 300, pingMs: 30000, handshakeMs: 2000, safetySeconds: 60, settleMs: 50 });
+  Object.assign(WEBSOCKET_TIMING, { retryMs: [100], refusedMs: 300, pingMs: 30000, handshakeMs: 2000, safetySeconds: 60, settleMs: 50, jobSettleMs: 50 });
 });
 afterEach(() => {
   closeAllChannels();
@@ -602,5 +646,59 @@ describe("the workflow tracker with the AWX websocket", () => {
     expect(await run).toBe("Followed by another node");
     expect(openChannels()).toBe(0);
     expect(ended).toBeNull();
+  }, 15000);
+});
+
+describe("a single job with the AWX websocket", () => {
+  test("followed on job_events beside the workflows : a line of its output wakes it", async () => {
+    const w = followWorkflow(credsRunner, api(), 11);
+    const j = followJob(credsRunner, api(), 2);
+    await until(() => w.live() && j.live());
+    expect(openChannels()).toBe(1);
+    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [11], jobs: ["status_changed"], job_events: [2] });
+    await j.wait(10);
+    const waitJ = j.wait(5000);
+    pushLine(2, 1);
+    expect(await waitJ).toBe(true);
+    j.release();
+    await until(() => !fake.subscriptions.at(-1).groups.job_events);
+    expect(fake.subscriptions.at(-1).groups).toEqual({ workflow_events: [11], jobs: ["status_changed"] });
+    w.release();
+  });
+
+  test("the tracker is not polled : it reads when a line or its end is pushed", async () => {
+    const run = Awx.trackJob(credsRunner, { id: 2, type: "job", url: "/api/v2/jobs/2/", related: { stdout: "/api/v2/jobs/2/stdout/", job_events: "/api/v2/jobs/2/job_events/" } }, 7, 0);
+    await until(() => wss.clients.size === 1 && fake.subscriptions.length >= 1, 8000);
+    // the confirmation's catch-up read, then quiet : no read without an event
+    await new Promise((r) => setTimeout(r, 1500));
+    const reads = fake.jobReads;
+    await new Promise((r) => setTimeout(r, 3000));
+    expect(fake.jobReads).toBe(reads);
+    // lines of its output pushed together : one read, its output printed
+    fake.jobOutput += "\nTASK [y]";
+    pushLine(2, 2);
+    pushLine(2, 3);
+    await until(() => fake.jobReads === reads + 1, 2000);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(fake.jobReads).toBe(reads + 1);
+    expect(outputs.join("\n")).toMatch(/TASK \[y\]/);
+    // its end, pushed on jobs status_changed : read at once, then its final read, done
+    fake.jobFinished = true;
+    const pushed = Date.now();
+    pushStatus(2);
+    expect(await run).toBe(true);
+    expect(Date.now() - pushed).toBeLessThan(3000);
+    expect(ended.status).toBe("success");
+    expect(openChannels()).toBe(0);
+  }, 20000);
+
+  test("off : a single job is polled every second, no socket", async () => {
+    appConfig.awxWebsocket = false;
+    const run = Awx.trackJob(credsRunner, { id: 2, type: "job", url: "/api/v2/jobs/2/", related: { stdout: "/api/v2/jobs/2/stdout/", job_events: "/api/v2/jobs/2/job_events/" } }, 7, 0);
+    await new Promise((r) => setTimeout(r, 2500));
+    expect(fake.jobReads).toBeGreaterThanOrEqual(2);
+    fake.jobFinished = true;
+    expect(await run).toBe(true);
+    expect(fake.upgrades).toHaveLength(0);
   }, 15000);
 });

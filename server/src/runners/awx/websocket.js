@@ -11,7 +11,9 @@
 /*  build the graph : it wakes the workflow's tracker, which      */
 /*  reads then, and only then : a followed workflow is not polled */
 /*  (its nodes' changes come on workflow_events, its own end on   */
-/*  jobs status_changed), one read every safetySeconds aside.     */
+/*  jobs status_changed), one read every safetySeconds aside. A   */
+/*  single job is followed the same way : its output's events on  */
+/*  job_events, its end on jobs status_changed.                   */
 /*                                                                */
 /*  Polling stays the fallback : a workflow the socket does not   */
 /*  follow (not yet subscribed, refused, or the socket down for   */
@@ -42,6 +44,8 @@ import { getHttpsAgent } from "../common.js";
 //                  own end are pushed, so this is not a poll)
 //   settleMs     : the wait after an event before the read : the events AWX pushes together
 //                  (a node ends, the next is pending, waiting, running) make one read
+//   jobSettleMs  : the same for a single job, whose output pushes an event per line : a busy
+//                  job is read about as often as it was polled, a quiet one not at all
 export const WEBSOCKET_TIMING = {
   retryMs: [1000, 2000, 5000, 10000, 30000, 60000],
   refusedMs: 300000,
@@ -49,7 +53,12 @@ export const WEBSOCKET_TIMING = {
   handshakeMs: 10000,
   safetySeconds: 300,
   settleMs: 500,
+  jobSettleMs: 1500,
 };
+
+// what a socket follows : a workflow job (its nodes' changes) or a single job (its output's
+// events), each by the group AWX pushes them on
+const GROUPS = { workflow: "workflow_events", job: "job_events" };
 
 // the largest message taken from AWX : an event is a few hundred bytes
 const MAX_PAYLOAD = 1024 * 1024;
@@ -228,11 +237,13 @@ class Follower {
   /**
    * Args:
    *   channel (Channel): the runner's socket.
-   *   id (number): the AWX workflow job.
+   *   id (number): the AWX workflow job, or the AWX job.
+   *   group (string): the group its events come on (GROUPS : workflow_events, job_events).
    */
-  constructor(channel, id) {
+  constructor(channel, id, group = GROUPS.workflow) {
     this.channel = channel;
     this.id = id;
+    this.group = group;
     // an event came that no wait has taken yet : the next wait ends at once
     this.pending = false;
     // the wait under way, ended by an event
@@ -391,13 +402,33 @@ class Channel {
   }
 
   /**
-   * The workflows to subscribe to : every one followed, but the ones AWX refused.
+   * The workflows or jobs to subscribe to on a group : every one followed, but the ones AWX
+   * refused. AWX's job ids are unique whatever the kind, so one map holds both.
+   *
+   * Args:
+   *   group (string): workflow_events or job_events ; left out, every one.
    *
    * Returns:
    *   number[]: their ids, sorted.
    */
-  ids() {
-    return [...this.tracked.keys()].filter((id) => !this.denied.has(id)).sort((a, b) => a - b);
+  ids(group = undefined) {
+    return [...this.tracked.keys()]
+      .filter((id) => !this.denied.has(id) && (!group || this.groupOf(id) === group))
+      .sort((a, b) => a - b);
+  }
+
+  /**
+   * The group a followed id's events come on : its followers'.
+   *
+   * Args:
+   *   id (number): the AWX workflow job or job.
+   *
+   * Returns:
+   *   string: workflow_events or job_events.
+   */
+  groupOf(id) {
+    const [first] = this.tracked.get(id) || [];
+    return first?.group || GROUPS.workflow;
   }
 
   /**
@@ -475,7 +506,10 @@ class Channel {
     if (this.closed || !this.welcomed || this.ws?.readyState !== WebSocket.OPEN) return;
     // its nodes' changes (workflow_events), and every job's status (jobs status_changed : the
     // workflow's own end is pushed only there ; the ones of no followed workflow are dropped)
-    const message = { groups: { workflow_events: this.ids(), jobs: ["status_changed"] } };
+    const message = { groups: { workflow_events: this.ids(GROUPS.workflow), jobs: ["status_changed"] } };
+    // the single jobs followed, their output's events (job_events) ; none, the key is left out
+    const jobs = this.ids(GROUPS.job);
+    if (jobs.length) message.groups.job_events = jobs;
     // the csrftoken cookie the socket was opened with, a session's or a token runner's
     if (this.csrftoken) message.xrftoken = this.csrftoken;
     this.ws.send(JSON.stringify(message));
@@ -570,7 +604,7 @@ class Channel {
       // the subscription, as AWX holds it now
       if (Array.isArray(msg.groups_current)) {
         this.confirmed = new Set(
-          msg.groups_current.map((g) => /^workflow_events-(\d+)$/.exec(String(g))).filter(Boolean).map((m) => Number(m[1]))
+          msg.groups_current.map((g) => /^(?:workflow|job)_events-(\d+)$/.exec(String(g))).filter(Boolean).map((m) => Number(m[1]))
         );
         this.toSocket();
         if (!confirmedOnce) {
@@ -585,6 +619,8 @@ class Channel {
       }
       // a node of a followed workflow changed : its tracker reads now
       if (msg.group_name === "workflow_events") this.wake(Number(msg.workflow_job_id));
+      // a line of a followed job's output
+      else if (msg.group_name === "job_events") this.wake(Number(msg.job));
       // a job's status : a followed workflow's own (its start, its end), the others dropped
       else if (msg.group_name === "jobs") this.wake(Number(msg.unified_job_id));
     });
@@ -766,15 +802,16 @@ class Channel {
  * Args:
  *   awx (object): the runner.
  *   apiUrl (string): its API, its prefix included (uri + apiPrefix).
- *   workflowJobId (number): the AWX workflow job.
+ *   awxJobId (number): the AWX workflow job, or the AWX job.
+ *   group (string): the group its events come on (GROUPS).
  *
  * Returns:
  *   Follower|null: the tracker's hold (live, wait, release) ; null when AWX_WEBSOCKET is off or
  *     the runner's address is not a url : the tracker polls.
  */
-export function followWorkflow(awx, apiUrl, workflowJobId) {
+function follow(awx, apiUrl, awxJobId, group) {
   if (!appConfig.awxWebsocket) return null;
-  const id = Number(workflowJobId);
+  const id = Number(awxJobId);
   if (!awx || !Number.isFinite(id) || id <= 0) return null;
   let endpoints;
   try {
@@ -789,9 +826,42 @@ export function followWorkflow(awx, apiUrl, workflowJobId) {
     channel = new Channel(key, awx, endpoints);
     channels.set(key, channel);
   }
-  const follower = new Follower(channel, id);
+  const follower = new Follower(channel, id, group);
   channel.add(follower);
   return follower;
+}
+
+
+/**
+ * Follows an AWX workflow job on its runner's websocket : its nodes' changes and its own end
+ * wake its tracker.
+ *
+ * Args:
+ *   awx (object): the runner.
+ *   apiUrl (string): its API, its prefix included (uri + apiPrefix).
+ *   workflowJobId (number): the AWX workflow job.
+ *
+ * Returns:
+ *   Follower|null: the tracker's hold ; null : the tracker polls.
+ */
+export function followWorkflow(awx, apiUrl, workflowJobId) {
+  return follow(awx, apiUrl, workflowJobId, GROUPS.workflow);
+}
+
+/**
+ * Follows a single AWX job on its runner's websocket : each event of its output and its end
+ * wake its tracker.
+ *
+ * Args:
+ *   awx (object): the runner.
+ *   apiUrl (string): its API, its prefix included (uri + apiPrefix).
+ *   jobId (number): the AWX job.
+ *
+ * Returns:
+ *   Follower|null: the tracker's hold ; null : the tracker polls.
+ */
+export function followJob(awx, apiUrl, jobId) {
+  return follow(awx, apiUrl, jobId, GROUPS.job);
 }
 
 /**

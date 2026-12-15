@@ -2131,14 +2131,15 @@
     version: 7.12.0
     allowed: 0, 1
     default: 0
-    short: Follow AWX workflows through the websocket
-    hint: AWX pushes each node change; polling stays the fallback.
+    short: Follow AWX jobs through the websocket
+    hint: AWX pushes each change; polling stays the fallback.
     description: |
-      Follows the running AWX / AAP / Ascender workflows through the websocket of their runner
-      (`/api/websocket/`, beside its API) instead of polling them alone. AWX pushes each change
-      of a node, and the workflow's own end, the moment it happens, and the workflow is read then
-      only: it is not polled, one read every five minutes aside, as a safety net for a lost event.
-      One socket per runner serves all its workflows.
+      Follows the running AWX / AAP / Ascender jobs and workflows through the websocket of their
+      runner (`/api/websocket/`, beside its API) instead of polling them. AWX pushes each change
+      the moment it happens: a workflow's node changes and its end, a job's output lines and its
+      end. The job or workflow is read then only, a burst of changes making one read: it is not
+      polled, one read every five minutes aside, as a safety net for a lost event. A quiet job
+      costs no request at all. One socket per runner serves all its jobs and workflows.
 
       A runner with a user and password opens the socket with a session, as the browser does; a
       runner with a token sends its token with the login page's csrftoken cookie, without a login.
