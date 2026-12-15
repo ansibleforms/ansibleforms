@@ -197,10 +197,25 @@ export default {
       job: 'Job',
       templateOrJob: 'Template o job',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: 'Attivatore',
+    operator: 'Operatore',
+    operators: {
+      eq: '= uguale a',
+      ne: '≠ diverso da',
+    },
+    artifactKey: 'Chiave artefatto',
+    artifactKeyHint: 'Una chiave che il nodo padre ha passato con set_stats.',
+    expectedValue: 'Valore atteso',
+    expectedValueHint: 'Letto prima come JSON (true, 3, una lista), altrimenti confrontato come testo.',
+    matches: 'corrisponde',
+    noMatch: 'non corrisponde',
+    previewHintConditions: 'Un clic fa fallire o riuscire un nodo, corrispondere o no un collegamento condizionale.',
     kinds: {
       success: 'In caso di successo',
       failure: 'In caso di errore',
       always: 'Sempre',
+      condition: 'Su condizione',
     },
     addAfter: {
       success: 'Nuovo nodo in caso di successo',
@@ -227,6 +242,12 @@ export default {
       nodeUnknownPlaybook: "Nodo '{identifier}': nessun playbook '{name}'",
       nodeUnknownRunner: "Nodo '{identifier}': nessun runner '{runner}'",
       bothKeys: 'Il file contiene sia {first} che {second}: tienine uno.',
+      conditionNoKey: "Il nodo '{identifier}': il suo collegamento condizionale a '{to}' non ha una chiave artefatto.",
+      conditionBadTrigger:
+        "Il nodo '{identifier}': il suo collegamento condizionale a '{to}' ha un attivatore sconosciuto '{trigger}'.",
+      conditionBadOperator:
+        "Il nodo '{identifier}': il suo collegamento condizionale a '{to}' ha un operatore sconosciuto '{operator}'.",
+      linkTwice: "Il nodo '{identifier}' è collegato due volte a '{to}'.",
     },
   },
   workflow: {

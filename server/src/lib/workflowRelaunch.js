@@ -21,7 +21,10 @@ const FAILED = new Set(["failed", "error", "canceled"]);
 
 /**
  * The hash of a workflow, as a job keeps it : of the workflow as it is read (workflowsOf), its
- * keys in a stable order - a change to a node, a link, its extra vars or its name changes it.
+ * keys in a stable order - a change to a node, a link (a conditional one's condition too), its
+ * extra vars or its name changes it. A node without conditional links is hashed without its
+ * empty list of them, so a workflow that has none keeps the hash it had before 7.12 (a job
+ * paused, or relaunched from its failed node, across the upgrade still matches).
  *
  * Args:
  *   workflow (object): the workflow (lib/workflowDefs.js workflowsOf).
@@ -30,7 +33,14 @@ const FAILED = new Set(["failed", "error", "canceled"]);
  *   string: sha256:<hex>.
  */
 export function workflowHash(workflow) {
-  return sha256(workflow || {});
+  if (!Array.isArray(workflow?.nodes)) return sha256(workflow || {});
+  // its nodes, an empty conditions list left out
+  const nodes = workflow.nodes.map((n) => {
+    if (!n || !Array.isArray(n.conditions) || n.conditions.length) return n;
+    const { conditions, ...rest } = n; // eslint-disable-line no-unused-vars
+    return rest;
+  });
+  return sha256({ ...workflow, nodes });
 }
 
 /**

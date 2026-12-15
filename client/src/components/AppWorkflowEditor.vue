@@ -3,8 +3,10 @@
 /*                                                                */
 /*  A workflow file as its graph : the workflow chosen drawn as   */
 /*  AWX's visualizer draws it (START, a column per step, the      */
-/*  links green on success, red on failure, blue always), its     */
-/*  job templates under it. A click on a node, a link or a job    */
+/*  links green on success, red on failure, blue always, amber on */
+/*  a condition - its condition shown when the line is hovered,   */
+/*  as on the jobs page), its job templates under it. A click on  */
+/*  a node, a link or a job                                       */
 /*  template edits it in the panel on the right ; every edit is   */
 /*  made on the file's own text (config/workflowFile.js), so its  */
 /*  comments and the rest stay (saved with the designer's Save).  */
@@ -15,8 +17,9 @@
 /*         workflow_job_templates)                                */
 /*      readOnly: Boolean - shown, not editable                   */
 /*      preview: Boolean - a dry run : a click on a node that     */
-/*         runs makes it fail (or succeed again), the graph shows */
-/*         what runs then, and whether the workflow fails         */
+/*         runs makes it fail (or succeed again), one on a        */
+/*         conditional link makes it match (or not), the graph    */
+/*         shows what runs then, and whether the workflow fails   */
 /*  @emits:                                                       */
 /*      update:modelValue - the file, changed                     */
 /*      reveal: the line to open the YAML on                      */
@@ -28,6 +31,8 @@ import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import {
   LINK_KINDS,
+  LINK_TYPES,
+  EMPTY_CONDITION,
   GRAPH,
   workflowFileOf,
   workflowProblems,
@@ -39,9 +44,13 @@ import {
   editNode,
   editRemoveNode,
   editLink,
+  editConditionLink,
   editUnlink,
   freeName,
+  parentLinksOf,
+  linkKey,
 } from '@/config/workflowFile';
+import { LINK_COLORS, conditionLinkText } from '@/lib/workflowEdges';
 import { playbookChoices } from '@/lib/playbookChoices';
 
 const props = defineProps({
@@ -211,16 +220,25 @@ const TYPE_COLORS = {
   workflow_approval_template: 'var(--bs-warning)',
   project: 'var(--bs-secondary)',
 };
-const LINK_COLORS = {
-  success: 'var(--bs-success)',
-  failure: 'var(--bs-danger)',
-  always: 'var(--bs-info)',
-  start: 'var(--bs-secondary)',
-};
+// the links' colours : LINK_COLORS, as the jobs page's graph (lib/workflowEdges.js), a conditional
+// link amber
+/**
+ * When a conditional link is taken, as its card and the node's lists say it : on success, if
+ * deploy = true (lib/workflowEdges.js).
+ *
+ * Args:
+ *   l (object): the link ({ trigger, condition }).
+ *
+ * Returns:
+ *   string: its parent's outcome and its condition.
+ */
+function conditionOf(l) {
+  return conditionLinkText(t, l);
+}
 
 // ─── a new node : the wizard ──────────────────────────────────────────────────
 // what it runs, how its playbook runs (a playbook only), where it goes - then created at once
-const wizard = ref(null); // { wi, step, draft, parent, kind, idTouched }
+const wizard = ref(null); // { wi, step, draft, parent, kind, condition, idTouched }
 const EMPTY_DRAFT = {
   identifier: '',
   type: 'job_template',
@@ -245,7 +263,7 @@ const EMPTY_DRAFT = {
  *
  * Args:
  *   from (object): { identifier, kind } : the node it runs after, and on what (optional : at
- *     the start).
+ *     the start) ; a kind 'condition' asks its condition on the last step.
  *   wi (number): the workflow's place (the one selected by default).
  */
 function addNode(from = null, wi = wfIndex.value) {
@@ -259,6 +277,8 @@ function addNode(from = null, wi = wfIndex.value) {
     draft: { ...EMPTY_DRAFT, credentials: [], identifier: freeName('node', taken) },
     parent: from?.identifier || '',
     kind: from?.kind || 'success',
+    // a conditional link's condition, asked when it goes in on one
+    condition: { ...EMPTY_CONDITION },
     idTouched: false,
   };
 }
@@ -302,11 +322,12 @@ const draftIdentifierError = computed(() => {
   }
   return '';
 });
-// a step may be left : what it runs is named, its identifier valid
+// a step may be left : what it runs is named, its identifier valid ; a conditional link has its key
 const wizardStepValid = computed(() => {
   const w = wizard.value;
   if (!w) return false;
   if (wizardStep.value === 'runs') return !draftIdentifierError.value && !!w.draft.name;
+  if (wizardStep.value === 'where' && w.parent && w.kind === 'condition') return !!w.condition.artifact_key;
   return true;
 });
 /** Creates the node the wizard holds, linked after its parent, and closes the wizard. */
@@ -319,7 +340,7 @@ function createNode() {
       text,
       w.wi,
       { identifier: d.identifier, type: d.type, name: d.name, timeout: d.timeout },
-      w.parent ? { identifier: w.parent, kind: w.kind } : null,
+      w.parent ? { identifier: w.parent, kind: w.kind, condition: w.condition } : null,
     );
     let next = added.text;
     // a condition and the values it gets : any node that runs something
@@ -375,19 +396,31 @@ function removeNode() {
   apply((text) => editRemoveNode(text, wfIndex.value, node.value.identifier));
   selected.value = null;
 }
-// the node a new link goes to, and on what
+// the node a new link goes to, and on what (a conditional one with its condition)
 const linkTo = ref('');
 const linkKind = ref('success');
+const linkCondition = ref({ ...EMPTY_CONDITION });
 watch(node, () => {
   linkTo.value = '';
   linkKind.value = 'success';
+  linkCondition.value = { ...EMPTY_CONDITION };
 });
 const linkTargets = computed(() =>
   node.value ? workflow.value.nodes.filter((n) => n.identifier !== node.value.identifier).map((n) => n.identifier) : [],
 );
+// a new link may be made : a node to link to, and a conditional one's artifact key
+const linkReady = computed(
+  () => !!linkTo.value && (linkKind.value !== 'condition' || !!linkCondition.value.artifact_key),
+);
+/** Links the node to the one picked, on what was picked (a conditional link with its condition). */
 function addLink() {
-  if (!linkTo.value) return;
-  apply((text) => editLink(text, wfIndex.value, node.value.identifier, linkTo.value, linkKind.value));
+  if (!linkReady.value) return;
+  const from = node.value.identifier;
+  apply((text) =>
+    linkKind.value === 'condition'
+      ? editConditionLink(text, wfIndex.value, from, linkTo.value, linkCondition.value)
+      : editLink(text, wfIndex.value, from, linkTo.value, linkKind.value),
+  );
   linkTo.value = '';
 }
 /**
@@ -417,12 +450,32 @@ function choicesFor(type, playbookRepository = '') {
  *   id (string): the node's identifier.
  *
  * Returns:
- *   object[]: { from, kind }.
+ *   object[]: { from, kind } ; a conditional one with its trigger and condition.
  */
 function parentsOf(id) {
-  const out = [];
-  for (const n of workflow.value?.nodes || [])
-    for (const kind of LINK_KINDS) if ((n[kind] || []).includes(id)) out.push({ from: n.identifier, kind });
+  return parentLinksOf(workflow.value?.nodes || []).get(id) || [];
+}
+/**
+ * The links out of a node, its conditional ones after the plain ones, as its "Runs next" tab
+ * lists them.
+ *
+ * Args:
+ *   n (object): the node.
+ *
+ * Returns:
+ *   object[]: { from, to, kind } ; a conditional one with its trigger and condition.
+ */
+function childrenOf(n) {
+  const out = LINK_KINDS.flatMap((kind) => (n[kind] || []).map((to) => ({ from: n.identifier, to, kind })));
+  for (const c of n.conditions || []) {
+    out.push({
+      from: n.identifier,
+      to: c.to,
+      kind: 'condition',
+      trigger: c.trigger,
+      condition: { key: c.key, operator: c.operator, value: c.value },
+    });
+  }
   return out;
 }
 // the node dialog's tab : what it runs, how it runs (a playbook), where it goes
@@ -438,9 +491,43 @@ const nodeTabs = computed(() =>
 );
 
 // ─── a link ───────────────────────────────────────────────────────────────────
+// the selected link's condition, as its fields show it ; null when it is a plain link
+const linkCond = computed(() =>
+  link.value?.kind === 'condition'
+    ? {
+        trigger: link.value.trigger,
+        artifact_key: link.value.condition.key,
+        operator: link.value.condition.operator,
+        expected_value: link.value.condition.value,
+      }
+    : null,
+);
+/**
+ * Changes what makes the selected link run : a plain kind, or a condition (made on the outcome
+ * the plain link waited for, its key to fill in).
+ *
+ * Args:
+ *   kind (string): one of LINK_TYPES.
+ */
 function setLinkKind(kind) {
   const { from, to } = selected.value;
+  if (kind === 'condition') {
+    const trigger = LINK_KINDS.includes(link.value?.kind) ? link.value.kind : 'success';
+    apply((text) => editConditionLink(text, wfIndex.value, from, to, { ...EMPTY_CONDITION, trigger }));
+    return;
+  }
   apply((text) => editLink(text, wfIndex.value, from, to, kind));
+}
+/**
+ * Changes a field of the selected conditional link's condition.
+ *
+ * Args:
+ *   key (string): 'trigger', 'artifact_key', 'operator' or 'expected_value'.
+ *   value (string): its value.
+ */
+function setLinkCondition(key, value) {
+  const { from, to } = selected.value;
+  apply((text) => editConditionLink(text, wfIndex.value, from, to, { ...linkCond.value, [key]: value }));
 }
 function removeLink() {
   const { from, to } = selected.value;
@@ -452,11 +539,37 @@ function removeLink() {
 function truncate(s, len = 22) {
   return s && s.length > len ? s.slice(0, len - 1) + '…' : s;
 }
+// ─── a conditional link under the pointer : its card says its condition ──────
+const hoveredLink = ref(null); // { wi, l }
+/**
+ * The pointer entered or left a link : a conditional one shows its card.
+ *
+ * Args:
+ *   wi (number): the workflow's place.
+ *   l (object): the link, null when the pointer left it.
+ */
+function hoverLink(wi, l) {
+  hoveredLink.value = l?.kind === 'condition' ? { wi, l } : null;
+}
+
 // ─── the Preview tab : a dry run ──────────────────────────────────────────────
 // the nodes made to fail, per workflow (its place) ; every other node that runs succeeds
 const failing = ref({});
 const failingOf = (wi) => new Set(failing.value[wi] || []);
-const runs = computed(() => workflows.value.map((w, wi) => dryRun(w.nodes, failingOf(wi))));
+// the conditional links whose condition matches, per workflow (their linkKey) ; the others do not
+const matching = ref({});
+const matchingOf = (wi) => new Set(matching.value[wi] || []);
+const runs = computed(() => workflows.value.map((w, wi) => dryRun(w.nodes, failingOf(wi), matchingOf(wi))));
+/**
+ * Whether a workflow has conditional links : the legend and the preview's hint say so.
+ *
+ * Args:
+ *   wi (number): the workflow's place.
+ *
+ * Returns:
+ *   boolean: true when it has some.
+ */
+const hasConditions = (wi) => (graphs.value[wi]?.links || []).some((l) => l.kind === 'condition');
 /**
  * A click on a node in the preview : one that ran fails, or succeeds again.
  *
@@ -472,8 +585,41 @@ function toggleFail(wi, n) {
   else set.add(n.identifier);
   failing.value = { ...failing.value, [wi]: [...set] };
 }
+/**
+ * A click on a conditional link in the preview : its condition matches, or no longer does.
+ *
+ * Args:
+ *   wi (number): the workflow's place.
+ *   l (object): the link.
+ */
+function toggleMatch(wi, l) {
+  if (l.kind !== 'condition') return;
+  const set = matchingOf(wi);
+  const key = linkKey(l.from, l.to);
+  if (set.has(key)) set.delete(key);
+  else set.add(key);
+  matching.value = { ...matching.value, [wi]: [...set] };
+}
+/**
+ * Whether a conditional link matches in the preview.
+ *
+ * Args:
+ *   wi (number): the workflow's place.
+ *   l (object): the link.
+ *
+ * Returns:
+ *   boolean: true when it is said to match.
+ */
+const isMatching = (wi, l) => (matching.value[wi] || []).includes(linkKey(l.from, l.to));
+/**
+ * The preview as it started : every node succeeds, no condition matches.
+ *
+ * Args:
+ *   wi (number): the workflow's place.
+ */
 function resetRun(wi) {
   failing.value = { ...failing.value, [wi]: [] };
+  matching.value = { ...matching.value, [wi]: [] };
 }
 // a node's colour in the preview : by what it did
 const RUN_COLORS = {
@@ -483,7 +629,8 @@ const RUN_COLORS = {
   pending: 'var(--bs-warning)',
 };
 /**
- * Whether a link fired in the dry run : its node ran and the link is the kind that follows.
+ * Whether a link fired in the dry run, as the run says it (its fired links : a conditional one
+ * when its parent's outcome is its trigger and it matches).
  *
  * Args:
  *   wi (number): the workflow's place.
@@ -493,12 +640,10 @@ const RUN_COLORS = {
  *   boolean: true when it fired (START's links : when their node ran).
  */
 function fired(wi, l) {
-  const status = runs.value[wi]?.status;
-  if (!status) return true;
-  if (l.kind === 'start') return status.get(l.to) === 'successful' || status.get(l.to) === 'failed';
-  const from = status.get(l.from);
-  if (l.kind === 'always') return from === 'successful' || from === 'failed';
-  return l.kind === 'success' ? from === 'successful' : from === 'failed';
+  const run = runs.value[wi];
+  if (!run) return true;
+  if (l.kind === 'start') return run.status.get(l.to) === 'successful' || run.status.get(l.to) === 'failed';
+  return run.fired.has(linkKey(l.from, l.to));
 }
 
 // a node or a link is the selected one only in the workflow selected
@@ -565,10 +710,15 @@ function startAt(i) {
             ><FaIcon icon="diagram-project" class="me-2" />{{ w.name || t('workflowEditor.unnamed') }}</span
           >
           <AppStatusPill :status="runs[wi].failed ? 'failed' : 'success'" />
-          <span class="text-muted small flex-grow-1">{{ t('workflowEditor.previewHint') }}</span>
-          <BsButton icon="rotate-left" :disabled="!(failing[wi] || []).length" @click="resetRun(wi)">{{
-            t('workflowEditor.previewReset')
-          }}</BsButton>
+          <span class="text-muted small flex-grow-1">{{
+            t(hasConditions(wi) ? 'workflowEditor.previewHintConditions' : 'workflowEditor.previewHint')
+          }}</span>
+          <BsButton
+            icon="rotate-left"
+            :disabled="!(failing[wi] || []).length && !(matching[wi] || []).length"
+            @click="resetRun(wi)"
+            >{{ t('workflowEditor.previewReset') }}</BsButton
+          >
         </div>
         <!-- the graph : titled as a field is -->
         <label v-if="!preview" class="form-label fw-bold">{{ t('workflow.title') }}</label>
@@ -587,6 +737,10 @@ function startAt(i) {
               ><span class="af-wf-line" :style="{ background: LINK_COLORS.always }"></span
               >{{ t('workflow.always') }}</span
             >
+            <span v-if="hasConditions(wi)" class="af-wf-legend"
+              ><span class="af-wf-line" :style="{ background: LINK_COLORS.condition }"></span
+              >{{ t('workflow.conditional') }}</span
+            >
           </div>
           <svg :width="graphs[wi].width + 40" :height="graphs[wi].height" class="af-wf-svg">
             <path
@@ -599,7 +753,8 @@ function startAt(i) {
               :opacity="preview ? (fired(wi, l) ? 1 : 0.2) : isSelectedLink(wi, l) ? 1 : 0.8"
               :stroke-dasharray="preview && !fired(wi, l) ? '4 4' : null"
             />
-            <!-- a link's wide invisible twin : easy to click -->
+            <!-- a link's wide invisible twin : easy to click (in the preview, a conditional link
+                 matches or not) ; a conditional one hovered shows its condition -->
             <path
               v-for="(l, i) in graphs[wi].links"
               :key="'h' + i"
@@ -607,9 +762,29 @@ function startAt(i) {
               fill="none"
               stroke="transparent"
               stroke-width="12"
-              :class="{ 'af-wf-link': !preview && l.kind !== 'start' }"
-              @click="!preview && selectLink(wi, l)"
-            />
+              :class="{ 'af-wf-link': preview ? l.kind === 'condition' : l.kind !== 'start' }"
+              @click="preview ? toggleMatch(wi, l) : selectLink(wi, l)"
+              @mouseenter="hoverLink(wi, l)"
+              @mouseleave="hoverLink(wi, null)"
+            >
+              <!-- the same, where there is no pointer (touch, a screen reader) -->
+              <title v-if="l.kind === 'condition'">{{ conditionOf(l) }}</title>
+            </path>
+            <!-- the preview : whether each conditional link matches, a click on it says the other -->
+            <template v-if="preview">
+              <text
+                v-for="(l, i) in graphs[wi].links.filter((x) => x.kind === 'condition')"
+                :key="'m' + i"
+                :x="l.mx"
+                :y="l.my + 4"
+                text-anchor="middle"
+                class="af-wf-match"
+                :class="isMatching(wi, l) ? 'af-wf-match-yes' : 'af-wf-match-no'"
+                @click="toggleMatch(wi, l)"
+              >
+                {{ t(isMatching(wi, l) ? 'workflowEditor.matches' : 'workflowEditor.noMatch') }}
+              </text>
+            </template>
             <!-- START : a click adds a first step -->
             <g
               class="af-wf-start"
@@ -686,6 +861,12 @@ function startAt(i) {
               </text>
               <title>{{ n.identifier }} : {{ n.name }}</title>
             </g>
+            <!-- the hovered conditional link's card : when it is taken, as on the jobs page -->
+            <AppWorkflowLinkCard
+              :link="hoveredLink?.wi === wi ? hoveredLink.l : null"
+              :width="graphs[wi].width"
+              :margin="GRAPH.margin"
+            />
           </svg>
         </div>
         <!-- what to do with it -->
@@ -780,11 +961,19 @@ function startAt(i) {
               <div class="input-group">
                 <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="link" /></span>
                 <select v-model="wizard.kind" class="form-select" :disabled="!wizard.parent">
-                  <option v-for="kind in LINK_KINDS" :key="kind" :value="kind">
+                  <option v-for="kind in LINK_TYPES" :key="kind" :value="kind">
                     {{ t(`workflowEditor.kinds.${kind}`) }}
                   </option>
                 </select>
               </div>
+            </div>
+            <!-- on a condition : the condition -->
+            <div v-if="wizard.parent && wizard.kind === 'condition'" class="col-12">
+              <AppWorkflowConditionFields
+                :condition="wizard.condition"
+                :live="true"
+                @set="(key, value) => (wizard.condition[key] = value)"
+              />
             </div>
             <div class="col-12">
               <label class="form-label fw-bold">{{ t('workflowEditor.parents') }}</label>
@@ -847,7 +1036,10 @@ function startAt(i) {
                 <ul class="list-group mb-2">
                   <li v-for="p in parentsOf(node.identifier)" :key="p.from + p.kind" class="list-group-item af-wf-item">
                     <span class="af-wf-line" :style="{ background: LINK_COLORS[p.kind] }"></span>
-                    <span class="flex-grow-1 fw-semibold">{{ p.from }}</span>
+                    <span class="flex-grow-1 fw-semibold"
+                      >{{ p.from
+                      }}<span v-if="p.kind === 'condition'" class="af-wf-cond-text">{{ conditionOf(p) }}</span></span
+                    >
                     <span class="badge rounded-pill af-wf-kind-pill" :class="`af-wf-kind-${p.kind}`">{{
                       t(`workflowEditor.kinds.${p.kind}`)
                     }}</span>
@@ -874,27 +1066,25 @@ function startAt(i) {
             <template v-else>
               <div>
                 <ul class="list-group mb-3">
-                  <template v-for="kind in LINK_KINDS" :key="kind">
-                    <li v-for="to in node[kind]" :key="kind + to" class="list-group-item af-wf-item">
-                      <span class="af-wf-line" :style="{ background: LINK_COLORS[kind] }"></span>
-                      <span class="flex-grow-1 fw-semibold">{{ to }}</span>
-                      <span class="badge rounded-pill af-wf-kind-pill" :class="`af-wf-kind-${kind}`">{{
-                        t(`workflowEditor.kinds.${kind}`)
-                      }}</span>
-                      <button
-                        v-if="!readOnly"
-                        type="button"
-                        class="btn-close af-wf-unlink"
-                        :title="t('workflowEditor.unlink')"
-                        :aria-label="t('workflowEditor.unlink')"
-                        @click="apply((text) => editUnlink(text, wfIndex, node.identifier, to))"
-                      ></button>
-                    </li>
-                  </template>
-                  <li
-                    v-if="!node.success.length && !node.failure.length && !node.always.length"
-                    class="list-group-item text-muted"
-                  >
+                  <li v-for="c in childrenOf(node)" :key="c.kind + c.to" class="list-group-item af-wf-item">
+                    <span class="af-wf-line" :style="{ background: LINK_COLORS[c.kind] }"></span>
+                    <span class="flex-grow-1 fw-semibold"
+                      >{{ c.to
+                      }}<span v-if="c.kind === 'condition'" class="af-wf-cond-text">{{ conditionOf(c) }}</span></span
+                    >
+                    <span class="badge rounded-pill af-wf-kind-pill" :class="`af-wf-kind-${c.kind}`">{{
+                      t(`workflowEditor.kinds.${c.kind}`)
+                    }}</span>
+                    <button
+                      v-if="!readOnly"
+                      type="button"
+                      class="btn-close af-wf-unlink"
+                      :title="t('workflowEditor.unlink')"
+                      :aria-label="t('workflowEditor.unlink')"
+                      @click="apply((text) => editUnlink(text, wfIndex, node.identifier, c.to))"
+                    ></button>
+                  </li>
+                  <li v-if="!childrenOf(node).length" class="list-group-item text-muted">
                     {{ t('workflowEditor.nothingNext') }}
                   </li>
                 </ul>
@@ -905,7 +1095,7 @@ function startAt(i) {
                     <div class="input-group af-wf-kind">
                       <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="link" /></span>
                       <select v-model="linkKind" class="form-select">
-                        <option v-for="kind in LINK_KINDS" :key="kind" :value="kind">
+                        <option v-for="kind in LINK_TYPES" :key="kind" :value="kind">
                           {{ t(`workflowEditor.kinds.${kind}`) }}
                         </option>
                       </select>
@@ -917,18 +1107,28 @@ function startAt(i) {
                         <option v-for="id in linkTargets" :key="id" :value="id">{{ id }}</option>
                       </select>
                     </div>
-                    <BsButton icon="link" cssClass="text-nowrap" @click="addLink()">{{
+                    <BsButton icon="link" cssClass="text-nowrap" :disabled="!linkReady" @click="addLink()">{{
                       t('workflowEditor.link')
                     }}</BsButton>
                   </div>
+                  <!-- on a condition : the condition, before it is linked -->
+                  <AppWorkflowConditionFields
+                    v-if="linkKind === 'condition'"
+                    class="mb-3"
+                    :condition="linkCondition"
+                    :live="true"
+                    @set="(key, value) => (linkCondition[key] = value)"
+                  />
                   <!-- a new node : the wizard, linked after this one -->
                   <label class="form-label mb-2">{{ t('workflowEditor.newAfter') }}</label>
                   <div class="d-flex flex-wrap gap-2">
                     <BsButton
-                      v-for="kind in LINK_KINDS"
+                      v-for="kind in LINK_TYPES"
                       :key="kind"
                       icon="plus"
-                      :colorClass="{ success: 'success', failure: 'danger', always: 'info' }[kind]"
+                      :colorClass="
+                        { success: 'success', failure: 'danger', always: 'info', condition: 'warning' }[kind]
+                      "
                       @click="addNode({ identifier: node.identifier, kind })"
                       >{{ t(`workflowEditor.kinds.${kind}`) }}</BsButton
                     >
@@ -945,8 +1145,14 @@ function startAt(i) {
         </template>
       </BsModal>
 
-      <!-- a link : what makes it run, or gone -->
-      <BsModal v-if="!preview && link" size="md" icon="link" :footerClose="false" @close="selected = null">
+      <!-- a link : what makes it run (a conditional one, its condition), or gone -->
+      <BsModal
+        v-if="!preview && link"
+        :size="link.kind === 'condition' ? 'lg' : 'md'"
+        icon="link"
+        :footerClose="false"
+        @close="selected = null"
+      >
         <template #title>{{ t('workflowEditor.linkTitle', { from: link.from, to: link.to }) }}</template>
         <template #default>
           <label class="form-label fw-bold">{{ t('workflowEditor.runsWhen') }}</label>
@@ -958,11 +1164,18 @@ function startAt(i) {
               :disabled="readOnly"
               @change="setLinkKind($event.target.value)"
             >
-              <option v-for="kind in LINK_KINDS" :key="kind" :value="kind">
+              <option v-for="kind in LINK_TYPES" :key="kind" :value="kind">
                 {{ t(`workflowEditor.kinds.${kind}`) }}
               </option>
             </select>
           </div>
+          <AppWorkflowConditionFields
+            v-if="linkCond"
+            class="mt-3"
+            :condition="linkCond"
+            :readOnly="readOnly"
+            @set="setLinkCondition"
+          />
         </template>
         <template #footer>
           <BsButton v-if="!readOnly" icon="trash" @click="removeLink()">{{ t('workflowEditor.unlink') }}</BsButton>
@@ -1173,6 +1386,34 @@ function startAt(i) {
 .af-wf-kind-always {
   background: var(--bs-info-bg-subtle);
   color: var(--bs-info-text-emphasis);
+}
+.af-wf-kind-condition {
+  background: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
+}
+/* a conditional link's condition, beside its node in the lists */
+.af-wf-cond-text {
+  margin-left: 0.5rem;
+  font-weight: normal;
+  font-size: 0.875em;
+  color: var(--bs-secondary-color);
+}
+/* the preview : whether a conditional link matches, at its middle, a halo keeping it readable
+   over the line ; a click says the other */
+.af-wf-match {
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  paint-order: stroke;
+  stroke: var(--bs-body-bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.af-wf-match-yes {
+  fill: var(--bs-success);
+}
+.af-wf-match-no {
+  fill: var(--bs-secondary-color);
 }
 .af-wf-tab-card {
   /* the tabs' grey : the card is what the tabs open on */

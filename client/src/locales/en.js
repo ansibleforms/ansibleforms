@@ -195,10 +195,25 @@ export default {
       job: 'Job',
       templateOrJob: 'Template or job',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: 'Trigger',
+    operator: 'Operator',
+    operators: {
+      eq: '= equals',
+      ne: '≠ does not equal',
+    },
+    artifactKey: 'Artifact key',
+    artifactKeyHint: 'A key the parent node passed on with set_stats.',
+    expectedValue: 'Expected value',
+    expectedValueHint: 'Read as JSON first (true, 3, a list), else compared as text.',
+    matches: 'matches',
+    noMatch: "doesn't match",
+    previewHintConditions: 'Click a node to make it fail or succeed, a conditional link to make it match or not.',
     kinds: {
       success: 'On success',
       failure: 'On failure',
       always: 'Always',
+      condition: 'On condition',
     },
     addAfter: {
       success: 'New node on success',
@@ -224,6 +239,10 @@ export default {
       nodeUnknownPlaybook: "Node '{identifier}': no playbook '{name}'",
       nodeUnknownRunner: "Node '{identifier}': no runner '{runner}'",
       bothKeys: 'The file gives both {first} and {second}: keep one.',
+      conditionNoKey: "Node '{identifier}': its conditional link to '{to}' has no artifact key.",
+      conditionBadTrigger: "Node '{identifier}': its conditional link to '{to}' has an unknown trigger '{trigger}'.",
+      conditionBadOperator: "Node '{identifier}': its conditional link to '{to}' has an unknown operator '{operator}'.",
+      linkTwice: "Node '{identifier}' links to '{to}' twice.",
     },
   },
   workflow: {

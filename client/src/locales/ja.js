@@ -195,10 +195,25 @@ export default {
       job: 'ジョブ',
       templateOrJob: 'テンプレートまたはジョブ',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: 'トリガー',
+    operator: '演算子',
+    operators: {
+      eq: '= 等しい',
+      ne: '≠ 等しくない',
+    },
+    artifactKey: 'アーティファクトのキー',
+    artifactKeyHint: '親ノードが set_stats で渡したキー。',
+    expectedValue: '期待値',
+    expectedValueHint: 'まず JSON として読み取り（true、3、リスト）、一致しなければテキストとして比較。',
+    matches: '一致',
+    noMatch: '不一致',
+    previewHintConditions: 'ノードのクリックで失敗／成功を、条件付きリンクのクリックで一致／不一致を切り替えます。',
     kinds: {
       success: '成功時',
       failure: '失敗時',
       always: '常に',
+      condition: '条件時',
     },
     addAfter: {
       success: '成功時に新しいノード',
@@ -225,6 +240,10 @@ export default {
       nodeUnknownPlaybook: "ノード '{identifier}': playbook '{name}' がありません",
       nodeUnknownRunner: "ノード '{identifier}': ランナー '{runner}' がありません",
       bothKeys: 'ファイルに {first} と {second} の両方があります。1つだけ残してください。',
+      conditionNoKey: "ノード '{identifier}': '{to}' への条件付きリンクにアーティファクトのキーがありません。",
+      conditionBadTrigger: "ノード '{identifier}': '{to}' への条件付きリンクのトリガー '{trigger}' は不明です。",
+      conditionBadOperator: "ノード '{identifier}': '{to}' への条件付きリンクの演算子 '{operator}' は不明です。",
+      linkTwice: "ノード '{identifier}' は '{to}' に2回リンクしています。",
     },
   },
   workflow: {

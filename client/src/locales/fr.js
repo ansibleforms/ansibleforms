@@ -196,10 +196,25 @@ export default {
       job: 'Job',
       templateOrJob: 'Modèle ou job',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: 'Déclencheur',
+    operator: 'Opérateur',
+    operators: {
+      eq: '= égal à',
+      ne: '≠ différent de',
+    },
+    artifactKey: "Clé d'artefact",
+    artifactKeyHint: 'Une clé que le nœud parent a transmise avec set_stats.',
+    expectedValue: 'Valeur attendue',
+    expectedValueHint: "Lue d'abord en JSON (true, 3, une liste), sinon comparée comme texte.",
+    matches: 'correspond',
+    noMatch: 'ne correspond pas',
+    previewHintConditions: 'Un clic fait échouer ou réussir un nœud, correspondre ou non un lien conditionnel.',
     kinds: {
       success: 'En cas de succès',
       failure: "En cas d'échec",
       always: 'Toujours',
+      condition: 'Sous condition',
     },
     addAfter: {
       success: 'Nouveau nœud en cas de succès',
@@ -226,6 +241,12 @@ export default {
       nodeUnknownPlaybook: "Nœud '{identifier}' : pas de playbook '{name}'",
       nodeUnknownRunner: "Nœud '{identifier}' : aucun runner '{runner}'",
       bothKeys: "Le fichier donne {first} et {second} : n'en gardez qu'un.",
+      conditionNoKey: "Le nœud '{identifier}' : son lien conditionnel vers '{to}' n'a pas de clé d'artefact.",
+      conditionBadTrigger:
+        "Le nœud '{identifier}' : son lien conditionnel vers '{to}' a un déclencheur inconnu '{trigger}'.",
+      conditionBadOperator:
+        "Le nœud '{identifier}' : son lien conditionnel vers '{to}' a un opérateur inconnu '{operator}'.",
+      linkTwice: "Le nœud '{identifier}' est lié deux fois à '{to}'.",
     },
   },
   workflow: {

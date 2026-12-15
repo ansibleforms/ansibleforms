@@ -197,10 +197,25 @@ export default {
       job: 'Zadanie',
       templateOrJob: 'Szablon lub zadanie',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: 'Wyzwalacz',
+    operator: 'Operator',
+    operators: {
+      eq: '= równa się',
+      ne: '≠ różni się od',
+    },
+    artifactKey: 'Klucz artefaktu',
+    artifactKeyHint: 'Klucz, który węzeł nadrzędny przekazał przez set_stats.',
+    expectedValue: 'Oczekiwana wartość',
+    expectedValueHint: 'Czytana najpierw jako JSON (true, 3, lista), inaczej porównywana jako tekst.',
+    matches: 'pasuje',
+    noMatch: 'nie pasuje',
+    previewHintConditions: 'Kliknięcie sprawia, że węzeł zawodzi lub się udaje, a połączenie warunkowe pasuje lub nie.',
     kinds: {
       success: 'Przy sukcesie',
       failure: 'Przy błędzie',
       always: 'Zawsze',
+      condition: 'Przy warunku',
     },
     addAfter: {
       success: 'Nowy węzeł przy sukcesie',
@@ -226,6 +241,12 @@ export default {
       nodeUnknownPlaybook: "Węzeł '{identifier}': brak playbooka '{name}'",
       nodeUnknownRunner: "Węzeł '{identifier}': brak runnera '{runner}'",
       bothKeys: 'Plik zawiera {first} i {second}: zostaw tylko jeden.',
+      conditionNoKey: "Węzeł '{identifier}': jego połączenie warunkowe z '{to}' nie ma klucza artefaktu.",
+      conditionBadTrigger:
+        "Węzeł '{identifier}': jego połączenie warunkowe z '{to}' ma nieznany wyzwalacz '{trigger}'.",
+      conditionBadOperator:
+        "Węzeł '{identifier}': jego połączenie warunkowe z '{to}' ma nieznany operator '{operator}'.",
+      linkTwice: "Węzeł '{identifier}' łączy się z '{to}' dwa razy.",
     },
   },
   workflow: {

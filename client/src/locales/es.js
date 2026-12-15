@@ -196,10 +196,25 @@ export default {
       job: 'Job',
       templateOrJob: 'Plantilla o job',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: 'Disparador',
+    operator: 'Operador',
+    operators: {
+      eq: '= igual a',
+      ne: '≠ distinto de',
+    },
+    artifactKey: 'Clave de artefacto',
+    artifactKeyHint: 'Una clave que el nodo padre pasó con set_stats.',
+    expectedValue: 'Valor esperado',
+    expectedValueHint: 'Se lee primero como JSON (true, 3, una lista), si no se compara como texto.',
+    matches: 'coincide',
+    noMatch: 'no coincide',
+    previewHintConditions: 'Un clic hace fallar o tener éxito un nodo, coincidir o no un enlace condicional.',
     kinds: {
       success: 'Si tiene éxito',
       failure: 'Si falla',
       always: 'Siempre',
+      condition: 'Según condición',
     },
     addAfter: {
       success: 'Nodo nuevo si tiene éxito',
@@ -226,6 +241,12 @@ export default {
       nodeUnknownPlaybook: "Nodo '{identifier}': no existe el playbook '{name}'",
       nodeUnknownRunner: "Nodo '{identifier}': no hay runner '{runner}'",
       bothKeys: 'El archivo tiene {first} y {second}: deja solo uno.',
+      conditionNoKey: "El nodo '{identifier}': su enlace condicional a '{to}' no tiene clave de artefacto.",
+      conditionBadTrigger:
+        "El nodo '{identifier}': su enlace condicional a '{to}' tiene un disparador desconocido '{trigger}'.",
+      conditionBadOperator:
+        "El nodo '{identifier}': su enlace condicional a '{to}' tiene un operador desconocido '{operator}'.",
+      linkTwice: "El nodo '{identifier}' enlaza dos veces con '{to}'.",
     },
   },
   workflow: {

@@ -194,10 +194,25 @@ export default {
       job: '作业',
       templateOrJob: '模板或作业',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: '触发条件',
+    operator: '运算符',
+    operators: {
+      eq: '= 等于',
+      ne: '≠ 不等于',
+    },
+    artifactKey: '工件键',
+    artifactKeyHint: '父节点通过 set_stats 传递的键。',
+    expectedValue: '期望值',
+    expectedValueHint: '先按 JSON 读取（true、3、列表），不匹配则按文本比较。',
+    matches: '匹配',
+    noMatch: '不匹配',
+    previewHintConditions: '点击节点使其失败或成功，点击条件连接使其匹配或不匹配。',
     kinds: {
       success: '成功时',
       failure: '失败时',
       always: '始终',
+      condition: '满足条件时',
     },
     addAfter: {
       success: '成功时新建节点',
@@ -222,6 +237,10 @@ export default {
       nodeUnknownPlaybook: "节点 '{identifier}'：没有 playbook '{name}'",
       nodeUnknownRunner: "节点 '{identifier}'：没有运行器 '{runner}'",
       bothKeys: '文件同时包含 {first} 和 {second}。只保留一个。',
+      conditionNoKey: "节点 '{identifier}'：到 '{to}' 的条件连接没有工件键。",
+      conditionBadTrigger: "节点 '{identifier}'：到 '{to}' 的条件连接的触发条件 '{trigger}' 未知。",
+      conditionBadOperator: "节点 '{identifier}'：到 '{to}' 的条件连接的运算符 '{operator}' 未知。",
+      linkTwice: "节点 '{identifier}' 两次连接到 '{to}'。",
     },
   },
   workflow: {

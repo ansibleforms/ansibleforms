@@ -58,7 +58,12 @@ describe("a list's dialogs : every typed or picked field has an icon", () => {
 const INPUT =
   /<(input|select|textarea|BsInput|BsDateTime|BsCron|BsRrule|BsInputList|BsInputSelectAdvanced)\b((?:[^>"]|"[^"]*")*?)\/?>/g;
 // the parts a dialog draws whose inputs are written in their own file
-const PARTS = ['components/AppWorkflowNodeFields.vue', 'components/AppRoleEditor.vue', 'components/AppEndChoice.vue'];
+const PARTS = [
+  'components/AppWorkflowNodeFields.vue',
+  'components/AppWorkflowConditionFields.vue',
+  'components/AppRoleEditor.vue',
+  'components/AppEndChoice.vue',
+];
 // the Visual editor (the reference this follows) is out of the rule's reach : its own dialogs
 // only ask a confirmation
 const SKIPPED = ['components/AppFormVisualEditor.vue'];

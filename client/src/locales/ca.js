@@ -196,10 +196,25 @@ export default {
       job: 'Job',
       templateOrJob: 'Plantilla o job',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: 'Disparador',
+    operator: 'Operador',
+    operators: {
+      eq: '= igual a',
+      ne: '≠ diferent de',
+    },
+    artifactKey: "Clau d'artefacte",
+    artifactKeyHint: 'Una clau que el node pare va passar amb set_stats.',
+    expectedValue: 'Valor esperat',
+    expectedValueHint: 'Es llegeix primer com a JSON (true, 3, una llista), si no es compara com a text.',
+    matches: 'coincideix',
+    noMatch: 'no coincideix',
+    previewHintConditions: 'Un clic fa fallar o tenir èxit un node, coincidir o no un enllaç condicional.',
     kinds: {
       success: 'Si té èxit',
       failure: 'Si falla',
       always: 'Sempre',
+      condition: 'Segons condició',
     },
     addAfter: {
       success: 'Node nou si té èxit',
@@ -226,6 +241,12 @@ export default {
       nodeUnknownPlaybook: "Node '{identifier}': no existeix el playbook '{name}'",
       nodeUnknownRunner: "Node '{identifier}': no hi ha cap runner '{runner}'",
       bothKeys: "El fitxer té {first} i {second}: deixa'n només un.",
+      conditionNoKey: "El node '{identifier}': el seu enllaç condicional a '{to}' no té clau d'artefacte.",
+      conditionBadTrigger:
+        "El node '{identifier}': el seu enllaç condicional a '{to}' té un disparador desconegut '{trigger}'.",
+      conditionBadOperator:
+        "El node '{identifier}': el seu enllaç condicional a '{to}' té un operador desconegut '{operator}'.",
+      linkTwice: "El node '{identifier}' enllaça dues vegades amb '{to}'.",
     },
   },
   workflow: {
