@@ -14,6 +14,11 @@
 /*  approval nodes, or a multistep with two approving steps,      */
 /*  never mixes the votes of one with the other.                  */
 /*                                                                */
+/*  An approval may need several approvers (approval.required, a  */
+/*  workflow node's required_approvals) : the distinct users who  */
+/*  approved in its round are counted, as Ascender's quorum. A    */
+/*  single reject ends it.                                        */
+/*                                                                */
 /******************************************************************/
 import { randomUUID } from 'crypto';
 import mysql from './db.model.js';
@@ -62,19 +67,38 @@ export function oneLine(comment) {
 }
 
 /**
- * The output line a vote prints in the job : who decided, and what they said.
+ * The output line a vote prints in the job : who voted, how far the quorum is when it needs
+ * several approvers, and what they said.
  *
  * Args:
  *   vote (string): approve or reject.
  *   username (string): who voted.
  *   comment (string|null): what they said.
+ *   progress (object|null): { count, required } : the approvals so far, the approvals needed ;
+ *     none for an approval one approver decides.
  *
  * Returns:
- *   string: e.g. "changed: [approved by alice] Looks right".
+ *   string: e.g. "changed: [approved by alice] Looks right", "changed: [approved by bob, 1 of 2]".
  */
-export function voteLine(vote, username, comment) {
+export function voteLine(vote, username, comment, progress = null) {
   const said = oneLine(comment);
-  return `changed: [${vote === 'approve' ? 'approved' : 'rejected'} by ${username}]${said ? ` ${said}` : ''}`;
+  const count = progress && progress.required > 1 ? `, ${progress.count} of ${progress.required}` : '';
+  return `changed: [${vote === 'approve' ? 'approved' : 'rejected'} by ${username}${count}]${said ? ` ${said}` : ''}`;
+}
+
+/**
+ * How many distinct approvers an approval needs : its required (a whole number of at least 1),
+ * else 1. No upper limit, as Ascender's required_approvals.
+ *
+ * Args:
+ *   approval (object|null): the approval as stored on the job.
+ *
+ * Returns:
+ *   number: the approvers needed.
+ */
+export function requiredOf(approval) {
+  const n = Number(approval?.required);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
 }
 
 /**
@@ -149,6 +173,59 @@ const ApprovalVote = {
       throw err;
     }
     return row;
+  },
+
+  /**
+   * How many distinct users approved a job in one round : what the quorum counts.
+   *
+   * Args:
+   *   jobId (number|string): the job.
+   *   round (string): the round, as its approval holds it ('' for a job that waited before).
+   *
+   * Returns:
+   *   Promise<number>: the approvers.
+   */
+  async approvalsIn(jobId, round) {
+    const rows = await mysql.do(
+      "SELECT COUNT(DISTINCT `user`, user_type) AS approvals FROM AnsibleForms.`approval_votes` WHERE job_id = ? AND round = ? AND vote = 'approve'",
+      [Number(jobId), String(round || '')],
+    );
+    return Number(rows?.[0]?.approvals || 0);
+  },
+
+  /**
+   * The jobs among some that a user already voted on in their current round : they are not asked
+   * again (the header's count of approvals, the jobs list).
+   *
+   * Args:
+   *   user (object): the user, its username and type.
+   *   jobs (object[]): the jobs waiting ({ id, approval }, the approval as stored : a JSON text
+   *     or an object).
+   *
+   * Returns:
+   *   Promise<Set<number>>: the ids of those the user voted on.
+   */
+  async votedBy(user, jobs) {
+    const waiting = (jobs || []).filter((j) => j && j.id !== undefined && j.id !== null);
+    if (!user?.username || !waiting.length) return new Set();
+    const rows = await mysql.do(
+      'SELECT job_id, round FROM AnsibleForms.`approval_votes` WHERE `user` = ? AND user_type = ? AND job_id IN (?)',
+      [String(user.username), String(user.type || 'local'), waiting.map((j) => Number(j.id))],
+    );
+    const roundOf = new Map(
+      waiting.map((j) => {
+        let approval = j.approval;
+        if (typeof approval === 'string') {
+          try {
+            approval = JSON.parse(approval);
+          } catch {
+            approval = null;
+          }
+        }
+        return [Number(j.id), String(approval?.round || '')];
+      }),
+    );
+    return new Set((rows || []).filter((r) => roundOf.get(Number(r.job_id)) === String(r.round || '')).map((r) => Number(r.job_id)));
   },
 
   /**

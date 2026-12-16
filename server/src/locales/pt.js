@@ -293,6 +293,7 @@ export default {
     failedApprove: "Falha ao aprovar a tarefa",
     failedReject: "Falha ao rejeitar a tarefa",
     alreadyVoted: "Já votou nesta aprovação.",
+    approvalCounted: "A sua aprovação da tarefa {id} foi contada: {count} de {required}.",
     failedVotes: "Falha ao ler os votos de aprovação",
     approved: "A tarefa {id} foi aprovada",
     rejected: "A tarefa {id} foi rejeitada",

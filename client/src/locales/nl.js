@@ -142,6 +142,8 @@ export default {
     name: 'Naam',
     timeout: 'Time-out (seconden)',
     timeoutHint: '0: wacht tot iemand goedkeurt of weigert.',
+    requiredApprovals: 'Vereiste goedkeuringen',
+    requiredApprovalsHint: 'Verschillende gebruikers die moeten goedkeuren; één afwijzing laat de node falen.',
     converge: 'Alle ouders moeten samenkomen',
     next: 'Daarna',
     unlink: 'Koppeling verwijderen',
@@ -2947,6 +2949,9 @@ export default {
     visualApprovalAllowSelf: 'De aanvrager mag zijn eigen job goedkeuren',
     visualApprovalAllowSelfHelp:
       'Uit: een andere goedkeurder moet hem goedkeuren. Een admin kan altijd elke job goedkeuren.',
+    visualApprovalRequired: 'Vereiste goedkeuringen',
+    visualApprovalRequiredHelp:
+      'Verschillende gebruikers die vooraf moeten goedkeuren; één afwijzing beëindigt de job.',
     visualApprovalTitle: 'Titel',
     visualApprovalMessage: 'Bericht',
     visualApprovers: 'Goedgekeurd door',
@@ -3497,6 +3502,8 @@ export default {
     votes: 'Stemmen',
     voteApproved: 'keurde goed',
     voteRejected: 'wees af',
+    approvals: 'Goedkeuringen',
+    youVoted: 'Je hebt over deze goedkeuring gestemd; ze wacht op de andere goedkeurders.',
     openJobDetails: 'Details van job {id} openen',
     jobId: 'job-id',
     details: 'details',

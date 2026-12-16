@@ -293,6 +293,7 @@ export default {
     failedApprove: "ジョブの承認に失敗しました",
     failedReject: "ジョブの却下に失敗しました",
     alreadyVoted: "この承認にはすでに投票しています。",
+    approvalCounted: "ジョブ {id} の承認を数えました: {required} 件中 {count} 件。",
     failedVotes: "承認の投票を読み込めませんでした",
     approved: "ジョブ {id} は承認されました",
     rejected: "ジョブ {id} は却下されました",

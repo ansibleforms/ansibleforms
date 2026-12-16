@@ -180,7 +180,8 @@ export function isOwnJob(job, profile) {
 /**
  * Whether the user may decide on a job waiting for approval at all, Reject included, as the jobs
  * page decides it (an admin any, else one of the roles the job's approval names ; none named,
- * anyone who sees it). The requester may always reject (withdraw) their own job.
+ * anyone who sees it). The requester may always reject (withdraw) their own job. Not when they
+ * already voted on it.
  *
  * Args:
  *   job (object): the job, its approval a JSON string (the list) or an object.
@@ -190,6 +191,8 @@ export function isOwnJob(job, profile) {
  *   boolean: true when it may.
  */
 export function mayDecide(job, profile) {
+  // already voted on this approval (an approval needing several approvers) : asked no more
+  if (job?.voted === true) return false;
   const roles = profile?.roles || [];
   if (roles.includes('admin')) return true;
   const approval = approvalOf(job);

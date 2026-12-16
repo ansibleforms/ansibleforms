@@ -296,6 +296,7 @@ export default {
     failedApprove: "Error al aprobar el trabajo",
     failedReject: "Error al rechazar el trabajo",
     alreadyVoted: "Ya ha votado en esta aprobación.",
+    approvalCounted: "Su aprobación del trabajo {id} se ha contado: {count} de {required}.",
     failedVotes: "Error al leer los votos de aprobación",
     approved: "El trabajo {id} ha sido aprobado",
     rejected: "El trabajo {id} ha sido rechazado",

@@ -297,6 +297,7 @@ export default {
     failedApprove: "No s'ha pogut aprovar la tasca",
     failedReject: "No s'ha pogut rebutjar la tasca",
     alreadyVoted: "Ja has votat en aquesta aprovació.",
+    approvalCounted: "La teva aprovació de la feina {id} s'ha comptat: {count} de {required}.",
     failedVotes: "No s'han pogut llegir els vots d'aprovació",
     approved: "La tasca {id} s'ha aprovat",
     rejected: "La tasca {id} s'ha rebutjat",

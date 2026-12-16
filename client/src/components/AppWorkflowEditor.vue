@@ -244,6 +244,7 @@ const EMPTY_DRAFT = {
   type: 'job_template',
   name: '',
   timeout: 0,
+  required_approvals: 1,
   inventory: '',
   credentials: [],
   limit: '',
@@ -339,7 +340,13 @@ function createNode() {
     const added = editAddNode(
       text,
       w.wi,
-      { identifier: d.identifier, type: d.type, name: d.name, timeout: d.timeout },
+      {
+        identifier: d.identifier,
+        type: d.type,
+        name: d.name,
+        timeout: d.timeout,
+        required_approvals: d.required_approvals,
+      },
       w.parent ? { identifier: w.parent, kind: w.kind, condition: w.condition } : null,
     );
     let next = added.text;
@@ -376,7 +383,8 @@ function createNode() {
  * Changes the selected node.
  *
  * Args:
- *   key (string): 'identifier', 'type', 'name', 'timeout', 'converge' or a run setting.
+ *   key (string): 'identifier', 'type', 'name', 'timeout', 'required_approvals', 'converge' or a
+ *     run setting.
  *   value (any): the value.
  */
 function setNode(key, value) {

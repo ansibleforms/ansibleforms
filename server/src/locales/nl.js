@@ -293,6 +293,7 @@ export default {
     failedApprove: "Kan job niet goedkeuren",
     failedReject: "Kan job niet afwijzen",
     alreadyVoted: "U hebt al gestemd over deze goedkeuring.",
+    approvalCounted: "Je goedkeuring van job {id} is geteld: {count} van {required}.",
     failedVotes: "Kan de goedkeuringsstemmen niet lezen",
     approved: "Job {id} is goedgekeurd",
     rejected: "Job {id} is afgewezen",

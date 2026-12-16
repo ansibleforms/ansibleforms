@@ -1779,6 +1779,10 @@
                   },
                   "allowSelf": {
                     "type": "boolean"
+                  },
+                  "required": {
+                    "type": "integer",
+                    "minimum": 1
                   }
                 },
                 "additionalProperties": false
@@ -1837,6 +1841,10 @@
             },
             "allowSelf": {
               "type": "boolean"
+            },
+            "required": {
+              "type": "integer",
+              "minimum": 1
             }
           },
           "additionalProperties": false
@@ -6750,6 +6758,10 @@
                     },
                     "allowSelf": {
                       "type": "boolean"
+                    },
+                    "required": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   },
                   "additionalProperties": false
@@ -6808,6 +6820,10 @@
               },
               "allowSelf": {
                 "type": "boolean"
+              },
+              "required": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "additionalProperties": false
