@@ -3557,6 +3557,8 @@ export default {
     abortJob: 'Avorta la tasca',
     abortConfirm: 'Avortar la tasca {id}?',
     relaunchJob: 'Rellança la tasca',
+    relaunchOff: 'El formulari no permet tornar a llançar aquesta feina.',
+    relaunchNoForm: "El formulari d'aquesta feina ja no existeix o no hi tens accés.",
     relaunchAsk: 'Rellançar la tasca {id}?',
     relaunchChoose: 'Tria com vols rellançar la tasca',
     relaunchVerbose: 'Mode detallat',

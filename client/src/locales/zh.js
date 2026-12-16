@@ -3338,6 +3338,8 @@ export default {
     abortJob: '中止作业',
     abortConfirm: '中止作业 {id}？',
     relaunchJob: '重新运行作业',
+    relaunchOff: '该表单不允许重新启动此作业。',
+    relaunchNoForm: '此作业的表单已不存在或你无权使用。',
     relaunchAsk: '重新运行作业 {id}?',
     relaunchChoose: '选择重新运行作业的方式',
     relaunchVerbose: '详细模式',

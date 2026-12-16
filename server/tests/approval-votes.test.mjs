@@ -335,7 +335,7 @@ describe("a quorum of approvers", () => {
 
   test("the jobs list marks the waiting jobs the user voted on", () => {
     const src = read("src/models/job.model.js");
-    expect(src.match(/return await markVoted\(user, await mysql\.do\(query, /g)).toHaveLength(2);
+    expect(src.match(/await markVoted\(user, await mysql\.do\(query, /g)).toHaveLength(2);
     expect(src).toMatch(/for \(const r of waiting\) if \(voted\.has\(Number\(r\.id\)\)\) r\.voted = true;/);
   });
 });

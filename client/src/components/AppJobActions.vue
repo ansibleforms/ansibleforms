@@ -65,6 +65,10 @@ const emit = defineEmits(['relaunch', 'pause', 'resume', 'abort', 'delete', 'rev
 const profile = computed(() => store.profile);
 const admin = computed(() => store.isAdmin);
 // Relaunch : an ended job this user may relaunch, once its choices are read
+// why Relaunch is off : the form turns it off, or the form is gone (removed, or out of the roles)
+const relaunchOffHint = computed(() =>
+  props.job?.relaunch_off === 'gone' ? t('jobs.relaunchNoForm') : t('jobs.relaunchOff'),
+);
 const showRelaunch = computed(() => props.relaunchReady && canRelaunchJob(props.job, profile.value, admin.value));
 // Pause : a running workflow or playbook that can pause, left of Abort, as in its bar
 const showPause = computed(() => pauseOffered(props.job) && canManageJob(props.job, profile.value, admin.value));
@@ -79,11 +83,17 @@ const showReview = computed(() => props.job.status == 'approve' && mayDecide(pro
   <!-- inert : the native attribute (no click, no focus, no hover), the buttons' look unchanged -->
   <div class="d-flex justify-content-end align-items-center gap-2" :inert="props.inert || undefined">
     <template v-if="showRelaunch">
+      <!-- a job whose form does not let it be relaunched (allowRelaunch: false, the server's
+           relaunchable) : shown, disabled, why said on hover (on a wrapper : a disabled button
+           takes no hover) -->
+      <span v-if="props.job.relaunchable === false" class="d-inline-block" :title="relaunchOffHint">
+        <BsButton icon="redo" cssClass="text-nowrap" disabled>{{ t('jobs.relaunchJob') }}</BsButton>
+      </span>
       <!-- a second choice (the failed hosts) : the split button the form's Submit is, its main part
            a full relaunch ; none : the plain Relaunch button -->
       <!-- outline-primary : the plain Relaunch's look (BsButton), only a caret more -->
       <BsDropdownButton
-        v-if="props.relaunchMenu.length"
+        v-else-if="props.relaunchMenu.length"
         colorClass="outline-primary"
         icon="redo"
         :label="t('jobs.relaunchJob')"

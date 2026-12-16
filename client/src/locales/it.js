@@ -3482,6 +3482,8 @@ export default {
     abortJob: 'Interrompi job',
     abortConfirm: 'Interrompere il job {id}?',
     relaunchJob: 'Rilancia job',
+    relaunchOff: 'Il modulo non consente di rilanciare questo job.',
+    relaunchNoForm: 'Il modulo di questo job non esiste più o non è disponibile per te.',
     relaunchAsk: 'Rilanciare il job {id}?',
     relaunchChoose: 'Scegli come rilanciare il job',
     relaunchVerbose: 'Modalità verbosa',

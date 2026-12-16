@@ -3558,6 +3558,8 @@ export default {
     abortJob: 'Interrompre le job',
     abortConfirm: 'Interrompre le job {id} ?',
     relaunchJob: 'Relancer le job',
+    relaunchOff: 'Le formulaire ne permet pas de relancer ce job.',
+    relaunchNoForm: "Le formulaire de ce job n'existe plus ou ne vous est pas accessible.",
     relaunchAsk: 'Relancer le job {id} ?',
     relaunchChoose: 'Choisissez comment relancer le job',
     relaunchVerbose: 'Mode verbeux',

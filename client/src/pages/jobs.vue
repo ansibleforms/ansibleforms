@@ -1834,14 +1834,23 @@ onMounted(async () => {
                             canRelaunchJobs &&
                             canManage(j)
                           "
+                          :title="
+                            j.relaunchable === false
+                              ? t(j.relaunch_off === 'gone' ? 'jobs.relaunchNoForm' : 'jobs.relaunchOff')
+                              : undefined
+                          "
                         >
+                          <!-- a job whose form does not let it be relaunched : shown, disabled -->
                           <a
                             class="dropdown-item"
+                            :class="{ 'disabled text-muted': j.relaunchable === false }"
                             href="#"
                             @click.prevent="
-                              tempJobId = j.id;
-                              relaunchScope = 'all';
-                              showRelaunch = true;
+                              if (j.relaunchable !== false) {
+                                tempJobId = j.id;
+                                relaunchScope = 'all';
+                                showRelaunch = true;
+                              }
                             "
                             ><font-awesome-icon icon="redo" class="me-2" />{{ t('jobs.relaunch') }}</a
                           >

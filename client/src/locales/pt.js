@@ -3488,6 +3488,8 @@ export default {
     abortJob: 'Interromper tarefa',
     abortConfirm: 'Interromper a tarefa {id}?',
     relaunchJob: 'Relançar tarefa',
+    relaunchOff: 'O formulário não permite relançar esta tarefa.',
+    relaunchNoForm: 'O formulário desta tarefa já não existe ou não está disponível para si.',
     relaunchAsk: 'Relançar a tarefa {id}?',
     relaunchChoose: 'Escolha como relançar a tarefa',
     relaunchVerbose: 'Modo detalhado',
