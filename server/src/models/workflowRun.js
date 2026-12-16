@@ -41,7 +41,7 @@ import mysql from "./db.model.js";
 import Repository from "./repository.model.js";
 import Errors from "../lib/errors.js";
 import Runner from "./runner.model.js";
-import ApprovalVote, { requiredOf } from "./approvalVote.model.js";
+import ApprovalVote, { requiredOf, timeoutOf, onTimeoutOf } from "./approvalVote.model.js";
 import { workflowsOf, mentionsWorkflowsKey, workflowErrors, nextStep, workflowFailed, varsOf, ancestorArtifacts, unmetConditionLines } from "../lib/workflowDefs.js";
 import { workflowSummaryLines } from "../lib/workflowSummary.js";
 import { workflowHash, carriedNodes } from "../lib/workflowRelaunch.js";
@@ -770,7 +770,7 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
 
   // ─── the approval the workflow job waits on (one at a time ; others queue) ───
   const approvals = [];
-  let waiting = null; // { identifier, since, timeout }
+  let waiting = null; // { identifier, since }
   /**
    * Holds the workflow job on an approval node : its APPROVE line, status 'approve' and the
    * notification.
@@ -795,6 +795,11 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
       // the distinct approvers it needs : the node's own (Ascender's required_approvals), else the
       // form's approval's, else one
       required: node.required_approvals || requiredOf(formObj.approval),
+      // how long it waits, in seconds : the node's own (AWX's timeout), else the form's approval's ;
+      // and what it becomes then (Ascender's on_timeout, else the form's onTimeout) - ended by the
+      // approval timeouts system task (Job.expireApprovals)
+      timeout: node.timeout || timeoutOf(formObj.approval),
+      onTimeout: node.on_timeout || onTimeoutOf(formObj.approval),
     };
     await print(`APPROVE [${node.name}] ${"*".repeat(Math.max(5, 69 - node.name.length))}`);
     // only a running job waits : one that is not (abandoned, ended) would read as never
@@ -805,7 +810,7 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
       logger.warning(`Workflow job ${jobid} is no longer running: not waiting on approval node ${node.identifier}`);
       return false;
     }
-    waiting = { identifier: node.identifier, since: Date.now(), timeout: node.timeout };
+    waiting = { identifier: node.identifier, since: Date.now() };
     try {
       await Job.sendApprovalNotification(approval, extravars, jobid);
     } catch (e) {
@@ -814,7 +819,8 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
     return true;
   };
   /**
-   * Where the approval waited on stands : approved (the job running again), rejected, timed out.
+   * Where the approval waited on stands : approved (the job running again), rejected. A timeout
+   * is one of them : the approval timeouts system task approves or rejects it (Job.expireApprovals).
    *
    * Returns:
    *   Promise<string|null>: 'successful', 'failed' or null (still waiting).
@@ -824,11 +830,6 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
     if (jobStatus === "rejected") {
       // the workflow job goes on : only the node was rejected
       await Job.transitionStatus(jobid, ["rejected"], { status: "running", end: null });
-      return "failed";
-    }
-    if (jobStatus === "approve" && waiting.timeout > 0 && Date.now() - waiting.since > waiting.timeout * 1000) {
-      await Job.transitionStatus(jobid, ["approve"], { status: "running", end: null });
-      await print(`changed: [${waiting.identifier} timed out after ${waiting.timeout}s]`, "stderr");
       return "failed";
     }
     return null;

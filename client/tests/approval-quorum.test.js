@@ -28,7 +28,7 @@ describe('how far an approval is', () => {
       ]),
       boss,
     );
-    expect(p).toEqual({ approvals: 2, required: 3, voted: false, mine: null });
+    expect(p).toEqual({ approvals: 2, required: 3, voted: false, mine: null, expires: null, timedOut: null });
   });
 
   it("knows the user's own vote, and reads the approval as the list sends it", () => {
@@ -69,7 +69,7 @@ describe('who already voted is asked no more', () => {
 
   it("the job's card shows how many approved while it waits", () => {
     const facts = read('src/components/AppJobFacts.vue');
-    expect(facts).toMatch(/v-if="!collapsed && \(votes\.length \|\| waitingQuorum\)" class="af-job-votes"/);
+    expect(facts).toMatch(/v-if="!collapsed && \(votes\.length \|\| waitingQuorum \|\| timedOut\)" class="af-job-votes"/);
     expect(facts).toMatch(/t\('jobs\.countOf', \{ n: waitingQuorum\.approvals, total: waitingQuorum\.required \}\)/);
     // a pure module : the start-up screen draws the card without the app's state
     expect(facts).toMatch(/import \{ approvalProgress \} from '@\/lib\/approvalProgress';/);

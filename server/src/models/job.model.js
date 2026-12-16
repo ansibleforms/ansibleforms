@@ -11,7 +11,7 @@ import appConfig from "../../config/app.config.js";
 import mysql from "./db.model.js";
 import NotificationChannel from "./notificationChannel.model.js";
 import Form from "./form.model.js";
-import ApprovalVote, { voteLine, commentOf, requiredOf } from "./approvalVote.model.js";
+import ApprovalVote, { voteLine, commentOf, requiredOf, timeoutOf, onTimeoutOf, timeoutLine } from "./approvalVote.model.js";
 import Expression from "./expression.model.js";
 import Query from "./query.model.js";
 import { resolveFormQuery } from "../lib/queryPolicy.js";
@@ -2293,7 +2293,7 @@ async function failJobOnError(jobid, err, what) {
 }
 
 
-Job.continue = async function ({ form, user, credentials = {}, extravars = {}, jobid, comment = null, progress = null }) {
+Job.continue = async function ({ form, user, credentials = {}, extravars = {}, jobid, comment = null, progress = null, line = null }) {
   const creds = credentials; // Alias for backward compatibility internally
   var formObj;
   // we load it, it's an actual form
@@ -2331,7 +2331,8 @@ Job.continue = async function ({ form, user, credentials = {}, extravars = {}, j
   // who approved it, the quorum reached when it needed several, and what they said
   // (models/approvalVote.model.js)
   await Job.printJobOutput(
-    voteLine("approve", user.username, comment, progress),
+    // or the line of an approval that timed out and approves itself (Job.expireApprovals)
+    line || voteLine("approve", user.username, comment, progress),
     "stdout",
     jobid,
     ++counter
@@ -3381,7 +3382,20 @@ Job.sendStatusNotification = async function (jobid) {
     return false;
   }
 };
-Job.sendEventNotification = async function (jobid, eventType, user = null) {
+/**
+ * Sends a job event's notification (the form's notifications.onEvent) by mail and to its channels.
+ *
+ * Args:
+ *   jobid (number|string): the job.
+ *   eventType (string): launch, relaunch, delete, approve, reject or timeout.
+ *   user (object|null): who did it, named in the sentence ; none for what no one did.
+ *   message (string|null): the sentence itself, when the event's own does not say it all (a
+ *     timeout : approved or rejected, after how long).
+ *
+ * Returns:
+ *   Promise<boolean>: true when something was sent.
+ */
+Job.sendEventNotification = async function (jobid, eventType, user = null, message = null) {
   try {
     logger.notice(`Sending ${eventType} notification for jobid ${jobid}`);
     var adminUser = {
@@ -3409,7 +3423,7 @@ Job.sendEventNotification = async function (jobid, eventType, user = null) {
     }
 
     // Event-specific subject and message content, in the server's language
-    const eventMessage = Job.eventMessage(eventType, user);
+    const eventMessage = message || Job.eventMessage(eventType, user);
 
     var subject = Job.mailSubject(job, jobid, Job.mailWord('event', eventType));
     const { mail: mailChannels, others } = await Job._splitChannels(channels);
@@ -3498,6 +3512,74 @@ Job.eventMessage = function (eventType, user) {
   if (!username) return i18n.t(null, `email.jobevent.${eventType}`);
   return i18n.t(null, `email.jobevent.${eventType}By`, { user: Helpers.htmlEscape(String(username)) });
 };
+// who continues a job whose approval timed out and approves itself : no one, the app (its roles
+// read the form as an admin's ; its name is in no line, Job.continue is given the timeout's)
+const TIMEOUT_USER = Object.freeze({ username: "AnsibleForms", type: "system", roles: ["admin"], options: {} });
+
+/**
+ * Ends the approvals that timed out (the approval timeouts system task, every minute) : each job
+ * waiting past its approval's expires is approved or rejected as its onTimeout says (rejected by
+ * default), as Ascender's on_timeout. A workflow's approval node runs on or fails ; any other job
+ * continues or ends rejected. The approval is marked timedOut (approve or reject), the output says
+ * after how long, and the timeout event's notification goes out. A timeout is no vote. A human
+ * decision at the same moment wins or loses as a whole (the status changes only from approve).
+ *
+ * Args:
+ *   now (Date): the moment to compare with (now when not given).
+ *
+ * Returns:
+ *   Promise<number>: how many approvals it ended.
+ */
+Job.expireApprovals = async function (now = new Date()) {
+  const rows = await mysql.do(
+    "SELECT id, form, job_type, approval, extravars, credentials FROM AnsibleForms.`jobs` WHERE status='approve' AND approval IS NOT NULL AND JSON_VALID(approval) AND JSON_EXTRACT(approval, '$.expires') IS NOT NULL",
+    undefined,
+    true
+  );
+  let ended = 0;
+  for (const row of rows || []) {
+    const approval = safeParse(row.approval, null, `job.approval id=${row.id}`);
+    const expires = Date.parse(approval?.expires);
+    if (!approval || !Number.isFinite(expires) || expires > now.getTime()) continue;
+    const outcome = onTimeoutOf(approval);
+    const seconds = timeoutOf(approval);
+    const line = timeoutLine(outcome, seconds);
+    const marked = JSON.stringify({ ...approval, timedOut: outcome });
+    try {
+      if (outcome === "reject") {
+        const moved = await Job.transitionStatus(row.id, ["approve"], { status: "rejected", end: getTimestamp(), approval: marked });
+        if (!moved) continue;
+        await Job.printJobOutput(line, "stderr", row.id, (await Job.lastOrder(row.id)) + 1);
+      } else if (row.job_type === "workflow") {
+        // its run sees it running again : the approval node passes
+        const moved = await Job.transitionStatus(row.id, ["approve"], { status: "running", end: null, approval: marked });
+        if (!moved) continue;
+        await Job.printJobOutput(line, "stdout", row.id, (await Job.lastOrder(row.id)) + 1);
+      } else {
+        // marked while it still waits, then continued as an approval continues it
+        const marking = await mysql.do("UPDATE AnsibleForms.`jobs` SET approval=? WHERE id=? AND status='approve'", [marked, row.id]);
+        if (!marking?.affectedRows) continue;
+        const result = await Job.continue({
+          form: row.form,
+          user: TIMEOUT_USER,
+          credentials: safeParse(row.credentials, {}, `job.credentials id=${row.id}`) || {},
+          extravars: safeParse(row.extravars, {}, `job.extravars id=${row.id}`) || {},
+          jobid: row.id,
+          line,
+        });
+        if (!result) continue;
+      }
+      logger.notice(`Job ${row.id}: its approval timed out after ${seconds} seconds and was ${outcome === "approve" ? "approved" : "rejected"}`);
+      ended++;
+      const message = i18n.t(null, outcome === "approve" ? "email.jobevent.timeoutApproved" : "email.jobevent.timeoutRejected", { seconds });
+      await Job.sendEventNotification(row.id, "timeout", null, message);
+    } catch (err) {
+      logger.error(`Job ${row.id}: ending its timed out approval failed: ${err.message || err}`);
+    }
+  }
+  return ended;
+};
+
 /**
  * Rejects a job waiting for approval : it ends rejected, however many approved before (a single
  * reject ends it, as Ascender's). The vote is kept first, with its comment, one per user and round
@@ -3945,7 +4027,7 @@ const CHANGES_A_JOB = [
   // createOutputOnce : a socket runner's or a builder's output line, shown live as any other
   "create", "update", "endJobStatus", "printJobOutput", "createOutput", "createOutputOnce", "replaceTrackedOutput",
   "deleteOutput", "delete", "abort", "requestAbort", "resetAbortRequested", "abandon",
-  "abandonOwn", "abandonDeadNodes", "removeOlderThan", "approve", "reject", "continue",
+  "abandonOwn", "abandonDeadNodes", "removeOlderThan", "approve", "reject", "continue", "expireApprovals",
   // the conditional writes : a status moved (an approval gate, a step's approval), a step begun
   "transitionStatus", "claimNextStep",
   // a pause asked, reached, taken back ; a resume

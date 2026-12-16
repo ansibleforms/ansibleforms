@@ -172,6 +172,8 @@ const votes = computed(() => (Array.isArray(props.job?.votes) ? props.job.votes 
 const severalApprovals = computed(() => new Set(votes.value.map((v) => v.round)).size > 1);
 // a job waiting on an approval that needs several approvers : how many approved so far, shown
 // beside the title, the section shown before the first vote too
+// an approval whose timeout decided it (onTimeout) : approve or reject, said under the votes
+const timedOut = computed(() => (props.job?.approval ? approvalProgress(props.job, null).timedOut : null));
 const waitingQuorum = computed(() => {
   if (props.job?.status !== 'approve') return null;
   const progress = approvalProgress(props.job, null);
@@ -346,14 +348,14 @@ const waitingQuorum = computed(() => {
       <div v-for="i in blankFacts" :key="'blank' + i" class="af-job-fact af-job-fact-blank" aria-hidden="true" />
     </dl>
     <!-- the votes on its approvals, under the facts : one line each, its comment after it -->
-    <div v-if="!collapsed && (votes.length || waitingQuorum)" class="af-job-votes">
+    <div v-if="!collapsed && (votes.length || waitingQuorum || timedOut)" class="af-job-votes">
       <div class="af-job-votes-title">
         <FaIcon icon="check-to-slot" />{{ t('jobs.votes')
         }}<span v-if="waitingQuorum" class="af-job-fact-note">{{
           t('jobs.countOf', { n: waitingQuorum.approvals, total: waitingQuorum.required })
         }}</span>
       </div>
-      <ul v-if="votes.length">
+      <ul v-if="votes.length || timedOut">
         <li v-for="v in votes" :key="v.id">
           <FaIcon
             :icon="v.vote === 'approve' ? 'circle-check' : 'circle-xmark'"
@@ -364,6 +366,11 @@ const waitingQuorum = computed(() => {
           <span v-if="severalApprovals && v.title" class="af-job-fact-note">{{ v.title }}</span>
           <span class="af-job-vote-time">{{ formatTime(v.created_at) }}</span>
           <span v-if="v.comment" class="af-job-vote-comment">{{ v.comment }}</span>
+        </li>
+        <!-- no one decided : its timeout did -->
+        <li v-if="timedOut">
+          <FaIcon icon="hourglass-end" :class="timedOut === 'approve' ? 'af-vote-approve' : 'af-vote-reject'" />
+          {{ timedOut === 'approve' ? t('jobs.timedOutApproved') : t('jobs.timedOutRejected') }}
         </li>
       </ul>
     </div>

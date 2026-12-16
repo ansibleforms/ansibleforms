@@ -334,6 +334,8 @@ export default {
       deleteBy: "Job is verwijderd door {user}.",
       approveBy: "Job is goedgekeurd door {user} en wordt verder uitgevoerd.",
       rejectBy: "Job is afgewezen door {user}.",
+      timeoutApproved: "De goedkeuring van de job verliep na {seconds} seconden en werd automatisch verleend.",
+      timeoutRejected: "De goedkeuring van de job verliep na {seconds} seconden en werd afgewezen.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title
@@ -345,6 +347,7 @@ export default {
         delete: "Verwijderd",
         approve: "Goedgekeurd",
         reject: "Afgewezen",
+        timeout: "Verlopen",
       },
       status: {
         success: "Geslaagd",

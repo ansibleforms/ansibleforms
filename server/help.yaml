@@ -941,6 +941,18 @@
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
       real environment (or with ALLOW_ENV_EDIT=0), the page shows it read only.
+  - name: APPROVAL_TIMEOUTS_CRON
+    version: 7.12.0
+    type: string
+    allowed: a cron of 5 fields (minute hour day month weekday) that runs again
+    short: End expired approvals schedule (cron)
+    default: "* * * * *"
+    description: |
+      When the End expired approvals system task runs: it approves or rejects the jobs whose approval timed out (the approval's `timeout` and `onTimeout`).
+      A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every minute.
+      Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
+      managed settings file and applies it at once on every node, without a restart. Set in the
+      real environment (or with ALLOW_ENV_EDIT=0), the page shows it read only.
   - name: RUNNER_DISPATCH_SECONDS
     version: 7.8.0
     type: number
@@ -3061,7 +3073,9 @@
             **Approvals with a quorum (7.12.0)**, as Ascender's: an approval node's
             `unified_job_template` may say `required_approvals`, the number of distinct users that
             must approve before it passes ; without it, the form's `approval.required`, else one. A
-            single reject fails the node.
+            single reject fails the node. Its `timeout` (seconds, AWX's) and `on_timeout` (`approve`
+            or `deny`, Ascender's) say how long it waits and what it becomes then ; without them,
+            the form's `approval.timeout` and `onTimeout`.
 
             `if_extra_var` and a conditional link test different things: `if_extra_var` is a node's
             own condition, on the form's extravars, and a node whose condition is not met is
@@ -6671,6 +6685,29 @@
               How many distinct users must approve before the job runs, as Ascender's quorum. Until then the job keeps waiting, and each approval shows in its output (`approved by alice, 1 of 2`) and its votes.
               A single reject ends it, however many approved before. Each user votes once on an approval: who approved does not reject afterwards. An admin counts as one approver.
               A workflow's approval node may say its own (`required_approvals`, Ascender's), else it takes this one. (Added in 7.12.0)
+          - name: timeout
+            type: number
+            required: false
+            default: 0
+            allowed: a whole number of seconds, 0 for none
+            short: How long it waits
+            description: |
+              How long the job waits for its approval, in seconds, as AWX's and Ascender's approval timeout. 0 (the default) waits until someone decides.
+              When it runs out, the End expired approvals system task (every minute, APPROVAL_TIMEOUTS_CRON) decides as `onTimeout` says: the output says so (`expired after 7200 seconds`), and the `timeout` event's notification goes out. A timeout is no vote.
+              A workflow's approval node takes its own `timeout`, else this one. (Added in 7.12.0)
+          - name: onTimeout
+            type: string
+            required: false
+            default: reject
+            choices:
+            - name: reject
+              description: The job ends rejected (a workflow's approval node fails)
+            - name: approve
+              description: The job runs on, as if approved
+            short: What a timeout decides
+            description: |
+              What the approval becomes when its `timeout` runs out, as Ascender's `on_timeout`: `reject` (the default) or `approve`, for an approval that should carry on unless someone objects.
+              With `required` above 1, it decides however many approved by then. A workflow's approval node takes its own `on_timeout` (`approve` or `deny`), else this one. (Added in 7.12.0)
           examples:
           - name: Remove host
             language: YAML
@@ -6767,6 +6804,8 @@
               description: Job approval is granted
             - name: reject
               description: Job approval is rejected
+            - name: timeout
+              description: Job approval timed out, and was approved or rejected (onTimeout)
             short: Job trigger events
             description: |
               A list of job lifecycle events (triggers) you want to send a notification on.<br>

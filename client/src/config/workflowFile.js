@@ -283,7 +283,8 @@ export function workflowsKeyOf(doc) {
  *     line), bothKeys (true when it gives both WORKFLOWS_KEYS, with bothKeysLine : the second
  *     one's line), workflows : [{ name, description, line, nodes : [{ identifier, type, name
  *     (what it runs : a playbook's path for a job template), timeout, required_approvals (an
- *     approval's approvers needed, '' when it does not say), converge, success,
+ *     approval's approvers needed, '' when it does not say), on_timeout (approve, deny or ''),
+ *     converge, success,
  *     failure, always, conditions ([{ to, trigger, key, operator, value }]), inventory,
  *     credentials, limit, job_tags, skip_tags, verbosity, diff_mode, job_type, line }] }] }.
  */
@@ -312,6 +313,8 @@ export function workflowFileOf(text) {
         timeout: YAML.isMap(ujt) ? textOf(ujt.get('timeout', true)) : '',
         // an approval's approvers needed (Ascender's required_approvals) : '' when it does not say
         required_approvals: YAML.isMap(ujt) ? textOf(ujt.get('required_approvals', true)) : '',
+        // what its timeout decides (Ascender's on_timeout : approve or deny) : '' when it does not say
+        on_timeout: YAML.isMap(ujt) ? textOf(ujt.get('on_timeout', true)) : '',
         converge: textOf(n.get('all_parents_must_converge', true)) === 'true',
         success: linksOf(n, 'success'),
         failure: linksOf(n, 'failure'),
@@ -868,7 +871,8 @@ export function approversOf(value) {
  *   text (string): the file.
  *   wfIndex (number): the workflow's place.
  *   node (object): { identifier (made free of the others'), type, name, timeout (an
- *     approval's, seconds), required_approvals (an approval's approvers needed, 1 when none) }.
+ *     approval's, seconds), required_approvals (an approval's approvers needed, 1 when none),
+ *     on_timeout (what an approval's timeout decides : approve, else deny) }.
  *   from (object): { identifier, kind, condition } : the node it runs after, and on what
  *     (optional) ; a kind 'condition' with its condition ({ trigger, artifact_key, operator,
  *     expected_value }).
@@ -887,6 +891,8 @@ export function editAddNode(text, wfIndex, node, from = null) {
     ujt.description = '';
     ujt.timeout = Number(node.timeout) || 0;
     ujt.required_approvals = approversOf(node.required_approvals);
+    // what a timeout decides (Ascender's on_timeout, its default deny)
+    ujt.on_timeout = node.on_timeout === 'approve' ? 'approve' : 'deny';
   }
   seq.items.push(
     doc.createNode({
@@ -914,7 +920,8 @@ export function editAddNode(text, wfIndex, node, from = null) {
  *   text (string): the file.
  *   wfIndex (number): the workflow's place.
  *   identifier (string): the node.
- *   key (string): 'identifier', 'type', 'name', 'timeout', 'required_approvals', 'converge' or one
+ *   key (string): 'identifier', 'type', 'name', 'timeout', 'required_approvals', 'on_timeout',
+ *     'converge' or one
  *     of NODE_RUN_KEYS.
  *   value (any): the value.
  *
@@ -954,15 +961,19 @@ export function editNode(text, wfIndex, identifier, key, value) {
         if (!ujt.has('description')) ujt.set('description', '');
         if (!ujt.has('timeout')) ujt.set('timeout', 0);
         if (!ujt.has('required_approvals')) ujt.set('required_approvals', 1);
+        if (!ujt.has('on_timeout')) ujt.set('on_timeout', 'deny');
       } else {
         ujt.delete('description');
         ujt.delete('timeout');
         ujt.delete('required_approvals');
+        ujt.delete('on_timeout');
       }
     } else if (key === 'timeout') {
       ujt.set('timeout', Number(value) || 0);
     } else if (key === 'required_approvals') {
       ujt.set('required_approvals', approversOf(value));
+    } else if (key === 'on_timeout') {
+      ujt.set('on_timeout', value === 'approve' ? 'approve' : 'deny');
     } else {
       ujt.set(key, value);
     }

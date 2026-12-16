@@ -377,7 +377,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["any", "launch", "relaunch", "delete", "approve", "reject"]
+            "enum": ["any", "launch", "relaunch", "delete", "approve", "reject", "timeout"]
           }
         },
         "recipients": {
@@ -524,7 +524,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "enum": ["any", "launch", "relaunch", "delete", "approve", "reject"]
+                  "enum": ["any", "launch", "relaunch", "delete", "approve", "reject", "timeout"]
                 }
               },
               "recipients": {
@@ -573,7 +573,9 @@
                 "items": { "type": "string", "minLength": 1 }
               },
               "allowSelf": {"type": "boolean"},
-              "required": {"type": "integer", "minimum": 1}
+              "required": {"type": "integer", "minimum": 1},
+              "timeout": {"type": "integer", "minimum": 0},
+              "onTimeout": {"type": "string", "enum": ["approve", "reject"]}
             },
             "additionalProperties": false
           }

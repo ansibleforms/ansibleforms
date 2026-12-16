@@ -342,6 +342,8 @@ export default {
       approveBy:
         "Job wurde von {user} freigegeben und wird weiter ausgefuehrt.",
       rejectBy: "Job wurde von {user} abgelehnt.",
+      timeoutApproved: "Die Genehmigung des Jobs lief nach {seconds} Sekunden ab und wurde automatisch erteilt.",
+      timeoutRejected: "Die Genehmigung des Jobs lief nach {seconds} Sekunden ab und wurde abgelehnt.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title
@@ -353,6 +355,7 @@ export default {
         delete: "Gelöscht",
         approve: "Freigegeben",
         reject: "Abgelehnt",
+        timeout: "Zeitüberschreitung",
       },
       status: {
         success: "Erfolgreich",

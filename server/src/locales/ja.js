@@ -334,6 +334,8 @@ export default {
       deleteBy: "{user} がジョブを削除しました。",
       approveBy: "{user} がジョブを承認しました。実行を続行します。",
       rejectBy: "{user} がジョブを却下しました。",
+      timeoutApproved: "ジョブの承認は {seconds} 秒後にタイムアウトし、自動的に承認されました。",
+      timeoutRejected: "ジョブの承認は {seconds} 秒後に期限切れとなり、却下されました。",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title
@@ -345,6 +347,7 @@ export default {
         delete: "削除",
         approve: "承認",
         reject: "却下",
+        timeout: "タイムアウト",
       },
       status: {
         success: "成功",

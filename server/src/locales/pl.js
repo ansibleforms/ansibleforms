@@ -339,6 +339,8 @@ export default {
       approveBy:
         "Zadanie zostało zatwierdzone przez {user} i będzie kontynuowane.",
       rejectBy: "Zadanie zostało odrzucone przez {user}.",
+      timeoutApproved: "Akceptacja zadania wygasła po {seconds} s i została udzielona automatycznie.",
+      timeoutRejected: "Akceptacja zadania wygasła po {seconds} s i została odrzucona.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title
@@ -350,6 +352,7 @@ export default {
         delete: "Usunięte",
         approve: "Zatwierdzone",
         reject: "Odrzucone",
+        timeout: "Upłynął czas",
       },
       status: {
         success: "Zakończone powodzeniem",

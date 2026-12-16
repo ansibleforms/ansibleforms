@@ -119,6 +119,14 @@ export const SYSTEM_TASKS = [
     schedule: scheduleSetting('SCHEDULE_ENDS_CRON', 'scheduleEndsCron'),
   },
   {
+    key: 'approvalTimeouts',
+    cron: '* * * * *',
+    name: 'End expired approvals',
+    description: 'Approves or rejects the jobs whose approval timed out.',
+    setting: null,
+    schedule: scheduleSetting('APPROVAL_TIMEOUTS_CRON', 'approvalTimeoutsCron'),
+  },
+  {
     key: 'scheduleResync',
     cron: '*/5 * * * *',
     name: 'Sync schedules',

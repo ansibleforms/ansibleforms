@@ -3,6 +3,7 @@
 /*  How far a job's approval is : the distinct users who approved */
 /*  in its current round, the approvers it needs, and whether the */
 /*  signed-in user voted (server/src/models/approvalVote.model.js)*/
+/*  and when it times out, or what its timeout decided.           */
 /*  Pure : the job's card, the review dialog and the desktop      */
 /*  notifications read it.                                        */
 /*                                                                */
@@ -36,7 +37,9 @@ function approvalOf(job) {
  *   profile (object): the signed-in user, { username, type }.
  *
  * Returns:
- *   object: { approvals, required, voted, mine (the user's vote, approve or reject, or null) }.
+ *   object: { approvals, required, voted, mine (the user's vote, approve or reject, or null),
+ *     expires (when its timeout runs out, an ISO time, or null), timedOut (what its timeout
+ *     decided : approve or reject, or null) }.
  */
 export function approvalProgress(job, profile) {
   const approval = approvalOf(job) || {};
@@ -53,5 +56,7 @@ export function approvalProgress(job, profile) {
     required,
     voted: !!mineVote || job?.voted === true,
     mine: mineVote?.vote || null,
+    expires: approval.expires || null,
+    timedOut: approval.timedOut === 'approve' || approval.timedOut === 'reject' ? approval.timedOut : null,
   };
 }
