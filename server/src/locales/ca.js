@@ -361,6 +361,7 @@ export default {
         rejected: "Rebutjada",
         abandoned: "Abandonada",
         warning: "Cal atenció",
+        changed: "Canviat",
       },
     },
     // the test mail of the mail settings
@@ -375,6 +376,8 @@ export default {
     testSent: "Notificació de prova enviada a {name}",
     testFailed: "La notificació de prova ha fallat",
     statusText: "La tasca {jobid} del formulari '{form}' ha acabat: {status}.",
+    changedHosts: "Hosts canviats ({count}): {hosts}",
+    changedMore: "{hosts} i {more} més",
     openJob: "Obre la tasca",
   },
 };

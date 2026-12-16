@@ -6784,9 +6784,12 @@
               description: Sends a notification on job aborted
             - name: warning
               description: Sends a notification on job warning
+            - name: changed
+              description: Sends a notification when the job changed something on a host (Added in 7.12.0)
             short: Jobstatus event
             description: | 
               A list of jobstatus events you want to send a notification on.  Use `any`, if you always want a notification.<br>
+              `changed` sends one when the job ended in success, warning or failed and changed something on a host (its recap's `changed` count, a check mode run included), as Ascender's changed trigger; a workflow or a multistep counts when one of its jobs did. The message names the changed hosts (20 at most, the rest counted). With a status that matches too, one message is sent, not two. (Added in 7.12.0)<br>
               At least one of `onStatus` or `onEvent` must be specified for notifications to be sent.
           - name: onEvent
             type: array

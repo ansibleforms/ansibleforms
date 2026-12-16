@@ -364,6 +364,7 @@ export default {
         rejected: "Abgelehnt",
         abandoned: "Verworfen",
         warning: "Erfordert Aufmerksamkeit",
+        changed: "Geändert",
       },
     },
     // the test mail of the mail settings
@@ -378,6 +379,8 @@ export default {
     testSent: "Testbenachrichtigung an {name} gesendet",
     testFailed: "Testbenachrichtigung fehlgeschlagen",
     statusText: "Job {jobid} des Formulars '{form}' ist beendet: {status}.",
+    changedHosts: "Geänderte Hosts ({count}): {hosts}",
+    changedMore: "{hosts} und {more} weitere",
     openJob: "Job öffnen",
   },
 };

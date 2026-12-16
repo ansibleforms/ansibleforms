@@ -356,6 +356,7 @@ export default {
         rejected: "Afgewezen",
         abandoned: "Achtergelaten",
         warning: "Vraagt aandacht",
+        changed: "Gewijzigd",
       },
     },
     // the test mail of the mail settings
@@ -370,6 +371,8 @@ export default {
     testSent: "Testmelding verstuurd naar {name}",
     testFailed: "Testmelding mislukt",
     statusText: "Job {jobid} van het formulier '{form}' is klaar: {status}.",
+    changedHosts: "Gewijzigde hosts ({count}): {hosts}",
+    changedMore: "{hosts} en {more} meer",
     openJob: "Job openen",
   },
 };

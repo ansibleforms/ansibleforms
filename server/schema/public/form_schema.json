@@ -1398,7 +1398,8 @@
                   "success",
                   "failed",
                   "aborted",
-                  "warning"
+                  "warning",
+                  "changed"
                 ]
               }
             },
@@ -1697,7 +1698,8 @@
                         "success",
                         "failed",
                         "aborted",
-                        "warning"
+                        "warning",
+                        "changed"
                       ]
                     }
                   },
@@ -6401,7 +6403,8 @@
                     "success",
                     "failed",
                     "aborted",
-                    "warning"
+                    "warning",
+                    "changed"
                   ]
                 }
               },
@@ -6700,7 +6703,8 @@
                           "success",
                           "failed",
                           "aborted",
-                          "warning"
+                          "warning",
+                          "changed"
                         ]
                       }
                     },
