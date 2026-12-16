@@ -3045,6 +3045,24 @@
             under the workflow's `extra_vars` and the form's values. It is the node job's
             artifacts (Show artifacts, on its page) ; the workflow job keeps all of them.
 
+            **Conditional links (7.12.0)**, as Ascender's: a node's `condition_nodes`, next to its
+            `success_nodes`, `failure_nodes` and `always_nodes`, each a child with a condition. The
+            link is taken on the parent's outcome (`trigger`: `success`, `failure` or `always`,
+            success when left out) and only when an artifact the parent passed on with `set_stats`
+            matches: `artifact_key` names it, `operator` is `eq` (the default) or `ne`, and
+            `expected_value` is the value. The value is read as JSON first, so `true`, `3` or
+            `["a"]` match with their type (`true` is not `1`), else it is compared as text ; a key
+            the parent did not pass on never matches, for `ne` too. A link not taken says why under
+            its parent in the output (`skipping: [deploy-prod] target_env ≠ prod`), and a child
+            that no link takes does not run. A failed node is handled by a conditional link only
+            when that link is taken ; a canceled one takes none. In the Designer a link is made
+            "On condition", drawn amber as on the jobs page, its condition shown on hovering it.
+
+            `if_extra_var` and a conditional link test different things: `if_extra_var` is a node's
+            own condition, on the form's extravars, and a node whose condition is not met is
+            skipped (what follows it runs as after a success) ; a conditional link is a condition
+            on a link, on what the parent passed on, and a child that no link takes does not run.
+
             Four keys of a node are AnsibleForms' own (AWX ignores them), so a workflow does what
             a multistep does:
             - `runner: <name>` on a job template node runs that runner's template or job instead
@@ -3068,6 +3086,38 @@
                 fields:
                 - name: release
                   type: text
+          - name: A workflow with conditional links
+            code: |
+              # build.yaml passes on where the release goes:
+              #   - ansible.builtin.set_stats:
+              #       data:
+              #         target_env: prod
+              controller_workflows:
+                - name: release
+                  related:
+                    workflow_nodes:
+                      - identifier: build
+                        unified_job_template: { name: build.yaml, type: job_template }
+                        related:
+                          success_nodes:
+                            - identifier: notify
+                          condition_nodes:
+                            - identifier: deploy-prod       # runs when build passed on target_env: prod
+                              trigger: success              # success, failure or always
+                              artifact_key: target_env
+                              operator: eq                  # eq or ne
+                              expected_value: prod
+                            - identifier: deploy-test       # runs when it passed on another value
+                              trigger: success
+                              artifact_key: target_env
+                              operator: ne
+                              expected_value: prod
+                      - identifier: deploy-prod
+                        unified_job_template: { name: deploy-prod.yaml, type: job_template }
+                      - identifier: deploy-test
+                        unified_job_template: { name: deploy-test.yaml, type: job_template }
+                      - identifier: notify
+                        unified_job_template: { name: notify.yaml, type: job_template }
         - name: awx
           description: |
             Runs a job or workflow template on AWX, Ansible Automation Platform or Ascender:

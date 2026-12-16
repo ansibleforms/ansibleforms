@@ -4,6 +4,11 @@
 // collection's (workflow_nodes at the top of a workflow), read into one shape ; what AWX would
 // refuse in it ; and AWX's scheduling rules - which nodes start, which will never run, and
 // whether the workflow failed. Pure : models/workflowRun.js reads the files and runs the jobs.
+//
+// A node may also have conditional links (condition_nodes), Ascender's : taken on the parent's
+// outcome (their trigger) and only when an artifact the parent passes on (set_stats) matches a
+// value, read and compared exactly as Ascender does (matches).
+import { isDeepStrictEqual } from "util";
 import YAML from "yaml";
 
 // what a node runs : a playbook of the designer (a job template), another workflow, an approval,
@@ -12,6 +17,12 @@ export const NODE_TYPES = ["job_template", "workflow_job_template", "workflow_ap
 
 // a node's links, by what makes them fire : its success, its failure, either
 export const LINK_KINDS = ["success", "failure", "always"];
+
+// every kind of link : the three above, and a conditional one (condition_nodes, Ascender's)
+export const LINK_TYPES = [...LINK_KINDS, "condition"];
+
+// what a conditional link compares the parent's artifact with : equal, or not equal (Ascender's)
+export const CONDITION_OPERATORS = ["eq", "ne"];
 
 // a node's statuses, as AWX names them (the jobs page colours them) ; finished ones are final.
 // skipped is AnsibleForms' own : a node whose condition (if_extra_var) was not met - it counts
@@ -102,6 +113,51 @@ function linksOf(node, kind) {
 }
 
 /**
+ * An expected value as the text Ascender keeps it : a string as is, a number or a boolean as
+ * written, a list or a map as JSON ; nothing is ''.
+ *
+ * Args:
+ *   value (any): the value, as the YAML gives it.
+ *
+ * Returns:
+ *   string: the text.
+ */
+function expectedText(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+/**
+ * A node's conditional links (Ascender's condition_nodes) : related.condition_nodes, or
+ * condition_nodes at the top of the node, each the child and its condition. A trigger or an
+ * operator left out takes its default (success, eq) ; one that is given is kept as written, so
+ * workflowErrors can say it is unknown.
+ *
+ * Args:
+ *   node (object): the node.
+ *
+ * Returns:
+ *   object[]: [{ to (the child's identifier), trigger, key (the artifact's), operator, value (the
+ *     expected value, as text) }].
+ */
+function conditionLinksOf(node) {
+  const list = node?.related?.condition_nodes ?? node?.condition_nodes;
+  if (!Array.isArray(list)) return [];
+  // a value given, as text ; left out, the default
+  const given = (v, fallback) => (v === undefined || v === null || v === "" ? fallback : String(v));
+  return list
+    .filter((i) => i && typeof i === "object" && !Array.isArray(i) && given(i.identifier, ""))
+    .map((i) => ({
+      to: String(i.identifier),
+      trigger: given(i.trigger, "success"),
+      key: given(i.artifact_key, ""),
+      operator: given(i.operator, "eq"),
+      value: expectedText(i.expected_value),
+    }));
+}
+
+/**
  * The top key a workflow file's data lists its workflows under (WORKFLOWS_KEYS).
  *
  * Args:
@@ -142,7 +198,8 @@ export function mentionsWorkflowsKey(text) {
  *
  * Returns:
  *   object[]: { name, description, extra_vars, nodes : [{ identifier, type, name, description,
- *     timeout, converge, success, failure, always, extra_data, inventory, credentials, limit,
+ *     timeout, converge, success, failure, always, conditions (conditionLinksOf : [{ to,
+ *     trigger, key, operator, value }]), extra_data, inventory, credentials, limit,
  *     job_tags, skip_tags, verbosity, diff_mode, job_type, runner, playbook_repository,
  *     if_extra_var, extra_vars_key }] }. The last four are AnsibleForms' own (AWX ignores them) : the runner a
  *     job template node runs a template or job on (none : a designer playbook on the RTE), the
@@ -175,6 +232,8 @@ export function workflowsOf(text) {
             success: linksOf(n, "success"),
             failure: linksOf(n, "failure"),
             always: linksOf(n, "always"),
+            // the conditional links (Ascender's) : taken when the parent's artifact matches
+            conditions: conditionLinksOf(n),
             extra_data: n.extra_data ?? {},
             inventory: nameOf(n.inventory),
             credentials: credentialsOf(n),
@@ -206,7 +265,8 @@ export function workflowsOf(text) {
  *   string|null: an identifier on the loop, null when there is none.
  */
 function loopIn(nodes) {
-  const next = new Map(nodes.map((n) => [n.identifier, [...n.success, ...n.failure, ...n.always]]));
+  // every link out of a node, its conditional ones too
+  const next = new Map(nodes.map((n) => [n.identifier, [...n.success, ...n.failure, ...n.always, ...(n.conditions || []).map((c) => c.to)]]));
   const state = new Map();
   const visit = (id) => {
     if (state.get(id) === 1) return id;
@@ -254,6 +314,19 @@ export function workflowErrors(wf) {
   }
   for (const n of wf.nodes) {
     for (const kind of LINK_KINDS) for (const to of n[kind]) if (!ids.has(to)) errors.push(`node '${n.identifier}' links to '${to}', which is not a node`);
+    // its conditional links : to a node, on a key, with a trigger and an operator it knows, and
+    // to a child it does not link to already (one link per pair, as AWX)
+    const plain = new Set(LINK_KINDS.flatMap((kind) => n[kind]));
+    const conditional = new Set();
+    for (const c of n.conditions || []) {
+      const link = `node '${n.identifier}': its conditional link to '${c.to}'`;
+      if (!ids.has(c.to)) errors.push(`node '${n.identifier}' links to '${c.to}', which is not a node`);
+      if (!c.key) errors.push(`${link} has no artifact_key`);
+      if (!LINK_KINDS.includes(c.trigger)) errors.push(`${link} has the trigger '${c.trigger}': success, failure or always`);
+      if (!CONDITION_OPERATORS.includes(c.operator)) errors.push(`${link} has the operator '${c.operator}': eq or ne`);
+      if (plain.has(c.to) || conditional.has(c.to)) errors.push(`node '${n.identifier}' links to '${c.to}' twice`);
+      conditional.add(c.to);
+    }
   }
   const loop = loopIn(wf.nodes);
   if (loop) errors.push(`the links loop through '${loop}': a workflow runs forward only`);
@@ -272,34 +345,144 @@ export function workflowErrors(wf) {
  *   nodes (object[]): the nodes.
  *
  * Returns:
- *   Map: identifier -> [{ from, kind }].
+ *   Map: identifier -> [{ from, kind }] ; a conditional link's kind is 'condition', with its
+ *     trigger, key, operator and value.
  */
 export function parentsOf(nodes) {
   const parents = new Map(nodes.map((n) => [n.identifier, []]));
   for (const n of nodes) {
     for (const kind of LINK_KINDS) for (const to of n[kind]) parents.get(to)?.push({ from: n.identifier, kind });
+    for (const c of n.conditions || []) {
+      parents.get(c.to)?.push({ from: n.identifier, kind: "condition", trigger: c.trigger, key: c.key, operator: c.operator, value: c.value });
+    }
   }
   return parents;
 }
 
+// ─── a conditional link's condition, as Ascender evaluates it ───────────────────
+
 /**
- * Whether a link fires : its node finished, and as the link asks.
+ * A value as Python's str() writes it, for the text comparison Ascender falls back to : True,
+ * False and None for a boolean and null, a number and a string as they are, a list or a map as
+ * its repr (['a', 1], {'k': True}).
  *
  * Args:
- *   kind (string): the link's kind.
- *   parent (object): the node it comes from's state ({ status, doNotRun }).
+ *   value (any): the artifact's value.
+ *   nested (boolean): inside a list or a map (a string is quoted there, as repr does).
+ *
+ * Returns:
+ *   string: the text.
+ */
+export function pyStr(value, nested = false) {
+  if (value === null || value === undefined) return "None";
+  if (value === true) return "True";
+  if (value === false) return "False";
+  if (typeof value === "number") return String(value);
+  if (typeof value === "string") {
+    if (!nested) return value;
+    // repr's quotes : single, double when the text holds a single quote and no double one
+    const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
+    return quote + value.split("\\").join("\\\\").split(quote).join(`\\${quote}`) + quote;
+  }
+  if (Array.isArray(value)) return `[${value.map((v) => pyStr(v, true)).join(", ")}]`;
+  if (typeof value === "object") {
+    return `{${Object.entries(value)
+      .map(([k, v]) => `${pyStr(k, true)}: ${pyStr(v, true)}`)
+      .join(", ")}}`;
+  }
+  return String(value);
+}
+
+/**
+ * Whether a parent's artifacts meet a conditional link's condition, as Ascender's
+ * evaluate_artifact_condition : a key the parent did not pass on never matches, neither for eq
+ * nor for ne ; the expected value is read as JSON first, so typed values match (true, 3, ["a"],
+ * {"k": 1}) with their type (true is not 1) ; that not matching, it is compared as text with the
+ * value as Python's str() writes it. ne is the opposite of the match.
+ *
+ * Args:
+ *   link (object): the link ({ key, operator, value }).
+ *   artifacts (object): what the parent passes on.
+ *
+ * Returns:
+ *   boolean: true when the condition holds.
+ */
+export function matches(link, artifacts) {
+  if (!artifacts || typeof artifacts !== "object" || !Object.prototype.hasOwnProperty.call(artifacts, link.key)) return false;
+  const actual = artifacts[link.key];
+  const expected = String(link.value ?? "");
+  let hit = false;
+  try {
+    // strict : true and 1 stay apart, as Ascender keeps them
+    hit = isDeepStrictEqual(actual, JSON.parse(expected));
+  } catch {
+    // not JSON : the text comparison below
+  }
+  if (!hit) hit = pyStr(actual) === expected;
+  return link.operator === "ne" ? !hit : hit;
+}
+
+/**
+ * Whether a parent's outcome is the one a link waits for, a conditional link's condition aside.
+ *
+ * Args:
+ *   kind (string): 'success', 'failure' or 'always' (a conditional link's trigger).
+ *   status (string): the parent's status, finished and not canceled.
+ *
+ * Returns:
+ *   boolean: true when it is.
+ */
+function outcomeFits(kind, status) {
+  if (kind === "always") return true;
+  // a node skipped on its condition lets what follows it run, as a success
+  if (status === "skipped") return kind === "success";
+  return kind === "success" ? status === "successful" : status === "failed";
+}
+
+/**
+ * Whether a link fires : its node finished, and as the link asks ; a conditional link when its
+ * trigger is the parent's outcome and the parent's artifacts meet its condition (matches). A
+ * canceled parent fires no link, of any kind.
+ *
+ * Args:
+ *   link (object): the link ({ kind } ; a conditional one with its trigger, key, operator and
+ *     value).
+ *   parent (object): the node it comes from's state ({ status, doNotRun, artifacts }).
  *
  * Returns:
  *   boolean|null: true it fires, false it never will, null not known yet.
  */
-function fires(kind, parent) {
+export function fires(link, parent) {
   if (parent.doNotRun) return false;
   if (!FINISHED.includes(parent.status)) return null;
   if (parent.status === "canceled") return false;
-  if (kind === "always") return true;
-  // a node skipped on its condition lets what follows it run, as a success
-  if (parent.status === "skipped") return kind === "success";
-  return kind === "success" ? parent.status === "successful" : parent.status === "failed";
+  if (link.kind !== "condition") return outcomeFits(link.kind, parent.status);
+  return outcomeFits(link.trigger, parent.status) && matches(link, parent.artifacts);
+}
+
+/**
+ * The conditional links of a node that ended whose trigger its outcome is but whose condition
+ * does not hold : each a line for the node's output, saying why its child is not run from it
+ * (skipping: [deploy-prod] target_env ≠ prod). The values said are the link's, never the
+ * artifact's (it may be secret).
+ *
+ * Args:
+ *   node (object): the node (workflowsOf).
+ *   parent (object): its state ({ status, doNotRun, artifacts }).
+ *
+ * Returns:
+ *   string[]: the lines, none when every such link fires.
+ */
+export function unmetConditionLines(node, parent) {
+  const lines = [];
+  if (parent.doNotRun || !FINISHED.includes(parent.status) || parent.status === "canceled") return lines;
+  for (const c of node.conditions || []) {
+    if (!outcomeFits(c.trigger, parent.status) || matches(c, parent.artifacts)) continue;
+    const has = !!parent.artifacts && Object.prototype.hasOwnProperty.call(parent.artifacts, c.key);
+    const why = has ? `${c.key} ${c.operator === "ne" ? "=" : "≠"} ${c.value}` : `${c.key} is not set`;
+    lines.push(`skipping: [${c.to}] ${why}`);
+  }
+  return lines;
 }
 
 /**
@@ -317,9 +500,9 @@ function fires(kind, parent) {
  */
 export function ancestorArtifacts(nodes, state, identifier) {
   const out = {};
-  for (const { from, kind } of parentsOf(nodes).get(identifier) || []) {
-    const parent = state.get(from);
-    if (parent && fires(kind, parent) === true) Object.assign(out, parent.artifacts || {});
+  for (const link of parentsOf(nodes).get(identifier) || []) {
+    const parent = state.get(link.from);
+    if (parent && fires(link, parent) === true) Object.assign(out, parent.artifacts || {});
   }
   return out;
 }
@@ -349,7 +532,7 @@ export function nextStep(nodes, state) {
       start.push(n.identifier);
       continue;
     }
-    const outcomes = links.map((l) => fires(l.kind, state.get(l.from)));
+    const outcomes = links.map((l) => fires(l, state.get(l.from)));
     if (n.converge) {
       if (outcomes.includes(false)) skip.push(n.identifier);
       else if (outcomes.every((o) => o === true)) start.push(n.identifier);
@@ -364,15 +547,21 @@ export function nextStep(nodes, state) {
 
 /**
  * Whether a finished workflow failed, by AWX's rule : a node failed and nothing was there to
- * handle it (no failure and no always link out of it).
+ * handle it (no failure and no always link out of it). A conditional link handles it only when
+ * it fires (Ascender's rule) : its trigger failure or always, and its condition met on what the
+ * failed node passes on.
  *
  * Args:
  *   nodes (object[]): the nodes.
- *   state (Map): identifier -> { status, doNotRun }.
+ *   state (Map): identifier -> { status, doNotRun, artifacts }.
  *
  * Returns:
  *   boolean: true when it failed.
  */
 export function workflowFailed(nodes, state) {
-  return nodes.some((n) => state.get(n.identifier)?.status === "failed" && !n.failure.length && !n.always.length);
+  return nodes.some((n) => {
+    const s = state.get(n.identifier);
+    if (s?.status !== "failed" || n.failure.length || n.always.length) return false;
+    return !(n.conditions || []).some((c) => fires({ kind: "condition", ...c }, s) === true);
+  });
 }

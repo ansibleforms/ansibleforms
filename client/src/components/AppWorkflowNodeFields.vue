@@ -148,6 +148,7 @@ function removeCredential(name) {
         />
       </div>
       <div v-if="identifierError" class="invalid-feedback d-block">{{ identifierError }}</div>
+      <div v-else class="form-text">{{ t('workflowEditor.identifierHint') }}</div>
     </div>
     <div class="af-wf-half">
       <label class="form-label fw-bold">{{ t('workflowEditor.runs') }}</label>
@@ -439,16 +440,19 @@ function removeCredential(name) {
   </template>
 </template>
 <style scoped>
-/* a field a line, half the dialog's width (a narrow window : the whole width) */
+/* a field a line : its input half the dialog's width (a narrow window : the whole width), its
+   help under it the whole width, on one line */
 .af-wf-half {
-  width: calc(50% - 0.5rem);
   margin-bottom: 1rem;
+}
+.af-wf-half > .input-group {
+  width: calc(50% - 0.5rem);
 }
 .af-wf-half:last-child {
   margin-bottom: 0;
 }
 @media (max-width: 767px) {
-  .af-wf-half {
+  .af-wf-half > .input-group {
     width: 100%;
   }
 }

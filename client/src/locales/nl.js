@@ -137,6 +137,7 @@ export default {
     addFirst: 'Eerste knooppunt toevoegen',
     node: 'Knooppunt',
     identifier: 'Identifier',
+    identifierHint: 'De unieke naam van het knooppunt; koppelingen en voorwaarden verwijzen ernaar.',
     runs: 'Voert uit',
     name: 'Naam',
     timeout: 'Time-out (seconden)',
@@ -173,8 +174,7 @@ export default {
       unknown: 'Sjabloon of job op {runner}',
     },
     condition: 'Draait als',
-    conditionHint:
-      'Een extravar die true moet zijn om het knooppunt te laten draaien; leeg: het draait altijd. Niet voldaan: het knooppunt wordt overgeslagen en wat erna komt draait.',
+    conditionHint: 'Draait alleen als deze extravar true is, anders overgeslagen; leeg: draait altijd.',
     valuesKey: 'Waarden uit',
     valuesKeyHint:
       'Alleen deze sleutel van de extravars bereikt het knooppunt, de gebruiker meegekopieerd; leeg: allemaal.',
@@ -197,10 +197,26 @@ export default {
       job: 'Job',
       templateOrJob: 'Sjabloon of job',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: 'Trigger',
+    operator: 'Operator',
+    operators: {
+      eq: '= gelijk aan',
+      ne: '≠ niet gelijk aan',
+    },
+    artifactKey: 'Artefactsleutel',
+    artifactKeyHint: 'Een sleutel die het vorige knooppunt met set_stats doorgaf.',
+    expectedValue: 'Verwachte waarde',
+    expectedValueHint: 'Eerst als JSON gelezen (true, 3, een lijst), anders als tekst vergeleken.',
+    matches: 'klopt',
+    noMatch: 'klopt niet',
+    previewHintConditions:
+      'Een klik laat een knooppunt falen of slagen, een voorwaardelijke koppeling kloppen of niet.',
     kinds: {
       success: 'Bij succes',
       failure: 'Bij fout',
       always: 'Altijd',
+      condition: 'Bij voorwaarde',
     },
     addAfter: {
       success: 'Nieuw knooppunt bij succes',
@@ -227,6 +243,12 @@ export default {
       nodeUnknownPlaybook: "Knooppunt '{identifier}': geen playbook '{name}'",
       nodeUnknownRunner: "Knooppunt '{identifier}': geen runner '{runner}'",
       bothKeys: 'Het bestand bevat {first} en {second}: houd er één.',
+      conditionNoKey: "Knooppunt '{identifier}': de voorwaardelijke koppeling naar '{to}' heeft geen artefactsleutel.",
+      conditionBadTrigger:
+        "Knooppunt '{identifier}': de voorwaardelijke koppeling naar '{to}' heeft een onbekende trigger '{trigger}'.",
+      conditionBadOperator:
+        "Knooppunt '{identifier}': de voorwaardelijke koppeling naar '{to}' heeft een onbekende operator '{operator}'.",
+      linkTwice: "Knooppunt '{identifier}' koppelt twee keer naar '{to}'.",
     },
   },
   workflow: {

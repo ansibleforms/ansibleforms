@@ -1,6 +1,8 @@
 // A workflow file of the designer's Workflows section : the AWX export syntax, its workflows
 // under controller_workflows (what a new file gives) or workflow_job_templates (as `awx export`
-// writes them, the files of before) : nodes linked on success, failure or always. A
+// writes them, the files of before) : nodes linked on success, failure or always, or on a
+// condition (Ascender's condition_nodes : on the parent's outcome, when an artifact it passes on
+// matches a value). A
 // job template node runs one of the designer's playbooks (unified_job_template.name), with the
 // node's own inventory, credentials, limit, tags... (AWX's node prompts). The awx.awx
 // collection's shape reads as well (workflow_nodes at the top of a workflow, credentials and
@@ -22,6 +24,16 @@ export const NODE_TYPES = ['job_template', 'workflow_job_template', 'workflow_ap
 
 // a node's links, by what makes them run : its success, its failure, either
 export const LINK_KINDS = ['success', 'failure', 'always'];
+
+// every kind of link a node may have : the three above, and a conditional one (condition_nodes,
+// Ascender's), taken on its trigger (one of LINK_KINDS) when the parent's artifact matches
+export const LINK_TYPES = [...LINK_KINDS, 'condition'];
+
+// what a conditional link compares the parent's artifact with : equal (eq), or not (ne)
+export const CONDITION_OPERATORS = ['eq', 'ne'];
+
+// a new conditional link's condition, before it is filled in
+export const EMPTY_CONDITION = { trigger: 'success', artifact_key: '', operator: 'eq', expected_value: '' };
 
 // what a job template node sets for its playbook's run, as AWX's node prompts ; and AnsibleForms'
 // own (AWX ignores them) : the runner a node runs a template or job on (none : a designer
@@ -158,6 +170,65 @@ function linksOf(node, kind) {
 }
 
 /**
+ * A node's conditional links list (Ascender's condition_nodes) : under related, else at the top
+ * of the node, as the server reads it (lib/workflowDefs.js).
+ *
+ * Args:
+ *   node (YAML.YAMLMap): the node.
+ *
+ * Returns:
+ *   YAML.YAMLSeq|null: the list, null when it has none.
+ */
+function conditionSeqOf(node) {
+  const related = node.get('related', true);
+  const inRelated = YAML.isMap(related) ? related.get('condition_nodes', true) : null;
+  if (YAML.isSeq(inRelated)) return inRelated;
+  const top = node.get('condition_nodes', true);
+  return YAML.isSeq(top) ? top : null;
+}
+
+/**
+ * An expected value as the text Ascender keeps it, as the server reads it : a scalar as written,
+ * a list or a map as JSON ; nothing is ''.
+ *
+ * Args:
+ *   node (any): the value's YAML node.
+ *
+ * Returns:
+ *   string: the text.
+ */
+function expectedTextOf(node) {
+  if (node === null || node === undefined) return '';
+  if (YAML.isSeq(node) || YAML.isMap(node)) return JSON.stringify(node.toJSON());
+  return textOf(node);
+}
+
+/**
+ * A node's conditional links, each the child and its condition. A trigger or an operator left out
+ * takes its default (success, eq) ; one given is kept as written, so workflowProblems can say it
+ * is unknown.
+ *
+ * Args:
+ *   node (YAML.YAMLMap): the node.
+ *
+ * Returns:
+ *   object[]: [{ to, trigger, key, operator, value (the expected value, as text) }].
+ */
+function conditionLinksOf(node) {
+  const seq = conditionSeqOf(node);
+  if (!seq) return [];
+  return seq.items
+    .filter((i) => YAML.isMap(i) && textOf(i.get('identifier', true)))
+    .map((i) => ({
+      to: textOf(i.get('identifier', true)),
+      trigger: textOf(i.get('trigger', true)) || 'success',
+      key: textOf(i.get('artifact_key', true)),
+      operator: textOf(i.get('operator', true)) || 'eq',
+      value: expectedTextOf(i.get('expected_value', true)),
+    }));
+}
+
+/**
  * A node's credentials : the export's related.credentials, or the collection's credentials.
  *
  * Args:
@@ -212,8 +283,8 @@ export function workflowsKeyOf(doc) {
  *     line), bothKeys (true when it gives both WORKFLOWS_KEYS, with bothKeysLine : the second
  *     one's line), workflows : [{ name, description, line, nodes : [{ identifier, type, name
  *     (what it runs : a playbook's path for a job template), timeout, converge, success,
- *     failure, always, inventory, credentials, limit, job_tags, skip_tags, verbosity,
- *     diff_mode, job_type, line }] }] }.
+ *     failure, always, conditions ([{ to, trigger, key, operator, value }]), inventory,
+ *     credentials, limit, job_tags, skip_tags, verbosity, diff_mode, job_type, line }] }] }.
  */
 export function workflowFileOf(text) {
   const lineCounter = new YAML.LineCounter();
@@ -242,6 +313,8 @@ export function workflowFileOf(text) {
         success: linksOf(n, 'success'),
         failure: linksOf(n, 'failure'),
         always: linksOf(n, 'always'),
+        // the conditional links (Ascender's) : taken when the parent's artifact matches
+        conditions: conditionLinksOf(n),
         inventory: nameOf(n.get('inventory', true)),
         credentials: credentialsOf(n),
         limit: textOf(n.get('limit', true)),
@@ -298,7 +371,13 @@ export function isWorkflowFile(text) {
  *   string|null: an identifier on the loop, null when there is none.
  */
 function loopIn(nodes) {
-  const next = new Map(nodes.map((n) => [n.identifier, [...n.success, ...n.failure, ...n.always]]));
+  // every link out of a node, its conditional ones too
+  const next = new Map(
+    nodes.map((n) => [
+      n.identifier,
+      [...n.success, ...n.failure, ...n.always, ...(n.conditions || []).map((c) => c.to)],
+    ]),
+  );
   const state = new Map(); // 1 : on the path, 2 : done
   const visit = (id) => {
     if (state.get(id) === 1) return id;
@@ -439,6 +518,19 @@ export function workflowProblems(file, refs = {}) {
           if (!ids.has(to)) add('linkUnknown', { identifier: n.identifier, to }, n.line);
         }
       }
+      // its conditional links : as the server checks them (workflowErrors)
+      const plain = new Set(LINK_KINDS.flatMap((kind) => n[kind]));
+      const conditional = new Set();
+      for (const c of n.conditions || []) {
+        const values = { identifier: n.identifier, to: c.to };
+        if (!ids.has(c.to)) add('linkUnknown', values, n.line);
+        if (!c.key) add('conditionNoKey', values, n.line);
+        if (!LINK_KINDS.includes(c.trigger)) add('conditionBadTrigger', { ...values, trigger: c.trigger }, n.line);
+        if (!CONDITION_OPERATORS.includes(c.operator))
+          add('conditionBadOperator', { ...values, operator: c.operator }, n.line);
+        if (plain.has(c.to) || conditional.has(c.to)) add('linkTwice', values, n.line);
+        conditional.add(c.to);
+      }
     }
     const loop = loopIn(wf.nodes);
     if (loop) add('loop', { workflow: wf.name, identifier: loop }, wf.line);
@@ -577,6 +669,60 @@ function linkSeq(doc, node, kind) {
 }
 
 /**
+ * Removes a node's links to a child : its plain ones (the lists it has, none made) and its
+ * conditional ones, or one of the two.
+ *
+ * Args:
+ *   node (YAML.YAMLMap): the node.
+ *   to (string): the child's identifier.
+ *   which (object): { plain, conditional } : which links go (both by default).
+ */
+function dropLinksTo(node, to, { plain = true, conditional = true } = {}) {
+  const pointsTo = (i) => YAML.isMap(i) && textOf(i.get('identifier', true)) === to;
+  const related = node.get('related', true);
+  if (plain && YAML.isMap(related)) {
+    for (const kind of LINK_KINDS) {
+      const list = related.get(`${kind}_nodes`, true);
+      if (YAML.isSeq(list)) list.items = list.items.filter((i) => !pointsTo(i));
+    }
+  }
+  const seq = conditional ? conditionSeqOf(node) : null;
+  if (seq) seq.items = seq.items.filter((i) => !pointsTo(i));
+}
+
+/**
+ * Sets a node's conditional link to a child : the one there is updated in place (only the keys
+ * that changed, so its comments and its own writing stay), else one is added (under related, as
+ * the export writes the other links).
+ *
+ * Args:
+ *   doc (YAML.Document): the document.
+ *   node (YAML.YAMLMap): the node.
+ *   to (string): the child's identifier.
+ *   condition (object): { trigger, artifact_key, operator, expected_value } ; what is left out
+ *     takes EMPTY_CONDITION's.
+ */
+function setConditionLink(doc, node, to, condition) {
+  const c = { ...EMPTY_CONDITION, ...(condition || {}) };
+  const values = {
+    trigger: LINK_KINDS.includes(c.trigger) ? c.trigger : 'success',
+    artifact_key: String(c.artifact_key ?? ''),
+    operator: CONDITION_OPERATORS.includes(c.operator) ? c.operator : 'eq',
+    expected_value: String(c.expected_value ?? ''),
+  };
+  const seq = conditionSeqOf(node);
+  const item = seq?.items.find((i) => YAML.isMap(i) && textOf(i.get('identifier', true)) === to);
+  if (item) {
+    for (const [key, value] of Object.entries(values)) {
+      const now = key === 'expected_value' ? expectedTextOf(item.get(key, true)) : textOf(item.get(key, true));
+      if (now !== value || !item.has(key)) item.set(key, value);
+    }
+    return;
+  }
+  (seq || linkSeq(doc, node, 'condition')).items.push(doc.createNode({ identifier: to, ...values }));
+}
+
+/**
  * A name not taken yet : the base, else the base with a number after it.
  *
  * Args:
@@ -705,7 +851,9 @@ export function editRemoveWorkflow(text, wfIndex) {
  *   wfIndex (number): the workflow's place.
  *   node (object): { identifier (made free of the others'), type, name, timeout (an
  *     approval's, seconds) }.
- *   from (object): { identifier, kind } : the node it runs after, and on what (optional).
+ *   from (object): { identifier, kind, condition } : the node it runs after, and on what
+ *     (optional) ; a kind 'condition' with its condition ({ trigger, artifact_key, operator,
+ *     expected_value }).
  *
  * Returns:
  *   object: { text, identifier (the one given) }.
@@ -731,6 +879,8 @@ export function editAddNode(text, wfIndex, node, from = null) {
   );
   if (from?.identifier && LINK_KINDS.includes(from.kind)) {
     linkSeq(doc, nodeOf(doc, wfIndex, from.identifier), from.kind).items.push(doc.createNode({ identifier }));
+  } else if (from?.identifier && from.kind === 'condition') {
+    setConditionLink(doc, nodeOf(doc, wfIndex, from.identifier), identifier, from.condition);
   }
   return { text: textOfDoc(doc), identifier };
 }
@@ -761,9 +911,10 @@ export function editNode(text, wfIndex, identifier, key, value) {
   } else if (key === 'identifier') {
     node.set('identifier', value);
     for (const other of nodesSeq(doc, workflowAt(doc, wfIndex)).items.filter(YAML.isMap)) {
-      for (const kind of LINK_KINDS) {
-        const related = other.get('related', true);
-        const list = YAML.isMap(related) ? related.get(`${kind}_nodes`, true) : null;
+      const related = other.get('related', true);
+      const lists = LINK_KINDS.map((kind) => (YAML.isMap(related) ? related.get(`${kind}_nodes`, true) : null));
+      // its conditional links follow too
+      for (const list of [...lists, conditionSeqOf(other)]) {
         for (const item of YAML.isSeq(list) ? list.items : []) {
           if (YAML.isMap(item) && textOf(item.get('identifier', true)) === identifier) item.set('identifier', value);
         }
@@ -847,21 +998,14 @@ export function editRemoveNode(text, wfIndex, identifier) {
   const seq = nodesSeq(doc, workflowAt(doc, wfIndex));
   const at = seq.items.findIndex((n) => YAML.isMap(n) && textOf(n.get('identifier', true)) === identifier);
   if (at >= 0) seq.items.splice(at, 1);
-  for (const other of seq.items.filter(YAML.isMap)) {
-    const related = other.get('related', true);
-    if (!YAML.isMap(related)) continue;
-    for (const kind of LINK_KINDS) {
-      const list = related.get(`${kind}_nodes`, true);
-      if (!YAML.isSeq(list)) continue;
-      list.items = list.items.filter((i) => !(YAML.isMap(i) && textOf(i.get('identifier', true)) === identifier));
-    }
-  }
+  // the links to it, its conditional ones too
+  for (const other of seq.items.filter(YAML.isMap)) dropLinksTo(other, identifier);
   return textOfDoc(doc);
 }
 
 /**
  * Links a node to another : it runs after it, on its success, its failure, or either. A link
- * between the two of another kind is replaced (AWX has one per pair).
+ * between the two of another kind is replaced (AWX has one per pair), a conditional one too.
  *
  * Args:
  *   text (string): the file.
@@ -880,7 +1024,32 @@ export function editLink(text, wfIndex, from, to, kind) {
     const list = linkSeq(doc, node, k);
     list.items = list.items.filter((i) => !(YAML.isMap(i) && textOf(i.get('identifier', true)) === to));
   }
+  dropLinksTo(node, to, { plain: false });
   linkSeq(doc, node, kind).items.push(doc.createNode({ identifier: to }));
+  return textOfDoc(doc);
+}
+
+/**
+ * Links a node to another on a condition (Ascender's conditional link) : it runs after it on its
+ * trigger, when the artifact the parent passes on matches. A plain link between the two is
+ * replaced (one link per pair) ; a conditional one there already is updated in place.
+ *
+ * Args:
+ *   text (string): the file.
+ *   wfIndex (number): the workflow's place.
+ *   from (string): the node it runs after.
+ *   to (string): the node that runs.
+ *   condition (object): { trigger ('success', 'failure' or 'always'), artifact_key, operator
+ *     ('eq' or 'ne'), expected_value }.
+ *
+ * Returns:
+ *   string: the file.
+ */
+export function editConditionLink(text, wfIndex, from, to, condition) {
+  const doc = docOf(text);
+  const node = nodeOf(doc, wfIndex, from);
+  dropLinksTo(node, to, { conditional: false });
+  setConditionLink(doc, node, to, condition);
   return textOfDoc(doc);
 }
 
@@ -903,10 +1072,40 @@ export function editUnlink(text, wfIndex, from, to) {
     const list = linkSeq(doc, node, k);
     list.items = list.items.filter((i) => !(YAML.isMap(i) && textOf(i.get('identifier', true)) === to));
   }
+  dropLinksTo(node, to, { plain: false });
   return textOfDoc(doc);
 }
 
 // ─── a workflow's graph ───────────────────────────────────────────────────────
+
+/**
+ * The links into each node : who it runs after, and on what ; the graph draws them, the dry run
+ * follows them.
+ *
+ * Args:
+ *   nodes (object[]): the workflow's nodes (workflowFileOf).
+ *
+ * Returns:
+ *   Map: identifier -> [{ from, to, kind }] ; a conditional one's kind is 'condition', with its
+ *     trigger and its condition ({ key, operator, value }).
+ */
+export function parentLinksOf(nodes) {
+  const parents = new Map(nodes.map((n) => [n.identifier, []]));
+  for (const n of nodes) {
+    for (const kind of LINK_KINDS)
+      for (const to of n[kind] || []) parents.get(to)?.push({ from: n.identifier, to, kind });
+    for (const c of n.conditions || []) {
+      parents.get(c.to)?.push({
+        from: n.identifier,
+        to: c.to,
+        kind: 'condition',
+        trigger: c.trigger,
+        condition: { key: c.key, operator: c.operator, value: c.value },
+      });
+    }
+  }
+  return parents;
+}
 
 // its sizes : as the jobs page's AWX graph (AppAwxWorkflow)
 export const GRAPH = { nodeW: 190, nodeH: 56, gapX: 70, gapY: 26, margin: 16, startW: 70, startH: 32 };
@@ -920,7 +1119,9 @@ export const GRAPH = { nodeW: 190, nodeH: 56, gapX: 70, gapY: 26, margin: 16, st
  *
  * Returns:
  *   object: { nodes : [node with x, y], links : [{ from, to, kind, d, mx, my (its middle) }],
- *     start : { x, y }, width, height }.
+ *     start : { x, y }, width, height }. A conditional link's kind is 'condition', with its
+ *     trigger and its condition ({ key, operator, value }, as the jobs page's links :
+ *     lib/workflowEdges.js).
  */
 export function workflowGraph(nodes) {
   const { nodeW, nodeH, gapX, gapY, margin, startW, startH } = GRAPH;
@@ -929,6 +1130,17 @@ export function workflowGraph(nodes) {
   for (const n of nodes) {
     for (const kind of LINK_KINDS)
       for (const to of n[kind] || []) if (ids.has(to)) edges.push({ from: n.identifier, to, kind });
+    // its conditional links, as the jobs page's (lib/workflowEdges.js)
+    for (const c of n.conditions || []) {
+      if (!ids.has(c.to)) continue;
+      edges.push({
+        from: n.identifier,
+        to: c.to,
+        kind: 'condition',
+        trigger: c.trigger,
+        condition: { key: c.key, operator: c.operator, value: c.value },
+      });
+    }
   }
   const depth = new Map(nodes.map((n) => [n.identifier, 0]));
   // the longest path, relaxed at most once per node (a loop stops it there)
@@ -1017,21 +1229,53 @@ export function workflowGraph(nodes) {
 // same here, so the preview shows what a run would do.
 
 /**
- * Whether a link fires : its node finished, and as the link asks.
+ * The key a link is known by in a dry run : its two nodes.
  *
  * Args:
- *   kind (string): 'success', 'failure' or 'always'.
+ *   from (string): the node it comes from.
+ *   to (string): the node it goes to.
+ *
+ * Returns:
+ *   string: the key (an identifier holds no '>').
+ */
+export function linkKey(from, to) {
+  return `${from}>${to}`;
+}
+
+/**
+ * Whether a parent's outcome is the one a link waits for, a conditional link's condition aside.
+ *
+ * Args:
+ *   kind (string): 'success', 'failure' or 'always' (a conditional link's trigger).
  *   parent (object): its node's state ({ status, doNotRun }).
  *
  * Returns:
- *   boolean|null: true it fires, false it never will, null not known yet.
+ *   boolean|null: true it is, false it never will be, null not known yet.
  */
-function fires(kind, parent) {
+function outcomeFits(kind, parent) {
   if (parent.doNotRun) return false;
   if (parent.status === 'skipped') return kind !== 'failure';
   if (parent.status !== 'successful' && parent.status !== 'failed') return null;
   if (kind === 'always') return true;
   return kind === 'success' ? parent.status === 'successful' : parent.status === 'failed';
+}
+
+/**
+ * Whether a link fires : its node finished, and as the link asks ; a conditional link on its
+ * trigger, when the dry run says its condition matches (the artifacts are not known before a run).
+ *
+ * Args:
+ *   link (object): { from, to, kind } ; a conditional one with its trigger.
+ *   parent (object): its node's state ({ status, doNotRun }).
+ *   matching (Set): the keys (linkKey) of the conditional links that match.
+ *
+ * Returns:
+ *   boolean|null: true it fires, false it never will, null not known yet.
+ */
+function fires(link, parent, matching) {
+  if (link.kind !== 'condition') return outcomeFits(link.kind, parent);
+  const on = outcomeFits(link.trigger, parent);
+  return on === true ? matching.has(linkKey(link.from, link.to)) : on;
 }
 
 /**
@@ -1041,14 +1285,13 @@ function fires(kind, parent) {
  * Args:
  *   nodes (object[]): the workflow's nodes (workflowFileOf).
  *   state (Map): identifier -> { status : 'pending' | 'successful' | 'failed', doNotRun }.
+ *   matching (Set): the keys (linkKey) of the conditional links that match.
  *
  * Returns:
  *   object: { start : [identifier], skip : [identifier] }.
  */
-export function nextStep(nodes, state) {
-  const parents = new Map(nodes.map((n) => [n.identifier, []]));
-  for (const n of nodes)
-    for (const kind of LINK_KINDS) for (const to of n[kind] || []) parents.get(to)?.push({ from: n.identifier, kind });
+export function nextStep(nodes, state, matching = new Set()) {
+  const parents = parentLinksOf(nodes);
   const start = [];
   const skip = [];
   for (const n of nodes) {
@@ -1059,7 +1302,7 @@ export function nextStep(nodes, state) {
       start.push(n.identifier);
       continue;
     }
-    const outcomes = links.map((l) => fires(l.kind, state.get(l.from)));
+    const outcomes = links.map((l) => fires(l, state.get(l.from), matching));
     if (n.converge) {
       if (outcomes.includes(false)) skip.push(n.identifier);
       else if (outcomes.every((o) => o === true)) start.push(n.identifier);
@@ -1073,22 +1316,26 @@ export function nextStep(nodes, state) {
 }
 
 /**
- * A dry run of a workflow : every node that runs succeeds, but the ones said to fail.
+ * A dry run of a workflow : every node that runs succeeds, but the ones said to fail ; a
+ * conditional link's condition matches only when it is said to (the artifacts are not known
+ * before a run).
  *
  * Args:
  *   nodes (object[]): the workflow's nodes (workflowFileOf).
  *   failing (Set): the identifiers of the nodes that fail when they run.
+ *   matching (Set): the keys (linkKey) of the conditional links whose condition matches.
  *
  * Returns:
  *   object: { status : Map identifier -> 'successful' | 'failed' | 'do_not_run' | 'pending' (never
- *     reached : a loop), order : [identifier] (in the order they ran), failed : whether the
- *     workflow fails (a node failed with no failure and no always link out of it) }.
+ *     reached : a loop), order : [identifier] (in the order they ran), fired : Set of the keys
+ *     (linkKey) of the links that fired, failed : whether the workflow fails (a node failed with
+ *     no failure and no always link out of it, and no conditional one that fired) }.
  */
-export function dryRun(nodes, failing = new Set()) {
+export function dryRun(nodes, failing = new Set(), matching = new Set()) {
   const state = new Map(nodes.map((n) => [n.identifier, { status: 'pending', doNotRun: false }]));
   const order = [];
   for (let guard = 0; guard <= nodes.length * 2; guard++) {
-    const { start, skip } = nextStep(nodes, state);
+    const { start, skip } = nextStep(nodes, state, matching);
     if (!start.length && !skip.length) break;
     for (const id of skip) state.get(id).doNotRun = true;
     for (const id of start) {
@@ -1096,7 +1343,21 @@ export function dryRun(nodes, failing = new Set()) {
       order.push(id);
     }
   }
+  // the links that fired, as the run ended : the graph lights them
+  const fired = new Set();
+  for (const links of parentLinksOf(nodes).values()) {
+    for (const l of links) {
+      const parent = state.get(l.from);
+      if (parent && fires(l, parent, matching) === true) fired.add(linkKey(l.from, l.to));
+    }
+  }
   const status = new Map([...state].map(([id, s]) => [id, s.doNotRun ? 'do_not_run' : s.status]));
-  const failed = nodes.some((n) => status.get(n.identifier) === 'failed' && !n.failure.length && !n.always.length);
-  return { status, order, failed };
+  const failed = nodes.some(
+    (n) =>
+      status.get(n.identifier) === 'failed' &&
+      !n.failure.length &&
+      !n.always.length &&
+      !(n.conditions || []).some((c) => fired.has(linkKey(n.identifier, c.to))),
+  );
+  return { status, order, fired, failed };
 }

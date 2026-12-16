@@ -20,6 +20,10 @@
 //     writes them, an AWX job has its own) goes to the nodes after it as extra vars, with what
 //     came to the node from before it - AWX's way : over the node's extra_data, under the
 //     workflow's extra_vars and the form's values. The workflow job keeps them all, as its own.
+//   - A conditional link (condition_nodes, Ascender's) is taken when its trigger is the parent's
+//     outcome and the parent's artifacts meet its condition ; one that is not says why under its
+//     parent's banner (skipping: [child] key ≠ value), and the graph draws it as the jobs page
+//     draws Ascender's.
 //   - It failed when a node failed and nothing handled it (AWX's rule) ; an abort stops it : the
 //     running jobs are aborted, nothing more starts.
 //   - Each node is kept as it ended (workflow_node_runs : its status, its job, what it passes
@@ -37,7 +41,7 @@ import mysql from "./db.model.js";
 import Repository from "./repository.model.js";
 import Errors from "../lib/errors.js";
 import Runner from "./runner.model.js";
-import { workflowsOf, mentionsWorkflowsKey, workflowErrors, nextStep, workflowFailed, varsOf, ancestorArtifacts } from "../lib/workflowDefs.js";
+import { workflowsOf, mentionsWorkflowsKey, workflowErrors, nextStep, workflowFailed, varsOf, ancestorArtifacts, unmetConditionLines } from "../lib/workflowDefs.js";
 import { workflowSummaryLines } from "../lib/workflowSummary.js";
 import { workflowHash, carriedNodes } from "../lib/workflowRelaunch.js";
 import { selfRepository } from "../lib/selfRepository.js";
@@ -707,6 +711,20 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
           success_nodes: n.success.map((id) => ids.get(id)),
           failure_nodes: n.failure.map((id) => ids.get(id)),
           always_nodes: n.always.map((id) => ids.get(id)),
+          // its conditional links, in the shape Ascender's are drawn from (runners/awx/api.js
+          // conditionEdges) : the jobs page draws both alike. Only where there are some, so the
+          // graph of a workflow without any stays as it was
+          ...(n.conditions.length
+            ? {
+                condition_edges: n.conditions.map((c) => ({
+                  id: ids.get(c.to),
+                  trigger: c.trigger,
+                  artifact_key: c.key,
+                  operator: c.operator,
+                  expected_value: c.value,
+                })),
+              }
+            : {}),
         };
       }),
     });
@@ -822,6 +840,9 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
     const head = `WORKFLOW NODE [${node.identifier}] (${status}) #${ids.get(node.identifier)}`;
     await print(`${head} ${"*".repeat(Math.max(5, 79 - head.length))}`);
     for (const l of lines) await print(l.output, l.output_type || "stdout");
+    // its conditional links its outcome would take but whose condition does not hold : why
+    // their child does not run from it (skipping: [deploy-prod] target_env ≠ prod)
+    for (const l of unmetConditionLines(node, s)) await print(l);
     await saveGraph();
     await keepNode(node.identifier);
   };

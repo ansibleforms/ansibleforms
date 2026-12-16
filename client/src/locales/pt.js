@@ -136,6 +136,7 @@ export default {
     addFirst: 'Adicionar um primeiro nó',
     node: 'Nó',
     identifier: 'Identificador',
+    identifierHint: 'O nome único do nó no workflow; as ligações e condições referem-se a ele.',
     runs: 'Executa',
     name: 'Nome',
     timeout: 'Tempo limite (segundos)',
@@ -172,8 +173,7 @@ export default {
       unknown: 'Modelo ou job em {runner}',
     },
     condition: 'Corre quando',
-    conditionHint:
-      'Um extravar que tem de ser true para o nó correr; vazio: corre sempre. Não cumprido: o nó é ignorado e o que se segue corre.',
+    conditionHint: 'Corre só se este extravar for true, senão é ignorado; vazio: corre sempre.',
     valuesKey: 'Valores de',
     valuesKeyHint: 'Só esta chave dos extravars chega ao nó, com o utilizador copiado; vazio: todas.',
     workflow: 'Workflow',
@@ -195,10 +195,25 @@ export default {
       job: 'Job',
       templateOrJob: 'Modelo ou job',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: 'Gatilho',
+    operator: 'Operador',
+    operators: {
+      eq: '= igual a',
+      ne: '≠ diferente de',
+    },
+    artifactKey: 'Chave do artefato',
+    artifactKeyHint: 'Uma chave que o nó pai passou com set_stats.',
+    expectedValue: 'Valor esperado',
+    expectedValueHint: 'Lido primeiro como JSON (true, 3, uma lista), senão comparado como texto.',
+    matches: 'corresponde',
+    noMatch: 'não corresponde',
+    previewHintConditions: 'Um clique faz um nó falhar ou ter sucesso, uma ligação condicional corresponder ou não.',
     kinds: {
       success: 'Em caso de sucesso',
       failure: 'Em caso de falha',
       always: 'Sempre',
+      condition: 'Sob condição',
     },
     addAfter: {
       success: 'Novo nó em caso de sucesso',
@@ -225,6 +240,12 @@ export default {
       nodeUnknownPlaybook: "Nó '{identifier}': não existe o playbook '{name}'",
       nodeUnknownRunner: "Nó '{identifier}': nenhum runner '{runner}'",
       bothKeys: 'O arquivo tem {first} e {second}: mantenha só um.',
+      conditionNoKey: "O nó '{identifier}': a sua ligação condicional a '{to}' não tem chave do artefato.",
+      conditionBadTrigger:
+        "O nó '{identifier}': a sua ligação condicional a '{to}' tem um gatilho desconhecido '{trigger}'.",
+      conditionBadOperator:
+        "O nó '{identifier}': a sua ligação condicional a '{to}' tem um operador desconhecido '{operator}'.",
+      linkTwice: "O nó '{identifier}' liga duas vezes a '{to}'.",
     },
   },
   workflow: {

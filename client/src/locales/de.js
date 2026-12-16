@@ -137,6 +137,7 @@ export default {
     addFirst: 'Ersten Knoten hinzufügen',
     node: 'Knoten',
     identifier: 'Bezeichner',
+    identifierHint: 'Der eindeutige Name des Knotens im Workflow; Links und Bedingungen verweisen darauf.',
     runs: 'Führt aus',
     name: 'Name',
     timeout: 'Zeitlimit (Sekunden)',
@@ -173,8 +174,7 @@ export default {
       unknown: 'Vorlage oder Job auf {runner}',
     },
     condition: 'Läuft, wenn',
-    conditionHint:
-      'Eine Extravar, die true sein muss, damit der Knoten läuft; leer: er läuft immer. Nicht erfüllt: der Knoten wird übersprungen, und was folgt, läuft.',
+    conditionHint: 'Läuft nur, wenn diese Extravar true ist, sonst übersprungen; leer: läuft immer.',
     valuesKey: 'Werte aus',
     valuesKeyHint: 'Nur dieser Schlüssel der Extravars erreicht den Knoten, der Benutzer wird mitkopiert; leer: alle.',
     workflow: 'Workflow',
@@ -197,10 +197,26 @@ export default {
       job: 'Job',
       templateOrJob: 'Vorlage oder Job',
     },
+    // a conditional link (Ascender's condition_nodes) : its fields, and the preview's toggle
+    trigger: 'Auslöser',
+    operator: 'Operator',
+    operators: {
+      eq: '= gleich',
+      ne: '≠ ungleich',
+    },
+    artifactKey: 'Artefakt-Schlüssel',
+    artifactKeyHint: 'Ein Schlüssel, den der vorherige Knoten mit set_stats weitergab.',
+    expectedValue: 'Erwarteter Wert',
+    expectedValueHint: 'Zuerst als JSON gelesen (true, 3, eine Liste), sonst als Text verglichen.',
+    matches: 'trifft zu',
+    noMatch: 'trifft nicht zu',
+    previewHintConditions:
+      'Ein Klick lässt einen Knoten scheitern oder gelingen, eine bedingte Verbindung zutreffen oder nicht.',
     kinds: {
       success: 'Bei Erfolg',
       failure: 'Bei Fehler',
       always: 'Immer',
+      condition: 'Bei Bedingung',
     },
     addAfter: {
       success: 'Neuer Knoten bei Erfolg',
@@ -227,6 +243,12 @@ export default {
       nodeUnknownPlaybook: "Knoten '{identifier}': kein Playbook '{name}'",
       nodeUnknownRunner: "Knoten '{identifier}': kein Runner '{runner}'",
       bothKeys: 'Die Datei enthält {first} und {second}: nur einen behalten.',
+      conditionNoKey: "Knoten '{identifier}': seine bedingte Verbindung zu '{to}' hat keinen Artefakt-Schlüssel.",
+      conditionBadTrigger:
+        "Knoten '{identifier}': seine bedingte Verbindung zu '{to}' hat einen unbekannten Auslöser '{trigger}'.",
+      conditionBadOperator:
+        "Knoten '{identifier}': seine bedingte Verbindung zu '{to}' hat einen unbekannten Operator '{operator}'.",
+      linkTwice: "Knoten '{identifier}' verbindet zweimal zu '{to}'.",
     },
   },
   workflow: {

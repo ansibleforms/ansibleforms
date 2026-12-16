@@ -36,6 +36,17 @@ export function workflowEdges(nodes) {
   return edges;
 }
 
+// the links' colours, on every workflow graph (the jobs page's, the designer's) : green on success,
+// red on failure, blue always, a conditional link amber as Ascender draws it whatever its
+// trigger, START's grey
+export const LINK_COLORS = {
+  success: 'var(--bs-success)',
+  failure: 'var(--bs-danger)',
+  always: 'var(--bs-info)',
+  condition: 'var(--bs-warning)',
+  start: 'var(--bs-secondary)',
+};
+
 // a value longer than this is cut on the graph (an artifact can hold a whole JSON document)
 const MAX_VALUE = 40;
 
@@ -54,4 +65,25 @@ export function conditionText(condition) {
   const value = String(condition.value ?? '');
   const shown = value === '' ? '""' : value.length > MAX_VALUE ? value.slice(0, MAX_VALUE - 1) + '…' : value;
   return `${condition.key} ${condition.operator === 'ne' ? '≠' : '='} ${shown}`;
+}
+
+/**
+ * When a conditional link is taken, as its card and its lists say it : on failure, if deploy =
+ * true ; its trigger alone when its condition is unknown.
+ *
+ * Args:
+ *   t (function): the translation function (vue-i18n's t).
+ *   l (object): the link ({ trigger, condition }), or null.
+ *
+ * Returns:
+ *   string: its parent's outcome and its condition ; '' without a link.
+ */
+export function conditionLinkText(t, l) {
+  if (!l) return '';
+  const when = { success: t('workflow.onSuccess'), failure: t('workflow.onFailure'), always: t('workflow.always') }[
+    l.trigger
+  ];
+  return l.condition
+    ? t('workflow.conditionIf', { trigger: when, condition: conditionText(l.condition) })
+    : t('workflow.conditionUnknown', { trigger: when });
 }

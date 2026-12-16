@@ -4,7 +4,7 @@ import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n';
 // the node's link : Font Awesome's external link (a square with an arrow), drawn as a path in the graph
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
-import { conditionText } from '@/lib/workflowEdges';
+import { LINK_COLORS, conditionLinkText } from '@/lib/workflowEdges';
 import { formatDuration } from '@/lib/jobTime';
 import { useClock } from '@/composables/useClock';
 import {
@@ -309,15 +309,9 @@ const statusColors = {
   retrying: 'var(--bs-primary)',
   canceled: 'var(--bs-warning)',
 };
-// link colors by relation type
-const edgeColors = {
-  success: 'var(--bs-success)',
-  failure: 'var(--bs-danger)',
-  always: 'var(--bs-info)',
-  // a conditional link (Ascender) : amber, as Ascender draws it, whatever its trigger
-  condition: 'var(--bs-warning)',
-  start: 'var(--bs-secondary)',
-};
+// link colors by relation type, as every workflow graph draws them (lib/workflowEdges.js) : a
+// conditional link (Ascender) amber, as Ascender draws it, whatever its trigger
+const edgeColors = LINK_COLORS;
 
 function statusColor(status) {
   return statusColors[status] || 'var(--bs-secondary)';
@@ -498,17 +492,12 @@ const card = computed(() => {
 });
 
 // ─── a conditional link (Ascender) under the pointer : its condition ──────────
-// Its line hovered, a card at its middle says when the link is taken : on failure, if deploy = true.
-// It ignores the pointer, as the node's card does.
+// Its line hovered, a card at its middle says when the link is taken : on failure, if deploy = true
+// (AppWorkflowLinkCard, the designer's graph draws the same).
 const hoveredLink = ref(null);
-// the hidden text the condition is measured with, and the card's width
-const linkMeasure = ref(null);
-const linkCardWidth = ref(0);
-const LINK_CARD_H = 24;
-const LINK_CARD_PAD = 16;
 
 /**
- * When a conditional link is taken, as its card says it.
+ * When a conditional link is taken, as its card says it (lib/workflowEdges.js).
  *
  * Args:
  *   l (object): the link ({ trigger, condition }).
@@ -517,30 +506,8 @@ const LINK_CARD_PAD = 16;
  *   string: its parent's outcome and its condition (or that it is not known).
  */
 function linkText(l) {
-  if (!l) return '';
-  const when = { success: t('workflow.onSuccess'), failure: t('workflow.onFailure'), always: t('workflow.always') }[
-    l.trigger
-  ];
-  return l.condition
-    ? t('workflow.conditionIf', { trigger: when, condition: conditionText(l.condition) })
-    : t('workflow.conditionUnknown', { trigger: when });
+  return conditionLinkText(t, l);
 }
-watch(hoveredLink, async (l) => {
-  // not drawn until measured : no card of the last condition's width, nor of none
-  linkCardWidth.value = 0;
-  if (!l) return;
-  await nextTick();
-  linkCardWidth.value = Math.ceil(linkMeasure.value?.getComputedTextLength?.() || 0) + LINK_CARD_PAD;
-});
-// the card above the diamond (under it when there is no room above), inside the graph
-const linkCard = computed(() => {
-  const l = hoveredLink.value;
-  if (!l || !linkCardWidth.value) return null;
-  const w = linkCardWidth.value;
-  const x = Math.max(MARGIN, Math.min(l.mx - w / 2, graph.value.width - MARGIN - w));
-  const above = l.my - 10 - LINK_CARD_H;
-  return { x, y: above >= 0 ? above : l.my + 10, w, text: linkText(l) };
-});
 // the conditional links, each hoverable along its line ; the legend shows them only when there are some
 const conditionLinks = computed(() => graph.value.links.filter((l) => l.type === 'condition'));
 
@@ -949,20 +916,7 @@ onBeforeUnmount(() => {
                 </svg>
               </g>
               <!-- the hovered conditional link's card : when it is taken -->
-              <text ref="linkMeasure" class="awx-cond-text awx-measure" x="0" y="0">{{ linkText(hoveredLink) }}</text>
-              <g v-if="linkCard" class="awx-node-card">
-                <rect
-                  :x="linkCard.x"
-                  :y="linkCard.y"
-                  :width="linkCard.w"
-                  :height="LINK_CARD_H"
-                  rx="4"
-                  class="awx-cond-card"
-                />
-                <text :x="linkCard.x + LINK_CARD_PAD / 2" :y="linkCard.y + 16" class="awx-cond-text">
-                  {{ linkCard.text }}
-                </text>
-              </g>
+              <AppWorkflowLinkCard :link="hoveredLink" :width="graph.width" :margin="MARGIN" />
             </g>
           </svg>
         </div>
@@ -1245,19 +1199,11 @@ onBeforeUnmount(() => {
     fill: var(--bs-body-bg);
     stroke-width: 2;
   }
-  /* a conditional link (Ascender) : the wide invisible line that catches the pointer, and the
-     card with its condition */
+  /* a conditional link (Ascender) : the wide invisible line that catches the pointer (its card :
+     AppWorkflowLinkCard) */
   .awx-cond-hit {
     cursor: help;
     pointer-events: stroke;
-  }
-  .awx-cond-card {
-    fill: var(--bs-body-bg);
-    stroke: var(--bs-border-color);
-  }
-  .awx-cond-text {
-    fill: var(--bs-body-color);
-    font-size: 0.75rem;
   }
 
   .awx-node-name {

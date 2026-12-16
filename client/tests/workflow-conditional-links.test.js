@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { LINK_COLORS } from '@/lib/workflowEdges';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const source = readFileSync(path.join(here, '../src/components/AppAwxWorkflow.vue'), 'utf8');
@@ -12,7 +13,9 @@ const LANGS = ['en', 'de', 'fr', 'it', 'es', 'nl', 'ca', 'pt', 'ja', 'zh', 'pl']
 
 describe('a conditional link', () => {
   it('is amber, its own colour, whatever its trigger', () => {
-    expect(source).toMatch(/condition: 'var\(--bs-warning\)'/);
+    // the colours every workflow graph shares (lib/workflowEdges.js)
+    expect(LINK_COLORS.condition).toBe('var(--bs-warning)');
+    expect(source).toContain('const edgeColors = LINK_COLORS;');
     expect(source).toContain(':stroke="edgeColors[l.type]"');
     expect(source).not.toContain('edgeColors[l.trigger]');
   });
