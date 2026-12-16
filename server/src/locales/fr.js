@@ -303,6 +303,8 @@ export default {
     failedRelaunch: "Echec du relancement de la tache",
     failedApprove: "Echec de l'approbation de la tache",
     failedReject: "Echec du rejet de la tache",
+    alreadyVoted: "Vous avez déjà voté sur cette approbation.",
+    failedVotes: "Echec de la lecture des votes d'approbation",
     approved: "La tache {id} a ete approuvee",
     rejected: "La tache {id} a ete rejetee",
     relaunched: "La tache a ete relancee avec l'id {id}",

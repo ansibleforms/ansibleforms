@@ -299,6 +299,8 @@ export default {
     failedRelaunch: "Job konnte nicht neu gestartet werden",
     failedApprove: "Job-Freigabe fehlgeschlagen",
     failedReject: "Job-Ablehnung fehlgeschlagen",
+    alreadyVoted: "Sie haben über diese Genehmigung bereits abgestimmt.",
+    failedVotes: "Genehmigungsstimmen konnten nicht gelesen werden",
     approved: "Job {id} wurde freigegeben",
     rejected: "Job {id} wurde abgelehnt",
     relaunched: "Job wurde mit Job-ID {id} neu gestartet",

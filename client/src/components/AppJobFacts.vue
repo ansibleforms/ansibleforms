@@ -6,11 +6,13 @@
 /*  Its header (a collapse, the job's name, its status and its    */
 /*  type), a job that needs attention's message, then its facts   */
 /*  in a grid : what ran, who launched it, a re-run's origin,     */
-/*  when it started and ended, how long it ran. Drawn from the    */
-/*  job's row alone (its light read, GET /api/v2/job/:id?output=0,*/
-/*  is enough) : the job's page (pages/jobs.vue) and the start-up */
-/*  screen (AppLoadingScreen) draw the same card, so the page     */
-/*  takes the start-up screen's place without a change.           */
+/*  when it started and ended, how long it ran ; then the votes   */
+/*  on its approvals, who and when, with their comments.          */
+/*  Drawn from the job's row alone (its light read,               */
+/*  GET /api/v2/job/:id?output=0, is enough) : the job's page     */
+/*  (pages/jobs.vue) and the start-up screen (AppLoadingScreen)   */
+/*  draw the same card, so the page takes the start-up screen's   */
+/*  place without a change.                                       */
 /*  The styles are shared (styles/jobFacts.scss).                 */
 /*                                                                */
 /*  @props:                                                       */
@@ -160,6 +162,13 @@ const jobDuration = computed(() => {
 function formatTime(time) {
   return Time.format(time);
 }
+// ------------------------------------------------------------------
+// the votes on its approvals (GET /api/v2/job/:id sends them) : who, approve or reject, when, what
+// they said, oldest first ; the approval's title beside each when the job waited more than once (a
+// workflow's approval nodes, a multistep's approving steps)
+// ------------------------------------------------------------------
+const votes = computed(() => (Array.isArray(props.job?.votes) ? props.job.votes : []));
+const severalApprovals = computed(() => new Set(votes.value.map((v) => v.round)).size > 1);
 </script>
 
 <template>
@@ -328,5 +337,22 @@ function formatTime(time) {
       <!-- the last row's empty cells : their lines drawn as the others' -->
       <div v-for="i in blankFacts" :key="'blank' + i" class="af-job-fact af-job-fact-blank" aria-hidden="true" />
     </dl>
+    <!-- the votes on its approvals, under the facts : one line each, its comment after it -->
+    <div v-if="!collapsed && votes.length" class="af-job-votes">
+      <div class="af-job-votes-title"><FaIcon icon="check-to-slot" />{{ t('jobs.votes') }}</div>
+      <ul>
+        <li v-for="v in votes" :key="v.id">
+          <FaIcon
+            :icon="v.vote === 'approve' ? 'circle-check' : 'circle-xmark'"
+            :class="v.vote === 'approve' ? 'af-vote-approve' : 'af-vote-reject'"
+          />
+          <span class="fw-semibold">{{ v.user }}</span>
+          {{ v.vote === 'approve' ? t('jobs.voteApproved') : t('jobs.voteRejected') }}
+          <span v-if="severalApprovals && v.title" class="af-job-fact-note">{{ v.title }}</span>
+          <span class="af-job-vote-time">{{ formatTime(v.created_at) }}</span>
+          <span v-if="v.comment" class="af-job-vote-comment">{{ v.comment }}</span>
+        </li>
+      </ul>
+    </div>
   </div>
 </template>

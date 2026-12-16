@@ -285,6 +285,8 @@ export default {
     failedRelaunch: "Failed to relaunch job",
     failedApprove: "Failed to approve job",
     failedReject: "Failed to reject job",
+    alreadyVoted: "You already voted on this approval.",
+    failedVotes: "Failed to read the approval votes",
     approved: "Job {id} has been approved",
     rejected: "Job {id} has been rejected",
     relaunched: "Job has been relaunched with job id {id}",

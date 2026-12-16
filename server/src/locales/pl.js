@@ -296,6 +296,8 @@ export default {
     failedRelaunch: "Nie udało się ponownie uruchomić zadania",
     failedApprove: "Nie udało się zatwierdzić zadania",
     failedReject: "Nie udało się odrzucić zadania",
+    alreadyVoted: "Twój głos w tej akceptacji został już oddany.",
+    failedVotes: "Nie udało się odczytać głosów akceptacji",
     approved: "Zadanie {id} zostało zatwierdzone",
     rejected: "Zadanie {id} zostało odrzucone",
     relaunched: "Zadanie zostało ponownie uruchomione z identyfikatorem {id}",

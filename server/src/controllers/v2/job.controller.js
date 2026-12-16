@@ -1,5 +1,6 @@
 'use strict';
 import Job from '../../models/job.model.js';
+import ApprovalVote from '../../models/approvalVote.model.js';
 import JobEvent from '../../models/jobEvent.model.js';
 import { workflowNodeData } from '../../lib/workflowNodeData.js';
 import { addRunnerJobLinks } from '../../lib/runnerJobLinks.js';
@@ -85,6 +86,8 @@ const getJob = async function(req, res) {
     restData.payload = restData.extravars
     restData.credentials = JSON.parse(job.credentials || "{}")
     restData.approval = JSON.parse(job.approval || "{}")
+    // a job that waited for approval : its votes, every approval point's (models/approvalVote.model.js)
+    restData.votes = job.approval ? await ApprovalVote.forJob(job.id).catch(() => []) : []
     restData.notifications = JSON.parse(job.notifications || "{}")
     restData.subjobs = (job.subjobs || "").split(",").filter(x => x != "").map(x => parseInt(x))
     // the stored job it was launched from : its id and name when this user sees it, else none
@@ -406,6 +409,35 @@ const getRelaunchOptions = async function(req, res) {
       }
     }
 };
+/**
+ * The comment an approve or a reject carries : the body's comment when it is text, else none.
+ *
+ * Args:
+ *   req (object): the request.
+ *
+ * Returns:
+ *   string|null: the comment.
+ */
+function commentFrom(req) {
+  const comment = req.body?.comment;
+  return typeof comment === 'string' && comment.trim() ? comment : null;
+}
+// the votes on a job waiting, or that waited, for approval : who, approve or reject, when, what
+// they said ; for whoever may see the job (as getJob)
+const getJobVotes = async function(req, res) {
+  try {
+    await Job.assertReadable(req.user.user, req.params.id)
+    res.status(200).json(RestResultv2.list(await ApprovalVote.forJob(req.params.id)));
+  } catch (err) {
+    if (err.name === 'NotFoundError') {
+      res.status(404).json(RestResultv2.error(err.message));
+    } else if (err.name === 'AccessDeniedError') {
+      res.status(403).json(RestResultv2.error(err.message));
+    } else {
+      res.status(500).json(RestResultv2.error(i18n.t(req, 'jobs.failedVotes'), publicMessage(req, err)));
+    }
+  }
+};
 const approveJob = async function(req, res) {
 
     // get the form data
@@ -416,10 +448,12 @@ const approveJob = async function(req, res) {
     }
     var user = req?.user?.user || {}
     try{
-      await Job.approve(user,jobid);
+      // what the approver says with it, optional (kept with the vote, models/approvalVote.model.js)
+      const comment = commentFrom(req);
+      await Job.approve(user, jobid, comment);
       // an approval is a human decision to let privileged automation run : worth its
       // own entry beyond the generic 'someone POSTed here' the middleware records
-      Audit.log({ user, ip: req.ip, action: 'job.approve', targetType: 'job', target: jobid });
+      Audit.log({ user, ip: req.ip, action: 'job.approve', targetType: 'job', target: jobid, detail: comment ? { comment } : null });
       res.status(200).json(RestResultv2.single({ message: i18n.t(req, 'jobs.approved', { id: jobid }) }));
     }catch(err){
       // Mapped like every sibling in this file. A bare 500 for a permission refusal is
@@ -433,7 +467,7 @@ const approveJob = async function(req, res) {
         // one's own job (four eyes) : said in the approver's language
         res.status(403).json(RestResultv2.error(err.code === 'OWN_JOB' ? i18n.t(req, 'jobs.cantApproveOwnJob') : err.message));
       } else if (err.name === 'ConflictError') {
-        res.status(409).json(RestResultv2.error(err.message));
+        res.status(409).json(RestResultv2.error(err.code === 'ALREADY_VOTED' ? i18n.t(req, 'jobs.alreadyVoted') : err.message));
       } else {
         logger.error(`Error: ${err.toString()}`)
         res.status(500).json(RestResultv2.error(i18n.t(req, 'jobs.failedApprove'), publicMessage(req, err)));
@@ -450,8 +484,9 @@ const rejectJob = async function(req, res) {
     }
     var user = req?.user?.user || {}
     try{
-      await Job.reject(user,jobid)
-      Audit.log({ user, ip: req.ip, action: 'job.reject', targetType: 'job', target: jobid });
+      const comment = commentFrom(req);
+      await Job.reject(user, jobid, comment)
+      Audit.log({ user, ip: req.ip, action: 'job.reject', targetType: 'job', target: jobid, detail: comment ? { comment } : null });
       res.status(200).json(RestResultv2.single({ message: i18n.t(req, 'jobs.rejected', { id: jobid }) }));
     }catch(err){
       // Mapped like every sibling in this file. A bare 500 for a permission refusal is
@@ -464,7 +499,7 @@ const rejectJob = async function(req, res) {
       } else if (err.name === 'AccessDeniedError' || err.name === 'ForbiddenError') {
         res.status(403).json(RestResultv2.error(err.message));
       } else if (err.name === 'ConflictError') {
-        res.status(409).json(RestResultv2.error(err.message));
+        res.status(409).json(RestResultv2.error(err.code === 'ALREADY_VOTED' ? i18n.t(req, 'jobs.alreadyVoted') : err.message));
       } else {
         logger.error(`Error: ${err.toString()}`)
         res.status(500).json(RestResultv2.error(i18n.t(req, 'jobs.failedReject'), publicMessage(req, err)));
@@ -492,5 +527,6 @@ export default {
   relaunchJob,
   getRelaunchOptions,
   approveJob,
-  rejectJob
+  rejectJob,
+  getJobVotes
 };

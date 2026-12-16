@@ -5,6 +5,7 @@ import logger from "../lib/logger.js";
 import Errors from "../lib/errors.js";
 import mysql from "../models/db.model.js";
 import Job from "../models/job.model.js";
+import ApprovalVote from "../models/approvalVote.model.js";
 import Runner from "../models/runner.model.js";
 import { getRunner } from "./index.js";
 import { runnerKind, RUNNER_TYPE_OF } from "../lib/jobTypes.js";
@@ -31,10 +32,11 @@ export async function approvalGate({ jobId, jobType, extravars, approval }) {
     jobId,
     (await Job.lastOrder(jobId)) + 1
   );
-  // only a running job waits for approval : one aborted meanwhile stays aborted
+  // only a running job waits for approval : one aborted meanwhile stays aborted ; this wait is a
+  // round of its own, its votes kept by it (models/approvalVote.model.js)
   await Job.transitionStatus(jobId, ["running"], {
     status: "approve",
-    approval: JSON.stringify(approval),
+    approval: JSON.stringify(ApprovalVote.newRound(approval)),
     end: getTimestamp(),
   });
   return true;

@@ -11,6 +11,7 @@ import appConfig from "../../config/app.config.js";
 import mysql from "./db.model.js";
 import NotificationChannel from "./notificationChannel.model.js";
 import Form from "./form.model.js";
+import ApprovalVote, { voteLine, commentOf } from "./approvalVote.model.js";
 import Expression from "./expression.model.js";
 import Query from "./query.model.js";
 import { resolveFormQuery } from "../lib/queryPolicy.js";
@@ -2270,7 +2271,7 @@ async function failJobOnError(jobid, err, what) {
 }
 
 
-Job.continue = async function ({ form, user, credentials = {}, extravars = {}, jobid }) {
+Job.continue = async function ({ form, user, credentials = {}, extravars = {}, jobid, comment = null }) {
   const creds = credentials; // Alias for backward compatibility internally
   var formObj;
   // we load it, it's an actual form
@@ -2305,8 +2306,9 @@ Job.continue = async function ({ form, user, credentials = {}, extravars = {}, j
 
   var step = job.step;
   var counter = job.counter;
+  // who approved it, and what they said (models/approvalVote.model.js)
   await Job.printJobOutput(
-    `changed: [approved by ${user.username}]`,
+    voteLine("approve", user.username, comment),
     "stdout",
     jobid,
     ++counter
@@ -2981,7 +2983,42 @@ function relaunchOriginLines(extravars) {
   return lines;
 }
 
-Job.approve = async function (user, id) {
+/**
+ * Keeps a vote that decided a job, after the decision : a vote the trail cannot keep (the
+ * database refusing it) is said in the log, the decision itself stands.
+ *
+ * Args:
+ *   job (object): the job row decided (id, form).
+ *   approval (object|null): its approval as stored (title, round).
+ *   user (object): who decided.
+ *   vote (string): approve or reject.
+ *   comment (string|null): what they said.
+ */
+async function keepVote(job, approval, user, vote, comment) {
+  try {
+    await ApprovalVote.record({ job, approval, user, vote, comment });
+  } catch (err) {
+    logger.error(`Job ${job.id}: the ${vote} vote of ${user?.username} could not be kept: ${err.message || err}`);
+  }
+}
+
+/**
+ * Approves a job waiting for approval : a workflow runs on from its approval node, any other job
+ * is continued (Job.continue). The vote is kept with its comment (models/approvalVote.model.js).
+ *
+ * Args:
+ *   user (object): who approves ; one of the approval's roles, or an admin.
+ *   id (number|string): the job.
+ *   comment (any): what the approver says with it, optional.
+ *
+ * Returns:
+ *   Promise<object|undefined>: the job's id when it was continued.
+ *
+ * Raises:
+ *   AccessDeniedError: the user may not approve it (not an approver, or their own job).
+ *   ConflictError: the job is not, or no longer, waiting for approval.
+ */
+Job.approve = async function (user, id, comment = null) {
   const job = await Job.findById(user, id, true);
 
   var approval = safeParse(job.approval, null, `job.approval id=${id}`);
@@ -3015,11 +3052,13 @@ Job.approve = async function (user, id) {
   }
   // a workflow job waits on one of its approval nodes : approved, it runs on (its run sees it) -
   // the form is not launched again
+  const said = commentOf(comment);
   if (job.status == "approve" && job.job_type == "workflow") {
     logger.notice(`Approving workflow job ${id}`);
-    await Job.printJobOutput(`changed: [approved by ${user.username}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
+    await Job.printJobOutput(voteLine("approve", user.username, said), "stdout", id, (await Job.lastOrder(id)) + 1);
     const moved = await Job.transitionStatus(id, ["approve"], { status: "running", end: null });
     if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
+    await keepVote(job, approval, user, "approve", said);
     await Job.sendEventNotification(id, 'approve', user);
     return { id };
   }
@@ -3031,8 +3070,11 @@ Job.approve = async function (user, id) {
         user,
         credentials,
         extravars,
-        jobid: id
+        jobid: id,
+        comment: said
       });
+      // continued by this approval (not by another approver a moment before) : its vote is kept
+      if (result) await keepVote(job, approval, user, "approve", said);
       // Send approve notification
       await Job.sendEventNotification(id, 'approve', user);
       return result;
@@ -3438,7 +3480,23 @@ Job.eventMessage = function (eventType, user) {
   if (!username) return i18n.t(null, `email.jobevent.${eventType}`);
   return i18n.t(null, `email.jobevent.${eventType}By`, { user: Helpers.htmlEscape(String(username)) });
 };
-Job.reject = async function (user, id) {
+/**
+ * Rejects a job waiting for approval : it ends rejected. The vote is kept with its comment
+ * (models/approvalVote.model.js). Who launched the job may reject it (withdraw it).
+ *
+ * Args:
+ *   user (object): who rejects ; one of the approval's roles, or an admin.
+ *   id (number|string): the job.
+ *   comment (any): what the approver says with it, optional.
+ *
+ * Returns:
+ *   Promise<object>: the status change.
+ *
+ * Raises:
+ *   AccessDeniedError: the user may not reject it.
+ *   ConflictError: the job is not, or no longer, waiting for approval.
+ */
+Job.reject = async function (user, id, comment = null) {
   const job = await Job.findById(user, id, true);
 
   var approval = safeParse(job.approval, null, `job.approval id=${id}`);
@@ -3456,8 +3514,9 @@ Job.reject = async function (user, id) {
   var counter = job.counter;
   if (job.status == "approve") {
     logger.notice(`Rejecting job ${id} with form ${job.form}`);
+    const said = commentOf(comment);
     await Job.printJobOutput(
-      `changed: [rejected by ${user.username}]`,
+      voteLine("reject", user.username, said),
       "stderr",
       id,
       counter + 1
@@ -3465,6 +3524,7 @@ Job.reject = async function (user, id) {
     // only from approve : an approval racing the rejection wins or loses as a whole
     const result = await Job.transitionStatus(id, ["approve"], { status: "rejected", end: getTimestamp() });
     if (!result) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
+    await keepVote(job, approval, user, "reject", said);
     // Send reject notification
     await Job.sendEventNotification(id, 'reject', user);
     return result;
@@ -3508,10 +3568,10 @@ Multistep.launch = async function ({
         counter + 1
       );
       // only a multistep still running waits for approval : one aborted or abandoned
-      // meanwhile keeps the status it has
+      // meanwhile keeps the status it has ; this wait is a round of its own (its votes)
       await Job.transitionStatus(jobid, ["running"], {
         status: "approve",
-        approval: JSON.stringify(approval),
+        approval: JSON.stringify(ApprovalVote.newRound(approval)),
         end: getTimestamp(),
       });
       return true;
@@ -3591,10 +3651,10 @@ Multistep.launch = async function ({
               ++counter
             );
             try {
-              // conditional, as the step's own claim above
+              // conditional, as the step's own claim above ; a round of its own (its votes)
               await Job.transitionStatus(jobid, ["running"], {
                 status: "approve",
-                approval: JSON.stringify(step.approval),
+                approval: JSON.stringify(ApprovalVote.newRound(step.approval)),
                 end: getTimestamp(),
               });
             } catch (error) {
