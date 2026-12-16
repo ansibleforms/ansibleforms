@@ -128,9 +128,12 @@ describe("a job's buttons from the first frame", () => {
 
   it('inert keeps the buttons as they look, only not usable', () => {
     expect(actions).toMatch(/:inert="props\.inert \|\| undefined"/);
-    // the one button off for a reason of its own : a job whose form turns relaunch off
-    const own = actions.replace(/<span v-if="props\.job\.relaunchable === false"[\s\S]*?<\/span>/, '');
-    expect(own.replace(/<!--[\s\S]*?-->/g, '')).not.toMatch(/disabled/);
+    // no button is disabled for it : the only disabled attribute is the one button off for a
+    // reason of its own, a job whose form turns relaunch off
+    expect(actions.match(/\sdisabled>|:?disabled="/g)).toHaveLength(1);
+    expect(actions).toMatch(
+      /<BsButton icon="redo" cssClass="text-nowrap" disabled>\{\{ t\('jobs\.relaunchJob'\) \}\}<\/BsButton>/,
+    );
   });
 });
 
