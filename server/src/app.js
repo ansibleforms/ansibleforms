@@ -77,6 +77,7 @@ import settingsRoutesv2 from "./routes/v2/settings.routes.js";
 import healthRoutesv2 from "./routes/v2/health.routes.js";
 import systemRoutesv2 from "./routes/v2/system.routes.js";
 import auditRoutesv2 from "./routes/v2/audit.routes.js";
+import approvalVoteRoutesv2 from "./routes/v2/approvalVote.routes.js";
 import directoryRoutesv2 from "./routes/v2/directory.routes.js";
 import auditMiddleware from "./lib/auditMiddleware.js";
 import logoRoutesv2 from "./routes/v2/logo.routes.js";
@@ -264,6 +265,8 @@ const load = async (app) => {
   // the app's own maintenance tasks and their runs (Jobs > System) : the admin settings, read only
   app.use(`/api/v2/system`, cors(), authobj, Middleware.checkSettingsMiddleware, systemRoutesv2);
   app.use(`/api/v2/audit`, cors(), authobj, Middleware.checkAuditMiddleware, auditRoutesv2);
+  // the approval votes across jobs, kept after the jobs (models/approvalVote.model.js) : an audit trail
+  app.use(`/api/v2/approval-votes`, cors(), authobj, Middleware.checkAuditMiddleware, approvalVoteRoutesv2);
   // the LDAP and SSO users and groups of Settings > Users and Groups (models/directoryUser.model.js)
   app.use(`/api/v2/directory`, cors(), authobj, Middleware.checkSettingsMiddleware, directoryRoutesv2);
   // custom logo ; reading is public (header and login page), changing it is guarded in the routes

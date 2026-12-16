@@ -34,10 +34,12 @@ router.post('/:id/resume/', jobControllerv2.resumeJob);
 router.get('/:id/relaunch-options', jobControllerv2.getRelaunchOptions);
 // relaunch a job
 router.post('/:id/relaunch/', jobControllerv2.relaunchJob);
-// approve a job
+// approve a job, with an optional comment ({ comment })
 router.post('/:id/approve/', jobControllerv2.approveJob);
-// approve a job
+// reject a job, with an optional comment ({ comment })
 router.post('/:id/reject/', jobControllerv2.rejectJob);
+// the votes on a job's approvals : who, approve or reject, when, what they said
+router.get('/:id/votes', jobControllerv2.getJobVotes);
 // get all jobs
 router.get('/', jobControllerv2.findAllJobs);
 

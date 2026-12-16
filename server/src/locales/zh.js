@@ -273,6 +273,8 @@ export default {
     failedRelaunch: "重新运行作业失败",
     failedApprove: "批准作业失败",
     failedReject: "拒绝作业失败",
+    alreadyVoted: "您已对此审批投过票。",
+    failedVotes: "读取审批投票失败",
     approved: "作业 {id} 已获批准",
     rejected: "作业 {id} 已被拒绝",
     relaunched: "作业已重新运行，新作业 ID 为 {id}",

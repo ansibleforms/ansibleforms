@@ -292,6 +292,8 @@ export default {
     failedRelaunch: "Kan job niet herstarten",
     failedApprove: "Kan job niet goedkeuren",
     failedReject: "Kan job niet afwijzen",
+    alreadyVoted: "U hebt al gestemd over deze goedkeuring.",
+    failedVotes: "Kan de goedkeuringsstemmen niet lezen",
     approved: "Job {id} is goedgekeurd",
     rejected: "Job {id} is afgewezen",
     relaunched: "Job is herstart met job id {id}",

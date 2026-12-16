@@ -296,6 +296,8 @@ export default {
     failedRelaunch: "No s'ha pogut tornar a llançar la tasca",
     failedApprove: "No s'ha pogut aprovar la tasca",
     failedReject: "No s'ha pogut rebutjar la tasca",
+    alreadyVoted: "Ja has votat en aquesta aprovació.",
+    failedVotes: "No s'han pogut llegir els vots d'aprovació",
     approved: "La tasca {id} s'ha aprovat",
     rejected: "La tasca {id} s'ha rebutjat",
     relaunched: "La tasca s'ha tornat a llançar amb l'id de tasca {id}",

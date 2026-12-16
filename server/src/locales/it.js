@@ -289,6 +289,8 @@ export default {
     failedRelaunch: "Riavvio job non riuscito",
     failedApprove: "Approvazione job non riuscita",
     failedReject: "Rifiuto job non riuscito",
+    alreadyVoted: "Hai già votato su questa approvazione.",
+    failedVotes: "Lettura dei voti di approvazione non riuscita",
     approved: "Il job {id} e stato approvato",
     rejected: "Il job {id} e stato rifiutato",
     relaunched: "Il job e stato riavviato con id {id}",

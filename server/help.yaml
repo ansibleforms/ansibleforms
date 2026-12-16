@@ -4009,7 +4009,8 @@
         short: Add approval point
         description: |
           AnsibleForms allows to add an approval point before a job is ran.  
-          An approval link is sent by email to a specific approver who can then approve or reject the job, and to the notification channels it names (`channels`: Slack, Microsoft Teams, Telegram, a webhook - Connections > Notifications).
+          An approval link is sent by email to a specific approver who can then approve or reject the job, and to the notification channels it names (`channels`: Slack, Microsoft Teams, Telegram, a webhook - Connections > Notifications).  
+          Every vote is kept with an optional comment: who, approve or reject, and when, shown on the job's page and kept after the job is cleaned up (`GET /api/v2/job/{id}/votes`, and every vote at `GET /api/v2/approval-votes` for who may read the audit log). (Added in 7.12.0)
       - name: notifications
         type: object
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow

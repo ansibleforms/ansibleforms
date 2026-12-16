@@ -3184,7 +3184,13 @@
         "tags": ["job"],
         "summary": "Approve job by ID",
         "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
-        "responses": { "200": { "description": "Job approved" }, "404": { "description": "Not found" } }
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "comment": { "type": "string", "description": "What the approver says with the vote, optional ; kept in the vote trail" }
+          } } } }
+        },
+        "responses": { "200": { "description": "Job approved" }, "403": { "description": "Not an approver, or their own job" }, "404": { "description": "Not found" }, "409": { "description": "Not waiting for approval, or already voted" } }
       }
     },
     "/job/{id}/reject": {
@@ -3193,7 +3199,73 @@
         "tags": ["job"],
         "summary": "Reject job by ID",
         "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
-        "responses": { "200": { "description": "Job rejected" }, "404": { "description": "Not found" } }
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "comment": { "type": "string", "description": "What the approver says with the vote, optional ; kept in the vote trail" }
+          } } } }
+        },
+        "responses": { "200": { "description": "Job rejected" }, "403": { "description": "Not an approver" }, "404": { "description": "Not found" }, "409": { "description": "Not waiting for approval, or already voted" } }
+      }
+    },
+    "/job/{id}/votes": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "The votes on a job's approvals, oldest first",
+        "description": "Who approved or rejected the job, when, and their comment ; for whoever may see the job.",
+        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "responses": {
+          "200": { "description": "The votes", "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object", "properties": {
+                "id": { "type": "integer" },
+                "job_id": { "type": "integer" },
+                "round": { "type": "string", "description": "The approval point voted on : each wait for approval is a round of its own" },
+                "form": { "type": "string" },
+                "title": { "type": "string", "description": "The approval's title, a workflow's approval node name" },
+                "user": { "type": "string" },
+                "user_type": { "type": "string" },
+                "vote": { "type": "string", "enum": ["approve", "reject"] },
+                "comment": { "type": "string", "nullable": true },
+                "created_at": { "type": "string", "format": "date-time" }
+              } } } } } },
+          "403": { "description": "Not allowed to see the job" },
+          "404": { "description": "Not found" }
+        }
+      }
+    },
+    "/approval-votes": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "Every approval vote, newest first, kept after the jobs are cleaned up",
+        "description": "Read only, for whoever may read the audit log (showAuditLog or showSettings).",
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Matches the form, the approval's title, the voter or the comment" },
+          { "name": "user", "in": "query", "schema": { "type": "string" } },
+          { "name": "vote", "in": "query", "schema": { "type": "string", "enum": ["approve", "reject"] } },
+          { "name": "job", "in": "query", "schema": { "type": "integer" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50, "maximum": 500 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0 } }
+        ],
+        "responses": {
+          "200": { "description": "A page of votes", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "records": { "type": "array", "items": { "type": "object", "properties": {
+                "id": { "type": "integer" },
+                "job_id": { "type": "integer" },
+                "round": { "type": "string", "description": "The approval point voted on : each wait for approval is a round of its own" },
+                "form": { "type": "string" },
+                "title": { "type": "string", "description": "The approval's title, a workflow's approval node name" },
+                "user": { "type": "string" },
+                "user_type": { "type": "string" },
+                "vote": { "type": "string", "enum": ["approve", "reject"] },
+                "comment": { "type": "string", "nullable": true },
+                "created_at": { "type": "string", "format": "date-time" }
+              } } },
+            "total": { "type": "integer" }
+          } } } } },
+          "400": { "description": "A vote or a job that is not one" },
+          "403": { "description": "No access to the audit log" }
+        }
       }
     },
     "/backup": {

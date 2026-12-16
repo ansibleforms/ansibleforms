@@ -685,7 +685,11 @@ describe("the approval gate", () => {
     await dispatch({ jobId: 11, jobType: "ansible", extravars: { __playbook__: "site.yml" }, approval });
     assert.equal(spawned.length, 0);
     assert.equal(jobRow.status, "approve");
-    assert.equal(jobRow.approval, JSON.stringify(approval));
+    // the approval as the form gave it, with the round its votes are kept by (models/approvalVote.model.js)
+    const stored = JSON.parse(jobRow.approval);
+    assert.deepEqual({ roles: stored.roles, title: stored.title }, approval);
+    assert.match(stored.round, /^[0-9a-f-]{36}$/);
+    assert.ok(stored.asked);
     assert.ok(jobRow.end);
     assert.equal(outputs[0].output, `APPROVE [site.yml] ${"*".repeat(69 - "site.yml".length)}`);
     assert.equal(approvalMails.length, 1);

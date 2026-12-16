@@ -86,6 +86,8 @@ const showAbort = ref(false);
 const showRelaunch = ref(false);
 // the job whose approval is being reviewed (openReview), with its title and message filled in
 const reviewJob = ref(null);
+// what the approver says with their vote, optional : kept with it (the job's Votes)
+const reviewComment = ref('');
 const relaunchVerbose = ref(false);
 const relaunchWithEdit = ref(false);
 // what the relaunch asked in the dialog is : 'all' a full relaunch, 'failedHosts' on the failed
@@ -890,6 +892,7 @@ async function openReview(id) {
     const result = await axios.get(`/api/v2/job/${id}`);
     const data = result.data;
     tempJobId.value = id;
+    reviewComment.value = '';
     reviewJob.value = {
       ...data,
       message: replacePlaceholders(data.approval?.message || '', data.extravars),
@@ -908,9 +911,10 @@ const reviewDecided = computed(() => {
 });
 async function decide(approve) {
   const id = reviewJob.value.id;
+  const comment = reviewComment.value;
   reviewJob.value = null;
-  if (approve) await approveJob(id);
-  else await rejectJob(id);
+  if (approve) await approveJob(id, comment);
+  else await rejectJob(id, comment);
 }
 // a row of the list : a job waiting for an approval the user may give opens its review, any
 // other job its page
@@ -1254,14 +1258,18 @@ async function editAndRelaunchJob(id) {
     toast.error('Failed to load job data: ' + err.toString());
   }
 }
+// the body of an approve or a reject : the comment, when one was typed
+function voteBody(comment) {
+  return comment && comment.trim() ? { comment } : {};
+}
 // approve a job
-async function approveJob(id) {
-  await jobAction(id, 'approve', 'post', '/approve');
+async function approveJob(id, comment = '') {
+  await jobAction(id, 'approve', 'post', '/approve', voteBody(comment));
   State.refreshApprovals(); // refresh approvals before approving
 }
 // reject a job
-async function rejectJob(id) {
-  await jobAction(id, 'reject', 'post', '/reject');
+async function rejectJob(id, comment = '') {
+  await jobAction(id, 'reject', 'post', '/reject', voteBody(comment));
 }
 // get job by id - navigation
 function getJob(id) {
@@ -1506,6 +1514,15 @@ onMounted(async () => {
             >
           </dd>
         </dl>
+        <!-- what the approver says with their vote, optional : kept with it, shown in the job's Votes -->
+        <div v-if="!reviewDecided" class="mt-3">
+          <label for="af-review-comment" class="form-label fw-bold">{{ t('jobs.voteComment') }}</label>
+          <div class="input-group">
+            <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="comment" /></span>
+            <textarea id="af-review-comment" v-model="reviewComment" class="form-control" rows="2"></textarea>
+          </div>
+          <div class="form-text">{{ t('jobs.voteCommentHint') }}</div>
+        </div>
       </template>
       <!-- nothing focused, and no Enter : approving runs a playbook, it takes a click -->
       <template #footer>

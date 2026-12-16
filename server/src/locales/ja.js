@@ -292,6 +292,8 @@ export default {
     failedRelaunch: "ジョブの再起動に失敗しました",
     failedApprove: "ジョブの承認に失敗しました",
     failedReject: "ジョブの却下に失敗しました",
+    alreadyVoted: "この承認にはすでに投票しています。",
+    failedVotes: "承認の投票を読み込めませんでした",
     approved: "ジョブ {id} は承認されました",
     rejected: "ジョブ {id} は却下されました",
     relaunched: "ジョブはジョブ ID {id} で再起動されました",

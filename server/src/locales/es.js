@@ -295,6 +295,8 @@ export default {
     failedRelaunch: "Error al relanzar el trabajo",
     failedApprove: "Error al aprobar el trabajo",
     failedReject: "Error al rechazar el trabajo",
+    alreadyVoted: "Ya ha votado en esta aprobación.",
+    failedVotes: "Error al leer los votos de aprobación",
     approved: "El trabajo {id} ha sido aprobado",
     rejected: "El trabajo {id} ha sido rechazado",
     relaunched: "El trabajo ha sido relanzado con el id {id}",

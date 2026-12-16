@@ -292,6 +292,8 @@ export default {
     failedRelaunch: "Falha ao relançar a tarefa",
     failedApprove: "Falha ao aprovar a tarefa",
     failedReject: "Falha ao rejeitar a tarefa",
+    alreadyVoted: "Já votou nesta aprovação.",
+    failedVotes: "Falha ao ler os votos de aprovação",
     approved: "A tarefa {id} foi aprovada",
     rejected: "A tarefa {id} foi rejeitada",
     relaunched: "A tarefa foi relançada com o id de tarefa {id}",

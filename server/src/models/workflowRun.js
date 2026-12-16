@@ -41,6 +41,7 @@ import mysql from "./db.model.js";
 import Repository from "./repository.model.js";
 import Errors from "../lib/errors.js";
 import Runner from "./runner.model.js";
+import ApprovalVote from "./approvalVote.model.js";
 import { workflowsOf, mentionsWorkflowsKey, workflowErrors, nextStep, workflowFailed, varsOf, ancestorArtifacts, unmetConditionLines } from "../lib/workflowDefs.js";
 import { workflowSummaryLines } from "../lib/workflowSummary.js";
 import { workflowHash, carriedNodes } from "../lib/workflowRelaunch.js";
@@ -795,7 +796,8 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
     await print(`APPROVE [${node.name}] ${"*".repeat(Math.max(5, 69 - node.name.length))}`);
     // only a running job waits : one that is not (abandoned, ended) would read as never
     // answered, and the loop polled its outcome for ever
-    const moved = await Job.transitionStatus(jobid, ["running"], { status: "approve", approval: JSON.stringify(approval) });
+    // a round of its own : a workflow's approval nodes never mix their votes (models/approvalVote.model.js)
+    const moved = await Job.transitionStatus(jobid, ["running"], { status: "approve", approval: JSON.stringify(ApprovalVote.newRound(approval)) });
     if (!moved) {
       logger.warning(`Workflow job ${jobid} is no longer running: not waiting on approval node ${node.identifier}`);
       return false;
