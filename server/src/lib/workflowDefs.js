@@ -198,7 +198,7 @@ export function mentionsWorkflowsKey(text) {
  *
  * Returns:
  *   object[]: { name, description, extra_vars, nodes : [{ identifier, type, name, description,
- *     timeout, converge, success, failure, always, conditions (conditionLinksOf : [{ to,
+ *     timeout, required_approvals (an approval's, Ascender's ; 0 when it does not say), converge, success, failure, always, conditions (conditionLinksOf : [{ to,
  *     trigger, key, operator, value }]), extra_data, inventory, credentials, limit,
  *     job_tags, skip_tags, verbosity, diff_mode, job_type, runner, playbook_repository,
  *     if_extra_var, extra_vars_key }] }. The last four are AnsibleForms' own (AWX ignores them) : the runner a
@@ -228,6 +228,8 @@ export function workflowsOf(text) {
             name: String(ujt.name ?? ""),
             description: String(ujt.description ?? ""),
             timeout: Number(ujt.timeout) || 0,
+            // an approval's approvers needed (Ascender's required_approvals) : 0 when it does not say
+            required_approvals: Number.isInteger(Number(ujt.required_approvals)) && Number(ujt.required_approvals) >= 1 ? Number(ujt.required_approvals) : 0,
             converge: n.all_parents_must_converge === true,
             success: linksOf(n, "success"),
             failure: linksOf(n, "failure"),

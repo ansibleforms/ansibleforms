@@ -297,6 +297,7 @@ export default {
     failedApprove: "Nie udało się zatwierdzić zadania",
     failedReject: "Nie udało się odrzucić zadania",
     alreadyVoted: "Twój głos w tej akceptacji został już oddany.",
+    approvalCounted: "Twoje zatwierdzenie zadania {id} zostało policzone: {count} z {required}.",
     failedVotes: "Nie udało się odczytać głosów akceptacji",
     approved: "Zadanie {id} zostało zatwierdzone",
     rejected: "Zadanie {id} zostało odrzucone",

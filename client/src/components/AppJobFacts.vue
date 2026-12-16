@@ -33,6 +33,7 @@ import Time from '@/lib/Time';
 import { durationSeconds, formatDuration, shownEnd } from '@/lib/jobTime';
 import { useClock } from '@/composables/useClock';
 import { jobTypeName, playbookOf } from '@/lib/jobTypes';
+import { approvalProgress } from '@/lib/approvalProgress';
 
 // INIT
 
@@ -169,6 +170,13 @@ function formatTime(time) {
 // ------------------------------------------------------------------
 const votes = computed(() => (Array.isArray(props.job?.votes) ? props.job.votes : []));
 const severalApprovals = computed(() => new Set(votes.value.map((v) => v.round)).size > 1);
+// a job waiting on an approval that needs several approvers : how many approved so far, shown
+// beside the title, the section shown before the first vote too
+const waitingQuorum = computed(() => {
+  if (props.job?.status !== 'approve') return null;
+  const progress = approvalProgress(props.job, null);
+  return progress.required > 1 ? progress : null;
+});
 </script>
 
 <template>
@@ -338,9 +346,14 @@ const severalApprovals = computed(() => new Set(votes.value.map((v) => v.round))
       <div v-for="i in blankFacts" :key="'blank' + i" class="af-job-fact af-job-fact-blank" aria-hidden="true" />
     </dl>
     <!-- the votes on its approvals, under the facts : one line each, its comment after it -->
-    <div v-if="!collapsed && votes.length" class="af-job-votes">
-      <div class="af-job-votes-title"><FaIcon icon="check-to-slot" />{{ t('jobs.votes') }}</div>
-      <ul>
+    <div v-if="!collapsed && (votes.length || waitingQuorum)" class="af-job-votes">
+      <div class="af-job-votes-title">
+        <FaIcon icon="check-to-slot" />{{ t('jobs.votes')
+        }}<span v-if="waitingQuorum" class="af-job-fact-note">{{
+          t('jobs.countOf', { n: waitingQuorum.approvals, total: waitingQuorum.required })
+        }}</span>
+      </div>
+      <ul v-if="votes.length">
         <li v-for="v in votes" :key="v.id">
           <FaIcon
             :icon="v.vote === 'approve' ? 'circle-check' : 'circle-xmark'"

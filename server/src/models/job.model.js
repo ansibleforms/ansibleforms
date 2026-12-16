@@ -11,7 +11,7 @@ import appConfig from "../../config/app.config.js";
 import mysql from "./db.model.js";
 import NotificationChannel from "./notificationChannel.model.js";
 import Form from "./form.model.js";
-import ApprovalVote, { voteLine, commentOf } from "./approvalVote.model.js";
+import ApprovalVote, { voteLine, commentOf, requiredOf } from "./approvalVote.model.js";
 import Expression from "./expression.model.js";
 import Query from "./query.model.js";
 import { resolveFormQuery } from "../lib/queryPolicy.js";
@@ -1557,6 +1557,25 @@ Job.assertReadable = async function (user, id) {
   );
   if (res.length != 1) throw new Errors.AccessDeniedError(`You do not have access to job ${id}`);
 };
+/**
+ * Marks the jobs waiting for approval the user already voted on in their current round (voted :
+ * true) : an approval needing several approvers asks each of them once (the list's review, the
+ * desktop notifications).
+ *
+ * Args:
+ *   user (object): the caller.
+ *   rows (object[]): the jobs listed.
+ *
+ * Returns:
+ *   Promise<object[]>: the same rows.
+ */
+async function markVoted(user, rows) {
+  const waiting = (rows || []).filter((r) => r.status === "approve");
+  if (!waiting.length) return rows;
+  const voted = await ApprovalVote.votedBy(user, waiting).catch(() => new Set());
+  for (const r of waiting) if (voted.has(Number(r.id))) r.voted = true;
+  return rows;
+}
 Job.findAll = async function (user, records, filter = {}) {
   logger.info("Finding all jobs");
   // narrowed to one user's jobs (user and user_type), one runner's (a settings page's Jobs tab),
@@ -1582,13 +1601,13 @@ Job.findAll = async function (user, records, filter = {}) {
   if (seesAllJobs(user)) {
     query =
       "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
-    return await mysql.do(query, [...vars, records], true);
+    return await markVoted(user, await mysql.do(query, [...vars, records], true));
   } else {
     // their own jobs, and the ones waiting for an approval one of their roles may give
     const approver = approverCondition(user);
     query =
       "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
-    return await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true);
+    return await markVoted(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true));
   }
 };
 /**
@@ -1617,8 +1636,11 @@ Job.findApprovals = async function (user) {
   logger.debug("Finding all approval jobs");
   var count = 0;
   var query =
-    "SELECT approval FROM AnsibleForms.`jobs` WHERE status='approve' AND approval IS NOT NULL;";
-  const res = await mysql.do(query, undefined, true);
+    "SELECT id, approval FROM AnsibleForms.`jobs` WHERE status='approve' AND approval IS NOT NULL;";
+  const waiting = await mysql.do(query, undefined, true);
+  // a job the user already voted on (an approval needing several approvers) asks them no more
+  const voted = await ApprovalVote.votedBy(user, waiting || []).catch(() => new Set());
+  const res = (waiting || []).filter((item) => !voted.has(Number(item.id)));
 
   if (user.roles.includes("admin")) {
     return res.length;
@@ -2271,7 +2293,7 @@ async function failJobOnError(jobid, err, what) {
 }
 
 
-Job.continue = async function ({ form, user, credentials = {}, extravars = {}, jobid, comment = null }) {
+Job.continue = async function ({ form, user, credentials = {}, extravars = {}, jobid, comment = null, progress = null }) {
   const creds = credentials; // Alias for backward compatibility internally
   var formObj;
   // we load it, it's an actual form
@@ -2306,9 +2328,10 @@ Job.continue = async function ({ form, user, credentials = {}, extravars = {}, j
 
   var step = job.step;
   var counter = job.counter;
-  // who approved it, and what they said (models/approvalVote.model.js)
+  // who approved it, the quorum reached when it needed several, and what they said
+  // (models/approvalVote.model.js)
   await Job.printJobOutput(
-    voteLine("approve", user.username, comment),
+    voteLine("approve", user.username, comment, progress),
     "stdout",
     jobid,
     ++counter
@@ -2984,27 +3007,11 @@ function relaunchOriginLines(extravars) {
 }
 
 /**
- * Keeps a vote that decided a job, after the decision : a vote the trail cannot keep (the
- * database refusing it) is said in the log, the decision itself stands.
- *
- * Args:
- *   job (object): the job row decided (id, form).
- *   approval (object|null): its approval as stored (title, round).
- *   user (object): who decided.
- *   vote (string): approve or reject.
- *   comment (string|null): what they said.
- */
-async function keepVote(job, approval, user, vote, comment) {
-  try {
-    await ApprovalVote.record({ job, approval, user, vote, comment });
-  } catch (err) {
-    logger.error(`Job ${job.id}: the ${vote} vote of ${user?.username} could not be kept: ${err.message || err}`);
-  }
-}
-
-/**
- * Approves a job waiting for approval : a workflow runs on from its approval node, any other job
- * is continued (Job.continue). The vote is kept with its comment (models/approvalVote.model.js).
+ * Approves a job waiting for approval. The vote is kept first, with its comment, one per user and
+ * round (models/approvalVote.model.js). An approval that needs several approvers (its required)
+ * keeps waiting until that many distinct users approved, as Ascender's quorum ; then, or at once
+ * for one approver, a workflow runs on from its approval node and any other job is continued
+ * (Job.continue).
  *
  * Args:
  *   user (object): who approves ; one of the approval's roles, or an admin.
@@ -3012,11 +3019,14 @@ async function keepVote(job, approval, user, vote, comment) {
  *   comment (any): what the approver says with it, optional.
  *
  * Returns:
- *   Promise<object|undefined>: the job's id when it was continued.
+ *   Promise<object|undefined>: { id } once the job runs on ; { id, waiting: true, approvals,
+ *     required } while the quorum is not reached ; undefined when another approval continued it
+ *     a moment before.
  *
  * Raises:
  *   AccessDeniedError: the user may not approve it (not an approver, or their own job).
- *   ConflictError: the job is not, or no longer, waiting for approval.
+ *   ConflictError: the job is not, or no longer, waiting for approval, or the user already voted
+ *     on this approval (code ALREADY_VOTED).
  */
 Job.approve = async function (user, id, comment = null) {
   const job = await Job.findById(user, id, true);
@@ -3050,19 +3060,32 @@ Job.approve = async function (user, id, comment = null) {
   if (job.credentials) {
     credentials = safeParse(job.credentials, {}, `job.credentials id=${id}`);
   }
+  if (job.status != "approve") {
+    throw new Errors.ConflictError(`Job ${id} is not in approval status (status=${job.status})`);
+  }
+  // the vote first : one per user and round (a second is refused), and the quorum counts it
+  const said = commentOf(comment);
+  await ApprovalVote.record({ job, approval, user, vote: "approve", comment: said });
+  const required = requiredOf(approval);
+  const approvals = required > 1 ? await ApprovalVote.approvalsIn(id, approval?.round) : 1;
+  const progress = required > 1 ? { count: Math.min(approvals, required), required } : null;
+  if (approvals < required) {
+    // not enough approvers yet : the job keeps waiting, the vote said in its output
+    logger.notice(`Job ${id}: approved by ${user.username}, ${approvals} of ${required}`);
+    await Job.printJobOutput(voteLine("approve", user.username, said, progress), "stdout", id, (await Job.lastOrder(id)) + 1);
+    return { id, waiting: true, approvals, required };
+  }
   // a workflow job waits on one of its approval nodes : approved, it runs on (its run sees it) -
   // the form is not launched again
-  const said = commentOf(comment);
-  if (job.status == "approve" && job.job_type == "workflow") {
+  if (job.job_type == "workflow") {
     logger.notice(`Approving workflow job ${id}`);
-    await Job.printJobOutput(voteLine("approve", user.username, said), "stdout", id, (await Job.lastOrder(id)) + 1);
+    await Job.printJobOutput(voteLine("approve", user.username, said, progress), "stdout", id, (await Job.lastOrder(id)) + 1);
     const moved = await Job.transitionStatus(id, ["approve"], { status: "running", end: null });
     if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
-    await keepVote(job, approval, user, "approve", said);
     await Job.sendEventNotification(id, 'approve', user);
     return { id };
   }
-  if (job.status == "approve") {
+  {
     logger.notice(`Approving job ${id} with form ${job.form}`);
     try {
       const result = await Job.continue({
@@ -3071,10 +3094,9 @@ Job.approve = async function (user, id, comment = null) {
         credentials,
         extravars,
         jobid: id,
-        comment: said
+        comment: said,
+        progress
       });
-      // continued by this approval (not by another approver a moment before) : its vote is kept
-      if (result) await keepVote(job, approval, user, "approve", said);
       // Send approve notification
       await Job.sendEventNotification(id, 'approve', user);
       return result;
@@ -3082,10 +3104,6 @@ Job.approve = async function (user, id, comment = null) {
       logger.error("Failed to continue the job: ", err);
       throw err;
     }
-  } else {
-    throw new Errors.ConflictError(
-      `Job ${id} is not in approval status (status=${job.status})`
-    );
   }
 };
 /**
@@ -3481,8 +3499,10 @@ Job.eventMessage = function (eventType, user) {
   return i18n.t(null, `email.jobevent.${eventType}By`, { user: Helpers.htmlEscape(String(username)) });
 };
 /**
- * Rejects a job waiting for approval : it ends rejected. The vote is kept with its comment
- * (models/approvalVote.model.js). Who launched the job may reject it (withdraw it).
+ * Rejects a job waiting for approval : it ends rejected, however many approved before (a single
+ * reject ends it, as Ascender's). The vote is kept first, with its comment, one per user and round
+ * (models/approvalVote.model.js) : who approved already does not reject. Who launched the job may
+ * reject it (withdraw it).
  *
  * Args:
  *   user (object): who rejects ; one of the approval's roles, or an admin.
@@ -3494,7 +3514,8 @@ Job.eventMessage = function (eventType, user) {
  *
  * Raises:
  *   AccessDeniedError: the user may not reject it.
- *   ConflictError: the job is not, or no longer, waiting for approval.
+ *   ConflictError: the job is not, or no longer, waiting for approval, or the user already voted
+ *     on this approval (code ALREADY_VOTED).
  */
 Job.reject = async function (user, id, comment = null) {
   const job = await Job.findById(user, id, true);
@@ -3515,6 +3536,7 @@ Job.reject = async function (user, id, comment = null) {
   if (job.status == "approve") {
     logger.notice(`Rejecting job ${id} with form ${job.form}`);
     const said = commentOf(comment);
+    await ApprovalVote.record({ job, approval, user, vote: "reject", comment: said });
     await Job.printJobOutput(
       voteLine("reject", user.username, said),
       "stderr",
@@ -3524,7 +3546,6 @@ Job.reject = async function (user, id, comment = null) {
     // only from approve : an approval racing the rejection wins or loses as a whole
     const result = await Job.transitionStatus(id, ["approve"], { status: "rejected", end: getTimestamp() });
     if (!result) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
-    await keepVote(job, approval, user, "reject", said);
     // Send reject notification
     await Job.sendEventNotification(id, 'reject', user);
     return result;

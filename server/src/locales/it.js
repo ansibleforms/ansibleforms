@@ -290,6 +290,7 @@ export default {
     failedApprove: "Approvazione job non riuscita",
     failedReject: "Rifiuto job non riuscito",
     alreadyVoted: "Hai già votato su questa approvazione.",
+    approvalCounted: "La tua approvazione del job {id} è stata contata: {count} di {required}.",
     failedVotes: "Lettura dei voti di approvazione non riuscita",
     approved: "Il job {id} e stato approvato",
     rejected: "Il job {id} e stato rifiutato",

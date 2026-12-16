@@ -300,6 +300,7 @@ export default {
     failedApprove: "Job-Freigabe fehlgeschlagen",
     failedReject: "Job-Ablehnung fehlgeschlagen",
     alreadyVoted: "Sie haben über diese Genehmigung bereits abgestimmt.",
+    approvalCounted: "Ihre Genehmigung von Job {id} wurde gezählt: {count} von {required}.",
     failedVotes: "Genehmigungsstimmen konnten nicht gelesen werden",
     approved: "Job {id} wurde freigegeben",
     rejected: "Job {id} wurde abgelehnt",

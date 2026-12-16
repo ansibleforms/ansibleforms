@@ -392,6 +392,20 @@ function setNested(key, sub, value) {
   const empty = value === '' || (Array.isArray(value) && !value.length);
   change((d) => setFormIn(d, key, sub, empty && !required.includes(sub) ? undefined : value));
 }
+/**
+ * The approvers an approval needs, as the form keeps it : a whole number above one, else none
+ * (one, the default, is not written).
+ *
+ * Args:
+ *   value (string): what was typed.
+ *
+ * Returns:
+ *   number|undefined: the approvers needed, undefined for one or anything that is not a number.
+ */
+function approversField(value) {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 1 ? n : undefined;
+}
 // an email typed that the schema would refuse : said, not added
 const emailError = ref('');
 /**
@@ -1415,6 +1429,24 @@ defineExpose({
                 </select>
               </div>
             </div>
+            <!-- how many distinct users must approve (required) : one when it does not say, so it
+                 is written only above one -->
+            <div>
+              <label class="form-label fw-bold" for="af-appr-required">{{
+                t('designer.visualApprovalRequired')
+              }}</label>
+              <input
+                id="af-appr-required"
+                class="form-control af-appr-required"
+                type="number"
+                min="1"
+                step="1"
+                :value="nested('approval').required || 1"
+                :disabled="locked"
+                @change="setNested('approval', 'required', approversField($event.target.value))"
+              />
+              <div class="form-text">{{ t('designer.visualApprovalRequiredHelp') }}</div>
+            </div>
             <!-- whether the requester may approve their own job (allowSelf) : off, another approver
                  must ; an admin always may -->
             <div>
@@ -1951,6 +1983,10 @@ defineExpose({
 }
 /* a nested setting on (notifications, approval) : its keys under its switch, framed as a part
    of it */
+/* a count : as wide as a number needs */
+.af-appr-required {
+  max-width: 10rem;
+}
 .af-nested {
   display: grid;
   gap: 0.75rem;

@@ -25,6 +25,7 @@ import { answeredJobSummary, readJobSummary } from '@/lib/jobSummaryCache';
 import { hasGraph, workflowViewportHeight } from '@/lib/workflowLayout';
 import { useNodeOutput } from '@/composables/useNodeOutput';
 import { mayApprove, mayDecide } from '@/lib/jobNotifications';
+import { approvalProgress } from '@/lib/approvalProgress';
 import { relaunchActions, relaunchBody } from '@/lib/relaunchMenu';
 import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
 import { mayDeleteJobs, canManageJob, canDeleteJob } from '@/lib/jobActions';
@@ -909,6 +910,8 @@ const reviewDecided = computed(() => {
   const live = jobs.value.find((x) => x.id === id) || (job.value?.id === id ? job.value : null);
   return !!live && live.status !== 'approve';
 });
+// how far the reviewed job's approval is : approvals so far, needed, and whether the user voted
+const reviewProgress = computed(() => (reviewJob.value ? approvalProgress(reviewJob.value, store.profile) : null));
 async function decide(approve) {
   const id = reviewJob.value.id;
   const comment = reviewComment.value;
@@ -1478,6 +1481,8 @@ onMounted(async () => {
       <template #title>{{ t('jobs.reviewApproval') }}</template>
       <template #default>
         <div v-if="reviewDecided" class="alert alert-info mb-3">{{ t('jobs.alreadyDecided') }}</div>
+        <!-- an approval needing several approvers the user already voted on : it waits for the others -->
+        <div v-else-if="reviewProgress?.voted" class="alert alert-info mb-3">{{ t('jobs.youVoted') }}</div>
         <!-- their own job, its approval not allowing self-approval : Reject (withdraw) only -->
         <div v-else-if="!approveAllowed(reviewJob)" class="alert alert-warning mb-3">
           {{ t('jobs.ownJobRejectOnly') }}
@@ -1500,6 +1505,11 @@ onMounted(async () => {
           </dd>
           <dt>{{ t('jobs.startTime') }}</dt>
           <dd>{{ reviewJob.start ? formatTime(reviewJob.start) : '–' }}</dd>
+          <!-- an approval needing several approvers : how many approved so far -->
+          <template v-if="reviewProgress?.required > 1">
+            <dt>{{ t('jobs.approvals') }}</dt>
+            <dd>{{ t('jobs.countOf', { n: reviewProgress.approvals, total: reviewProgress.required }) }}</dd>
+          </template>
           <dt>{{ t('jobs.details') }}</dt>
           <dd class="af-review-link">
             <a
@@ -1515,7 +1525,7 @@ onMounted(async () => {
           </dd>
         </dl>
         <!-- what the approver says with their vote, optional : kept with it, shown in the job's Votes -->
-        <div v-if="!reviewDecided" class="mt-3">
+        <div v-if="!reviewDecided && !reviewProgress?.voted" class="mt-3">
           <label for="af-review-comment" class="form-label fw-bold">{{ t('jobs.voteComment') }}</label>
           <div class="input-group">
             <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="comment" /></span>
@@ -1526,14 +1536,18 @@ onMounted(async () => {
       </template>
       <!-- nothing focused, and no Enter : approving runs a playbook, it takes a click -->
       <template #footer>
-        <BsButton icon="circle-xmark" colorClass="danger" :disabled="reviewDecided" @click="decide(false)">{{
-          t('jobs.reject')
-        }}</BsButton>
+        <BsButton
+          icon="circle-xmark"
+          colorClass="danger"
+          :disabled="reviewDecided || reviewProgress?.voted"
+          @click="decide(false)"
+          >{{ t('jobs.reject') }}</BsButton
+        >
         <BsButton
           v-if="approveAllowed(reviewJob)"
           icon="circle-check"
           colorClass="success"
-          :disabled="reviewDecided"
+          :disabled="reviewDecided || reviewProgress?.voted"
           @click="decide(true)"
           >{{ t('jobs.approve') }}</BsButton
         >

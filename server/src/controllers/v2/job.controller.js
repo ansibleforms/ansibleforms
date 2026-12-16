@@ -450,11 +450,16 @@ const approveJob = async function(req, res) {
     try{
       // what the approver says with it, optional (kept with the vote, models/approvalVote.model.js)
       const comment = commentFrom(req);
-      await Job.approve(user, jobid, comment);
+      const result = await Job.approve(user, jobid, comment);
+      // an approval needing several approvers, not reached yet : how far it is
+      const progress = result?.waiting ? { approvals: result.approvals, required: result.required } : null;
       // an approval is a human decision to let privileged automation run : worth its
       // own entry beyond the generic 'someone POSTed here' the middleware records
-      Audit.log({ user, ip: req.ip, action: 'job.approve', targetType: 'job', target: jobid, detail: comment ? { comment } : null });
-      res.status(200).json(RestResultv2.single({ message: i18n.t(req, 'jobs.approved', { id: jobid }) }));
+      const detail = comment || progress ? { ...(comment ? { comment } : {}), ...(progress || {}) } : null;
+      Audit.log({ user, ip: req.ip, action: 'job.approve', targetType: 'job', target: jobid, detail });
+      res.status(200).json(RestResultv2.single(progress
+        ? { message: i18n.t(req, 'jobs.approvalCounted', { id: jobid, count: progress.approvals, required: progress.required }), ...progress, waiting: true }
+        : { message: i18n.t(req, 'jobs.approved', { id: jobid }) }));
     }catch(err){
       // Mapped like every sibling in this file. A bare 500 for a permission refusal is
       // wrong twice over: the caller is told the server broke, and auditMiddleware only

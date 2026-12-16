@@ -41,7 +41,7 @@ import mysql from "./db.model.js";
 import Repository from "./repository.model.js";
 import Errors from "../lib/errors.js";
 import Runner from "./runner.model.js";
-import ApprovalVote from "./approvalVote.model.js";
+import ApprovalVote, { requiredOf } from "./approvalVote.model.js";
 import { workflowsOf, mentionsWorkflowsKey, workflowErrors, nextStep, workflowFailed, varsOf, ancestorArtifacts, unmetConditionLines } from "../lib/workflowDefs.js";
 import { workflowSummaryLines } from "../lib/workflowSummary.js";
 import { workflowHash, carriedNodes } from "../lib/workflowRelaunch.js";
@@ -792,6 +792,9 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
       channels: formObj.approval?.channels || [],
       // whether the one who launched it may approve it too (Job.approve ; an admin always may)
       allowSelf: !!formObj.approval?.allowSelf,
+      // the distinct approvers it needs : the node's own (Ascender's required_approvals), else the
+      // form's approval's, else one
+      required: node.required_approvals || requiredOf(formObj.approval),
     };
     await print(`APPROVE [${node.name}] ${"*".repeat(Math.max(5, 69 - node.name.length))}`);
     // only a running job waits : one that is not (abandoned, ended) would read as never

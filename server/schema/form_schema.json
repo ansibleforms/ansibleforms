@@ -572,7 +572,8 @@
                 "type": "array",
                 "items": { "type": "string", "minLength": 1 }
               },
-              "allowSelf": {"type": "boolean"}
+              "allowSelf": {"type": "boolean"},
+              "required": {"type": "integer", "minimum": 1}
             },
             "additionalProperties": false
           }

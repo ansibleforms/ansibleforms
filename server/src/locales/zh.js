@@ -274,6 +274,7 @@ export default {
     failedApprove: "批准作业失败",
     failedReject: "拒绝作业失败",
     alreadyVoted: "您已对此审批投过票。",
+    approvalCounted: "已计入您对作业 {id} 的批准：{count} / {required}。",
     failedVotes: "读取审批投票失败",
     approved: "作业 {id} 已获批准",
     rejected: "作业 {id} 已被拒绝",

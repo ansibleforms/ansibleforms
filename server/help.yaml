@@ -3058,6 +3058,11 @@
             when that link is taken ; a canceled one takes none. In the Designer a link is made
             "On condition", drawn amber as on the jobs page, its condition shown on hovering it.
 
+            **Approvals with a quorum (7.12.0)**, as Ascender's: an approval node's
+            `unified_job_template` may say `required_approvals`, the number of distinct users that
+            must approve before it passes ; without it, the form's `approval.required`, else one. A
+            single reject fails the node.
+
             `if_extra_var` and a conditional link test different things: `if_extra_var` is a node's
             own condition, on the form's extravars, and a node whose condition is not met is
             skipped (what follows it runs as after a success) ; a conditional link is a condition
@@ -6656,6 +6661,16 @@
             description: |
               By default the user who launched a job cannot approve it, even with one of the approver roles: another approver must, so every approved job was seen by two people. The requester can still reject (withdraw) their own job.
               Set `allowSelf: true` to let the requester approve their own job too. An admin can always approve any job, their own included, whatever this says. (Added in 7.3.0)
+          - name: required
+            type: number
+            required: false
+            default: 1
+            allowed: a whole number of at least 1
+            short: The approvers needed
+            description: |
+              How many distinct users must approve before the job runs, as Ascender's quorum. Until then the job keeps waiting, and each approval shows in its output (`approved by alice, 1 of 2`) and its votes.
+              A single reject ends it, however many approved before. Each user votes once on an approval: who approved does not reject afterwards. An admin counts as one approver.
+              A workflow's approval node may say its own (`required_approvals`, Ascender's), else it takes this one. (Added in 7.12.0)
           examples:
           - name: Remove host
             language: YAML
