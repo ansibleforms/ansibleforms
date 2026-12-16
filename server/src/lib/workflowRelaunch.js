@@ -34,13 +34,14 @@ const FAILED = new Set(["failed", "error", "canceled"]);
  */
 export function workflowHash(workflow) {
   if (!Array.isArray(workflow?.nodes)) return sha256(workflow || {});
-  // its nodes, an empty conditions list and an unset required_approvals left out : a workflow
-  // that uses neither hashes as it did before they were read
+  // its nodes, an empty conditions list, an unset required_approvals and on_timeout left out : a
+  // workflow that uses none of them hashes as it did before they were read
   const nodes = workflow.nodes.map((n) => {
     if (!n || typeof n !== "object") return n;
     const rest = { ...n };
     if (Array.isArray(rest.conditions) && !rest.conditions.length) delete rest.conditions;
     if (!rest.required_approvals) delete rest.required_approvals;
+    if (!rest.on_timeout) delete rest.on_timeout;
     return rest;
   });
   return sha256({ ...workflow, nodes });

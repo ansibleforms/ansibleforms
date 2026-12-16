@@ -284,6 +284,23 @@ function removeCredential(name) {
       </div>
       <div class="form-text">{{ t('workflowEditor.requiredApprovalsHint') }}</div>
     </div>
+    <!-- an approval : what its timeout decides (Ascender's on_timeout) -->
+    <div v-if="node.type === 'workflow_approval_template'" class="af-wf-half">
+      <label class="form-label fw-bold">{{ t('workflowEditor.onTimeout') }}</label>
+      <div class="input-group">
+        <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="hourglass-end" /></span>
+        <select
+          class="form-select"
+          :value="node.on_timeout === 'approve' ? 'approve' : 'deny'"
+          :disabled="readOnly"
+          @change="emit('set', 'on_timeout', $event.target.value)"
+        >
+          <option value="deny">{{ t('workflowEditor.onTimeoutDeny') }}</option>
+          <option value="approve">{{ t('workflowEditor.onTimeoutApprove') }}</option>
+        </select>
+      </div>
+      <div class="form-text">{{ t('workflowEditor.onTimeoutHint') }}</div>
+    </div>
   </div>
 
   <!-- how its playbook runs -->

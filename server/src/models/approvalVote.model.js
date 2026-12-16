@@ -19,6 +19,12 @@
 /*  approved in its round are counted, as Ascender's quorum. A    */
 /*  single reject ends it.                                        */
 /*                                                                */
+/*  An approval may time out (approval.timeout, in seconds, as    */
+/*  AWX's and Ascender's) : its round then carries when it        */
+/*  expires, and the approval timeouts system task approves or    */
+/*  rejects it then (onTimeout), as Ascender's on_timeout. A      */
+/*  timeout is no vote.                                           */
+/*                                                                */
 /******************************************************************/
 import { randomUUID } from 'crypto';
 import mysql from './db.model.js';
@@ -87,6 +93,51 @@ export function voteLine(vote, username, comment, progress = null) {
 }
 
 /**
+ * How long an approval waits before it times out, in seconds : a whole number above 0, else 0
+ * (it waits until someone decides), as AWX's and Ascender's timeout.
+ *
+ * Args:
+ *   approval (object|null): the approval.
+ *
+ * Returns:
+ *   number: the seconds, 0 for none.
+ */
+export function timeoutOf(approval) {
+  const n = Number(approval?.timeout);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+/**
+ * What a timed out approval becomes : approved when it says so (onTimeout: approve), else
+ * rejected, as Ascender's on_timeout (deny, its word for reject, is read as reject).
+ *
+ * Args:
+ *   approval (object|null): the approval.
+ *
+ * Returns:
+ *   string: approve or reject.
+ */
+export function onTimeoutOf(approval) {
+  return approval?.onTimeout === 'approve' ? 'approve' : 'reject';
+}
+
+/**
+ * The output line of an approval that timed out, as Ascender says it.
+ *
+ * Args:
+ *   outcome (string): approve or reject.
+ *   seconds (number): the timeout.
+ *
+ * Returns:
+ *   string: e.g. "changed: [automatically approved after 7200 seconds]".
+ */
+export function timeoutLine(outcome, seconds) {
+  return outcome === 'approve'
+    ? `changed: [automatically approved after ${seconds} seconds]`
+    : `changed: [expired after ${seconds} seconds]`;
+}
+
+/**
  * How many distinct approvers an approval needs : its required (a whole number of at least 1),
  * else 1. No upper limit, as Ascender's required_approvals.
  *
@@ -123,16 +174,24 @@ function boundedInt(value, fallback, max) {
 const ApprovalVote = {
   /**
    * An approval as a job begins to wait for it : a round of its own and the moment it was asked,
-   * added to a copy. The votes of this wait are kept by that round.
+   * added to a copy, and when it expires when it has a timeout. The votes of this wait are kept
+   * by that round.
    *
    * Args:
    *   approval (object): the approval (a form's, a step's, a workflow node's).
+   *   now (Date): the moment it begins to wait (now when not given).
    *
    * Returns:
-   *   object: a copy with round (a uuid) and asked (an ISO time).
+   *   object: a copy with round (a uuid), asked (an ISO time) and expires (an ISO time, for an
+   *     approval with a timeout only).
    */
-  newRound(approval) {
-    return { ...(approval || {}), round: randomUUID(), asked: new Date().toISOString() };
+  newRound(approval, now = new Date()) {
+    const round = { ...(approval || {}), round: randomUUID(), asked: now.toISOString() };
+    delete round.expires;
+    delete round.timedOut;
+    const seconds = timeoutOf(approval);
+    if (seconds) round.expires = new Date(now.getTime() + seconds * 1000).toISOString();
+    return round;
   },
 
   /**

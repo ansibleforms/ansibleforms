@@ -1412,7 +1412,8 @@
                   "relaunch",
                   "delete",
                   "approve",
-                  "reject"
+                  "reject",
+                  "timeout"
                 ]
               }
             },
@@ -1710,7 +1711,8 @@
                         "relaunch",
                         "delete",
                         "approve",
-                        "reject"
+                        "reject",
+                        "timeout"
                       ]
                     }
                   },
@@ -1783,6 +1785,17 @@
                   "required": {
                     "type": "integer",
                     "minimum": 1
+                  },
+                  "timeout": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "onTimeout": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "reject"
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -1845,6 +1858,17 @@
             "required": {
               "type": "integer",
               "minimum": 1
+            },
+            "timeout": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "onTimeout": {
+              "type": "string",
+              "enum": [
+                "approve",
+                "reject"
+              ]
             }
           },
           "additionalProperties": false
@@ -6391,7 +6415,8 @@
                     "relaunch",
                     "delete",
                     "approve",
-                    "reject"
+                    "reject",
+                    "timeout"
                   ]
                 }
               },
@@ -6689,7 +6714,8 @@
                           "relaunch",
                           "delete",
                           "approve",
-                          "reject"
+                          "reject",
+                          "timeout"
                         ]
                       }
                     },
@@ -6762,6 +6788,17 @@
                     "required": {
                       "type": "integer",
                       "minimum": 1
+                    },
+                    "timeout": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "onTimeout": {
+                      "type": "string",
+                      "enum": [
+                        "approve",
+                        "reject"
+                      ]
                     }
                   },
                   "additionalProperties": false
@@ -6824,6 +6861,17 @@
               "required": {
                 "type": "integer",
                 "minimum": 1
+              },
+              "timeout": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "onTimeout": {
+                "type": "string",
+                "enum": [
+                  "approve",
+                  "reject"
+                ]
               }
             },
             "additionalProperties": false

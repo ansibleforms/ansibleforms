@@ -245,6 +245,7 @@ const EMPTY_DRAFT = {
   name: '',
   timeout: 0,
   required_approvals: 1,
+  on_timeout: 'deny',
   inventory: '',
   credentials: [],
   limit: '',
@@ -346,6 +347,7 @@ function createNode() {
         name: d.name,
         timeout: d.timeout,
         required_approvals: d.required_approvals,
+        on_timeout: d.on_timeout,
       },
       w.parent ? { identifier: w.parent, kind: w.kind, condition: w.condition } : null,
     );
@@ -383,7 +385,8 @@ function createNode() {
  * Changes the selected node.
  *
  * Args:
- *   key (string): 'identifier', 'type', 'name', 'timeout', 'required_approvals', 'converge' or a
+ *   key (string): 'identifier', 'type', 'name', 'timeout', 'required_approvals', 'on_timeout',
+ *     'converge' or a
  *     run setting.
  *   value (any): the value.
  */

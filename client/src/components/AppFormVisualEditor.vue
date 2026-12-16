@@ -353,7 +353,7 @@ const runnerChoices = computed(() => {
 
 // ─── notifications, approval, credentials : nested, each edited a key at a time ───
 const STATUSES = ['any', 'success', 'failed', 'aborted', 'warning'];
-const EVENTS = ['any', 'launch', 'relaunch', 'delete', 'approve', 'reject'];
+const EVENTS = ['any', 'launch', 'relaunch', 'delete', 'approve', 'reject', 'timeout'];
 /**
  * A nested setting as data (undefined : not there ; null : not a map, in the YAML).
  *
@@ -405,6 +405,20 @@ function setNested(key, sub, value) {
 function approversField(value) {
   const n = Number(value);
   return Number.isInteger(n) && n > 1 ? n : undefined;
+}
+/**
+ * An approval's timeout as it is written : whole seconds above 0, else nothing (it waits until
+ * someone decides).
+ *
+ * Args:
+ *   value (string): what was typed.
+ *
+ * Returns:
+ *   number|undefined: the seconds, undefined for none.
+ */
+function secondsField(value) {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
 }
 // an email typed that the schema would refuse : said, not added
 const emailError = ref('');
@@ -1446,6 +1460,38 @@ defineExpose({
                 @change="setNested('approval', 'required', approversField($event.target.value))"
               />
               <div class="form-text">{{ t('designer.visualApprovalRequiredHelp') }}</div>
+            </div>
+            <!-- how long it waits, in seconds (timeout) : 0, until someone decides, is not written -->
+            <div>
+              <label class="form-label fw-bold" for="af-appr-timeout">{{ t('designer.visualApprovalTimeout') }}</label>
+              <input
+                id="af-appr-timeout"
+                class="form-control af-appr-required"
+                type="number"
+                min="0"
+                step="1"
+                :value="nested('approval').timeout || 0"
+                :disabled="locked"
+                @change="setNested('approval', 'timeout', secondsField($event.target.value))"
+              />
+              <div class="form-text">{{ t('designer.visualApprovalTimeoutHelp') }}</div>
+            </div>
+            <!-- what the timeout decides (onTimeout) : reject, the default, is not written -->
+            <div v-if="nested('approval').timeout > 0">
+              <label class="form-label fw-bold" for="af-appr-ontimeout">{{
+                t('designer.visualApprovalOnTimeout')
+              }}</label>
+              <select
+                id="af-appr-ontimeout"
+                class="form-select af-appr-required"
+                :value="nested('approval').onTimeout === 'approve' ? 'approve' : 'reject'"
+                :disabled="locked"
+                @change="setNested('approval', 'onTimeout', $event.target.value === 'approve' ? 'approve' : undefined)"
+              >
+                <option value="reject">{{ t('designer.visualApprovalOnTimeoutReject') }}</option>
+                <option value="approve">{{ t('designer.visualApprovalOnTimeoutApprove') }}</option>
+              </select>
+              <div class="form-text">{{ t('designer.visualApprovalOnTimeoutHelp') }}</div>
             </div>
             <!-- whether the requester may approve their own job (allowSelf) : off, another approver
                  must ; an admin always may -->

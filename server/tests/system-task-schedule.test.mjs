@@ -102,6 +102,7 @@ const TASKS = {
   deadNodes: ["DEAD_NODES_CRON", "* * * * *"],
   pausedJobs: ["PAUSED_JOBS_CRON", "*/5 * * * *"],
   scheduleEnds: ["SCHEDULE_ENDS_CRON", "* * * * *"],
+  approvalTimeouts: ["APPROVAL_TIMEOUTS_CRON", "* * * * *"],
   scheduleResync: ["SCHEDULE_RESYNC_CRON", "*/5 * * * *"],
   tokenCleanup: ["TOKEN_CLEANUP_CRON", "0 3 * * *"],
   auditCleanup: ["AUDIT_CLEANUP_CRON", "30 3 * * *"],

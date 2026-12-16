@@ -332,6 +332,8 @@ export default {
       approveBy:
         "Il job e stato approvato da {user} e continuera l'esecuzione.",
       rejectBy: "Il job e stato rifiutato da {user}.",
+      timeoutApproved: "L'approvazione del job è scaduta dopo {seconds} secondi ed è stata concessa automaticamente.",
+      timeoutRejected: "L'approvazione del job è scaduta dopo {seconds} secondi ed è stata rifiutata.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title
@@ -343,6 +345,7 @@ export default {
         delete: "Eliminato",
         approve: "Approvato",
         reject: "Rifiutato",
+        timeout: "Scaduto",
       },
       status: {
         success: "Riuscito",

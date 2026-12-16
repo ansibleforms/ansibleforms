@@ -315,6 +315,8 @@ export default {
       deleteBy: "作业已被 {user} 删除。",
       approveBy: "作业已获 {user} 批准，将继续执行。",
       rejectBy: "作业已被 {user} 拒绝。",
+      timeoutApproved: "作业的审批在 {seconds} 秒后超时，已自动批准。",
+      timeoutRejected: "作业的审批在 {seconds} 秒后过期，已被拒绝。",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title
@@ -326,6 +328,7 @@ export default {
         delete: "已删除",
         approve: "已批准",
         reject: "已拒绝",
+        timeout: "已超时",
       },
       status: {
         success: "成功",

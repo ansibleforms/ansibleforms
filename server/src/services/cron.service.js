@@ -562,7 +562,7 @@ class CronService {
    * failed in part.
    *
    * Args:
-   *   Job (object): the job model (abandon, abandonDeadNodes, removeOlderThan).
+   *   Job (object): the job model (abandon, abandonDeadNodes, expireApprovals, removeOlderThan).
    *   Token (object): the token model (cleanup).
    *   BackupModel (object): the backup model (doBackup, listBackups, deleteBackup).
    *   appConfig (object): the app config, read at each run (the retention settings).
@@ -712,6 +712,20 @@ class CronService {
       }
     });
     logger.info(`Initialized the schedule end sweep (${taskCron('scheduleEnds')})`);
+
+    // 1c'. The approvals that timed out - every minute by default (APPROVAL_TIMEOUTS_CRON). A job
+    // waiting past its approval's timeout is approved or rejected as the approval says (onTimeout,
+    // Ascender's on_timeout) : a form's, a multistep's or a workflow's approval node alike.
+    register('approvalTimeouts', async () => {
+      try {
+        const ended = (await Job.expireApprovals()) || 0;
+        return { result: ended > 0 ? `Ended ${counted(ended, 'approval')} that timed out` : 'No approval timed out', changed: ended };
+      } catch (err) {
+        logger.error('Failed to end the approvals that timed out:', err);
+        return { failed: true, result: `Failed to end the approvals that timed out: ${err.message || err}` };
+      }
+    });
+    logger.info(`Initialized the approval timeout sweep (${taskCron('approvalTimeouts')})`);
 
     // 1d. The schedule resync - every 5 minutes by default (SCHEDULE_RESYNC_CRON). The registry
     // follows the database on each change notice ; this is the safety net for a notice that was

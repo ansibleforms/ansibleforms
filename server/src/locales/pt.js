@@ -334,6 +334,8 @@ export default {
       deleteBy: "A tarefa foi eliminada por {user}.",
       approveBy: "A tarefa foi aprovada por {user} e vai continuar a execução.",
       rejectBy: "A tarefa foi rejeitada por {user}.",
+      timeoutApproved: "A aprovação da tarefa expirou após {seconds} segundos e foi concedida automaticamente.",
+      timeoutRejected: "A aprovação da tarefa expirou após {seconds} segundos e foi rejeitada.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title
@@ -345,6 +347,7 @@ export default {
         delete: "Eliminada",
         approve: "Aprovada",
         reject: "Rejeitada",
+        timeout: "Expirado",
       },
       status: {
         success: "Concluída",

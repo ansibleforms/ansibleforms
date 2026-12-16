@@ -37,7 +37,7 @@ describe('the review dialog', () => {
 describe("the job's votes", () => {
   it('lists them under the facts, folded with them', () => {
     expect(facts.indexOf('class="af-job-votes"')).toBeGreaterThan(facts.indexOf('</dl>'));
-    expect(facts).toMatch(/v-if="!collapsed && \(votes\.length \|\| waitingQuorum\)" class="af-job-votes"/);
+    expect(facts).toMatch(/v-if="!collapsed && \(votes\.length \|\| waitingQuorum \|\| timedOut\)" class="af-job-votes"/);
   });
 
   it('shows who, which way, when and the comment ; the title only when the job waited more than once', () => {

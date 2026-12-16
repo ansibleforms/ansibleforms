@@ -339,6 +339,8 @@ export default {
       approveBy:
         "El trabajo ha sido aprobado por {user} y continuará la ejecución.",
       rejectBy: "El trabajo ha sido rechazado por {user}.",
+      timeoutApproved: "La aprobación del trabajo expiró tras {seconds} segundos y se concedió automáticamente.",
+      timeoutRejected: "La aprobación del trabajo expiró tras {seconds} segundos y se rechazó.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title
@@ -350,6 +352,7 @@ export default {
         delete: "Eliminado",
         approve: "Aprobado",
         reject: "Rechazado",
+        timeout: "Expirado",
       },
       status: {
         success: "Correcto",

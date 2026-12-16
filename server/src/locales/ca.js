@@ -339,6 +339,8 @@ export default {
       deleteBy: "{user} ha suprimit la tasca.",
       approveBy: "{user} ha aprovat la tasca, que continuarà l'execució.",
       rejectBy: "{user} ha rebutjat la tasca.",
+      timeoutApproved: "L'aprovació de la feina ha caducat després de {seconds} segons i s'ha concedit automàticament.",
+      timeoutRejected: "L'aprovació de la feina ha caducat després de {seconds} segons i s'ha rebutjat.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title
@@ -350,6 +352,7 @@ export default {
         delete: "Suprimida",
         approve: "Aprovada",
         reject: "Rebutjada",
+        timeout: "Caducat",
       },
       status: {
         success: "Correcta",

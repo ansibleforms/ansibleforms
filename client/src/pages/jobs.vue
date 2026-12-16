@@ -1510,6 +1510,11 @@ onMounted(async () => {
             <dt>{{ t('jobs.approvals') }}</dt>
             <dd>{{ t('jobs.countOf', { n: reviewProgress.approvals, total: reviewProgress.required }) }}</dd>
           </template>
+          <!-- an approval with a timeout : when it is decided without anyone (onTimeout) -->
+          <template v-if="reviewProgress?.expires">
+            <dt>{{ t('jobs.expires') }}</dt>
+            <dd>{{ formatTime(reviewProgress.expires) }}</dd>
+          </template>
           <dt>{{ t('jobs.details') }}</dt>
           <dd class="af-review-link">
             <a
