@@ -3512,6 +3512,8 @@ export default {
     abortJob: 'Job abbrechen',
     abortConfirm: 'Job {id} abbrechen?',
     relaunchJob: 'Job neu starten',
+    relaunchOff: 'Das Formular erlaubt keinen Neustart dieses Jobs.',
+    relaunchNoForm: 'Das Formular dieses Jobs existiert nicht mehr oder ist für Sie nicht verfügbar.',
     relaunchAsk: 'Job {id} neu starten?',
     relaunchChoose: 'Wählen Sie, wie der Job neu gestartet werden soll',
     relaunchVerbose: 'Verbose-Modus',

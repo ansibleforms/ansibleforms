@@ -636,6 +636,8 @@ function getFormInfo(form,formName='',loadFullConfig=false) {
       // the chat assistant's allowlist and its button : read from this list (MCP list_forms,
       // the chat catalog), so they must survive the trimming to tile info
       enableForChat: form.enableForChat === true,
+      // a form that turns relaunch off : the jobs list reads it from this list (Job.markRelaunchable)
+      ...(form.allowRelaunch === false ? { allowRelaunch: false } : {}),
     };
   }
   else if(form.name == formName) {

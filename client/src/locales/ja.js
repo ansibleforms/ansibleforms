@@ -3422,6 +3422,8 @@ export default {
     abortJob: 'ジョブを中止',
     abortConfirm: 'ジョブ {id} を中止しますか？',
     relaunchJob: 'ジョブを再起動',
+    relaunchOff: 'このフォームではこのジョブを再実行できません。',
+    relaunchNoForm: 'このジョブのフォームは存在しないか、利用できません。',
     relaunchAsk: 'ジョブ {id} を再起動しますか?',
     relaunchChoose: 'ジョブの再起動方法を選択',
     relaunchVerbose: '詳細モード',

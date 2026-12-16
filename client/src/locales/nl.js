@@ -3483,6 +3483,8 @@ export default {
     abortJob: 'Job afbreken',
     abortConfirm: 'Job {id} afbreken?',
     relaunchJob: 'Job herstarten',
+    relaunchOff: 'Het formulier staat het opnieuw starten van deze job niet toe.',
+    relaunchNoForm: 'Het formulier van deze job bestaat niet meer of is niet beschikbaar voor u.',
     relaunchAsk: 'Job {id} herstarten?',
     relaunchChoose: 'Kies hoe u job wilt herstarten',
     relaunchVerbose: 'Uitgebreide modus',

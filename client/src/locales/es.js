@@ -3492,6 +3492,8 @@ export default {
     abortJob: 'Abortar trabajo',
     abortConfirm: '¿Abortar el trabajo {id}?',
     relaunchJob: 'Relanzar trabajo',
+    relaunchOff: 'El formulario no permite relanzar este trabajo.',
+    relaunchNoForm: 'El formulario de este trabajo ya no existe o no está disponible para ti.',
     relaunchAsk: '¿Relanzar el trabajo {id}?',
     relaunchChoose: 'Elija cómo relanzar el trabajo',
     relaunchVerbose: 'Modo detallado',

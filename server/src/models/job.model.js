@@ -1576,6 +1576,68 @@ async function markVoted(user, rows) {
   for (const r of waiting) if (voted.has(Number(r.id))) r.voted = true;
   return rows;
 }
+// the forms a user may relaunch jobs of, kept a short while per set of roles : the jobs list is
+// read again at every change, and a form saved shows here within that time (the relaunch itself
+// checks the form as it is now, assertRelaunchable)
+const RELAUNCH_FORMS_TTL_MS = 30 * 1000;
+const relaunchForms = new Map();
+
+/**
+ * The forms whose jobs this user may relaunch : the forms they see that do not turn it off
+ * (allowRelaunch: false), as the relaunch checks them (assertRelaunchable).
+ *
+ * Args:
+ *   user (object): the caller.
+ *
+ * Returns:
+ *   Promise<object|null>: { seen : the names of the forms they see, off : those that turn it off },
+ *     null when the forms cannot be read (nothing is marked then : the relaunch still answers for
+ *     itself).
+ */
+Job.relaunchableForms = async function (user) {
+  const key = JSON.stringify([...(user?.roles || [])].sort());
+  const hit = relaunchForms.get(key);
+  if (hit && Date.now() - hit.at < RELAUNCH_FORMS_TTL_MS) return hit.names;
+  try {
+    const config = await Form.load(user?.roles);
+    const forms = (config?.forms || []).filter((f) => f?.name);
+    const names = { seen: new Set(forms.map((f) => f.name)), off: new Set(forms.filter((f) => f.allowRelaunch === false).map((f) => f.name)) };
+    if (relaunchForms.size >= 100) relaunchForms.delete(relaunchForms.keys().next().value);
+    relaunchForms.set(key, { at: Date.now(), names });
+    return names;
+  } catch (err) {
+    logger.debug(`The forms whose jobs may be relaunched could not be read: ${err.message}`);
+    return null;
+  }
+};
+
+/**
+ * Marks the jobs whose form does not let them be relaunched (relaunchable : false, and why in
+ * relaunch_off : 'form' for a form that turns it off, allowRelaunch: false ; 'gone' for a form the
+ * user no longer sees, removed or out of their roles), so the jobs list and the
+ * job page offer no Relaunch the server would refuse, as Ascender's prevent_relaunch hides it. Only
+ * for a user who may relaunch at all ; an execution environment's build is relaunched by its own
+ * rule (allowRteBuild).
+ *
+ * Args:
+ *   user (object): the caller.
+ *   rows (object[]): the jobs.
+ *
+ * Returns:
+ *   Promise<object[]>: the same rows.
+ */
+Job.markRelaunchable = async function (user, rows) {
+  if (!user?.options?.allowJobRelaunch || !rows?.length) return rows;
+  const names = await Job.relaunchableForms(user);
+  if (!names) return rows;
+  for (const r of rows) {
+    if (r.job_type === "build" || !r.form) continue;
+    const off = !names.seen.has(r.form) ? "gone" : names.off.has(r.form) ? "form" : null;
+    if (off) Object.assign(r, { relaunchable: false, relaunch_off: off });
+  }
+  return rows;
+};
+
 Job.findAll = async function (user, records, filter = {}) {
   logger.info("Finding all jobs");
   // narrowed to one user's jobs (user and user_type), one runner's (a settings page's Jobs tab),
@@ -1601,13 +1663,13 @@ Job.findAll = async function (user, records, filter = {}) {
   if (seesAllJobs(user)) {
     query =
       "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
-    return await markVoted(user, await mysql.do(query, [...vars, records], true));
+    return await Job.markRelaunchable(user, await markVoted(user, await mysql.do(query, [...vars, records], true)));
   } else {
     // their own jobs, and the ones waiting for an approval one of their roles may give
     const approver = approverCondition(user);
     query =
       "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
-    return await markVoted(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true));
+    return await Job.markRelaunchable(user, await markVoted(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true)));
   }
 };
 /**

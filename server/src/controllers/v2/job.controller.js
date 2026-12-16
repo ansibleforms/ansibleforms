@@ -107,6 +107,9 @@ const getJob = async function(req, res) {
     if (!['running', 'approve', 'paused'].includes(restData.status)) {
       restData.relaunchOptions = await Promise.resolve().then(() => Job.relaunchOptions(user, req.params.id)).catch(() => null)
     }
+    // a job whose form does not let it be relaunched (allowRelaunch: false) : relaunchable false,
+    // the page offers no Relaunch (as the jobs list)
+    await Promise.resolve().then(() => Job.markRelaunchable(user, [restData])).catch(() => null)
     res.status(200).json(RestResultv2.single(restData));
   } catch (err) {
     if (err.name === 'NotFoundError') {

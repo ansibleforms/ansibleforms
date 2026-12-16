@@ -3425,6 +3425,8 @@ export default {
     abortJob: 'Abort job',
     abortConfirm: 'Abort job {id}?',
     relaunchJob: 'Relaunch job',
+    relaunchOff: 'The form does not allow relaunching this job.',
+    relaunchNoForm: 'The form of this job no longer exists or is not available to you.',
     relaunchAsk: 'Relaunch job {id}?',
     relaunchChoose: 'Choose how to relaunch job',
     relaunchVerbose: 'Verbose mode',

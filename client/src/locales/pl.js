@@ -3540,6 +3540,8 @@ export default {
     abortJob: 'Przerwij zadanie',
     abortConfirm: 'Przerwać zadanie {id}?',
     relaunchJob: 'Uruchom zadanie ponownie',
+    relaunchOff: 'Formularz nie pozwala ponownie uruchomić tego zadania.',
+    relaunchNoForm: 'Formularz tego zadania już nie istnieje lub nie jest dla Ciebie dostępny.',
     relaunchAsk: 'Uruchomić ponownie zadanie {id}?',
     relaunchChoose: 'Wybierz sposób ponownego uruchomienia zadania',
     relaunchVerbose: 'Tryb szczegółowy (verbose)',
