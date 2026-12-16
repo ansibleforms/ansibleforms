@@ -370,7 +370,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["any", "success", "failed", "aborted", "warning"]
+            "enum": ["any", "success", "failed", "aborted", "warning", "changed"]
           }
         },
         "onEvent": {
@@ -517,7 +517,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "enum": ["any", "success", "failed", "aborted", "warning"]
+                  "enum": ["any", "success", "failed", "aborted", "warning", "changed"]
                 }
               },
               "onEvent": {

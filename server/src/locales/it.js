@@ -354,6 +354,7 @@ export default {
         rejected: "Rifiutato",
         abandoned: "Abbandonato",
         warning: "Richiede attenzione",
+        changed: "Modificato",
       },
     },
     // the test mail of the mail settings
@@ -368,6 +369,8 @@ export default {
     testSent: "Notifica di prova inviata a {name}",
     testFailed: "Notifica di prova non riuscita",
     statusText: "Il job {jobid} del modulo '{form}' è terminato: {status}.",
+    changedHosts: "Host modificati ({count}): {hosts}",
+    changedMore: "{hosts} e altri {more}",
     openJob: "Apri il job",
   },
 };

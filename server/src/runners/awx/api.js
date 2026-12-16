@@ -595,6 +595,38 @@ Awx.failedHosts = async function (awx, awxId) {
 };
 
 /**
+ * The hosts an AWX, AAP or Ascender job changed something on : its job host summaries with a
+ * changed count, as Ascender's has_changes reads them, page after page.
+ *
+ * Args:
+ *   awx (object): the runner the job ran on.
+ *   awxId (number): the AWX job.
+ *
+ * Returns:
+ *   Promise<string[]>: the host names, sorted, each once.
+ *
+ * Raises:
+ *   Error: AWX did not answer.
+ */
+Awx.changedHosts = async function (awx, awxId) {
+  const hosts = new Set();
+  let next = `${apiPrefix(awx)}/jobs/${encodeURIComponent(awxId)}/job_host_summaries/?changed__gt=0&page_size=200`;
+  // a page at a time : at most 50 (10000 hosts)
+  for (let page = 0; next && page < 50; page++) {
+    const url = page === 0 ? `${awx.uri}${next}` : `${serverOf(awx)}${next}`;
+    const { data } = await axios.get(url, getAuthorization(awx));
+    for (const r of data?.results || []) {
+      if (Number(r.changed) > 0) {
+        const name = r.host_name || r.summary_fields?.host?.name;
+        if (name) hosts.add(String(name));
+      }
+    }
+    next = data?.next || null;
+  }
+  return [...hosts].sort();
+};
+
+/**
  * How many hosts an AWX, AAP or Ascender job ran on : the count of its job host summaries.
  *
  * Args:

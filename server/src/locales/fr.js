@@ -370,6 +370,7 @@ export default {
         rejected: "Rejetée",
         abandoned: "Abandonnée",
         warning: "Requiert une attention",
+        changed: "Modifié",
       },
     },
     // the test mail of the mail settings
@@ -384,6 +385,8 @@ export default {
     testSent: "Notification de test envoyée à {name}",
     testFailed: "La notification de test a échoué",
     statusText: "La tâche {jobid} du formulaire '{form}' est terminée : {status}.",
+    changedHosts: "Hôtes modifiés ({count}) : {hosts}",
+    changedMore: "{hosts} et {more} de plus",
     openJob: "Ouvrir la tâche",
   },
 };

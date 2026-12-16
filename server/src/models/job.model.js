@@ -37,7 +37,7 @@ import { parkResumable } from "../rte/abandon.js";
 import { checkpointProgress, resumeRefusal, removeCheckpoints, removeEndedCheckpoints } from "../lib/jobCheckpoints.js";
 import { workflowHash, fromFailedNodeCheck } from "../lib/workflowRelaunch.js";
 import { jobTypeOf } from "../lib/jobTypes.js";
-import { hostsFromEvents, hostsFromRecap, ranHostsFromRecap, rerunDiffers, rerunLimit, fallbackLimit } from "../lib/failedHosts.js";
+import { hostsFromEvents, hostsFromRecap, ranHostsFromRecap, rerunDiffers, rerunLimit, fallbackLimit, changedHostsFromEvents } from "../lib/failedHosts.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
 import { storedJobOfLaunch, markStoredJobUsed } from "../lib/storedJobUse.js";
 import { attentionFromArtifacts, withoutAttention, MESSAGE_MAX } from "../lib/jobAttention.js";
@@ -3313,6 +3313,94 @@ Job.sendApprovalNotification = async function (approval, extravars, jobid) {
   });
   return viaMail || viaChannels;
 };
+// the end statuses the changed trigger fires on, as Ascender's (succeeded and failed ; warning is
+// a success that needs attention) : never an aborted job
+const CHANGED_STATUSES = new Set(["success", "warning", "failed"]);
+// the changed hosts a notification names ; the rest counted
+const CHANGED_HOSTS_SHOWN = 20;
+// how deep a workflow's or multistep's children are read for their changed hosts
+const CHANGED_DEPTH = 5;
+
+/**
+ * The hosts an ended job changed something on (the changed notification trigger) : a playbook's
+ * from its events, an AWX, AAP or Ascender job's from its job host summaries ; a workflow or a
+ * multistep the hosts its jobs changed, as one changed run counts the whole.
+ *
+ * Args:
+ *   job (object): the job (id, job_type, runner, runner_kind, awx_id, awx_workflow).
+ *   depth (number): how deep in a workflow's children it is (stops at CHANGED_DEPTH).
+ *
+ * Returns:
+ *   Promise<string[]|null>: the host names, sorted, each once ; null when it cannot be known
+ *     (an AWX workflow job, a runner that did not answer).
+ */
+Job.changedHostsOf = async function (job, depth = 0) {
+  try {
+    if (job.job_type === "workflow" || job.job_type === "multistep") {
+      if (depth >= CHANGED_DEPTH) return null;
+      const children = await mysql.do(
+        "SELECT id, job_type, runner, runner_kind, awx_id, awx_workflow FROM AnsibleForms.`jobs` WHERE parent_id=? ORDER BY id",
+        [job.id]
+      );
+      const hosts = new Set();
+      let known = false;
+      for (const child of children || []) {
+        const changed = await Job.changedHostsOf(child, depth + 1);
+        if (!Array.isArray(changed)) continue;
+        known = true;
+        changed.forEach((h) => hosts.add(h));
+      }
+      return known ? [...hosts].sort() : null;
+    }
+    if (job.job_type === "awx") {
+      const awxWorkflow = job.awx_workflow && (typeof job.awx_workflow === "object" || String(job.awx_workflow) !== "null");
+      if (awxWorkflow || !job.awx_id || !FAILED_HOSTS_KINDS.has(job.runner_kind)) return null;
+      const runner = job.runner ? await Runner.findByName(job.runner) : null;
+      if (!runner) return null;
+      const { default: Awx } = await import("../runners/awx/api.js");
+      return await Awx.changedHosts(runner, job.awx_id);
+    }
+    const rows = await mysql.do(
+      "SELECT `order`, type, host, data FROM AnsibleForms.`job_events` WHERE job_id=? AND type IN ('stats','changed') ORDER BY `order`",
+      [job.id]
+    );
+    return changedHostsFromEvents((rows || []).map((r) => ({ ...r, data: r.type === "stats" ? safeParse(r.data, null, `job_events stats id=${job.id}`) : null })));
+  } catch (err) {
+    logger.warning(`Job ${job.id}: could not read the hosts it changed (${err.message})`);
+    return null;
+  }
+};
+
+/**
+ * The line a notification says the changed hosts with, in the server's language : at most
+ * CHANGED_HOSTS_SHOWN named, the rest counted.
+ *
+ * Args:
+ *   hosts (string[]): the changed hosts.
+ *
+ * Returns:
+ *   string: e.g. "Changed hosts (3): web01, web02, web03".
+ */
+Job.changedLine = function (hosts) {
+  const shown = hosts.slice(0, CHANGED_HOSTS_SHOWN).join(", ");
+  const list = hosts.length > CHANGED_HOSTS_SHOWN
+    ? i18n.t(null, "notifications.changedMore", { hosts: shown, more: hosts.length - CHANGED_HOSTS_SHOWN })
+    : shown;
+  return i18n.t(null, "notifications.changedHosts", { count: hosts.length, hosts: list });
+};
+
+/**
+ * Sends a job's end notification (the form's notifications.onStatus) by mail and to its
+ * channels : on its status (or any), or, with changed, when it changed something on a host (on
+ * success, warning or failed, as Ascender's changed trigger). One message either way : the
+ * changed hosts are named in it when changed was asked and the job changed some.
+ *
+ * Args:
+ *   jobid (number|string): the job.
+ *
+ * Returns:
+ *   Promise<boolean>: true when something was sent.
+ */
 Job.sendStatusNotification = async function (jobid) {
   try {
     logger.notice(`Sending status mail for jobid ${jobid}`);
@@ -3334,15 +3422,19 @@ Job.sendStatusNotification = async function (jobid) {
       return false;
     }
     
-    if (
-      !notifications.onStatus?.includes(job.status) &&
-      !notifications.onStatus?.includes("any")
-    ) {
+    const onStatus = Array.isArray(notifications.onStatus) ? notifications.onStatus : [];
+    const byStatus = onStatus.includes(job.status) || onStatus.includes("any");
+    // the changed trigger : read only when asked, and only for an end it fires on
+    const changed = onStatus.includes("changed") && CHANGED_STATUSES.has(job.status) ? await Job.changedHostsOf(job) : null;
+    const byChanged = Array.isArray(changed) && changed.length > 0;
+    if (!byStatus && !byChanged) {
       logger.notice(`Skipping notification for status ${job.status}`);
       return false;
     }
-    
-    var subject = Job.mailSubject(job, jobid, Job.mailWord('status', job.status));
+    const changedLine = byChanged ? Job.changedLine(changed) : "";
+
+    // its status in the subject, or Changed when only the changed trigger sends it
+    var subject = Job.mailSubject(job, jobid, Job.mailWord('status', byStatus ? job.status : "changed"));
     const { mail: mailChannels, others } = await Job._splitChannels(channels);
     // the channels : a short text and the link to the job (its output is on its page)
     const viaChannels = await Job._notifyChannels({
@@ -3350,7 +3442,7 @@ Job.sendStatusNotification = async function (jobid) {
       recipients: notifications.recipients || [],
       title: subject,
       // and why it needs attention, when it does
-      text: [i18n.t(null, 'notifications.statusText', { jobid, form: job.form, status: Job.mailWord('status', job.status) }), job.status_message].filter(Boolean).join("\n"),
+      text: [i18n.t(null, 'notifications.statusText', { jobid, form: job.form, status: Job.mailWord('status', job.status) }), job.status_message, changedLine].filter(Boolean).join("\n"),
       status: job.status,
       statusMessage: job.status_message || "",
       event: "status",
@@ -3366,7 +3458,8 @@ Job.sendStatusNotification = async function (jobid) {
       subject: subject,
       templatePath: "jobstatus.html",
       replacements: {
-        message: job.output.replaceAll("\r\n", "<br>"),
+        // the changed hosts first, escaped as they go into the html as they are
+        message: (changedLine ? `${Helpers.htmlEscape(changedLine)}<br><br>` : "") + job.output.replaceAll("\r\n", "<br>"),
         jobid: jobid,
         heading: i18n.t(null, 'email.jobstatus.heading'),
         subtitle: i18n.t(null, 'email.jobstatus.subtitle'),

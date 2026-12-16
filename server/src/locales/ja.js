@@ -356,6 +356,7 @@ export default {
         rejected: "却下",
         abandoned: "放棄",
         warning: "要対応",
+        changed: "変更あり",
       },
     },
     // the test mail of the mail settings
@@ -370,6 +371,8 @@ export default {
     testSent: "テスト通知を {name} に送信しました",
     testFailed: "テスト通知に失敗しました",
     statusText: "フォーム '{form}' のジョブ {jobid} が終了しました：{status}。",
+    changedHosts: "変更されたホスト ({count}): {hosts}",
+    changedMore: "{hosts} ほか {more} 件",
     openJob: "ジョブを開く",
   },
 };

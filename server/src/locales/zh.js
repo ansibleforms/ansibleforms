@@ -337,6 +337,7 @@ export default {
         rejected: "已拒绝",
         abandoned: "已放弃",
         warning: "需要关注",
+        changed: "已更改",
       },
     },
     // the test mail of the mail settings
@@ -351,6 +352,8 @@ export default {
     testSent: "测试通知已发送到 {name}",
     testFailed: "测试通知失败",
     statusText: "表单 '{form}' 的作业 {jobid} 已结束：{status}。",
+    changedHosts: "已更改的主机 ({count})：{hosts}",
+    changedMore: "{hosts} 等另外 {more} 个",
     openJob: "打开作业",
   },
 };

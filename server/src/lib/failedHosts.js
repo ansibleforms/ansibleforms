@@ -1,6 +1,9 @@
 /******************************************************************/
 /*                                                                */
 /*  The failed hosts of a playbook job, and the limit a re-run on */
+/*  them runs with, and the hosts it changed (the changed        */
+/*  notification trigger, notifications.onStatus: changed)       */
+/*  ---                                                           */
 /*  them runs with (POST /api/v2/job/:id/relaunch with            */
 /*  failedHostsOnly). Read from the job's structured events       */
 /*  (job_events, since 7.3.0), else from the PLAY RECAP lines of  */
@@ -90,6 +93,30 @@ export function hostsFromEvents(events) {
     }
   });
   return [...failed].sort();
+}
+
+/**
+ * The hosts a job changed something on, from its structured events, as AWX's and Ascender's
+ * job host summaries count them (changed > 0) : the last recap (the `stats` event), else the hosts
+ * of its `changed` results (a playbook stopped before its end). A check mode run counts, as
+ * Ascender counts it : what it would have changed.
+ *
+ * Args:
+ *   events (object[]): the job's events : [{ order, type, host, data }] (data parsed).
+ *
+ * Returns:
+ *   string[]: the host names, sorted, each once ; [] when none changed.
+ */
+export function changedHostsFromEvents(events) {
+  const list = Array.isArray(events) ? events : [];
+  const stats = [...list].reverse().find((e) => e?.type === "stats" && e.data && typeof e.data === "object");
+  if (stats) {
+    const changed = Object.entries(stats.data)
+      .filter(([, counts]) => counts && typeof counts === "object" && Number(counts.changed) > 0)
+      .map(([host]) => host);
+    return [...new Set(changed)].sort();
+  }
+  return [...new Set(list.filter((e) => e?.type === "changed" && e.host).map((e) => e.host))].sort();
 }
 
 /**
