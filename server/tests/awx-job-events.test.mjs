@@ -154,8 +154,9 @@ function handleRequest(req, res) {
   requests.push({ method: req.method, pathname: url.pathname, query: Object.fromEntries(url.searchParams), auth: req.headers.authorization, poll: awx.poll });
   if (!url.pathname.startsWith(awx.prefix)) return send(res, 404, {});
   // the template a form names, and its launch (a form of type awx, aap or ascender)
-  if (path == "/job_templates/" && req.method == "GET") {
-    return send(res, 200, { count: 1, results: [{ id: 5, name: "deploy", related: { launch: `${awx.prefix}/job_templates/5/launch/` } }] });
+  // one lookup for both kinds of template : AWX's unified job templates
+  if (path == "/unified_job_templates/" && req.method == "GET") {
+    return send(res, 200, { count: 1, results: [{ id: 5, type: "job_template", name: "deploy", related: { launch: `${awx.prefix}/job_templates/5/launch/` } }] });
   }
   if (path == "/job_templates/5/credentials/") return send(res, 200, { count: 0, results: [] });
   if (path == "/job_templates/5/launch/" && req.method == "POST") return send(res, 201, awxJob(77));

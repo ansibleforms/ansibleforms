@@ -257,16 +257,17 @@ Awx.launchTemplate = async function (
   if (!counter) {
     counter = 0;
   }
-  // get existing credentials in the template, and then add the external ones.
+  // the template's own credentials, then the form's added to them : the credentials of a launch
+  // replace the template's, so they are read only when the form adds some, and only for a job
+  // template (a workflow job template has no credentials of its own to keep)
   var awxCredentialList = [];
-  try {
-    awxCredentialList = await Awx.findCredentialsByTemplate(
-      awx,
-      template.id
-    );
-    logger.notice(`Found ${awxCredentialList.length} existing creds`);
-  } catch (e) {
-    logger.warning("No credentials available... could be workflow template");
+  if (awxCredentials.length && template.type !== "workflow_job_template") {
+    try {
+      awxCredentialList = await Awx.findCredentialsByTemplate(awx, template.id);
+      logger.notice(`Found ${awxCredentialList.length} existing creds`);
+    } catch (e) {
+      logger.warning(`The credentials of template ${template.name} could not be read: ${e.message}`);
+    }
   }
   // add external ones
   for (let i = 0; i < awxCredentials.length; i++) {
@@ -1113,32 +1114,42 @@ export function runningNodeJobs(nodes) {
  * their ids (id__in), whatever their type (a job, a project update, an inner workflow), and
  * none when no node runs. AWX's workflow nodes say nothing of their job's start, and its
  * elapsed stays 0 until it ended. A failure costs the graph its live times only, never the poll.
+ * A job's start never changes once it has one : the ones in `known` (the tracker's, kept from
+ * read to read) are not asked again, so a node that runs long costs one request, not one a read.
  *
  * Args:
  *   awx (object): the runner.
  *   nodes (object[]): the nodes, as the api returned them.
  *   axiosConfig (object): the request's authorization (getAuthorization).
+ *   known (Map): job id -> its start, as read before ; the starts read now are added to it.
  *
  * Returns:
- *   Promise<object>: job id -> when it started (ISO) ; {} when none runs, or on a failure.
+ *   Promise<object>: job id -> when it started (ISO), for the running nodes' jobs that have
+ *     one ; {} when none runs. On a failure, only the ones already known.
  */
-export async function runningJobStarts(awx, nodes, axiosConfig) {
+export async function runningJobStarts(awx, nodes, axiosConfig, known = new Map()) {
   const ids = runningNodeJobs(nodes);
   if (!ids.length) return {};
-  try {
-    // one page for them all : as many as there are ids
-    const url = `${awx.uri}${apiPrefix(awx)}/unified_jobs/?id__in=${ids.join(",")}&page_size=${ids.length}`;
-    const res = await axios.get(url, axiosConfig);
-    // each job's start, the ones that have one (a job still waiting has none)
-    return Object.fromEntries((res.data?.results || []).filter((j) => j?.started).map((j) => [Number(j.id), j.started]));
-  } catch (e) {
-    logger.debug(`awx workflow : the running nodes' starts could not be read: ${e.message}`);
-    return {};
+  // step 1 : the starts not known yet, in one request
+  const unknown = ids.filter((id) => !known.has(id));
+  if (unknown.length) {
+    try {
+      // one page for them all : as many as there are ids
+      const url = `${awx.uri}${apiPrefix(awx)}/unified_jobs/?id__in=${unknown.join(",")}&page_size=${unknown.length}`;
+      const res = await axios.get(url, axiosConfig);
+      // each job's start, the ones that have one (a job still waiting has none : asked again)
+      for (const j of res.data?.results || []) if (j?.started) known.set(Number(j.id), j.started);
+    } catch (e) {
+      logger.debug(`awx workflow : the running nodes' starts could not be read: ${e.message}`);
+    }
   }
+  // step 2 : the running jobs' starts
+  return Object.fromEntries(ids.filter((id) => known.has(id)).map((id) => [id, known.get(id)]));
 }
 
-// get the nodes of an awx workflow job, simplified to what we need for output and visualization
-Awx.getWorkflowNodes = async function (awx, job) {
+// get the nodes of an awx workflow job, simplified to what we need for output and visualization ;
+// `starts` : the running jobs' starts read before (runningJobStarts), kept by the tracker
+Awx.getWorkflowNodes = async function (awx, job, starts = new Map()) {
   const awxConfig = awx;
   if (!awxConfig) throw new Errors.ApiError("No AWX runner given");
   if (!job.related?.workflow_nodes) return [];
@@ -1156,8 +1167,8 @@ Awx.getWorkflowNodes = async function (awx, job) {
   // a workflow that ended retries nothing more : a failed attempt is then failed
   const running = !job.finished && !["successful", "failed", "error", "canceled"].includes(job.status);
   // when the running nodes' jobs started : the graph counts their time up (#1530)
-  const starts = await runningJobStarts(awx, results, axiosConfig);
-  return results.map((n) => workflowNodeOf(n, running, starts[Number(n.job)] || null));
+  const started = await runningJobStarts(awx, results, axiosConfig, starts);
+  return results.map((n) => workflowNodeOf(n, running, started[Number(n.job)] || null));
 };
 /**
  * The conditional links of an Ascender workflow node : one per child, with what takes it. A
@@ -1238,6 +1249,8 @@ Awx.trackWorkflowJob = async function (
   const contact = contactTolerance();
   // the wait before the next poll, in seconds (nextWorkflowPoll) : one, longer while nothing changes
   let pollSeconds = 1;
+  // the running nodes' jobs' starts, read once each (runningJobStarts)
+  const starts = new Map();
   // AWX_WEBSOCKET on : the workflow followed on its runner's websocket (#1612), whose events end
   // a wait early ; null when off. Polling stays the fallback : while the socket does not follow
   // it, the waits are the ones without the setting
@@ -1253,7 +1266,7 @@ Awx.trackWorkflowJob = async function (
         if (!j) throw new Error(`could not find workflow job with id ${job.id}`);
         logger.debug(`awx workflow job status: ` + j.status);
         // get the workflow nodes
-        const nodes = await Awx.getWorkflowNodes(awx, j);
+        const nodes = await Awx.getWorkflowNodes(awx, j, starts);
         // store the workflow graph json, the client uses this to visualize the workflow
         const workflowJson = JSON.stringify({
           id: j.id,
@@ -1667,48 +1680,43 @@ Awx.getJobTextOutput = async function (awx, job) {
     return axiosResult.data;
   }
 };
+/**
+ * A template by its name, a job template or a workflow job template : one request to AWX's
+ * unified job templates, which hold both kinds (and projects and inventory sources, left out),
+ * rather than one to each kind. A job template wins over a workflow template of the same name,
+ * as when they were looked up one after the other.
+ *
+ * Args:
+ *   awx (object): the runner.
+ *   name (string): the template's name.
+ *
+ * Returns:
+ *   Promise<object|undefined>: the template, as AWX lists it (id, type, related.launch, ...) ;
+ *     undefined without a name.
+ *
+ * Raises:
+ *   ApiError: no runner given.
+ *   NotFoundError: no job template nor workflow job template has that name.
+ */
 Awx.findJobTemplateByName = async function (awx, name) {
   if (!name) return undefined;
-
   const awxConfig = awx;
   if (!awxConfig) throw new Errors.ApiError("No AWX runner given");
-  var message;
   logger.info(`searching job template ${name}`);
-  // prepare axiosConfig
   const axiosConfig = getAuthorization(awxConfig);
-  var axiosResult = await axios.get(
-    awxConfig.uri +
-      apiPrefix(awxConfig) +
-      "/job_templates/?name=" +
-      encodeURIComponent(name),
+  // step 1 : every unified job template of that name (AWX's filter on the kind, type__in, does
+  // not work on this list : the kinds are picked here)
+  const axiosResult = await axios.get(
+    `${awxConfig.uri}${apiPrefix(awxConfig)}/unified_job_templates/?name=${encodeURIComponent(name)}`,
     axiosConfig
   );
-  var job_template = axiosResult.data.results.find(function (x) {
-    return x.name == name;
-  });
-  if (job_template) {
-    return job_template;
-  } else {
-    logger.info("Template not found, looking for workflow job template");
-    // trying workflow job templates
-    axiosResult = await axios.get(
-      awxConfig.uri +
-        apiPrefix(awxConfig) +
-        "/workflow_job_templates/?name=" +
-        encodeURIComponent(name),
-      axiosConfig
-    );
-    job_template = axiosResult.data.results.find(function (x) {
-      return x.name == name;
-    });
-    if (job_template) {
-      return job_template;
-    } else {
-      message = `could not find job template ${name}`;
-      logger.error(message);
-      throw new Errors.NotFoundError(message);
-    }
-  }
+  const found = (axiosResult.data?.results || []).filter((x) => x?.name == name);
+  // step 2 : a job template first, then a workflow job template
+  const template = found.find((x) => x.type === "job_template") || found.find((x) => x.type === "workflow_job_template");
+  if (template) return template;
+  const message = `could not find job template ${name}`;
+  logger.error(message);
+  throw new Errors.NotFoundError(message);
 };
 Awx.findCredentialByName = async function (awx, name) {
   if (!name) return undefined;
