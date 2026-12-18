@@ -1461,7 +1461,8 @@ class Repository extends CrudModel {
   // level left nested new forms behind in staging forever.
   static flushStagingInto(name) {
     const stagingPath = appConfig.formsStagingPath
-    if (!fs.existsSync(stagingPath)) {
+    // no staging folder configured, or none on disk : nothing staged
+    if (!stagingPath || !fs.existsSync(stagingPath)) {
       return []
     }
     const moved = []
