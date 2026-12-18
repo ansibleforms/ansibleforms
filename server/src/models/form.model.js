@@ -23,7 +23,7 @@ import AJVErrorParser from './ajvErrorParser.model.js';
 import Repo, { repoFolder } from "./repo.model.js";
 import { findOwner, formsSkipTest, realPathOf } from "../lib/repoObjects/ownedPaths.js";
 import { isInside } from "../lib/projectFiles.js";
-import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources } from "../lib/configKeys.js";
+import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources, seedKeyFiles } from "../lib/configKeys.js";
 import { updateMapFile, savedYamlText, withoutSaveMarker } from "../lib/repoObjects/yamlFile.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
 import { appVersion } from "../lib/version.js";
@@ -392,15 +392,19 @@ function listYamlFiles(dir, skip = null) {
   return walkYamlFiles(dir, undefined, skip)
 }
 
-function copyConfigTemplate(to) {
-  try{
-    logger.warning("No config found in database or config.yaml... creating empty one from template")
-    var configTemplatePath = path.join(__dirname,"../../templates/seed/config.yaml.template")
-    fs.copyFileSync(configTemplatePath, to)
-    logger.warning("Config file copied from template")
+/**
+ * A new install (no config.yaml, deprecated, and nothing giving the roles or the categories) : its
+ * roles and categories written in files of their own (lib/configKeys.js seedKeyFiles).
+ *
+ * Raises:
+ *   Error: a file could not be written.
+ */
+async function seedNewInstall() {
+  try {
+    for (const file of await seedKeyFiles()) logger.notice(`New install: ${file} written from the seed`)
   } catch (e) {
-    logger.error(`Failed to copy config from template.`,e);
-    throw new Error(Helpers.getError(e,"There is no config.yaml nor could one be created from template."), { cause: e })
+    logger.error(`Failed to write the seed's roles and categories.`, e);
+    throw new Error(Helpers.getError(e, "The roles and the categories of a new install could not be written."), { cause: e })
   }
 }
 
@@ -488,10 +492,10 @@ async function getBaseConfig() {
   if(!rawdata){
     const configPath = await getConfigPath();
 
-    // Create config.yaml from template if it doesn't exist
-    if (!fs.existsSync(configPath)) {
-      copyConfigTemplate(configPath);
-    }
+    // no config.yaml (deprecated, never made any more) : the roles and the categories in files of
+    // their own, written from the seed on a new install
+    const hasBase = fs.existsSync(configPath)
+    if (!hasBase) await seedNewInstall()
     
     // Also ensure the forms directory exists
     if (!fs.existsSync(formsPath())) {
@@ -499,7 +503,9 @@ async function getBaseConfig() {
     }
     // at this point we have a config file and forms directory
 
-    if (appConfig.useYtt) {
+    if (!hasBase) {
+      // nothing to read : every key comes from its files (composeConfig below)
+    } else if (appConfig.useYtt) {
       // try to process ytt
       try{
         const yttLibDir=path.join(path.dirname(configPath),"/lib");
@@ -2063,7 +2069,10 @@ Form.save = async function(data, options = {}){
   const { configPath: targetConfigPath, formsDirs, repoMode, repoNames, keySources: keySourcesFound } = await getSaveTargets()
   // the categories or the constants of the base configuration the designer puts in files of their
   // own : their files made in their local folder (CATEGORIES_PATH, CONSTANTS_PATH), their key taken out of the base (lib/configKeys.js)
-  const splitOut = newLocalSources(keySourcesFound, options.homes)
+  // no base configuration (deprecated, a new install has none) : every key no source gives goes to
+  // its local folder, never into a new config.yaml
+  const noBase = !fs.existsSync(targetConfigPath) && !String((await Settings.findConfigYaml())?.config_yaml ?? '').trim()
+  const splitOut = newLocalSources(keySourcesFound, options.homes, noBase ? formsConfig : null)
   const keySourcesHeld = [...keySourcesFound, ...splitOut]
   // the configuration served now : a key a repository holds is written only when the save changes
   // it (the designer sends every key with each save of a form), the base only when one of its keys
@@ -2346,6 +2355,9 @@ Form.save = async function(data, options = {}){
     // never touched)
     if (configYaml === null || (!useDatabase && configYaml === baseNow)) {
       logger.debug("The base config is unchanged: not written")
+    } else if (noBase && !Object.values(yaml.parse(String(configYaml)) || {}).some(v => Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : v != null)) {
+      // no base configuration, and nothing left for one : none made (config.yaml is deprecated)
+      logger.debug("No base config, and nothing for one: not written")
     } else if (useDatabase) {
       logger.debug("Writing base config to database")
       await Settings.update({ config_yaml: configYaml })

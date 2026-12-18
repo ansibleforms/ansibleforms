@@ -1,0 +1,11 @@
+# The roles of AnsibleForms : who may do what. A user has every role whose groups hold them, and
+# the role default always. Its options are everyone's ; a role of the user's own sets one over it.
+---
+controller_roles:
+  - name: admin
+    groups:
+      - local/admins
+  - name: default
+    groups: []
+    options:
+      allowJobRelaunch: true

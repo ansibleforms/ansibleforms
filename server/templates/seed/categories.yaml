@@ -1,0 +1,5 @@
+# The categories of AnsibleForms : how the forms are grouped on the forms page.
+---
+controller_categories:
+  - name: Default
+    icon: bars

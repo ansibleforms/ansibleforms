@@ -65,6 +65,10 @@ beforeEach(() => {
   fs.writeFileSync(ops("roles.yaml"), ROLES_FILE);
   fs.writeFileSync(ops("deploy.yaml"), YAML.stringify(form("Deploy")));
   appConfig.configPath = path.join(ROOT, "config.yaml");
+  // a new install's roles and categories, written from the seed (no config.yaml), in the folders
+  // lib/configKeys.js reads (the shared mock config)
+  appConfig.rolesPath = path.join(ROOT, "local", "roles");
+  appConfig.categoriesPath = path.join(ROOT, "local", "categories");
   appConfig.formsStagingPath = path.join(ROOT, "staging");
   appConfig.formsFolderPath = path.join(ROOT, "local", "forms");
   appConfig.formsBackupPath = path.join(ROOT, "backups");
