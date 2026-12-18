@@ -3,7 +3,7 @@
 // the designer sent, and a save of ANOTHER form of the same file dropped it - from the file,
 // and from git at the next push. Such a form is now written back exactly as it was, in its
 // place ; only the forms the user edited or deleted change.
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, afterAll } from "vitest";
 import fs from "fs";
 import path from "path";
 import yaml from "yaml";
@@ -20,7 +20,7 @@ const dirs = vi.hoisted(() => {
   const nodeOs = require("os");
   const nodePath = require("path");
   const root = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), "af-keep-"));
-  return { root, forms: nodePath.join(root, "forms"), config: nodePath.join(root, "config.yaml") };
+  return { root, forms: nodePath.join(root, "forms"), config: nodePath.join(root, "config.yaml"), roles: nodePath.join(root, "roles"), categories: nodePath.join(root, "categories") };
 });
 
 vi.mock("../src/models/db.model.js", () => ({ default: { do: async () => [] } }));
@@ -36,6 +36,15 @@ vi.mock("../src/models/settings.model.js", () => ({
 }));
 
 const { default: Form } = await import("../src/models/form.model.js");
+// the key files (lib/configKeys.js reads the shared mock config) : a new install's roles and
+// categories written there from the seed, as no config.yaml is made any more
+const keysConfig = (await import("./__mocks__/app.config.js")).default;
+keysConfig.rolesPath = dirs.roles;
+keysConfig.categoriesPath = dirs.categories;
+afterAll(() => {
+  delete keysConfig.rolesPath;
+  delete keysConfig.categoriesPath;
+});
 // the snapshot before a save is not what is tested here
 Form.backup = async () => null;
 
@@ -125,10 +134,14 @@ describe("the start of the files a save writes (---)", () => {
     fs.rmSync(dirs.config, { force: true });
   });
 
-  test("a new forms file and a new base config start with the document start marker", async () => {
+  test("a new forms file starts with the document start marker ; no config.yaml is made, the roles and categories in files of their own", async () => {
+    fs.rmSync(dirs.config, { force: true });
     await save([open("Fresh", "fresh.yaml")]);
     expect(read("fresh.yaml")).toMatch(/^---\nname: Fresh\n/);
-    expect(fs.readFileSync(dirs.config, "utf8")).toMatch(/^---\n/);
+    // config.yaml is deprecated : a new install never gets one
+    expect(fs.existsSync(dirs.config)).toBe(false);
+    expect(yaml.parse(fs.readFileSync(path.join(dirs.roles, "roles.yaml"), "utf8")).controller_roles.map((r) => r.name)).toEqual(["admin", "default"]);
+    expect(yaml.parse(fs.readFileSync(path.join(dirs.categories, "categories.yaml"), "utf8")).controller_categories.map((c) => c.name)).toEqual(["Default"]);
   });
 
   test("a file the save changes starts with the marker : given it when it has none, kept when it has it", async () => {

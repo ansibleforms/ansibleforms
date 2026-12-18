@@ -61,17 +61,19 @@ export function assertOneEveryoneRole(roles) {
  * already - assertOneEveryoneRole refuses that) gives null.
  *
  * Args:
- *   text (string): the config's YAML.
+ *   text (string): the YAML : a config (config.yaml) or a roles file (lib/configKeys.js).
+ *   key (string): the top-level key holding the roles : roles in a config, controller_roles in a
+ *     roles file.
  *
  * Returns:
- *   string|null: the config with the role renamed, or null when there is nothing to rename.
+ *   string|null: the text with the role renamed, or null when there is nothing to rename.
  */
-export function renameLegacyRole(text) {
+export function renameLegacyRole(text, key = "roles") {
   // most configs : no `public` anywhere, nothing to parse
   if (!/\bpublic\b/.test(String(text || ""))) return null;
   const doc = yaml.parseDocument(String(text));
   if (doc.errors.length) return null;
-  const roles = doc.get("roles", true);
+  const roles = doc.get(key, true);
   if (!yaml.isSeq(roles)) return null;
   const nameOf = (item) => (yaml.isMap(item) ? String(item.get("name") ?? "").trim() : "");
   if (roles.items.some((item) => nameOf(item) === DEFAULT_ROLE)) return null;

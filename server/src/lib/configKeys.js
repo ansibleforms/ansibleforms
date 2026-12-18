@@ -17,6 +17,7 @@
 // the repositories are laid over it.
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import YAML from "yaml";
 import logger from "./logger.js";
 import Errors from "./errors.js";
@@ -25,6 +26,7 @@ import Repo from "../models/repo.model.js";
 import _ from "lodash";
 import { updateMapFile, newMapFile, editedText, parseDocument, keptAsParsed, writtenText, editListEntry, appendListEntries, removeListEntry, editMapEntry, newYamlText, savedYamlText, yamlTextLike, isTemplate } from "./repoObjects/yamlFile.js";
 import { servedRoles, missingReferences } from "./configRoles.js";
+import { renameLegacyRole, DEFAULT_ROLE, LEGACY_DEFAULT_ROLE } from "./defaultRole.js";
 import { scanRepository } from "./repoObjects/repoFiles.js";
 import { fileKeyOf, typeKeyOf } from "./repoObjects/types.js";
 import appConfig from "../../config/app.config.js";
@@ -112,25 +114,33 @@ function localSource(k, scans = new Map(), always = false) {
 
 /**
  * The local sources a save makes : each key no source gives yet whose entries the designer puts in
- * files of their own (homes naming a file), its files then in its local folder.
+ * files of their own (homes naming a file), its files then in its local folder. With no base
+ * configuration (config.yaml is deprecated, a new install has none) : each key no source gives
+ * that the save gives entries, as nothing else could keep them.
  *
  * Args:
  *   sources (object[]): the keys' sources (keySources).
  *   homes (object|undefined): { categories, constants : { name: file } }.
+ *   noBase (object|null): the configuration saved, when there is no base configuration ; null
+ *     when there is one.
  *
  * Returns:
  *   object[]: the new sources (none when there is nothing to split).
  */
-export function newLocalSources(sources, homes) {
+export function newLocalSources(sources, homes, noBase = null) {
   const out = [];
   for (const k of CONFIG_KEYS) {
     if (sources.some((s) => s.key === k.key)) continue;
-    if (!Object.values(homes?.[k.key] || {}).some(Boolean)) continue;
+    const homed = Object.values(homes?.[k.key] || {}).some(Boolean);
+    if (!homed && !(noBase && hasEntries(noBase[k.key]))) continue;
     const s = localSource(k, new Map(), true);
     if (s) out.push(s);
   }
   return out;
 }
+
+// a key's value holding at least one entry (a list or a map not empty)
+const hasEntries = (value) => (Array.isArray(value) ? value.length > 0 : !!value && typeof value === "object" && Object.keys(value).length > 0);
 
 /**
  * The top-level key a key's file gives it by : controller_ and the key (controller_roles), the
@@ -483,7 +493,7 @@ export function composeConfig(baseText, sources, render) {
     try {
       const absent = absentProblem(s);
       if (absent) throw new Error(absent);
-      from = s.checked ? rolesDocument(s, render) : s.files ? spreadDocument(s, render) : { doc: keyDocument(s, render(s.path)), key: fileKeyIn(s) };
+      from = s.checked ? rolesDocument(s, render, undefined, { write: true }) : s.files ? spreadDocument(s, render) : { doc: keyDocument(s, render(s.path)), key: fileKeyIn(s) };
       lastRead.set(readKey(s), from);
       lastHeld.set(heldKey(s), from);
       reported.delete(readKey(s));
@@ -579,6 +589,84 @@ function spreadDocument(source, render) {
   return { doc: mapDocument(YAML.stringify({ [key]: joined }, { lineWidth: 0 })), key };
 }
 
+// a new install's roles and categories (config.yaml is deprecated : never made any more)
+const SEED_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../templates/seed");
+const SEEDED = ["roles", "categories"];
+
+/**
+ * A new install's roles and categories, each in a file of its own in its local folder (ROLES_PATH,
+ * CATEGORIES_PATH), from the seed templates : only for a key nothing gives yet (no repository, no
+ * file in its folder), never over a file there.
+ *
+ * Returns:
+ *   Promise<string[]>: the files written ; none when every key is given already.
+ */
+export async function seedKeyFiles() {
+  const sources = await keySources();
+  const written = [];
+  for (const k of CONFIG_KEYS.filter((x) => SEEDED.includes(x.key))) {
+    if (sources.some((s) => s.key === k.key)) continue;
+    const dir = localRoot(k.key);
+    if (!dir) continue;
+    const dest = path.join(dir, k.file);
+    if (fs.existsSync(dest)) continue;
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(path.join(SEED_DIR, k.file), dest);
+    written.push(dest);
+  }
+  return written;
+}
+
+// the renames of the role `public` said already, by line (renameLegacyIn)
+const renamedSaid = new Set();
+
+/**
+ * The role every user has still named `public` in a roles file (its name before 7, deprecated) :
+ * renamed `default` in what is served. A local file (ROLES_PATH) is written back so, once ; a
+ * repository's file, or a ytt template, is left as it is, and its rename said to make there. Never
+ * when a file gives `default` already : both are refused (lib/defaultRole.js).
+ *
+ * Args:
+ *   source (object): the roles' source (keySources).
+ *   files (object[]): its files as rolesDocument read them, { file, path, roles, doc } ; the one
+ *     renamed is changed in place.
+ *   render (function): (file) => its text.
+ *   write (boolean): true : a local file is written back ; false : only looked at (the checks).
+ */
+function renameLegacyIn(source, files, render, write) {
+  const gives = (name) => files.some((f) => Array.isArray(f.roles) && f.roles.some((r) => r?.name === name));
+  if (!gives(LEGACY_DEFAULT_ROLE) || gives(DEFAULT_ROLE)) return;
+  const f = files.find((x) => Array.isArray(x.roles) && x.roles.some((r) => r?.name === LEGACY_DEFAULT_ROLE));
+  const key = fileKeyIn(source);
+  const text = render(f.path);
+  const renamed = renameLegacyRole(text, key);
+  if (renamed === null) return;
+  f.doc = keyDocument(source, renamed);
+  const value = (f.doc.toJS() || {})[key];
+  f.roles = Array.isArray(value) ? value : [];
+  if (!write) return;
+  let line;
+  let written = false;
+  if (source.local) {
+    try {
+      // the file as it is on disk : a ytt template renders to another text, never rewritten
+      if (fs.readFileSync(f.path, "utf8") === text) {
+        fs.writeFileSync(f.path, renamed);
+        written = true;
+      }
+    } catch (e) {
+      line = `Role 'public' of ${f.path} is served as 'default' ('public' is its name before 7) but the file could not be written: ${e.message}`;
+    }
+  }
+  if (written) {
+    logger.notice(`Role 'public' renamed 'default' in ${f.path} ('public' is its name before 7)`);
+    return;
+  }
+  line = line || `${labelOf(source)}: role 'public' of ${f.file} is served as 'default' ('public' is its name before 7, deprecated): rename it there`;
+  if (!renamedSaid.has(line)) logger.warning(line);
+  renamedSaid.add(line);
+}
+
 /**
  * The roles of a repository read from each of its files, each role checked on its own
  * (lib/configRoles.js servedRoles) : the document they are served as, and what was refused.
@@ -596,17 +684,19 @@ function spreadDocument(source, render) {
  *   Error: no file gives them in a way that can be read (one file only, not read) : the caller
  *     serves them as last read.
  */
-function rolesDocument(source, render, last = rolesOf(source)) {
+function rolesDocument(source, render, last = rolesOf(source), { write = false } = {}) {
   const key = fileKeyIn(source);
   const files = filesOf(source).map((f) => {
     try {
       const doc = keyDocument(source, render(f.path));
       const value = (doc.toJS() || {})[key];
-      return { file: f.file, roles: Array.isArray(value) ? value : [], doc };
+      return { file: f.file, path: f.path, roles: Array.isArray(value) ? value : [], doc };
     } catch (e) {
-      return { file: f.file, roles: null, problem: e.message };
+      return { file: f.file, path: f.path, roles: null, problem: e.message };
     }
   });
+  // the role every user has still named `public` (its name before 7) : renamed `default`
+  renameLegacyIn(source, files, render, write);
   // its one file not read : as a key whose file is not read (composeConfig)
   if (files.length === 1 && files[0].roles === null) throw new Error(files[0].problem);
   const served = servedRoles(files, last, CLOSED_ROLES);
@@ -1462,7 +1552,8 @@ export async function baseKeyMoves(baseText) {
   const sources = await keySources();
   const moves = [];
   const skipped = [];
-  let text = String(baseText ?? "");
+  // the role every user has still named `public` (its name before 7) : moved as `default`
+  let text = renameLegacyRole(String(baseText ?? "")) ?? String(baseText ?? "");
   for (const k of CONFIG_KEYS) {
     // the key taken out of the text as the previous key left it
     let split;
