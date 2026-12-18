@@ -73,23 +73,27 @@ export function oneLine(comment) {
 }
 
 /**
- * The output line a vote prints in the job : who voted, how far the quorum is when it needs
- * several approvers, and what they said.
+ * The output line a vote prints in the job : who voted, the stage it was in for an approval of
+ * several (lib/approvalStages.js), how far the quorum is when it needs several approvers, and what
+ * they said.
  *
  * Args:
  *   vote (string): approve or reject.
  *   username (string): who voted.
  *   comment (string|null): what they said.
- *   progress (object|null): { count, required } : the approvals so far, the approvals needed ;
- *     none for an approval one approver decides.
+ *   progress (object|null): { count, required, place } : the approvals so far, the approvals
+ *     needed, and the stage (e.g. "stage 2 of 2, DBAs") ; none for an approval one approver
+ *     decides.
  *
  * Returns:
- *   string: e.g. "changed: [approved by alice] Looks right", "changed: [approved by bob, 1 of 2]".
+ *   string: e.g. "changed: [approved by alice] Looks right", "changed: [approved by bob, 1 of 2]",
+ *     "changed: [approved by bob, stage 2 of 2, DBAs, 1 of 2]".
  */
 export function voteLine(vote, username, comment, progress = null) {
   const said = oneLine(comment);
+  const place = progress?.place ? `, ${progress.place}` : '';
   const count = progress && progress.required > 1 ? `, ${progress.count} of ${progress.required}` : '';
-  return `changed: [${vote === 'approve' ? 'approved' : 'rejected'} by ${username}${count}]${said ? ` ${said}` : ''}`;
+  return `changed: [${vote === 'approve' ? 'approved' : 'rejected'} by ${username}${place}${count}]${said ? ` ${said}` : ''}`;
 }
 
 /**
@@ -253,6 +257,28 @@ const ApprovalVote = {
   },
 
   /**
+   * Whether a user approved a job in one of some rounds : the stages its approval already passed
+   * (four eyes across the stages, lib/approvalStages.js).
+   *
+   * Args:
+   *   jobId (number|string): the job.
+   *   rounds (string[]): the rounds.
+   *   user (object): the user, its username and type.
+   *
+   * Returns:
+   *   Promise<boolean>: true when they approved in one of them.
+   */
+  async approvedIn(jobId, rounds, user) {
+    const list = (rounds || []).filter(Boolean);
+    if (!list.length || !user?.username) return false;
+    const rows = await mysql.do(
+      "SELECT COUNT(*) AS n FROM AnsibleForms.`approval_votes` WHERE job_id = ? AND round IN (?) AND `user` = ? AND user_type = ? AND vote = 'approve'",
+      [Number(jobId), list, String(user.username), String(user.type || 'local')],
+    );
+    return Number(rows?.[0]?.n || 0) > 0;
+  },
+
+  /**
    * The jobs among some that a user already voted on in their current round : they are not asked
    * again (the header's count of approvals, the jobs list).
    *
@@ -281,7 +307,8 @@ const ApprovalVote = {
             approval = null;
           }
         }
-        return [Number(j.id), String(approval?.round || '')];
+        // an approval of several stages keeps the round of the one running in current
+        return [Number(j.id), String(approval?.current?.round || approval?.round || '')];
       }),
     );
     return new Set((rows || []).filter((r) => roundOf.get(Number(r.job_id)) === String(r.round || '')).map((r) => Number(r.job_id)));

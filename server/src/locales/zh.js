@@ -252,6 +252,8 @@ export default {
   jobs: {
     cantApproveOwnJob:
       "您不能批准自己的作业：必须由其他审批人批准",
+    cantApproveTwoStages:
+      "您已批准此作业的前一阶段：此阶段必须由其他审批人批准",
     mustProvideJobId: "您必须提供作业 ID",
     abortRequested: "已请求中止作业",
     failedAbort: "中止作业失败",
@@ -275,6 +277,7 @@ export default {
     failedReject: "拒绝作业失败",
     alreadyVoted: "您已对此审批投过票。",
     approvalCounted: "已计入您对作业 {id} 的批准：{count} / {required}。",
+    stagePassed: "作业 {id} 已通过审批阶段 {passed} / {stages}：阶段 {stage} 已开始。",
     failedVotes: "读取审批投票失败",
     approved: "作业 {id} 已获批准",
     rejected: "作业 {id} 已被拒绝",

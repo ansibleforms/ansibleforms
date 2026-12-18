@@ -75,6 +75,16 @@ import {
 import { yamlText } from '@/lib/yamlBlock';
 import { playbookChoices, SELF_REPOSITORY } from '@/lib/playbookChoices';
 import BsSwitch from './BsSwitch.vue';
+import {
+  APPROVER_KINDS,
+  isStaged,
+  stageCards,
+  setStageKey,
+  addStage,
+  removeStage,
+  moveStage,
+  namesNoApprovers,
+} from '@/lib/approvalStagesEdit';
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -380,7 +390,7 @@ function toggleNested(key, on) {
 }
 /**
  * Sets one key of a nested setting : an empty list or text removes it, but what the schema
- * requires (the recipients, the approval's message and roles).
+ * requires (the recipients, the approval's message).
  *
  * Args:
  *   key (string): the setting.
@@ -388,10 +398,70 @@ function toggleNested(key, on) {
  *   value (any): its value.
  */
 function setNested(key, sub, value) {
-  const required = { notifications: ['recipients'], approval: ['message', 'roles'] }[key] || [];
+  const required = { notifications: ['recipients'], approval: ['message'] }[key] || [];
   const empty = value === '' || (Array.isArray(value) && !value.length);
   change((d) => setFormIn(d, key, sub, empty && !required.includes(sub) ? undefined : value));
 }
+// ─── the approval's stages (lib/approvalStagesEdit.js) ───
+// one stage written at the approval's top, as before ; two or more under stages
+const approvalStaged = computed(() => isStaged(nested('approval')));
+const approvalStageCards = computed(() => (nested('approval') ? stageCards(nested('approval')) : []));
+// each kind of approver's label
+const APPROVER_LABEL = {
+  roles: 'designer.visualApprovers',
+  groups: 'designer.visualApprovalGroups',
+  users: 'designer.visualApprovalUsers',
+};
+/**
+ * Applies an edit of the approval's stages : each of its keys set, or removed when undefined.
+ *
+ * Args:
+ *   ops (Array<[string, any]>): the approval's keys and their values.
+ */
+function applyApproval(ops) {
+  if (!ops?.length) return;
+  change((d) => {
+    for (const [k, v] of ops) setFormIn(d, 'approval', k, v);
+  });
+}
+/**
+ * Adds a group or a user typed (type/name, as roles write them ; a bare name is a local one) to
+ * a stage.
+ *
+ * Args:
+ *   index (number): the stage.
+ *   kind (string): 'groups' or 'users'.
+ *   input (HTMLInputElement): the field it was typed in, emptied once added.
+ */
+function addApprover(index, kind, input) {
+  const typed = input.value.trim();
+  if (!typed) return;
+  const ref = typed.includes('/') ? typed : `local/${typed}`;
+  const list = approvalStageCards.value[index]?.[kind] || [];
+  if (!list.includes(ref)) applyApproval(setStageKey(nested('approval'), index, kind, [...list, ref]));
+  input.value = '';
+}
+// the local groups and users, offered as type/name (an LDAP or SSO one is typed)
+const localGroupRefs = ref([]);
+const localUserRefs = ref([]);
+onMounted(async () => {
+  const names = async (url, key) => {
+    try {
+      const res = await axios.get(url);
+      return (res.data?.records || res.data || [])
+        .map((r) => r?.[key])
+        .filter(Boolean)
+        .sort()
+        .map((n) => `local/${n}`);
+    } catch {
+      return [];
+    }
+  };
+  [localGroupRefs.value, localUserRefs.value] = await Promise.all([
+    names('/api/v2/group/', 'name'),
+    names('/api/v2/user/', 'username'),
+  ]);
+});
 /**
  * The approvers an approval needs, as the form keeps it : a whole number above one, else none
  * (one, the default, is not written).
@@ -1403,95 +1473,224 @@ defineExpose({
                 @change="setNested('approval', 'message', $event.target.value)"
               ></textarea>
             </div>
-            <div>
-              <label class="form-label fw-bold">{{ t('designer.visualApprovers') }}</label>
-              <div class="d-flex align-items-center flex-wrap gap-2">
-                <span v-for="r in nested('approval').roles || []" :key="r" class="badge rounded-pill af-form-pill">
-                  {{ r }}
+            <!-- its stages (lib/approvalStagesEdit.js) : one written at the approval's top, as before ;
+                 two or more under stages, each with its approvers, quorum and timeout -->
+            <div
+              v-for="(s, i) in approvalStageCards"
+              :key="i"
+              class="af-appr-stage"
+              :class="{ 'af-appr-staged': approvalStaged }"
+            >
+              <div v-if="approvalStaged" class="d-flex align-items-center gap-2">
+                <span class="fw-bold">{{ t('designer.visualApprovalStage', { n: i + 1 }) }}</span>
+                <div class="d-flex gap-2 ms-auto">
+                  <div class="btn-group" role="group" :aria-label="t('settings.interface.linkMoves')">
+                    <button
+                      type="button"
+                      class="btn af-row-btn"
+                      :class="!locked && i > 0 ? 'btn-outline-primary' : 'btn-outline-secondary'"
+                      :disabled="locked || i === 0"
+                      :title="t('settings.settingsPage.moveUp')"
+                      @click="applyApproval(moveStage(nested('approval'), i, -1))"
+                    >
+                      <FaIcon icon="arrow-up" />
+                    </button>
+                    <button
+                      type="button"
+                      class="btn af-row-btn"
+                      :class="
+                        !locked && i < approvalStageCards.length - 1 ? 'btn-outline-primary' : 'btn-outline-secondary'
+                      "
+                      :disabled="locked || i === approvalStageCards.length - 1"
+                      :title="t('settings.settingsPage.moveDown')"
+                      @click="applyApproval(moveStage(nested('approval'), i, 1))"
+                    >
+                      <FaIcon icon="arrow-down" />
+                    </button>
+                  </div>
                   <button
                     type="button"
-                    class="btn-close ms-1"
+                    class="btn af-row-btn"
+                    :class="locked ? 'btn-outline-secondary' : 'btn-outline-danger'"
                     :disabled="locked"
-                    :aria-label="t('common.delete')"
-                    @click="
-                      setNested(
-                        'approval',
-                        'roles',
-                        nested('approval').roles.filter((x) => x !== r),
-                      )
-                    "
-                  ></button>
-                </span>
-                <select
-                  @mouseenter="fullTitle"
-                  class="form-select form-select-sm af-form-add"
+                    :title="t('common.delete')"
+                    @click="applyApproval(removeStage(nested('approval'), i))"
+                  >
+                    <FaIcon icon="trash" />
+                  </button>
+                </div>
+              </div>
+              <div v-if="approvalStaged">
+                <label class="form-label fw-bold" :for="`af-appr-stage-title-${i}`">{{
+                  t('designer.visualApprovalStageTitle')
+                }}</label>
+                <input
+                  :id="`af-appr-stage-title-${i}`"
+                  class="form-control"
+                  :value="s.title || ''"
+                  :placeholder="t('designer.visualApprovalStage', { n: i + 1 })"
                   :disabled="locked"
-                  :value="''"
+                  @change="applyApproval(setStageKey(nested('approval'), i, 'title', $event.target.value.trim()))"
+                />
+              </div>
+              <!-- who approves : roles picked from the configuration's, groups and users written
+                   type/name as roles write them, the local ones offered -->
+              <div v-for="kind in APPROVER_KINDS" :key="kind">
+                <label class="form-label fw-bold">{{ t(APPROVER_LABEL[kind]) }}</label>
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                  <span v-for="m in s[kind] || []" :key="m" class="badge rounded-pill af-form-pill">
+                    {{ m }}
+                    <button
+                      type="button"
+                      class="btn-close ms-1"
+                      :disabled="locked"
+                      :aria-label="t('common.delete')"
+                      @click="
+                        applyApproval(
+                          setStageKey(
+                            nested('approval'),
+                            i,
+                            kind,
+                            (s[kind] || []).filter((x) => x !== m),
+                          ),
+                        )
+                      "
+                    ></button>
+                  </span>
+                  <select
+                    v-if="kind === 'roles'"
+                    @mouseenter="fullTitle"
+                    class="form-select form-select-sm af-form-add"
+                    :disabled="locked"
+                    :value="''"
+                    @change="
+                      applyApproval(
+                        setStageKey(nested('approval'), i, 'roles', [...(s.roles || []), $event.target.value]),
+                      );
+                      $event.target.value = '';
+                    "
+                  >
+                    <option value="">{{ t('designer.visualAdd') }}</option>
+                    <option v-for="o in roleOptions.filter((x) => !(s.roles || []).includes(x))" :key="o" :value="o">
+                      {{ o }}
+                    </option>
+                  </select>
+                  <template v-else>
+                    <input
+                      class="form-control form-control-sm af-form-add"
+                      :list="`af-appr-${kind}-options`"
+                      :placeholder="
+                        t(kind === 'groups' ? 'designer.visualApprovalAddGroup' : 'designer.visualApprovalAddUser')
+                      "
+                      :disabled="locked"
+                      @keydown.enter.prevent="addApprover(i, kind, $event.target)"
+                      @change="addApprover(i, kind, $event.target)"
+                    />
+                  </template>
+                </div>
+              </div>
+              <div v-if="approvalStaged && namesNoApprovers(s)" class="form-text text-danger">
+                {{ t('designer.visualApprovalNoApprovers') }}
+              </div>
+              <div v-else class="form-text">{{ t('designer.visualApprovalMembersHelp') }}</div>
+              <!-- how many distinct users must approve (required) : one when it does not say, so it
+                   is written only above one -->
+              <div>
+                <label class="form-label fw-bold" :for="`af-appr-required-${i}`">{{
+                  t('designer.visualApprovalRequired')
+                }}</label>
+                <input
+                  :id="`af-appr-required-${i}`"
+                  class="form-control af-appr-required"
+                  type="number"
+                  min="1"
+                  step="1"
+                  :value="s.required || 1"
+                  :disabled="locked"
                   @change="
-                    setNested('approval', 'roles', [...(nested('approval').roles || []), $event.target.value]);
-                    $event.target.value = '';
+                    applyApproval(setStageKey(nested('approval'), i, 'required', approversField($event.target.value)))
+                  "
+                />
+                <div class="form-text">{{ t('designer.visualApprovalRequiredHelp') }}</div>
+              </div>
+              <!-- how long it waits, in seconds (timeout) : 0, until someone decides, is not written -->
+              <div>
+                <label class="form-label fw-bold" :for="`af-appr-timeout-${i}`">{{
+                  t('designer.visualApprovalTimeout')
+                }}</label>
+                <input
+                  :id="`af-appr-timeout-${i}`"
+                  class="form-control af-appr-required"
+                  type="number"
+                  min="0"
+                  step="1"
+                  :value="s.timeout || 0"
+                  :disabled="locked"
+                  @change="
+                    applyApproval(setStageKey(nested('approval'), i, 'timeout', secondsField($event.target.value)))
+                  "
+                />
+                <div class="form-text">{{ t('designer.visualApprovalTimeoutHelp') }}</div>
+              </div>
+              <!-- what the timeout decides (onTimeout) : reject, the default, is not written -->
+              <div v-if="s.timeout > 0">
+                <label class="form-label fw-bold" :for="`af-appr-ontimeout-${i}`">{{
+                  t('designer.visualApprovalOnTimeout')
+                }}</label>
+                <select
+                  :id="`af-appr-ontimeout-${i}`"
+                  class="form-select af-appr-required"
+                  :value="s.onTimeout === 'approve' ? 'approve' : 'reject'"
+                  :disabled="locked"
+                  @change="
+                    applyApproval(
+                      setStageKey(
+                        nested('approval'),
+                        i,
+                        'onTimeout',
+                        $event.target.value === 'approve' ? 'approve' : undefined,
+                      ),
+                    )
                   "
                 >
-                  <option value="">{{ t('designer.visualAdd') }}</option>
-                  <option
-                    v-for="o in roleOptions.filter((x) => !(nested('approval').roles || []).includes(x))"
-                    :key="o"
-                    :value="o"
-                  >
-                    {{ o }}
-                  </option>
+                  <option value="reject">{{ t('designer.visualApprovalOnTimeoutReject') }}</option>
+                  <option value="approve">{{ t('designer.visualApprovalOnTimeoutApprove') }}</option>
                 </select>
+                <div class="form-text">{{ t('designer.visualApprovalOnTimeoutHelp') }}</div>
               </div>
             </div>
-            <!-- how many distinct users must approve (required) : one when it does not say, so it
-                 is written only above one -->
+            <!-- the local groups and users offered, written type/name -->
+            <datalist id="af-appr-groups-options">
+              <option v-for="g in localGroupRefs" :key="g" :value="g" />
+            </datalist>
+            <datalist id="af-appr-users-options">
+              <option v-for="u in localUserRefs" :key="u" :value="u" />
+            </datalist>
+            <!-- another stage, on its own line under them -->
             <div>
-              <label class="form-label fw-bold" for="af-appr-required">{{
-                t('designer.visualApprovalRequired')
-              }}</label>
-              <input
-                id="af-appr-required"
-                class="form-control af-appr-required"
-                type="number"
-                min="1"
-                step="1"
-                :value="nested('approval').required || 1"
+              <button
+                type="button"
+                class="btn btn-outline-primary btn-sm"
                 :disabled="locked"
-                @change="setNested('approval', 'required', approversField($event.target.value))"
-              />
-              <div class="form-text">{{ t('designer.visualApprovalRequiredHelp') }}</div>
-            </div>
-            <!-- how long it waits, in seconds (timeout) : 0, until someone decides, is not written -->
-            <div>
-              <label class="form-label fw-bold" for="af-appr-timeout">{{ t('designer.visualApprovalTimeout') }}</label>
-              <input
-                id="af-appr-timeout"
-                class="form-control af-appr-required"
-                type="number"
-                min="0"
-                step="1"
-                :value="nested('approval').timeout || 0"
-                :disabled="locked"
-                @change="setNested('approval', 'timeout', secondsField($event.target.value))"
-              />
-              <div class="form-text">{{ t('designer.visualApprovalTimeoutHelp') }}</div>
-            </div>
-            <!-- what the timeout decides (onTimeout) : reject, the default, is not written -->
-            <div v-if="nested('approval').timeout > 0">
-              <label class="form-label fw-bold" for="af-appr-ontimeout">{{
-                t('designer.visualApprovalOnTimeout')
-              }}</label>
-              <select
-                id="af-appr-ontimeout"
-                class="form-select af-appr-required"
-                :value="nested('approval').onTimeout === 'approve' ? 'approve' : 'reject'"
-                :disabled="locked"
-                @change="setNested('approval', 'onTimeout', $event.target.value === 'approve' ? 'approve' : undefined)"
+                @click="applyApproval(addStage(nested('approval')))"
               >
-                <option value="reject">{{ t('designer.visualApprovalOnTimeoutReject') }}</option>
-                <option value="approve">{{ t('designer.visualApprovalOnTimeoutApprove') }}</option>
-              </select>
-              <div class="form-text">{{ t('designer.visualApprovalOnTimeoutHelp') }}</div>
+                <FaIcon icon="plus" class="me-1" />{{ t('designer.visualApprovalAddStage') }}
+              </button>
+              <div class="form-text">{{ t('designer.visualApprovalStagesHelp') }}</div>
+            </div>
+            <!-- whether one person may approve two stages (allowSameApprover) : off, four eyes -->
+            <div v-if="approvalStaged">
+              <label class="form-label fw-bold af-switch-title" for="af-appr-same">{{
+                t('designer.visualApprovalAllowSame')
+              }}</label>
+              <BsSwitch
+                id="af-appr-same"
+                :model-value="nested('approval').allowSameApprover === true"
+                :disabled="locked"
+                @change="setNested('approval', 'allowSameApprover', $event.target.checked || undefined)"
+                class="mb-0"
+              />
+              <div class="form-text">{{ t('designer.visualApprovalAllowSameHelp') }}</div>
             </div>
             <!-- whether the requester may approve their own job (allowSelf) : off, another approver
                  must ; an admin always may -->
@@ -2032,6 +2231,17 @@ defineExpose({
 /* a count : as wide as a number needs */
 .af-appr-required {
   max-width: 10rem;
+}
+/* an approval's stage : its approvers, quorum and timeout ; framed one under the other when it
+   has several */
+.af-appr-stage {
+  display: grid;
+  gap: 0.75rem;
+}
+.af-appr-staged {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--af-field-border);
+  border-radius: var(--bs-border-radius);
 }
 .af-nested {
   display: grid;

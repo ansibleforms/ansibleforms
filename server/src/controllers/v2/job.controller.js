@@ -454,6 +454,16 @@ const approveJob = async function(req, res) {
       // what the approver says with it, optional (kept with the vote, models/approvalVote.model.js)
       const comment = commentFrom(req);
       const result = await Job.approve(user, jobid, comment);
+      // a stage of several passed, the next one started (lib/approvalStages.js) : said as such
+      if (result?.waiting && result.stage) {
+        const detail = { ...(comment ? { comment } : {}), stage: result.stage, stages: result.stages };
+        Audit.log({ user, ip: req.ip, action: 'job.approve', targetType: 'job', target: jobid, detail });
+        res.status(200).json(RestResultv2.single({
+          message: i18n.t(req, 'jobs.stagePassed', { id: jobid, passed: result.stage - 1, stages: result.stages, stage: result.stage }),
+          waiting: true, stage: result.stage, stages: result.stages,
+        }));
+        return;
+      }
       // an approval needing several approvers, not reached yet : how far it is
       const progress = result?.waiting ? { approvals: result.approvals, required: result.required } : null;
       // an approval is a human decision to let privileged automation run : worth its
@@ -472,8 +482,9 @@ const approveJob = async function(req, res) {
       if (err.name === 'NotFoundError') {
         res.status(404).json(RestResultv2.error(err.message));
       } else if (err.name === 'AccessDeniedError' || err.name === 'ForbiddenError') {
-        // one's own job (four eyes) : said in the approver's language
-        res.status(403).json(RestResultv2.error(err.code === 'OWN_JOB' ? i18n.t(req, 'jobs.cantApproveOwnJob') : err.message));
+        // one's own job (four eyes), or a stage after one they approved : said in the approver's language
+        const said = { OWN_JOB: 'jobs.cantApproveOwnJob', SAME_APPROVER: 'jobs.cantApproveTwoStages' }[err.code];
+        res.status(403).json(RestResultv2.error(said ? i18n.t(req, said) : err.message));
       } else if (err.name === 'ConflictError') {
         res.status(409).json(RestResultv2.error(err.code === 'ALREADY_VOTED' ? i18n.t(req, 'jobs.alreadyVoted') : err.message));
       } else {

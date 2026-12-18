@@ -274,6 +274,8 @@ export default {
   jobs: {
     cantApproveOwnJob:
       "Nie możesz zatwierdzić własnego zadania: musi je zatwierdzić inny zatwierdzający",
+    cantApproveTwoStages:
+      "Zatwierdziłeś wcześniejszy etap tego zadania: ten musi zatwierdzić inny zatwierdzający",
     mustProvideJobId: "Musisz podać jobid",
     abortRequested: "Zażądano przerwania zadania",
     failedAbort: "Nie udało się przerwać zadania",
@@ -298,6 +300,7 @@ export default {
     failedReject: "Nie udało się odrzucić zadania",
     alreadyVoted: "Twój głos w tej akceptacji został już oddany.",
     approvalCounted: "Twoje zatwierdzenie zadania {id} zostało policzone: {count} z {required}.",
+    stagePassed: "Zadanie {id} przeszło etap zatwierdzania {passed} z {stages}: rozpoczął się etap {stage}.",
     failedVotes: "Nie udało się odczytać głosów akceptacji",
     approved: "Zadanie {id} zostało zatwierdzone",
     rejected: "Zadanie {id} zostało odrzucone",

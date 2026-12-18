@@ -278,6 +278,8 @@ export default {
   jobs: {
     cantApproveOwnJob:
       "Du kannst deinen eigenen Job nicht genehmigen: ein anderer Genehmiger muss ihn genehmigen",
+    cantApproveTwoStages:
+      "Du hast eine frühere Stufe dieses Jobs genehmigt: ein anderer Genehmiger muss diese genehmigen",
     mustProvideJobId: "Du musst eine Job-ID angeben",
     abortRequested: "Job-Abbruch angefordert",
     failedAbort: "Job-Abbruch fehlgeschlagen",
@@ -301,6 +303,7 @@ export default {
     failedReject: "Job-Ablehnung fehlgeschlagen",
     alreadyVoted: "Sie haben über diese Genehmigung bereits abgestimmt.",
     approvalCounted: "Ihre Genehmigung von Job {id} wurde gezählt: {count} von {required}.",
+    stagePassed: "Job {id} hat Genehmigungsstufe {passed} von {stages} bestanden: Stufe {stage} hat begonnen.",
     failedVotes: "Genehmigungsstimmen konnten nicht gelesen werden",
     approved: "Job {id} wurde freigegeben",
     rejected: "Job {id} wurde abgelehnt",

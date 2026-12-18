@@ -49,16 +49,26 @@ describe("who reads a job waiting for an approval", () => {
     await Job.findById(approver, 7, true).catch(() => {});
     const read = queries.find((q) => /FROM AnsibleForms\.jobs j/.test(q.sql));
     expect(read.sql).toMatch(/j\.status='approve' AND JSON_VALID\(j\.approval\) AND \(JSON_CONTAINS\(j\.approval/);
-    expect(read.params.slice(-2)).toEqual(["public", "approvers"]);
+    // its roles at the approval's top and in its current stage, then itself among its users
+    expect(read.params.slice(-6)).toEqual(["public", "public", "approvers", "approvers", "local/boss", "local/boss"]);
   });
 
   test("a job read by someone who is neither its owner nor an approver: 403", async () => {
     await expect(Job.findById(owner, 7, true)).rejects.toThrow(/do not have access/);
   });
 
-  test("a user without roles matches no approval", async () => {
+  test("a user without roles matches only an approval naming them among its users", async () => {
     await Job.findAll({ username: "x", type: "local", roles: [], options: {} }, 10);
-    expect(queries.at(-1).sql).toMatch(/OR 0\)/);
+    const { sql, params } = queries.at(-1);
+    expect(sql).not.toMatch(/'\$\.(current\.)?roles'/);
+    expect(sql).toMatch(/JSON_CONTAINS\(approval, JSON_QUOTE\(\?\), '\$\.users'\)/);
+    expect(params).toEqual(expect.arrayContaining(["local/x"]));
+  });
+
+  test("nobody at all matches no approval", async () => {
+    await Job.findAll({ username: "", type: "local", roles: [], options: {} }, 10).catch(() => {});
+    const last = queries.at(-1);
+    if (last) expect(last.sql).not.toMatch(/JSON_CONTAINS/);
   });
 
   test("an admin, and who sees every job, keep reading all", async () => {

@@ -6,6 +6,7 @@ import Errors from "../lib/errors.js";
 import mysql from "../models/db.model.js";
 import Job from "../models/job.model.js";
 import ApprovalVote from "../models/approvalVote.model.js";
+import { startApproval, currentOf, stageLine, stageNotice } from "../lib/approvalStages.js";
 import Runner from "../models/runner.model.js";
 import { getRunner } from "./index.js";
 import { runnerKind, RUNNER_TYPE_OF } from "../lib/jobTypes.js";
@@ -25,18 +26,23 @@ function approvalLabel(jobType, extravars) {
  */
 export async function approvalGate({ jobId, jobType, extravars, approval }) {
   const label = approvalLabel(jobType, extravars);
-  await Job.sendApprovalNotification(approval, extravars, jobId);
+  // the approval as the job keeps it : a round of its own, the first stage running for one of
+  // several (lib/approvalStages.js)
+  const kept = startApproval(approval, (a, now) => ApprovalVote.newRound(a, now));
+  await Job.sendApprovalNotification(stageNotice(kept), extravars, jobId);
   await Job.printJobOutput(
     `APPROVE [${label}] ${"*".repeat(Math.max(0, 69 - label.length))}`,
     "stdout",
     jobId,
     (await Job.lastOrder(jobId)) + 1
   );
+  const stage = currentOf(kept);
+  if (stage.staged) await Job.printJobOutput(stageLine(stage), "stdout", jobId, (await Job.lastOrder(jobId)) + 1);
   // only a running job waits for approval : one aborted meanwhile stays aborted ; this wait is a
   // round of its own, its votes kept by it (models/approvalVote.model.js)
   await Job.transitionStatus(jobId, ["running"], {
     status: "approve",
-    approval: JSON.stringify(ApprovalVote.newRound(approval)),
+    approval: JSON.stringify(kept),
     end: getTimestamp(),
   });
   return true;

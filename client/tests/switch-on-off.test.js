@@ -167,7 +167,7 @@ describe('every switch of the app', () => {
       'src/components/AppAdminMulti.vue': 1,
       'src/components/AppAdminSingle.vue': 3,
       'src/components/AppEnvField.vue': 1,
-      'src/components/AppFormVisualEditor.vue': 4,
+      'src/components/AppFormVisualEditor.vue': 5,
       'src/components/AppScheduleEnd.vue': 1,
       'src/components/AppVarsEditor.vue': 1,
       'src/pages/admin/announcement.vue': 1,

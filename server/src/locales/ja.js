@@ -271,6 +271,8 @@ export default {
   jobs: {
     cantApproveOwnJob:
       "自分のジョブは承認できません: 別の承認者が承認する必要があります",
+    cantApproveTwoStages:
+      "このジョブの前の段階を承認済みです: この段階は別の承認者が承認する必要があります",
     mustProvideJobId: "jobid を指定する必要があります",
     abortRequested: "ジョブの中止を要求しました",
     failedAbort: "ジョブの中止に失敗しました",
@@ -294,6 +296,7 @@ export default {
     failedReject: "ジョブの却下に失敗しました",
     alreadyVoted: "この承認にはすでに投票しています。",
     approvalCounted: "ジョブ {id} の承認を数えました: {required} 件中 {count} 件。",
+    stagePassed: "ジョブ {id} は承認段階 {passed}/{stages} を通過しました: 段階 {stage} を開始しました。",
     failedVotes: "承認の投票を読み込めませんでした",
     approved: "ジョブ {id} は承認されました",
     rejected: "ジョブ {id} は却下されました",

@@ -23,6 +23,7 @@ import AJVErrorParser from './ajvErrorParser.model.js';
 import Repo, { repoFolder } from "./repo.model.js";
 import { findOwner, formsSkipTest, realPathOf } from "../lib/repoObjects/ownedPaths.js";
 import { isInside } from "../lib/projectFiles.js";
+import { approvalProblems } from "../lib/approvalStages.js";
 import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources, seedKeyFiles } from "../lib/configKeys.js";
 import { updateMapFile, savedYamlText, withoutSaveMarker } from "../lib/repoObjects/yamlFile.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
@@ -1574,6 +1575,26 @@ export function deprecatedMultistep(form){
   return `Form '${form.name}': type multistep is ${DEPRECATED_IN_7} - use type workflow (Designer > Workflows), whose nodes run on any runner, with a condition (if_extra_var) and their own values (extra_vars_key)`
 }
 /**
+ * What is wrong with the approvals of a form beyond the schema (lib/approvalStages.js) : its own
+ * and its steps'.
+ *
+ * Args:
+ *   form (object): the form.
+ *
+ * Returns:
+ *   string[]: the problems ; none when its approvals are right.
+ */
+function formApprovalProblems(form) {
+  if (!form || typeof form !== 'object') return []
+  const name = `Form '${form.name}'`
+  const found = [...approvalProblems(form.approval, name)]
+  if (Array.isArray(form.steps)) {
+    for (const s of form.steps) if (s && typeof s === 'object') found.push(...approvalProblems(s.approval, `Step '${s.name}' of form '${form.name}'`))
+  }
+  return found
+}
+
+/**
  * The notification channels a form names (its notifications, its approval, its steps') :
  * channels: [...] of Connections > Notifications.
  *
@@ -1652,6 +1673,12 @@ Form.validateForm = function(obj){
       logger.error(ajvMessages)
       throw new Error(`${ajvMessages.join("\r\n")}`)
     }else{
+      // its approvals, beyond the schema : stages and their approvers
+      const problems = formApprovalProblems(obj)
+      if (problems.length) {
+        logger.error(problems)
+        throw new Error(problems.join("\r\n"))
+      }
       logger.debug("Validated")
       return obj
     }
@@ -1713,6 +1740,12 @@ Form.validate = function(forms, options = {}){
       logger.error(ajvMessages)
       throw new Error(`${ajvMessages.join("\r\n")}`)
     }else{
+      // the approvals of the forms, beyond the schema : stages and their approvers
+      const problems = (Array.isArray(forms.forms) ? forms.forms : []).flatMap(formApprovalProblems)
+      if (problems.length) {
+        logger.error(problems)
+        throw new Error(problems.join("\r\n"))
+      }
       logger.debug("Config and forms are valid")
       return forms
     }

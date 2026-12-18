@@ -268,6 +268,8 @@ export default {
   jobs: {
     cantApproveOwnJob:
       "Non puoi approvare il tuo job: deve approvarlo un altro approvatore",
+    cantApproveTwoStages:
+      "Hai approvato una fase precedente di questo job: deve approvare questa un altro approvatore",
     mustProvideJobId: "Devi fornire un jobid",
     abortRequested: "Interruzione job richiesta",
     failedAbort: "Interruzione job non riuscita",
@@ -291,6 +293,7 @@ export default {
     failedReject: "Rifiuto job non riuscito",
     alreadyVoted: "Hai già votato su questa approvazione.",
     approvalCounted: "La tua approvazione del job {id} è stata contata: {count} di {required}.",
+    stagePassed: "Il job {id} ha superato la fase di approvazione {passed} di {stages}: è iniziata la fase {stage}.",
     failedVotes: "Lettura dei voti di approvazione non riuscita",
     approved: "Il job {id} e stato approvato",
     rejected: "Il job {id} e stato rifiutato",

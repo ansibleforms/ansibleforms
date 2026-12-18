@@ -11,7 +11,8 @@ import appConfig from "../../config/app.config.js";
 import mysql from "./db.model.js";
 import NotificationChannel from "./notificationChannel.model.js";
 import Form from "./form.model.js";
-import ApprovalVote, { voteLine, commentOf, requiredOf, timeoutOf, onTimeoutOf, timeoutLine } from "./approvalVote.model.js";
+import ApprovalVote, { voteLine, commentOf, timeoutLine } from "./approvalVote.model.js";
+import { startApproval, currentOf, nextStage, passedRounds, mayApprove, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
 import Expression from "./expression.model.js";
 import Query from "./query.model.js";
 import { resolveFormQuery } from "../lib/queryPolicy.js";
@@ -1508,7 +1509,8 @@ Job.checkExists = async function (id) {
 };
 /**
  * The SQL condition that lets an approver read a job someone else launched : it waits for an
- * approval (status approve) and one of the user's roles is among its approval's roles - the rule
+ * approval (status approve) and the user is an approver of the stage it waits on (one of its
+ * roles, groups or users) - the rule
  * Job.findApprovals counts with, and Job.approve and Job.reject check. A job waiting for an
  * approval used to be readable by every signed-in user, its extra vars and output included.
  *
@@ -1521,13 +1523,9 @@ Job.checkExists = async function (id) {
  *     condition that is never true for a user without roles.
  */
 function approverCondition(user, alias = "") {
-  const roles = [...new Set((user?.roles || []).filter((r) => typeof r === "string" && r))];
-  if (!roles.length) return { sql: "0", params: [] };
-  const contains = roles.map(() => `JSON_CONTAINS(${alias}approval, JSON_QUOTE(?), '$.roles')`).join(" OR ");
-  return {
-    sql: `(${alias}status='approve' AND JSON_VALID(${alias}approval) AND (${contains}))`,
-    params: roles,
-  };
+  // its roles, its groups or itself among the approvers of the stage the job waits on
+  // (lib/approvalStages.js : at the approval's top for one stage, in its current for several)
+  return approverSql(user, alias);
 }
 /**
  * Checks that a user may read a job, without reading it : the same rule as Job.findById (who
@@ -1707,14 +1705,9 @@ Job.findApprovals = async function (user) {
   if (user.roles.includes("admin")) {
     return res.length;
   } else {
+    // an approver of the stage each one waits on : its roles, groups or users (lib/approvalStages.js)
     res.forEach((item) => {
-      //
-      var matches = item.approval
-        .match(/"roles":\[([^\]]*)\]/)[1]
-        .replaceAll('"', "")
-        .split(",")
-        .filter((x) => user.roles.includes(x));
-      if (matches.length > 0) count++;
+      if (mayApprove(user, currentOf(safeParse(item.approval, null, `job.approval id=${item.id}`)))) count++;
     });
     return count;
   }
@@ -3081,13 +3074,19 @@ function relaunchOriginLines(extravars) {
  *   id (number|string): the job.
  *   comment (any): what the approver says with it, optional.
  *
+ * An approval of several stages (lib/approvalStages.js) runs them in order : the quorum of the
+ * stage running reached, the next one starts (a round of its own, its notification) and the job
+ * keeps waiting ; the last one reached, the job runs on. Who approved a stage before is no
+ * approver of a later one, unless the approval allows it (allowSameApprover).
+ *
  * Returns:
  *   Promise<object|undefined>: { id } once the job runs on ; { id, waiting: true, approvals,
- *     required } while the quorum is not reached ; undefined when another approval continued it
- *     a moment before.
+ *     required } while the quorum is not reached ; { id, waiting: true, stage, stages } once the
+ *     next stage started ; undefined when another approval moved it on a moment before.
  *
  * Raises:
- *   AccessDeniedError: the user may not approve it (not an approver, or their own job).
+ *   AccessDeniedError: the user may not approve it (not an approver of the stage running, their
+ *     own job, or a stage they approved before).
  *   ConflictError: the job is not, or no longer, waiting for approval, or the user already voted
  *     on this approval (code ALREADY_VOTED).
  */
@@ -3095,9 +3094,10 @@ Job.approve = async function (user, id, comment = null) {
   const job = await Job.findById(user, id, true);
 
   var approval = safeParse(job.approval, null, `job.approval id=${id}`);
+  // the stage the job waits on, whatever the shape it keeps its approval in
+  const stage = currentOf(approval);
   if (approval) {
-    var access = approval?.roles.filter((role) => user?.roles?.includes(role));
-    if (access?.length > 0 || user?.roles?.includes("admin")) {
+    if (mayApprove(user, stage)) {
       logger.notice(`Approve allowed for user ${user.username}`);
     } else {
       logger.warning(`Approve denied for user ${user.username}`);
@@ -3114,6 +3114,17 @@ Job.approve = async function (user, id, comment = null) {
       // its code lets the controller say it in the approver's language
       throw Object.assign(new Errors.AccessDeniedError(i18n.t(null, "jobs.cantApproveOwnJob")), { code: "OWN_JOB" });
     }
+    // four eyes across the stages : who approved a stage before approves no later one, unless the
+    // approval allows it (allowSameApprover: true) ; an admin may, as for their own job
+    if (
+      stage?.staged &&
+      approval.allowSameApprover !== true &&
+      !user?.roles?.includes("admin") &&
+      (await ApprovalVote.approvedIn(id, passedRounds(approval), user))
+    ) {
+      logger.warning(`Approve denied for user ${user.username}: they approved an earlier stage of job ${id}`);
+      throw Object.assign(new Errors.AccessDeniedError(i18n.t(null, "jobs.cantApproveTwoStages")), { code: "SAME_APPROVER" });
+    }
   }
   var extravars = {};
   var credentials = {};
@@ -3126,17 +3137,23 @@ Job.approve = async function (user, id, comment = null) {
   if (job.status != "approve") {
     throw new Errors.ConflictError(`Job ${id} is not in approval status (status=${job.status})`);
   }
-  // the vote first : one per user and round (a second is refused), and the quorum counts it
+  // the vote first : one per user and round (a second is refused), and the quorum counts it ; kept
+  // by the round of the stage running, its title naming the stage
   const said = commentOf(comment);
-  await ApprovalVote.record({ job, approval, user, vote: "approve", comment: said });
-  const required = requiredOf(approval);
-  const approvals = required > 1 ? await ApprovalVote.approvalsIn(id, approval?.round) : 1;
-  const progress = required > 1 ? { count: Math.min(approvals, required), required } : null;
+  await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "approve", comment: said });
+  const required = stage?.required || 1;
+  const approvals = required > 1 ? await ApprovalVote.approvalsIn(id, stage?.round) : 1;
+  const place = stagePlace(stage);
+  const progress = required > 1 || place ? { count: Math.min(approvals, required), required, ...(place ? { place } : {}) } : null;
   if (approvals < required) {
     // not enough approvers yet : the job keeps waiting, the vote said in its output
     logger.notice(`Job ${id}: approved by ${user.username}, ${approvals} of ${required}`);
     await Job.printJobOutput(voteLine("approve", user.username, said, progress), "stdout", id, (await Job.lastOrder(id)) + 1);
     return { id, waiting: true, approvals, required };
+  }
+  // a stage of several reached its quorum, not the last : the next one starts, the job waits on
+  if (stage?.staged && stage.index + 1 < stage.count) {
+    return await Job.startNextStage(id, approval, stage, extravars, voteLine("approve", user.username, said, progress), "approved");
   }
   // a workflow job waits on one of its approval nodes : approved, it runs on (its run sees it) -
   // the form is not launched again
@@ -3168,6 +3185,45 @@ Job.approve = async function (user, id, comment = null) {
       throw err;
     }
   }
+};
+/**
+ * Starts the next stage of a job's approval, its current one passed : the approval kept with the
+ * next stage running (a round of its own), only while the stage that passed is still the one
+ * running - two last votes at once, or a vote and the timeout, start it once. Its line and its
+ * notification follow.
+ *
+ * Args:
+ *   id (number|string): the job.
+ *   approval (object): the approval as the job keeps it.
+ *   stage (object): the stage that passed (lib/approvalStages.js currentOf).
+ *   extravars (object): the job's extra vars, for the notification's placeholders.
+ *   line (string): the output line of what passed it (the last vote, the timeout).
+ *   how (string): approved, or timeout.
+ *
+ * Returns:
+ *   Promise<object|undefined>: { id, waiting: true, stage, stages } ; undefined when something
+ *     else moved the approval on first.
+ */
+Job.startNextStage = async function (id, approval, stage, extravars, line, how) {
+  const next = nextStage(approval, how);
+  const moved = await mysql.do(
+    "UPDATE AnsibleForms.`jobs` SET approval=? WHERE id=? AND status='approve' AND JSON_VALID(approval) AND JSON_UNQUOTE(JSON_EXTRACT(approval, '$.current.round'))=?",
+    [JSON.stringify(next), id, String(stage.round || "")]
+  );
+  if (!moved?.affectedRows) {
+    logger.warning(`Job ${id}: its approval stage ${stage.index + 1} was moved on already`);
+    return undefined;
+  }
+  const started = currentOf(next);
+  logger.notice(`Job ${id}: approval stage ${stage.index + 1} of ${stage.count} passed, stage ${started.index + 1} started`);
+  await Job.printJobOutput(line, "stdout", id, (await Job.lastOrder(id)) + 1);
+  await Job.printJobOutput(stageLine(started), "stdout", id, (await Job.lastOrder(id)) + 1);
+  try {
+    await Job.sendApprovalNotification(stageNotice(next), extravars, id);
+  } catch (e) {
+    logger.warning(`Job ${id}: the notification of approval stage ${started.index + 1} failed: ${e.message}`);
+  }
+  return { id, waiting: true, stage: started.index + 1, stages: started.count };
 };
 /**
  * Helper method to build and send email notifications
@@ -3687,20 +3743,32 @@ const TIMEOUT_USER = Object.freeze({ username: "AnsibleForms", type: "system", r
  */
 Job.expireApprovals = async function (now = new Date()) {
   const rows = await mysql.do(
-    "SELECT id, form, job_type, approval, extravars, credentials FROM AnsibleForms.`jobs` WHERE status='approve' AND approval IS NOT NULL AND JSON_VALID(approval) AND JSON_EXTRACT(approval, '$.expires') IS NOT NULL",
+    // the expiry of the approval (one stage) or of its stage running (several, lib/approvalStages.js)
+    "SELECT id, form, job_type, approval, extravars, credentials FROM AnsibleForms.`jobs` WHERE status='approve' AND approval IS NOT NULL AND JSON_VALID(approval) AND (JSON_EXTRACT(approval, '$.expires') IS NOT NULL OR JSON_EXTRACT(approval, '$.current.expires') IS NOT NULL)",
     undefined,
     true
   );
   let ended = 0;
   for (const row of rows || []) {
     const approval = safeParse(row.approval, null, `job.approval id=${row.id}`);
-    const expires = Date.parse(approval?.expires);
+    // the stage running : its own timeout decides it, not the whole approval
+    const stage = currentOf(approval);
+    const expires = Date.parse(stage?.expires);
     if (!approval || !Number.isFinite(expires) || expires > now.getTime()) continue;
-    const outcome = onTimeoutOf(approval);
-    const seconds = timeoutOf(approval);
+    const outcome = stage.onTimeout;
+    const seconds = stage.timeout;
     const line = timeoutLine(outcome, seconds);
     const marked = JSON.stringify({ ...approval, timedOut: outcome });
     try {
+      if (outcome === "approve" && stage.staged && stage.index + 1 < stage.count) {
+        // a stage of several approved by its timeout, not the last : the next one starts
+        const extravars = safeParse(row.extravars, {}, `job.extravars id=${row.id}`) || {};
+        const started = await Job.startNextStage(row.id, approval, stage, extravars, line, "timeout");
+        if (!started) continue;
+        logger.notice(`Job ${row.id}: its approval stage ${stage.index + 1} timed out after ${seconds} seconds and was approved`);
+        ended++;
+        continue;
+      }
       if (outcome === "reject") {
         const moved = await Job.transitionStatus(row.id, ["approve"], { status: "rejected", end: getTimestamp(), approval: marked });
         if (!moved) continue;
@@ -3758,9 +3826,10 @@ Job.reject = async function (user, id, comment = null) {
   const job = await Job.findById(user, id, true);
 
   var approval = safeParse(job.approval, null, `job.approval id=${id}`);
+  // the stage the job waits on : only its approvers reject (a later stage's cannot end it early)
+  const stage = currentOf(approval);
   if (approval) {
-    var access = approval?.roles.filter((role) => user?.roles?.includes(role));
-    if (access?.length > 0 || user?.roles?.includes("admin")) {
+    if (mayApprove(user, stage)) {
       logger.notice(`Reject allowed for user ${user.username}`);
     } else {
       logger.warning(`Reject denied for user ${user.username}`);
@@ -3773,9 +3842,10 @@ Job.reject = async function (user, id, comment = null) {
   if (job.status == "approve") {
     logger.notice(`Rejecting job ${id} with form ${job.form}`);
     const said = commentOf(comment);
-    await ApprovalVote.record({ job, approval, user, vote: "reject", comment: said });
+    await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "reject", comment: said });
+    const place = stagePlace(stage);
     await Job.printJobOutput(
-      voteLine("reject", user.username, said),
+      voteLine("reject", user.username, said, place ? { place } : null),
       "stderr",
       id,
       counter + 1
@@ -3818,18 +3888,22 @@ Multistep.launch = async function ({
   // global approval
   if (!fromStep && approval) {
     if (!approved) {
-      await Job.sendApprovalNotification(approval, extravars, jobid);
+      // the approval as the job keeps it, the first stage running for one of several
+      const kept = startApproval(approval, (a, now) => ApprovalVote.newRound(a, now));
+      await Job.sendApprovalNotification(stageNotice(kept), extravars, jobid);
       await Job.printJobOutput(
         `APPROVE [${form}] ${"*".repeat(Math.max(0, 69 - String(form).length))}`,
         "stdout",
         jobid,
         counter + 1
       );
+      const stage = currentOf(kept);
+      if (stage.staged) await Job.printJobOutput(stageLine(stage), "stdout", jobid, counter + 2);
       // only a multistep still running waits for approval : one aborted or abandoned
       // meanwhile keeps the status it has ; this wait is a round of its own (its votes)
       await Job.transitionStatus(jobid, ["running"], {
         status: "approve",
-        approval: JSON.stringify(ApprovalVote.newRound(approval)),
+        approval: JSON.stringify(kept),
         end: getTimestamp(),
       });
       return true;
@@ -3901,18 +3975,22 @@ Multistep.launch = async function ({
         if (step.approval) {
           if (!approved) {
             logger.notice("Approve needed for " + step.name);
-            await Job.sendApprovalNotification(step.approval, extravars, jobid);
+            // the approval as the job keeps it, the first stage running for one of several
+            const kept = startApproval(step.approval, (a, now) => ApprovalVote.newRound(a, now));
+            await Job.sendApprovalNotification(stageNotice(kept), extravars, jobid);
             await Job.printJobOutput(
               `APPROVE [${step.name}] ${"*".repeat(Math.max(0, 69 - String(step.name).length))}`,
               "stdout",
               jobid,
               ++counter
             );
+            const stage = currentOf(kept);
+            if (stage.staged) await Job.printJobOutput(stageLine(stage), "stdout", jobid, ++counter);
             try {
               // conditional, as the step's own claim above ; a round of its own (its votes)
               await Job.transitionStatus(jobid, ["running"], {
                 status: "approve",
-                approval: JSON.stringify(ApprovalVote.newRound(step.approval)),
+                approval: JSON.stringify(kept),
                 end: getTimestamp(),
               });
             } catch (error) {

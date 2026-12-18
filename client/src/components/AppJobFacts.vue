@@ -33,7 +33,7 @@ import Time from '@/lib/Time';
 import { durationSeconds, formatDuration, shownEnd } from '@/lib/jobTime';
 import { useClock } from '@/composables/useClock';
 import { jobTypeName, playbookOf } from '@/lib/jobTypes';
-import { approvalProgress } from '@/lib/approvalProgress';
+import { approvalProgress, approvalStages } from '@/lib/approvalProgress';
 
 // INIT
 
@@ -174,6 +174,15 @@ const severalApprovals = computed(() => new Set(votes.value.map((v) => v.round))
 // beside the title, the section shown before the first vote too
 // an approval whose timeout decided it (onTimeout) : approve or reject, said under the votes
 const timedOut = computed(() => (props.job?.approval ? approvalProgress(props.job, null).timedOut : null));
+// an approval of several stages : each stage, its approvers and where it stands, in order
+const stages = computed(() => approvalStages(props.job));
+const STAGE_STATE = {
+  passed: { icon: 'circle-check', tone: 'af-vote-approve', key: 'jobs.stagePassed' },
+  timeout: { icon: 'hourglass-end', tone: 'af-vote-approve', key: 'jobs.stageTimeout' },
+  waiting: { icon: 'hourglass-half', tone: 'af-vote-waiting', key: 'jobs.stageWaiting' },
+  rejected: { icon: 'circle-xmark', tone: 'af-vote-reject', key: 'jobs.stageRejected' },
+  pending: { icon: 'clock', tone: 'af-vote-pending', key: 'jobs.stagePending' },
+};
 const waitingQuorum = computed(() => {
   if (props.job?.status !== 'approve') return null;
   const progress = approvalProgress(props.job, null);
@@ -348,10 +357,25 @@ const waitingQuorum = computed(() => {
       <div v-for="i in blankFacts" :key="'blank' + i" class="af-job-fact af-job-fact-blank" aria-hidden="true" />
     </dl>
     <!-- the votes on its approvals, under the facts : one line each, its comment after it -->
-    <div v-if="!collapsed && (votes.length || waitingQuorum || timedOut)" class="af-job-votes">
+    <div v-if="!collapsed && (votes.length || waitingQuorum || timedOut || stages.length)" class="af-job-votes">
+      <!-- an approval of several stages : the chain, each stage where it stands -->
+      <template v-if="stages.length">
+        <div class="af-job-votes-title"><FaIcon icon="list-ol" />{{ t('jobs.approvalStages') }}</div>
+        <ol class="af-job-stages">
+          <li v-for="s in stages" :key="s.index">
+            <FaIcon :icon="STAGE_STATE[s.state].icon" :class="STAGE_STATE[s.state].tone" />
+            <span class="fw-semibold">{{ s.title }}</span>
+            {{ t(STAGE_STATE[s.state].key) }}
+            <span v-if="s.required > 1" class="af-job-fact-note">{{
+              t('jobs.countOf', { n: s.approvals, total: s.required })
+            }}</span>
+            <span class="af-job-vote-comment">{{ s.approvers }}</span>
+          </li>
+        </ol>
+      </template>
       <div class="af-job-votes-title">
         <FaIcon icon="check-to-slot" />{{ t('jobs.votes')
-        }}<span v-if="waitingQuorum" class="af-job-fact-note">{{
+        }}<span v-if="waitingQuorum && !stages.length" class="af-job-fact-note">{{
           t('jobs.countOf', { n: waitingQuorum.approvals, total: waitingQuorum.required })
         }}</span>
       </div>

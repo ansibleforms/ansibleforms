@@ -271,6 +271,8 @@ export default {
   jobs: {
     cantApproveOwnJob:
       "Je kunt je eigen job niet goedkeuren: een andere goedkeurder moet hem goedkeuren",
+    cantApproveTwoStages:
+      "Je keurde een eerdere fase van deze job goed: een andere goedkeurder moet deze goedkeuren",
     mustProvideJobId: "U moet een job-id opgeven",
     abortRequested: "Job afbreken aangevraagd",
     failedAbort: "Kan job niet afbreken",
@@ -294,6 +296,7 @@ export default {
     failedReject: "Kan job niet afwijzen",
     alreadyVoted: "U hebt al gestemd over deze goedkeuring.",
     approvalCounted: "Je goedkeuring van job {id} is geteld: {count} van {required}.",
+    stagePassed: "Job {id} is door goedkeuringsfase {passed} van {stages}: fase {stage} is gestart.",
     failedVotes: "Kan de goedkeuringsstemmen niet lezen",
     approved: "Job {id} is goedgekeurd",
     rejected: "Job {id} is afgewezen",

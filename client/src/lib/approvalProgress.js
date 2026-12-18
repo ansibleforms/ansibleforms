@@ -42,7 +42,10 @@ function approvalOf(job) {
  *     decided : approve or reject, or null) }.
  */
 export function approvalProgress(job, profile) {
-  const approval = approvalOf(job) || {};
+  const kept = approvalOf(job) || {};
+  // an approval of several stages : the stage running (its current) decides, as the server's
+  // currentOf (server/src/lib/approvalStages.js)
+  const approval = kept.current && Array.isArray(kept.stages) ? { ...kept.current, timedOut: kept.timedOut } : kept;
   const n = Number(approval.required);
   const required = Number.isInteger(n) && n >= 1 ? n : 1;
   const round = String(approval.round || '');
@@ -59,4 +62,41 @@ export function approvalProgress(job, profile) {
     expires: approval.expires || null,
     timedOut: approval.timedOut === 'approve' || approval.timedOut === 'reject' ? approval.timedOut : null,
   };
+}
+
+/**
+ * The stages of a job's approval of several (server/src/lib/approvalStages.js), for its page :
+ * each with its title, its approvers, and where it stands. None for an approval of one stage.
+ *
+ * Args:
+ *   job (object): the job as its page reads it, { status, approval, votes }.
+ *
+ * Returns:
+ *   object[]: { index, title, approvers (its roles, groups and users, as one text), state (passed,
+ *     timeout : passed by its timeout, waiting, rejected, pending : not started yet), approvals and
+ *     required (the stage running only) }.
+ */
+export function approvalStages(job) {
+  const kept = approvalOf(job);
+  if (!kept?.current || !Array.isArray(kept.stages) || kept.stages.length < 2) return [];
+  const passed = new Map((Array.isArray(kept.passed) ? kept.passed : []).map((p) => [Number(p.index), p]));
+  const at = Number(kept.current.index) || 0;
+  const progress = approvalProgress(job, null);
+  return kept.stages.map((s, i) => {
+    let state = 'pending';
+    if (passed.has(i)) state = passed.get(i).how === 'timeout' ? 'timeout' : 'passed';
+    else if (i === at) {
+      if (job?.status === 'approve') state = 'waiting';
+      else if (job?.status === 'rejected') state = 'rejected';
+      else state = 'passed';
+    }
+    const approvers = [...(s.roles || []), ...(s.groups || []), ...(s.users || [])].join(', ');
+    return {
+      index: i,
+      title: s.title || '',
+      approvers,
+      state,
+      ...(state === 'waiting' ? { approvals: progress.approvals, required: progress.required } : {}),
+    };
+  });
 }

@@ -95,14 +95,18 @@ describe("a round per wait for approval", () => {
   });
 
   test("every place a job begins to wait stamps one : a form's, a multistep's and its steps', a workflow node's", () => {
-    expect(read("src/runners/orchestrator.js")).toMatch(/approval: JSON\.stringify\(ApprovalVote\.newRound\(approval\)\)/);
+    // through startApproval (lib/approvalStages.js), which gives one stage its round and several
+    // stages the first one's : what the job keeps is that
+    const started = /const kept = startApproval\((step\.)?approval, \(a, now\) => ApprovalVote\.newRound\(a, now\)\)/;
+    expect(read("src/runners/orchestrator.js")).toMatch(started);
     const job = read("src/models/job.model.js");
-    expect(job).toMatch(/approval: JSON\.stringify\(ApprovalVote\.newRound\(approval\)\)/);
-    expect(job).toMatch(/approval: JSON\.stringify\(ApprovalVote\.newRound\(step\.approval\)\)/);
-    expect(read("src/models/workflowRun.js")).toMatch(/approval: JSON\.stringify\(ApprovalVote\.newRound\(approval\)\)/);
+    expect(job.match(new RegExp(started.source, "g"))).toHaveLength(2);
+    expect(job).toMatch(/startApproval\(step\.approval/);
+    expect(read("src/models/workflowRun.js")).toMatch(started);
     // and no wait left without one
     for (const file of ["src/runners/orchestrator.js", "src/models/job.model.js", "src/models/workflowRun.js"]) {
       expect(read(file)).not.toMatch(/approval: JSON\.stringify\((step\.)?approval\)/);
+      expect(read(file)).toMatch(/approval: JSON\.stringify\(kept\)/);
     }
   });
 });

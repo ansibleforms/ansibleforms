@@ -42,6 +42,7 @@ import Repository from "./repository.model.js";
 import Errors from "../lib/errors.js";
 import Runner from "./runner.model.js";
 import ApprovalVote, { requiredOf, timeoutOf, onTimeoutOf } from "./approvalVote.model.js";
+import { startApproval, currentOf, hasStages, stageLine, stageNotice } from "../lib/approvalStages.js";
 import { workflowsOf, mentionsWorkflowsKey, workflowErrors, nextStep, workflowFailed, varsOf, ancestorArtifacts, unmetConditionLines } from "../lib/workflowDefs.js";
 import { workflowSummaryLines } from "../lib/workflowSummary.js";
 import { workflowHash, carriedNodes } from "../lib/workflowRelaunch.js";
@@ -783,10 +784,27 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
    *     running (abandoned by a sweep, ended) : nothing waits, and the loop's next tick stops.
    */
   const askApproval = async (node) => {
-    const approval = {
+    // the form's approval runs through its stages (lib/approvalStages.js) : the node's own quorum
+    // and timeout apply to an approval of one stage only, said once in the output when it has some
+    const staged = hasStages(formObj.approval);
+    if (staged && (node.required_approvals || node.timeout || node.on_timeout)) {
+      await print(`Approval node ${node.name}: its own required_approvals, timeout and on_timeout are not used, the form's approval stages decide`);
+    }
+    const approval = staged ? {
+      title: node.name,
+      message: node.description || `Workflow ${workflow.name}: ${node.name}`,
+      notifications: formObj.approval?.notifications || [],
+      channels: formObj.approval?.channels || [],
+      allowSelf: !!formObj.approval?.allowSelf,
+      allowSameApprover: !!formObj.approval?.allowSameApprover,
+      stages: formObj.approval.stages,
+    } : {
       title: node.name,
       message: node.description || `Workflow ${workflow.name}: ${node.name}`,
       roles: formObj.approval?.roles || [],
+      // and its groups and users, beside its roles
+      groups: formObj.approval?.groups || [],
+      users: formObj.approval?.users || [],
       notifications: formObj.approval?.notifications || [],
       // and its channels (Connections > Notifications : Slack, Teams, Telegram, a webhook)
       channels: formObj.approval?.channels || [],
@@ -805,14 +823,17 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
     // only a running job waits : one that is not (abandoned, ended) would read as never
     // answered, and the loop polled its outcome for ever
     // a round of its own : a workflow's approval nodes never mix their votes (models/approvalVote.model.js)
-    const moved = await Job.transitionStatus(jobid, ["running"], { status: "approve", approval: JSON.stringify(ApprovalVote.newRound(approval)) });
+    const kept = startApproval(approval, (a, now) => ApprovalVote.newRound(a, now));
+    const stage = currentOf(kept);
+    if (stage.staged) await print(stageLine(stage));
+    const moved = await Job.transitionStatus(jobid, ["running"], { status: "approve", approval: JSON.stringify(kept) });
     if (!moved) {
       logger.warning(`Workflow job ${jobid} is no longer running: not waiting on approval node ${node.identifier}`);
       return false;
     }
     waiting = { identifier: node.identifier, since: Date.now() };
     try {
-      await Job.sendApprovalNotification(approval, extravars, jobid);
+      await Job.sendApprovalNotification(stageNotice(kept), extravars, jobid);
     } catch (e) {
       logger.warning(`Workflow job ${jobid}: the approval notification failed: ${e.message}`);
     }

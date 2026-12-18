@@ -271,6 +271,8 @@ export default {
   jobs: {
     cantApproveOwnJob:
       "Não pode aprovar o seu próprio trabalho: outro aprovador tem de o aprovar",
+    cantApproveTwoStages:
+      "Aprovou uma etapa anterior deste trabalho: outro aprovador tem de aprovar esta",
     mustProvideJobId: "Tem de indicar um jobid",
     abortRequested: "Interrupção da tarefa pedida",
     failedAbort: "Falha ao interromper a tarefa",
@@ -294,6 +296,7 @@ export default {
     failedReject: "Falha ao rejeitar a tarefa",
     alreadyVoted: "Já votou nesta aprovação.",
     approvalCounted: "A sua aprovação da tarefa {id} foi contada: {count} de {required}.",
+    stagePassed: "A tarefa {id} passou a etapa de aprovação {passed} de {stages}: começou a etapa {stage}.",
     failedVotes: "Falha ao ler os votos de aprovação",
     approved: "A tarefa {id} foi aprovada",
     rejected: "A tarefa {id} foi rejeitada",
