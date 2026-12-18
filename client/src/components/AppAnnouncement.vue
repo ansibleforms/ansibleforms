@@ -90,7 +90,12 @@ watch(
     if (!loaded) return;
     await nextTick();
     const rows = [...(box.value?.parentElement?.querySelectorAll(':scope > .af-announcement') || [])];
-    const shape = shown.value.map((a, i) => ({ level: levelOf(a), height: Math.round(rows[i]?.offsetHeight || 0) }));
+    // each its exact height (a bar is 39.5px : offsetHeight's whole pixels made three of them 1.5px
+    // taller than the real ones, the page under them that much lower)
+    const shape = shown.value.map((a, i) => ({
+      level: levelOf(a),
+      height: Math.round((rows[i]?.getBoundingClientRect().height || 0) * 100) / 100,
+    }));
     try {
       localStorage.setItem(SHAPE_KEY, JSON.stringify(shape.filter((x) => x.height > 0)));
     } catch {

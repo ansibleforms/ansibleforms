@@ -31,8 +31,8 @@ function documentedVariables() {
 /** The group table as the page actually declares it, parsed from the source. */
 function envGroups() {
   const src = readFileSync(path.join(repoRoot, 'client/src/pages/admin/settings.vue'), 'utf8');
-  const block = /const envGroupOrder = \[([\s\S]*?)\n\];/.exec(src);
-  expect(block, 'envGroupOrder moved or changed shape').toBeTruthy();
+  const block = /const envGroupVariables = \[([\s\S]*?)\n\];/.exec(src);
+  expect(block, 'envGroupVariables moved or changed shape').toBeTruthy();
   const list = (chunk, key) => {
     const m = new RegExp(`${key}:\\s*\\[([^\\]]*)\\]`).exec(chunk);
     return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : [];

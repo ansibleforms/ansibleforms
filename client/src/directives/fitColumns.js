@@ -281,7 +281,9 @@ export default {
       canResize: (index) => isResizable(table, index),
       onResize: () => schedule(table),
     });
-    schedule(table);
+    // laid out at once, so its first frame shows its columns fitted (a frame later, a list that
+    // arrives would show its own widths for a moment, then jump to the fitted ones)
+    fit(table);
     // its frame wider or narrower (the window, the sidebar)
     if (typeof ResizeObserver !== 'undefined' && table.parentElement) {
       let width = table.parentElement.clientWidth;

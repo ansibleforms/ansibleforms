@@ -665,6 +665,12 @@ textarea:focus::placeholder {
 .af-title-controls > :has(.af-search) > .af-date-pick {
   order: -2;
 }
+// a page's filters drawn grey (AppPageSkeleton, the Server log's day then its search) : in their
+// order, the search where it is among them, not first nor pushing the rest away
+.af-title-controls .af-filter-group .af-sk-search {
+  order: 0;
+  margin-right: 0 !important;
+}
 
 // the Required badge of an item the config must keep (the admin and default roles) : a border and
 // darker text, so it reads on a white row as on a hovered one

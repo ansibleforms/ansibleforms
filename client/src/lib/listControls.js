@@ -1,81 +1,63 @@
 /******************************************************************/
 /*                                                                */
-/*  A list's controls on its page's title line, as their widths   */
-/*  in pixels (as their labels make them, in English), for their  */
-/*  placeholders while the list loads (AppSkeleton 'buttons') :   */
-/*  the title line has their room from the first frame (wrapped   */
-/*  to a row of their own as the real ones are), and the table    */
-/*  does not move down when they come.                            */
+/*  A list's controls on its page's title line, by their names    */
+/*  (lib/titleButtons.js), for their placeholders while the list  */
+/*  loads (AppSkeleton 'buttons') : the title line has their room */
+/*  from the first frame, each as wide as its label makes it, and */
+/*  the table does not move down when they come.                  */
 /*                                                                */
 /*  The table's own (BsDataTable's toolbar) : the search, Select  */
 /*  all when its rows can be ticked, the columns, the export ;    */
 /*  then the page's buttons (Add, Pull all ...).                  */
 /*                                                                */
 /******************************************************************/
+import { tableButtons } from '@/lib/titleButtons';
 
-// the table's toolbar : its search ('search' : 20rem, down to 10rem in a narrow line), Select all, the
-// columns' menu, the export
-const SELECT_ALL = 138;
-const COLUMNS = 132;
-const EXPORT = 140;
+// a list's Add button : its noun's key, its key for its own words, a proper noun (Runner)
+const add = (label, titleKey, more = {}) => ({ add: { label, titleKey, ...more } });
 
-// the lists, by their word in the address : the buttons of their page (Add ..., the repositories'
-// Pull all, the runners' Register) and whether their rows can be ticked (a bulk delete)
+// the lists, by their word in the address : the buttons of their page and whether their rows can be
+// ticked (a bulk delete) - as their pages draw them (config/settings.js, the pages)
 const LISTS = {
-  users: { buttons: [121] },
-  groups: { buttons: [133] },
-  roles: { buttons: [116] },
-  repositories: { buttons: [102, 167] },
-  credentials: { buttons: [166] },
-  'secret-stores': { buttons: [181] },
-  databases: { buttons: [150] },
-  // Add registry
-  registries: { buttons: [142] },
-  runners: { buttons: [151, 139] },
-  notifications: { buttons: [244] },
-  syslog: { buttons: [192] },
-  ldap: { buttons: [190], selectable: false },
-  // Add SSO provider ; Add disclaimer
-  sso: { buttons: [190] },
-  disclaimer: { buttons: [160] },
-  // Add announcement
-  announcements: { buttons: [207] },
-  backups: { buttons: [144], selectable: false },
-  scheduled: { buttons: [158] },
-  stored: { buttons: [166] },
+  users: { buttons: [add('settings.users.label', 'users')] },
+  groups: { buttons: [add('settings.groups.label', 'groups')] },
+  roles: { buttons: ['addRole'], selectable: false },
+  repositories: { buttons: ['pullAll', 'pushAll', add('settings.repositories.label', 'repositories')] },
+  credentials: { buttons: [add('settings.credentials.label', 'credentials')] },
+  'secret-stores': { buttons: [add('settings.secretStores.label', 'secretStores')] },
+  databases: { buttons: [add('settings.databases.label', 'databases')] },
+  registries: { buttons: [add('settings.registries.label', 'registries')] },
+  runners: { buttons: [add('settings.runners.label', 'runners', { properNoun: true })] },
+  builders: { buttons: [add('settings.builders.label', undefined, { properNoun: true })] },
+  notifications: { buttons: [add('settings.notificationChannels.label', 'notificationChannels')] },
+  syslog: { buttons: [add('settings.syslogServers.label', 'syslogServers')], selectable: false },
+  ldap: { buttons: [add('settings.ldap.directory', 'ldapDirectories')] },
+  sso: { buttons: [add('settings.oauth2.label', 'sso')] },
+  disclaimer: { buttons: [add('settings.disclaimer.label', 'disclaimer')] },
+  announcements: { buttons: [add('settings.interface.announcementLabel', 'announcements')] },
+  backups: { buttons: ['importBackup', 'createBackup'] },
+  labels: { buttons: [add('settings.labels.label', 'labels')] },
+  scheduled: { buttons: [add('settings.schedules.label', 'schedules')] },
+  stored: { buttons: [add('settings.storedJobs.label', 'storedJobs')] },
   // the system tasks : read only, nothing to add or tick
   system: { buttons: [], selectable: false },
   // the lists in a tab of a page : by the page's word and the tab's
-  'ssh/known-hosts': { buttons: [178] },
+  'ssh/known-hosts': { buttons: [add('settings.knownhosts.label', 'knownHosts')] },
 };
 
 /**
- * The table's controls on the title line.
+ * A list's controls : the table's, then its page's buttons.
  *
  * Args:
- *   selectable (boolean): its rows can be ticked (Select all).
+ *   kind (string): the list's word in the address (users, scheduled, ssh/known-hosts ...).
  *
  * Returns:
- *   Array: their widths, 'search' for the search box.
- */
-export function tableControls(selectable) {
-  return ['search', ...(selectable ? [SELECT_ALL] : []), COLUMNS, EXPORT];
-}
-
-/**
- * A list page's controls on its title line : its table's, then its own buttons.
- *
- * Args:
- *   kind (string): the list's word in its address (users, credentials ... ; scheduled and stored
- *     for the jobs' ; page/tab for a list in a tab, sso/providers).
- *
- * Returns:
- *   Array|null: their widths ('search' for the search box) ; null for a list not known here.
+ *   Array|null: the controls by their names ; null for a list not known here.
  */
 export function listControls(kind) {
   const list = LISTS[kind];
   if (!list) return null;
-  return [...tableControls(list.selectable !== false), ...list.buttons];
+  return [...tableButtons(kind, { selectable: list.selectable !== false }), ...list.buttons];
 }
 
-export default { tableControls, listControls };
+export default { listControls };

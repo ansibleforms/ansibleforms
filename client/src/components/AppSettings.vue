@@ -50,6 +50,7 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { sectionOf } from '@/lib/sections';
 import { settingsSection } from '@/lib/settingsMenu';
+import BaseUrl from '@/lib/BaseUrl';
 
 // a title of one step links to the page itself : its plain address, without a tab or a filter
 const route = useRoute();
@@ -95,11 +96,16 @@ const props = defineProps({
 // the title's steps : the page's section first, then its own (its crumbs, or its title) ; a
 // settings page also names its part of the settings menu (Settings › Appearance › Defaults), a
 // step without an icon or a link, as the menu shows it
+// the page's address : the router's, or the window's before the router has read it (the start-up
+// screen draws the title before), so its steps are the same from the first frame
+const here = computed(() =>
+  route.matched.length ? route.path : window.location.pathname.slice(BaseUrl.length) || '/',
+);
 const steps = computed(() => {
-  const own = props.crumbs.length ? props.crumbs : [{ title: props.title, icon: props.icon, to: route.path }];
-  const section = sectionOf(route.path, t);
+  const own = props.crumbs.length ? props.crumbs : [{ title: props.title, icon: props.icon, to: here.value }];
+  const section = sectionOf(here.value, t);
   const all = !section || own[0]?.title === section.title ? own : [section, ...own];
-  const part = section && all[0]?.title === section.title ? settingsSection(route.path, t) : null;
+  const part = section && all[0]?.title === section.title ? settingsSection(here.value, t) : null;
   if (!part || all[1]?.title === part.title) return all;
   return [all[0], part, ...all.slice(1)];
 });

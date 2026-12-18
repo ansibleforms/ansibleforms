@@ -267,7 +267,7 @@ onUnmounted(() => {
             :aria-label="t('logs.title')"
           >
             <!-- the first read : the log's lines as grey placeholders, where they come -->
-            <AppSkeleton v-if="!firstRead" shape="editor" :count="24" />
+            <AppSkeleton v-if="!firstRead" shape="log" :count="60" />
             <!-- the day has no log file : said in the log's place -->
             <div v-else-if="missing && !filtered.length" class="text-body-secondary fst-italic py-2 ps-3">
               {{ t('logs.noLog', { date: pickedLabel }) }}

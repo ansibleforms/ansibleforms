@@ -365,7 +365,7 @@ onMounted(async () => {
       </template>
       <!-- the record loading : its tabs as grey placeholders -->
       <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :count="tabs.length" />
+        <AppSkeleton shape="tabs" :tabs="tabs" />
       </template>
       <template #default>
         <div v-if="loaded && !builder" class="empty-state">
@@ -528,7 +528,7 @@ onMounted(async () => {
         </template>
       </template>
       <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="recordButtons('databases', builderId)" />
+        <AppSkeleton shape="buttons" :widths="recordButtons('builders', builderId)" />
       </template>
     </AppSettings>
   </AppSettingsPage>

@@ -5,7 +5,7 @@ import Helpers from '@/lib/Helpers';
 import { useRoute, useRouter } from 'vue-router';
 import { formsPath, categoryFromPath, formPath } from '@/lib/formsPath';
 import { useAppStore } from '@/stores/app';
-import { useTileCount } from '@/lib/formTiles';
+import { formsToolbar, useTileCount } from '@/lib/formTiles';
 import {
   loadFavourites,
   setFavourite,
@@ -325,6 +325,10 @@ onMounted(async () => {
               :crumbs="categoryTitle.crumbs"
               :description="t('forms.pageDescription')"
             >
+              <!-- the search, Favourites and the view switch, grey in their place -->
+              <template #headerActions>
+                <AppSkeleton shape="buttons" :widths="formsToolbar(viewMode)" />
+              </template>
               <AppSkeleton shape="tiles" :count="tileCount" />
             </AppSettings>
           </div>

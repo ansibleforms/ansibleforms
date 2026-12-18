@@ -12,6 +12,21 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 
 /**
+ * The title line's controls while the forms load, grey in their place (AppSkeleton 'buttons',
+ * lib/titleButtons.js) : the search, Favourites and the view shown (Tiles or List, with its caret),
+ * as wide as their labels make them, so nothing moves when they come.
+ *
+ * Args:
+ *   view (string|null): the view the user chose (the forms_view_mode cookie) ; tiles when none.
+ *
+ * Returns:
+ *   Array: the controls by their names.
+ */
+export function formsToolbar(view) {
+  return ['search', 'favourites', { view: view === 'list' ? 'list' : 'tiles' }];
+}
+
+/**
  * The columns of the forms grid at a window width.
  *
  * Args:
@@ -59,4 +74,4 @@ export function useTileCount() {
   return count;
 }
 
-export default { tileColumns, tileCount, useTileCount };
+export default { formsToolbar, tileColumns, tileCount, useTileCount };

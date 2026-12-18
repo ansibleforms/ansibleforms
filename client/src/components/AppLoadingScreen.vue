@@ -45,6 +45,7 @@ import { slugOf } from '@/lib/formsPath';
 import { statusFromSlug } from '@/lib/jobsPath';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
 import { designerViews } from '@/config/designerViews';
+import { remembered } from '@/lib/menuMemory';
 import { askJobSummary } from '@/lib/jobSummaryCache';
 import { relaunchActions } from '@/lib/relaunchMenu';
 import { hasGraph, workflowViewportHeight } from '@/lib/workflowLayout';
@@ -126,6 +127,8 @@ const profileMenu = computed(() => [
   },
 ]);
 // the designer's views, greyed out as until the designer is started
+// the designer's sections' counts shown last (composables/useSectionCounts.js)
+const designerCounts = remembered('designerCounts', null);
 const designerMenu = computed(() => [
   {
     title: '',
@@ -138,6 +141,9 @@ const designerMenu = computed(() => [
         // sections usable, the one the address names open ; greyed out while it was off
         disabled: !wasHeld(),
         active: wasHeld() && slugOf(v.name) === path.split('/')[2],
+        // its count as shown last (lib/menuMemory.js, kept across the reload) ; a grey pill without
+        badge: wasHeld() ? (designerCounts.value?.[v.name] ?? null) : null,
+        badgeLoading: wasHeld() && designerCounts.value == null,
         action: () => {},
       })),
   },

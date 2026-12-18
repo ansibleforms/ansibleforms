@@ -9,6 +9,7 @@ import { useEnvVars } from '@/composables/useEnvVars';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useSeedManaged } from '@/composables/useSeedManaged';
+import { settingsTabs } from '@/config/settingsTabs';
 
 /******************************************************************/
 /*                                                                */
@@ -30,10 +31,7 @@ const loaded = ref(false);
 
 // the tab shown, kept in the address : a link can open the client configuration directly
 const { activeTab, tabLink } = useRouteTab('general', (key) => ['general', 'client-configuration'].includes(key));
-const pageTabs = computed(() => [
-  { key: 'general', label: t('settings.settingsPage.mcpTabGeneral'), icon: 'sliders' },
-  { key: 'client-configuration', label: t('settings.settingsPage.mcpClientConfig'), icon: 'plug' },
-]);
+const pageTabs = computed(() => settingsTabs('mcp', t));
 // the title names the tab : MCP › Clients, each step a link (the page to its plain address)
 const titleCrumbs = computed(() => {
   const tab = pageTabs.value.find((x) => x.key === activeTab.value);

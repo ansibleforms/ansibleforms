@@ -9,6 +9,11 @@
 /*                                                                */
 /******************************************************************/
 
+import { remembered } from '@/lib/menuMemory';
+
+// the sizes a pager offers, as PatternFly's and so the Ansible Automation Platform's
+export const PAGE_SIZES = [10, 20, 50, 100];
+
 // never fewer rows than this, however short the window : a page of 2 rows is no list
 export const FIT_MIN = 5;
 // never more : the largest size the pager offers
@@ -144,4 +149,40 @@ export function measureFit(pager) {
   const under = Math.max(0, pager.getBoundingClientRect().bottom - bodyRect.bottom);
   const available = box.bottom - box.top - rowsTop - under - BOTTOM_GAP;
   return fitRowCount(available, rowHeight);
+}
+
+/**
+ * Keeps the page size a named pager fitted to the screen, for its next start (startPageSize).
+ *
+ * Args:
+ *   name (string): the pager's name.
+ *   size (number): the size it fitted.
+ */
+export function rememberFittedSize(name, size) {
+  if (!name) return;
+  const sizes = remembered('pageSizes');
+  if (sizes.value?.[name] === size) return;
+  sizes.value = { ...(sizes.value || {}), [name]: size };
+}
+
+/**
+ * The page size a named pager will start with : the one the user picked (its cookie), else the
+ * one it fitted the last time, else a guess. A list read page by page asks for it at once, so the
+ * pager's fit does not ask again a moment later.
+ *
+ * Args:
+ *   name (string): the pager's name.
+ *   guess (number): the size without either (the rows a window this tall holds).
+ *   sizes (number[]): the sizes offered, smallest first.
+ *
+ * Returns:
+ *   number: one of the sizes.
+ */
+export function startPageSize(name, guess, sizes) {
+  const key = `pagination_${name}_perPage=`;
+  const cookie = typeof document !== 'undefined' ? document.cookie.split('; ').find((c) => c.startsWith(key)) : null;
+  const picked = cookie ? parseInt(cookie.slice(key.length)) : NaN;
+  if (!isNaN(picked)) return nearestSize(picked, sizes);
+  const fitted = remembered('pageSizes').value?.[name];
+  return nearestSize(Number.isInteger(fitted) ? fitted : guess, sizes);
 }

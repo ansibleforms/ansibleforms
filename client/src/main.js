@@ -10,6 +10,7 @@ import { waitForSso } from '@/lib/ssoReturn';
 
 // Plugins
 import { registerPlugins } from '@/plugins';
+import { watchPageShapes } from '@/lib/pageShape';
 
 // Components
 import App from './App.vue';
@@ -43,6 +44,9 @@ window.addEventListener('vite:preloadError', (event) => {
 const app = createApp(App);
 
 registerPlugins(app);
+
+// each page's shape kept as the tab unloads it, for its placeholders after a reload (lib/pageShape.js)
+watchPageShapes();
 // drawn at once on the way back from a single sign-on provider : the api requests wait for the
 // handoff's swap, so the page shows its loading indicator meanwhile
 waitForSso(axios);

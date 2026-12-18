@@ -44,6 +44,9 @@
  * ─────
  *  update:selectedIds   Set   When selection changes
  *  row-click            item  When a row is single-clicked (after selection logic)
+ *  shown                number, number How many rows the page shows (its "no data" row : 1)
+ *                              and how many can be ticked (Select all's count), each time they
+ *                              change (the list's grey rows and buttons, lib/listSkeleton.js)
 
  */
 
@@ -87,7 +90,7 @@ const props = defineProps({
   bare: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['update:selectedIds', 'row-click']);
+const emit = defineEmits(['update:selectedIds', 'row-click', 'shown']);
 
 // ─── rows that cannot be ticked ───────────────────────────────────────────────
 // rowSelectable(row) says which rows can be ticked (the roles the config must keep cannot) :
@@ -334,6 +337,8 @@ const pagerState = ref({ page: 1, pageSize: props.pageSize });
 function onPageChange(slice, state) {
   pageItems.value = slice;
   if (state) pagerState.value = state;
+  // the rows drawn : the page's, or the one that says there is none
+  emit('shown', Math.max(1, slice?.length || 0), selectableFiltered.value.length);
 }
 
 // When a FILTER changes, reset to first page by re-keying the paginator.

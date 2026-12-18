@@ -24,20 +24,14 @@ import { useRouteTab } from '@/composables/useRouteTab';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useSeedManaged } from '@/composables/useSeedManaged';
 import { SIDEBAR_WIDTH } from '@/config/sidebar';
+import { settingsTabs } from '@/config/settingsTabs';
 
 const { t, locale } = useI18n();
 
 // the tabs of Profile > Preferences (the defaults of what a user picks there) : the theme first, then
 // the others in alphabetical order of their title, in the user's language ; kept in the address,
 // named last in the title. The layout's key stays appearance, the tab's name before
-const tabs = computed(() => [
-  { key: 'theme', label: t('profilePage.tabTheme'), icon: 'palette' },
-  ...[
-    { key: 'appearance', label: t('profilePage.tabLayout'), icon: 'table-columns' },
-    { key: 'datetime', label: t('profilePage.tabDateTime'), icon: 'clock' },
-    { key: 'language', label: t('profilePage.tabLanguage'), icon: 'language' },
-  ].sort((a, b) => a.label.localeCompare(b.label, locale.value)),
-]);
+const tabs = computed(() => settingsTabs('defaults', t, locale.value));
 const { activeTab, tabLink } = useRouteTab('theme', (key) => tabs.value.some((x) => x.key === key));
 const crumbs = computed(() => {
   const tab = tabs.value.find((x) => x.key === activeTab.value) || tabs.value[0];

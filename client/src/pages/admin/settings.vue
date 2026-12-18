@@ -9,6 +9,8 @@ import Helpers from '@/lib/Helpers';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useI18n } from 'vue-i18n';
 import { useRouteTab } from '@/composables/useRouteTab';
+import { SETTINGS_FIELDS } from '@/lib/pageSkeleton';
+import { settingsTab, settingsTabs } from '@/config/settingsTabs';
 
 const { t } = useI18n();
 
@@ -25,11 +27,9 @@ const env = ref({});
 // already caused a bug: /^(REST_|API_BODY_LIMIT_MB|...)$/ anchored the REST_ prefix with
 // $, so REST_ALLOWED_HOSTS and REST_DENIED_HOSTS - the outbound allow/deny lists - fell
 // into the 'Other' catch-all instead of appearing under Security.
-const envGroupOrder = [
+const envGroupVariables = [
   {
     key: 'server',
-    label: () => t('settings.settingsPage.envGroupServer'),
-    icon: 'globe',
     // no BASE_URL : it is in OWNED_ELSEWHERE, which is filtered out before the groups are
     // consulted, so listing it here only claimed a variable this page never renders
     // CONFIG_SEED_PATH : refused (REFUSED in lib/envSettings.js), shown read only with its reason,
@@ -49,15 +49,11 @@ const envGroupOrder = [
   },
   {
     key: 'database',
-    label: () => t('settings.settingsPage.envGroupDatabase'),
-    icon: 'database',
     prefix: ['DB_'],
     exact: ['ENABLE_DB_QUERY_LOGGING', 'ALLOW_SCHEMA_CREATION'],
   },
   {
     key: 'retention',
-    label: () => t('settings.settingsPage.envGroupRetention'),
-    icon: 'clock-rotate-left',
     exact: [
       'JOB_RETENTION_DAYS',
       'STORED_JOB_UNUSED_DAYS',
@@ -69,8 +65,6 @@ const envGroupOrder = [
   },
   {
     key: 'backups',
-    label: () => t('settings.settingsPage.envGroupBackups'),
-    icon: 'box-archive',
     exact: [
       'MYSQLDUMP_COMMAND',
       'MYSQL_COMMAND',
@@ -82,16 +76,12 @@ const envGroupOrder = [
   },
   {
     key: 'authentication',
-    label: () => t('settings.settingsPage.envGroupAuthentication'),
-    icon: 'user-shield',
     prefix: ['ACCESS_TOKEN_', 'LOGIN_', 'AUTH_', 'PASSWORD_'],
     // the AZURE_* names are the deprecated ones of the ENTRA_* (removed in 8.0)
     exact: ['ENTRA_AUTHORITY_URI', 'ENTRA_GRAPH_URI', 'AZURE_AUTHORITY_URI', 'AZURE_GRAPH_URI', 'API_TOKEN_MAX_DAYS'],
   },
   {
     key: 'security',
-    label: () => t('settings.settingsPage.envGroupSecurity'),
-    icon: 'lock',
     prefix: ['REST_'],
     exact: [
       'ENCRYPTION_SECRET',
@@ -107,8 +97,6 @@ const envGroupOrder = [
   },
   {
     key: 'jobs',
-    label: () => t('settings.settingsPage.envGroupJobs'),
-    icon: 'fac,ansible',
     // the forms' folders with the jobs' : where the forms that launch them live
     exact: [
       'FORMS_FOLDER_PATH',
@@ -135,15 +123,11 @@ const envGroupOrder = [
   },
   {
     key: 'git',
-    label: () => t('settings.settingsPage.envGroupGit'),
-    icon: 'fab,git',
     prefix: ['GIT_'],
     exact: ['REPO_PATH', 'HOME_PATH'],
   },
   {
     key: 'ytt',
-    label: () => t('settings.settingsPage.envGroupYtt'),
-    icon: 'code',
     // by name : YTT_LIB_DATA_<name> is a prefix, not a variable, and is not shown
     exact: [
       'USE_YTT',
@@ -155,8 +139,6 @@ const envGroupOrder = [
   // LOG_RETENTION_DAYS is Retention's, with the other retentions
   {
     key: 'logging',
-    label: () => t('settings.settingsPage.envGroupLogging'),
-    icon: 'file-alt',
     prefix: ['LOG_'],
     // the console's colour codes are not shown (OWNED_ELSEWHERE), and syslog is Settings >
     // Connections > Syslog's (the LOG_SYSLOG_* variables are imported once as a server there)
@@ -178,6 +160,12 @@ const envGroupOrder = [
     ],
   },
 ];
+
+// each group with its tab's label and icon (config/settingsTabs.js, the page's grey tabs' too)
+const envGroupOrder = envGroupVariables.map((g) => {
+  const tab = settingsTab('general', g.key);
+  return { ...g, label: () => t(tab.label), icon: tab.icon };
+});
 
 // exact name or declared prefix - no regex, so no anchor to get wrong
 // the tab shown, kept in the address (/settings/general/server) : a link or a bookmark opens it,
@@ -500,7 +488,7 @@ onMounted(async () => {
       </template>
       <!-- the first load : the tabs (one per group of settings, read with them) as grey placeholders -->
       <template v-if="!loaded" #tabs>
-        <AppSkeleton shape="tabs" :count="11" />
+        <AppSkeleton shape="tabs" :tabs="settingsTabs('general', t)" />
       </template>
       <template v-else-if="!searching" #tabs>
         <ul class="nav nav-tabs mb-0">
@@ -519,7 +507,7 @@ onMounted(async () => {
       </template>
       <template #default>
         <!-- the first load : the fields as grey placeholders, in their place -->
-        <AppSkeleton v-if="!loaded" shape="form" :count="5" />
+        <AppSkeleton v-if="!loaded" shape="form" :count="SETTINGS_FIELDS.count" help />
         <template v-else>
           <!-- Environment Variable tabs -->
           <div v-if="searching && !shownGroups.length" class="text-body-secondary fst-italic">

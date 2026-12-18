@@ -246,7 +246,7 @@ describe('a group box ticks every type of it that can be ticked', () => {
     // a row holding objects ticked is left to its own row, counted as the rows that cannot go
     expect(multi).toContain("(typeof bulkDeletable !== 'function' || bulkDeletable(row))");
     // the toolbar placeholders count Select all for it, as for the other lists
-    expect(read('lib/listControls.js')).toContain('repositories: { buttons: [102, 167] },');
+    expect(read('lib/listControls.js')).toMatch(/repositories: \{ buttons: \['pullAll', 'pushAll', add\(/);
   });
 
   it('lists Branch and Head before the description, the dialog keeping the fields order', () => {

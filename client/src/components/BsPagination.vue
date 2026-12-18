@@ -21,7 +21,7 @@
 /****************************************************/
 
 import { watch, ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
-import { measureFit, fitSize, nearestSize } from '@/lib/tableFit';
+import { measureFit, fitSize, nearestSize, PAGE_SIZES, rememberFittedSize } from '@/lib/tableFit';
 import Helpers from '@/lib/Helpers';
 import { useI18n } from 'vue-i18n';
 
@@ -48,9 +48,8 @@ const page = ref(0);
 // the prop only seeds the initial page size : a perPage the user picked
 // before is restored from the cookie on mount and wins over it
 const pageSize = ref(props.perPage);
-// the sizes offered, as PatternFly's and so the Ansible Automation Platform's : the screen picks
-// among them too, never a size of its own
-const SIZES = [10, 20, 50, 100];
+// the sizes offered (lib/tableFit.js) : the screen picks among them too, never a size of its own
+const SIZES = PAGE_SIZES;
 // the page size follows the screen until the user picks one (or picked one before)
 const fitting = ref(true);
 const navEl = ref(null);
@@ -186,6 +185,8 @@ function fitToScreen(tries = 10) {
     if (count) {
       // the largest size offered that fits, else the smallest
       const size = fitSize(count, SIZES);
+      // kept for the pager's next start (a list read page by page asks for it at once)
+      rememberFittedSize(props.name, size);
       if (size !== pageSize.value) pageSize.value = size;
     } else if (tries > 0) {
       fitTimer = setTimeout(() => fitToScreen(tries - 1), 300);
@@ -299,18 +300,6 @@ watch(
 .pagination {
   margin-bottom: 0;
 }
-/* the page size and the boxes on one line, at the right */
-.af-pager-nav {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-.af-page-size {
-  width: auto;
-}
-/* Previous and Next : a double arrow on their outer side, a little smaller than the words */
-.af-pager-arrow {
-  font-size: 0.8em;
-}
+/* the nav's own layout (.af-pager-nav, .af-page-size, .af-pager-arrow) : styles/tables.scss, shared
+   with the pager's grey placeholder (AppSkeleton) */
 </style>

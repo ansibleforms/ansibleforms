@@ -17,16 +17,14 @@ import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
 import getSettings from '@/config/settings';
 import { useRouteTab } from '@/composables/useRouteTab';
+import { settingsTabs } from '@/config/settingsTabs';
 
 const { t } = useI18n();
 const settings = computed(() => getSettings(t));
 const authenticated = ref(false);
 
 // ─── tabs ─────────────────────────────────────────────────────────────────────
-const tabs = computed(() => [
-  { key: 'key', label: t('settings.ssh.tabKey'), icon: 'key' },
-  { key: 'known-hosts', label: t('sidebar.knownHosts'), icon: 'server' },
-]);
+const tabs = computed(() => settingsTabs('ssh', t));
 const { activeTab, tabLink } = useRouteTab('key', (key) => ['key', 'known-hosts'].includes(key));
 // the title says the tab : SSH › Known hosts, each step a link (the key's tab is in the form's)
 const crumbs = computed(() => {

@@ -166,8 +166,11 @@ import { useI18n } from 'vue-i18n';
 import BsDataTable from './BsDataTable.vue';
 import getSettings, { noCredentialsText } from '@/config/settings';
 import { inSentence } from '@/lib/inSentence';
+import { addButtonLabel } from '@/lib/addLabel';
 import { rememberRows } from '@/lib/recordButtons';
-import { tableControls } from '@/lib/listControls';
+import { listKindAt, rememberListRows } from '@/lib/listSkeleton';
+import { tableSkeleton, pagerSkeleton } from '@/lib/pageSkeleton';
+import { tableButtons } from '@/lib/titleButtons';
 import { inColumnOrder } from '@/lib/dataTable';
 import { askConfirm } from '@/lib/confirmPrompt';
 import BsSwitch from './BsSwitch.vue';
@@ -254,6 +257,17 @@ const reloadSeconds = props.settings.reloadSeconds === false ? false : (props.se
 const removeDoubles = props.settings.removeDoubles || false;
 const idKey = props.settings.idKey || 'id';
 const objectType = props.settings.type;
+// the list of the address (users, scheduled ...) : its grey columns and rows while it loads ; none
+// in a record's tab (lib/listSkeleton.js)
+const listKind = listKindAt(window.location.pathname);
+// how many rows its table shows (not the records read : a list may show fewer, its children
+// folded), for its grey rows the next time it loads (lib/listSkeleton.js)
+function onShown(count, total) {
+  rememberListRows(listKind, count, total);
+}
+// its grey table : as it was when the page was last left, else the list's usual one
+const skeletonTable = tableSkeleton(router.currentRoute.value.path, listKind);
+const keptPager = pagerSkeleton(router.currentRoute.value.path);
 const objectLabel = computed(() => props.settings.label || '');
 // in a sentence (Add repository, Edit repository) : lowered, but an acronym or a German noun
 // in a sentence (Add runner) : lower case, unless the label is a name the app always writes with
@@ -281,10 +295,12 @@ function ownWords(name) {
 }
 // the Add button : a button's text starts with a capital, also where the language puts the noun
 // first ("{item} toevoegen" : Registry toevoegen, not registry toevoegen)
-const addLabel = computed(() => {
-  const words = ownWords('addLabel') || t('settings.common.addItem', { item: objectLabelInSentence.value });
-  return words.charAt(0).toLocaleUpperCase(locale.value) + words.slice(1);
-});
+const addLabel = computed(() =>
+  addButtonLabel(
+    { t, te, locale: locale.value },
+    { label: objectLabel.value, titleKey: props.settings.titleKey, properNoun: props.settings.properNoun },
+  ),
+);
 // the Delete dialog's title : the list's own words, the shared Delete and the noun otherwise
 const deleteTitle = computed(() => ownWords('deleteTitle') || `${t('common.delete')} ${objectLabelInSentence.value}`);
 const objectLabelPlural = computed(() => props.settings.labelPlural || `${objectLabel.value}s`);
@@ -458,7 +474,7 @@ async function loadItems(force = true) {
       ? [...kept].sort(props.settings.rowOrder)
       : kept;
   // kept for the records' pages : which buttons a record has, before it is read (lib/recordButtons.js)
-  rememberRows(objectType, itemList.value);
+  rememberRows(listKind === 'builders' ? 'builder' : objectType, itemList.value);
   // Drop selected rows that are no longer there. resetSelection() clears the SINGLE
   // item selection (the offcanvas), not the multi-select set, so without this the
   // toolbar kept counting rows that had been deleted - by this admin elsewhere, by
@@ -1319,7 +1335,7 @@ const dataTableSelectable = computed(
 // the table's controls on the title line (BsDataTable's toolbar), their widths in pixels as their
 // labels make them : the search, Select all on a list whose rows can be ticked, the columns, the
 // export (lib/listControls.js)
-const toolbarRoom = computed(() => tableControls(dataTableSelectable.value));
+const toolbarRoom = computed(() => tableButtons(listKind, { selectable: dataTableSelectable.value }));
 // a click on a row selects it only on a selectable list ; a list that opens its rows on a
 // click (selectable: false) keeps doing so, its checkboxes alone selecting
 const rowClickSelects = computed(() => props.settings.selectable !== false);
@@ -1864,6 +1880,7 @@ defineExpose({
       <BsDataTable
         v-if="!loading && itemList != undefined"
         framed
+        @shown="onShown"
         @mouseover="onCellHover"
         :toolbarTo="'#' + toolsId"
         :pagerTo="'#' + pagerId"
@@ -1938,10 +1955,11 @@ defineExpose({
         </template>
       </BsDataTable>
       <!-- the first load (a reload keeps the rows shown) : the table's rows as grey placeholders -->
-      <AppSkeleton v-if="loading" shape="table" :count="8" />
+      <AppSkeleton v-if="loading" shape="table" v-bind="skeletonTable" />
     </template>
     <template #footer>
-      <!-- the table's pager, under the card -->
+      <!-- the table's pager, under the card ; grey as it was left while the list loads -->
+      <AppSkeleton v-if="loading && keptPager" shape="pager" :pager="keptPager" />
       <div :id="pagerId"></div>
       <slot></slot>
     </template>
