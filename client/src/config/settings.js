@@ -7,7 +7,15 @@ import Helpers from '@/lib/Helpers';
 import { scheduleCell } from '@/lib/scheduleCell';
 import { cronValidationMessage } from './cron';
 import { rruleValidationMessage, defaultRrule } from './rrule';
-import { USAGE_FLAGS, confirmUsageChange, confirmUsageDelete, holdsObjects, usageToast } from '@/lib/repositoryUsage';
+import {
+  USAGE_FLAGS,
+  confirmUsageChange,
+  confirmUsageDelete,
+  holdsObjects,
+  usageToast,
+  repositoryBadge,
+} from '@/lib/repositoryUsage';
+import { dayText } from '@/lib/delegations';
 import { repositoryFolderError } from '@/lib/repositoryFolder';
 import { isEnabled } from '@/lib/enabledRecords';
 import { PILL, pill, esc } from '@/lib/tableCells';
@@ -4136,6 +4144,70 @@ export default function getSettings(t) {
           key: 'created_by',
           label: t('settings.interface.announcementCreatedBy'),
           noInput: true,
+          hideBelow: 1200,
+          render: (v) => (v ? escapeHtml(v) : '–'),
+        },
+      ],
+    },
+    delegations: {
+      // Settings > Access > Delegations : every approval delegation (models/approvalDelegation.model.js
+      // on the server), a user away handing their approvals to another. No page of its own : a
+      // delegation has no name, New and Edit open the dialog. One of the delegations repository is
+      // written to its file too ; one of the config seed is read only (its managed)
+      pageTitle: t('sidebar.delegations'),
+      type: 'approvaldelegation',
+      label: t('delegations.label'),
+      titleKey: 'delegations',
+      labelPlural: t('sidebar.delegations'),
+      description: t('delegations.description'),
+      icon: 'user-clock',
+      selectable: false,
+      actions: [
+        { name: 'edit', title: t('common.edit'), icon: 'pencil', color: 'edit' },
+        { name: 'delete', title: t('common.delete'), icon: 'trash', color: 'delete' },
+      ],
+      fields: [
+        { key: 'id', hidden: true, noInput: true, noTable: true },
+        {
+          key: 'user',
+          label: t('delegations.user'),
+          help: t('delegations.userHelp'),
+          required: true,
+          icon: 'user',
+          placeholder: 'ldap/maria',
+          render: (v, r) => `${escapeHtml(v || '–')} ${repositoryBadge(t, r)}`.trim(),
+        },
+        {
+          key: 'delegate_to',
+          label: t('delegations.delegateTo'),
+          help: t('delegations.delegateToHelp'),
+          required: true,
+          icon: 'user-check',
+          placeholder: 'ldap/john',
+        },
+        {
+          key: 'start',
+          label: t('delegations.start'),
+          help: t('delegations.startHelp'),
+          required: true,
+          icon: 'calendar',
+          type: 'date',
+          render: (v) => escapeHtml(dayText(v)),
+        },
+        {
+          key: 'end',
+          label: t('delegations.end'),
+          help: t('delegations.endHelp'),
+          required: true,
+          icon: 'calendar',
+          type: 'date',
+          render: (v) => escapeHtml(dayText(v)),
+        },
+        {
+          key: 'comment',
+          label: t('delegations.comment'),
+          help: t('delegations.commentHelp'),
+          icon: 'comment',
           hideBelow: 1200,
           render: (v) => (v ? escapeHtml(v) : '–'),
         },

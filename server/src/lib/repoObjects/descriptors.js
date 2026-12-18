@@ -18,6 +18,7 @@ const LOADERS = {
   ldap: () => import("./ldap.js"),
   syslog: () => import("./syslog.js"),
   labels: () => import("./labels.js"),
+  delegations: () => import("./delegations.js"),
   chat_assistant: () => import("./chatAssistant.js"),
   general: () => import("./general.js"),
   mcp: () => import("./mcp.js"),

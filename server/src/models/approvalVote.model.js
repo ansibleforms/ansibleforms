@@ -39,7 +39,7 @@ export const PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 500;
 
 // the columns a vote is read with
-const COLUMNS = 'id, job_id, round, form, title, `user`, user_type, vote, comment, created_at';
+const COLUMNS = 'id, job_id, round, form, title, `user`, user_type, vote, comment, on_behalf_of, created_at';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -85,16 +85,24 @@ export function oneLine(comment) {
  *     needed, and the stage (e.g. "stage 2 of 2, DBAs") ; none for an approval one approver
  *     decides.
  *
+ *   forWhom (string|null): the user the voter voted for as their delegate (type/username) ;
+ *     none for a vote of their own.
+ *
  * Returns:
  *   string: e.g. "changed: [approved by alice] Looks right", "changed: [approved by bob, 1 of 2]",
- *     "changed: [approved by bob, stage 2 of 2, DBAs, 1 of 2]".
+ *     "changed: [approved by bob, stage 2 of 2, DBAs, 1 of 2]", "changed: [approved by john, for
+ *     ldap/maria]".
  */
-export function voteLine(vote, username, comment, progress = null) {
+export function voteLine(vote, username, comment, progress = null, forWhom = null) {
   const said = oneLine(comment);
+  const behalf = forWhom ? `, for ${forWhom}` : '';
   const place = progress?.place ? `, ${progress.place}` : '';
   const count = progress && progress.required > 1 ? `, ${progress.count} of ${progress.required}` : '';
-  return `changed: [${vote === 'approve' ? 'approved' : 'rejected'} by ${username}${place}${count}]${said ? ` ${said}` : ''}`;
+  return `changed: [${vote === 'approve' ? 'approved' : 'rejected'} by ${username}${behalf}${place}${count}]${said ? ` ${said}` : ''}`;
 }
+
+// the person a vote counts for : the user the voter stood in for, else the voter
+const PERSON = "COALESCE(on_behalf_of, CONCAT(user_type, '/', `user`))";
 
 /**
  * How long an approval waits before it times out, in seconds : a whole number above 0, else 0
@@ -207,15 +215,19 @@ const ApprovalVote = {
    *   user (object): who voted, its username and type.
    *   vote (string): approve or reject.
    *   comment (any): what they said, optional.
+   *   onBehalfOf (string|null): the user the voter votes for as their delegate (type/username,
+   *     models/approvalDelegation.model.js) ; none for a vote of their own.
    *
    * Returns:
-   *   Promise<object>: the vote kept (job_id, round, form, title, user, user_type, vote, comment).
+   *   Promise<object>: the vote kept (job_id, round, form, title, user, user_type, vote, comment,
+   *     on_behalf_of).
    *
    * Raises:
    *   BadRequestError: the vote is not approve or reject.
-   *   ConflictError: this user already voted on this approval (code ALREADY_VOTED).
+   *   ConflictError: this user already voted on this approval, or someone already voted for the
+   *     user they stand in for (code ALREADY_VOTED).
    */
-  async record({ job, approval, user, vote, comment }) {
+  async record({ job, approval, user, vote, comment, onBehalfOf = null }) {
     if (!VOTES.includes(vote)) throw new Errors.BadRequestError(`A vote is approve or reject, not '${vote}'`);
     const row = {
       job_id: Number(job.id),
@@ -226,6 +238,7 @@ const ApprovalVote = {
       user_type: String(user?.type || 'local'),
       vote,
       comment: commentOf(comment),
+      ...(onBehalfOf ? { on_behalf_of: String(onBehalfOf) } : {}),
     };
     try {
       await mysql.do('INSERT INTO AnsibleForms.`approval_votes` SET ?', row);
@@ -239,7 +252,8 @@ const ApprovalVote = {
   },
 
   /**
-   * How many distinct users approved a job in one round : what the quorum counts.
+   * How many distinct users approved a job in one round : what the quorum counts. A delegate's
+   * vote counts for the user they stood in for, so a user counts once, whoever voted for them.
    *
    * Args:
    *   jobId (number|string): the job.
@@ -250,32 +264,54 @@ const ApprovalVote = {
    */
   async approvalsIn(jobId, round) {
     const rows = await mysql.do(
-      "SELECT COUNT(DISTINCT `user`, user_type) AS approvals FROM AnsibleForms.`approval_votes` WHERE job_id = ? AND round = ? AND vote = 'approve'",
+      `SELECT COUNT(DISTINCT ${PERSON}) AS approvals FROM AnsibleForms.\`approval_votes\` WHERE job_id = ? AND round = ? AND vote = 'approve'`,
       [Number(jobId), String(round || '')],
     );
     return Number(rows?.[0]?.approvals || 0);
   },
 
   /**
-   * Whether a user approved a job in one of some rounds : the stages its approval already passed
-   * (four eyes across the stages, lib/approvalStages.js).
+   * Whether some people approved a job in one of some rounds : the stages its approval already
+   * passed (four eyes across the stages, lib/approvalStages.js). A person approved when they voted,
+   * for themselves or for another, or when a delegate voted for them.
    *
    * Args:
    *   jobId (number|string): the job.
    *   rounds (string[]): the rounds.
-   *   user (object): the user, its username and type.
+   *   people (string[]): the people, type/username (a voter and the user they vote for).
    *
    * Returns:
-   *   Promise<boolean>: true when they approved in one of them.
+   *   Promise<boolean>: true when one of them approved in one of them.
    */
-  async approvedIn(jobId, rounds, user) {
+  async approvedIn(jobId, rounds, people) {
     const list = (rounds || []).filter(Boolean);
-    if (!list.length || !user?.username) return false;
+    const who = (people || []).filter(Boolean);
+    if (!list.length || !who.length) return false;
     const rows = await mysql.do(
-      "SELECT COUNT(*) AS n FROM AnsibleForms.`approval_votes` WHERE job_id = ? AND round IN (?) AND `user` = ? AND user_type = ? AND vote = 'approve'",
-      [Number(jobId), list, String(user.username), String(user.type || 'local')],
+      "SELECT COUNT(*) AS n FROM AnsibleForms.`approval_votes` WHERE job_id = ? AND round IN (?) AND vote = 'approve' AND (CONCAT(user_type, '/', `user`) IN (?) OR on_behalf_of IN (?))",
+      [Number(jobId), list, who, who],
     );
     return Number(rows?.[0]?.n || 0) > 0;
+  },
+
+  /**
+   * Whether someone already voted for a user in a round : the user themselves, or a delegate for
+   * them. A user's vote is given once per approval point, whoever gives it.
+   *
+   * Args:
+   *   jobId (number|string): the job.
+   *   round (string): the round.
+   *   person (string): the user, type/username.
+   *
+   * Returns:
+   *   Promise<object|null>: the vote ({ user, user_type, on_behalf_of }), null when none.
+   */
+  async votedFor(jobId, round, person) {
+    const rows = await mysql.do(
+      `SELECT \`user\`, user_type, on_behalf_of FROM AnsibleForms.\`approval_votes\` WHERE job_id = ? AND round = ? AND ${PERSON} = ? LIMIT 1`,
+      [Number(jobId), String(round || ''), String(person)],
+    );
+    return rows?.[0] || null;
   },
 
   /**

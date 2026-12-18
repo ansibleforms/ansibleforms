@@ -51,6 +51,7 @@ export const BUTTONS = {
   reloadForm: { icon: 'redo', label: 'form.reloadForm' },
   loadFromStore: { icon: 'file-import', label: 'form.loadFromStore' },
   newToken: { icon: 'plus', label: 'profilePage.token.new' },
+  newDelegation: { icon: 'plus', label: 'delegations.new' },
   addRole: { icon: 'plus', label: 'settings.settingsPage.addRole' },
   changeOwnPassword: { icon: 'key', label: 'profilePage.change' },
   startDesigner: { icon: 'unlock', label: 'designer.startDesigner', switch: true },
@@ -109,7 +110,8 @@ export function tableButtons(kind, { selectable = true, exported = true } = {}) 
  * Save, Change password (a local user's), the tokens' table and New token.
  *
  * Args:
- *   view (string): the view's name (account, preferences, password, permissions, token).
+ *   view (string): the view's name (account, preferences, password, permissions, approvals,
+ *     token).
  *   local (boolean): the user signs in with a password of the app's own.
  *
  * Returns:
@@ -122,6 +124,8 @@ export function profileButtons(view, local) {
   // its tables' columns and export before the page's search (AppLinkedTable's, AppSettings)
   if (view === 'permissions') return ['columns', 'export', 'search'];
   if (view === 'token') return [...tableButtons('tokens'), 'newToken'];
+  // the approval delegations : New delegation (left out for who may not delegate, once known)
+  if (view === 'approvals') return ['newDelegation'];
   return null;
 }
 

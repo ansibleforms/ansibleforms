@@ -21,6 +21,7 @@ const add = (label, titleKey, more = {}) => ({ add: { label, titleKey, ...more }
 const LISTS = {
   users: { buttons: [add('settings.users.label', 'users')] },
   groups: { buttons: [add('settings.groups.label', 'groups')] },
+  delegations: { buttons: [add('delegations.label', 'delegations')], selectable: false },
   roles: { buttons: ['addRole'], selectable: false },
   repositories: { buttons: ['pullAll', 'pushAll', add('settings.repositories.label', 'repositories')] },
   credentials: { buttons: [add('settings.credentials.label', 'credentials')] },

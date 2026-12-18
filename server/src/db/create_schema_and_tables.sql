@@ -628,6 +628,7 @@ CREATE TABLE `repositories` (
   `use_for_name` tinyint(4) DEFAULT 0,
   `use_for_links` tinyint(4) DEFAULT 0,
   `use_for_labels` tinyint(4) DEFAULT 0,
+  `use_for_delegations` tinyint(4) DEFAULT 0,
   `use_for_announcements` tinyint(4) DEFAULT 0,
   `use_for_general` tinyint(4) DEFAULT 0,
   `credential` varchar(250) DEFAULT NULL,
@@ -1054,6 +1055,32 @@ CREATE TABLE `favourite_forms` (
   UNIQUE KEY `uk_favourite_forms_user_form` (`user`, `user_type`, `form`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- (keep in sync with src/db/create_approval_delegations_table.sql)
+DROP TABLE IF EXISTS `approval_delegations`;
+-- a user away hands their approvals to another for a while (models/approvalDelegation.model.js) :
+-- the delegate approves or rejects for them, from the first day to the last, both included, in
+-- the app's time zone. Users written type/username (ldap/maria, local/bob)
+CREATE TABLE `approval_delegations` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  -- whose approvals are delegated, and who approves for them
+  `user` varchar(271) NOT NULL,
+  `delegate_to` varchar(271) NOT NULL,
+  `start` date NOT NULL,
+  `end` date NOT NULL,
+  `comment` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  -- the repository and the file it comes from ; NULL for one kept in the app only
+  -- (lib/repoObjects)
+  `repository` varchar(250) DEFAULT NULL,
+  `repo_file` varchar(500) DEFAULT NULL,
+  -- who made it in the app (type/username)
+  `created_by` varchar(271) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  -- a user's delegations never meet : one per first day at least
+  UNIQUE KEY `uk_approval_delegations_user_start` (`user`, `start`),
+  KEY `idx_approval_delegations_delegate` (`delegate_to`, `start`, `end`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- the votes on jobs waiting for approval : who, approve or reject, a comment, when ; kept after
 -- the job is cleaned up (models/approvalVote.model.js ; keep in sync with src/db/create_approval_votes_table.sql)
 DROP TABLE IF EXISTS `approval_votes`;
@@ -1074,10 +1101,15 @@ CREATE TABLE `approval_votes` (
   `vote` varchar(7) NOT NULL,
   -- what the voter said with it, optional
   `comment` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  -- the user the voter voted for, as their delegate (type/username, models/approvalDelegation.model.js) ;
+  -- NULL for a vote of the voter's own
+  `on_behalf_of` varchar(271) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   -- one vote per user and approval point
   UNIQUE KEY `uk_approval_votes_round_user` (`job_id`, `round`, `user`, `user_type`),
+  -- and one delegate's vote per user they stand in for
+  UNIQUE KEY `uk_approval_votes_round_behalf` (`job_id`, `round`, `on_behalf_of`),
   KEY `idx_approval_votes_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

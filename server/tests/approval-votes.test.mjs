@@ -39,9 +39,9 @@ vi.mock("../src/models/db.model.js", () => ({
         votes.push({ id: nextId++, created_at: new Date(2026, 11, 16, 10, 0, nextId), ...row });
         return { affectedRows: 1 };
       }
-      if (/^SELECT COUNT\(DISTINCT `user`, user_type\) AS approvals/.test(sql)) {
+      if (/^SELECT COUNT\(DISTINCT COALESCE\(on_behalf_of, CONCAT\(user_type, '\/', `user`\)\)\) AS approvals/.test(sql)) {
         const [job, round] = params;
-        const who = new Set(votes.filter((v) => v.job_id === job && v.round === round && v.vote === "approve").map((v) => `${v.user_type}:${v.user}`));
+        const who = new Set(votes.filter((v) => v.job_id === job && v.round === round && v.vote === "approve").map((v) => v.on_behalf_of || `${v.user_type}/${v.user}`));
         return [{ approvals: who.size }];
       }
       if (/^SELECT job_id, round FROM AnsibleForms\.`approval_votes` WHERE `user` = \? AND user_type = \? AND job_id IN \(\?\)$/.test(sql)) {
@@ -423,7 +423,7 @@ describe("the table and the endpoints", () => {
     }
     const schema = read("src/models/schema.model.js");
     expect(schema).toMatch(/addTable\("approval_votes"/);
-    expect(schema.match(/'favourite_forms', 'approval_votes'\]/g)).toHaveLength(2);
+    expect(schema.match(/'favourite_forms', 'approval_votes', 'approval_delegations'\]/g)).toHaveLength(2);
   });
 
   test("a job's votes for who sees it ; every vote for who reads the audit log", () => {

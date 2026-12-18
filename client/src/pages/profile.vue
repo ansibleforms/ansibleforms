@@ -238,6 +238,10 @@ const tokenExample = computed(
 // where the token list's toolbar goes (the title line)
 const tokenToolsId = `af-token-tools-${useId()}`;
 const tokenPagerId = `af-token-pager-${useId()}`;
+// the Approvals view : its list (AppProfileDelegations, whose New delegation the title line's
+// button opens), and whether the user's roles let them delegate (no button otherwise)
+const delegations = ref(null);
+const delegationAllowed = ref(false);
 // the New token wizard : its steps, the one shown, the furthest reached
 const tokenDialog = ref(false);
 const tokenStep = ref(0);
@@ -1082,6 +1086,12 @@ async function changePassword() {
           </div>
         </template>
 
+        <!-- ===================== approvals ===================== -->
+        <!-- the user's approval delegations and those to them ; New delegation on the title line -->
+        <template v-else-if="currentView === 'approvals'">
+          <AppProfileDelegations ref="delegations" @allowed="delegationAllowed = $event" />
+        </template>
+
         <!-- ===================== api token ===================== -->
         <template v-else-if="currentView === 'token'">
           <!-- the tokens made, each to revoke ; New token (top right) opens the wizard -->
@@ -1215,6 +1225,9 @@ async function changePassword() {
           <BsButton icon="save" :disabled="!prefsDirty" @click="savePreferences">{{
             t('settings.common.save')
           }}</BsButton>
+        </template>
+        <template v-else-if="currentView === 'approvals' && delegationAllowed" #actions>
+          <BsButton icon="plus" @click="delegations?.openNew()">{{ t('delegations.new') }}</BsButton>
         </template>
         <template v-else-if="(currentView === 'password' && isLocal) || currentView === 'token'" #actions>
           <BsButton

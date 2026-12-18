@@ -2268,6 +2268,7 @@
       - showJobs: The user can see the jobs page. Default true.
       - showArtifacts: The user can see the artifacts an AWX job returns. Default true.
       - allowFileUploads: The user can upload files through a form's file fields. Without it the field is read-only and the upload is refused. Default true. (Added in 7.3.0)
+      - allowApprovalDelegation: The user can hand their approvals to another user for a while (Profile > Approvals): the delegate approves or rejects for them. Default true. (Added in 7.12.0)
       - allowApiTokens: The user can make API tokens (Profile > API token), living up to API_TOKEN_MAX_DAYS. Default true for an admin, else false (true for a role that only sets extendedTokenExpiration, as before this option). (Added in 7.3.0)
       - extendedTokenExpiration: With allowApiTokens, the user can also make API tokens that never expire. Default false.
       - showAllJobLogs: The user can see all job logs (not only his own) (Added in 5.0.9)
@@ -2498,6 +2499,7 @@
           - showJobs: The user can see the jobs page. Default true.
           - showArtifacts: The user can see the artifacts an AWX job returns. Default true.
           - allowFileUploads: The user can upload files through a form's file fields. Without it the field is read-only and the upload is refused. Default true. (Added in 7.3.0)
+          - allowApprovalDelegation: The user can hand their approvals to another user for a while (Profile > Approvals): the delegate approves or rejects for them. Default true. (Added in 7.12.0)
           - allowApiTokens: The user can make API tokens (Profile > API token), living up to API_TOKEN_MAX_DAYS. Default true for an admin, else false (true for a role that only sets extendedTokenExpiration, as before this option). (Added in 7.3.0)
           - extendedTokenExpiration: With allowApiTokens, the user can also make API tokens that never expire. Default false.
           - showAllJobLogs: The user can see all job logs (not only his own) (Added in 5.0.9)
@@ -6645,11 +6647,43 @@
               **Note**: This supports placeholders (the placeholders point to extravars)      
           - name: roles
             type: array
-            required: true
+            required: false
             allowed: a valid role
             short: The approver roles
             description: | 
-              Every role in this list will have the power to approve or reject this job.     
+              Every role in this list will have the power to approve or reject this job.  
+              An approval names its approvers by `roles`, `groups` or `users`, any of the three; naming none, only an admin approves it. With `stages`, each stage names its own instead.
+          - name: groups
+            type: array
+            required: false
+            allowed: a group, type/name (ldap/DBA Team, local/ops)
+            short: The approver groups
+            description: |
+              Every member of these groups may approve or reject the job, written as the roles write them: `ldap/`, `local/`, `entraid/` or `oidc/` and the group's name. (Added in 7.12.0)
+          - name: users
+            type: array
+            required: false
+            allowed: a user, type/username (ldap/maria, local/bob)
+            short: The approver users
+            description: |
+              These users may approve or reject the job, written as the roles write them. A `required` above the number of users named, with no roles nor groups, is refused when the form is saved. (Added in 7.12.0)
+          - name: stages
+            type: array
+            required: false
+            allowed: a list of stages
+            short: Approval stages, in order
+            description: |
+              An approval that runs through several stages in order, each with its own approvers (`roles`, `groups`, `users`), `required`, `timeout` and `onTimeout`, and optionally its `title`, `notifications` and `channels`.
+              Once a stage has its approvals, the next one starts: its line in the job's output, its notification titled "Title: Stage (stage 2 of 3)". After the last one the job runs on. A reject in any stage ends the job; a timeout decides its own stage only.
+              With `stages`, the approval itself names no approvers. The job page shows each stage and where it stands. Every node must run 7.12.0 or later: an older one lets only admins vote on a job with stages. (Added in 7.12.0)
+          - name: allowSameApprover
+            type: boolean
+            required: false
+            default: false
+            allowed: true or false
+            short: One person may approve two stages
+            description: |
+              By default who approved one stage, for themselves or as a delegate, cannot approve a later one: four eyes across the stages. `allowSameApprover: true` lets them. An admin always may. (Added in 7.12.0)
           - name: notifications
             type: array
             required: false
@@ -6683,6 +6717,7 @@
             short: The approvers needed
             description: |
               How many distinct users must approve before the job runs, as Ascender's quorum. Until then the job keeps waiting, and each approval shows in its output (`approved by alice, 1 of 2`) and its votes.
+              A delegate's vote counts for the user they stand in for (Profile > Approvals): a user counts once, whoever voted for them (`approved by john, for ldap/maria`).
               A single reject ends it, however many approved before. Each user votes once on an approval: who approved does not reject afterwards. An admin counts as one approver.
               A workflow's approval node may say its own (`required_approvals`, Ascender's), else it takes this one. (Added in 7.12.0)
           - name: timeout
@@ -7587,7 +7622,7 @@
       | Group | Types (flag) |
       | --- | --- |
       | Designer | Categories (`use_for_categories`), Constants (`use_for_constants`), Forms (`use_for_forms`), Inventories (`use_for_inventories`), Playbooks (`use_for_playbooks`), Workflows (`use_for_workflows`), Schedules (`use_for_schedules`) |
-      | Access | Disclaimer (`use_for_disclaimer`), Users (`use_for_users`), Groups (`use_for_groups`), Roles (`use_for_roles`), LDAP (`use_for_ldap`), SSO (`use_for_sso`) |
+      | Access | Disclaimer (`use_for_disclaimer`), Users (`use_for_users`), Groups (`use_for_groups`), Roles (`use_for_roles`), Delegations (`use_for_delegations`), LDAP (`use_for_ldap`), SSO (`use_for_sso`) |
       | Connections | Repositories (`use_for_repositories`), Credentials (`use_for_credentials`), Secret stores (`use_for_secret_stores`), Registries (`use_for_registries`), Databases (`use_for_databases`), Runners (`use_for_runners`), Notifications (`use_for_notifications`), Chat assistant (`use_for_chat_assistant`), MCP (`use_for_mcp`), Syslog (`use_for_syslog`) |
       | Appearance | Defaults (`use_for_defaults`), Logo (`use_for_logo`), Icon (`use_for_icon`), Name (`use_for_name`), Links (`use_for_links`), Labels (`use_for_labels`), Announcements (`use_for_announcements`) |
       | System | General (`use_for_general`) |
@@ -7661,6 +7696,7 @@
       | `controller_groups:` | a list of local groups, each found by its `name`, listing its members | `- name: ops` |
       | `controller_users:` | a list of users, each found by its `type` (local when not said) and `username` | `- username: alice` |
       | `controller_disclaimer:` | a list of versions, each found by its `version` | `- version: 2` |
+      | `controller_approval_delegations:` | a list of approval delegations, each found by its `user` and `start` | `- user: ldap/maria` |
       | `controller_general:`, `controller_mcp:`, `controller_ssh:`, `controller_chat_assistant:`, `controller_defaults:`, `controller_logo:`, `controller_icon:`, `controller_name:`, `controller_links:` | one map, what the app has one of | `default_theme: dark` |
       | `controller_roles:`, `controller_categories:`, `controller_constants:` | the base configuration's key, as before | |
 

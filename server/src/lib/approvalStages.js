@@ -217,7 +217,23 @@ export function passedRounds(stored) {
 export function mayApprove(user, view) {
   if (!user) return false;
   if (user.roles?.includes('admin')) return true;
-  if (!view) return false;
+  return isNamedApprover(user, view);
+}
+
+/**
+ * Whether a stage names a user among its approvers : one of their roles, one of their groups, or
+ * themselves. No admin's right to every approval : what a delegate may do for someone they stand
+ * in for (models/approvalDelegation.model.js), never more than the stage names.
+ *
+ * Args:
+ *   user (object): the user (roles, groups, type, username).
+ *   view (object|null): the stage (currentOf).
+ *
+ * Returns:
+ *   boolean: true when the stage names them.
+ */
+export function isNamedApprover(user, view) {
+  if (!user || !view) return false;
   if ((view.roles || []).some((r) => user.roles?.includes(r))) return true;
   const groups = refsOf(user.groups);
   if ((view.groups || []).some((g) => groups.includes(g))) return true;
@@ -233,15 +249,18 @@ export function mayApprove(user, view) {
  * Args:
  *   user (object): the caller (roles, groups, type, username).
  *   alias (string): the jobs table's alias with its dot ('j.'), or '' for none.
+ *   delegators (object[]): the users the caller stands in for today, each as the caller (roles,
+ *     groups, type, username) : their approvals are the caller's too.
  *
  * Returns:
  *   {sql: string, params: string[]}: the condition and its values ; never true for a user who
  *     is none of them.
  */
-export function approverSql(user, alias = '') {
-  const roles = [...new Set((user?.roles || []).filter((r) => typeof r === 'string' && r))];
-  const groups = [...new Set(refsOf(user?.groups))];
-  const me = user?.username ? [memberRef(`${user.type || 'local'}/${user.username}`)] : [];
+export function approverSql(user, alias = '', delegators = []) {
+  const everyone = [user, ...(delegators || [])].filter(Boolean);
+  const roles = [...new Set(everyone.flatMap((u) => u.roles || []).filter((r) => typeof r === 'string' && r))];
+  const groups = [...new Set(everyone.flatMap((u) => refsOf(u.groups)))];
+  const me = [...new Set(everyone.filter((u) => u.username).map((u) => memberRef(`${u.type || 'local'}/${u.username}`)))];
   const parts = [];
   const params = [];
   const add = (list, key) => {

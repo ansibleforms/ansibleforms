@@ -864,6 +864,23 @@ const announcementItem = {
   },
 };
 
+// An approval delegation (models/approvalDelegation.model.js) : a user away hands their approvals
+// to another, from the first day to the last, both included. Users written type/username (a bare
+// name a local user), days YYYY-MM-DD ; found by its user and first day
+const DAY = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" };
+export const approvalDelegationItem = {
+  type: "object",
+  additionalProperties: false,
+  required: ["user", "delegate_to", "start", "end"],
+  properties: {
+    user: { type: "string", minLength: 1 },
+    delegate_to: { type: "string", minLength: 1 },
+    start: DAY,
+    end: DAY,
+    comment: { type: "string", maxLength: 500 },
+  },
+};
+
 // A version of the disclaimer users accept (Settings > Access > Disclaimer) : its number, title,
 // text and checkbox label, and whether it is the one in force (enabled : the disclaimer on, this
 // version asked). A changed text is a correction of that version ; with ask_again: true, everyone
@@ -1027,6 +1044,7 @@ export const seedSchema = {
     ssh: sshSection,
     announcements: itemsSection(announcementItem),
     disclaimer: itemsSection(disclaimerItem),
+    approval_delegations: itemsSection(approvalDelegationItem),
   },
 };
 
