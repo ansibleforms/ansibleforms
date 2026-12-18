@@ -12,7 +12,8 @@ import mysql from "./db.model.js";
 import NotificationChannel from "./notificationChannel.model.js";
 import Form from "./form.model.js";
 import ApprovalVote, { voteLine, commentOf, timeoutLine } from "./approvalVote.model.js";
-import { startApproval, currentOf, nextStage, passedRounds, mayApprove, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
+import { startApproval, currentOf, nextStage, passedRounds, mayApprove, isNamedApprover, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
+import ApprovalDelegation, { refOf, userRef } from "./approvalDelegation.model.js";
 import Expression from "./expression.model.js";
 import Query from "./query.model.js";
 import { resolveFormQuery } from "../lib/queryPolicy.js";
@@ -1522,10 +1523,69 @@ Job.checkExists = async function (id) {
  *   {sql: string, params: string[]}: the condition, and the values of its placeholders ; a
  *     condition that is never true for a user without roles.
  */
-function approverCondition(user, alias = "") {
+async function approverCondition(user, alias = "") {
   // its roles, its groups or itself among the approvers of the stage the job waits on
-  // (lib/approvalStages.js : at the approval's top for one stage, in its current for several)
-  return approverSql(user, alias);
+  // (lib/approvalStages.js : at the approval's top for one stage, in its current for several),
+  // or those of a user it stands in for today (models/approvalDelegation.model.js)
+  return approverSql(user, alias, await ApprovalDelegation.delegatorsOf(user));
+}
+
+/**
+ * Who a vote on a job counts for : the voter, when the stage running names them (or they are an
+ * admin), else a user they stand in for today whom it names (models/approvalDelegation.model.js) -
+ * never the job's launcher (unless the approval allows approving one's own job), never someone
+ * already voted for. Several : the one asked for, else the first by name.
+ *
+ * Args:
+ *   user (object): the voter.
+ *   job (object): the job (user, user_type).
+ *   approval (object): its approval, as the job keeps it.
+ *   stage (object): the stage running (currentOf).
+ *   onBehalfOf (string|null): the user the voter asks to vote for (type/username), optional.
+ *
+ * Returns:
+ *   Promise<string|null>: the user voted for (type/username) ; null for a vote of the voter's own.
+ *
+ * Raises:
+ *   Errors.AccessDeniedError: the stage names neither the voter nor anyone they stand in for.
+ */
+async function voterFor(user, job, approval, stage, onBehalfOf = null) {
+  const wanted = onBehalfOf ? userRef(onBehalfOf) : "";
+  if (!wanted && mayApprove(user, stage)) return null;
+  const launcher = refOf({ type: job.user_type || "local", username: job.user });
+  const named = (await ApprovalDelegation.delegatorsOf(user))
+    .filter((d) => isNamedApprover(d, stage))
+    .filter((d) => approval?.allowSelf === true || refOf(d) !== launcher)
+    .map((d) => refOf(d))
+    .sort();
+  if (wanted) {
+    if (named.includes(wanted)) return wanted;
+    throw new Errors.AccessDeniedError(`${user.username} does not stand in for ${wanted} on job ${job.id}`);
+  }
+  for (const ref of named) {
+    if (!(await ApprovalVote.votedFor(job.id, stage?.round, ref))) return ref;
+  }
+  if (named.length) return named[0];
+  throw new Errors.AccessDeniedError(`Vote denied for user ${user.username}`);
+}
+
+/**
+ * Refuses a vote for someone already voted for in the round : the voter themselves (by a
+ * delegate of theirs), or the user they stand in for (by that user, or another delegate).
+ *
+ * Args:
+ *   job (object): the job.
+ *   stage (object): the stage running.
+ *   person (string): who the vote counts for (type/username).
+ *
+ * Raises:
+ *   Errors.ConflictError: someone voted for them already (code ALREADY_VOTED).
+ */
+async function assertNotVotedFor(job, stage, person) {
+  const before = await ApprovalVote.votedFor(job.id, stage?.round, person);
+  if (!before) return;
+  const by = `${before.user_type}/${before.user}`;
+  throw Object.assign(new Errors.ConflictError(by === person ? `${person} already voted on job ${job.id}` : `${by} already voted for ${person} on job ${job.id}`), { code: "ALREADY_VOTED" });
 }
 /**
  * Checks that a user may read a job, without reading it : the same rule as Job.findById (who
@@ -1548,7 +1608,7 @@ Job.assertReadable = async function (user, id) {
   if (seesAllJobs(user)) return;
   if (!user?.username) throw new Errors.AccessDeniedError(`You do not have access to job ${id}`);
   // the owner, or an approver of the job's approval while it waits for it
-  const approver = approverCondition(user);
+  const approver = await approverCondition(user);
   const res = await mysql.do(
     "SELECT id FROM AnsibleForms.`jobs` WHERE id=? AND ((user=? AND user_type=?) OR " + approver.sql + ")",
     [id, user.username, user.type, ...approver.params]
@@ -1664,7 +1724,7 @@ Job.findAll = async function (user, records, filter = {}) {
     return await Job.markRelaunchable(user, await markVoted(user, await mysql.do(query, [...vars, records], true)));
   } else {
     // their own jobs, and the ones waiting for an approval one of their roles may give
-    const approver = approverCondition(user);
+    const approver = await approverCondition(user);
     query =
       "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
     return await Job.markRelaunchable(user, await markVoted(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true)));
@@ -1705,9 +1765,12 @@ Job.findApprovals = async function (user) {
   if (user.roles.includes("admin")) {
     return res.length;
   } else {
-    // an approver of the stage each one waits on : its roles, groups or users (lib/approvalStages.js)
+    // an approver of the stage each one waits on : its roles, groups or users (lib/approvalStages.js),
+    // theirs or those of a user they stand in for today
+    const delegators = await ApprovalDelegation.delegatorsOf(user);
     res.forEach((item) => {
-      if (mayApprove(user, currentOf(safeParse(item.approval, null, `job.approval id=${item.id}`)))) count++;
+      const stage = currentOf(safeParse(item.approval, null, `job.approval id=${item.id}`));
+      if (mayApprove(user, stage) || delegators.some((d) => isNamedApprover(d, stage))) count++;
     });
     return count;
   }
@@ -1875,7 +1938,7 @@ Job.findById = async function (user, id, asText, logSafe = false, withOutput = t
     params = [id, id];
   } else {
     // the owner, or an approver of the job's approval while it waits for it (approverCondition)
-    const approver = approverCondition(user, "j.");
+    const approver = await approverCondition(user, "j.");
     query =
       "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs WHERE user=? AND user_type=?)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=? AND ((j.user=? AND j.user_type=?) OR " + approver.sql + ");";
     params = [user.username, user.type, id, id, user.username, user.type, ...approver.params];
@@ -3073,6 +3136,12 @@ function relaunchOriginLines(extravars) {
  *   user (object): who approves ; one of the approval's roles, or an admin.
  *   id (number|string): the job.
  *   comment (any): what the approver says with it, optional.
+ *   onBehalfOf (string|null): the user the approver votes for as their delegate (type/username),
+ *     when they stand in for several ; none : chosen (voterFor).
+ *
+ * A delegate (models/approvalDelegation.model.js) votes for a user they stand in for when the
+ * stage names that user and not them : one vote per user and round, whoever gives it, said
+ * "approved by john, for ldap/maria".
  *
  * An approval of several stages (lib/approvalStages.js) runs them in order : the quorum of the
  * stage running reached, the next one starts (a round of its own, its notification) and the job
@@ -3090,20 +3159,21 @@ function relaunchOriginLines(extravars) {
  *   ConflictError: the job is not, or no longer, waiting for approval, or the user already voted
  *     on this approval (code ALREADY_VOTED).
  */
-Job.approve = async function (user, id, comment = null) {
+Job.approve = async function (user, id, comment = null, onBehalfOf = null) {
   const job = await Job.findById(user, id, true);
 
   var approval = safeParse(job.approval, null, `job.approval id=${id}`);
   // the stage the job waits on, whatever the shape it keeps its approval in
   const stage = currentOf(approval);
+  // who the vote counts for : the approver, or a user they stand in for
+  let forWhom = null;
   if (approval) {
-    if (mayApprove(user, stage)) {
-      logger.notice(`Approve allowed for user ${user.username}`);
-    } else {
+    try {
+      forWhom = await voterFor(user, job, approval, stage, onBehalfOf);
+      logger.notice(`Approve allowed for user ${user.username}${forWhom ? `, for ${forWhom}` : ""}`);
+    } catch (err) {
       logger.warning(`Approve denied for user ${user.username}`);
-      throw new Errors.AccessDeniedError(
-        `Approve denied for user ${user.username}`
-      );
+      throw err instanceof Errors.AccessDeniedError ? new Errors.AccessDeniedError(`Approve denied for user ${user.username}`) : err;
     }
     // four eyes : who launched the job does not approve it themselves, unless the form's approval
     // allows it (allowSelf: true). An admin approves any job, their own included. Rejecting one's
@@ -3120,7 +3190,7 @@ Job.approve = async function (user, id, comment = null) {
       stage?.staged &&
       approval.allowSameApprover !== true &&
       !user?.roles?.includes("admin") &&
-      (await ApprovalVote.approvedIn(id, passedRounds(approval), user))
+      (await ApprovalVote.approvedIn(id, passedRounds(approval), [refOf(user), forWhom]))
     ) {
       logger.warning(`Approve denied for user ${user.username}: they approved an earlier stage of job ${id}`);
       throw Object.assign(new Errors.AccessDeniedError(i18n.t(null, "jobs.cantApproveTwoStages")), { code: "SAME_APPROVER" });
@@ -3140,7 +3210,9 @@ Job.approve = async function (user, id, comment = null) {
   // the vote first : one per user and round (a second is refused), and the quorum counts it ; kept
   // by the round of the stage running, its title naming the stage
   const said = commentOf(comment);
-  await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "approve", comment: said });
+  // one vote per user and round, whoever gives it : the user voted for, else the approver
+  if (approval) await assertNotVotedFor(job, stage, forWhom || refOf(user));
+  await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "approve", comment: said, onBehalfOf: forWhom });
   const required = stage?.required || 1;
   const approvals = required > 1 ? await ApprovalVote.approvalsIn(id, stage?.round) : 1;
   const place = stagePlace(stage);
@@ -3148,18 +3220,18 @@ Job.approve = async function (user, id, comment = null) {
   if (approvals < required) {
     // not enough approvers yet : the job keeps waiting, the vote said in its output
     logger.notice(`Job ${id}: approved by ${user.username}, ${approvals} of ${required}`);
-    await Job.printJobOutput(voteLine("approve", user.username, said, progress), "stdout", id, (await Job.lastOrder(id)) + 1);
+    await Job.printJobOutput(voteLine("approve", user.username, said, progress, forWhom), "stdout", id, (await Job.lastOrder(id)) + 1);
     return { id, waiting: true, approvals, required };
   }
   // a stage of several reached its quorum, not the last : the next one starts, the job waits on
   if (stage?.staged && stage.index + 1 < stage.count) {
-    return await Job.startNextStage(id, approval, stage, extravars, voteLine("approve", user.username, said, progress), "approved");
+    return await Job.startNextStage(id, approval, stage, extravars, voteLine("approve", user.username, said, progress, forWhom), "approved");
   }
   // a workflow job waits on one of its approval nodes : approved, it runs on (its run sees it) -
   // the form is not launched again
   if (job.job_type == "workflow") {
     logger.notice(`Approving workflow job ${id}`);
-    await Job.printJobOutput(voteLine("approve", user.username, said, progress), "stdout", id, (await Job.lastOrder(id)) + 1);
+    await Job.printJobOutput(voteLine("approve", user.username, said, progress, forWhom), "stdout", id, (await Job.lastOrder(id)) + 1);
     const moved = await Job.transitionStatus(id, ["approve"], { status: "running", end: null });
     if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
     await Job.sendEventNotification(id, 'approve', user);
@@ -3175,7 +3247,9 @@ Job.approve = async function (user, id, comment = null) {
         extravars,
         jobid: id,
         comment: said,
-        progress
+        progress,
+        // a delegate's vote says who it was for
+        ...(forWhom ? { line: voteLine("approve", user.username, said, progress, forWhom) } : {})
       });
       // Send approve notification
       await Job.sendEventNotification(id, 'approve', user);
@@ -3822,30 +3896,32 @@ Job.expireApprovals = async function (now = new Date()) {
  *   ConflictError: the job is not, or no longer, waiting for approval, or the user already voted
  *     on this approval (code ALREADY_VOTED).
  */
-Job.reject = async function (user, id, comment = null) {
+Job.reject = async function (user, id, comment = null, onBehalfOf = null) {
   const job = await Job.findById(user, id, true);
 
   var approval = safeParse(job.approval, null, `job.approval id=${id}`);
-  // the stage the job waits on : only its approvers reject (a later stage's cannot end it early)
+  // the stage the job waits on : only its approvers reject (a later stage's cannot end it early),
+  // or a delegate for one of them (voterFor)
   const stage = currentOf(approval);
+  let forWhom = null;
   if (approval) {
-    if (mayApprove(user, stage)) {
-      logger.notice(`Reject allowed for user ${user.username}`);
-    } else {
+    try {
+      forWhom = await voterFor(user, job, { ...approval, allowSelf: true }, stage, onBehalfOf);
+      logger.notice(`Reject allowed for user ${user.username}${forWhom ? `, for ${forWhom}` : ""}`);
+    } catch (err) {
       logger.warning(`Reject denied for user ${user.username}`);
-      throw new Errors.AccessDeniedError(
-        `Reject denied for user ${user.username}`
-      );
+      throw err instanceof Errors.AccessDeniedError ? new Errors.AccessDeniedError(`Reject denied for user ${user.username}`) : err;
     }
   }
   var counter = job.counter;
   if (job.status == "approve") {
     logger.notice(`Rejecting job ${id} with form ${job.form}`);
     const said = commentOf(comment);
-    await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "reject", comment: said });
+    if (approval) await assertNotVotedFor(job, stage, forWhom || refOf(user));
+    await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "reject", comment: said, onBehalfOf: forWhom });
     const place = stagePlace(stage);
     await Job.printJobOutput(
-      voteLine("reject", user.username, said, place ? { place } : null),
+      voteLine("reject", user.username, said, place ? { place } : null, forWhom),
       "stderr",
       id,
       counter + 1

@@ -44,6 +44,7 @@ const SETTINGS_LISTS = [
   'users',
   'groups',
   'roles',
+  'delegations',
   'repositories',
   'registries',
   'credentials',
@@ -114,6 +115,14 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
     return { ...tabs, parts: [{ shape: 'table', count: rows, tableColumns: columns, tallRows }] };
   }
   if (view === 'token') return { parts: [listTable('tokens')] };
+  // the approval delegations : the user's own, then those to them, each a table
+  if (view === 'approvals')
+    return {
+      parts: [
+        { shape: 'table', count: 1 },
+        { shape: 'table', count: 1 },
+      ],
+    };
   return { parts: [{ shape: 'detail', count: 4, card: true }] };
 }
 

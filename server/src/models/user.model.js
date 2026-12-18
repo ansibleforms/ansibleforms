@@ -58,6 +58,9 @@ export function applyOptionDefaults(options, isAdmin) {
   if (options.showAppearanceSettings === undefined) options.showAppearanceSettings = false;
   if (options.showConnectionsSettings === undefined) options.showConnectionsSettings = false;
   if (options.allowBackupOps === undefined) options.allowBackupOps = isAdmin;
+  // a user's approvals delegated to another while they are away (models/approvalDelegation.model.js) :
+  // on for everyone unless a role turns it off
+  if (options.allowApprovalDelegation === undefined) options.allowApprovalDelegation = true;
   if (options.showJobs === undefined) options.showJobs = true;
   if (options.showDebugButtons === undefined) options.showDebugButtons = true;
   if (options.showExtravars === undefined) options.showExtravars = true;

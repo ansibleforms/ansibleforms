@@ -75,6 +75,8 @@ export const roleOptionGroups = [
       'allowStoredJobsViewAll',
       // the files a form's file fields take, for the job they launch
       'allowFileUploads',
+      // a user's approvals handed to another while they are away (Profile > Approvals)
+      'allowApprovalDelegation',
     ],
   },
   {
@@ -200,6 +202,7 @@ export const roleOptionKeys = [
   'allowStoredJobsShare',
   'allowStoredJobsViewAll',
   'allowFileUploads',
+  'allowApprovalDelegation',
   'admin',
   'allowLogin',
   'allowChat',
@@ -232,6 +235,7 @@ const trueByDefaultOptions = [
   'showArtifacts',
   'allowStoredJobs',
   'allowFileUploads',
+  'allowApprovalDelegation',
   'allowJobDeletion',
   'allowPlannedJobs',
   'allowLogin',

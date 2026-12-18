@@ -20,6 +20,9 @@ process.env.DB_PASSWORD ||= "test";
 let votes = [];
 let jobs = new Map();
 let waiting = [];
+// the approval delegations and the directory users the delegates' checks read
+let delegations = [];
+let directory = [];
 const sent = [];
 vi.mock("../src/models/db.model.js", () => ({
   default: {
@@ -33,13 +36,26 @@ vi.mock("../src/models/db.model.js", () => ({
         votes.push({ ...row });
         return { affectedRows: 1 };
       }
-      if (/^SELECT COUNT\(DISTINCT `user`, user_type\) AS approvals/.test(sql)) {
+      if (/^SELECT COUNT\(DISTINCT COALESCE\(on_behalf_of, CONCAT\(user_type, '\/', `user`\)\)\) AS approvals/.test(sql)) {
         const [job, round] = params;
-        return [{ approvals: new Set(votes.filter((v) => v.job_id === job && v.round === round && v.vote === "approve").map((v) => `${v.user_type}:${v.user}`)).size }];
+        return [{ approvals: new Set(votes.filter((v) => v.job_id === job && v.round === round && v.vote === "approve").map((v) => v.on_behalf_of || `${v.user_type}/${v.user}`)).size }];
       }
       if (/^SELECT COUNT\(\*\) AS n FROM AnsibleForms\.`approval_votes` WHERE job_id = \? AND round IN \(\?\)/.test(sql)) {
-        const [job, rounds, user, type] = params;
-        return [{ n: votes.filter((v) => v.job_id === job && rounds.includes(v.round) && v.user === user && v.user_type === type && v.vote === "approve").length }];
+        const [job, rounds, who] = params;
+        return [{ n: votes.filter((v) => v.job_id === job && rounds.includes(v.round) && v.vote === "approve" && (who.includes(`${v.user_type}/${v.user}`) || who.includes(v.on_behalf_of))).length }];
+      }
+      if (/^SELECT `user`, user_type, on_behalf_of FROM AnsibleForms\.`approval_votes` WHERE job_id = \? AND round = \?/.test(sql)) {
+        const [job, round, person] = params;
+        return votes.filter((v) => v.job_id === job && v.round === round && (v.on_behalf_of || `${v.user_type}/${v.user}`) === person).slice(0, 1);
+      }
+      if (/FROM AnsibleForms\.`approval_delegations` WHERE delegate_to = \?/.test(sql)) {
+        const [me, day] = params;
+        return delegations.filter((d) => d.delegate_to === me && d.start <= day && d.end >= day).map((d) => ({ user: d.user }));
+      }
+      if (/FROM AnsibleForms\.`directory_users` WHERE type = \? AND username = \?/.test(sql)) {
+        const [type, username] = params;
+        const u = directory.find((d) => d.type === type && d.username === username);
+        return u ? [{ groups: JSON.stringify(u.groups), blocked: u.blocked ? 1 : 0 }] : [];
       }
       if (/^UPDATE AnsibleForms\.`jobs` SET approval=\? WHERE id=\? AND status='approve' AND JSON_VALID\(approval\) AND JSON_UNQUOTE/.test(sql)) {
         const [text, id, round] = params;

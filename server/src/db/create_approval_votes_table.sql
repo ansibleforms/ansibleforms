@@ -16,9 +16,14 @@ CREATE TABLE `approval_votes` (
   `vote` varchar(7) NOT NULL,
   -- what the voter said with it, optional
   `comment` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  -- the user the voter voted for, as their delegate (type/username, models/approvalDelegation.model.js) ;
+  -- NULL for a vote of the voter's own
+  `on_behalf_of` varchar(271) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   -- one vote per user and approval point
   UNIQUE KEY `uk_approval_votes_round_user` (`job_id`, `round`, `user`, `user_type`),
+  -- and one delegate's vote per user they stand in for
+  UNIQUE KEY `uk_approval_votes_round_behalf` (`job_id`, `round`, `on_behalf_of`),
   KEY `idx_approval_votes_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

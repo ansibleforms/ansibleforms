@@ -43,6 +43,7 @@ import queryRoutesv2 from "./routes/v2/query.routes.js";
 import expressionRoutesv2 from "./routes/v2/expression.routes.js";
 import versionRoutes from "./routes/v2/version.routes.js";
 import profileRoutesv2 from "./routes/v2/profile.routes.js";
+import approvalDelegationRoutesv2 from "./routes/v2/approvalDelegation.routes.js";
 import userRoutesv2 from "./routes/v2/user.routes.js";
 import schemaRoutes from "./routes/v2/schema.routes.js";
 import lockRoutes from "./routes/v2/lock.routes.js";
@@ -260,6 +261,8 @@ const load = async (app) => {
   app.use(`/api/v2/events`, cors(), authobj, eventsRoutesv2);
   app.use(`/api/v2/user`, cors(), authobj, Middleware.checkSettingsMiddleware, userRoutesv2);
   app.use(`/api/v2/group`, cors(), authobj, Middleware.checkSettingsMiddleware, groupRoutesv2);
+  // Settings > Access > Delegations : every approval delegation
+  app.use(`/api/v2/approvaldelegation`, cors(), authobj, Middleware.checkSettingsMiddleware, approvalDelegationRoutesv2);
   app.use(`/api/v2/settings`, cors(), authobj, Middleware.checkAnySettingsMiddleware, settingsRoutesv2);
   app.use(`/api/v2/health`, cors(), authobj, Middleware.checkSettingsMiddleware, healthRoutesv2);
   // the app's own maintenance tasks and their runs (Jobs > System) : the admin settings, read only

@@ -79,6 +79,9 @@ export const USAGE_TYPES = [
   // member made meanwhile is put in it)
   { key: "groups", references: ["users"], flag: "use_for_groups", category: "access", objects: true, oneOnly: true, label: "groups" },
   { key: "roles", config: true, flag: "use_for_roles", category: "access", oneOnly: true, label: "roles" },
+  // who approves for whom while they are away (models/approvalDelegation.model.js), found by
+  // their user and first day : controller_approval_delegations:
+  { key: "delegations", fileKey: "controller_approval_delegations", flag: "use_for_delegations", category: "access", objects: true, oneOnly: true, label: "approval delegations" },
   { key: "ldap", references: ["credentials"], flag: "use_for_ldap", category: "access", objects: true, oneOnly: true, label: "LDAP directories" },
   { key: "sso", references: ["credentials"], flag: "use_for_sso", category: "access", objects: true, oneOnly: true, label: "SSO providers" },
   { key: "repositories", references: ["credentials"], flag: "use_for_repositories", category: "connections", objects: true, oneOnly: true, label: "repositories" },

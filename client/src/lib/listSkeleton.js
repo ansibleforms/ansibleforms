@@ -92,6 +92,16 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
     { width: 56, kind: 'menu' },
   ],
+  // User, Delegate to, Start, End, Comment, -, -
+  delegations: [
+    { width: 239, head: 40, cell: 90 },
+    { width: 239, head: 85, cell: 90 },
+    { width: 137, head: 40, cell: 80 },
+    { width: 137, head: 30, cell: 80 },
+    { width: 377, head: 75, cell: 160 },
+    { kind: 'spacer' },
+    { width: 56, kind: 'menu' },
+  ],
   // -, Name, Description, Users, Groups, -, -
   roles: [
     { width: 44, kind: 'check' },

@@ -931,6 +931,8 @@ async function applySections(doc, summary, opts = {}) {
     ["disclaimer", "disclaimer", "disclaimer version"],
     ["groups", "groups", "group"],
     ["users", "users", "user"],
+    // the approval delegations, after the users they name (lib/repoObjects/delegations.js)
+    ["approval_delegations", "delegations", "approval delegation"],
   ];
   // the fields its Appearance and mcp sections declare are its own from now on (read only in the
   // app) ; one it no longer declares, or a section gone, released (lib/seedManaged.js)

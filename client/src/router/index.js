@@ -42,6 +42,7 @@ const brandingPage = () => import('@/pages/admin/branding.vue');
 const defaultsPage = () => import('@/pages/admin/defaults.vue');
 const linksPage = () => import('@/pages/admin/links.vue');
 const labelsPage = () => import('@/pages/admin/labels.vue');
+const delegationsPage = () => import('@/pages/admin/delegations.vue');
 const labelPage = () => import('@/pages/admin/label.vue');
 const announcementsPage = () => import('@/pages/admin/announcements.vue');
 const announcementPage = () => import('@/pages/admin/announcement.vue');
@@ -193,6 +194,13 @@ const routes = [
     meta: { permission: 'showSettings' },
   },
   { path: '/settings/groups', name: '/settings/groups', component: groups, meta: { permission: 'showSettings' } },
+  // the approval delegations : a list, each edited in its dialog (no page of its own)
+  {
+    path: '/settings/delegations',
+    name: '/settings/delegations',
+    component: delegationsPage,
+    meta: { permission: 'showSettings' },
+  },
   // a group's page : its Details and Users tabs
   {
     path: '/settings/groups/:id(\\d+)/:tab?',

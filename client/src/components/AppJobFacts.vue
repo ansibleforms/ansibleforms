@@ -387,6 +387,8 @@ const waitingQuorum = computed(() => {
           />
           <span class="fw-semibold">{{ v.user }}</span>
           {{ v.vote === 'approve' ? t('jobs.voteApproved') : t('jobs.voteRejected') }}
+          <!-- a delegate's vote : for whom it was cast -->
+          <span v-if="v.on_behalf_of">{{ t('jobs.voteFor', { name: v.on_behalf_of }) }}</span>
           <span v-if="severalApprovals && v.title" class="af-job-fact-note">{{ v.title }}</span>
           <span class="af-job-vote-time">{{ formatTime(v.created_at) }}</span>
           <span v-if="v.comment" class="af-job-vote-comment">{{ v.comment }}</span>

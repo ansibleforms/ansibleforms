@@ -408,8 +408,8 @@ function renameColumn(table, from, to, fieldtype) {
 
 // PATCHING : Add a table to the schema
 // Add an index when it is not already there. SHOW INDEX is the cheap existence check ;
-// ALTER TABLE ADD KEY has no IF NOT EXISTS in mysql.
-function addIndex(table, indexName, columns) {
+// ALTER TABLE ADD KEY has no IF NOT EXISTS in mysql. unique : a UNIQUE KEY (NULLs never clash).
+function addIndex(table, indexName, columns, unique = false) {
   var message;
   var db = "AnsibleForms";
   logger.debug(`adding index '${indexName}' on '${table}'`);
@@ -423,7 +423,7 @@ function addIndex(table, indexName, columns) {
       }
       const cols = columns.map(() => "??").join(",");
       return mysql
-        .do(`ALTER TABLE ??.?? ADD KEY ?? (${cols})`, [db, table, indexName, ...columns])
+        .do(`ALTER TABLE ??.?? ADD ${unique ? "UNIQUE " : ""}KEY ?? (${cols})`, [db, table, indexName, ...columns])
         .then(() => {
           message = `added index '${indexName}' on '${table}'`;
           logger.warning(message);
@@ -622,7 +622,7 @@ const SCHEMA_MANIFEST = {
              'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
              'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
-             'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes'],
+             'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes', 'approval_delegations'],
   },
   patches: {
     patchVersion4: { columns: ['ldap.groups_search_base', 'ldap.groups_attribute', 'ldap.group_class',
@@ -663,7 +663,7 @@ const SCHEMA_MANIFEST = {
     patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
-                              'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes'],
+                              'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes', 'approval_delegations'],
                      columns: ['job_events.result', 'jobs.workflow_hash', 'jobs.image', 'stored_jobs.visibility', 'runners.rte_mode', 'runners.enabled', 'schedule.enabled', 'runners.pending', 'runners.pending_since', 'runners.pending_info', 'runners.rte_cert_sha256', 'runners.rte_max_jobs', 'runners.rte_cache_mb', 'runners.rte_files', 'runners.rte_drain_seconds', 'runners.rte_image', 'runners.rte_default_image', 'schedule.owner', 'credentials.secret_store', 'credentials.secret_ref', 'settings.vault_env_imported_at', 'settings.syslog_env_imported_at', 'jobs.runner', 'jobs.runner_kind', 'jobs.runner_job_url',
                                'runners.username', 'runners.password', 'runners.use_credentials', 'runners.node_id', 'jobs.job_log', 'jobs.status_message', 'jobs.status_detail',
                                'jobs.tracker', 'repositories.claim_node', 'repositories.claim_since',
@@ -687,7 +687,7 @@ const SCHEMA_MANIFEST = {
                                'credentials.url', 'settings.encryption_check', 'credentials.key_passphrase',
                                'repositories.use_for_schedules', 'schedule.description', 'schedule.rrule',
                                'schedule.repository', 'schedule.repo_file', 'schedule.launch_options',
-                               'repositories.use_for_credentials', 'repositories.use_for_secret_stores', 'repositories.use_for_registries', 'repositories.use_for_databases', 'repositories.use_for_runners', 'repositories.use_for_notifications', 'repositories.use_for_sso', 'repositories.use_for_ldap', 'repositories.use_for_syslog', 'repositories.use_for_chat_assistant', 'repositories.use_for_disclaimer', 'repositories.use_for_defaults', 'repositories.use_for_logo', 'repositories.use_for_icon', 'repositories.use_for_name', 'repositories.use_for_links', 'repositories.use_for_roles', 'repositories.use_for_categories', 'repositories.use_for_constants', 'repositories.use_for_repositories', 'repositories.repository', 'repositories.repo_file', 'repositories.use_for_labels', 'repositories.use_for_announcements', 'repositories.use_for_general', 'repositories.use_for_mcp', 'repositories.use_for_groups', 'repositories.use_for_users', 'repositories.use_for_ssh', 'repositories.path',
+                               'repositories.use_for_credentials', 'repositories.use_for_secret_stores', 'repositories.use_for_registries', 'repositories.use_for_databases', 'repositories.use_for_runners', 'repositories.use_for_notifications', 'repositories.use_for_sso', 'repositories.use_for_ldap', 'repositories.use_for_syslog', 'repositories.use_for_chat_assistant', 'repositories.use_for_disclaimer', 'repositories.use_for_defaults', 'repositories.use_for_logo', 'repositories.use_for_icon', 'repositories.use_for_name', 'repositories.use_for_links', 'repositories.use_for_roles', 'repositories.use_for_categories', 'repositories.use_for_constants', 'repositories.use_for_repositories', 'repositories.repository', 'repositories.repo_file', 'repositories.use_for_labels', 'repositories.use_for_delegations', 'approval_votes.on_behalf_of', 'repositories.use_for_announcements', 'repositories.use_for_general', 'repositories.use_for_mcp', 'repositories.use_for_groups', 'repositories.use_for_users', 'repositories.use_for_ssh', 'repositories.path',
                                'credentials.repository', 'credentials.repo_file', 'runners.repository', 'runners.repo_file',
                                'announcements.name', 'announcements.repository', 'announcements.repo_file', 'settings.seed_managed_fields',
                                'disclaimer_versions.repository', 'disclaimer_versions.repo_file',
@@ -706,7 +706,7 @@ const SCHEMA_MANIFEST = {
                                'jobs.pause_requested', 'jobs.paused_by', 'jobs.paused_at', 'jobs.pause_state', 'jobs.resumable', 'jobs.paused_seconds',
                                'oauth2_providers.audience', 'oauth2_providers.username_claim', 'oauth2_providers.groups_claim',
                                ...ENABLED_TABLES.map((table) => `${table}.enabled`)],
-                     indexes: ['jobs.idx_jobs_stored_job', 'jobs.idx_jobs_schedule'] },
+                     indexes: ['jobs.idx_jobs_stored_job', 'jobs.idx_jobs_schedule', 'approval_votes.uk_approval_votes_round_behalf'] },
   },
 };
 
@@ -1393,6 +1393,14 @@ async function patchVersion7(messages, success, failed) {
   // the votes on jobs waiting for approval, kept after the job (models/approvalVote.model.js)
   const approvalVotes = fs.readFileSync(`${__dirname}/../db/create_approval_votes_table.sql`);
   await checkPromise(addTable("approval_votes", approvalVotes.toString()), messages, success, failed);
+  // a delegate's vote for a user they stand in for (models/approvalDelegation.model.js) : who for,
+  // and one such vote per user and approval point ; NULL for every vote of before
+  await checkPromise(addColumn("approval_votes", "on_behalf_of", "varchar(271)", true, "NULL"), messages, success, failed);
+  await checkPromise(addIndex("approval_votes", "uk_approval_votes_round_behalf", ["job_id", "round", "on_behalf_of"], true), messages, success, failed);
+  // the approval delegations, and the repository usage that keeps them (lib/repoObjects/delegations.js)
+  const approvalDelegations = fs.readFileSync(`${__dirname}/../db/create_approval_delegations_table.sql`);
+  await checkPromise(addTable("approval_delegations", approvalDelegations.toString()), messages, success, failed);
+  await checkPromise(addColumn("repositories", "use_for_delegations", "tinyint(4)", true, "0"), messages, success, failed);
   // a JWT authentication provider (#1619, lib/externalJwt.js) : the audience its tokens are issued
   // for, the claims that name the user and its groups ; NULL for the other providers
   await checkPromise(addColumn("oauth2_providers", "audience", "TEXT", true, "NULL"), messages, success, failed);

@@ -2,6 +2,7 @@ import express from 'express';
 const router = express.Router();
 import userController from '../../controllers/v2/user.controller.js';
 import apiTokenController from '../../controllers/v2/apiToken.controller.js';
+import approvalDelegationController from '../../controllers/v2/approvalDelegation.controller.js';
 import { authRateLimit } from '../../lib/authRateLimit.js';
 // the routes that check a password or hand out a token : the same ceiling per address as the
 // sign-in (lib/authRateLimit.js), a count of their own ; reading the profile is not limited. A
@@ -15,5 +16,9 @@ router.put('/', limiter, userController.changePassword);
 router.get('/tokens', apiTokenController.findMine);
 router.post('/tokens', limiter, apiTokenController.create);
 router.delete('/tokens/:sid', limiter, apiTokenController.revokeMine);
+// Profile > Approvals : the user's approval delegations, and those to them
+router.get('/delegations', approvalDelegationController.findMine);
+router.post('/delegations', approvalDelegationController.createMine);
+router.delete('/delegations/:id', approvalDelegationController.deleteMine);
 
 export default router

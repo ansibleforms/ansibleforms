@@ -56,6 +56,8 @@ export function settingsMenu(t) {
         // 'user-shield' not 'users' : groups already own the people icon, and
         // roles are about what a member may do, not who the members are
         { title: t('sidebar.roles'), icon: 'user-shield', link: '/settings/roles' },
+        // who approves for whom while they are away
+        { title: t('sidebar.delegations'), icon: 'user-clock', link: '/settings/delegations' },
         { title: t('sidebar.ldap'), icon: 'address-book', link: '/settings/ldap' },
         { title: t('sidebar.oauth2'), icon: 'right-to-bracket', link: '/settings/sso' },
       ],

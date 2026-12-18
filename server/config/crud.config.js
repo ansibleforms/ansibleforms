@@ -417,6 +417,7 @@ const crudConfigs = {
       { name: 'use_for_name', isBoolean: true },
       { name: 'use_for_links', isBoolean: true },
       { name: 'use_for_labels', isBoolean: true },
+      { name: 'use_for_delegations', isBoolean: true },
       { name: 'use_for_announcements', isBoolean: true },
       { name: 'use_for_general', isBoolean: true },
       // a credential of Connections > Credentials : the user and password git uses

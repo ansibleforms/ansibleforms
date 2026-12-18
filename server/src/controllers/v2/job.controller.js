@@ -425,6 +425,20 @@ function commentFrom(req) {
   const comment = req.body?.comment;
   return typeof comment === 'string' && comment.trim() ? comment : null;
 }
+/**
+ * The user a vote is given for as their delegate (type/username), when the voter names one : a
+ * delegate standing in for several says which (models/approvalDelegation.model.js).
+ *
+ * Args:
+ *   req (object): the request ; its body's onBehalfOf.
+ *
+ * Returns:
+ *   string|null: the user ; null when none is named.
+ */
+function onBehalfOfFrom(req) {
+  const who = req.body?.onBehalfOf;
+  return typeof who === 'string' && who.trim() ? who.trim() : null;
+}
 // the votes on a job waiting, or that waited, for approval : who, approve or reject, when, what
 // they said ; for whoever may see the job (as getJob)
 const getJobVotes = async function(req, res) {
@@ -453,7 +467,7 @@ const approveJob = async function(req, res) {
     try{
       // what the approver says with it, optional (kept with the vote, models/approvalVote.model.js)
       const comment = commentFrom(req);
-      const result = await Job.approve(user, jobid, comment);
+      const result = await Job.approve(user, jobid, comment, onBehalfOfFrom(req));
       // a stage of several passed, the next one started (lib/approvalStages.js) : said as such
       if (result?.waiting && result.stage) {
         const detail = { ...(comment ? { comment } : {}), stage: result.stage, stages: result.stages };
@@ -504,7 +518,7 @@ const rejectJob = async function(req, res) {
     var user = req?.user?.user || {}
     try{
       const comment = commentFrom(req);
-      await Job.reject(user, jobid, comment)
+      await Job.reject(user, jobid, comment, onBehalfOfFrom(req))
       Audit.log({ user, ip: req.ip, action: 'job.reject', targetType: 'job', target: jobid, detail: comment ? { comment } : null });
       res.status(200).json(RestResultv2.single({ message: i18n.t(req, 'jobs.rejected', { id: jobid }) }));
     }catch(err){

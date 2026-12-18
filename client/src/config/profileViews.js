@@ -41,6 +41,13 @@ export function profileViews(t, options) {
       description: () => t('profilePage.description.permissions'),
     },
     {
+      // the user's approval delegations, and those to them (AppProfileDelegations)
+      name: 'approvals',
+      icon: 'user-clock',
+      label: () => t('profilePage.menu.approvals'),
+      description: () => t('profilePage.description.approvals'),
+    },
+    {
       name: 'token',
       icon: 'code',
       label: () => t('profilePage.menu.token'),

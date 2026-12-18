@@ -116,6 +116,12 @@ export function searchPages(t, options) {
       link: '/settings/roles',
     },
     {
+      title: t('sidebar.delegations'),
+      section: settings,
+      icon: 'user-clock',
+      link: '/settings/delegations',
+    },
+    {
       title: t('sidebar.ldap'),
       section: settings,
       icon: 'address-book',

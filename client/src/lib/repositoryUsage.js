@@ -175,6 +175,15 @@ export const USAGE_TYPES = [
     labelKey: 'sidebar.roles',
     oneOnly: true,
   },
+  // who approves for whom while away : controller_approval_delegations:, named as its menu item
+  {
+    key: 'delegations',
+    flag: 'use_for_delegations',
+    category: 'access',
+    labelKey: 'sidebar.delegations',
+    objects: true,
+    oneOnly: true,
+  },
   { key: 'ldap', flag: 'use_for_ldap', category: 'access', objects: true, oneOnly: true },
   { key: 'sso', flag: 'use_for_sso', category: 'access', objects: true, oneOnly: true },
   // the other repositories, the entries of its repositories: lists, named as its menu item names it
