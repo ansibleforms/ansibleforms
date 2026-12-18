@@ -7,8 +7,11 @@ import axios from 'axios';
 import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers.js';
 import Time from '@/lib/Time';
+import { settingsTabs } from '@/config/settingsTabs';
 
 const { t } = useI18n();
+// its tabs : Checks and Information (config/settingsTabs.js)
+const tabs = computed(() => settingsTabs('status', t));
 
 const authenticated = ref(false);
 const loading = ref(false);
@@ -135,29 +138,22 @@ onMounted(async () => {
         <!-- same markup as admin/settings.vue : AppSettings adds tab-card-flush-card to
            the card when this slot is filled, so the card joins the tabs -->
         <ul class="nav nav-tabs mb-0">
-          <li class="nav-item">
+          <li v-for="tab in tabs" :key="tab.key" class="nav-item">
             <a
               class="nav-link"
-              :class="{ active: activeTab === 'checks' }"
+              :class="{ active: activeTab === tab.key }"
               href="#"
-              @click.prevent="activeTab = 'checks'"
+              @click.prevent="activeTab = tab.key"
             >
-              <FaIcon icon="list-check" class="me-1" />
-              {{ t('health.sectionChecks') }}
-              <span v-if="attention" class="badge ms-1" :class="summary.error ? 'text-bg-danger' : 'text-bg-warning'">{{
-                attention
-              }}</span>
-            </a>
-          </li>
-          <li class="nav-item">
-            <a
-              class="nav-link"
-              :class="{ active: activeTab === 'information' }"
-              href="#"
-              @click.prevent="activeTab = 'information'"
-            >
-              <FaIcon icon="circle-info" class="me-1" />
-              {{ t('health.sectionInfo') }}
+              <FaIcon :icon="tab.icon" class="me-1" />
+              {{ tab.label }}
+              <!-- the checks needing attention, counted on the Checks tab -->
+              <span
+                v-if="tab.key === 'checks' && attention"
+                class="badge ms-1"
+                :class="summary.error ? 'text-bg-danger' : 'text-bg-warning'"
+                >{{ attention }}</span
+              >
             </a>
           </li>
         </ul>

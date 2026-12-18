@@ -82,9 +82,10 @@ describe('the stars', () => {
 
 describe('the Favourites toggle', () => {
   it('sits in the header actions, just before the Tiles / List view menu', () => {
+    // the page's own toolbar : the last header actions (the first are its placeholders while it loads)
     const actions = page.slice(
-      page.indexOf('<template #headerActions>'),
-      page.indexOf('</template>', page.indexOf('<template #headerActions>')),
+      page.lastIndexOf('<template #headerActions>'),
+      page.indexOf('</template>', page.lastIndexOf('<template #headerActions>')),
     );
     const toggle = actions.indexOf("t('forms.favourites')");
     const views = actions.indexOf(':actions="viewActions"');

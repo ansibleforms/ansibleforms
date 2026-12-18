@@ -1,0 +1,57 @@
+// The profile's views on the start-up screen (lib/pageSkeleton.js, lib/profileContent.js) : each as
+// its page draws it - the account's card of rows, Preferences' tabs and fields, Change password's
+// fields, the permissions' tabs and table, the API tokens' table - with the page's own tabs.
+import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { pageSkeleton } from '@/lib/pageSkeleton';
+import { preferenceTabs, permissionGroups, PASSWORD_FIELDS } from '@/lib/profileContent';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const read = (file) => readFileSync(path.join(here, '../src', file), 'utf8');
+const t = (key) => key;
+const i18n = { t, te: () => false, locale: 'en' };
+const options = { showJobs: true, showSettings: true, allowApiTokens: true };
+
+beforeEach(() => sessionStorage.clear());
+
+describe('the profile placeholders', () => {
+  it('draw the account in a card of its own, its rows by their labels', () => {
+    const look = pageSkeleton('/profile/account', i18n, options);
+    expect(look.bare).toBe(true);
+    expect(look.parts[0].shape).toBe('detail');
+    expect(look.parts[0].fields.map((f) => f.label)).toContain('profilePage.username');
+  });
+
+  it('draw Preferences with its tabs, the open one in the title, and its fields', () => {
+    const look = pageSkeleton('/profile/preferences/datetime', i18n, options);
+    expect(look.tabItems).toEqual(preferenceTabs(t, 'en', options));
+    expect(look.tabItems[look.tabActive].key).toBe('datetime');
+    expect(look.crumbs.at(-1).title).toBe('profilePage.tabDateTime');
+    expect(look.parts[0].fields.map((f) => f.label)).toEqual([
+      'profilePage.timezone',
+      'profilePage.dateFormat',
+      'profilePage.preview',
+    ]);
+  });
+
+  it('draw the permissions with a tab a group and the open group rows, those with a note taller', () => {
+    const look = pageSkeleton('/profile/permissions', i18n, options);
+    const groups = permissionGroups(t, () => false, 'en', options);
+    expect(look.tabItems.map((x) => x.key)).toEqual(groups.map((g) => g.name));
+    expect(look.parts[0].count).toBe(groups[0].options.length);
+    expect(look.parts[0].tableColumns.length).toBe(4);
+    expect(Array.isArray(look.parts[0].tallRows)).toBe(true);
+  });
+
+  it('draw the API tokens table and the password fields', () => {
+    expect(pageSkeleton('/profile/token', i18n, options).parts[0].tableColumns[0].kind).toBe('check');
+    expect(PASSWORD_FIELDS).toHaveLength(3);
+  });
+
+  it('are what the page itself draws : its tabs and groups from the same helper', () => {
+    expect(read('pages/profile.vue')).toMatch(/preferenceTabs\(t, locale\.value/);
+    expect(read('pages/profile.vue')).toMatch(/groupPermissions\(t, te, locale\.value/);
+  });
+});

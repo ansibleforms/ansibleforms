@@ -71,7 +71,9 @@ describe('designAllForms : every form in the designer, or only those of the role
     }
     // both draw every option of roleOptionGroups
     const src = (f) => readFileSync(join(__dirname, '../src', f), 'utf8');
-    expect(src('pages/profile.vue')).toContain('roleOptionGroups');
+    // the Permissions view's groups (lib/profileContent.js, read by pages/profile.vue)
+    expect(src('lib/profileContent.js')).toContain('roleOptionGroups');
+    expect(src('pages/profile.vue')).toContain('@/lib/profileContent');
     expect(src('components/AppRoleEditor.vue')).toContain('roleOptionGroups');
     // the designer shows a subform the user only uses read only
     expect(src('components/AppFormsSection.vue')).toContain('!canDesignForms || formReadOnly');

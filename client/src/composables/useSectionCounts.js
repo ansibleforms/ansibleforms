@@ -10,9 +10,14 @@
 /*  designer off too, so they show together, at once, when it is  */
 /*  started ; the lists again whenever a section opens.           */
 /*                                                                */
+/*  The counts shown last are kept with the menus' memory         */
+/*  (lib/menuMemory.js) : the menu draws them at once when the    */
+/*  page opens again, or after a reload, until the lists answer.  */
+/*                                                                */
 /******************************************************************/
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import axios from 'axios';
+import { remembered } from '@/lib/menuMemory';
 
 // the sections whose count comes from a list of their own, and how it is counted
 const LISTS = {
@@ -124,13 +129,17 @@ export function categoriesCount(list) {
  *
  * Returns:
  *   object: countOf(section) (a number, or null while unknown), ready (Ref : every list answered
-     once), refresh() (reads the lists again).
+     once, or the counts shown last are known), refresh() (reads the lists again).
  */
 export function useSectionCounts({ loaded, forms, categories, constants }) {
   // the lists' counts, by section ; a section absent is not read yet
   const listed = ref({});
   // every list answered once (read or not readable) : the counts show together, never in turns
-  const ready = ref(false);
+  const answered = ref(false);
+  // the counts shown last (lib/menuMemory.js) : shown until the lists answer
+  const last = remembered('designerCounts', null);
+  // counts to show : the lists' own, or those shown last
+  const ready = computed(() => answered.value || last.value != null);
 
   /**
    * Reads the lists again, or one section's (only) : the configuration's only until the designer
@@ -156,7 +165,7 @@ export function useSectionCounts({ loaded, forms, categories, constants }) {
         }
       }),
     );
-    ready.value = true;
+    answered.value = true;
   }
 
   // the configuration's own : known once it is read
@@ -180,10 +189,18 @@ export function useSectionCounts({ loaded, forms, categories, constants }) {
    *   number|null: its count, null while unknown.
    */
   function countOf(section) {
-    if (!ready.value) return null;
+    if (!answered.value) return last.value?.[section] ?? null;
     if (section in fromConfig.value) return fromConfig.value[section];
     return section in listed.value ? listed.value[section] : null;
   }
+
+  // the counts shown, kept for the next time the menu draws (every count known at once)
+  watch(
+    () => (answered.value ? { ...listed.value, ...fromConfig.value } : null),
+    (counts) => {
+      if (counts) last.value = counts;
+    },
+  );
 
   return { countOf, ready, refresh };
 }

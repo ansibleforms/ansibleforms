@@ -31,6 +31,9 @@ import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
 import { mayDeleteJobs, canManageJob, canDeleteJob } from '@/lib/jobActions';
 import { useStuckBar } from '@/composables/useStuckBar';
 import { useClock } from '@/composables/useClock';
+import { JOBS_COLUMNS, jobsSkeletonRows } from '@/lib/jobsTableSkeleton';
+import { rememberListTotal } from '@/lib/listSkeleton';
+import { pageShape } from '@/lib/pageShape';
 
 // INIT
 
@@ -282,6 +285,12 @@ function toggleColumn(key) {
 // no Delete and no ticking of jobs to delete
 // (lib/jobActions.js : the rules the job's buttons share with the start-up screen, AppJobActions)
 const canDeleteJobs = computed(() => mayDeleteJobs(store?.profile));
+// a job's buttons as it showed them when it was left (lib/pageShape.js), grey while it is read
+// (its search is drawn apart)
+const buttonsAsLeft = computed(() => {
+  const left = isJobPage.value ? pageShape(route.path)?.buttons?.filter((b) => b !== 'search') : null;
+  return left?.length ? left : null;
+});
 
 /**
  * Whether the user may act on a job (abort it) : theirs, or every job with manageAllJobs.
@@ -865,6 +874,8 @@ async function download(id) {
 // display a subset of jobs (by pagination)
 // where the pager is, for the footer's range (1-10 of 64)
 const pagerState = ref({ page: 1, pageSize: 10 });
+// the list's first load : as many grey rows as the pager will show (lib/jobsTableSkeleton.js)
+const skeletonRows = jobsSkeletonRows();
 function setDisplayJobs(jobs, state) {
   displayedJobs.value = jobs;
   if (state) pagerState.value = state;
@@ -1070,6 +1081,11 @@ function toggleSelected(id) {
 
 // every job the list shows, on all its pages (the search applied), that can be ticked
 const allSelectable = computed(() => parentJobs.value.filter(canSelect));
+// Select all's count, for its grey button the next time the list loads (lib/listSkeleton.js)
+watch(
+  () => (jobsLoaded.value ? allSelectable.value.length : null),
+  (n) => n !== null && rememberListTotal('jobs', n),
+);
 
 /**
  * Ticks every job of the list that can be deleted, on all its pages, as the other tables'
@@ -1612,6 +1628,8 @@ onMounted(async () => {
               "
               @review="openReview"
             />
+            <!-- the job not read yet : its buttons grey, as it showed them when it was left -->
+            <AppSkeleton v-else-if="buttonsAsLeft" shape="buttons" :widths="buttonsAsLeft" />
           </template>
           <div v-else class="d-flex justify-content-end align-items-center">
             <!-- the search, as every table's on the title line -->
@@ -1630,6 +1648,10 @@ onMounted(async () => {
               @click="selectAll()"
               >{{ t('dataTable.selectAll', { count: allSelectable.length }) }}</BsButton
             >
+            <!-- the jobs loading : Select all grey in its place, as the start-up screen draws it -->
+            <span v-if="!jobsLoaded && canDeleteJobs" class="d-inline-flex me-2">
+              <AppSkeleton shape="buttons" :widths="['selectAll:jobs']" />
+            </span>
             <!-- the ticked paused jobs, resumed or aborted together -->
             <BsButton
               v-if="selectedPaused.length"
@@ -1669,7 +1691,12 @@ onMounted(async () => {
         </template>
         <!-- the list : table and pager framed like the other tables, running to the card's edges -->
         <!-- the list's first load : its rows as grey placeholders (a reload keeps the rows shown) -->
-        <AppSkeleton v-if="!isJobPage && !jobsLoaded && isLoading" shape="table" :count="10" />
+        <AppSkeleton
+          v-if="!isJobPage && !jobsLoaded && isLoading"
+          shape="table"
+          :count="skeletonRows"
+          :tableColumns="JOBS_COLUMNS"
+        />
         <div v-else-if="!isJobPage" class="af-table-frame">
           <!-- the columns fit their values, a spacer after them (directives/fitColumns.js) ; refitted
                when the rows change, not at every tick of a running job's duration -->

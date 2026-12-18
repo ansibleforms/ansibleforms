@@ -69,7 +69,9 @@ describe('who already voted is asked no more', () => {
 
   it("the job's card shows how many approved while it waits", () => {
     const facts = read('src/components/AppJobFacts.vue');
-    expect(facts).toMatch(/v-if="!collapsed && \(votes\.length \|\| waitingQuorum \|\| timedOut\)" class="af-job-votes"/);
+    expect(facts).toMatch(
+      /v-if="!collapsed && \(votes\.length \|\| waitingQuorum \|\| timedOut\)" class="af-job-votes"/,
+    );
     expect(facts).toMatch(/t\('jobs\.countOf', \{ n: waitingQuorum\.approvals, total: waitingQuorum\.required \}\)/);
     // a pure module : the start-up screen draws the card without the app's state
     expect(facts).toMatch(/import \{ approvalProgress \} from '@\/lib\/approvalProgress';/);

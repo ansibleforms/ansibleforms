@@ -12,15 +12,12 @@ import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Profile from '@/lib/Profile';
 import { useRouteTab } from '@/composables/useRouteTab';
+import { settingsTabs } from '@/config/settingsTabs';
 
 const { t } = useI18n();
 const authenticated = ref(false);
 
-const tabs = computed(() => [
-  { key: 'name', label: t('sidebar.name'), icon: 'font' },
-  { key: 'logo', label: t('sidebar.logo'), icon: 'image' },
-  { key: 'icon', label: t('sidebar.icon'), icon: 'bookmark' },
-]);
+const tabs = computed(() => settingsTabs('branding', t));
 const { activeTab, tabLink } = useRouteTab('name', (key) => ['name', 'logo', 'icon'].includes(key));
 // the title says the tab : Branding › Logo, each step a link
 const crumbs = computed(() => {

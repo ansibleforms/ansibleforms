@@ -85,7 +85,8 @@ describe("a list's New title and Add button", () => {
     expect(src).toContain("ownWords('deleteTitle') ||");
     expect(src).toContain('{{ deleteTitle }}');
     // a button starts with a capital, also where the noun comes first : Registry toevoegen
-    expect(src).toContain('words.charAt(0).toLocaleUpperCase(locale.value)');
+    expect(src).toContain('addButtonLabel(');
+    expect(read('lib/addLabel.js')).toContain('words.charAt(0).toLocaleUpperCase(locale)');
   });
 
   it("a wizard's buttons are a step's, the pager keeps a page's words", async () => {

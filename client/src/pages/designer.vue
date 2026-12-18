@@ -6,7 +6,8 @@ import { designerViews } from '@/config/designerViews';
 import { explorerColumns } from '@/config/fileExplorer';
 import { useSectionCounts, sectionChange } from '@/composables/useSectionCounts';
 import { wasHeld, rememberHeld } from '@/lib/designerHeld';
-import { DESIGNER_TAB_WIDTHS } from '@/lib/pageSkeleton';
+import { designerEditorTabs, DESIGNER_EDITORS } from '@/lib/pageSkeleton';
+import { pageShape } from '@/lib/pageShape';
 import { useExplorerResize } from '@/composables/useExplorerResize';
 import Lock from '@/lib/Lock';
 import { useAppStore } from '@/stores/app';
@@ -626,8 +627,11 @@ function selectTab(name) {
 // the page title : the open view's name and icon once the designer is started (the lock ours) ;
 // before that, or while somebody else holds it, the designer alone, as the header names it (the section, so the title is not Designer ›
 // Designer)
+// the designer started, or its sections' placeholders showing (it was the user's the last time) :
+// the title names the section the address does
+const titled = computed(() => !!lock.value?.match || sectionPlaceholders.value);
 const pageTitle = computed(() => {
-  if (!lock.value?.match) return { title: t('nav.designer'), icon: 'pen-to-square' };
+  if (!titled.value) return { title: t('nav.designer'), icon: 'pen-to-square' };
   const tab = tabs.find((x) => x.name === currentTab.value);
   return tab ? { title: tab.label(), icon: tab.icon } : { title: t('nav.designer'), icon: 'pen-to-square' };
 });
@@ -636,10 +640,10 @@ const pageTitle = computed(() => {
 // form in the forms view, the editor - Designer › Forms › Approval demo › Preview (the section
 // first, AppSettings)
 const titleCrumbs = computed(() => {
-  if (!lock.value?.match) return [];
+  if (!titled.value) return [];
   const tab = tabs.find((x) => x.name === currentTab.value);
   if (!tab) return [];
-  const formName = currentTab.value === 'Forms' ? currentFormName.value : '';
+  const formName = currentTab.value === 'Forms' ? currentFormName.value || formAsLeft() : '';
   const steps = [{ title: tab.label(), icon: tab.icon, to: designerPath(tab.name) }];
   if (formName) steps.push({ title: formName, icon: 'file-lines', to: designerPath(tab.name, formName) });
   const editor = {
@@ -652,10 +656,23 @@ const titleCrumbs = computed(() => {
   return steps;
 });
 
+/**
+ * The form the address names while the sections' placeholders show : its name as the page showed it
+ * when it was left (lib/pageShape.js ; the address has its slug).
+ *
+ * Returns:
+ *   string: the name ; empty when not known.
+ */
+function formAsLeft() {
+  if (!sectionPlaceholders.value || !addressOf(route.params).form) return '';
+  const crumbs = pageShape(route.path)?.crumbs;
+  return crumbs?.length === 4 ? crumbs[2] : '';
+}
+
 // the line under the title describes the open view once the designer is started, and
 // what the designer is for until then
 const tabDescription = computed(() => {
-  if (!lock.value?.match) return t('designer.offDescription');
+  if (!titled.value) return t('designer.offDescription');
   return tabs.find((tab) => tab.name === currentTab.value)?.description() || '';
 });
 
@@ -1400,7 +1417,12 @@ provide('designer', {
              and constants as tables (Visual) ; a form's preview -->
         <!-- while the sections' placeholders show : the editor's tabs as grey ones, in their place -->
         <template v-if="sectionPlaceholders" #tabs>
-          <AppSkeleton shape="tabs" :count="3" :widths="DESIGNER_TAB_WIDTHS" />
+          <AppSkeleton
+            shape="tabs"
+            :count="3"
+            :tabs="designerEditorTabs(t, currentTab)"
+            :activeTab="Math.max(0, DESIGNER_EDITORS.indexOf(editorView))"
+          />
         </template>
         <template v-else-if="lock && lock.match && loaded" #tabs>
           <ul class="nav nav-tabs mb-0 designer-tabs">

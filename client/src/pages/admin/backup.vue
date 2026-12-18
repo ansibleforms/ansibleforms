@@ -203,7 +203,7 @@ onMounted(async () => {
       </template>
       <!-- the record loading : its tab as a grey placeholder -->
       <template v-else-if="!loaded" #tabs>
-        <AppSkeleton shape="tabs" :count="tabs.length" />
+        <AppSkeleton shape="tabs" :tabs="tabs" />
       </template>
       <template #default>
         <div v-if="loaded && !record" class="empty-state">
@@ -245,7 +245,7 @@ onMounted(async () => {
       <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
            height and nothing moves when they come -->
       <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="[110, 100, 90]" />
+        <AppSkeleton shape="buttons" :widths="['downloadBackup', 'restoreBackup', 'delete']" />
       </template>
     </AppSettings>
   </AppSettingsPage>

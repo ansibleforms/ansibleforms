@@ -130,6 +130,21 @@
     margin-bottom: 0;
   }
 }
+/* the page size and the boxes on one line, at the right (BsPagination, and the pager's grey
+   placeholder, AppSkeleton) */
+.af-pager-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.af-page-size {
+  width: auto;
+}
+/* Previous and Next : a double arrow on their outer side, a little smaller than the words */
+.af-pager-arrow {
+  font-size: 0.8em;
+}
 /* a table without a card of its own (a list inside a dialog) : the pager right under it */
 .af-table-pager.af-table-pager-inline {
   margin: 0.5rem 0 0;

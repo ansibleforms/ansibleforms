@@ -28,11 +28,16 @@ import { languages, fallbackLanguage } from '@/config/languages';
 import dayjs from 'dayjs';
 import Time, { DATE_FORMATS } from '@/lib/Time';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
-import { roleOptionGroups, roleOptionDescription, roleOptionLabel, effectiveRoleOption } from '@/config/roles';
+import {
+  preferenceTabs,
+  mayNotify as mayNotifyUser,
+  permissionGroups as groupPermissions,
+  permissionTabs,
+  permissionIcon,
+} from '@/lib/profileContent';
 import BaseUrl from '@/lib/BaseUrl';
 import { neverExpires } from '@/lib/apiTokens';
 import { rememberSsoOrigin, ssoSettled, ssoReturning } from '@/lib/ssoReturn';
-import { hasPermission } from '@/lib/permission';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import {
@@ -107,63 +112,16 @@ const shownRoles = computed(() => (profile.value.roles || []).filter((r) => r !=
 // only local accounts have a password AnsibleForms can change ; ldap, Entra ID and oidc
 // passwords are managed by their own provider
 const isLocal = computed(() => profile.value.type == 'local');
-// the options in their groups, as the role's page shows them (config/roles.js) ; an option the
-// server sends that is in no group (a hand-written key) lands in "other", under its own name
-const PERMISSION_GROUPS = [
-  ...roleOptionGroups.map((g) => ({ name: g.name, title: () => t(g.title), keys: g.keys })),
-  { name: 'other', title: () => t('profilePage.groupOther'), keys: [] },
-];
-const permissionGroups = computed(() => {
-  const opts = profile.value.options || {};
-  // showExtraVars (capital V) is the server's legacy spelling of showExtravars, listed under
-  // jobs : not shown twice
-  const grouped = new Set([...PERMISSION_GROUPS.flatMap((g) => g.keys), 'showExtraVars']);
-  return (
-    PERMISSION_GROUPS.map((g) => {
-      const keys = g.keys.filter((k) => k in opts);
-      if (g.name === 'other') keys.push(...Object.keys(opts).filter((k) => !grouped.has(k)));
-      // what applies (config/roles.js effectiveRoleOption) : an option included in another that is on
-      // is allowed, one missing the option it needs is not - and the row says why
-      const options = keys.map((k) => {
-        const eff = effectiveRoleOption(opts, k);
-        const note = eff.includedBy
-          ? t('settings.settingsPage.roleOptionIncluded', { option: roleOptionLabel(t, eff.includedBy) })
-          : eff.needs
-            ? t('settings.settingsPage.roleOptionNeeds', { option: roleOptionLabel(t, eff.needs) })
-            : '';
-        return {
-          key: k,
-          description: roleOptionDescription(t, te, k),
-          value: eff.value,
-          note,
-          access: eff.value ? t('profilePage.allowed') : t('profilePage.notAllowed'),
-        };
-      });
-      return { name: g.name, title: g.title(), options, allowed: options.filter((o) => o.value).length };
-    })
-      .filter((g) => g.options.length)
-      // the tabs in alphabetical order of their title, in the user's language ; Other last
-      .sort((a, b) => (a.name === 'other') - (b.name === 'other') || a.title.localeCompare(b.title, locale.value))
-  );
-});
+// the options in their groups, a tab each (lib/profileContent.js, the start-up screen draws them too)
+const permissionGroups = computed(() => groupPermissions(t, te, locale.value, profile.value.options));
 
 const view = computed(() => VIEWS.find((v) => v.name === currentView.value));
 // desktop notifications are offered only to a user who sees its jobs
-const mayNotify = computed(() => hasPermission(store.profile?.options, 'showJobs'));
+const mayNotify = computed(() => mayNotifyUser(store.profile?.options));
 // Preferences in tabs, kept in the address (/profile/preferences/<tab>) : the theme, the layout (the
 // forms view and the menu width), dates and times, the language, and the notifications for a user
-// who sees its jobs
-const prefTabs = computed(() => [
-  { key: 'theme', label: t('profilePage.tabTheme'), icon: 'palette' },
-  // the others in alphabetical order of their title, in the user's language ; the layout's key stays
-  // appearance, the tab's name before
-  ...[
-    { key: 'appearance', label: t('profilePage.tabLayout'), icon: 'table-columns' },
-    { key: 'datetime', label: t('profilePage.tabDateTime'), icon: 'clock' },
-    { key: 'language', label: t('profilePage.tabLanguage'), icon: 'language' },
-    ...(mayNotify.value ? [{ key: 'notifications', label: t('profilePage.tabNotifications'), icon: 'bell' }] : []),
-  ].sort((a, b) => a.label.localeCompare(b.label, locale.value)),
-]);
+// who sees its jobs (lib/profileContent.js)
+const prefTabs = computed(() => preferenceTabs(t, locale.value, store.profile?.options));
 // a permission group's table : the option, what it allows (and why it applies or not), whether the
 // user has it ; the description searched with its note
 const permissionColumns = computed(() => [
@@ -171,22 +129,13 @@ const permissionColumns = computed(() => [
   { key: 'description', label: t('profilePage.columnDescription'), value: (o) => `${o.description} ${o.note}` },
   { key: 'access', label: t('profilePage.columnAccess'), keep: true, end: true, class: 'text-end' },
 ]);
-// a permission group's icon : as its place in the app
-const PERMISSION_ICONS = { settings: 'gear', designer: 'pen-to-square', jobs: 'history', access: 'user-shield' };
-const permissionIcon = (name) => PERMISSION_ICONS[name] || 'ellipsis';
 // the open view's tabs : Preferences' ; Password one tab of its own (every settings page a table or
 // a page in tabs) ; the others none (cards of their own, or the API token's table)
 const viewTabs = computed(() => {
   if (currentView.value === 'preferences') return prefTabs.value;
   if (currentView.value === 'password') return [{ key: 'change', label: t('nav.changePassword'), icon: 'key' }];
   // a tab per group of options, how many of them are allowed beside its name
-  if (currentView.value === 'permissions')
-    return permissionGroups.value.map((g) => ({
-      key: g.name,
-      label: g.title,
-      icon: permissionIcon(g.name),
-      count: `${g.allowed}/${g.options.length}`,
-    }));
+  if (currentView.value === 'permissions') return permissionTabs(permissionGroups.value);
   return [];
 });
 const { activeTab: prefTab, tabLink: prefTabLink } = useRouteTab(

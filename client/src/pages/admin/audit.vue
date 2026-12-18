@@ -7,8 +7,16 @@ import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers.js';
 import { PILL } from '@/lib/tableCells';
 import { periodOf, pickLabel, yearRange } from '@/lib/datePick';
+import { rememberListRows, pagedRows } from '@/lib/listSkeleton';
+import { startPageSize, PAGE_SIZES } from '@/lib/tableFit';
+import { tableSkeleton, pagerSkeleton, filtersSkeleton } from '@/lib/pageSkeleton';
+import { useRoute } from 'vue-router';
 
 const { t, te, locale } = useI18n();
+const route = useRoute();
+// the pager as it was when the page was last left, drawn grey until the first read
+const keptPager = pagerSkeleton(route.path);
+const greyFilters = filtersSkeleton(route.path);
 
 const authenticated = ref(false);
 const loading = ref(false);
@@ -17,13 +25,18 @@ const total = ref(0);
 const offset = ref(0);
 // seeded to match BsPagination's :perPage below, so its first emit is a no-op rather
 // than an immediate refetch at a different size
-const pageSize = ref(10);
+// the pager's size from the start (the one picked, else fitted the last time, else what the window
+// holds), so the first read asks for that many and the pager's fit does not read again
+const firstSize = startPageSize('audit', pagedRows(Infinity), PAGE_SIZES);
+const pageSize = ref(firstSize);
 // the (offset:limit) we last ASKED the server for. Comparing against what has already
 // arrived is not enough : the pager can emit twice before the first response lands,
 // and both emits would then pass the guard and fire duplicate requests.
 const lastRequest = ref('');
 const expanded = ref({});
 const facets = ref({ actions: [], actors: [] });
+// the facets read once : the filters shown (grey until then, as wide as they were)
+const facetsRead = ref(false);
 // a failed load must not read as 'nothing has ever been recorded'
 const loadFailed = ref(false);
 // bumped to remount BsPagination so a filter change really does go back to page 1
@@ -192,6 +205,8 @@ async function load() {
     const data = res.data?.records !== undefined ? res.data : res.data?.result;
     records.value = data?.records || [];
     total.value = data?.total || 0;
+    // how many, for the grey rows the next time it loads (lib/listSkeleton.js)
+    rememberListRows('audit-log', records.value.length);
     loadFailed.value = false;
     // Recover from an offset past the end. The retention sweep (or another admin) can
     // shrink the table under us; the empty branch then unmounts BsPagination, which is
@@ -218,6 +233,7 @@ async function loadFacets() {
   } catch {
     facets.value = { actions: [], actors: [] };
   }
+  facetsRead.value = true;
 }
 
 /**
@@ -303,32 +319,37 @@ onMounted(async () => {
         <!-- the filters : one group that wraps within itself (af-filter-group), so on a narrow row
              they take a second line and the buttons stay together at the right -->
         <div class="d-flex flex-wrap align-items-center gap-2 af-filter-group">
-          <!-- the period first : a year, a month of it, a day of that, All by default -->
-          <AppDatePick :model-value="period" :years="years" allow-all @change="onPeriod" />
-          <select
-            v-model="filterActor"
-            class="form-select"
-            style="width: auto; max-width: 14rem"
-            @change="applyFilters"
-          >
-            <option value="">{{ t('audit.allUsers') }}</option>
-            <option v-for="a in facets.actors" :key="'ac-' + a" :value="a">{{ a }}</option>
-          </select>
-          <select
-            v-model="filterAction"
-            class="form-select"
-            style="width: auto; max-width: 14rem"
-            @change="applyFilters"
-          >
-            <option value="">{{ t('audit.allActions') }}</option>
-            <option v-for="a in facets.actions" :key="'an-' + a" :value="a">{{ actionLabel(a) }}</option>
-          </select>
-          <select v-model="filterOutcome" class="form-select" style="width: auto" @change="applyFilters">
-            <option value="">{{ t('audit.allOutcomes') }}</option>
-            <option value="success">{{ t('audit.outcomeSuccess') }}</option>
-            <option value="failure">{{ t('audit.outcomeFailure') }}</option>
-            <option value="denied">{{ t('audit.outcomeDenied') }}</option>
-          </select>
+          <!-- their choices not read yet : grey, as wide as they were (a select would show narrow,
+               then widen once its users and actions come) -->
+          <AppSkeleton v-if="!facetsRead" shape="buttons" :widths="greyFilters" />
+          <template v-else>
+            <!-- the period first : a year, a month of it, a day of that, All by default -->
+            <AppDatePick :model-value="period" :years="years" allow-all @change="onPeriod" />
+            <select
+              v-model="filterActor"
+              class="form-select"
+              style="width: auto; max-width: 14rem"
+              @change="applyFilters"
+            >
+              <option value="">{{ t('audit.allUsers') }}</option>
+              <option v-for="a in facets.actors" :key="'ac-' + a" :value="a">{{ a }}</option>
+            </select>
+            <select
+              v-model="filterAction"
+              class="form-select"
+              style="width: auto; max-width: 14rem"
+              @change="applyFilters"
+            >
+              <option value="">{{ t('audit.allActions') }}</option>
+              <option v-for="a in facets.actions" :key="'an-' + a" :value="a">{{ actionLabel(a) }}</option>
+            </select>
+            <select v-model="filterOutcome" class="form-select" style="width: auto" @change="applyFilters">
+              <option value="">{{ t('audit.allOutcomes') }}</option>
+              <option value="success">{{ t('audit.outcomeSuccess') }}</option>
+              <option value="failure">{{ t('audit.outcomeFailure') }}</option>
+              <option value="denied">{{ t('audit.outcomeDenied') }}</option>
+            </select>
+          </template>
         </div>
         <!-- the filters at the left of the controls' row, Reset (the funnel crossed out, as the job
              output's Remove filter) and Refresh at its right -->
@@ -349,7 +370,11 @@ onMounted(async () => {
       </template>
       <template #default>
         <!-- the first load : the table's rows as grey placeholders (a reload keeps them shown) -->
-        <AppSkeleton v-if="loading && records.length === 0" shape="table" :count="10" />
+        <AppSkeleton
+          v-if="loading && records.length === 0"
+          shape="table"
+          v-bind="tableSkeleton(route.path, 'audit-log')"
+        />
         <div v-else-if="loadFailed" class="text-center text-muted py-4">
           <div class="fw-bold">{{ t('audit.failedLoad') }}</div>
         </div>
@@ -503,12 +528,14 @@ onMounted(async () => {
       </template>
       <!-- the pager : the rows shown, the page size and boxes, under the card as every table's -->
       <template #footer>
-        <div class="af-table-pager">
+        <!-- the first read : the pager grey as it was left, not one page then all of them -->
+        <AppSkeleton v-if="loading && records.length === 0 && keptPager" shape="pager" :pager="keptPager" />
+        <div v-else class="af-table-pager">
           <span class="af-table-count">{{ pageRange }}</span>
           <BsPagination
             :key="filterVersion"
             :dataList="pageIndexes"
-            :perPage="10"
+            :perPage="firstSize"
             :buttonsShown="7"
             name="audit"
             @change="onPageChange"

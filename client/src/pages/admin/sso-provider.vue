@@ -325,7 +325,7 @@ onMounted(async () => {
       </template>
       <!-- the record loading : its tabs as grey placeholders -->
       <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :count="tabs.length" />
+        <AppSkeleton shape="tabs" :tabs="tabs" />
       </template>
       <template #default>
         <div v-if="loaded && !provider" class="empty-state">

@@ -29,6 +29,7 @@ import { useRouteTab } from '@/composables/useRouteTab';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useSeedManaged } from '@/composables/useSeedManaged';
 import BsSwitch from '@/components/BsSwitch.vue';
+import { settingsTabs } from '@/config/settingsTabs';
 
 const { t } = useI18n();
 const authenticated = ref(false);
@@ -36,10 +37,7 @@ const authenticated = ref(false);
 const loaded = ref(false);
 
 // ─── tabs ─────────────────────────────────────────────────────────────────────
-const tabs = computed(() => [
-  { key: 'builtin', label: t('settings.interface.tabBuiltin'), icon: 'cube' },
-  { key: 'custom', label: t('settings.interface.tabCustom'), icon: 'pen-to-square' },
-]);
+const tabs = computed(() => settingsTabs('links', t));
 const { activeTab, tabLink } = useRouteTab('builtin', (key) => tabs.value.some((x) => x.key === key));
 // the title names the tab : Links › Custom, each step a link
 const crumbs = computed(() => {

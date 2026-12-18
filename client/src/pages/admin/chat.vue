@@ -7,6 +7,7 @@ import Profile from '@/lib/Profile';
 import State from '@/lib/State';
 import { useI18n } from 'vue-i18n';
 import { useEnvVars } from '@/composables/useEnvVars';
+import { settingsTabs } from '@/config/settingsTabs';
 
 const { t } = useI18n();
 const settings = computed(() => getSettings(t));
@@ -16,12 +17,7 @@ const testing = ref(false);
 // the page in tabs : General (the switch and what the assistant may do), the model provider, the
 // key it is called with (a credential), and the limits of a conversation ; each field of
 // settings.chat names its tab
-const tabs = computed(() => [
-  { key: 'general', label: t('settings.chat.tabGeneral'), icon: 'sliders' },
-  { key: 'model-provider', label: t('settings.chat.tabProvider'), icon: 'robot' },
-  { key: 'credentials', label: t('settings.chat.tabCredentials'), icon: 'key' },
-  { key: 'limits', label: t('settings.chat.tabLimits'), icon: 'gauge' },
-]);
+const tabs = computed(() => settingsTabs('chat', t));
 
 // the switch of the chat assistant : an environment variable, applied without a restart
 const { envItems, envEdits, envDirty, envRestartPending, loadEnvironmentVariables, saveEnvironmentVariables } =

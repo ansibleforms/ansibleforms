@@ -10,8 +10,10 @@ import { useWizard } from '@/composables/useWizard';
 import { requiredRoleDescription, roleWizardSteps } from '@/config/roles';
 import { toast } from 'vue-sonner';
 import BsDataTable from '@/components/BsDataTable.vue';
-import { tableControls } from '@/lib/listControls';
+import { tableButtons } from '@/lib/titleButtons';
 import { askConfirm } from '@/lib/confirmPrompt';
+import { rememberListRows } from '@/lib/listSkeleton';
+import { tableSkeleton } from '@/lib/pageSkeleton';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -294,6 +296,8 @@ onMounted(async () => {
   await Promise.all([load(), loadLocalNames()]);
   stampRoleFlags();
   loaded.value = true;
+  // how many, for the grey rows the next time it loads (lib/listSkeleton.js)
+  rememberListRows('roles', roles.value.length);
 });
 </script>
 <template>
@@ -339,7 +343,7 @@ onMounted(async () => {
         <div :id="toolsId" class="af-title-flow"></div>
         <!-- the first load : the table's controls as grey placeholders, so the title line has their
              room before they come (lib/listControls.js) -->
-        <AppSkeleton v-if="!loaded" shape="buttons" :widths="tableControls(!readOnly)" />
+        <AppSkeleton v-if="!loaded" shape="buttons" :widths="tableButtons('roles', { selectable: !readOnly })" />
       </template>
       <template #default>
         <div>
@@ -347,7 +351,7 @@ onMounted(async () => {
             {{ t('settings.common.failedToLoad') }} : {{ loadError }}
           </div>
           <!-- the first load : the table's rows as grey placeholders -->
-          <AppSkeleton v-if="!loaded" shape="table" :count="6" />
+          <AppSkeleton v-if="!loaded" shape="table" v-bind="tableSkeleton(router.currentRoute.value.path, 'roles')" />
           <div v-else-if="roles.length === 0" class="empty-state">
             <FaIcon icon="user-shield" class="empty-state-icon" />
             <span>{{ t('settings.settingsPage.noRoles') }}</span>

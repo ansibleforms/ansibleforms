@@ -27,6 +27,8 @@ import Time from '@/lib/Time';
 import { neverExpires } from '@/lib/apiTokens';
 import Helpers from '@/lib/Helpers';
 import { esc } from '@/lib/tableCells';
+import { tableButtons } from '@/lib/titleButtons';
+import { listColumns, listSkeletonRows, rememberListRows } from '@/lib/listSkeleton';
 
 const props = defineProps({
   url: { type: String, required: true },
@@ -85,6 +87,8 @@ async function load() {
     toast.error(Helpers.parseAxiosResponseError(err, t('apiTokens.failed')));
   } finally {
     loaded.value = true;
+    // how many, for the grey rows the next time it loads (lib/listSkeleton.js)
+    rememberListRows('tokens', Math.max(1, Math.min(tokens.value.length, 10)));
   }
 }
 
@@ -129,7 +133,11 @@ watch(loaded, (done) => done && emit('count', tokens.value.length));
     </template>
   </BsModal>
   <!-- the tokens in the list of the other pages, a row's menu to revoke one -->
-  <AppSkeleton v-if="!loaded" shape="table" :count="3" />
+  <AppSkeleton v-if="!loaded" shape="table" :count="listSkeletonRows('tokens')" :tableColumns="listColumns('tokens')" />
+  <!-- the table's search and buttons on the title line while it loads, grey (lib/titleButtons.js) -->
+  <Teleport v-if="!loaded && toolbarTo" defer :to="toolbarTo">
+    <AppSkeleton shape="buttons" :widths="tableButtons('tokens')" :delay="0" />
+  </Teleport>
   <BsDataTable
     v-else
     framed

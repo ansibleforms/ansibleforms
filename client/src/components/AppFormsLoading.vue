@@ -8,7 +8,10 @@
 /*  start-up screen (AppLoadingScreen) when the page to come is   */
 /*  the forms page : a sign-in, a single sign-on's way back or a  */
 /*  reload lands there with nothing on screen changing but the    */
-/*  tiles filling in.                                             */
+/*  tiles filling in. The placeholders show at once, as the       */
+/*  other pages' start-up screen (AppLoadingScreen, delay 0) : the*/
+/*  title never shows over a blank, and the page's own ones then  */
+/*  follow them without a delay of their own (AppSkeleton).       */
 /*                                                                */
 /*  @props:                                                       */
 /*      category: String - the category of the address (empty :  */
@@ -19,7 +22,8 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { sectionOf } from '@/lib/sections';
-import { useTileCount } from '@/lib/formTiles';
+import { formsToolbar, useTileCount } from '@/lib/formTiles';
+import Helpers from '@/lib/Helpers';
 // the grey tiles while the forms load : as many as fill the grid at this width (lib/formTiles.js)
 const tileCount = useTileCount();
 
@@ -59,10 +63,16 @@ const crumbs = computed(() => [
               :crumbs="crumbs"
               :description="t('forms.pageDescription')"
             >
-              <AppSkeleton shape="tiles" :count="tileCount" />
+              <template #headerActions>
+                <AppSkeleton shape="buttons" :widths="formsToolbar(Helpers.getCookie('forms_view_mode'))" :delay="0" />
+              </template>
+              <AppSkeleton shape="tiles" :count="tileCount" :delay="0" />
             </AppSettings>
             <AppSettings v-else bare title=" " icon="folder">
-              <AppSkeleton shape="tiles" :count="tileCount" />
+              <template #headerActions>
+                <AppSkeleton shape="buttons" :widths="formsToolbar(Helpers.getCookie('forms_view_mode'))" :delay="0" />
+              </template>
+              <AppSkeleton shape="tiles" :count="tileCount" :delay="0" />
             </AppSettings>
           </div>
         </div>

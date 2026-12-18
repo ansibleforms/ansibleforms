@@ -5,12 +5,13 @@
 /*  system tasks). Read once as the user enters the site (the     */
 /*  header, components/AppNav.vue), so the menu has them when     */
 /*  the jobs pages open ; kept with the menus' memory             */
-/*  (lib/menuMemory.js), forgotten at logout.                     */
+/*  (lib/menuMemory.js), across a reload too (read again then),   */
+/*  forgotten at logout.                                          */
 /*                                                                */
 /******************************************************************/
 import axios from 'axios';
 import { mayOpen } from '@/lib/routePermission';
-import { remembered } from '@/lib/menuMemory';
+import { remembered, fromReload } from '@/lib/menuMemory';
 
 // the preload being read, shared while it is in flight
 let preloading = null;
@@ -87,8 +88,10 @@ export function preloadJobsMenu(options) {
   if (!options) return Promise.resolve();
   if (preloading) return preloading;
   const jobs = lastJobs();
-  const needJobs = !!options.showJobs && jobs.value == null;
-  const needFuture = Object.values(futureCounts().value).some((v) => v === undefined);
+  // never read, or only the copy a reload drew the menu with : read (again)
+  const staleJobs = () => jobs.value == null || fromReload('jobs');
+  const needJobs = !!options.showJobs && staleJobs();
+  const needFuture = Object.values(futureCounts().value).some((v) => v === undefined) || fromReload('jobsFuture');
   if (!needJobs && !needFuture) return Promise.resolve();
   preloading = Promise.all([
     needJobs &&
@@ -96,7 +99,7 @@ export function preloadJobsMenu(options) {
         .get('/api/v2/job')
         .then((result) => {
           // the menu's own read may have come first : it is the fresher
-          if (jobs.value == null) jobs.value = result.data?.records || [];
+          if (staleJobs()) jobs.value = result.data?.records || [];
         })
         .catch(() => {
           // a hint : the menu reads them itself when it opens

@@ -51,7 +51,11 @@ const look = computed(
 const last = computed(() => look.value?.crumbs?.at(-1) || {});
 const crumbs = computed(() => (look.value?.crumbs?.length > 1 ? look.value.crumbs : []));
 // a form's fields take the card's whole width (wide), the settings pages' at most 40rem
-const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null);
+// (a profile's : 30rem, fieldMax)
+// the title's info (its "?") : as the page had it (look.info, lib/pageSkeleton.js), so the grey
+// title is as wide, saying the page loads until the page's own text is known
+const fieldWidth = (part) =>
+  part.wide ? { '--af-sk-field-max': 'none' } : part.fieldMax ? { '--af-sk-field-max': part.fieldMax } : null;
 </script>
 
 <template>
@@ -61,7 +65,7 @@ const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null
     :icon="last.icon || 'circle'"
     :crumbs="crumbs"
     :bare="!!look.bare"
-    :description="look.description || ''"
+    :description="look.info === false ? '' : look.description || i18n.t('common.loading')"
   >
     <template v-if="look.buttons && !$slots.headerActions" #actions>
       <AppSkeleton shape="buttons" :widths="look.buttons" :delay="delay" />
@@ -74,8 +78,22 @@ const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null
     <template v-else-if="look.headerActions" #headerActions>
       <AppSkeleton shape="buttons" :widths="look.headerActions" :delay="delay" />
     </template>
+    <!-- a page's filters (the audit log's) : at the row's left, as one group taking what the buttons
+         leave (af-filter-group) -->
+    <template v-else-if="look.filters" #headerActions>
+      <div class="d-flex flex-wrap align-items-center gap-2 af-filter-group">
+        <AppSkeleton shape="buttons" :widths="look.filters" :delay="delay" />
+      </div>
+    </template>
     <template v-if="look.tabs" #tabs>
-      <AppSkeleton shape="tabs" :count="look.tabs" :widths="look.tabWidths" :delay="delay" />
+      <AppSkeleton
+        shape="tabs"
+        :count="look.tabs"
+        :widths="look.tabWidths"
+        :tabs="look.tabItems || null"
+        :activeTab="look.tabActive || 0"
+        :delay="delay"
+      />
     </template>
     <!-- the content the caller already has : drawn instead of the placeholders -->
     <slot v-if="$slots.default"></slot>
@@ -88,8 +106,16 @@ const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null
               :shape="part.shape"
               :count="part.count"
               :toolbar="!!part.toolbar"
+              :tableColumns="part.tableColumns || null"
+              :help="!!part.help"
+              :fields="part.fields || null"
+              :form="part.form || null"
+              :tallRows="part.tallRows || null"
+              :headless="!!part.headless"
+              :empty="!!part.empty"
+              :rowHeights="part.rowHeights || null"
               :delay="delay"
-              :style="fieldWidth(part)"
+              :style="[fieldWidth(part), part.style]"
             />
           </div>
         </div>
@@ -98,10 +124,22 @@ const fieldWidth = (part) => (part.wide ? { '--af-sk-field-max': 'none' } : null
           :shape="part.shape"
           :count="part.count"
           :toolbar="!!part.toolbar"
+          :tableColumns="part.tableColumns || null"
+          :help="!!part.help"
+          :fields="part.fields || null"
+          :form="part.form || null"
+          :tallRows="part.tallRows || null"
+          :headless="!!part.headless"
+          :empty="!!part.empty"
+          :rowHeights="part.rowHeights || null"
           :delay="delay"
-          :style="fieldWidth(part)"
+          :style="[fieldWidth(part), part.style]"
         />
       </template>
+    </template>
+    <!-- the pager under its list as it was left (lib/pageShape.js), where the real one goes -->
+    <template v-if="look.pager" #footer>
+      <AppSkeleton shape="pager" :pager="look.pager" :delay="delay" />
     </template>
   </AppSettings>
 </template>
