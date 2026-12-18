@@ -5,7 +5,7 @@ import { DESIGNER_TABS } from '@/config/designerTabs';
 import { designerViews } from '@/config/designerViews';
 import { explorerColumns } from '@/config/fileExplorer';
 import { useSectionCounts, sectionChange } from '@/composables/useSectionCounts';
-import { wasHeld, rememberHeld } from '@/lib/designerHeld';
+import { wasHeld, rememberHeld, startAsked } from '@/lib/designerHeld';
 import { designerEditorTabs, DESIGNER_EDITORS } from '@/lib/pageSkeleton';
 import { pageShape } from '@/lib/pageShape';
 import { useExplorerResize } from '@/composables/useExplorerResize';
@@ -903,9 +903,11 @@ async function restoreBackup() {
  * the switch: the reload inside setLock/deleteLock re-renders it once the answer is known.
  */
 function onLockToggle(event) {
-  // the lock not read yet : the switch shows what it was the last time, and waits for the read
+  // the lock not read yet : the switch shows what it was the last time ; the click is kept and
+  // done once the lock is read (watch below), never lost (a click right after the page opens)
   if (!lockRead.value) {
     if (event?.target) event.target.checked = switchOn.value;
+    wantedOn.value = wantedOn.value === null ? !switchOn.value : null;
     return;
   }
   const held = !!lock.value?.match;
@@ -913,6 +915,33 @@ function onLockToggle(event) {
   if (held) releaseLock();
   else setLock();
 }
+
+// the state a click asked for before the lock was read : null when none
+const wantedOn = ref(null);
+/** The click made before the lock was read, done now that it is : when the lock is not already as
+ * asked, nor taken by somebody else (their switch, disabled, shows instead). */
+function doWanted() {
+  if (!lockRead.value || wantedOn.value === null) return;
+  const wanted = wantedOn.value;
+  wantedOn.value = null;
+  const held = !!lock.value?.match;
+  if (wanted === held || (lock.value?.lock && !held)) return;
+  if (held) releaseLock();
+  else setLock();
+}
+watch(lockRead, doWanted);
+// Start designer clicked on the switch the start-up screen or the page drew before it read the lock
+// (AppDesignerOffPage, lib/designerHeld.js) : started once the lock is read
+watch(
+  startAsked,
+  (asked) => {
+    if (!asked) return;
+    startAsked.value = false;
+    wantedOn.value = true;
+    doWanted();
+  },
+  { immediate: true },
+);
 
 async function releaseLock() {
   try {
@@ -1517,7 +1546,7 @@ provide('designer', {
               :class="switchOn ? 'text-success' : ''"
               style="margin-left: 0.75rem"
               role="button"
-              @click="lockRead && onLockToggle()"
+              @click="onLockToggle()"
             >
               <font-awesome-icon :icon="switchOn ? 'lock' : 'unlock'" size="sm" class="me-1" />{{
                 switchOn ? t('designer.lockedByMe') : t('designer.startDesigner')

@@ -9,7 +9,19 @@
 /*                                                                */
 /******************************************************************/
 
+import { shallowRef } from 'vue';
+
 const KEY = 'af_designer_held';
+
+// "Start designer" clicked before the page could take the lock (its switch drawn by the start-up
+// screen or before the lock is read, AppDesignerOffPage) : the page starts it once it has read the
+// lock (pages/designer.vue), so the click is never lost
+export const startAsked = shallowRef(false);
+
+/** Asks the designer to start, as soon as its page has read the lock. */
+export function askStart() {
+  startAsked.value = true;
+}
 
 /**
  * Whether the designer was the user's the last time its lock was read here.
@@ -41,4 +53,4 @@ export function rememberHeld(held) {
   }
 }
 
-export default { wasHeld, rememberHeld };
+export default { wasHeld, rememberHeld, askStart, startAsked };

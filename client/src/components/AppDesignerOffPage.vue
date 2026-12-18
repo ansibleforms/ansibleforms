@@ -1,4 +1,5 @@
 <script setup>
+import { askStart } from '@/lib/designerHeld';
 /******************************************************************/
 /*                                                                */
 /*  AppDesignerOffPage : the designer's page while it is off,     */
@@ -21,9 +22,10 @@ const { t } = useI18n();
     <template #headerActions>
       <BsSearch model-value="" disabled />
       <div class="form-check form-switch d-inline-flex align-items-center ms-3 mb-0">
-        <!-- as the page's own switch draws it (not greyed) ; a click waits for the page -->
-        <input class="form-check-input" type="checkbox" :checked="false" role="button" @click.prevent />
-        <label class="form-check-label" style="margin-left: 0.75rem">
+        <!-- as the page's own switch draws it (not greyed) ; a click is kept, and the page starts the
+             designer once it has read the lock (lib/designerHeld.js) -->
+        <input class="form-check-input" type="checkbox" :checked="false" role="button" @click.prevent="askStart()" />
+        <label class="form-check-label" style="margin-left: 0.75rem" role="button" @click="askStart()">
           <font-awesome-icon icon="unlock" size="sm" class="me-1" />{{ t('designer.startDesigner') }}
         </label>
       </div>
