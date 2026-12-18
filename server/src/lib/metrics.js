@@ -4,8 +4,8 @@
 /*  GET /metrics (an RTE), served only when                       */
 /*  METRICS_TOKEN is set, to a caller that sends it as a bearer   */
 /*  token. What a dashboard or an alert needs :                   */
-/*    - the process : cpu, memory, event loop lag, gc (prom-client */
-/*      defaults, af_ prefixed) ;                                 */
+/*    - the process : cpu, memory, event loop lag, gc (the        */
+/*      Prometheus client's defaults, af_ prefixed) ;             */
 /*    - http : requests and their duration, by mount and status ; */
 /*    - jobs : running and awaiting approval now, and how the     */
 /*      jobs of the last 24 hours ended ;                         */
@@ -14,7 +14,7 @@
 /*    - an RTE : the playbooks it runs now.                       */
 /*                                                                */
 /******************************************************************/
-import client from "prom-client";
+import client from "@prometheus-io/client";
 import { safeEqual, bearerToken } from "./safeEqual.js";
 
 export const registry = new client.Registry();
