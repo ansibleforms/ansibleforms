@@ -274,6 +274,8 @@ export default {
   jobs: {
     cantApproveOwnJob:
       "No pots aprovar la teva pròpia tasca: l'ha d'aprovar un altre aprovador",
+    cantApproveTwoStages:
+      "Has aprovat una etapa anterior d'aquesta tasca: un altre aprovador ha d'aprovar aquesta",
     mustProvideJobId: "Has d'indicar un jobid",
     abortRequested: "S'ha sol·licitat l'avortament de la tasca",
     failedAbort: "No s'ha pogut avortar la tasca",
@@ -298,6 +300,7 @@ export default {
     failedReject: "No s'ha pogut rebutjar la tasca",
     alreadyVoted: "Ja has votat en aquesta aprovació.",
     approvalCounted: "La teva aprovació de la feina {id} s'ha comptat: {count} de {required}.",
+    stagePassed: "La feina {id} ha superat l'etapa d'aprovació {passed} de {stages}: ha començat l'etapa {stage}.",
     failedVotes: "No s'han pogut llegir els vots d'aprovació",
     approved: "La tasca {id} s'ha aprovat",
     rejected: "La tasca {id} s'ha rebutjat",

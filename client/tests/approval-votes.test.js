@@ -38,7 +38,7 @@ describe("the job's votes", () => {
   it('lists them under the facts, folded with them', () => {
     expect(facts.indexOf('class="af-job-votes"')).toBeGreaterThan(facts.indexOf('</dl>'));
     expect(facts).toMatch(
-      /v-if="!collapsed && \(votes\.length \|\| waitingQuorum \|\| timedOut\)" class="af-job-votes"/,
+      /v-if="!collapsed && \(votes\.length \|\| waitingQuorum \|\| timedOut \|\| stages\.length\)" class="af-job-votes"/,
     );
   });
 

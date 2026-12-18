@@ -34,7 +34,9 @@ describe('what the job shows', () => {
 
   it("the job's card says the timeout decided", () => {
     const facts = read('src/components/AppJobFacts.vue');
-    expect(facts).toMatch(/v-if="!collapsed && \(votes\.length \|\| waitingQuorum \|\| timedOut\)"/);
+    expect(facts).toMatch(
+      /v-if="!collapsed && \(votes\.length \|\| waitingQuorum \|\| timedOut \|\| stages\.length\)"/,
+    );
     expect(facts).toMatch(/timedOut === 'approve' \? t\('jobs\.timedOutApproved'\) : t\('jobs\.timedOutRejected'\)/);
   });
 });
@@ -43,13 +45,11 @@ describe("a form's approval in the Designer", () => {
   const editor = read('src/components/AppFormVisualEditor.vue');
 
   it('writes the timeout only above 0, onTimeout only for approve', () => {
-    expect(editor).toMatch(/setNested\('approval', 'timeout', secondsField\(\$event\.target\.value\)\)/);
+    expect(editor).toMatch(/setStageKey\(nested\('approval'\), i, 'timeout', secondsField\(\$event\.target\.value\)\)/);
     expect(editor).toMatch(/return Number\.isInteger\(n\) && n > 0 \? n : undefined;/);
-    expect(editor).toMatch(
-      /setNested\('approval', 'onTimeout', \$event\.target\.value === 'approve' \? 'approve' : undefined\)/,
-    );
+    expect(editor).toMatch(/'onTimeout',\s*\$event\.target\.value === 'approve' \? 'approve' : undefined,/);
     // what a timeout decides is asked only when there is one
-    expect(editor).toMatch(/<div v-if="nested\('approval'\)\.timeout > 0">/);
+    expect(editor).toMatch(/<div v-if="s\.timeout > 0">/);
   });
 
   it('offers the timeout notification event', () => {

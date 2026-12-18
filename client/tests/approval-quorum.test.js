@@ -70,11 +70,11 @@ describe('who already voted is asked no more', () => {
   it("the job's card shows how many approved while it waits", () => {
     const facts = read('src/components/AppJobFacts.vue');
     expect(facts).toMatch(
-      /v-if="!collapsed && \(votes\.length \|\| waitingQuorum \|\| timedOut\)" class="af-job-votes"/,
+      /v-if="!collapsed && \(votes\.length \|\| waitingQuorum \|\| timedOut \|\| stages\.length\)" class="af-job-votes"/,
     );
     expect(facts).toMatch(/t\('jobs\.countOf', \{ n: waitingQuorum\.approvals, total: waitingQuorum\.required \}\)/);
     // a pure module : the start-up screen draws the card without the app's state
-    expect(facts).toMatch(/import \{ approvalProgress \} from '@\/lib\/approvalProgress';/);
+    expect(facts).toMatch(/import \{ approvalProgress, approvalStages \} from '@\/lib\/approvalProgress';/);
     expect(read('src/lib/approvalProgress.js')).not.toMatch(/^import /m);
   });
 });
@@ -116,7 +116,9 @@ describe('a workflow approval node', () => {
 describe("a form's approval", () => {
   it('writes required above one only', () => {
     const editor = read('src/components/AppFormVisualEditor.vue');
-    expect(editor).toMatch(/setNested\('approval', 'required', approversField\(\$event\.target\.value\)\)/);
+    expect(editor).toMatch(
+      /setStageKey\(nested\('approval'\), i, 'required', approversField\(\$event\.target\.value\)\)/,
+    );
     expect(editor).toMatch(/return Number\.isInteger\(n\) && n > 1 \? n : undefined;/);
   });
 });

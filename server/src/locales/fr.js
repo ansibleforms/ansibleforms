@@ -281,6 +281,8 @@ export default {
   jobs: {
     cantApproveOwnJob:
       "Vous ne pouvez pas approuver votre propre tâche : un autre approbateur doit l'approuver",
+    cantApproveTwoStages:
+      "Vous avez approuvé une étape précédente de cette tâche : un autre approbateur doit approuver celle-ci",
     mustProvideJobId: "Vous devez fournir un jobid",
     abortRequested: "Arret de tache demande",
     failedAbort: "Echec de l'arret de la tache",
@@ -305,6 +307,7 @@ export default {
     failedReject: "Echec du rejet de la tache",
     alreadyVoted: "Vous avez déjà voté sur cette approbation.",
     approvalCounted: "Votre approbation du job {id} est comptée : {count} sur {required}.",
+    stagePassed: "Le job {id} a passé l'étape d'approbation {passed} sur {stages} : l'étape {stage} commence.",
     failedVotes: "Echec de la lecture des votes d'approbation",
     approved: "La tache {id} a ete approuvee",
     rejected: "La tache {id} a ete rejetee",

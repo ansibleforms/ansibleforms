@@ -189,6 +189,27 @@
   margin-right: 0.375rem;
   color: var(--bs-danger);
 }
+/* a stage of an approval of several : the one running, and those not started yet */
+.af-vote-waiting {
+  margin-right: 0.375rem;
+  color: var(--bs-warning);
+}
+.af-vote-pending {
+  margin-right: 0.375rem;
+  color: var(--bs-secondary-color);
+}
+/* the chain of an approval's stages, above its votes */
+.af-job-stages {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  li {
+    overflow-wrap: anywhere;
+  }
+  li + li {
+    margin-top: 0.25rem;
+  }
+}
 .af-job-vote-time {
   margin-left: 0.375rem;
   color: var(--bs-secondary-color);

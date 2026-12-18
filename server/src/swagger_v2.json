@@ -3190,7 +3190,7 @@
             "comment": { "type": "string", "description": "What the approver says with the vote, optional ; kept in the vote trail" }
           } } } }
         },
-        "responses": { "200": { "description": "Job approved" }, "403": { "description": "Not an approver, or their own job" }, "404": { "description": "Not found" }, "409": { "description": "Not waiting for approval, or already voted" } }
+        "responses": { "200": { "description": "Job approved ; or the vote counted while the quorum is not reached ; or, for an approval of several stages, the stage passed and the next one started (waiting, stage, stages)" }, "403": { "description": "Not an approver of the stage running, their own job, or a stage after one they approved" }, "404": { "description": "Not found" }, "409": { "description": "Not waiting for approval, or already voted" } }
       }
     },
     "/job/{id}/reject": {
