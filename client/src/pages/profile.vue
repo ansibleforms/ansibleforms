@@ -130,6 +130,8 @@ const permissionColumns = computed(() => [
   { key: 'description', label: t('profilePage.columnDescription'), value: (o) => `${o.description} ${o.note}` },
   { key: 'access', label: t('profilePage.columnAccess'), keep: true, end: true, class: 'text-end' },
 ]);
+// the Approvals view's tabs : how many rows each holds, once read (AppProfileDelegations)
+const delegationCounts = ref({});
 // the open view's tabs : Preferences' ; Password one tab of its own (every settings page a table or
 // a page in tabs) ; the others none (cards of their own, or the API token's table)
 const viewTabs = computed(() => {
@@ -245,8 +247,6 @@ const tokenPagerId = `af-token-pager-${useId()}`;
 // button opens), and whether the user's roles let them delegate (no button otherwise)
 const delegations = ref(null);
 const delegationAllowed = ref(false);
-// how many rows each of its tabs holds, once read (the tabs' counts)
-const delegationCounts = ref({});
 // the New token wizard : its steps, the one shown, the furthest reached
 const tokenDialog = ref(false);
 const tokenStep = ref(0);
