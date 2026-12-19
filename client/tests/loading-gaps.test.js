@@ -92,3 +92,30 @@ describe('the lists that read their rows themselves keep their pager', () => {
     expect(src('pages/jobs.vue')).toMatch(/<AppSkeleton v-if="!isJobPage && !jobsLoaded && keptPager" shape="pager"/);
   });
 });
+
+describe('a list address with a word after it', () => {
+  it('names a record only by its records’ words', async () => {
+    const { isRecordWord } = await import('@/lib/pageSkeleton');
+    expect(isRecordWord('disclaimer', 'versions')).toBe(false);
+    expect(isRecordWord('disclaimer', '3')).toBe(true);
+    expect(isRecordWord('sso', 'providers')).toBe(false);
+    expect(isRecordWord('sso', '2')).toBe(true);
+    expect(isRecordWord('backups', '20261219093000')).toBe(true);
+    expect(isRecordWord('backups', 'latest')).toBe(false);
+    expect(isRecordWord('audit-log', '5')).toBe(false);
+    // the other lists : any word, a role's name too
+    expect(isRecordWord('roles', 'admin')).toBe(true);
+  });
+
+  it('draws /settings/disclaimer/versions as the disclaimers list, not a record', async () => {
+    const { pageSkeleton } = await import('@/lib/pageSkeleton');
+    const i18n = { t: (k) => k, te: () => false, locale: 'en' };
+    const look = pageSkeleton('/settings/disclaimer/versions', i18n, { showSettings: true });
+    expect(look.record).toBeFalsy();
+    expect(look.parts[0].shape).toBe('table');
+    expect(pageSkeleton('/settings/disclaimer/versions', i18n, { showSettings: true }).buttons).toEqual(
+      pageSkeleton('/settings/disclaimer', i18n, { showSettings: true }).buttons,
+    );
+    expect(pageSkeleton('/settings/disclaimer/4', i18n, { showSettings: true }).record).toBe(true);
+  });
+});

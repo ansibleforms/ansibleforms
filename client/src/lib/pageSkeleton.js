@@ -66,6 +66,31 @@ const SETTINGS_LISTS = [
   'labels',
   'builders',
 ];
+// the lists whose own address takes a word after it (their route's :tab?) : a record's address
+// only when that word is one of its records' (a disclaimer's number, a backup's 14 digits) ;
+// /settings/disclaimer/versions is the list itself. The audit log has no record page.
+const RECORD_WORDS = {
+  disclaimer: /^\d+$/,
+  sso: /^\d+$/,
+  backups: /^\d{14}$/,
+  'audit-log': null,
+};
+
+/**
+ * Whether the word after a list's address names one of its records (its page), not the list.
+ *
+ * Args:
+ *   page (string): the list's word (SETTINGS_LISTS).
+ *   word (string|undefined): the address's next word.
+ *
+ * Returns:
+ *   boolean: true for a record's address.
+ */
+export function isRecordWord(page, word) {
+  if (!(page in RECORD_WORDS)) return true;
+  return !!RECORD_WORDS[page]?.test(word || '');
+}
+
 /**
  * A profile view's tabs and content, as pages/profile.vue draws them (lib/profileContent.js) : the
  * account's tabs and the open one's rows, Preferences' tabs and the open tab's fields, Change password's tab and
@@ -252,7 +277,7 @@ function settingsPage(words, path, section, t, locale) {
   // a record of a list (/settings/users/3, /settings/roles/admin, /settings/users/ldap/jdoe) :
   // its name when the address carries it (not a number), then its tab ; its fields
   // (an SSO provider too : /settings/sso/2, beside the SSO page's tabs /settings/sso/providers)
-  const record = SETTINGS_LISTS.includes(page) || (page === 'sso' && /^\d+$/.test(rest[0] || ''));
+  const record = SETTINGS_LISTS.includes(page) && isRecordWord(page, rest[0]);
   if (record && rest.length) {
     const directory = ['ldap', 'azuread', 'oidc'].includes(rest[0]) && rest.length > 1;
     const word = directory ? rest[1] : rest[0];
