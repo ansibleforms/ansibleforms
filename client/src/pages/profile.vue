@@ -33,6 +33,7 @@ import {
   permissionGroups as groupPermissions,
   permissionTabs,
   permissionIcon,
+  notificationTabs,
 } from '@/lib/profileContent';
 import BaseUrl from '@/lib/BaseUrl';
 import { neverExpires } from '@/lib/apiTokens';
@@ -119,11 +120,12 @@ const permissionColumns = computed(() => [
   { key: 'description', label: t('profilePage.columnDescription'), value: (o) => `${o.description} ${o.note}` },
   { key: 'access', label: t('profilePage.columnAccess'), keep: true, end: true, class: 'text-end' },
 ]);
-// the open view's tabs : Preferences' ; Password one tab of its own (every settings page a table or
+// the open view's tabs : Preferences' ; Password and Notifications one tab of their own (every settings page a table or
 // a page in tabs) ; the others none (cards of their own, or the API token's table)
 const viewTabs = computed(() => {
   if (currentView.value === 'preferences') return prefTabs.value;
   if (currentView.value === 'password') return [{ key: 'change', label: t('nav.changePassword'), icon: 'key' }];
+  if (currentView.value === 'notifications') return notificationTabs(t);
   // a tab per group of options, how many of them are allowed beside its name
   if (currentView.value === 'permissions') return permissionTabs(permissionGroups.value);
   return [];

@@ -148,6 +148,19 @@ export const PREFERENCE_FIELDS = {
   ],
   language: [{ label: 'profilePage.language', help: 1 }],
 };
+/**
+ * The Notifications view's one tab, above its card, as Change password has its own : every
+ * profile view with a card of fields has a tab header naming it.
+ *
+ * Args:
+ *   t (function): vue-i18n's t.
+ *
+ * Returns:
+ *   object[]: { key, label, icon } of its tab.
+ */
+export function notificationTabs(t) {
+  return [{ key: 'desktop', label: t('profilePage.notifications'), icon: 'desktop' }];
+}
 // the Notifications view's switches, in their order (AppProfileNotifications)
 export const NOTIFICATION_FIELDS = [
   { label: 'profilePage.notifications', kind: 'switch', help: 1 },

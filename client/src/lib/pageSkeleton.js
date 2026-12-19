@@ -33,6 +33,7 @@ import {
   NOTIFICATION_FIELDS,
   PASSWORD_FIELDS,
   ACCOUNT_ROWS,
+  notificationTabs,
 } from '@/lib/profileContent';
 import TokenStorage from '@/lib/TokenStorage';
 import { listColumns, listSkeletonRows, pagedRows, listIsEmpty } from '@/lib/listSkeleton';
@@ -115,9 +116,16 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
     const tallRows = shown.slice(0, rows).flatMap((o, i) => (o.note ? [i + 1] : []));
     return { ...tabs, parts: [{ shape: 'table', count: rows, tableColumns: columns, tallRows }] };
   }
-  // the desktop notifications : their switches, one under the other
-  if (view === 'notifications')
-    return { parts: [{ shape: 'form', fields: NOTIFICATION_FIELDS.map(label), fieldMax: '30rem' }] };
+  // the desktop notifications : their tab, then their switches, one under the other
+  if (view === 'notifications') {
+    const { tabs, tabItems, tabActive } = withTabs(notificationTabs(t));
+    return {
+      tabs,
+      tabItems,
+      tabActive,
+      parts: [{ shape: 'form', fields: NOTIFICATION_FIELDS.map(label), fieldMax: '30rem' }],
+    };
+  }
   if (view === 'token') return { parts: [listTable('tokens')] };
   // the approval delegations : the user's own, then those to them, each a table
   if (view === 'approvals')
