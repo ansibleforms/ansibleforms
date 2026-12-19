@@ -28,7 +28,6 @@
 /*       itself is edited by ApprovalMessage.changed              */
 /*                                                                */
 /******************************************************************/
-import crypto from "crypto";
 import axios from "axios";
 import WebSocket from "ws";
 import logger from "./logger.js";
@@ -72,9 +71,13 @@ let teamsAskedWith = "";
 
 // ─── small helpers (pure : the tests read them) ───────────────────────────────
 
+// an id per distinct app-level token, in this process's memory only : a connection is kept by
+// it, so a log or a state never shows the token, and no hash of the secret is ever made
+const tokenIds = new Map();
+
 /**
- * The key a connection is kept by : a hash of its app-level token, never the token itself, so a
- * log or a state never shows it.
+ * The key a connection is kept by : an id given to each distinct app-level token (app-1,
+ * app-2...), never the token itself nor a hash of it, so a log or a state never shows it.
  *
  * Args:
  *   token (string): the app-level token.
@@ -83,7 +86,39 @@ let teamsAskedWith = "";
  *   string: the key.
  */
 export function tokenKey(token) {
-  return crypto.createHash("sha256").update(String(token)).digest("hex").slice(0, 16);
+  const value = String(token);
+  if (!tokenIds.has(value)) tokenIds.set(value, `app-${tokenIds.size + 1}`);
+  return tokenIds.get(value);
+}
+
+// the hosts of the Web API addresses the Slack app channels name (GovSlack, a test server) :
+// a click's response_url may point there too, besides Slack's own
+let apiHosts = new Set();
+
+/**
+ * The address a click's answer may be sent to : its response_url when it is Slack's own (https,
+ * slack.com or one of its subdomains, slack-gov.com) or on the host of a Slack app channel's
+ * Web API address ; null otherwise, so a forged payload never makes the server call elsewhere.
+ *
+ * Args:
+ *   responseUrl (string): the click's response_url.
+ *   hosts (Set<string>): the channels' Web API hosts.
+ *
+ * Returns:
+ *   string|null: the address, rebuilt from its parts, or null.
+ */
+export function safeResponseUrl(responseUrl, hosts = apiHosts) {
+  let url;
+  try {
+    url = new URL(String(responseUrl || ""));
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase();
+  const slack = ["slack.com", "slack-gov.com"].some((d) => host === d || host.endsWith(`.${d}`));
+  if (slack && url.protocol === "https:") return `https://${url.host}${url.pathname}${url.search}`;
+  if (hosts.has(url.host.toLowerCase()) && (url.protocol === "https:" || url.protocol === "http:")) return `${url.protocol}//${url.host}${url.pathname}${url.search}`;
+  return null;
 }
 
 /**
@@ -397,6 +432,17 @@ export function reconcileSlackSockets() {
         return;
       }
       const channels = ((await NotificationChannel.findAll()) || []).filter((c) => c.enabled && isSlackApp(c));
+      apiHosts = new Set(
+        channels
+          .map((c) => {
+            try {
+              return c.api_url ? new URL(c.api_url).host.toLowerCase() : null;
+            } catch {
+              return null;
+            }
+          })
+          .filter(Boolean),
+      );
       const wanted = new Map();
       tokenErrors.clear();
       for (const channel of channels) {
@@ -489,10 +535,11 @@ function reasonOf(err) {
  *   Promise<void>
  */
 async function reply(click, text) {
-  if (!click.responseUrl) return;
+  const url = safeResponseUrl(click.responseUrl);
+  if (!url) return;
   try {
     await axios({
-      url: click.responseUrl,
+      url,
       method: "POST",
       data: { response_type: "ephemeral", replace_original: false, text },
       timeout: REPLY_TIMEOUT_MS,

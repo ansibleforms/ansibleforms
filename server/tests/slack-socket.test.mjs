@@ -196,7 +196,19 @@ describe("the pure parts", () => {
   test("a token's key : stable, short, never the token", () => {
     expect(socket.tokenKey("xapp-1")).toBe(socket.tokenKey("xapp-1"));
     expect(socket.tokenKey("xapp-1")).not.toBe(socket.tokenKey("xapp-2"));
-    expect(socket.tokenKey("xapp-1")).toMatch(/^[0-9a-f]{16}$/);
+    expect(socket.tokenKey("xapp-1")).toMatch(/^app-\d+$/);
+    expect(socket.tokenKey("xapp-1")).not.toContain("xapp");
+  });
+
+  test("a click's answer goes only to Slack, or to a channel's own Web API host", () => {
+    expect(socket.safeResponseUrl("https://hooks.slack.com/actions/T1/1/x", new Set())).toBe("https://hooks.slack.com/actions/T1/1/x");
+    expect(socket.safeResponseUrl("https://hooks.slack-gov.com/actions/T1/1/x", new Set())).toBe("https://hooks.slack-gov.com/actions/T1/1/x");
+    expect(socket.safeResponseUrl("http://hooks.slack.com/actions/x", new Set())).toBeNull();
+    expect(socket.safeResponseUrl("https://evil.example.com/slack.com", new Set())).toBeNull();
+    expect(socket.safeResponseUrl("https://slack.com.evil.example/x", new Set())).toBeNull();
+    expect(socket.safeResponseUrl("http://169.254.169.254/latest", new Set())).toBeNull();
+    expect(socket.safeResponseUrl("not a url", new Set())).toBeNull();
+    expect(socket.safeResponseUrl("http://127.0.0.1:9788/respond/1", new Set(["127.0.0.1:9788"]))).toBe("http://127.0.0.1:9788/respond/1");
   });
 
   test("the waits grow, then stay at a minute", () => {
