@@ -30,24 +30,19 @@ import Time, { DATE_FORMATS } from '@/lib/Time';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
 import {
   preferenceTabs,
-  mayNotify as mayNotifyUser,
   permissionGroups as groupPermissions,
   permissionTabs,
   permissionIcon,
+  notificationTabs,
+  accountTabs,
 } from '@/lib/profileContent';
 import BaseUrl from '@/lib/BaseUrl';
 import { neverExpires } from '@/lib/apiTokens';
+import { delegationTabs } from '@/lib/delegations';
 import { rememberSsoOrigin, ssoSettled, ssoReturning } from '@/lib/ssoReturn';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
-import {
-  notificationsSupported,
-  notificationPermission,
-  notificationsActive,
-  turnNotificationsOn,
-  turnNotificationsOff,
-} from '@/lib/jobNotifications';
-import BsSwitch from '@/components/BsSwitch.vue';
+import AppProfileNotifications from '@/components/AppProfileNotifications.vue';
 import { SIDEBAR_WIDTH, sidebarWidth } from '@/config/sidebar';
 
 // INIT
@@ -116,12 +111,10 @@ const isLocal = computed(() => profile.value.type == 'local');
 const permissionGroups = computed(() => groupPermissions(t, te, locale.value, profile.value.options));
 
 const view = computed(() => VIEWS.find((v) => v.name === currentView.value));
-// desktop notifications are offered only to a user who sees its jobs
-const mayNotify = computed(() => mayNotifyUser(store.profile?.options));
 // Preferences in tabs, kept in the address (/profile/preferences/<tab>) : the theme, the layout (the
-// forms view and the menu width), dates and times, the language, and the notifications for a user
-// who sees its jobs (lib/profileContent.js)
-const prefTabs = computed(() => preferenceTabs(t, locale.value, store.profile?.options));
+// forms view and the menu width), dates and times, the language (lib/profileContent.js) ; the
+// desktop notifications have a view of their own (AppProfileNotifications)
+const prefTabs = computed(() => preferenceTabs(t, locale.value));
 // a permission group's table : the option, what it allows (and why it applies or not), whether the
 // user has it ; the description searched with its note
 const permissionColumns = computed(() => [
@@ -129,13 +122,24 @@ const permissionColumns = computed(() => [
   { key: 'description', label: t('profilePage.columnDescription'), value: (o) => `${o.description} ${o.note}` },
   { key: 'access', label: t('profilePage.columnAccess'), keep: true, end: true, class: 'text-end' },
 ]);
-// the open view's tabs : Preferences' ; Password one tab of its own (every settings page a table or
+// the Approvals view's tabs : how many rows each holds, once read (AppProfileDelegations)
+const delegationCounts = ref({});
+// the account's tabs : how many groups (once read : the token carries none) and roles beside theirs
+const accountCounts = computed(() => ({
+  groups: groupsKnown.value ? profile.value.groups.length : undefined,
+  roles: shownRoles.value.length,
+}));
+// the open view's tabs : Preferences' ; Password and Notifications one tab of their own (every settings page a table or
 // a page in tabs) ; the others none (cards of their own, or the API token's table)
 const viewTabs = computed(() => {
   if (currentView.value === 'preferences') return prefTabs.value;
   if (currentView.value === 'password') return [{ key: 'change', label: t('nav.changePassword'), icon: 'key' }];
+  if (currentView.value === 'notifications') return notificationTabs(t);
+  if (currentView.value === 'account') return accountTabs(t, accountCounts.value);
   // a tab per group of options, how many of them are allowed beside its name
   if (currentView.value === 'permissions') return permissionTabs(permissionGroups.value);
+  // the approval delegations : the user's own, and those to them, each with its count once read
+  if (currentView.value === 'approvals') return delegationTabs(t, delegationCounts.value);
   return [];
 });
 const { activeTab: prefTab, tabLink: prefTabLink } = useRouteTab(
@@ -242,6 +246,8 @@ const tokenPagerId = `af-token-pager-${useId()}`;
 // button opens), and whether the user's roles let them delegate (no button otherwise)
 const delegations = ref(null);
 const delegationAllowed = ref(false);
+// the Notifications view (AppProfileNotifications) : its draft saved by the title line's Save
+const notifications = ref(null);
 // the New token wizard : its steps, the one shown, the furthest reached
 const tokenDialog = ref(false);
 const tokenStep = ref(0);
@@ -461,11 +467,6 @@ const timezone = computed({
   set: (value) => Time.setPreference(value),
 });
 // the date format dates show in : the app's default until the user picks one (lib/Time.js)
-// desktop notifications (lib/jobNotifications.js) : only for a user who sees its jobs ; on once
-// the browser allows them, off when it blocks them (the note says how to allow them again)
-const canNotify = notificationsSupported();
-const notifyOn = ref(notificationsActive());
-const notifyBlocked = ref(notificationPermission() === 'denied');
 const dateFormat = computed({
   get: () => Time.datePattern(),
   set: (value) => Time.setDateFormat(value),
@@ -496,7 +497,6 @@ const PREF_GROUPS = {
   appearance: ['forms', 'menu'],
   datetime: ['timezone', 'date', 'preview'],
   language: ['language'],
-  notifications: ['notify'],
 };
 const prefTexts = computed(() => ({
   language: [t('profilePage.language'), t('profilePage.languageHint')],
@@ -506,7 +506,6 @@ const prefTexts = computed(() => ({
   timezone: [t('profilePage.timezone'), t('profilePage.timezoneHint')],
   date: [t('profilePage.dateFormat'), t('profilePage.dateFormatHint')],
   preview: [t('profilePage.preview')],
-  notify: [t('profilePage.notifications'), t('profilePage.notificationsHint')],
 }));
 function prefMatches(key) {
   const q = prefSearch.value.trim().toLowerCase();
@@ -525,17 +524,13 @@ const prefSpaced = (key) => {
   const group = Object.keys(PREF_GROUPS).find((g) => PREF_GROUPS[g].includes(key));
   return prefGroupShown(group)[0] !== key;
 };
-// searching : the tabs with a match (Notifications only for a user who sees its jobs)
-const prefHeads = computed(() =>
-  prefTabs.value
-    .map((x) => x.key)
-    .filter((g) => (g !== 'notifications' || mayNotify.value) && prefGroupShown(g).length),
-);
+// searching : the tabs with a match
+const prefHeads = computed(() => prefTabs.value.map((x) => x.key).filter((g) => prefGroupShown(g).length));
 
 // ─── preferences : a draft, saved by Save ─────────────────────────────────────
 // What the user picks is a draft until Save, as on every settings page : then each is applied
-// and kept in this browser (the language and forms view in cookies, the theme, zone, date format
-// and notifications in its storage). Leaving with a change unsaved asks first.
+// and kept in this browser (the language and forms view in cookies, the theme, zone and date
+// format in its storage). Leaving with a change unsaved asks first.
 function currentPreferences() {
   return {
     language: locale.value,
@@ -546,7 +541,6 @@ function currentPreferences() {
     menuWidth: String(sidebarWidth.value),
     timezone: store.timezone || 'UTC',
     dateFormat: Time.datePattern(),
-    notify: notifyOn.value,
   };
 }
 const draft = ref(currentPreferences());
@@ -567,8 +561,7 @@ watch([() => store.theme, locale, sidebarWidth], () => {
 });
 
 /**
- * Applies the draft : each preference changed is set and kept in this browser ; the
- * notifications ask the browser first, the first time (refused, they stay off).
+ * Applies the draft : each preference changed is set and kept in this browser.
  */
 async function savePreferences() {
   const d = draft.value;
@@ -586,16 +579,6 @@ async function savePreferences() {
   if (d.formsView !== was.formsView) setFormsView(d.formsView);
   if (d.timezone !== was.timezone) timezone.value = d.timezone;
   if (d.dateFormat !== was.dateFormat) dateFormat.value = d.dateFormat;
-  if (d.notify !== was.notify) {
-    if (d.notify) {
-      const answer = await turnNotificationsOn();
-      notifyOn.value = answer === 'granted';
-      notifyBlocked.value = answer === 'denied';
-    } else {
-      turnNotificationsOff();
-      notifyOn.value = false;
-    }
-  }
   draft.value = currentPreferences();
   savedPrefs.value = currentPreferences();
   toast.success(t('profilePage.preferencesSaved'));
@@ -607,10 +590,10 @@ onBeforeRouteUpdate((to, from) => {
   return askToLeave(savePreferences, () => prefsDirty.value);
 });
 
-// ─── account and permissions : searched ───────────────────────────────────────
-// a word typed in the title line's search narrows the view : the account's rows by their label or
-// a value (a group, a role, an LDAP or SSO group's whole name), the permissions by their option,
-// description or note ; another view starts with none
+// ─── permissions : searched ───────────────────────────────────────────────────
+// a word typed in the title line's search narrows the view : the permissions by their option,
+// description or note ; another view starts with none (the account's tables have their own, as
+// the lists)
 const viewSearch = ref('');
 const viewSearching = computed(() => !!viewSearch.value.trim());
 watch(currentView, () => {
@@ -628,28 +611,6 @@ const hit = (...texts) => {
     )
   );
 };
-// the account's rows : each shown when its label or one of its values has the word ; a row of
-// several values (groups, roles) keeps only those that have it, unless its label does
-const accountRows = computed(() => {
-  const groups = groupsKnown.value ? profile.value.groups : [];
-  const many = (label, values) => (hit(label) ? values : values.filter((v) => hit(v)));
-  return {
-    username: hit(t('profilePage.username'), profile.value.username),
-    loginType: hit(t('profilePage.loginType'), loginType.value.label),
-    groups: hit(t('profilePage.groups')) || groups.some((g) => hit(g)),
-    shownGroups: many(t('profilePage.groups'), groups),
-    roles: hit(t('profilePage.roles')) || shownRoles.value.some((r) => hit(r)),
-    shownRolesFiltered: many(t('profilePage.roles'), shownRoles.value),
-  };
-});
-const accountNone = computed(
-  () =>
-    viewSearching.value &&
-    !accountRows.value.username &&
-    !accountRows.value.loginType &&
-    !accountRows.value.groups &&
-    !accountRows.value.roles,
-);
 // the permission groups with a row that matches, as their tables filter them (AppLinkedTable : a
 // row by its cells)
 const shownPermissionGroups = computed(() =>
@@ -680,15 +641,8 @@ async function changePassword() {
   <div class="flex-shrink-0">
     <main class="d-flex flex-nowrap af-settings-layout">
       <BsSidebar :sections="sidebarSections" storageKey="af_profile_sidebar_collapsed" />
-      <!-- account, preferences and permissions lay out cards of their own ; password and the api
-           token sit in the page's card -->
-      <AppSettings
-        :title="view.label()"
-        :icon="view.icon"
-        :description="pageDescription"
-        :crumbs="crumbs"
-        :bare="currentView === 'account'"
-      >
+      <!-- every view in the page's card, under its tabs -->
+      <AppSettings :title="view.label()" :icon="view.icon" :description="pageDescription" :crumbs="crumbs">
         <!-- Preferences' tabs, Password's one, above the page's card -->
         <template
           v-if="
@@ -709,61 +663,10 @@ async function changePassword() {
           </ul>
         </template>
         <!-- ===================== account ===================== -->
+        <!-- a tab each for the user, its groups and its roles, a table each as the lists of
+             Settings > Access show them (AppProfileAccount) -->
         <template v-if="currentView === 'account'">
-          <div class="card">
-            <!-- who : the person's name when the sign-in brought one (ldap, Entra ID, openid
-                 connect), else the username - the username itself is a row below. Styled like
-                 the permissions tables' headers, without a border-bottom of its own : the list
-                 group under it draws that line (a list group in a card takes the card's border
-                 on top), so both would double it -->
-            <div class="card-body d-flex align-items-center af-identity py-2">
-              <span class="fw-semibold text-truncate">{{ profile.displayName || profile.username }}</span>
-            </div>
-            <!-- the details : a label column and its values, one row each -->
-            <ul class="list-group list-group-flush">
-              <li v-show="accountRows.username" class="list-group-item af-detail">
-                <span class="af-detail-label">{{ t('profilePage.username') }}</span>
-                <span class="af-detail-value">{{ profile.username }}</span>
-              </li>
-              <li v-show="accountRows.loginType" class="list-group-item af-detail">
-                <span class="af-detail-label">{{ t('profilePage.loginType') }}</span>
-                <span class="af-detail-value"
-                  ><FaIcon :icon="loginType.icon" class="text-body-secondary" style="margin-right: 0.2rem" />{{
-                    loginType.label
-                  }}</span
-                >
-              </li>
-              <li v-show="accountRows.groups" class="list-group-item af-detail">
-                <span class="af-detail-label"
-                  >{{ t('profilePage.groups') }}
-                  <span v-if="groupsKnown" class="af-count">{{ profile.groups.length }}</span></span
-                >
-                <!-- the groups are read from the server (the token does not carry them) : a grey bar
-                     until then, rather than "none yet" -->
-                <span v-if="!groupsKnown" class="af-detail-value"><AppSkeleton shape="inline" width="7rem" /></span>
-                <span v-else class="af-detail-value">
-                  <span v-for="g in accountRows.shownGroups" :key="g" class="badge af-chip"
-                    ><FaIcon icon="users" class="me-1" />{{ g }}</span
-                  >
-                  <span v-if="!profile.groups.length" class="text-body-secondary">{{ t('profilePage.noneYet') }}</span>
-                </span>
-              </li>
-              <li v-show="accountRows.roles" class="list-group-item af-detail">
-                <span class="af-detail-label"
-                  >{{ t('profilePage.roles') }} <span class="af-count">{{ shownRoles.length }}</span></span
-                >
-                <span class="af-detail-value">
-                  <span v-for="r in accountRows.shownRolesFiltered" :key="r" class="badge af-chip"
-                    ><FaIcon icon="user-shield" class="me-1" />{{ r }}</span
-                  >
-                  <span v-if="!shownRoles.length" class="text-body-secondary">{{ t('profilePage.noneYet') }}</span>
-                </span>
-              </li>
-              <li v-if="accountNone" class="list-group-item text-body-secondary fst-italic">
-                {{ t('settings.settingsPage.searchNone') }}
-              </li>
-            </ul>
-          </div>
+          <AppProfileAccount :tab="prefTab" :toolbarTo="'#' + tokenToolsId" :pagerTo="'#' + tokenPagerId" />
         </template>
 
         <!-- ===================== preferences ===================== -->
@@ -951,40 +854,6 @@ async function changePassword() {
               <div class="form-text">{{ t('profilePage.languageHint') }}</div>
             </div>
           </div>
-          <div v-if="mayNotify && prefGroupShown('notifications').length">
-            <template v-if="prefSearching">
-              <hr v-if="prefHeads[0] !== 'notifications'" class="mt-4 mb-0 af-search-line" />
-              <h6
-                class="fw-bold text-body-secondary af-search-tab"
-                :class="{ 'af-search-first': prefHeads[0] === 'notifications' }"
-              >
-                <FaIcon :icon="viewTabs.find((x) => x.key === 'notifications').icon" class="me-1" />{{
-                  viewTabs.find((x) => x.key === 'notifications').label
-                }}
-              </h6>
-            </template>
-            <div v-show="prefShown('notify')" :class="{ 'mt-4': prefSpaced('notify') }">
-              <label class="form-label fw-bold d-block" for="af-job-notifications">{{
-                t('profilePage.notifications')
-              }}</label>
-              <BsSwitch
-                id="af-job-notifications"
-                :model-value="draft.notify"
-                :disabled="!canNotify"
-                @change="draft.notify = $event.target.checked"
-                class="mb-0"
-              />
-              <div class="form-text">
-                {{
-                  !canNotify
-                    ? t('profilePage.notificationsUnsupported')
-                    : notifyBlocked
-                      ? t('profilePage.notificationsBlocked')
-                      : t('profilePage.notificationsHint')
-                }}
-              </div>
-            </div>
-          </div>
           <div v-if="prefSearching && !prefHeads.length" class="text-body-secondary fst-italic">
             {{ t('settings.settingsPage.searchNone') }}
           </div>
@@ -1086,10 +955,23 @@ async function changePassword() {
           </div>
         </template>
 
+        <!-- ===================== notifications ===================== -->
+        <!-- this browser's desktop notifications and which jobs raise one -->
+        <template v-else-if="currentView === 'notifications'">
+          <AppProfileNotifications ref="notifications" :search="viewSearch" />
+        </template>
+
         <!-- ===================== approvals ===================== -->
         <!-- the user's approval delegations and those to them ; New delegation on the title line -->
         <template v-else-if="currentView === 'approvals'">
-          <AppProfileDelegations ref="delegations" @allowed="delegationAllowed = $event" />
+          <AppProfileDelegations
+            ref="delegations"
+            :tab="prefTab"
+            :toolbarTo="'#' + tokenToolsId"
+            :pagerTo="'#' + tokenPagerId"
+            @allowed="delegationAllowed = $event"
+            @counts="delegationCounts = $event"
+          />
         </template>
 
         <!-- ===================== api token ===================== -->
@@ -1208,17 +1090,20 @@ async function changePassword() {
         <!-- the view's action, where the settings pages put their Save button : below the card,
              on the right, grey until the form can be sent, then the accent color -->
         <!-- the token list's pager, under the card as on the other lists -->
-        <template v-if="currentView === 'token'" #footer>
+        <template v-if="currentView === 'token' || currentView === 'approvals' || currentView === 'account'" #footer>
           <div :id="tokenPagerId"></div>
         </template>
         <!-- the token list's search and buttons, on the title line as on the other lists -->
         <template v-if="currentView === 'preferences'" #headerActions>
           <BsSearch v-model="prefSearch" />
         </template>
-        <template v-else-if="currentView === 'account' || currentView === 'permissions'" #headerActions>
+        <template v-else-if="currentView === 'permissions' || currentView === 'notifications'" #headerActions>
           <BsSearch v-model="viewSearch" />
         </template>
-        <template v-else-if="currentView === 'token'" #headerActions>
+        <template
+          v-else-if="currentView === 'token' || currentView === 'approvals' || currentView === 'account'"
+          #headerActions
+        >
           <div :id="tokenToolsId" class="af-title-flow"></div>
         </template>
         <template v-if="currentView === 'preferences'" #actions>
@@ -1226,7 +1111,12 @@ async function changePassword() {
             t('settings.common.save')
           }}</BsButton>
         </template>
-        <template v-else-if="currentView === 'approvals' && delegationAllowed" #actions>
+        <template v-else-if="currentView === 'notifications'" #actions>
+          <BsButton icon="save" :disabled="!notifications?.dirty" @click="notifications?.save()">{{
+            t('settings.common.save')
+          }}</BsButton>
+        </template>
+        <template v-else-if="currentView === 'approvals' && delegationAllowed && prefTab === 'mine'" #actions>
           <BsButton icon="plus" @click="delegations?.openNew()">{{ t('delegations.new') }}</BsButton>
         </template>
         <template v-else-if="(currentView === 'password' && isLocal) || currentView === 'token'" #actions>
@@ -1252,75 +1142,6 @@ async function changePassword() {
   color: var(--bs-secondary-color);
   font-weight: 600;
 }
-// the identity band at the top of the account card
-/* the line under the account's header : a table's light line (the list under it takes the card's
-   darker border on top otherwise) */
-.af-identity + .list-group {
-  border-top-color: var(--bs-border-color);
-}
-/* a card's header (the account's name, a permission group's name and count) : as tall as a table's
-   header (py-2 on it), its grey */
-.af-identity {
-  padding: 1.25rem;
-  background-color: var(--bs-tertiary-bg);
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
-}
-// a detail row : the label in a fixed column, the value next to it
-// every row as high as one with chips (3.5rem), whatever it holds ; more chips than fit
-// wrap and make that row taller only then. The label and the first line of values share
-// one line height (a chip's), and the row aligns them at its top : with many groups or
-// roles, the label stays on the first line instead of drifting to the middle of the row.
-$af-detail-line: 1.8rem;
-.af-detail {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  min-height: 3.5rem;
-  // the padding leaves room for the row's 1px bottom border, so a one-line row is 3.5rem
-  padding: calc((3.5rem - #{$af-detail-line} - 1px) / 2) 1.25rem;
-}
-.af-detail-label {
-  flex: 0 0 11rem;
-  line-height: $af-detail-line;
-  color: var(--bs-secondary-color);
-  font-weight: 500;
-}
-.af-detail-value {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: $af-detail-line;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  // the chips are spaced by the gap here, not by their own margin
-  .af-chip {
-    margin: 0;
-  }
-}
-.af-count {
-  display: inline-block;
-  // its own line height : the label's (a chip's) would make the count taller than the line
-  line-height: 1.5;
-  min-width: 1.4rem;
-  margin-left: 0.35rem;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  text-align: center;
-  background-color: var(--bs-secondary-bg);
-}
-.af-chip {
-  font-size: 0.85rem;
-  font-weight: 500;
-  margin: 0 0.35rem 0.35rem 0;
-  padding: 0.45em 0.8em;
-  color: var(--bs-body-color);
-  background-color: var(--bs-secondary-bg);
-  border: 1px solid var(--bs-border-color);
-}
-
 // one width for the fields of every view (password, api token, preferences) ; in a form (and
 // the New token wizard's details) only its fields have that width, so their help text below can
 // use the whole width, as in the preferences cards

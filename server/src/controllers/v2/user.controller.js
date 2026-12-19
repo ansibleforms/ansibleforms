@@ -17,6 +17,7 @@ import Token from '../../models/token.model.js';
 import { revokeUser } from '../../lib/tokenRevocation.js';
 import { revocationHorizonSeconds } from '../../lib/tokenLifetime.js';
 import { passwordProblem } from '../../lib/passwordPolicy.js';
+import { accountOf } from '../../lib/profileAccount.js';
 import RepoObjects from '../../lib/repoObjects/index.js';
 import { groupsBefore, groupIdsOfUser, membersSaved, userBefore, userSaved } from '../../lib/repoObjects/access.js';
 
@@ -327,6 +328,22 @@ const find = function(req, res) {
     res.json(RestResult.single(req.user.user));
 };
 
+/**
+ * Profile > Account : the signed-in user's own row, groups and roles, as the Users, Groups and
+ * Roles lists show them (lib/profileAccount.js) ; only the user's own, whatever it may read.
+ *
+ * Args:
+ *   req (object): the request, its session's user.
+ *   res (object): the response : { user, groups, roles }.
+ */
+const findAccount = async function(req, res) {
+    try {
+      res.json(RestResult.single(await accountOf(req.user.user)));
+    } catch(err) {
+      res.status(500).json(RestResult.error(err.toString()));
+    }
+};
+
 const deleteUser = async function(req, res) {
     try {
       await assertMayTouchAdmin(req, { userId: req.params.id });
@@ -355,6 +372,7 @@ export default {
   update,
   changePassword,
   find,
+  findAccount,
   delete: deleteUser,
   addGroup,
   removeGroup,

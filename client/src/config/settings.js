@@ -4302,6 +4302,8 @@ export default function getSettings(t) {
         {
           key: 'delegate_to',
           label: t('delegations.delegateTo'),
+          // the list's column : a delegation made, not the dialog's instruction
+          columnLabel: t('delegations.delegatedTo'),
           help: t('delegations.delegateToHelp'),
           required: true,
           icon: 'user-check',

@@ -180,7 +180,7 @@ describe('every switch of the app', () => {
       'src/pages/admin/sso-provider.vue': 1,
       'src/pages/admin/syslog-server.vue': 1,
       'src/pages/admin/user.vue': 1,
-      'src/pages/profile.vue': 1,
+      'src/components/AppProfileNotifications.vue': 1,
       'src/pages/schedule.vue': 1,
     };
     for (const [f, n] of Object.entries(expected)) {
@@ -195,7 +195,7 @@ describe('every switch of the app', () => {
       'src/pages/admin/notification-channel.vue': ['af-channel-enabled', 'af-channel-active'],
       'src/pages/admin/user.vue': ['af-sign-in'],
       'src/pages/schedule.vue': ['af-schedule-enabled'],
-      'src/pages/profile.vue': ['af-job-notifications'],
+      'src/components/AppProfileNotifications.vue': ['af-job-notifications'],
       'src/components/AppFormVisualEditor.vue': ['af-notif', 'af-appr'],
     };
     for (const [f, list] of Object.entries(ids)) {

@@ -109,3 +109,67 @@ export function inColumnOrder(columns, order) {
   let next = 0;
   return columns.map((c) => (order.includes(c.key) ? named[next++] : c));
 }
+
+// the fields whose values a list never shows : the API never returns them
+const SECRET_KEYS = new Set(['password', 'token', 'client_secret']);
+
+/**
+ * A list's columns from its fields (config/settings.js) : every field a possible column, so the
+ * user can show it with the column picker ; a hidden field's column hidden by default. Left out :
+ * a field that says so (noTable), a password-like one (the API never returns its value) and one
+ * without a label (a record's output, kept for a dialog : the picker would list it blank). The
+ * lists (AppAdminMulti) and Profile > Account (the user's own row) show the same columns.
+ *
+ * Args:
+ *   fields (object[]): the list's fields.
+ *   hooks (object): { selectRender(field) } - for a select field naming a parent list without a
+ *     render of its own, the render showing that list's label for the value (the lists know their
+ *     parent lists) ; none, its value as it is.
+ *
+ * Returns:
+ *   object[]: the columns, as BsDataTable takes them.
+ */
+export function fieldColumns(fields, { selectRender } = {}) {
+  return (fields || [])
+    .filter((f) => !f.noTable && !SECRET_KEYS.has(f.key) && f.type !== 'password' && (f.columnLabel || f.label))
+    .map((f) => {
+      const col = {
+        key: f.key,
+        // a column may have a shorter title than its field in the dialog (Forms, not Use for forms ?)
+        label: f.columnLabel || f.label,
+        sortable: f.sortable !== false,
+        filterable: f.filterable || false,
+        mobileHidden: f.mobileHidden || false,
+        // a field flagged hidden keeps that as the default visibility, but stays in the column
+        // picker so users can show it when wanted
+        defaultHidden: !!f.hidden,
+      };
+      // a field may set its column's width (a yes / no column as wide as its header)
+      if (f.width) col.width = f.width;
+      // and the table width it needs to be shown (a short column left out on a narrow screen)
+      if (f.hideBelow) col.hideBelow = f.hideBelow;
+      // and its alignment (a count : to the right)
+      if (f.align) col.align = f.align;
+      // how the column filters and sorts : a field can say so itself, and a checkbox or number
+      // field gets the matching filter by default
+      const filterType =
+        f.filterType || (f.type === 'checkbox' ? 'boolean' : f.type === 'number' ? 'number' : undefined);
+      if (filterType) col.filterType = filterType;
+      if (typeof f.sortValue === 'function') col.sortValue = f.sortValue;
+      // a field may bring its own cell renderer (see config/settings.js) : without it a datetime
+      // column shows the raw value it was sent
+      if (typeof f.render === 'function') {
+        col.render = f.render;
+      }
+      // a field-level render wins : the select branch would otherwise silently overwrite one the
+      // config deliberately supplied
+      if (f.type === 'select' && f.parent && typeof f.render !== 'function' && selectRender) {
+        col.render = selectRender(f);
+      }
+      // a yes / no column : a checkbox's, or a field's that says so (a radio of true / false)
+      if (f.type === 'checkbox' || f.columnType === 'checkbox') {
+        col.type = 'checkbox';
+      }
+      return col;
+    });
+}

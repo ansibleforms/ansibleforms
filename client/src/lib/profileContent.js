@@ -13,17 +13,16 @@ import { hasPermission } from '@/lib/permission';
 
 /**
  * Preferences' tabs : the theme first, the others in alphabetical order of their title in the
- * user's language ; the notifications for a user who sees its jobs.
+ * user's language. The notifications have a view of their own (Profile > Notifications).
  *
  * Args:
  *   t (Function): vue-i18n's translate function.
  *   locale (string): the user's language.
- *   options (object): the user's role options.
  *
  * Returns:
  *   Array: the tabs, { key, label, icon }.
  */
-export function preferenceTabs(t, locale, options) {
+export function preferenceTabs(t, locale) {
   return [
     { key: 'theme', label: t('profilePage.tabTheme'), icon: 'palette' },
     // the layout's key stays appearance, the tab's name before
@@ -31,7 +30,6 @@ export function preferenceTabs(t, locale, options) {
       { key: 'appearance', label: t('profilePage.tabLayout'), icon: 'table-columns' },
       { key: 'datetime', label: t('profilePage.tabDateTime'), icon: 'clock' },
       { key: 'language', label: t('profilePage.tabLanguage'), icon: 'language' },
-      ...(mayNotify(options) ? [{ key: 'notifications', label: t('profilePage.tabNotifications'), icon: 'bell' }] : []),
     ].sort((a, b) => a.label.localeCompare(b.label, locale)),
   ];
 }
@@ -149,20 +147,54 @@ export const PREFERENCE_FIELDS = {
     { label: 'profilePage.preview', kind: 'preview' },
   ],
   language: [{ label: 'profilePage.language', help: 1 }],
-  notifications: [{ label: 'profilePage.notifications', kind: 'switch', help: 1 }],
 };
+/**
+ * The Notifications view's one tab, above its card, as Change password has its own : every
+ * profile view with a card of fields has a tab header naming it.
+ *
+ * Args:
+ *   t (function): vue-i18n's t.
+ *
+ * Returns:
+ *   object[]: { key, label, icon } of its tab.
+ */
+export function notificationTabs(t) {
+  return [{ key: 'desktop', label: t('profilePage.notifications'), icon: 'desktop' }];
+}
+// the Notifications view's switches, in their order (AppProfileNotifications)
+export const NOTIFICATION_FIELDS = [
+  { label: 'profilePage.notifications', kind: 'switch', help: 1 },
+  { label: 'profilePage.notifyEnded', kind: 'radio', options: 3, help: 1 },
+  { label: 'profilePage.notifyFailed', kind: 'radio', options: 3, help: 1 },
+  { label: 'profilePage.notifyStarted', kind: 'radio', options: 3, help: 1 },
+  { label: 'profilePage.notifyScheduled', kind: 'radio', options: 3, help: 1 },
+  { label: 'profilePage.notifyApprove', kind: 'radio', options: 3, help: 1 },
+];
 export const PASSWORD_FIELDS = [
   { label: 'profilePage.currentPassword' },
   { label: 'profilePage.newPassword' },
   { label: 'profilePage.confirmPassword' },
 ];
 // the account's rows : each its label's key, its value's usual width, a count beside the label
-export const ACCOUNT_ROWS = [
-  { label: 'profilePage.username', value: '6rem' },
-  { label: 'profilePage.loginType', value: '5rem' },
-  { label: 'profilePage.groups', value: '7rem', count: true },
-  { label: 'profilePage.roles', value: '9rem', count: true },
-];
+/**
+ * The account's tabs : the user (name, username, login type), then its groups and its roles, a
+ * row each, how many beside their tab's name once known (the groups are read from the server :
+ * no count until then).
+ *
+ * Args:
+ *   t (function): vue-i18n's t.
+ *   counts (object): { groups, roles } - how many of each, undefined while unknown.
+ *
+ * Returns:
+ *   Array: the tabs, { key, label, icon, count }.
+ */
+export function accountTabs(t, counts = {}) {
+  return [
+    { key: 'user', label: t('profilePage.tabUser'), icon: 'user' },
+    { key: 'groups', label: t('profilePage.groups'), icon: 'users', count: counts.groups },
+    { key: 'roles', label: t('profilePage.roles'), icon: 'user-shield', count: counts.roles },
+  ];
+}
 
 export default {
   preferenceTabs,
@@ -172,5 +204,5 @@ export default {
   permissionTabs,
   PREFERENCE_FIELDS,
   PASSWORD_FIELDS,
-  ACCOUNT_ROWS,
+  accountTabs,
 };

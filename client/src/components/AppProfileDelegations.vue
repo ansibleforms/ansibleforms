@@ -3,7 +3,10 @@
 /*                                                                */
 /*  The profile's Approvals view : the user's approval            */
 /*  delegations (server/src/models/approvalDelegation.model.js),  */
-/*  a user away handing their approvals to another for a while.  */
+/*  a user away handing their approvals to another for a while,   */
+/*  in two tabs (the page's, lib/delegations.js delegationTabs),  */
+/*  each a table as the other lists have : its search, columns    */
+/*  and export on the page's title line, its pager under it.      */
 /*    My delegations : those that have not ended, each to remove  */
 /*      (one kept in a repository or by the config seed is        */
 /*      changed there, said on its row) ; New delegation (the     */
@@ -12,8 +15,14 @@
 /*  A user whose roles turn allowApprovalDelegation off is told   */
 /*  so instead of the New button.                                 */
 /*                                                                */
+/*  @prop tab: String - the tab open, mine or to-me               */
+/*  @prop toolbarTo: String - a selector the table's search and   */
+/*      buttons move to (the page's title line)                   */
+/*  @prop pagerTo: String - a selector its pager moves to         */
 /*  @emits allowed: Boolean - whether the user may delegate,      */
 /*      once read (the page shows New delegation then)            */
+/*  @emits counts: Object - { mine, toMe }, the rows of each      */
+/*      list once read, for the tabs' counts                      */
 /*  @expose openNew - opens the New delegation dialog             */
 /*                                                                */
 /******************************************************************/
@@ -23,9 +32,15 @@ import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import Helpers from '@/lib/Helpers';
 import { delegationColumns, keptElsewhere, userRefOf } from '@/lib/delegations';
+import { tableButtons } from '@/lib/titleButtons';
 
 const URL = '/api/v2/profile/delegations';
-const emit = defineEmits(['allowed']);
+const props = defineProps({
+  tab: { type: String, default: 'mine' },
+  toolbarTo: { type: String, default: null },
+  pagerTo: { type: String, default: null },
+});
+const emit = defineEmits(['allowed', 'counts']);
 const { t } = useI18n();
 
 // ─── the delegations ──────────────────────────────────────────────────────────
@@ -54,10 +69,13 @@ async function load() {
   } finally {
     loaded.value = true;
     emit('allowed', allowed.value);
+    emit('counts', { mine: mine.value.length, toMe: toMe.value.length });
   }
 }
 onMounted(load);
 
+// the tab open : Delegated to me, else the user's own
+const toMeOpen = computed(() => props.tab === 'to-me');
 // the columns : to whom (mine), whose (to me), from, to, why
 const mineColumns = computed(() => delegationColumns(t));
 const toMeColumns = computed(() => delegationColumns(t, { user: true, delegate: false }));
@@ -119,6 +137,7 @@ async function remove() {
   try {
     await axios.delete(`${URL}/${encodeURIComponent(row.id)}`);
     mine.value = mine.value.filter((x) => x.id !== row.id);
+    emit('counts', { mine: mine.value.length, toMe: toMe.value.length });
     toast.success(t('delegations.removed'));
   } catch (err) {
     toast.error(Helpers.parseAxiosResponseError(err, t('delegations.failed')));
@@ -192,12 +211,36 @@ async function remove() {
     </template>
   </BsModal>
 
+  <!-- while the lists are read : the open tab's table, and its search and buttons on the title
+       line, grey (lib/titleButtons.js), so nothing moves when they come -->
   <AppSkeleton v-if="!loaded" shape="table" :count="1" />
+  <Teleport v-if="!loaded && toolbarTo" defer :to="toolbarTo">
+    <AppSkeleton shape="buttons" :widths="tableButtons('delegations', { selectable: false })" :delay="0" />
+  </Teleport>
+  <!-- Delegated to me : who hands me their approvals, read only -->
+  <BsDataTable
+    v-else-if="toMeOpen"
+    key="to-me"
+    framed
+    :toolbarTo="toolbarTo"
+    :pagerTo="pagerTo"
+    :items="toMe"
+    :columns="toMeColumns"
+    :selectable="false"
+    linkColumn="none"
+    name="delegations-to-me"
+    :exportName="t('delegations.toMe')"
+    :empty="t('delegations.noneToMe')"
+  />
+  <!-- My delegations : each to remove, but one kept elsewhere -->
   <template v-else>
-    <!-- the user's roles do not let them delegate : said once, above the lists -->
+    <!-- the user's roles do not let them delegate : said once, above the list -->
     <div v-if="!allowed" class="text-body-secondary fst-italic mb-3">{{ t('delegations.notAllowed') }}</div>
-    <h6 class="fw-bold text-body-secondary">{{ t('delegations.mine') }}</h6>
     <BsDataTable
+      key="mine"
+      framed
+      :toolbarTo="toolbarTo"
+      :pagerTo="pagerTo"
       :items="mine"
       :columns="mineColumns"
       :selectable="false"
@@ -239,15 +282,5 @@ async function remove() {
         </div>
       </template>
     </BsDataTable>
-    <h6 class="fw-bold text-body-secondary mt-4">{{ t('delegations.toMe') }}</h6>
-    <BsDataTable
-      :items="toMe"
-      :columns="toMeColumns"
-      :selectable="false"
-      linkColumn="none"
-      name="delegations-to-me"
-      :exportName="t('delegations.toMe')"
-      :empty="t('delegations.noneToMe')"
-    />
   </template>
 </template>

@@ -1,9 +1,11 @@
 /******************************************************************/
 /*                                                                */
-/*  Desktop notifications for the signed-in user's jobs : one     */
-/*  when a job it launched ends (succeeded, failed, aborted...),  */
-/*  one when a job waits for its approval. Turned on per browser  */
-/*  in Profile > Preferences, after the browser's own permission. */
+/*  Desktop notifications of jobs : one when a job ends (its own, */
+/*  or anyone's for who sees every job), one when it fails, one   */
+/*  when a scheduled job ends, one when a job waits for its       */
+/*  approval. Turned on per browser in Profile > Notifications,   */
+/*  after the browser's own permission, with whose jobs each      */
+/*  event is told for.                                            */
 /*                                                                */
 /*  It hears the jobs change on the live stream the header        */
 /*  already follows (lib/liveEvents.js) and compares the user's   */
@@ -25,17 +27,58 @@ import { toast } from 'vue-sonner';
 import Helpers from '@/lib/Helpers';
 import BaseUrl from '@/lib/BaseUrl';
 import State from '@/lib/State';
+import { seesAllJobs } from '@/lib/jobActions';
 
 // ─── the browser's choice ────────────────────────────────────────────────────
 
-// on or off for this browser (Profile > Preferences)
+// on or off for this browser (Profile > Notifications ; Profile > Preferences before 7.12.0, the
+// same key, so the choice made there stays)
 const STORAGE_KEY = 'af_job_notifications';
+// which kinds of notification, in this browser (Profile > Notifications), as a JSON object ; none
+// kept yet : the defaults, which tell what was told before the kinds existed
+const KINDS_KEY = 'af_job_notifications_kinds';
+
+/**
+ * The kinds of notification and their defaults : five events, each told for whose jobs (a
+ * scope : 'off', 'mine' or 'all').
+ *   ended      a job ends, however it ended ; the jobs a schedule launched have their own choice
+ *   failed     a job ends without succeeding (NOT_SUCCESS), scheduled ones too
+ *   started    a schedule launches a job (jobs.schedule_id), seen first while it runs : the
+ *              same scopes as scheduled ; told once, apart from its end
+ *   scheduled  a job a schedule launched ends (jobs.schedule_id) : 'mine' the ones planned by
+ *              the user with Run later (they run under its name), 'all' every one, recurring
+ *              schedules included (they run as the schedule service)
+ *   approve    a job stops for an approval : 'mine' the ones the user may give (its current
+ *              stage's approver), 'all' every one, whoever may give it
+ * 'all' is for who sees every user's jobs (jobActions seesAllJobs) ; for anybody else it reads as
+ * 'mine'.
+ */
+export const DEFAULT_KINDS = Object.freeze({
+  ended: 'mine',
+  failed: 'off',
+  started: 'off',
+  scheduled: 'off',
+  approve: 'mine',
+});
+
+// whose jobs an event is told for : none, the user's own, everyone's
+export const SCOPES = Object.freeze(['off', 'mine', 'all']);
+// the events told for whose jobs, in the view's order
+export const SCOPED_KINDS = Object.freeze(['ended', 'failed', 'started', 'scheduled', 'approve']);
+// the events told from the jobs looked at (wantsAllJobs) : a job that starts or ends
+const LISTED_KINDS = Object.freeze(['ended', 'failed', 'started', 'scheduled']);
+
+// the statuses of a job that did not succeed : every end but success (Jobs fail)
+export const NOT_SUCCESS = ['warning', 'failed', 'aborted', 'rejected', 'abandoned'];
 
 // the statuses a job ends with : the jobs menu's Past
 export const FINAL_STATUSES = ['success', 'warning', 'failed', 'aborted', 'rejected', 'abandoned'];
 
 // how many of the user's newest jobs are compared : a job ending is one of its latest
 const MINE_SHOWN = 25;
+// how many of everyone's newest jobs are compared, when anyone's jobs are told : more of them
+// start and end in the same while
+const ALL_SHOWN = 50;
 // how many of the newest jobs are searched for the ones waiting for its approval
 const APPROVALS_SHOWN = 50;
 
@@ -91,6 +134,138 @@ function saveChoice(on) {
 }
 
 /**
+ * The kinds chosen before 7.12.0's scopes, as the scopes that tell the same jobs : Jobs I launched
+ * end and My scheduled jobs (booleans) become My jobs and My schedules ; with Only failed jobs,
+ * both become Jobs fail for my jobs (it covers the scheduled ones too) ; Jobs waiting for my
+ * approval becomes Mine to approve.
+ *
+ * Args:
+ *   old (object): { ended, approve, failedOnly, planned }, booleans, some missing.
+ *
+ * Returns:
+ *   object: { ended, failed, started, scheduled, approve }.
+ */
+export function migrateKinds(old) {
+  const ended = old?.ended !== false;
+  const planned = old?.planned !== false;
+  const approve = old?.approve === false ? 'off' : 'mine';
+  if (old?.failedOnly === true)
+    return { ended: 'off', failed: ended || planned ? 'mine' : 'off', started: 'off', scheduled: 'off', approve };
+  return {
+    ended: ended ? 'mine' : 'off',
+    failed: 'off',
+    started: 'off',
+    scheduled: planned ? 'mine' : 'off',
+    approve,
+  };
+}
+
+/**
+ * The kinds of notification chosen in this browser : the defaults for those never chosen (an
+ * older browser, a new kind), the choices made before the scopes turned into them (migrateKinds).
+ *
+ * Returns:
+ *   object: { ended, failed, started, scheduled, approve }, each a scope of SCOPES.
+ */
+export function notificationKinds() {
+  let kept;
+  try {
+    kept = JSON.parse(localStorage.getItem(KINDS_KEY) || '{}') || {};
+  } catch {
+    kept = {};
+  }
+  if (typeof kept !== 'object') kept = {};
+  // kept as booleans before the scopes : read as the scopes that tell the same
+  if (typeof kept.ended === 'boolean' || 'failedOnly' in kept || 'planned' in kept) kept = migrateKinds(kept);
+  // the approvals alone kept as a switch (their scope came after the others') : on, the user's own
+  if (typeof kept.approve === 'boolean') kept = { ...kept, approve: kept.approve ? 'mine' : 'off' };
+  const kinds = { ...DEFAULT_KINDS };
+  for (const key of SCOPED_KINDS) if (SCOPES.includes(kept[key])) kinds[key] = kept[key];
+  return kinds;
+}
+
+/**
+ * Keeps the kinds of notification in this browser.
+ *
+ * Args:
+ *   kinds (object): { ended, failed, started, scheduled, approve } ; the others are left out, a value
+ *     that is none of its own takes its default.
+ */
+export function saveNotificationKinds(kinds) {
+  const kept = {};
+  for (const key of SCOPED_KINDS) kept[key] = SCOPES.includes(kinds?.[key]) ? kinds[key] : DEFAULT_KINDS[key];
+  try {
+    localStorage.setItem(KINDS_KEY, JSON.stringify(kept));
+  } catch {
+    // storage refused (a private window) : the choice lasts as long as the page
+  }
+}
+
+/**
+ * Whether a scope takes in a job : 'all' every job (for who sees them all, else as 'mine'),
+ * 'mine' the user's own, 'off' none.
+ *
+ * Args:
+ *   scope (string): one of SCOPES.
+ *   job (object): the job, { user, user_type }.
+ *   who (object): { profile (the signed-in user), seesAll (it sees every user's jobs) }.
+ *
+ * Returns:
+ *   boolean: true when the job is in it.
+ */
+function inScope(scope, job, { profile, seesAll } = {}) {
+  if (scope === 'all' && seesAll) return true;
+  if (scope === 'all' || scope === 'mine') return isOwnJob(job, profile);
+  return false;
+}
+
+/**
+ * Whether anyone's jobs are looked at : an event told for all of them, for who sees them all.
+ *
+ * Args:
+ *   kinds (object): the kinds chosen (notificationKinds).
+ *   seesAll (boolean): the user sees every user's jobs.
+ *
+ * Returns:
+ *   boolean: true when everyone's jobs are read, not only the user's.
+ */
+export function wantsAllJobs(kinds, seesAll) {
+  return !!seesAll && LISTED_KINDS.some((key) => kinds?.[key] === 'all');
+}
+
+/**
+ * Whether a job that ended or waits is told, by the kinds chosen : an ended job by Jobs end (a
+ * job no schedule launched), by Jobs fail (it did not succeed) or by Scheduled jobs end (a
+ * schedule launched it), each for whose jobs it is set to ; a job waiting for approval by Jobs
+ * waiting for approval : Mine to approve when the user may give it (mayApprove), Anyone's every
+ * one (for who sees them all, else as Mine to approve) ; a scheduled job that starts by
+ * Scheduled jobs start. However many of them take it in, a job is told once for each event.
+ *
+ * Args:
+ *   job (object): the job, { status, schedule_id, user, user_type }.
+ *   kind (string): 'ended', 'started' or 'approve'.
+ *   kinds (object): the kinds chosen (notificationKinds).
+ *   who (object): { profile (the signed-in user, { username, type }), seesAll (it sees every
+ *     user's jobs) }.
+ *
+ * Returns:
+ *   boolean: true when it is told.
+ */
+export function shouldTell(job, kind, kinds = DEFAULT_KINDS, who = {}) {
+  if (kind === 'approve') {
+    if (kinds.approve === 'all' && who.seesAll) return true;
+    return (kinds.approve === 'mine' || kinds.approve === 'all') && mayApprove(job, who.profile);
+  }
+  const scheduled = Number(job?.schedule_id) > 0;
+  if (kind === 'started') return scheduled && inScope(kinds.started, job, who);
+  if (kind !== 'ended') return false;
+  if (!scheduled && inScope(kinds.ended, job, who)) return true;
+  if (NOT_SUCCESS.includes(job?.status) && inScope(kinds.failed, job, who)) return true;
+  if (scheduled && inScope(kinds.scheduled, job, who)) return true;
+  return false;
+}
+
+/**
  * Whether notifications are sent : turned on, and allowed by the browser.
  *
  * Returns:
@@ -131,6 +306,7 @@ export function turnNotificationsOff() {
 const seen = new Map(); // job id -> its status when last seen
 let primed = false; // the first look only learns : jobs that ended before say nothing
 let newestAtPrime = 0; // a job newer than this one appeared since : it was launched since
+let readingAll = false; // the last look read everyone's jobs, not only the user's
 
 /**
  * Forgets what was seen : the next look learns again, telling nothing.
@@ -139,6 +315,7 @@ function reset() {
   seen.clear();
   primed = false;
   newestAtPrime = 0;
+  readingAll = false;
 }
 
 // ─── deciding ────────────────────────────────────────────────────────────────
@@ -227,27 +404,32 @@ export function mayApprove(job, profile) {
 }
 
 /**
- * What is new since the last look : the user's jobs that ended, the jobs that now wait for its
- * approval. The first look only learns.
+ * What is new since the last look : the jobs that ended, the scheduled jobs that started, the
+ * jobs that now wait for its approval. The first look only learns.
  *
  * Args:
- *   mine (object[]): the user's newest jobs.
+ *   mine (object[]): the newest jobs looked at : the user's, or everyone's (wantsAllJobs).
  *   waiting (object[]): the newest jobs that wait for an approval it may give.
  *   profile (object): the signed-in user, { username, type }.
  *
  * Returns:
- *   {ended: object[], approve: object[]}: the jobs to tell, each once.
+ *   {ended: object[], started: object[], approve: object[]}: the jobs to tell, each once.
  */
 export function whatIsNew(mine, waiting, profile) {
   const ended = [];
+  const started = [];
   const approve = [];
   const isMine = (j) => j.user === profile?.username && (j.user_type || 'local') === (profile?.type || 'local');
   if (primed) {
     for (const j of mine) {
       // a multistep job's steps : its own job tells
       if (j.parent_id) continue;
-      if (!FINAL_STATUSES.includes(j.status)) continue;
       const before = seen.get(j.id);
+      // a schedule's job seen for the first time, still going : it started since the last look
+      if (!FINAL_STATUSES.includes(j.status)) {
+        if (Number(j.schedule_id) > 0 && !before && j.id > newestAtPrime) started.push(j);
+        continue;
+      }
       // ended since the last look : seen going, or launched since and ended at once
       if (before ? !FINAL_STATUSES.includes(before) : j.id > newestAtPrime) ended.push(j);
     }
@@ -261,7 +443,7 @@ export function whatIsNew(mine, waiting, profile) {
   for (const j of [...mine, ...waiting]) seen.set(j.id, j.status);
   if (!primed) newestAtPrime = Math.max(0, ...[...mine, ...waiting].map((j) => Number(j.id) || 0));
   primed = true;
-  return { ended, approve };
+  return { ended, started, approve };
 }
 
 // ─── telling ─────────────────────────────────────────────────────────────────
@@ -421,27 +603,40 @@ async function look({ t, router, store }) {
   }
   const profile = store.profile;
   if (!profile?.username) return;
-  const params = new URLSearchParams({
-    records: String(MINE_SHOWN),
-    user: profile.username,
-    user_type: profile.type || 'local',
-  });
+  // the kinds chosen in this browser (Profile > Notifications) : the user's jobs, or everyone's
+  // when an event is told for anyone's jobs (who sees them all only)
+  const kinds = notificationKinds();
+  const seesAll = seesAllJobs(profile, store.isAdmin);
+  const all = wantsAllJobs(kinds, seesAll);
+  // another list than the last look's : learnt again, so the jobs it adds tell nothing at once
+  if (all !== readingAll) reset();
+  readingAll = all;
+  const params = all
+    ? new URLSearchParams({ records: String(ALL_SHOWN) })
+    : new URLSearchParams({ records: String(MINE_SHOWN), user: profile.username, user_type: profile.type || 'local' });
   let mine;
   let waiting = [];
   try {
     mine = (await axios.get(`/api/v2/job?${params}`)).data?.records || [];
-    // the jobs waiting for its approval : looked up only when there are some. The count is the
-    // header bell's (State.refreshApprovals), read once for both on the same change
+    // the jobs waiting for approval : those it may give looked up only when there are some (the
+    // count is the header bell's, State.refreshApprovals, read once for both on the same change) ;
+    // anyone's, every time. Which are told : shouldTell
     const count = await State.refreshApprovals();
-    if (count > 0) {
+    const anyonesApprovals = kinds.approve === 'all' && seesAll;
+    if (kinds.approve !== 'off' && (count > 0 || anyonesApprovals)) {
       const newest = (await axios.get(`/api/v2/job?records=${APPROVALS_SHOWN}`)).data?.records || [];
-      waiting = newest.filter((j) => j.status === 'approve' && mayApprove(j, profile));
+      waiting = newest.filter((j) => j.status === 'approve' && (anyonesApprovals || mayApprove(j, profile)));
     }
   } catch {
     // signed out, no right to see jobs, or the server away : the next change looks again
     return;
   }
-  const { ended, approve } = whatIsNew(mine, waiting, profile);
+  const found = whatIsNew(mine, waiting, profile);
+  // what is told of what is new, by the kinds chosen
+  const who = { profile, seesAll };
+  const ended = found.ended.filter((j) => shouldTell(j, 'ended', kinds, who));
+  const started = found.started.filter((j) => shouldTell(j, 'started', kinds, who));
+  const approve = found.approve.filter((j) => shouldTell(j, 'approve', kinds, who));
   const current = router.currentRoute.value.path;
   const name = (j) => j.form || j.target || t('profilePage.notificationsJob', { id: j.id });
   for (const j of ended) {
@@ -453,6 +648,18 @@ async function look({ t, router, store }) {
       // a job that needs attention : why, under the job's number
       body: [t('profilePage.notificationsBody', { id: j.id, duration }), j.status_message].filter(Boolean).join('\n'),
       tag: `af-job-${j.id}-${j.status}`,
+      id: j.id,
+      form: j.form,
+      open: `/jobs/${j.id}`,
+    });
+  }
+  // a scheduled job that started : its own tag, so its end later is a notification of its own
+  for (const j of started) {
+    if (document.visibilityState === 'visible' && current === `/jobs/${j.id}`) continue;
+    show({
+      title: `${name(j)}: ${t('profilePage.notificationsStarted')}`,
+      body: t('profilePage.notificationsStartedBody', { id: j.id }),
+      tag: `af-job-${j.id}-started`,
       id: j.id,
       form: j.form,
       open: `/jobs/${j.id}`,
@@ -505,6 +712,11 @@ export default {
   notificationsActive,
   turnNotificationsOn,
   turnNotificationsOff,
+  notificationKinds,
+  saveNotificationKinds,
+  shouldTell,
+  migrateKinds,
+  wantsAllJobs,
   followJobNotifications,
   whatIsNew,
   mayDecide,

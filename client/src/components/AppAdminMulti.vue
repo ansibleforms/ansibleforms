@@ -171,7 +171,7 @@ import { rememberRows } from '@/lib/recordButtons';
 import { listKindAt, rememberListRows } from '@/lib/listSkeleton';
 import { tableSkeleton, pagerSkeleton } from '@/lib/pageSkeleton';
 import { tableButtons } from '@/lib/titleButtons';
-import { inColumnOrder } from '@/lib/dataTable';
+import { inColumnOrder, fieldColumns } from '@/lib/dataTable';
 import { askConfirm } from '@/lib/confirmPrompt';
 import BsSwitch from './BsSwitch.vue';
 
@@ -1351,66 +1351,23 @@ const hasEditAction = computed(() => actions.value.some((a) => a.name === 'edit'
 const dataTableShowRowMenu = computed(() => actions.value.length > 0);
 
 const dataTableColumns = computed(() => {
-  // Include every field as a possible column (so the user can opt any of
-  // them in via the column picker). Skip explicit `noTable` opt-outs and
-  // password-like fields whose values are never returned by the API. A field with no label
-  // (a record's output, kept for a dialog) is no column : the picker would list it blank.
-  const SECRET_KEYS = new Set(['password', 'token', 'client_secret']);
-  const columns = fields.value
-    .filter((f) => !f.noTable && !SECRET_KEYS.has(f.key) && f.type !== 'password' && (f.columnLabel || f.label))
-    .map((f) => {
-      const col = {
-        key: f.key,
-        // a column may have a shorter title than its field in the dialog (Forms, not Use for forms ?)
-        label: f.columnLabel || f.label,
-        sortable: f.sortable !== false,
-        filterable: f.filterable || false,
-        mobileHidden: f.mobileHidden || false,
-        // Fields previously flagged `hidden: true` keep that as the
-        // default visibility but remain available in the column
-        // picker so users can show them when wanted.
-        defaultHidden: !!f.hidden,
-      };
-      // a field may set its column's width (a yes / no column as wide as its header)
-      if (f.width) col.width = f.width;
-      // and the table width it needs to be shown (a short column left out on a narrow screen)
-      if (f.hideBelow) col.hideBelow = f.hideBelow;
-      // and its alignment (a count : to the right)
-      if (f.align) col.align = f.align;
-      // how the column filters and sorts : a field can say so itself, and a
-      // checkbox or number field gets the matching filter by default
-      const filterType =
-        f.filterType || (f.type === 'checkbox' ? 'boolean' : f.type === 'number' ? 'number' : undefined);
-      if (filterType) col.filterType = filterType;
-      if (typeof f.sortValue === 'function') col.sortValue = f.sortValue;
-      // a field may bring its own cell renderer (see config/settings.js) :
-      // without this a `datetime` column shows the raw value it was sent
-      if (typeof f.render === 'function') {
-        col.render = f.render;
-      }
-      // a field-level render wins : the select branch below would otherwise
-      // silently overwrite one the config deliberately supplied
-      if (f.type === 'select' && f.parent && typeof f.render !== 'function') {
-        col.render = (val) => {
-          const list = parentLists.value[f.parent] || [];
-          const found = list.find((itm) => itm[f.valueKey] == val);
-          // ESCAPED. BsDataTable escapes a plain cell value but passes
-          // render() output to v-html verbatim, and both branches here are
-          // server data: found[labelKey] is e.g. a GROUP NAME, shown in the
-          // Group column of Admin > Users. A group named `<img src=x
-          // onerror=...>` therefore executed in the browser of everyone who
-          // opened that page. The seed badge below already follows the rule
-          // this codebase states - nothing reaches v-html unescaped,
-          // whatever its provenance - this renderer did not.
-          return escapeHtml(found ? found[f.labelKey] : (val ?? ''));
-        };
-      }
-      // a yes / no column : a checkbox's, or a field's that says so (a radio of true / false)
-      if (f.type === 'checkbox' || f.columnType === 'checkbox') {
-        col.type = 'checkbox';
-      }
-      return col;
-    });
+  // the shared mapping of a list's fields to its columns (lib/dataTable.js, fieldColumns : Profile >
+  // Account shows the same columns) ; a select field naming a parent list shows that list's label
+  const columns = fieldColumns(fields.value, {
+    selectRender: (f) => (val) => {
+      const list = parentLists.value[f.parent] || [];
+      const found = list.find((itm) => itm[f.valueKey] == val);
+      // ESCAPED. BsDataTable escapes a plain cell value but passes
+      // render() output to v-html verbatim, and both branches here are
+      // server data: found[labelKey] is e.g. a GROUP NAME, shown in the
+      // Group column of Admin > Users. A group named `<img src=x
+      // onerror=...>` therefore executed in the browser of everyone who
+      // opened that page. The seed badge below already follows the rule
+      // this codebase states - nothing reaches v-html unescaped,
+      // whatever its provenance - this renderer did not.
+      return escapeHtml(found ? found[f.labelKey] : (val ?? ''));
+    },
+  });
   return inColumnOrder(columns, props.settings.columnOrder);
 });
 
@@ -2496,13 +2453,7 @@ defineExpose({
   font-weight: 600;
 }
 /* .af-taken, .af-short-check and .af-short-label : global (styles/bootstrap-override.scss) */
-/* a follow-up radio group : indented to the labels of the group above, its title small and
-   bold, a line at its left joining it to the option it follows */
-.af-radio-nested {
-  margin-left: 0.6rem;
-  padding-left: 1rem;
-  border-left: 2px solid var(--af-field-border);
-}
+/* .af-radio-nested : global (styles/bootstrap-override.scss) */
 .af-radio-title {
   margin-bottom: 0.35rem;
   font-size: 0.75rem;

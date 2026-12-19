@@ -113,19 +113,23 @@ export function tableButtons(kind, { selectable = true, exported = true } = {}) 
  *   view (string): the view's name (account, preferences, password, permissions, approvals,
  *     token).
  *   local (boolean): the user signs in with a password of the app's own.
+ *   tab (string): the view's tab the address names (approvals : to-me has no New delegation).
  *
  * Returns:
  *   Array|null: the controls ; null for a view without any.
  */
-export function profileButtons(view, local) {
-  if (view === 'account') return ['search'];
-  if (view === 'preferences') return ['search', 'save'];
+export function profileButtons(view, local, tab = '') {
+  // its tables' search, columns and export, as a list's (read only : no Select all)
+  if (view === 'account') return tableButtons('account', { selectable: false });
+  if (view === 'preferences' || view === 'notifications') return ['search', 'save'];
   if (view === 'password') return local ? ['changeOwnPassword'] : null;
   // its tables' columns and export before the page's search (AppLinkedTable's, AppSettings)
   if (view === 'permissions') return ['columns', 'export', 'search'];
   if (view === 'token') return [...tableButtons('tokens'), 'newToken'];
-  // the approval delegations : New delegation (left out for who may not delegate, once known)
-  if (view === 'approvals') return ['newDelegation'];
+  // the approval delegations : the open tab's table, and New delegation on the user's own (left out
+  // for who may not delegate, once known)
+  if (view === 'approvals')
+    return [...tableButtons('delegations', { selectable: false }), ...(tab === 'to-me' ? [] : ['newDelegation'])];
   return null;
 }
 

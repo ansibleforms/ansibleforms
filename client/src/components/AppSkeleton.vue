@@ -466,6 +466,13 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         </div>
         <template v-if="f.kind === 'note'"></template>
         <div v-else-if="f.kind === 'switch'" class="af-sk-switch-line"><span class="af-sk af-sk-switch"></span></div>
+        <!-- a radio group : a line per choice, its round button and its words -->
+        <template v-else-if="f.kind === 'radio'">
+          <div v-for="o in f.options || 2" :key="o" class="af-sk-radio-line">
+            <span class="af-sk af-sk-radio"></span>
+            <span class="af-sk af-sk-cell" :style="{ width: `${5 + ((i + o) % 3) * 2}rem` }"></span>
+          </div>
+        </template>
         <!-- an editor (a code or text box) : a frame as tall as it was, a few grey lines in it -->
         <div v-else-if="f.kind === 'editor'" class="af-sk-editor-box" :style="{ height: `${f.height || 120}px` }">
           <div v-for="l in 3" :key="l" class="af-sk af-sk-cell" :style="{ width: helpWidth(i + l) }"></div>
@@ -1066,6 +1073,19 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   width: 2rem;
   height: 1rem;
   border-radius: 0.5rem;
+}
+/* a radio group's choice, as a form-check of the app (.af-short-check) : its button, its words */
+.af-sk-radio-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.5rem;
+  margin-bottom: 0.6rem;
+}
+.af-sk-radio {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
 }
 /* a framed value : its frame, its lines at its text's height, each bar as tall as a word's letters */
 .af-sk-framed {

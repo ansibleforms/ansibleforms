@@ -24,17 +24,21 @@ import { designerViews } from '@/config/designerViews';
 import { slugOf } from '@/lib/formsPath';
 import { settingsTabs } from '@/config/settingsTabs';
 import { profileButtons } from '@/lib/titleButtons';
+import { delegationTabs } from '@/lib/delegations';
 import { pageShape, shapeKey } from '@/lib/pageShape';
 import {
   preferenceTabs,
   permissionGroups,
   permissionTabs,
   PREFERENCE_FIELDS,
+  NOTIFICATION_FIELDS,
   PASSWORD_FIELDS,
-  ACCOUNT_ROWS,
+  notificationTabs,
+  accountTabs,
 } from '@/lib/profileContent';
 import TokenStorage from '@/lib/TokenStorage';
 import { listColumns, listSkeletonRows, pagedRows, listIsEmpty } from '@/lib/listSkeleton';
+import { notificationsActive } from '@/lib/jobNotifications';
 
 // ------------------------------------------------------------------
 // the settings pages, by the first word of their address
@@ -64,7 +68,7 @@ const SETTINGS_LISTS = [
 ];
 /**
  * A profile view's tabs and content, as pages/profile.vue draws them (lib/profileContent.js) : the
- * account's card of rows, Preferences' tabs and the open tab's fields, Change password's tab and
+ * account's tabs and the open one's rows, Preferences' tabs and the open tab's fields, Change password's tab and
  * fields (a note for a user signing in elsewhere), the permissions' tabs and the open group's
  * table, the API tokens' table.
  *
@@ -89,9 +93,15 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
     );
     return { tabs: items.length, tabItems: items, tabActive: at, open: items[at]?.key };
   };
-  if (view === 'account') return { parts: [{ shape: 'detail', fields: ACCOUNT_ROWS.map(label) }] };
+  // the account : its tabs, then the open one's table, as the Users, Groups and Roles lists' - the
+  // user's own row, a group, its roles
+  if (view === 'account') {
+    const { open, ...tabs } = withTabs(accountTabs(t));
+    const count = { user: 1, groups: 1, roles: 2 }[open];
+    return { ...tabs, parts: [{ shape: 'table', count, tableColumns: listColumns(`account/${open}`) }] };
+  }
   if (view === 'preferences') {
-    const { open, ...tabs } = withTabs(preferenceTabs(t, lang, options));
+    const { open, ...tabs } = withTabs(preferenceTabs(t, lang));
     return {
       ...tabs,
       parts: [{ shape: 'form', fields: (PREFERENCE_FIELDS[open] || []).map(label), fieldMax: '30rem' }],
@@ -114,15 +124,29 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
     const tallRows = shown.slice(0, rows).flatMap((o, i) => (o.note ? [i + 1] : []));
     return { ...tabs, parts: [{ shape: 'table', count: rows, tableColumns: columns, tallRows }] };
   }
-  if (view === 'token') return { parts: [listTable('tokens')] };
-  // the approval delegations : the user's own, then those to them, each a table
-  if (view === 'approvals')
+  // the desktop notifications : their tab, then their switches, one under the other
+  if (view === 'notifications') {
+    const { tabs, tabItems, tabActive } = withTabs(notificationTabs(t));
     return {
+      tabs,
+      tabItems,
+      tabActive,
+      // the switches of which jobs notify only once they are on in this browser, as the view shows them
       parts: [
-        { shape: 'table', count: 1 },
-        { shape: 'table', count: 1 },
+        {
+          shape: 'form',
+          fields: (notificationsActive() ? NOTIFICATION_FIELDS : NOTIFICATION_FIELDS.slice(0, 1)).map(label),
+          fieldMax: '30rem',
+        },
       ],
     };
+  }
+  if (view === 'token') return { parts: [listTable('tokens')] };
+  // the approval delegations : two tabs, the user's own and those to them, the open one's table
+  if (view === 'approvals') {
+    const { tabs, tabItems, tabActive } = withTabs(delegationTabs(t));
+    return { tabs, tabItems, tabActive, parts: [{ shape: 'table', count: 1 }] };
+  }
   return { parts: [{ shape: 'detail', count: 4, card: true }] };
 }
 
@@ -769,9 +793,7 @@ function addressLook(path, { t, te, locale }, options) {
       ],
       // its search and buttons, by their labels (lib/titleButtons.js) ; Change password for a user
       // of the app's own
-      buttons: profileButtons(view.name, local),
-      // the account in a card of its own, the others in the page's
-      bare: view.name === 'account',
+      buttons: profileButtons(view.name, local, words[2]),
       // its tabs and content, as the page draws them
       ...content,
     };

@@ -1,3 +1,5 @@
+import { mayNotify } from '@/lib/profileContent';
+
 // The profile page's views, as its left menu lists them : their name (in the address /profile/
 // <view>), label, description and icon. The profile page shows them (pages/profile.vue) ; the
 // start-up screen draws its menu with them before the page runs (AppLoadingScreen).
@@ -46,6 +48,15 @@ export function profileViews(t, options) {
       icon: 'user-clock',
       label: () => t('profilePage.menu.approvals'),
       description: () => t('profilePage.description.approvals'),
+    },
+    {
+      // the desktop notifications of this browser and their kinds (AppProfileNotifications) : for a
+      // user who sees its jobs, as Preferences' Notifications tab was before 7.12.0
+      name: 'notifications',
+      icon: 'bell',
+      label: () => t('profilePage.menu.notifications'),
+      description: () => t('profilePage.description.notifications'),
+      visible: () => mayNotify(options()),
     },
     {
       name: 'token',
