@@ -2496,13 +2496,7 @@ defineExpose({
   font-weight: 600;
 }
 /* .af-taken, .af-short-check and .af-short-label : global (styles/bootstrap-override.scss) */
-/* a follow-up radio group : indented to the labels of the group above, its title small and
-   bold, a line at its left joining it to the option it follows */
-.af-radio-nested {
-  margin-left: 0.6rem;
-  padding-left: 1rem;
-  border-left: 2px solid var(--af-field-border);
-}
+/* .af-radio-nested : global (styles/bootstrap-override.scss) */
 .af-radio-title {
   margin-bottom: 0.35rem;
   font-size: 0.75rem;

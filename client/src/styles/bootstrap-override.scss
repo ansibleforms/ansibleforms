@@ -839,3 +839,11 @@ textarea:focus::placeholder {
 .modal-header .modal-title {
   margin-right: 1rem;
 }
+
+/* fields that follow another (a follow-up radio group of a wizard step, the switches a main
+   switch turns on) : indented under it, a line at their left joining them to it */
+.af-radio-nested {
+  margin-left: 0.6rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--af-field-border);
+}

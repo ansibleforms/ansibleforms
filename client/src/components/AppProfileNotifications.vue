@@ -143,16 +143,19 @@ defineExpose({ save, dirty });
     </template>
 
     <!-- which jobs notify : shown only once desktop notifications are on -->
-    <div v-for="kind in shownKinds" :key="kind.key" :class="{ 'mt-4': mainShown || kind !== shownKinds[0] }">
-      <label class="form-label fw-bold d-block" :for="`af-notify-${kind.key}`">{{ t(kind.label) }}</label>
-      <BsSwitch
-        :id="`af-notify-${kind.key}`"
-        :model-value="draft[kind.key]"
-        :disabled="!canNotify"
-        @change="draft[kind.key] = $event.target.checked"
-        class="mb-0"
-      />
-      <div class="form-text">{{ t(kind.help) }}</div>
+    <!-- which jobs notify : indented under the main switch, a line at their left joining them to it -->
+    <div v-if="shownKinds.length" class="af-radio-nested" :class="{ 'mt-3': mainShown }">
+      <div v-for="(kind, i) in shownKinds" :key="kind.key" :class="{ 'mt-3': i > 0 }">
+        <label class="form-label fw-bold d-block" :for="`af-notify-${kind.key}`">{{ t(kind.label) }}</label>
+        <BsSwitch
+          :id="`af-notify-${kind.key}`"
+          :model-value="draft[kind.key]"
+          :disabled="!canNotify"
+          @change="draft[kind.key] = $event.target.checked"
+          class="mb-0"
+        />
+        <div class="form-text">{{ t(kind.help) }}</div>
+      </div>
     </div>
     <div v-if="!mainShown && !shownKinds.length" class="text-body-secondary fst-italic">
       {{ t('settings.settingsPage.searchNone') }}
