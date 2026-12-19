@@ -297,6 +297,74 @@ export function roleOptionDefaults(roleName, admin = false) {
  * Returns:
  *   string: its description, or ''.
  */
+// what reaches v-html (BsDataTable's render) : escaped, whatever its source
+const escapeHtml = (v) =>
+  String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/**
+ * The columns of a roles list (Settings > Access > Roles, Profile > Account's Roles tab) : the
+ * role's name (admin and default with their Required badge), its description, how many users it
+ * reaches and how many groups it names (default, everyone's : All).
+ *
+ * Args:
+ *   t (function): vue-i18n's t.
+ *
+ * Returns:
+ *   object[]: the columns, as BsDataTable takes them ; the rows { name, description, required,
+ *     users, groups }, users and groups null for the role everyone has.
+ */
+export function roleListColumns(t) {
+  // a count, or All for the role everyone has ; none : an en dash, as the other empty cells
+  const count = (v) => (v === null ? escapeHtml(t('settings.settingsPage.roleUsersAll')) : v ? String(v) : '–');
+  return [
+    {
+      key: 'name',
+      // as wide as the longest name and its Required badge (v-fit-columns)
+      label: t('settings.settingsPage.name'),
+      sortable: true,
+      filterable: true,
+      // admin and default : the config must keep them, said beside their name
+      render: (v, row) =>
+        escapeHtml(v) +
+        (row.required
+          ? ` <span class="badge af-required-badge ms-2">${escapeHtml(t('settings.settingsPage.requiredItem'))}</span>`
+          : ''),
+    },
+    // what the role is for ; an en dash when it says nothing
+    {
+      key: 'description',
+      label: t('settings.fields.description'),
+      sortable: true,
+      filterable: true,
+      render: (v) => (v ? escapeHtml(v) : '–'),
+    },
+    // how many users it reaches ; default, everyone's, says All
+    {
+      key: 'users',
+      label: t('settings.settingsPage.users'),
+      align: 'end',
+      sortable: true,
+      filterable: false,
+      sortValue: (row) => (row.users === null ? Number.MAX_SAFE_INTEGER : row.users),
+      render: count,
+    },
+    // how many groups it names ; default, everyone's, names none : All, as its users
+    {
+      key: 'groups',
+      label: t('settings.settingsPage.groups'),
+      align: 'end',
+      sortable: true,
+      filterable: false,
+      sortValue: (row) => (row.groups === null ? Number.MAX_SAFE_INTEGER : row.groups),
+      render: count,
+    },
+  ];
+}
+
 export function requiredRoleDescription(t, name) {
   if (name === 'admin') return t('settings.settingsPage.roleDescriptionAdmin');
   if (name === 'default' || name === 'public') return t('settings.settingsPage.roleDescriptionDefault');

@@ -176,12 +176,25 @@ export const PASSWORD_FIELDS = [
   { label: 'profilePage.confirmPassword' },
 ];
 // the account's rows : each its label's key, its value's usual width, a count beside the label
-export const ACCOUNT_ROWS = [
-  { label: 'profilePage.username', value: '6rem' },
-  { label: 'profilePage.loginType', value: '5rem' },
-  { label: 'profilePage.groups', value: '7rem', count: true },
-  { label: 'profilePage.roles', value: '9rem', count: true },
-];
+/**
+ * The account's tabs : the user (name, username, login type), then its groups and its roles, a
+ * row each, how many beside their tab's name once known (the groups are read from the server :
+ * no count until then).
+ *
+ * Args:
+ *   t (function): vue-i18n's t.
+ *   counts (object): { groups, roles } - how many of each, undefined while unknown.
+ *
+ * Returns:
+ *   Array: the tabs, { key, label, icon, count }.
+ */
+export function accountTabs(t, counts = {}) {
+  return [
+    { key: 'user', label: t('profilePage.tabUser'), icon: 'user' },
+    { key: 'groups', label: t('profilePage.groups'), icon: 'users', count: counts.groups },
+    { key: 'roles', label: t('profilePage.roles'), icon: 'user-shield', count: counts.roles },
+  ];
+}
 
 export default {
   preferenceTabs,
@@ -191,5 +204,5 @@ export default {
   permissionTabs,
   PREFERENCE_FIELDS,
   PASSWORD_FIELDS,
-  ACCOUNT_ROWS,
+  accountTabs,
 };

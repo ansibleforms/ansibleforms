@@ -530,6 +530,8 @@ export default {
       permissions: 'Wat je rollen je toestaan in AnsibleForms.',
     },
     username: 'Gebruikersnaam',
+    // Profile > Account's first tab
+    tabUser: 'Gebruiker',
     loginType: 'Aanmeldtype',
     groups: 'Groepen',
     roles: 'Rollen',

@@ -522,6 +522,8 @@ export default {
       permissions: 'ロールによって AnsibleForms で許可されている操作です。',
     },
     username: 'ユーザー名',
+    // Profile > Account's first tab
+    tabUser: 'ユーザー',
     loginType: 'ログインの種類',
     groups: 'グループ',
     roles: 'ロール',

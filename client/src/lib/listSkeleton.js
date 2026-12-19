@@ -367,6 +367,13 @@ export function listKindAt(path) {
  * Returns:
  *   Array|null: its columns ; null for a list not known here (the usual three bars a row).
  */
+// the account's tabs (Profile > Account) : the Users, Groups and Roles lists' own columns, read
+// only - no tick box, no row menu
+const readOnly = (columns) => columns.filter((c) => c.kind !== 'check' && c.kind !== 'menu');
+LIST_COLUMNS['account/user'] = readOnly(LIST_COLUMNS.users);
+LIST_COLUMNS['account/groups'] = readOnly(LIST_COLUMNS.groups);
+LIST_COLUMNS['account/roles'] = readOnly(LIST_COLUMNS.roles);
+
 export function listColumns(kind) {
   return (kind && LIST_COLUMNS[kind]) || null;
 }

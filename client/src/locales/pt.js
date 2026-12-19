@@ -530,6 +530,8 @@ export default {
       permissions: 'O que as suas funções lhe permitem fazer no AnsibleForms.',
     },
     username: 'Nome de utilizador',
+    // Profile > Account's first tab
+    tabUser: 'Utilizador',
     loginType: 'Tipo de início de sessão',
     groups: 'Grupos',
     roles: 'Funções',

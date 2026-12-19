@@ -10,6 +10,8 @@ import { authRateLimit } from '../../lib/authRateLimit.js';
 const limiter = authRateLimit();
 // Retrieve profile
 router.get('/', userController.find);
+// Profile > Account : the user's own row, groups and roles, as the lists of Settings > Access
+router.get('/account', userController.findAccount);
 // Update password
 router.put('/', limiter, userController.changePassword);
 // the user's api tokens : made from this session, listed, revoked (#1068)

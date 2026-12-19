@@ -513,6 +513,8 @@ export default {
       permissions: '您的角色允许您在 AnsibleForms 中执行的操作。',
     },
     username: '用户名',
+    // Profile > Account's first tab
+    tabUser: '用户',
     loginType: '登录类型',
     groups: '组',
     roles: '角色',

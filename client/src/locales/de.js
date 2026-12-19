@@ -531,6 +531,8 @@ export default {
       permissions: 'Was Ihre Rollen Ihnen in AnsibleForms erlauben.',
     },
     username: 'Benutzername',
+    // Profile > Account's first tab
+    tabUser: 'Benutzer',
     loginType: 'Anmeldeart',
     groups: 'Gruppen',
     roles: 'Rollen',

@@ -33,8 +33,8 @@ import {
   PREFERENCE_FIELDS,
   NOTIFICATION_FIELDS,
   PASSWORD_FIELDS,
-  ACCOUNT_ROWS,
   notificationTabs,
+  accountTabs,
 } from '@/lib/profileContent';
 import TokenStorage from '@/lib/TokenStorage';
 import { listColumns, listSkeletonRows, pagedRows, listIsEmpty } from '@/lib/listSkeleton';
@@ -68,7 +68,7 @@ const SETTINGS_LISTS = [
 ];
 /**
  * A profile view's tabs and content, as pages/profile.vue draws them (lib/profileContent.js) : the
- * account's card of rows, Preferences' tabs and the open tab's fields, Change password's tab and
+ * account's tabs and the open one's rows, Preferences' tabs and the open tab's fields, Change password's tab and
  * fields (a note for a user signing in elsewhere), the permissions' tabs and the open group's
  * table, the API tokens' table.
  *
@@ -93,7 +93,13 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
     );
     return { tabs: items.length, tabItems: items, tabActive: at, open: items[at]?.key };
   };
-  if (view === 'account') return { parts: [{ shape: 'detail', fields: ACCOUNT_ROWS.map(label) }] };
+  // the account : its tabs, then the open one's table, as the Users, Groups and Roles lists' - the
+  // user's own row, a group, its roles
+  if (view === 'account') {
+    const { open, ...tabs } = withTabs(accountTabs(t));
+    const count = { user: 1, groups: 1, roles: 2 }[open];
+    return { ...tabs, parts: [{ shape: 'table', count, tableColumns: listColumns(`account/${open}`) }] };
+  }
   if (view === 'preferences') {
     const { open, ...tabs } = withTabs(preferenceTabs(t, lang));
     return {
@@ -788,8 +794,6 @@ function addressLook(path, { t, te, locale }, options) {
       // its search and buttons, by their labels (lib/titleButtons.js) ; Change password for a user
       // of the app's own
       buttons: profileButtons(view.name, local, words[2]),
-      // the account in a card of its own, the others in the page's
-      bare: view.name === 'account',
       // its tabs and content, as the page draws them
       ...content,
     };

@@ -1,12 +1,13 @@
 // The profile's views on the start-up screen (lib/pageSkeleton.js, lib/profileContent.js) : each as
-// its page draws it - the account's card of rows, Preferences' tabs and fields, Change password's
+// its page draws it - the account's tabs and rows, Preferences' tabs and fields, Change password's
 // fields, the permissions' tabs and table, the API tokens' table - with the page's own tabs.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { pageSkeleton } from '@/lib/pageSkeleton';
-import { preferenceTabs, permissionGroups, PASSWORD_FIELDS } from '@/lib/profileContent';
+import { listColumns } from '@/lib/listSkeleton';
+import { preferenceTabs, permissionGroups, PASSWORD_FIELDS, accountTabs } from '@/lib/profileContent';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (file) => readFileSync(path.join(here, '../src', file), 'utf8');
@@ -17,11 +18,25 @@ const options = { showJobs: true, showSettings: true, allowApiTokens: true };
 beforeEach(() => sessionStorage.clear());
 
 describe('the profile placeholders', () => {
-  it('draw the account in a card of its own, its rows by their labels', () => {
+  it("draw the account with its tabs and the open tab's table, its header and rows", () => {
     const look = pageSkeleton('/profile/account', i18n, options);
-    expect(look.bare).toBe(true);
-    expect(look.parts[0].shape).toBe('detail');
-    expect(look.parts[0].fields.map((f) => f.label)).toContain('profilePage.username');
+    expect(look.bare).toBeFalsy();
+    expect(look.tabItems.map((x) => x.key)).toEqual(['user', 'groups', 'roles']);
+    expect(look.tabItems[look.tabActive].key).toBe('user');
+    expect(look.parts[0].shape).toBe('table');
+    expect(look.parts[0].count).toBe(1);
+    expect(look.parts[0].tableColumns).toEqual(listColumns('account/user'));
+    const groups = pageSkeleton('/profile/account/groups', i18n, options);
+    expect(groups.tabItems[groups.tabActive].key).toBe('groups');
+    expect(groups.crumbs.at(-1).title).toBe('profilePage.groups');
+    expect(groups.parts[0].tableColumns).toEqual(listColumns('account/groups'));
+    expect(listColumns('account/roles')).toBeTruthy();
+  });
+
+  it('count the groups only once read, the roles at once', () => {
+    expect(accountTabs(t).map((x) => x.count)).toEqual([undefined, undefined, undefined]);
+    expect(accountTabs(t, { groups: 2, roles: 3 }).map((x) => x.count)).toEqual([undefined, 2, 3]);
+    expect(read('pages/profile.vue')).toMatch(/accountTabs\(t, accountCounts\.value\)/);
   });
 
   it('draw Preferences with its tabs, the open one in the title, and its fields', () => {
