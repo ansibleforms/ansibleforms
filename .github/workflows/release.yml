@@ -166,11 +166,12 @@ jobs:
           echo "ansibleforms/helm-charts follows $TAG"
 
   # Tells ansibleforms/docker about the release, so it tags its setup of this version as
-  # v<version> (the head of the branch of this major): the installer fetches the compose file
-  # and the data from that tag. The token comes from the same GitHub App, asked for that one
-  # repository. Should this job fail, run "Tag app release" in ansibleforms/docker by hand.
+  # v<version> (the head of the branch of this major) and releases that tag: the installer
+  # fetches the compose file and the data from it. The token comes from the same GitHub App,
+  # asked for that one repository. Should this job fail, run "Follow app release" in
+  # ansibleforms/docker by hand.
   docker:
-    name: Tag the docker setup
+    name: Release the docker setup
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
@@ -189,7 +190,7 @@ jobs:
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
           gh api repos/ansibleforms/docker/dispatches -f event_type=app-release -f "client_payload[tag]=$TAG"
-          echo "ansibleforms/docker tags v$TAG"
+          echo "ansibleforms/docker releases v$TAG"
 
   # Attaches the bundles to the release: AnsibleForms built and ready to run with Node.js, for
   # the installer's native mode (directly on a server, no containers). node-jq and bcrypt bring
