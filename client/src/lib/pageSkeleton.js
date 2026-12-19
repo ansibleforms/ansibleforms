@@ -37,6 +37,7 @@ import {
 } from '@/lib/profileContent';
 import TokenStorage from '@/lib/TokenStorage';
 import { listColumns, listSkeletonRows, pagedRows, listIsEmpty } from '@/lib/listSkeleton';
+import { notificationsActive } from '@/lib/jobNotifications';
 
 // ------------------------------------------------------------------
 // the settings pages, by the first word of their address
@@ -123,7 +124,14 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
       tabs,
       tabItems,
       tabActive,
-      parts: [{ shape: 'form', fields: NOTIFICATION_FIELDS.map(label), fieldMax: '30rem' }],
+      // the switches of which jobs notify only once they are on in this browser, as the view shows them
+      parts: [
+        {
+          shape: 'form',
+          fields: (notificationsActive() ? NOTIFICATION_FIELDS : NOTIFICATION_FIELDS.slice(0, 1)).map(label),
+          fieldMax: '30rem',
+        },
+      ],
     };
   }
   if (view === 'token') return { parts: [listTable('tokens')] };

@@ -107,6 +107,10 @@ onBeforeRouteUpdate((to, from) => {
   return askToLeave(save, () => dirty.value);
 });
 
+// the switches of which jobs notify : none while desktop notifications are off, so the view
+// shows only the one switch that matters then
+const shownKinds = computed(() => (draft.value.on ? KINDS : []));
+
 defineExpose({ save, dirty });
 </script>
 
@@ -122,12 +126,13 @@ defineExpose({ save, dirty });
     />
     <div class="form-text">{{ mainHelp }}</div>
 
-    <div v-for="kind in KINDS" :key="kind.key" class="mt-4">
+    <!-- which jobs notify : shown only once desktop notifications are on -->
+    <div v-for="kind in shownKinds" :key="kind.key" class="mt-4">
       <label class="form-label fw-bold d-block" :for="`af-notify-${kind.key}`">{{ t(kind.label) }}</label>
       <BsSwitch
         :id="`af-notify-${kind.key}`"
         :model-value="draft[kind.key]"
-        :disabled="!canNotify || !draft.on"
+        :disabled="!canNotify"
         @change="draft[kind.key] = $event.target.checked"
         class="mb-0"
       />
