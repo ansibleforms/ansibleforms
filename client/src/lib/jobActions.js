@@ -60,6 +60,21 @@ export function managesAllJobs(profile, admin = false) {
 }
 
 /**
+ * Whether the user sees every user's jobs (the jobs list, desktop notifications for anyone's
+ * jobs) : who manages them all, or a role with showAllJobLogs, as the server's seesAllJobs.
+ *
+ * Args:
+ *   profile (object|null): the signed-in user, { roles, options }.
+ *   admin (boolean): the store's isAdmin.
+ *
+ * Returns:
+ *   boolean: true when they do.
+ */
+export function seesAllJobs(profile, admin = false) {
+  return managesAllJobs(profile, admin) || !!profile?.options?.showAllJobLogs;
+}
+
+/**
  * Whether the user may act on a job (abort, pause, resume, relaunch it) : theirs, or every job
  * with manageAllJobs.
  *
@@ -162,6 +177,7 @@ export function canAbortJob(job, profile, admin = false) {
 
 export default {
   isAdminUser,
+  seesAllJobs,
   mayDeleteJobs,
   managesAllJobs,
   canManageJob,

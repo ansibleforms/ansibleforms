@@ -164,10 +164,10 @@ export function notificationTabs(t) {
 // the Notifications view's switches, in their order (AppProfileNotifications)
 export const NOTIFICATION_FIELDS = [
   { label: 'profilePage.notifications', kind: 'switch', help: 1 },
-  { label: 'profilePage.notifyEnded', kind: 'switch', help: 1 },
+  { label: 'profilePage.notifyEnded', kind: 'radio', options: 3, help: 1 },
+  { label: 'profilePage.notifyFailed', kind: 'radio', options: 3, help: 1 },
+  { label: 'profilePage.notifyScheduled', kind: 'radio', options: 3, help: 1 },
   { label: 'profilePage.notifyApprove', kind: 'switch', help: 1 },
-  { label: 'profilePage.notifyFailedOnly', kind: 'switch', help: 1 },
-  { label: 'profilePage.notifyPlanned', kind: 'switch', help: 1 },
 ];
 export const PASSWORD_FIELDS = [
   { label: 'profilePage.currentPassword' },
