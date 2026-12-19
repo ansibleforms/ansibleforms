@@ -22,5 +22,7 @@ router.delete('/tokens/:sid', limiter, apiTokenController.revokeMine);
 router.get('/delegations', approvalDelegationController.findMine);
 router.post('/delegations', approvalDelegationController.createMine);
 router.delete('/delegations/:id', approvalDelegationController.deleteMine);
+// the names of the app's roles, which a delegation to a role picks from
+router.get('/roles', approvalDelegationController.roleNames);
 
 export default router

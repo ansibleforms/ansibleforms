@@ -869,8 +869,10 @@ const announcementItem = {
 };
 
 // An approval delegation (models/approvalDelegation.model.js) : a user away hands their approvals
-// to another, from the first day to the last, both included. Users written type/username (a bare
-// name a local user), days YYYY-MM-DD ; found by its user and first day
+// to another user, to the members of a group or to the holders of a role (delegate_type, user
+// when left out), from the first day to the last, both included. Users and groups written
+// type/name (a bare name a local one), a role by its name, days YYYY-MM-DD ; found by its user and
+// first day
 const DAY = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" };
 export const approvalDelegationItem = {
   type: "object",
@@ -878,6 +880,7 @@ export const approvalDelegationItem = {
   required: ["user", "delegate_to", "start", "end"],
   properties: {
     user: { type: "string", minLength: 1 },
+    delegate_type: { type: "string", enum: ["user", "group", "role"] },
     delegate_to: { type: "string", minLength: 1 },
     start: DAY,
     end: DAY,

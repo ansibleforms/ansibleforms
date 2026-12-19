@@ -2,7 +2,7 @@
 // scheduled jobs that started, the jobs that now wait for approval - each once, the first look
 // telling nothing.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { whatIsNew, mayApprove, mayDecide, turnNotificationsOff } from '@/lib/jobNotifications';
+import { whatIsNew, mayApprove, mayDecide, turnNotificationsOff, withdrawnApprovals } from '@/lib/jobNotifications';
 
 const me = { username: 'anna', type: 'local', roles: ['public'] };
 const job = (id, status, extra = {}) => ({ id, status, user: 'anna', user_type: 'local', form: 'Patch', ...extra });
@@ -84,5 +84,42 @@ describe('who may approve', () => {
     expect(mayApprove(own, { ...me, roles: ['admin'] })).toBe(true);
     // the same name from another login type is somebody else
     expect(mayApprove({ ...own, user_type: 'ldap' }, me)).toBe(true);
+  });
+});
+
+describe('the server says who may vote on a listed job (approver)', () => {
+  it('a delegate through a group or a role : approver true, whatever the roles', () => {
+    const job = { status: 'approve', approval: JSON.stringify({ roles: ['dbas'] }), user: 'ann', approver: true };
+    expect(mayDecide(job, { roles: ['default'] })).toBe(true);
+    expect(mayApprove(job, { username: 'john', roles: ['default'] })).toBe(true);
+  });
+
+  it('approver false : not theirs, even with a role the approval names', () => {
+    const job = { status: 'approve', approval: JSON.stringify({ roles: ['dbas'] }), user: 'ann', approver: false };
+    expect(mayDecide(job, { roles: ['dbas'] })).toBe(false);
+  });
+
+  it('voted already : asked no more, approver or not', () => {
+    expect(mayDecide({ status: 'approve', approver: true, voted: true }, { roles: [] })).toBe(false);
+  });
+});
+
+describe('approval notifications withdrawn', () => {
+  it('the jobs asked that no longer wait for the vote', () => {
+    const asked = new Set([1, 2, 3]);
+    const waiting = [
+      { id: 2, status: 'approve' },
+      { id: 3, status: 'running' },
+    ];
+    expect(withdrawnApprovals(asked, waiting)).toEqual([1, 3]);
+  });
+
+  it('nothing waits any more : all of them ; nothing asked : none', () => {
+    expect(withdrawnApprovals([4, 5], [])).toEqual([4, 5]);
+    expect(withdrawnApprovals(new Set(), [{ id: 1, status: 'approve' }])).toEqual([]);
+  });
+
+  it('ids as numbers, whatever the list sends', () => {
+    expect(withdrawnApprovals(['7'], [{ id: '7', status: 'approve' }])).toEqual([]);
   });
 });

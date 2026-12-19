@@ -47,7 +47,7 @@ describe("a list's dialogs : every typed or picked field has an icon", () => {
     for (const tag of ['BsDateTime', 'BsCron', 'BsRrule', 'BsInputList', 'BsInput']) {
       const open = dialog.match(new RegExp(`<${tag}\\s((?:[^>"]|"[^"]*")*)>`));
       expect(open, tag).toBeTruthy();
-      expect(open[1], tag).toMatch(/:icon="field\.icon/);
+      expect(open[1], tag).toMatch(/:icon="(textOf\()?field\.icon/);
     }
   });
 });

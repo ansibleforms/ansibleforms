@@ -49,6 +49,9 @@
 /*  field.initial: (item) => value - a dialog-only field's value  */
 /*      on opening, from the record (not stored ; beforeSave      */
 /*      drops it)                                                 */
+/*  field.typeOf: (item) => String - the field's type as the      */
+/*      record has it, over field.type (a delegation's name : a   */
+/*      dropdown of the roles for a role, typed otherwise)        */
 /*  field.type 'radio' with field.options [{ value, label, hint,  */
 /*      icon }] : one choice, radio buttons at the dialog's left  */
 /*      edge, each its icon (optional), label and a few words     */
@@ -74,7 +77,8 @@
 /*  field.help / field.placeholder / field.dialogLabel: a text,   */
 /*      or (item, config, lists) => text, following the record    */
 /*      shown (its type) and the dropdowns' lists (a secret store */
-/*      chosen : its type)                                        */
+/*      chosen : its type) ; field.icon too, for a plain input    */
+/*      (a delegation's name : a user, a group, a role)           */
 /*  field.onEdit: a password shown when editing too, as ******** ;*/
 /*      left empty it is not sent, so the stored one stays        */
 /*  field.keepHelp: the help of an onEdit field when editing      */
@@ -2302,10 +2306,10 @@ defineExpose({
             field.type !== 'usage' &&
             !field.listWhen?.(item)
           "
-          :type="field.type"
+          :type="textOf(field.typeOf) || field.type"
           :placeholder="action == 'edit' && field.onEdit ? '********' : textOf(field.placeholder)"
           :suffix="textOf(field.suffix)"
-          :icon="field.icon"
+          :icon="textOf(field.icon)"
           :help="
             action == 'edit' && field.onEdit ? field.keepHelp || t('settings.common.passwordKeep') : textOf(field.help)
           "

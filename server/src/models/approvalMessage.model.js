@@ -86,13 +86,15 @@ export function timeOf(at, zone = null) {
  * Who gave a vote, as the channels say it : the voter, and for whom when a delegate gave it.
  *
  * Args:
- *   vote (object): the vote (user, on_behalf_of).
+ *   vote (object): the vote (user, on_behalf_of, on_behalf_via).
  *
  * Returns:
- *   string: "maria", or "john, for ldap/maria".
+ *   string: "maria", "john, for ldap/maria", or "john (ldap/DBAs), for ldap/maria" for a
+ *     delegation to a group or a role.
  */
 export function whoOf(vote) {
-  const who = String(vote?.user || "");
+  const name = String(vote?.user || "");
+  const who = vote?.on_behalf_of && vote?.on_behalf_via ? `${name} (${vote.on_behalf_via})` : name;
   return vote?.on_behalf_of ? i18n.t(null, "notifications.forWhom", { who, whom: vote.on_behalf_of }) : who;
 }
 
@@ -305,7 +307,7 @@ const ApprovalMessage = {
     const stage = job ? currentOf(job.approval) : null;
     // the round the job still waits on ; none once it no longer waits
     const running = job && job.status === "approve" ? stage?.round || null : null;
-    const votes = (await mysql.do("SELECT `user`, user_type, vote, round, on_behalf_of, created_at FROM AnsibleForms.`approval_votes` WHERE job_id = ? ORDER BY created_at, id", [Number(jobId)])) || [];
+    const votes = (await mysql.do("SELECT `user`, user_type, vote, round, on_behalf_of, on_behalf_via, created_at FROM AnsibleForms.`approval_votes` WHERE job_id = ? ORDER BY created_at, id", [Number(jobId)])) || [];
     const zone = await appZone();
     const url = await appUrl();
     const openLabel = i18n.t(null, "notifications.openJob");

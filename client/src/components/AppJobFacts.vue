@@ -386,6 +386,8 @@ const waitingQuorum = computed(() => {
             :class="v.vote === 'approve' ? 'af-vote-approve' : 'af-vote-reject'"
           />
           <span class="fw-semibold">{{ v.user }}</span>
+          <!-- a delegate through a group or a role : which, as the job's output says it -->
+          <span v-if="v.on_behalf_of && v.on_behalf_via" class="af-job-fact-note">({{ v.on_behalf_via }})</span>
           {{ v.vote === 'approve' ? t('jobs.voteApproved') : t('jobs.voteRejected') }}
           <!-- a delegate's vote : for whom it was cast -->
           <span v-if="v.on_behalf_of">{{ t('jobs.voteFor', { name: v.on_behalf_of }) }}</span>

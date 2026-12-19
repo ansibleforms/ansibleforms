@@ -6,6 +6,8 @@ CREATE TABLE `approval_delegations` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   -- whose approvals are delegated, and who approves for them
   `user` varchar(271) NOT NULL,
+  -- who approves for them : a user (type/username), a group (type/group) or a role (its name)
+  `delegate_type` varchar(10) NOT NULL DEFAULT 'user',
   `delegate_to` varchar(271) NOT NULL,
   `start` date NOT NULL,
   `end` date NOT NULL,

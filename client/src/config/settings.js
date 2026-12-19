@@ -15,7 +15,7 @@ import {
   usageToast,
   repositoryBadge,
 } from '@/lib/repositoryUsage';
-import { dayText } from '@/lib/delegations';
+import { dayText, delegateCell, delegateField, delegateTypeChoices, delegateTypeOf } from '@/lib/delegations';
 import { repositoryFolderError } from '@/lib/repositoryFolder';
 import { isEnabled } from '@/lib/enabledRecords';
 import { PILL, pill, esc } from '@/lib/tableCells';
@@ -4300,14 +4300,39 @@ export default function getSettings(t) {
           render: (v, r) => `${escapeHtml(v || '–')} ${repositoryBadge(t, r)}`.trim(),
         },
         {
-          key: 'delegate_to',
+          // what it goes to : a user by name, the members of a group, the holders of a role ; the
+          // list shows it as the icon before Delegated to
+          key: 'delegate_type',
           label: t('delegations.delegateTo'),
-          // the list's column : a delegation made, not the dialog's instruction
-          columnLabel: t('delegations.delegatedTo'),
-          help: t('delegations.delegateToHelp'),
+          help: t('delegations.delegateTypeHelp'),
           required: true,
           icon: 'user-check',
-          placeholder: 'ldap/john',
+          type: 'select',
+          parent: 'delegateTypes',
+          values: delegateTypeChoices(t),
+          // a new one goes to a user, as one kept before the types
+          initial: (item) => delegateTypeOf(item.delegate_type),
+          noTable: true,
+        },
+        {
+          key: 'delegate_to',
+          // its label, icon, example and help as the type chosen has them
+          label: t('delegations.delegatedTo'),
+          dialogLabel: (item) => delegateField(t, item.delegate_type).label,
+          help: (item) => delegateField(t, item.delegate_type).help,
+          placeholder: (item) => delegateField(t, item.delegate_type).placeholder,
+          icon: (item) => delegateField(t, item.delegate_type).icon,
+          // a role is picked from every role of the app (GET profile/roles, the names only), a user
+          // or a group typed
+          typeOf: (item) => (delegateTypeOf(item.delegate_type) === 'role' ? 'select' : undefined),
+          parent: 'delegateRoles',
+          values: 'profile/roles',
+          valueKey: 'name',
+          labelKey: 'name',
+          clearable: true,
+          emptyLabel: t('delegations.chooseRole'),
+          required: true,
+          render: (v, r) => delegateCell(t, r),
         },
         {
           key: 'start',

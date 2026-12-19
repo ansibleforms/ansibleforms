@@ -307,6 +307,11 @@ const seen = new Map(); // job id -> its status when last seen
 let primed = false; // the first look only learns : jobs that ended before say nothing
 let newestAtPrime = 0; // a job newer than this one appeared since : it was launched since
 let readingAll = false; // the last look read everyone's jobs, not only the user's
+// the jobs a notification asked to approve, while they may still wait : once one no longer waits
+// for the user's vote (decided, its stage over, aborted, deleted, timed out), its notification is
+// closed. Not forgotten by reset : a notification shown stays to be closed
+const askedApproval = new Set();
+const plainShown = new Map(); // tag -> a plain notification shown (no worker), to close it
 
 /**
  * Forgets what was seen : the next look learns again, telling nothing.
@@ -371,8 +376,11 @@ export function mayDecide(job, profile) {
   // already voted on this approval (an approval needing several approvers) : asked no more
   if (job?.voted === true) return false;
   // the job's page says it as the server judges a vote (its stage's roles, groups and users, a
-  // delegation : server Job.decisionsFor) ; the list, without it, by the approval's roles
+  // delegation : server Job.decisionsFor) ; the list says it too (approver, server markApprover :
+  // the stage's roles, groups and users, a delegation to the user, their group or their role) ;
+  // a job without either, by the approval's roles
   if (job?.decisions) return job.decisions.reject === true || job.decisions.approve === true;
+  if (typeof job?.approver === 'boolean') return job.approver;
   const roles = profile?.roles || [];
   if (roles.includes('admin')) return true;
   const approval = approvalOf(job);
@@ -444,6 +452,23 @@ export function whatIsNew(mine, waiting, profile) {
   if (!primed) newestAtPrime = Math.max(0, ...[...mine, ...waiting].map((j) => Number(j.id) || 0));
   primed = true;
   return { ended, started, approve };
+}
+
+/**
+ * The jobs whose approval notification is to be closed : asked before, and no longer among those
+ * that wait for the user's vote.
+ *
+ * Args:
+ *   asked (Set<number>|number[]): the jobs a notification asked to approve.
+ *   waiting (object[]): the jobs that wait for the user's vote now (status approve, theirs to
+ *     give, not voted yet).
+ *
+ * Returns:
+ *   number[]: the jobs, by id.
+ */
+export function withdrawnApprovals(asked, waiting) {
+  const still = new Set((waiting || []).filter((j) => j?.status === 'approve').map((j) => Number(j.id)));
+  return [...(asked || [])].map(Number).filter((id) => !still.has(id));
 }
 
 // ─── telling ─────────────────────────────────────────────────────────────────
@@ -551,6 +576,8 @@ async function show({ title, body, tag, id, form, open, actions = [] }) {
   }
   try {
     const n = new window.Notification(title, { body, tag, icon });
+    plainShown.set(tag, n);
+    n.onclose = () => plainShown.get(tag) === n && plainShown.delete(tag);
     n.onclick = () => {
       window.focus();
       if (open) ctxNow?.router.push(open).catch(() => {});
@@ -558,6 +585,25 @@ async function show({ title, body, tag, id, form, open, actions = [] }) {
     };
   } catch {
     // a browser that shows notifications only from a service worker, and none here
+  }
+}
+
+/**
+ * Closes the notifications of a tag : the worker's (on every tab it showed them) and a plain one
+ * this page showed.
+ *
+ * Args:
+ *   tag (string): the notification's tag (af-job-<id>-approve).
+ */
+async function closeNotification(tag) {
+  plainShown.get(tag)?.close();
+  plainShown.delete(tag);
+  try {
+    const reg = await registration();
+    const shown = reg?.getNotifications ? await reg.getNotifications({ tag }) : [];
+    for (const n of shown || []) n.close();
+  } catch {
+    // no worker, or it is gone : nothing more to close
   }
 }
 
@@ -631,6 +677,12 @@ async function look({ t, router, store }) {
     // signed out, no right to see jobs, or the server away : the next change looks again
     return;
   }
+  // the approvals asked before that no longer wait for the user's vote (waiting : theirs to give
+  // and not voted, or anyone's for Anyone's) : their notifications go
+  for (const id of withdrawnApprovals(askedApproval, waiting)) {
+    askedApproval.delete(id);
+    closeNotification(`af-job-${id}-approve`);
+  }
   const found = whatIsNew(mine, waiting, profile);
   // what is told of what is new, by the kinds chosen
   const who = { profile, seesAll };
@@ -669,6 +721,7 @@ async function look({ t, router, store }) {
   // shows buttons ; Chrome and Edge show two), Open job when there is room, the notification
   // itself opening the approvals
   for (const j of approve) {
+    askedApproval.add(Number(j.id));
     show({
       title: `${name(j)}: ${t('jobs.menu.approve')}`,
       body: t('profilePage.notificationsApprovalBody', { id: j.id, user: j.user }),
@@ -715,6 +768,7 @@ export default {
   notificationKinds,
   saveNotificationKinds,
   shouldTell,
+  withdrawnApprovals,
   migrateKinds,
   wantsAllJobs,
   followJobNotifications,
