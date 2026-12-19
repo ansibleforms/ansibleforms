@@ -78,7 +78,7 @@ export const isActive = (row, today) => !!today && row?.start <= today && row?.e
  *
  * Args:
  *   t (function): vue-i18n's t.
- *   opts (object): { user (show whose approvals, true for Settings), delegate (show to whom,
+ *   opts (object): { user (show whose approvals, Delegated by), delegate (show to whom,
  *     false for the Delegated to me list, which shows whose instead) }.
  *
  * Returns:
@@ -87,13 +87,21 @@ export const isActive = (row, today) => !!today && row?.start <= today && row?.e
 export function delegationColumns(t, { user = false, delegate = true } = {}) {
   return [
     ...(user
-      ? [{ key: 'user', label: t('delegations.user'), sortable: true, filterable: true, render: (v) => esc(v || '–') }]
+      ? [
+          {
+            key: 'user',
+            label: t('delegations.delegatedBy'),
+            sortable: true,
+            filterable: true,
+            render: (v) => esc(v || '–'),
+          },
+        ]
       : []),
     ...(delegate
       ? [
           {
             key: 'delegate_to',
-            label: t('delegations.delegateTo'),
+            label: t('delegations.delegatedTo'),
             sortable: true,
             filterable: true,
             render: (v) => esc(v || '–'),
@@ -108,5 +116,32 @@ export function delegationColumns(t, { user = false, delegate = true } = {}) {
       filterable: true,
       render: (v, row) => `${esc(v || '–')} ${repositoryBadge(t, row)}`.trim(),
     },
+  ];
+}
+
+// ─── the profile's Approvals view, in two tabs ───────────────────────────────
+
+// its tabs, by their word in the address (/profile/approvals, /profile/approvals/to-me) : the
+// user's own delegations first, the first tab, at the view's own address
+export const DELEGATION_TABS = ['mine', 'to-me'];
+
+/**
+ * The tabs of the profile's Approvals view (pages/profile.vue, and its loading placeholder in
+ * lib/pageSkeleton.js) : My delegations and Delegated to me, each with how many rows it holds
+ * once they are read.
+ *
+ * Args:
+ *   t (function): vue-i18n's t.
+ *   counts (object): { mine, toMe }, the rows of each list ; left out while they are not read,
+ *     so the tabs show no count yet.
+ *
+ * Returns:
+ *   object[]: the tabs, { key, label, icon, count }.
+ */
+export function delegationTabs(t, counts = {}) {
+  const tab = (key, label, icon, count) => ({ key, label, icon, ...(Number.isInteger(count) ? { count } : {}) });
+  return [
+    tab('mine', t('delegations.mine'), 'user-clock', counts.mine),
+    tab('to-me', t('delegations.toMe'), 'user-check', counts.toMe),
   ];
 }

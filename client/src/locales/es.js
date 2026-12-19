@@ -326,6 +326,8 @@ export default {
     user: 'Usuario',
     userHelp: 'Cuyas aprobaciones se delegan, como tipo/usuario, p. ej. ldap/maria.',
     delegateTo: 'Delegar en',
+    delegatedTo: 'Delegado en',
+    delegatedBy: 'Delegado por',
     delegateToHelp: 'Quién aprueba por él, como tipo/usuario; un nombre solo es local.',
     start: 'Inicio',
     startHelp: 'El primer día, en la zona horaria de la app.',

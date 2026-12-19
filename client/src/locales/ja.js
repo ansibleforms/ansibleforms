@@ -323,6 +323,8 @@ export default {
     user: 'ユーザー',
     userHelp: '承認を委任するユーザー。種類/ユーザー名で（例: ldap/maria）。',
     delegateTo: '委任先',
+    delegatedTo: '委任先',
+    delegatedBy: '委任元',
     delegateToHelp: '代わりに承認するユーザー。種類/ユーザー名で。名前のみはローカルです。',
     start: '開始',
     startHelp: '初日。アプリのタイムゾーンで。',

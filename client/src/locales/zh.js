@@ -321,6 +321,8 @@ export default {
     user: '用户',
     userHelp: '被委托审批的用户，写成 类型/用户名，如 ldap/maria。',
     delegateTo: '委托给',
+    delegatedTo: '委托给',
+    delegatedBy: '委托人',
     delegateToHelp: '代为审批的用户，写成 类型/用户名；仅名称表示本地用户。',
     start: '开始',
     startHelp: '第一天，按应用的时区。',

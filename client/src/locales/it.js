@@ -327,6 +327,8 @@ export default {
     user: 'Utente',
     userHelp: 'Di chi sono le approvazioni delegate, come tipo/nome, ad esempio ldap/maria.',
     delegateTo: 'Delega a',
+    delegatedTo: 'Delegato a',
+    delegatedBy: 'Delegato da',
     delegateToHelp: 'Chi approva al suo posto, come tipo/nome; un nome semplice è locale.',
     start: 'Inizio',
     startHelp: "Il primo giorno, nel fuso orario dell'app.",

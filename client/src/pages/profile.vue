@@ -37,6 +37,7 @@ import {
 } from '@/lib/profileContent';
 import BaseUrl from '@/lib/BaseUrl';
 import { neverExpires } from '@/lib/apiTokens';
+import { delegationTabs } from '@/lib/delegations';
 import { rememberSsoOrigin, ssoSettled, ssoReturning } from '@/lib/ssoReturn';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
@@ -120,6 +121,8 @@ const permissionColumns = computed(() => [
   { key: 'description', label: t('profilePage.columnDescription'), value: (o) => `${o.description} ${o.note}` },
   { key: 'access', label: t('profilePage.columnAccess'), keep: true, end: true, class: 'text-end' },
 ]);
+// the Approvals view's tabs : how many rows each holds, once read (AppProfileDelegations)
+const delegationCounts = ref({});
 // the open view's tabs : Preferences' ; Password and Notifications one tab of their own (every settings page a table or
 // a page in tabs) ; the others none (cards of their own, or the API token's table)
 const viewTabs = computed(() => {
@@ -128,6 +131,8 @@ const viewTabs = computed(() => {
   if (currentView.value === 'notifications') return notificationTabs(t);
   // a tab per group of options, how many of them are allowed beside its name
   if (currentView.value === 'permissions') return permissionTabs(permissionGroups.value);
+  // the approval delegations : the user's own, and those to them, each with its count once read
+  if (currentView.value === 'approvals') return delegationTabs(t, delegationCounts.value);
   return [];
 });
 const { activeTab: prefTab, tabLink: prefTabLink } = useRouteTab(
@@ -1032,7 +1037,14 @@ async function changePassword() {
         <!-- ===================== approvals ===================== -->
         <!-- the user's approval delegations and those to them ; New delegation on the title line -->
         <template v-else-if="currentView === 'approvals'">
-          <AppProfileDelegations ref="delegations" @allowed="delegationAllowed = $event" />
+          <AppProfileDelegations
+            ref="delegations"
+            :tab="prefTab"
+            :toolbarTo="'#' + tokenToolsId"
+            :pagerTo="'#' + tokenPagerId"
+            @allowed="delegationAllowed = $event"
+            @counts="delegationCounts = $event"
+          />
         </template>
 
         <!-- ===================== api token ===================== -->
@@ -1151,7 +1163,7 @@ async function changePassword() {
         <!-- the view's action, where the settings pages put their Save button : below the card,
              on the right, grey until the form can be sent, then the accent color -->
         <!-- the token list's pager, under the card as on the other lists -->
-        <template v-if="currentView === 'token'" #footer>
+        <template v-if="currentView === 'token' || currentView === 'approvals'" #footer>
           <div :id="tokenPagerId"></div>
         </template>
         <!-- the token list's search and buttons, on the title line as on the other lists -->
@@ -1164,7 +1176,7 @@ async function changePassword() {
         >
           <BsSearch v-model="viewSearch" />
         </template>
-        <template v-else-if="currentView === 'token'" #headerActions>
+        <template v-else-if="currentView === 'token' || currentView === 'approvals'" #headerActions>
           <div :id="tokenToolsId" class="af-title-flow"></div>
         </template>
         <template v-if="currentView === 'preferences'" #actions>
@@ -1177,7 +1189,7 @@ async function changePassword() {
             t('settings.common.save')
           }}</BsButton>
         </template>
-        <template v-else-if="currentView === 'approvals' && delegationAllowed" #actions>
+        <template v-else-if="currentView === 'approvals' && delegationAllowed && prefTab === 'mine'" #actions>
           <BsButton icon="plus" @click="delegations?.openNew()">{{ t('delegations.new') }}</BsButton>
         </template>
         <template v-else-if="(currentView === 'password' && isLocal) || currentView === 'token'" #actions>
