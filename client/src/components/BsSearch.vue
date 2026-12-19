@@ -69,10 +69,7 @@ function clear() {
 </template>
 
 <style scoped>
-/* the magnifying glass in the normal text color (the muted grey is all but invisible) */
-.input-group-text {
-  color: var(--bs-body-color);
-}
+/* the magnifying glass : every field's icon grey (--af-field-icon, styles/bootstrap-override.scss) */
 /* the placeholder only says what to type : it goes as soon as the box is focused (the
    themes set the placeholder color with !important, see bootstrap-override.scss) */
 .form-control:focus::placeholder {

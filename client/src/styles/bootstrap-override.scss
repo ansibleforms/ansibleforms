@@ -119,18 +119,28 @@
   --af-field-border: #b6bec6;
 }
 
-// The icon in a field's grey box (BsInput's, a settings row's, a dialog's) : the grey of the
-// field's border, in every theme - one rule, whatever class the box was given (text-gray-500
-// or none)
-:root {
-  --af-field-icon: var(--af-field-border);
+// The icons and carets of every field, in forms, the Designer, dialogs and settings alike : the
+// icon in a field's grey box (BsInput's, a settings row's, a dialog's, the title line's search),
+// an advanced select's caret box, and a dropdown's caret (below) - one grey for all, #868e96 in
+// every theme : darker than the field's border so it reads on the grey box in the light ones,
+// lighter than the help lines' grey so it stays quiet, and as far from the dark theme's page.
+:root,
+[data-bs-theme] {
+  --af-field-icon: #868e96;
 }
 .input-group > .input-group-text,
 .input-group > .input-group-text.text-gray-500 {
   color: var(--af-field-icon);
 }
+// a dropdown's caret (.form-select) : Bootstrap draws it as an SVG background, which cannot read
+// a CSS variable, so its chevron is drawn again in that same grey (#868e96) ; Bootstrap's own is
+// the body text's colour
+.form-select,
+[data-bs-theme='dark'] .form-select {
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23868e96' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
 // a fixed text after a field (a unit such as rem, a redirect URL's callback path) : read with the
-// value, quieter than it, in the help line's grey (darker than the icon's)
+// value, quieter than it, in the help line's grey (the icons' grey too)
 .input-group > .input-group-text.af-input-suffix {
   color: var(--bs-secondary-color);
 }
