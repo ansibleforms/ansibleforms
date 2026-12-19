@@ -533,6 +533,14 @@ export default {
     username: 'Username',
     // Profile > Account's first tab
     tabUser: 'User',
+    // the user's own record page (Profile > Account > its name)
+    accountUser: {
+      description: 'Your own details: what you do, and where AnsibleForms mails you.',
+      descriptionHelp: 'What you do or who you are, as the Users list shows it.',
+      emailHelp: 'Where AnsibleForms sends the mails meant for you.',
+      emailFromDirectory: 'Comes from your directory at sign-in.',
+      notRead: 'Your account could not be read.',
+    },
     loginType: 'Login type',
     groups: 'Groups',
     roles: 'Roles',
@@ -740,6 +748,7 @@ export default {
       oauth2_update: 'SSO provider updated',
       oauth2_delete: 'SSO provider deleted',
       profile_update: 'Own profile updated',
+      profile_account_update: 'Own account details updated',
       query_create: 'Database query run',
       repository_create: 'Repository created',
       repository_update: 'Repository updated',

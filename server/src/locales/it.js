@@ -191,6 +191,10 @@ export default {
     cantBlockAdmin:
       "L'utente admin non può essere bloccato: è la via per rientrare",
     cantBlockYourself: "Non puoi bloccare il tuo stesso accesso",
+    accountNothingToChange: "Niente da modificare: invia una descrizione o un'email",
+    accountEmailInvalid: "L'email non è un indirizzo valido",
+    accountEmailFromDirectory: "La tua email arriva dalla tua directory all'accesso",
+    accountTooLong: "La descrizione o l'email è troppo lunga",
     groupNotFound: "Gruppo non trovato",
     groupHasUsers: "Gruppo sconosciuto o gruppo con utenti",
     failedFindGroup: "Impossibile trovare il gruppo",

@@ -195,6 +195,10 @@ export default {
     cantBlockAdmin:
       "De gebruiker admin kan niet worden geblokkeerd: het is de weg terug",
     cantBlockYourself: "Je kunt je eigen aanmelding niet blokkeren",
+    accountNothingToChange: "Niets te wijzigen: stuur een beschrijving of een e-mailadres",
+    accountEmailInvalid: "Het e-mailadres is geen geldig adres",
+    accountEmailFromDirectory: "Je e-mailadres komt bij het aanmelden uit je directory",
+    accountTooLong: "De beschrijving of het e-mailadres is te lang",
     groupNotFound: "Groep niet gevonden",
     groupHasUsers: "Onbekende groep of groep heeft gebruikers",
     failedFindGroup: "Kan groep niet vinden",

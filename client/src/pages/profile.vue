@@ -27,7 +27,6 @@ import Profile from '@/lib/Profile';
 import { languages, fallbackLanguage } from '@/config/languages';
 import dayjs from 'dayjs';
 import Time, { DATE_FORMATS } from '@/lib/Time';
-import { profileViews, profileMenuViews } from '@/config/profileViews';
 import {
   preferenceTabs,
   permissionGroups as groupPermissions,
@@ -42,6 +41,7 @@ import { delegationTabs } from '@/lib/delegations';
 import { rememberSsoOrigin, ssoSettled, ssoReturning } from '@/lib/ssoReturn';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
+import { useProfileMenu } from '@/composables/useProfileMenu';
 import AppProfileNotifications from '@/components/AppProfileNotifications.vue';
 import { SIDEBAR_WIDTH, sidebarWidth } from '@/config/sidebar';
 
@@ -68,12 +68,10 @@ const palette = [
   '#795548',
 ];
 
-// the views of the left menu (config/profileViews.js) ; the menu lists them alphabetically, see
-// menuViews. The api token's view follows the role options of the store's profile
-const VIEWS = profileViews(t, () => store.profile?.options);
-// the menu : the views the user may open, alphabetically by their (translated) label, as in
-// the designer's menu ; the page opens on the first of them
-const menuViews = computed(() => profileMenuViews(VIEWS, locale.value));
+// the views of the left menu and the menu itself (composables/useProfileMenu.js, the user's own
+// record page draws it too) : the views the user may open, alphabetically by their (translated)
+// label, as in the designer's menu ; the page opens on the first of them
+const { views: VIEWS, menuViews, sidebarSections } = useProfileMenu(() => currentView.value);
 
 // DATA
 
@@ -163,18 +161,6 @@ const pageDescription = computed(() =>
     ? t('profilePage.description.passwordElsewhere')
     : view.value.description(),
 );
-
-const sidebarSections = computed(() => [
-  {
-    title: '',
-    items: menuViews.value.map((v) => ({
-      title: v.label(),
-      icon: v.icon,
-      active: currentView.value === v.name,
-      action: () => openView(v.name),
-    })),
-  },
-]);
 
 const passwordError = computed(() => {
   const p = password.value;
@@ -428,10 +414,6 @@ async function copyToken() {
 }
 
 // METHODS
-
-function openView(name) {
-  router.replace(`/profile/${name}`).catch(() => {});
-}
 
 function setLanguage(code) {
   locale.value = code;

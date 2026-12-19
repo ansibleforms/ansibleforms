@@ -543,6 +543,14 @@ export default {
     username: 'Gebruikersnaam',
     // Profile > Account's first tab
     tabUser: 'Gebruiker',
+    // the user's own record page (Profile > Account > its name)
+    accountUser: {
+      description: 'Je eigen gegevens: wat je doet en waar AnsibleForms je mailt.',
+      descriptionHelp: 'Wat je doet of wie je bent, zoals de gebruikerslijst het toont.',
+      emailHelp: 'Waar AnsibleForms de mails voor jou naartoe stuurt.',
+      emailFromDirectory: 'Komt bij het aanmelden uit je directory.',
+      notRead: 'Je account kon niet worden gelezen.',
+    },
     loginType: 'Aanmeldtype',
     groups: 'Groepen',
     roles: 'Rollen',
@@ -750,6 +758,7 @@ export default {
       oauth2_update: 'SSO-provider bijgewerkt',
       oauth2_delete: 'SSO-provider verwijderd',
       profile_update: 'Eigen profiel bijgewerkt',
+      profile_account_update: 'Eigen accountgegevens bijgewerkt',
       query_create: 'Databasequery uitgevoerd',
       repository_create: 'Repository aangemaakt',
       repository_update: 'Repository bijgewerkt',

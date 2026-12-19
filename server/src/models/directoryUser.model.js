@@ -155,6 +155,28 @@ const DirectoryUser = {
   },
 
   /**
+   * Sets what a user says it is, its description (Profile > Account) : the note the Users list
+   * shows. A user with no row yet (its sign-in not recorded) gets one. An empty description is
+   * stored as none.
+   *
+   * Args:
+   *   type (string): ldap, azuread or oidc.
+   *   username (string): the username.
+   *   description (string): the description ; empty for none.
+   *
+   * Returns:
+   *   Promise<void>: settles once written.
+   */
+  async setDescription(type, username, description) {
+    const text = description ? String(description).slice(0, 250) : null;
+    await mysql.do(
+      'INSERT INTO AnsibleForms.`directory_users` (type, username, description) VALUES (?,?,?) ' +
+        'ON DUPLICATE KEY UPDATE description = VALUES(description)',
+      [type, String(username).slice(0, 250), text],
+    );
+  },
+
+  /**
    * Forgets a user : its row goes, and comes back at its next sign-in. A blocked user stays
    * blocked : forgetting it would let it in again.
    *

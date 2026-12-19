@@ -13,6 +13,9 @@
 /*  columns from the lists' own definitions (config/settings.js,  */
 /*  config/roles.js, lib/dataTable.js fieldColumns).              */
 /*                                                                */
+/*  The User tab's row opens the user's own record page, where   */
+/*  it changes its description and email (profileAccountUser).   */
+/*                                                                */
 /*  @prop tab: String - the open tab (user, groups, roles)        */
 /*  @prop toolbarTo: String - where its search, columns and       */
 /*      export go (the page's title line)                         */
@@ -29,7 +32,7 @@ import { fieldColumns } from '@/lib/dataTable';
 import { listColumns } from '@/lib/listSkeleton';
 import { tableButtons } from '@/lib/titleButtons';
 import { pagerSkeleton } from '@/lib/pageSkeleton';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import Helpers from '@/lib/Helpers';
 import BsDataTable from '@/components/BsDataTable.vue';
 
@@ -101,6 +104,22 @@ const tables = computed(() => {
 const route = useRoute();
 const keptPager = pagerSkeleton(route.path);
 const open = computed(() => tables.value[props.tab] || tables.value.user);
+
+// the User tab's row opens the user's own record page (pages/profileAccountUser.vue), where its
+// description, and a local account's email, are changed ; the groups and roles are read only
+const router = useRouter();
+const isUserTab = computed(() => !tables.value[props.tab] || props.tab === 'user');
+
+/**
+ * Opens the user's own record page from its row.
+ *
+ * Args:
+ *   row (object): the row clicked (the User tab's only row).
+ */
+function openRow(row) {
+  if (!isUserTab.value || !row?.username) return;
+  router.push(`/profile/account/user/${encodeURIComponent(row.username)}`);
+}
 </script>
 
 <template>
@@ -131,5 +150,7 @@ const open = computed(() => tables.value[props.tab] || tables.value.user);
     :rowClickSelects="false"
     :name="`account_${tab}`"
     :exportName="Helpers.cleanupString(open.name)"
+    :linkColumn="isUserTab ? null : 'none'"
+    @row-click="openRow"
   />
 </template>

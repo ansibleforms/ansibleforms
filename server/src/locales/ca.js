@@ -196,6 +196,10 @@ export default {
     cantBlockAdmin:
       "L'usuari admin no es pot bloquejar: és la manera de tornar a entrar",
     cantBlockYourself: "No pots bloquejar el teu propi inici de sessió",
+    accountNothingToChange: "Res a canviar: envia una descripció o un correu",
+    accountEmailInvalid: "El correu no és una adreça vàlida",
+    accountEmailFromDirectory: "El teu correu ve del teu directori en iniciar la sessió",
+    accountTooLong: "La descripció o el correu és massa llarg",
     groupNotFound: "No s'ha trobat aquest grup",
     groupHasUsers: "Grup desconegut o el grup té usuaris",
     failedFindGroup: "No s'ha pogut trobar el grup",
