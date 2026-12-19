@@ -30,6 +30,7 @@ import Helpers from '@/lib/Helpers';
 import { askConfirm } from '@/lib/confirmPrompt';
 import { listMarkers } from '@engine/output.js';
 import { useI18n } from 'vue-i18n';
+import AppLinkedText from '@/components/AppLinkedText.vue';
 
 const props = defineProps({
   field: { type: Object, required: true },
@@ -504,7 +505,7 @@ function canDelete(row) {
       <div v-if="hasError && errors.length > 0" class="invalid-feedback">
         {{ errors[0].$message || errors[0].$params?.description || errors[0] }}
       </div>
-      <div class="form-text" v-if="help">{{ help }}</div>
+      <div class="form-text" v-if="help"><AppLinkedText :text="help" /></div>
     </template>
   </div>
 </template>

@@ -14,6 +14,7 @@ import {
   favouriteFilter,
 } from '@/lib/favouriteForms';
 import { toast } from 'vue-sonner';
+import AppLinkedText from '@/components/AppLinkedText.vue';
 // the grey tiles while the forms load : as many as fill the grid at this width (lib/formTiles.js)
 const tileCount = useTileCount();
 
@@ -456,7 +457,7 @@ onMounted(async () => {
                         <p class="fw-bold af-tile-name" :class="getFormClass(form)">
                           {{ form.name }}
                         </p>
-                        <p>{{ form.description }}</p>
+                        <p><AppLinkedText :text="form.description" inline /></p>
                       </div>
                     </div>
                   </router-link>

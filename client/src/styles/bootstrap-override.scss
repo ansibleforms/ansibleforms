@@ -847,3 +847,19 @@ textarea:focus::placeholder {
   padding-left: 1rem;
   border-left: 2px solid var(--af-field-border);
 }
+
+/* the links in a form author's one-line texts (AppLinkedText : a field's help line, a form's
+   description) : the link colour, underlined while hovered ; on a tile, which is a link
+   itself, spans standing for links, shown the same */
+.af-linked-text a,
+.af-linked-text .af-inline-link {
+  color: var(--bs-link-color);
+  text-decoration: none;
+  cursor: pointer;
+}
+.af-linked-text a:hover,
+.af-linked-text .af-inline-link:hover,
+.af-linked-text .af-inline-link:focus-visible {
+  color: var(--bs-link-hover-color);
+  text-decoration: underline;
+}

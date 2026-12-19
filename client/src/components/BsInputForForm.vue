@@ -13,6 +13,7 @@ import ace from 'ace-builds';
 import 'ace-builds/src-noconflict/mode-yaml'; // Load the language definition file used below
 import 'ace-builds/src-noconflict/theme-monokai'; // Load the theme definition file used below
 import extSearchboxUrl from 'ace-builds/src-noconflict/ext-searchbox?url';
+import AppLinkedText from '@/components/AppLinkedText.vue';
 
 // INIT
 
@@ -310,7 +311,7 @@ const hasFocus = ref(false);
       {{ errors[0].$message || errors[0].$params?.description || errors[0] }}
     </div>
     <div class="form-text" v-if="help">
-      {{ help }}
+      <AppLinkedText :text="help" />
     </div>
   </div>
 </template>
