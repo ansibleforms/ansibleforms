@@ -82,6 +82,15 @@ jobs:
           manifest-file: .release-please-manifest.json
           target-branch: ${{ github.ref_name }}
 
+      # release-please titles the release v<version> while its tag is <version> : the title is the
+      # tag, as in every AnsibleForms repository
+      - name: Title the release as its tag
+        if: steps.rp.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ steps.rp.outputs.tag_name }}
+        run: gh release edit "$TAG" --repo "${{ github.repository }}" --title "$TAG"
+
       # A patch release on an older line would take GitHub's "Latest release" badge from the
       # newer major. Give it back to the highest final version.
       - name: Keep the Latest badge on the highest release
@@ -144,7 +153,7 @@ jobs:
   # App, asked for that one repository. Should this job fail, run "Follow app release" in
   # helm-charts by hand with the version.
   helm-charts:
-    name: Tell the Helm chart
+    name: Release the Helm chart
     needs: [release-please, publish]
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
@@ -165,9 +174,10 @@ jobs:
           gh api repos/ansibleforms/helm-charts/dispatches -f event_type=app-release -f "client_payload[tag]=$TAG"
           echo "ansibleforms/helm-charts follows $TAG"
 
-  # Tells ansibleforms/docker about the release, so it tags its setup of this version as
-  # v<version> (the head of the branch of this major) and releases that tag: the installer
-  # fetches the compose file and the data from it. The token comes from the same GitHub App,
+  # Tells ansibleforms/docker about the release, so its setup of this version is released : its
+  # Follow app release workflow opens the release pull request on the line of this major, and
+  # once merged with a green CI, the setup is tagged and released as v<version> : the installer
+  # fetches the compose file and the data from that tag. The token comes from the same GitHub App,
   # asked for that one repository. Should this job fail, run "Follow app release" in
   # ansibleforms/docker by hand.
   docker:
@@ -330,7 +340,7 @@ jobs:
   # wait for them. The token comes from the same GitHub App, asked for that one repository.
   # Should this job fail, run "Follow app release" in ansibleforms/rte by hand with the version.
   rte:
-    name: Publish the RTE images
+    name: Release the RTE images
     needs: [release-please, publish]
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
