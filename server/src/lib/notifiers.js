@@ -2,15 +2,20 @@
 // one interface : send(channel, message, recipients).
 //
 //   message : { title, text, html (mail only, else the text is used), status, event, link,
-//               job: { id, form, user } }
+//               job: { id, form, user }, decide (an approval's : { approve, reject } links and
+//               { approveLabel, rejectLabel }, lib/approvalLinks.js) }
 //
 //   mail      through the channel's SMTP server, to the recipients (the form's
 //             notifications.recipients, or an approval's notifications)
-//   slack     an incoming webhook : text, and blocks (a section, a button to the job)
-//   teams     a message with an Adaptive Card attachment : what Teams' Workflows webhooks (the
+//   slack     an incoming webhook : text, and blocks (a section, a button to the job ; Approve
+//             and Reject first for an approval)
+//   teams     a message with an Adaptive Card attachment, its buttons as Slack's : what Teams'
+//             Workflows webhooks (the
 //             "post to a channel when a webhook request is received" template) take, and what
 //             the incoming webhooks of before take too - the older MessageCard is retired
-//   telegram  the Bot API's sendMessage, HTML parse mode, every text escaped
+//   telegram  the Bot API's sendMessage, HTML parse mode, every text escaped, the links in the
+//             text (a URL button to a host Telegram deems invalid would drop the whole message) ;
+//             its chat and message id handed back, so the message can be edited (editTelegram)
 //   webhook   the channel's JSON template (renderPayload), with its headers and bearer token
 //
 // Every request has a timeout, a webhook's address and a bot token are never logged (both are
@@ -104,6 +109,44 @@ function reasonOf(err) {
 // ─── the bodies, one per type (pure : the tests read them) ────────────────────
 
 /**
+ * The buttons a message carries, in their order : an approval's Approve and Reject (its decide
+ * links, lib/approvalLinks.js), then the one to the job.
+ *
+ * Args:
+ *   message (object): the notification.
+ *   buttonLabel (string): the label of the button to the job.
+ *
+ * Returns:
+ *   object[]: { label, url, style (approve, reject or open) } per button ; none without links.
+ */
+export function buttonsOf(message, buttonLabel = "Open") {
+  const out = [];
+  const decide = message?.decide;
+  if (decide?.approve && decide?.reject) {
+    out.push({ label: String(decide.approveLabel || "Approve"), url: decide.approve, style: "approve" });
+    out.push({ label: String(decide.rejectLabel || "Reject"), url: decide.reject, style: "reject" });
+  }
+  if (message?.link) out.push({ label: String(buttonLabel), url: message.link, style: "open" });
+  return out;
+}
+
+/**
+ * The links of a Telegram message, on a line of their own under its text : Approve, Reject and
+ * the one to the job, escaped ; empty without any.
+ *
+ * Args:
+ *   message (object): the notification.
+ *   buttonLabel (string): the label of the link to the job.
+ *
+ * Returns:
+ *   string: the line, with its leading newline, or ''.
+ */
+export function telegramLinks(message, buttonLabel = "Open") {
+  const links = buttonsOf(message, buttonLabel).map((b) => `<a href="${escapeHtml(b.url)}">${escapeHtml(b.label)}</a>`);
+  return links.length ? `\n${links.join(" · ")}` : "";
+}
+
+/**
  * The JSON a Slack incoming webhook takes : the text (its fallback, in notifications), and
  * blocks - the title in bold, the text, a button to the job.
  *
@@ -118,9 +161,13 @@ export function slackBody(message, buttonLabel = "Open") {
   const blocks = [
     { type: "section", text: { type: "mrkdwn", text: `*${escapeSlack(message.title)}*\n${escapeSlack(message.text)}` } },
   ];
-  if (message.link) {
-    blocks.push({ type: "actions", elements: [{ type: "button", text: { type: "plain_text", text: buttonLabel }, url: message.link }] });
-  }
+  const buttons = buttonsOf(message, buttonLabel).map((b) => ({
+    type: "button",
+    text: { type: "plain_text", text: b.label },
+    url: b.url,
+    ...(b.style === "approve" ? { style: "primary" } : b.style === "reject" ? { style: "danger" } : {}),
+  }));
+  if (buttons.length) blocks.push({ type: "actions", elements: buttons });
   return { text: `${message.title}\n${message.text}`, blocks };
 }
 
@@ -144,7 +191,12 @@ export function teamsBody(message, buttonLabel = "Open") {
       { type: "TextBlock", text: String(message.title ?? ""), weight: "Bolder", size: "Medium", wrap: true },
       { type: "TextBlock", text: String(message.text ?? ""), wrap: true },
     ],
-    actions: message.link ? [{ type: "Action.OpenUrl", title: buttonLabel, url: message.link }] : [],
+    actions: buttonsOf(message, buttonLabel).map((b) => ({
+      type: "Action.OpenUrl",
+      title: b.label,
+      url: b.url,
+      ...(b.style === "approve" ? { style: "positive" } : b.style === "reject" ? { style: "destructive" } : {}),
+    })),
   };
   return { type: "message", attachments: [{ contentType: "application/vnd.microsoft.card.adaptive", contentUrl: null, content: card }] };
 }
@@ -162,7 +214,7 @@ export function teamsBody(message, buttonLabel = "Open") {
  *   object: the body.
  */
 export function telegramBody(message, chatId, buttonLabel = "Open") {
-  const link = message.link ? `\n<a href="${escapeHtml(message.link)}">${escapeHtml(buttonLabel)}</a>` : "";
+  const link = telegramLinks(message, buttonLabel);
   // the title is limited too : a huge one left no room (or a negative one) for the text
   const title = escapeTruncated(message.title, TELEGRAM_TITLE_MAX);
   const room = TELEGRAM_MAX - link.length - title.length - 10;
@@ -184,7 +236,8 @@ export function telegramBody(message, chatId, buttonLabel = "Open") {
  *   message (object): the notification.
  *
  * Returns:
- *   object: title, text, status, event, statusMessage, jobId, form, user, link.
+ *   object: title, text, status, event, statusMessage, jobId, form, user, link, approveLink,
+ *     rejectLink.
  */
 export function payloadValues(message) {
   return {
@@ -198,6 +251,9 @@ export function payloadValues(message) {
     form: message.job?.form,
     user: message.job?.user,
     link: message.link,
+    // an approval's links (lib/approvalLinks.js) ; empty for every other notification
+    approveLink: message.decide?.approve || "",
+    rejectLink: message.decide?.reject || "",
   };
 }
 
@@ -210,6 +266,8 @@ export function payloadValues(message) {
  *   channel (object): the channel, as stored (decrypted).
  *   message (object): the notification.
  *   recipients (string[]): a mail channel's addresses ; the others ignore them.
+ *   sink (object): optional : given the posted message's place as sink.ref ({ chat_id,
+ *     message_id }) when the channel says it (Telegram), for an edit later.
  *
  * Returns:
  *   Promise<string>: what was sent (the mail's id, or "sent").
@@ -217,14 +275,16 @@ export function payloadValues(message) {
  * Raises:
  *   Error: it could not be sent (the reason, without secrets).
  */
-export async function send(channel, message, recipients = []) {
+export async function send(channel, message, recipients = [], sink = null) {
   const label = message.buttonLabel || "Open";
   const post = async (url, body, options = {}) => {
+    let res;
     try {
-      await axios({ url, method: options.method || "POST", data: body, timeout: TIMEOUT_MS, headers: { "Content-Type": "application/json", ...(options.headers || {}) }, httpsAgent: options.httpsAgent });
+      res = await axios({ url, method: options.method || "POST", data: body, timeout: TIMEOUT_MS, headers: { "Content-Type": "application/json", ...(options.headers || {}) }, httpsAgent: options.httpsAgent });
     } catch (err) {
       throw new Error(`${channel.type} channel '${channel.name}' ${reasonOf(err)}`, { cause: err });
     }
+    if (sink && options.ref) sink.ref = options.ref(res?.data);
     return "sent";
   };
   switch (channel.type) {
@@ -245,7 +305,10 @@ export async function send(channel, message, recipients = []) {
       const cred = await NotificationChannel.resolveCredential(channel.token_credential);
       if (!cred?.password) throw new Error(`telegram channel '${channel.name}': its bot token credential '${channel.token_credential}' is not found`);
       const base = String(channel.api_url || "https://api.telegram.org").replace(/\/+$/, "");
-      return post(`${base}/bot${cred.password}/sendMessage`, telegramBody(message, channel.chat_id, label));
+      return post(`${base}/bot${cred.password}/sendMessage`, telegramBody(message, channel.chat_id, label), {
+        // the Bot API's reply names the message : { ok, result: { message_id, chat: { id } } }
+        ref: (data) => (data?.result?.message_id ? { chat_id: String(data.result.chat?.id ?? channel.chat_id), message_id: String(data.result.message_id) } : null),
+      });
     }
     case "webhook": {
       let headers = {};
@@ -279,7 +342,8 @@ export async function send(channel, message, recipients = []) {
  *   context (string): what it is, for the log ("Status notification", "Approval").
  *
  * Returns:
- *   Promise<object[]>: { name, ok, error } per channel.
+ *   Promise<object[]>: { name, ok, error, type, ref (a Telegram message's chat_id and
+ *     message_id) } per channel.
  */
 export async function sendToChannels(names, message, recipients = [], context = "Notification") {
   const results = [];
@@ -296,9 +360,11 @@ export async function sendToChannels(names, message, recipients = [], context = 
         results.push({ name, ok: false, error: "turned off" });
         continue;
       }
-      const id = await send(channel, message, recipients);
+      const sink = {};
+      const id = await send(channel, message, recipients, sink);
       logger.notice(`${context} sent to the ${channel.type} channel '${name}'${channel.type === "mail" ? ` (${id})` : ""}`);
-      results.push({ name, ok: true });
+      // its type and, for Telegram, where the message is (an approval's, edited as it is decided)
+      results.push({ name, ok: true, type: channel.type, ref: sink.ref || null });
     } catch (err) {
       logger.error(`${context} could not be sent to the channel '${name}': ${err.message}`);
       results.push({ name, ok: false, error: err.message });
@@ -307,4 +373,38 @@ export async function sendToChannels(names, message, recipients = [], context = 
   return results;
 }
 
-export default { send, sendToChannels, slackBody, teamsBody, telegramBody, payloadValues, escapeHtml, escapeSlack };
+/**
+ * Replaces the text of a message a Telegram channel posted (the Bot API's editMessageText) : an
+ * approval's, as votes come and when it is decided. The text is HTML, escaped by the caller, cut
+ * to Telegram's length.
+ *
+ * Args:
+ *   channel (object): the channel, as stored (decrypted).
+ *   ref (object): { chat_id, message_id }, as sendToChannels handed it back.
+ *   html (string): the new text.
+ *
+ * Returns:
+ *   Promise<string>: "edited".
+ *
+ * Raises:
+ *   Error: it could not be edited (the reason, without the bot token).
+ */
+export async function editTelegram(channel, ref, html) {
+  const cred = await NotificationChannel.resolveCredential(channel.token_credential);
+  if (!cred?.password) throw new Error(`telegram channel '${channel.name}': its bot token credential '${channel.token_credential}' is not found`);
+  const base = String(channel.api_url || "https://api.telegram.org").replace(/\/+$/, "");
+  try {
+    await axios({
+      url: `${base}/bot${cred.password}/editMessageText`,
+      method: "POST",
+      data: { chat_id: ref.chat_id, message_id: Number(ref.message_id), text: String(html).slice(0, TELEGRAM_MAX), parse_mode: "HTML", disable_web_page_preview: true },
+      timeout: TIMEOUT_MS,
+      headers: { "Content-Type": "application/json" },
+    });
+  } catch (err) {
+    throw new Error(`telegram channel '${channel.name}' ${reasonOf(err)}`, { cause: err });
+  }
+  return "edited";
+}
+
+export default { send, sendToChannels, editTelegram, slackBody, teamsBody, telegramBody, telegramLinks, buttonsOf, payloadValues, escapeHtml, escapeSlack };

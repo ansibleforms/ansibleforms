@@ -33,7 +33,9 @@ vi.mock("../src/models/db.model.js", () => ({
 const Job = (await import("../src/models/job.model.js")).default;
 
 const selects = () => queries.filter((q) => /^SELECT id FROM/.test(q.sql.trim()));
-const deletes = () => queries.filter((q) => /^DELETE FROM/.test(q.sql.trim()));
+// the jobs' own deletes ; their approval messages go after each (models/approvalMessage.model.js)
+const deletes = () => queries.filter((q) => /^DELETE FROM AnsibleForms\.`jobs`/.test(q.sql.trim()));
+const messageDeletes = () => queries.filter((q) => /^DELETE FROM AnsibleForms\.`approval_messages`/.test(q.sql.trim()));
 
 beforeEach(() => {
   queries = [];
@@ -95,6 +97,9 @@ describe("retention deletes in batches", () => {
     const removed = await Job.removeOlderThan(10, 2);
     assert.equal(selects().length, 3, "two full batches then the empty one that stops it");
     assert.equal(deletes().length, 2);
+    // each batch's approval messages go with it, the same ids
+    assert.equal(messageDeletes().length, 2);
+    assert.deepEqual(messageDeletes()[0].vars, [deletes()[0].vars[0]]);
     assert.equal(removed, 3);
     assert.equal(selects()[0].vars[2], 2, "the batch size is passed as the LIMIT");
   });

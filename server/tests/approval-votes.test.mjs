@@ -423,7 +423,7 @@ describe("the table and the endpoints", () => {
     }
     const schema = read("src/models/schema.model.js");
     expect(schema).toMatch(/addTable\("approval_votes"/);
-    expect(schema.match(/'favourite_forms', 'approval_votes', 'approval_delegations'\]/g)).toHaveLength(2);
+    expect(schema.match(/'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'\]/g)).toHaveLength(2);
   });
 
   test("a job's votes for who sees it ; every vote for who reads the audit log", () => {

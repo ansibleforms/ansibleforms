@@ -3436,6 +3436,8 @@ export default {
     jobId: '作业 ID',
     details: '详情',
     alreadyDecided: '此作业已不再需要审批：其间已被批准或拒绝。',
+    decideDecided: '此链接所请求的作业 {id} 的审批已有结果。',
+    decideNotApprover: '您无权决定作业 {id} 的审批。',
     approve: '批准',
     reject: '拒绝',
     id: 'ID',

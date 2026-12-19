@@ -26,6 +26,7 @@ import { hasGraph, workflowViewportHeight } from '@/lib/workflowLayout';
 import { useNodeOutput } from '@/composables/useNodeOutput';
 import { mayApprove, mayDecide } from '@/lib/jobNotifications';
 import { approvalProgress } from '@/lib/approvalProgress';
+import { decideFrom, withoutDecide, decideOutcome } from '@/lib/decideLink';
 import { relaunchActions, relaunchBody } from '@/lib/relaunchMenu';
 import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
 import { mayDeleteJobs, canManageJob, canDeleteJob } from '@/lib/jobActions';
@@ -90,6 +91,8 @@ const showAbort = ref(false);
 const showRelaunch = ref(false);
 // the job whose approval is being reviewed (openReview), with its title and message filled in
 const reviewJob = ref(null);
+// the choice a notification's link asked for (lib/decideLink.js) : its button marked in the review
+const reviewPreferred = ref(null);
 // what the approver says with their vote, optional : kept with it (the job's Votes)
 const reviewComment = ref('');
 const relaunchVerbose = ref(false);
@@ -649,6 +652,13 @@ watch(
     }
   },
 );
+// a notification's link opened while the jobs page is already open
+watch(
+  () => route.query.decide,
+  (decision) => {
+    if (decision) openFromLink();
+  },
+);
 
 // METHODS
 
@@ -899,10 +909,20 @@ function getJobIndex(id) {
 // a row of a job waiting for approval, its menu, or the job's page. The job is read for its
 // approval only : it is not selected (jobId, job), so closing the modal leaves the page as it
 // was. Deciding goes through jobAction, which does open the job, to follow what was decided.
-async function openReview(id) {
+async function openReview(id, wanted = null) {
   try {
     const result = await axios.get(`/api/v2/job/${id}`);
     const data = result.data;
+    // a notification's link (lib/decideLink.js) : the review only while its stage still waits on
+    // this user, else one line saying why
+    if (wanted) {
+      const outcome = decideOutcome(data, wanted, store.profile);
+      if (outcome !== 'open') {
+        toast.info(t(outcome === 'decided' ? 'jobs.decideDecided' : 'jobs.decideNotApprover', { id }));
+        return;
+      }
+    }
+    reviewPreferred.value = wanted?.decision || null;
     tempJobId.value = id;
     reviewComment.value = '';
     reviewJob.value = {
@@ -923,12 +943,26 @@ const reviewDecided = computed(() => {
 });
 // how far the reviewed job's approval is : approvals so far, needed, and whether the user voted
 const reviewProgress = computed(() => (reviewJob.value ? approvalProgress(reviewJob.value, store.profile) : null));
+// the review closed without a decision : the choice a link marked goes with it
+function closeReview() {
+  reviewJob.value = null;
+  reviewPreferred.value = null;
+}
 async function decide(approve) {
   const id = reviewJob.value.id;
   const comment = reviewComment.value;
   reviewJob.value = null;
+  reviewPreferred.value = null;
   if (approve) await approveJob(id, comment);
   else await rejectJob(id, comment);
+}
+// a notification's Approve or Reject link (?decide=approve&round=..., lib/decideLink.js) on the
+// job's page : read once, its keys dropped from the address, its review opened (or why not said)
+function openFromLink() {
+  const wanted = decideFrom(route.query);
+  if (!wanted || !route.params.id) return;
+  router.replace({ path: route.path, query: withoutDecide(route.query) }).catch(() => {});
+  openReview(route.params.id, wanted);
 }
 // a row of the list : a job waiting for an approval the user may give opens its review, any
 // other job its page
@@ -1346,6 +1380,8 @@ onMounted(async () => {
       // abort the mount : the list and the polling still have to start
       toast.error(Helpers.parseAxiosResponseError(err, t('jobs.failedToLoadOutput')));
     }
+    // opened from a notification's Approve or Reject link
+    openFromLink();
   }
   await loadJobs(true);
   // After jobs are loaded, expand parent if jobId is a child job
@@ -1492,7 +1528,7 @@ onMounted(async () => {
       </template>
     </BsModal>
     <!-- Modal - approval -->
-    <BsModal v-if="reviewJob" size="md" :footerClose="false" @close="reviewJob = null" icon="hourglass-half">
+    <BsModal v-if="reviewJob" size="md" :footerClose="false" @close="closeReview" icon="hourglass-half">
       <!-- the hourglass of a job that needs approval (the jobs menu) -->
       <template #title>{{ t('jobs.reviewApproval') }}</template>
       <template #default>
@@ -1555,11 +1591,13 @@ onMounted(async () => {
           <div class="form-text">{{ t('jobs.voteCommentHint') }}</div>
         </div>
       </template>
-      <!-- nothing focused, and no Enter : approving runs a playbook, it takes a click -->
+      <!-- nothing focused, and no Enter : approving runs a playbook, it takes a click. The choice
+           a notification's link asked for is filled in (active), the click still the user's -->
       <template #footer>
         <BsButton
           icon="circle-xmark"
           colorClass="danger"
+          :cssClass="reviewPreferred === 'reject' ? 'active' : ''"
           :disabled="reviewDecided || reviewProgress?.voted"
           @click="decide(false)"
           >{{ t('jobs.reject') }}</BsButton
@@ -1568,6 +1606,7 @@ onMounted(async () => {
           v-if="approveAllowed(reviewJob)"
           icon="circle-check"
           colorClass="success"
+          :cssClass="reviewPreferred === 'approve' ? 'active' : ''"
           :disabled="reviewDecided || reviewProgress?.voted"
           @click="decide(true)"
           >{{ t('jobs.approve') }}</BsButton

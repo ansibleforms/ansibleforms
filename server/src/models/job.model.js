@@ -14,6 +14,8 @@ import Form from "./form.model.js";
 import ApprovalVote, { voteLine, commentOf, timeoutLine } from "./approvalVote.model.js";
 import { startApproval, currentOf, nextStage, passedRounds, mayApprove, isNamedApprover, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
 import ApprovalDelegation, { refOf, userRef } from "./approvalDelegation.model.js";
+import ApprovalMessage from "./approvalMessage.model.js";
+import { decideLink, decideLinks } from "../lib/approvalLinks.js";
 import Expression from "./expression.model.js";
 import Query from "./query.model.js";
 import { resolveFormQuery } from "../lib/queryPolicy.js";
@@ -1446,6 +1448,11 @@ Job.delete = async function (user, id) {
     "DELETE FROM AnsibleForms.`jobs` WHERE id = ? OR parent_id = ?",
     [id, id]
   );
+  // the messages that asked for its approval say it is gone, then go with it ; not awaited, so a
+  // slow channel never delays the delete (the votes stay : they are the trail, models/approvalVote)
+  ApprovalMessage.changed(id, { deleted: true })
+    .then(() => ApprovalMessage.removeFor([id]))
+    .catch((err) => logger.warning(`Job ${id}: its approval messages could not be removed: ${err.message || err}`));
   return result;
 };
 // Retention. `job_output.job_id` is ON DELETE CASCADE, so output rows follow their
@@ -1492,6 +1499,8 @@ Job.removeOlderThan = async function (days, batchSize = 500) {
       [ids, ids]
     );
     removed += res?.affectedRows || 0;
+    // their approval messages go with them (long said decided : an ended job no longer waits)
+    await ApprovalMessage.removeFor(ids).catch((err) => logger.warning(`The approval messages of removed jobs could not be removed: ${err.message || err}`));
     // a batch that deleted nothing would loop for ever
     if (!res?.affectedRows) break;
   }
@@ -1569,6 +1578,32 @@ async function voterFor(user, job, approval, stage, onBehalfOf = null) {
   throw new Errors.AccessDeniedError(`Vote denied for user ${user.username}`);
 }
 
+/**
+ * What a user may decide on a job waiting for approval, as Job.approve and Job.reject will judge
+ * it : the job's page offers Approve and Reject by it (a link of a notification opens it there,
+ * lib/approvalLinks.js). The stage running decides : its roles, groups and users, a delegation,
+ * and the four-eyes rule on one's own job ; a vote given already is said by the votes.
+ *
+ * Args:
+ *   user (object): the user, as req.user.user.
+ *   job (object): the job, as Job.findById reads it (status, approval, user, user_type).
+ *
+ * Returns:
+ *   Promise<object>: { approve, reject } ; both false for a job that does not wait.
+ */
+Job.decisionsFor = async function (user, job) {
+  const none = { approve: false, reject: false };
+  if (job?.status !== "approve") return none;
+  const approval = typeof job.approval === "string" ? safeParse(job.approval, null, `job.approval id=${job.id}`) : job.approval;
+  if (!approval || typeof approval !== "object") return { approve: true, reject: true };
+  const stage = currentOf(approval);
+  const allowed = (a) => voterFor(user, job, a, stage).then(() => true, () => false);
+  const reject = await allowed({ ...approval, allowSelf: true });
+  let approve = await allowed(approval);
+  const ownJob = job.user === user?.username && (job.user_type || "local") === (user?.type || "local");
+  if (approve && ownJob && approval.allowSelf !== true && !user?.roles?.includes("admin")) approve = false;
+  return { approve, reject };
+};
 /**
  * Refuses a vote for someone already voted for in the round : the voter themselves (by a
  * delegate of theirs), or the user they stand in for (by that user, or another delegate).
@@ -3221,11 +3256,15 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null) {
     // not enough approvers yet : the job keeps waiting, the vote said in its output
     logger.notice(`Job ${id}: approved by ${user.username}, ${approvals} of ${required}`);
     await Job.printJobOutput(voteLine("approve", user.username, said, progress, forWhom), "stdout", id, (await Job.lastOrder(id)) + 1);
+    // the channels that asked say the vote (models/approvalMessage.model.js), after the reply
+    ApprovalMessage.later(id);
     return { id, waiting: true, approvals, required };
   }
   // a stage of several reached its quorum, not the last : the next one starts, the job waits on
   if (stage?.staged && stage.index + 1 < stage.count) {
-    return await Job.startNextStage(id, approval, stage, extravars, voteLine("approve", user.username, said, progress, forWhom), "approved");
+    const next = await Job.startNextStage(id, approval, stage, extravars, voteLine("approve", user.username, said, progress, forWhom), "approved");
+    ApprovalMessage.later(id);
+    return next;
   }
   // a workflow job waits on one of its approval nodes : approved, it runs on (its run sees it) -
   // the form is not launched again
@@ -3234,6 +3273,7 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null) {
     await Job.printJobOutput(voteLine("approve", user.username, said, progress, forWhom), "stdout", id, (await Job.lastOrder(id)) + 1);
     const moved = await Job.transitionStatus(id, ["approve"], { status: "running", end: null });
     if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
+    ApprovalMessage.later(id);
     await Job.sendEventNotification(id, 'approve', user);
     return { id };
   }
@@ -3251,6 +3291,7 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null) {
         // a delegate's vote says who it was for
         ...(forWhom ? { line: voteLine("approve", user.username, said, progress, forWhom) } : {})
       });
+      ApprovalMessage.later(id);
       // Send approve notification
       await Job.sendEventNotification(id, 'approve', user);
       return result;
@@ -3352,7 +3393,12 @@ Job._buildAndSendEmail = async function ({
       .replaceAll("${subtitle}", lit(replacements.subtitle))
       .replaceAll("${buttonLabel}", lit(replacements.buttonLabel))
       .replaceAll("${regards}", lit(replacements.regards))
-      .replaceAll("${runDetails}", lit(replacements.runDetails));
+      .replaceAll("${runDetails}", lit(replacements.runDetails))
+      // an approval's Approve and Reject buttons (lib/approvalLinks.js) : the stage's round given
+      .replaceAll("${approveLink}", lit(decideLink(url, replacements.jobid, replacements.round, "approve")))
+      .replaceAll("${rejectLink}", lit(decideLink(url, replacements.jobid, replacements.round, "reject")))
+      .replaceAll("${approveLabel}", lit(replacements.approveLabel))
+      .replaceAll("${rejectLabel}", lit(replacements.rejectLabel));
     
     // through the mail channel a form names (channels: [...]), else the active one
     const messageid = server
@@ -3423,12 +3469,13 @@ Job._sendMails = async function (mailChannels, options) {
  * Args:
  *   options (object): { channels (their names), recipients (a mail channel's addresses), title,
  *     text, status, event, job (the job, for its form and user), jobid, buttonLabel, context
- *     (for the log) }.
+ *     (for the log), round (an approval's : the stage's round, for its Approve and Reject
+ *     links), results (an array : given each channel's result, sendToChannels) }.
  *
  * Returns:
  *   Promise<boolean>: true when one channel at least got it.
  */
-Job._notifyChannels = async function ({ channels, recipients = [], title, text, status = "", statusMessage = "", event = "", job = {}, jobid, buttonLabel, context }) {
+Job._notifyChannels = async function ({ channels, recipients = [], title, text, status = "", statusMessage = "", event = "", job = {}, jobid, buttonLabel, context, round = null, results: collected = null }) {
   if (!Array.isArray(channels) || !channels.length) return false;
   try {
     const config = await Settings.findUrl().catch(() => ({}));
@@ -3445,10 +3492,13 @@ Job._notifyChannels = async function ({ channels, recipients = [], title, text, 
         job: { id: jobid, form: job.form || "", user: job.user || "" },
         link: url ? `${url}/jobs/${jobid}` : "",
         buttonLabel: buttonLabel || i18n.t(null, "notifications.openJob"),
+        // an approval's Approve and Reject, without an address none (as the link to the job)
+        decide: round ? decideLinks(url, jobid, round, { approve: i18n.t(null, "notifications.approve"), reject: i18n.t(null, "notifications.reject") }) : null,
       },
       recipients,
       context,
     );
+    if (Array.isArray(collected)) collected.push(...results);
     return results.some((r) => r.ok);
   } catch (err) {
     logger.error(`${context} could not be sent to its channels: `, err);
@@ -3474,20 +3524,28 @@ Job.sendApprovalNotification = async function (approval, extravars, jobid) {
   const asked = hasChannels
     ? (await mysql.do("SELECT form, user FROM AnsibleForms.`jobs` WHERE id = ?", [jobid]).catch(() => []))?.[0] || {}
     : {};
+  // the stage asked for : its links carry its round, its messages are kept by it
+  const round = currentOf(approval)?.round || null;
+  const sent = [];
+  const text = approvalMessage || i18n.t(null, 'email.approval.subtitle');
   const viaChannels = others.length
     ? await Job._notifyChannels({
         job: asked,
         channels: others,
         recipients: approval.notifications || [],
         title: subject,
-        text: approvalMessage || i18n.t(null, 'email.approval.subtitle'),
+        text,
         status: "approve",
         event: "approval",
         jobid,
-        buttonLabel: i18n.t(null, 'email.approval.button'),
+        buttonLabel: i18n.t(null, 'notifications.openJob'),
         context: "Approval",
+        round,
+        results: sent,
       })
     : false;
+  // each message that asked, kept to be edited or followed up as the stage is decided
+  if (round) await ApprovalMessage.recordSent(jobid, round, sent, { title: subject, text });
   if (!hasMail) return viaChannels;
   const viaMail = await Job._sendMails(mailChannels, {
     recipients: approval.notifications,
@@ -3498,8 +3556,11 @@ Job.sendApprovalNotification = async function (approval, extravars, jobid) {
       jobid: jobid,
       heading: i18n.t(null, 'email.approval.heading'),
       subtitle: i18n.t(null, 'email.approval.subtitle'),
-      buttonLabel: i18n.t(null, 'email.approval.button'),
+      buttonLabel: i18n.t(null, 'notifications.openJob'),
       regards: i18n.t(null, 'email.approval.regards'),
+      round,
+      approveLabel: i18n.t(null, 'notifications.approve'),
+      rejectLabel: i18n.t(null, 'notifications.reject'),
     },
     logContext: "Approval mail"
   });
@@ -3841,6 +3902,7 @@ Job.expireApprovals = async function (now = new Date()) {
         if (!started) continue;
         logger.notice(`Job ${row.id}: its approval stage ${stage.index + 1} timed out after ${seconds} seconds and was approved`);
         ended++;
+        ApprovalMessage.later(row.id);
         continue;
       }
       if (outcome === "reject") {
@@ -3868,6 +3930,8 @@ Job.expireApprovals = async function (now = new Date()) {
       }
       logger.notice(`Job ${row.id}: its approval timed out after ${seconds} seconds and was ${outcome === "approve" ? "approved" : "rejected"}`);
       ended++;
+      // the channels that asked say it timed out (models/approvalMessage.model.js)
+      ApprovalMessage.later(row.id);
       const message = i18n.t(null, outcome === "approve" ? "email.jobevent.timeoutApproved" : "email.jobevent.timeoutRejected", { seconds });
       await Job.sendEventNotification(row.id, "timeout", null, message);
     } catch (err) {
@@ -3929,6 +3993,8 @@ Job.reject = async function (user, id, comment = null, onBehalfOf = null) {
     // only from approve : an approval racing the rejection wins or loses as a whole
     const result = await Job.transitionStatus(id, ["approve"], { status: "rejected", end: getTimestamp() });
     if (!result) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
+    // the channels that asked say who rejected it (models/approvalMessage.model.js), after the reply
+    ApprovalMessage.later(id);
     // Send reject notification
     await Job.sendEventNotification(id, 'reject', user);
     return result;

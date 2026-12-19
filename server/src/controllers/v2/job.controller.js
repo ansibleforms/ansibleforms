@@ -88,6 +88,11 @@ const getJob = async function(req, res) {
     restData.approval = JSON.parse(job.approval || "{}")
     // a job that waited for approval : its votes, every approval point's (models/approvalVote.model.js)
     restData.votes = job.approval ? await ApprovalVote.forJob(job.id).catch(() => []) : []
+    // waiting for approval : what this user may decide on it, as Approve and Reject will judge it
+    // (the review dialog, and the links of a notification, lib/approvalLinks.js)
+    if (restData.status === 'approve') {
+      restData.decisions = await Job.decisionsFor(user, restData).catch(() => ({ approve: false, reject: false }))
+    }
     restData.notifications = JSON.parse(job.notifications || "{}")
     restData.subjobs = (job.subjobs || "").split(",").filter(x => x != "").map(x => parseInt(x))
     // the stored job it was launched from : its id and name when this user sees it, else none

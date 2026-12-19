@@ -9908,7 +9908,7 @@
           "method": { "type": "string", "enum": ["POST", "PUT"], "default": "POST", "description": "webhook" },
           "headers": { "type": "string", "description": "webhook: extra headers, a JSON object" },
           "verify_tls": { "type": "boolean", "default": true, "description": "webhook" },
-          "payload": { "type": "string", "description": "webhook: the JSON body, with {{title}} {{text}} {{status}} {{event}} {{jobId}} {{form}} {{user}} {{link}}" }
+          "payload": { "type": "string", "description": "webhook: the JSON body, with {{title}} {{text}} {{status}} {{event}} {{jobId}} {{form}} {{user}} {{link}}, and for an approval {{approveLink}} {{rejectLink}}" }
         }
       },
       "LdapDirectory": {
@@ -13035,7 +13035,7 @@
           "method": { "type": "string", "enum": ["POST", "PUT"], "default": "POST", "description": "webhook" },
           "headers": { "type": "string", "description": "webhook: extra headers, a JSON object" },
           "verify_tls": { "type": "boolean", "default": true, "description": "webhook" },
-          "payload": { "type": "string", "description": "webhook: the JSON body, with {{title}} {{text}} {{status}} {{event}} {{jobId}} {{form}} {{user}} {{link}}" }
+          "payload": { "type": "string", "description": "webhook: the JSON body, with {{title}} {{text}} {{status}} {{event}} {{jobId}} {{form}} {{user}} {{link}}, and for an approval {{approveLink}} {{rejectLink}}" }
         }
       },
       "LdapDirectory": {

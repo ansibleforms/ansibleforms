@@ -318,6 +318,9 @@ export const PAYLOAD_PLACEHOLDERS = [
   'form',
   'user',
   'link',
+  // an approval's (server lib/approvalLinks.js), empty for every other notification
+  'approveLink',
+  'rejectLink',
 ]
   .map((name) => `{{${name}}}`)
   .join(', ');

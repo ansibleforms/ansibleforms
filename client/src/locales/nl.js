@@ -3583,6 +3583,8 @@ export default {
     jobId: 'job-id',
     details: 'details',
     alreadyDecided: 'Deze job wacht niet meer op goedkeuring: hij is intussen goedgekeurd of afgewezen.',
+    decideDecided: 'De goedkeuring waar deze link om vroeg voor job {id} is al beslist.',
+    decideNotApprover: 'U mag niet beslissen over de goedkeuring van job {id}.',
     approve: 'Goedkeuren',
     reject: 'Afwijzen',
     id: 'ID',

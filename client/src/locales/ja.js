@@ -3520,6 +3520,8 @@ export default {
     jobId: 'ジョブ ID',
     details: '詳細',
     alreadyDecided: 'このジョブはもう承認待ちではありません：その間に承認または却下されました。',
+    decideDecided: 'このリンクが求めたジョブ {id} の承認は既に決定済みです。',
+    decideNotApprover: 'ジョブ {id} の承認を決定する権限がありません。',
     approve: '承認',
     reject: '却下',
     id: 'ID',
