@@ -237,6 +237,12 @@ describe("saying what became of it", () => {
     expect(messages.every((m) => !m.ended)).toBe(true);
   });
 
+  test("a stage with no vote yet : nothing edited (Telegram refuses an edit that changes nothing)", async () => {
+    votes = [];
+    await ApprovalMessage.changed(42);
+    expect(requests).toHaveLength(0);
+  });
+
   test("the stage ends : Telegram edited without its links, Teams and Slack one follow-up each, once", async () => {
     job = { ...job, status: "success" };
     votes = [
@@ -245,7 +251,8 @@ describe("saying what became of it", () => {
     ];
     await ApprovalMessage.changed(42);
     const edit = requests.find((r) => /editMessageText$/.test(r.url));
-    expect(edit.data.text).toContain("Job 42: approved by maria, john, for ldap/ann at 10:50.");
+    expect(edit.data.text).toContain("Approved by maria at 10:42.");
+    expect(edit.data.text).not.toContain("Job 42: approved by");
     expect(edit.data.text).not.toContain("decide=");
     const followUps = requests.filter((r) => r.url === teams.webhook_url || r.url === slack.webhook_url);
     expect(followUps).toHaveLength(2);
@@ -305,6 +312,15 @@ describe("the outcome of a stage", () => {
     expect(timeOf(at("09:42"), "Europe/Brussels")).toBe("10:42");
     expect(timeOf(at("09:42"), "Not/AZone")).toMatch(/^\d\d:\d\d$/);
     expect(statusLines(42, [v("john", "approve", "09:00", { on_behalf_of: "ldap/maria" })], 1, null, "UTC")).toEqual(["Approved by john, for ldap/maria at 09:00."]);
+ 
+  });
+
+  test("a stage its votes ended : the votes said once, without the follow-up's line again", () => {
+    const one = [v("admin", "approve", "01:06")];
+    expect(statusLines(746, one, 1, { key: "jobApproved", who: "admin", time: "01:06" }, "UTC")).toEqual(["Approved by admin at 01:06."]);
+    expect(statusLines(746, [v("ann", "reject", "02:00")], 1, { key: "jobRejected", who: "ann", time: "02:00" }, "UTC")).toEqual(["Rejected by ann at 02:00."]);
+    // what no vote says keeps its line
+    expect(statusLines(746, [], 1, { key: "jobTimedOutRejected", who: "", time: "03:00" }, "UTC")).toHaveLength(1);
   });
 });
 

@@ -119,6 +119,9 @@ export function outcomeOf(round, votes, job, { deleted = false, zone = null, now
   return { key: "jobEnded", who: "", time: timeOf(now, zone) };
 }
 
+// the outcomes a stage's votes decided, which its vote lines already say
+const VOTE_OUTCOMES = new Set(["jobApproved", "jobRejected"]);
+
 /**
  * The lines a Telegram message gains under its text : each vote of the stage (who, when), and
  * how many approved of how many needed ; or what became of the stage once it ended.
@@ -137,7 +140,10 @@ export function statusLines(jobId, votes, required, outcome, zone = null) {
   const lines = votes.map((v) =>
     i18n.t(null, v.vote === "reject" ? "notifications.rejectedBy" : "notifications.approvedBy", { who: whoOf(v), time: timeOf(v.created_at, zone) }),
   );
-  if (outcome) {
+  // an approve or reject is already said by the votes' own lines : the outcome line only for what
+  // no vote says (a timeout, an abort, a delete)
+  const saidByVotes = outcome && VOTE_OUTCOMES.has(outcome.key) && lines.length;
+  if (outcome && !saidByVotes) {
     lines.push(i18n.t(null, `notifications.${outcome.key}`, { id: jobId, who: outcome.who, time: outcome.time }));
   } else if (required > 1) {
     const approved = new Set(votes.filter((v) => v.vote === "approve").map((v) => v.on_behalf_of || `${v.user_type}/${v.user}`)).size;
@@ -293,7 +299,8 @@ const ApprovalMessage = {
       const ended = deleted || !job || row.round !== running;
       if (!ended) {
         // the stage runs on : Telegram's message says the votes so far, its links kept
-        if (row.channel_type !== "telegram") continue;
+        // a stage with no vote yet : its message is as it was posted, nothing to edit
+        if (row.channel_type !== "telegram" || !roundVotes.length) continue;
         const lines = statusLines(jobId, roundVotes, stage?.required || 1, null, zone);
         const decide = decideLinks(url, jobId, row.round, { approve: i18n.t(null, "notifications.approve"), reject: i18n.t(null, "notifications.reject") });
         await ApprovalMessage._edit(row, telegramText(row, lines, { decide, link: jobLink }, openLabel));
