@@ -318,6 +318,20 @@ describe("the connections", () => {
     expect(voted).toHaveLength(1);
   });
 
+  test("the teams asked once : a periodic check keeps them, a changed Web API address asks again", async () => {
+    channels = [app];
+    await socket.reconcileSlackSockets();
+    await socket.handleClick(click());
+    voted.length = 0;
+    await socket.reconcileSlackSockets();
+    await socket.handleClick(click({}, { action_id: "af_reject", value: slackValue(42, ROUND, "reject") }));
+    expect(requests.filter((r) => /auth\.test$/.test(r.url))).toHaveLength(1);
+    channels = [{ ...app, api_url: "https://slack.example.com/api" }];
+    await socket.reconcileSlackSockets();
+    await socket.handleClick(click());
+    expect(requests.filter((r) => /auth\.test$/.test(r.url))).toHaveLength(2);
+  });
+
   test("another node : the worker's states, from its heartbeat", async () => {
     holdsLock = false;
     nodes = [{ isWorker: false, alive: true, info: {} }, { isWorker: true, alive: true, info: { slack: { "ops-app": { state: "connected" } } } }];
@@ -371,6 +385,14 @@ describe("a click", () => {
   test("decided already, or another round", async () => {
     job = { ...job, status: "success" };
     await refused("slackDecided", "Job 42's approval is already decided.");
+  });
+
+  test("the click that ended the stage, repeated : silent, not decided", async () => {
+    job = { ...job, status: "success" };
+    ownVotes = [{ user: "ldap/maria", vote: "approve" }];
+    expect(await socket.handleClick(click())).toBe("repeated");
+    expect(replies()).toEqual([]);
+    expect(voted).toHaveLength(0);
   });
 
   test("an old round's button", async () => {

@@ -66,6 +66,9 @@ const emails = new Map();
 const teams = new Map();
 let timer = null;
 let reconciling = null;
+// what the channels' teams were asked with (name, bot token, Web API address) at the last check :
+// the cache of their teams is emptied only when it changes, not at every periodic check
+let teamsAskedWith = "";
 
 // ─── small helpers (pure : the tests read them) ───────────────────────────────
 
@@ -425,8 +428,12 @@ export function reconcileSlackSockets() {
         conn.channel = () => first;
         if (!conn.ws && !conn.retry) open(conn);
       }
-      // a channel changed : its team asked again
-      teams.clear();
+      // a channel changed (its bot token or its Web API address) : its team asked again
+      const askedWith = JSON.stringify(channels.map((c) => [c.name, c.token_credential, c.api_url || ""]).sort());
+      if (askedWith !== teamsAskedWith) {
+        teams.clear();
+        teamsAskedWith = askedWith;
+      }
     } catch (err) {
       logger.warning(`Slack app connections could not be checked: ${err.message || err}`);
     } finally {
@@ -602,13 +609,21 @@ export async function handleClick(click, conn = null) {
     const found = (await mysql.do("SELECT id, status, approval, user, user_type, form FROM AnsibleForms.`jobs` WHERE id = ?", [click.job])) || [];
     const job = found[0];
     const approval = job ? safeParse(job.approval, null, `job.approval id=${click.job}`) : null;
-    if (!job || job.status !== "approve" || currentOf(approval)?.round !== click.round) return await say("slackDecided");
+    const decided = !job || job.status !== "approve" || currentOf(approval)?.round !== click.round;
     // step 4 : who clicked, by their Slack email
     const refs = await usersByEmail(await emailOf(channel, click.user));
-    if (!refs.length) return await say("slackUnknownUser");
-    const roles = await configRoles();
+    const roles = refs.length ? await configRoles() : null;
     const candidates = await Promise.all(refs.map((ref) => asUser(ref, roles)));
     const active = candidates.filter((u) => u.known && !u.blocked);
+    // a stage over : the click that ended it, repeated (a retry after a failover, a second
+    // click), is no error ; any other click is told it is decided
+    if (decided) {
+      for (const user of active) {
+        if (job && (await ownVote(job.id, click.round, user)) === click.decision) return "repeated";
+      }
+      return await say("slackDecided");
+    }
+    if (!refs.length) return await say("slackUnknownUser");
     if (!active.length) return await say("slackBlocked");
     const { default: Job } = await import("../models/job.model.js");
     // step 5 : the one who may make this choice ; a repeat of a vote already given is no error
