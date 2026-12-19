@@ -5,6 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.12.0](https://github.com/ansibleforms/ansibleforms/compare/7.11.0...7.12.0) (2026-12-19)
+
+
+### Added
+
+* a changed notification trigger for jobs that changed hosts ([#1725](https://github.com/ansibleforms/ansibleforms/issues/1725)) ([e9a2351](https://github.com/ansibleforms/ansibleforms/commit/e9a23510af82a235e49fcad3d3df7413406d8b47))
+* an encrypted HTTPS private key, opened with HTTPS_KEY_PASSPHRASE ([#1715](https://github.com/ansibleforms/ansibleforms/issues/1715)) ([744d5c3](https://github.com/ansibleforms/ansibleforms/commit/744d5c3c0f8f2a48d03b823d7d76a8e442ee53a5))
+* approval timeout that approves or rejects the job ([#1724](https://github.com/ansibleforms/ansibleforms/issues/1724)) ([429e495](https://github.com/ansibleforms/ansibleforms/commit/429e49559f2242ed8ca10407bb389286e98060a7))
+* approval vote trail with comments ([#1722](https://github.com/ansibleforms/ansibleforms/issues/1722)) ([5d50e5d](https://github.com/ansibleforms/ansibleforms/commit/5d50e5d077fe5fca1d32015e1a881f5f7d28b6c3))
+* approvals in stages, each with its own roles, groups or users ([aaa51e3](https://github.com/ansibleforms/ansibleforms/commit/aaa51e34c771542a5da7c816a4a643c858842531))
+* approvals with a quorum of approvers ([#1723](https://github.com/ansibleforms/ansibleforms/issues/1723)) ([9726380](https://github.com/ansibleforms/ansibleforms/commit/9726380df77119afd83cf8c90e63f9175651e3e9))
+* approve or reject approval requests from Teams, Slack, Telegram and mail ([1af784b](https://github.com/ansibleforms/ansibleforms/commit/1af784b9dde6a5b20f45b0a42b4009b4c41e528f))
+* conditional links in designer workflows ([#1719](https://github.com/ansibleforms/ansibleforms/issues/1719)) ([b626929](https://github.com/ansibleforms/ansibleforms/commit/b626929b9bb3a31f84f1ef111b167b90eced2936)), refs [#1534](https://github.com/ansibleforms/ansibleforms/issues/1534)
+* delegate your approvals to another user while you are away ([b160cb3](https://github.com/ansibleforms/ansibleforms/commit/b160cb339bd5f7a6856edfac4b4da49bbe53280e))
+* links in form field help lines and descriptions render ([ad23432](https://github.com/ansibleforms/ansibleforms/commit/ad234324346b73822605aa2c36ec8ed5db9b7840))
+
+
+### Fixed
+
+* a click on Start designer right after the Designer opens is no longer lost ([3992f6d](https://github.com/ansibleforms/ansibleforms/commit/3992f6da1421c750b7e04edf7076be6f42db4544))
+* a new install gets its roles and categories in files of their own, not a config.yaml ([349163f](https://github.com/ansibleforms/ansibleforms/commit/349163f860a5a7cfa53097bc2398bfddd637dcd7))
+* a role still named public no longer stops the forms from loading ([#1749](https://github.com/ansibleforms/ansibleforms/issues/1749)) ([349163f](https://github.com/ansibleforms/ansibleforms/commit/349163f860a5a7cfa53097bc2398bfddd637dcd7))
+* loading placeholders match their pages ([2b246fd](https://github.com/ansibleforms/ansibleforms/commit/2b246fddd32f536f5633f34f9307a27496cf62ec))
+* show relaunch disabled on jobs of a form that prevents it ([#1726](https://github.com/ansibleforms/ansibleforms/issues/1726)) ([78f208d](https://github.com/ansibleforms/ansibleforms/commit/78f208d46e106bd099b5e90b7ecb8d4a9b8a673e))
+
+
+### Changed
+
+* conditional links drawn solid amber, as in ascender ([#1718](https://github.com/ansibleforms/ansibleforms/issues/1718)) ([233e027](https://github.com/ansibleforms/ansibleforms/commit/233e02723cfa209894d3e6298dba9c9a30e19af8)), refs [#1533](https://github.com/ansibleforms/ansibleforms/issues/1533)
+* desktop notifications move to Profile &gt; Notifications, with a choice per event ([010aa11](https://github.com/ansibleforms/ansibleforms/commit/010aa115c306851fc6e61950f1bc5ff15b71b79b))
+* fewer awx api requests at launch and while following ([#1721](https://github.com/ansibleforms/ansibleforms/issues/1721)) ([8896383](https://github.com/ansibleforms/ansibleforms/commit/8896383319e3d61b027b4263c4cb44072bcfdb44))
+* follow awx jobs and workflows through the websocket ([a8c3331](https://github.com/ansibleforms/ansibleforms/commit/a8c33317d2051f4cfc42428b3d8408b9254a6ad1))
+* profile approvals and account views in tabs, as standard tables ([010aa11](https://github.com/ansibleforms/ansibleforms/commit/010aa115c306851fc6e61950f1bc5ff15b71b79b))
+
 ## [7.11.0](https://github.com/ansibleforms/ansibleforms/compare/7.10.0...7.11.0) (2026-12-12)
 
 
