@@ -11,6 +11,7 @@ import Job from '../models/job.model.js';
 import Expression from '../models/expression.model.js';
 import Query from '../models/query.model.js';
 import { resolveFormQuery } from '../lib/queryPolicy.js';
+import { checkAvailability } from '../lib/checkAvailability.js';
 import Schedule from '../models/schedule.model.js';
 import Settings from '../models/settings.model.js';
 import Audit from '../models/audit.model.js';
@@ -50,7 +51,7 @@ const StoredJobs = {
   // changed on the settings page applies at once
   unusedDaysSetting: () => appConfig.storedJobUnusedDays,
 };
-const deps = { Form, Job, Expression, Query, resolveFormQuery, Schedule, cron: cronService, appTimezone, StoredJobs };
+const deps = { Form, Job, Expression, Query, resolveFormQuery, checkAvailability, Schedule, cron: cronService, appTimezone, StoredJobs };
 
 function jsonRpcError(res, status, code, message) {
   res.status(status).json({ jsonrpc: '2.0', error: { code, message }, id: null });

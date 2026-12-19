@@ -46,6 +46,7 @@ import { SELF_REPOSITORY } from "../lib/selfRepository.js";
 import { storedJobOfLaunch, markStoredJobUsed } from "../lib/storedJobUse.js";
 import { attentionFromArtifacts, withoutAttention, MESSAGE_MAX } from "../lib/jobAttention.js";
 import { setAnsibleformsExtravars, withJobId, storedUser } from "../lib/ansibleformsExtravars.js";
+import { takeCheckToggle, assertCheckAllowed, markCheckRun, carriedCheck, checkForChild, isCheckRun } from "../lib/checkMode.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -385,6 +386,8 @@ var Job = function (job) {
     if (job.schedule_id) this.schedule_id = job.schedule_id;
     // a playbook (job_type ansible, every one since 7.10.0 : its RTE records checkpoints), only when it is one
     if (job.resumable) this.resumable = 1;
+    // run in check mode, whoever asked for it (the form, a field, the toggle, a workflow node), only when it is
+    if (job.check_mode) this.check_mode = 1;
   }
   if (job.step && job.step != "") {
     // allow single step update
@@ -1784,13 +1787,13 @@ Job.findAll = async function (user, records, filter = {}) {
   var query;
   if (seesAllJobs(user)) {
     query =
-      "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
+      "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,check_mode,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
     return await Job.markRelaunchable(user, await markVoted(user, await mysql.do(query, [...vars, records], true)));
   } else {
     // their own jobs, and the ones waiting for an approval one of their roles may give
     const approver = await approverCondition(user);
     query =
-      "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
+      "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,check_mode,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
     return await Job.markRelaunchable(user, await markVoted(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true)));
   }
 };
@@ -1998,13 +2001,13 @@ Job.findById = async function (user, id, asText, logSafe = false, withOutput = t
   
   if (seesAllJobs(user)) {
     query =
-      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=?;";
+      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,j.check_mode,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=?;";
     params = [id, id];
   } else {
     // the owner, or an approver of the job's approval while it waits for it (approverCondition)
     const approver = await approverCondition(user, "j.");
     query =
-      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs WHERE user=? AND user_type=?)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=? AND ((j.user=? AND j.user_type=?) OR " + approver.sql + ");";
+      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,j.check_mode,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs WHERE user=? AND user_type=?)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=? AND ((j.user=? AND j.user_type=?) OR " + approver.sql + ");";
     params = [user.username, user.type, id, id, user.username, user.type, ...approver.params];
   }
   try {
@@ -2103,7 +2106,8 @@ Job.getRawFormData = async function (user, id) {
     // eslint-disable-next-line no-unused-vars -- destructured only to omit __form__ from cleanData
     const { __form__, ...cleanData } = parsedData;
     logger.info(`Successfully loaded raw form data for job ${id} with ${Object.keys(cleanData).length} fields`);
-    return cleanData;
+    // a dry run said with its values : the form it opens ticks check mode (never a field's name)
+    return job.check_mode ? { ...cleanData, __checkMode__: true } : cleanData;
   } catch (err) {
     logger.error(`Error in getRawFormData: ${err.message}`, err);
     throw err;
@@ -2273,6 +2277,11 @@ Job.launch = async function ({
 
   if (!isStep) rememberFormFields(form, formObj);
 
+  // the check toggle of the form toolbar (lib/checkMode.js) : taken out here, written by the
+  // server after the launch validation
+  const checkToggle = fromClient && !isStep && takeCheckToggle(extravars, declaredReservedFields(formObj));
+  if (checkToggle) assertCheckAllowed(user, formObj);
+
   // Here rather than in the controller : this is the first point where the FORM is known,
   // and the form is what says which reserved keys it declares as fields. It must run BEFORE
   // pushForminfoToExtravars, which fills a reserved key from the static form property only
@@ -2293,7 +2302,10 @@ Job.launch = async function ({
     }
   }
 
+  if (checkToggle) markCheckRun(extravars, formObj);
   if (serverExtravars && typeof serverExtravars === "object") Object.assign(extravars, serverExtravars);
+  // marked : in check mode, whatever else set it (a schedule's launch options say their own)
+  if (isCheckRun(extravars)) extravars.__check__ = true;
 
   if (!isStep) setUserExtravars(extravars, user, formObj, replay);
   // what AnsibleForms tells the playbook about the job (__ansibleforms__), built here, never taken
@@ -2343,6 +2355,8 @@ Job.launch = async function ({
         schedule_id: isStep ? null : scheduleId,
         // every playbook : its RTE records checkpoints, to resume from after a restart
         resumable: jobtype === "ansible",
+        // a dry run says so in the jobs list and on its page
+        check_mode: !!extravars.__check__,
       })
     );
   } catch (err) {
@@ -2670,7 +2684,7 @@ function wizardRelaunchData(formObj, stored, values) {
  *   masked), credentials, payloadHash, warnings } - nothing is launched
  * @param {string} [args.expectedPayloadHash]  refuse when the payload differs (payload_mismatch)
  */
-Job.relaunchWithValues = async function ({ user, id, values = {}, verbose = false, preview = false, expectedPayloadHash, failedHostsOnly = false, fromFailedNode = false }) {
+Job.relaunchWithValues = async function ({ user, id, values = {}, verbose = false, preview = false, expectedPayloadHash, failedHostsOnly = false, fromFailedNode = false, check = false }) {
   const job = await Job.findById(user, id, true); // not log-safe : the stored passwords are needed
   const formConfig = await Form.load(user?.roles, job.form);
   const formObj = formConfig.forms?.[0];
@@ -2681,12 +2695,22 @@ Job.relaunchWithValues = async function ({ user, id, values = {}, verbose = fals
   if (verbose && !user?.options?.allowVerboseMode) {
     throw new Errors.AccessDeniedError(`You do not have permission to run jobs in verbose mode.`);
   }
+  // asked as a dry run (lib/checkMode.js) ; one that was a dry run stays one without asking
+  if (check) assertCheckAllowed(user, formObj);
   const changed = !!values && Object.keys(values).length > 0;
   // a re-run on the failed hosts : the same relaunch, its limit restricted to them (the
   // extravars the server adds after the launch validation, so never taken for form output)
   // or a workflow relaunched from its failed node : the nodes that succeeded carried over
   const rerun = preview ? null : await relaunchExtras(job, formObj, { failedHostsOnly, fromFailedNode });
-  const serverExtravars = rerun?.extravars || {};
+  // a dry run relaunched is a dry run : its extravars are built anew here, the toggle is not in them
+  const ranWith = safeParse(job.extravars, {}, `job.extravars id=${id}`) || {};
+  const dryRun = carriedCheck(ranWith);
+  if (check) {
+    if (ranWith.__diff__ !== undefined) dryRun.__diff__ = ranWith.__diff__;
+    markCheckRun(dryRun, formObj);
+  }
+  const checkMode = dryRun.__check__ === true || ranWith.__check__ === true;
+  const serverExtravars = { ...dryRun, ...(rerun?.extravars || {}) };
 
   // no changes, and the form is not enforced : a replay of the job as it ran - its stored
   // extravars, on the server, as a relaunch always was (passwords included, they never leave
@@ -2706,7 +2730,7 @@ Job.relaunchWithValues = async function ({ user, id, values = {}, verbose = fals
       // masked with the form just loaded - by definition - and then by key name
       const byDefinition = maskPasswords(storedExtravars, maskableFields(formObj), formObj.subforms || []);
       const masked = safeParse(Helpers.logSafe(JSON.stringify(byDefinition)), {}, `masked extravars id=${id}`);
-      return { form: job.form, replayed: true, extravars: masked, credentials, payloadHash, warnings: [] };
+      return { form: job.form, replayed: true, checkMode, extravars: masked, credentials, payloadHash, warnings: [] };
     }
     const replayed = await replayJob(user, job, verbose, serverExtravars);
     return { ...replayed, replayed: true, payloadHash, warnings: [], ...(rerun?.answer || {}) };
@@ -2769,6 +2793,8 @@ Job.relaunchWithValues = async function ({ user, id, values = {}, verbose = fals
   if (preview) {
     return {
       form: job.form,
+      // a form's own check may differ with the values given
+      checkMode: dryRun.__check__ === true || extravars.__check__ === true || formObj.check === true,
       extravars: maskPasswords(extravars, maskableFields(formObj), formObj.subforms || []),
       credentials,
       payloadHash,
@@ -4231,6 +4257,8 @@ Multistep.launch = async function ({
               // and what AnsibleForms tells the playbook : the step's own is built from it
               if (extravars.__ansibleforms__ !== undefined) ev.__ansibleforms__ = extravars.__ansibleforms__;
               else delete ev.__ansibleforms__;
+              // a dry run : every step of it is one, unless the form lets the step say its own
+              Object.assign(ev, checkForChild(extravars, ev.__check__ ?? step.check));
             }
             // wait the promise of step
             if (!finalSuccessStatus) {
@@ -4467,4 +4495,4 @@ for (const fn of CHANGES_A_JOB) {
 // Ansible stuff
 export default Job;
 // named export for the tests
-export { Multistep, scopeOfUser, assertLaunchScope, stripReservedExtravars, stripUndeclaredCredentials, filterRawFormDataOf, setUserExtravars, guardLaunch, launchValidationMode, pushForminfoToExtravars, relaunchOriginLines };
+export { Multistep, scopeOfUser, assertLaunchScope, declaredReservedFields, stripReservedExtravars, stripUndeclaredCredentials, filterRawFormDataOf, setUserExtravars, guardLaunch, launchValidationMode, pushForminfoToExtravars, relaunchOriginLines };

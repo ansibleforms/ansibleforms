@@ -42,6 +42,7 @@ export default {
     requiredFields: "Wypełnij wszystkie wymagane pola",
     noVerbosePermission:
       "Nie masz uprawnień do korzystania z trybu szczegółowego (verbose)",
+    noCheckPermission: "Nie masz uprawnień do korzystania z trybu check",
   },
   auth: {
     authFailed: "Uwierzytelnianie nie powiodło się",

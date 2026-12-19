@@ -478,6 +478,8 @@ CREATE TABLE `jobs` (
   -- a playbook (job_type ansible, every one since 7.10.0) : its RTE records checkpoints (job_checkpoints), and
   -- it resumes from them when its process is gone (Job.resume)
   `resumable` tinyint(4) DEFAULT 0,
+  -- it ran in check mode (--check, job_type check, dry run) : the jobs list and its page say so
+  `check_mode` tinyint(4) DEFAULT 0,
   PRIMARY KEY (`id`),
   -- the retention sweep selects on (parent_id, status, end) ; without this it full
   -- scans the largest table in the schema on every batch. Keep in sync with the

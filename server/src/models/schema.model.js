@@ -702,7 +702,7 @@ const SCHEMA_MANIFEST = {
                                'runners.server_version_at',
                                'schedule.ends', 'schedule.end_at', 'schedule.end_count', 'schedule.end_action',
                                'schedule.run_count', 'schedule.remove_after_run',
-                               'jobs.schedule_id', 'system_task_runs.launched_by',
+                               'jobs.schedule_id', 'jobs.check_mode', 'system_task_runs.launched_by',
                                'jobs.pause_requested', 'jobs.paused_by', 'jobs.paused_at', 'jobs.pause_state', 'jobs.resumable', 'jobs.paused_seconds',
                                'oauth2_providers.audience', 'oauth2_providers.username_claim', 'oauth2_providers.groups_claim',
                                ...ENABLED_TABLES.map((table) => `${table}.enabled`)],
@@ -1385,6 +1385,8 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("jobs", "pause_state", "longtext", true, "NULL"), messages, success, failed);
   // a resumable playbook (every playbook since 7.10.0) : its checkpoints, and the flag that says it is one
   await checkPromise(addColumn("jobs", "resumable", "tinyint(4)", true, "0"), messages, success, failed);
+  // a job run in check mode (lib/checkMode.js) : said in the jobs list and on its page ; 0 for the jobs from before
+  await checkPromise(addColumn("jobs", "check_mode", "tinyint(4)", true, "0"), messages, success, failed);
   const checkpoints = fs.readFileSync(`${__dirname}/../db/create_job_checkpoints_table.sql`);
   await checkPromise(addTable("job_checkpoints", checkpoints.toString()), messages, success, failed);
   // the forms each user starred (the forms page's Favourites, models/favouriteForm.model.js)

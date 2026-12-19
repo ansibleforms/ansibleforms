@@ -48,6 +48,7 @@ import { workflowsOf, mentionsWorkflowsKey, workflowErrors, nextStep, workflowFa
 import { workflowSummaryLines } from "../lib/workflowSummary.js";
 import { workflowHash, carriedNodes } from "../lib/workflowRelaunch.js";
 import { selfRepository } from "../lib/selfRepository.js";
+import { checkForChild } from "../lib/checkMode.js";
 
 // how often the run looks at its jobs, its approval and an abort
 const TICK_MS = 1000;
@@ -333,7 +334,10 @@ export function nodeExtravars(parent, workflow, node, artifacts = {}) {
   const out = { ...varsOf(node.extra_data), ...(artifacts || {}), ...varsOf(workflow.extra_vars), ...own };
   if (parent?.__ansibleforms__ !== undefined) out.__ansibleforms__ = parent.__ansibleforms__;
   else delete out.__ansibleforms__;
-  return out;
+  // a dry run (lib/checkMode.js) : every node of it is one ; the mark is the workflow job's, never
+  // an artifact's or the node's
+  delete out.__checkMode__;
+  return Object.assign(out, checkForChild(parent));
 }
 
 /**

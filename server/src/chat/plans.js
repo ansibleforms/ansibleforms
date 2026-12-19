@@ -33,7 +33,7 @@ export class PlanError extends Error {
 
 /**
  * @param {object} p  { username, userType, sessionId, form, values, payloadHash, formFingerprint,
- *                      summary, label, sourceJobId }
+ *                      summary, label, sourceJobId, check }
  */
 export function createPlan(p, now = Date.now()) {
   sweep(now);
@@ -51,6 +51,8 @@ export function createPlan(p, now = Date.now()) {
     summary: p.summary || p.form,
     label: p.label,
     sourceJobId: p.sourceJobId ?? null,
+    // a dry run, as the summary said
+    check: p.check === true,
     createdAt: now,
     expiresAt: now + PLAN_TTL_MS,
   };

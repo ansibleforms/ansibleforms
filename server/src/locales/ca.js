@@ -39,6 +39,7 @@ export default {
     apiTokenNotFound: "No existeix aquest token d'API",
     requiredFields: "Proporciona tots els camps obligatoris",
     noVerbosePermission: "No tens permís per utilitzar el mode detallat",
+    noCheckPermission: "No tens permís per utilitzar el mode check",
   },
   auth: {
     authFailed: "L'autenticació ha fallat",

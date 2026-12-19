@@ -43,6 +43,7 @@ export default {
     requiredFields: "Veuillez fournir tous les champs obligatoires",
     noVerbosePermission:
       "Vous n'avez pas la permission d'utiliser le mode verbeux",
+    noCheckPermission: "Vous n'avez pas la permission d'utiliser le mode check",
   },
   auth: {
     authFailed: "Echec de l'authentification",

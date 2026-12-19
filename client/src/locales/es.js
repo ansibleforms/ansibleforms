@@ -495,6 +495,7 @@ export default {
       manageAllJobs:
         'Abortar, eliminar y relanzar los trabajos de todos los usuarios, no solo los propios. Eliminar y relanzar también necesitan sus opciones.',
       allowVerboseMode: 'Ejecutar jobs en modo verbose.',
+      allowCheckMode: 'Ejecutar jobs en modo check, una prueba que no cambia nada.',
       allowScheduledJobs: 'Crear y gestionar programaciones en la página Programaciones, recurrentes o puntuales.',
       allowStoredJobs: 'Guardar los datos de un formulario y volver a cargarlos después.',
       allowStoredJobsShare:
@@ -2702,6 +2703,7 @@ export default {
       roleOptionAllowLogin: 'Permitir inicio de sesión',
       roleOptionAllowBackupOps: 'Mostrar las Copias de seguridad',
       roleOptionAllowVerboseMode: 'Permitir modo detallado',
+      roleOptionAllowCheckMode: 'Permitir modo check',
       roleOptionAllowJobRelaunch: 'Permitir relanzamiento de jobs',
       roleOptionAllowJobDeletion: 'Permitir eliminar trabajos',
       roleOptionManageAllJobs: 'Gestionar los trabajos de todos los usuarios',
@@ -3621,6 +3623,8 @@ export default {
     relaunchAsk: '¿Relanzar el trabajo {id}?',
     relaunchChoose: 'Elija cómo relanzar el trabajo',
     relaunchVerbose: 'Modo detallado',
+    checkMode: 'Modo check',
+    checkModeShort: 'check',
     relaunchEdit: 'Editar valores antes de relanzar',
     relaunch: 'Relanzar',
     editRelaunch: 'Editar y relanzar',
@@ -4054,6 +4058,14 @@ export default {
     launchWaiting: 'Todavía cargando: {fields}',
     prefillNotFound: 'Los datos del trabajo anterior no se encontraron o ya no están disponibles.',
     prefillForbidden: 'No tiene permiso para relanzar trabajos.',
+    // why the check toggle of a form is disabled
+    noCheck: {
+      permission: 'No tiene permiso para usar el modo check.',
+      runner: '{name} no tiene modo check.',
+      workflow: 'Una plantilla de workflow no tiene modo check.',
+      prompt: 'La plantilla no pregunta el tipo de job al lanzarla.',
+      app: 'Solo las plantillas de Ansible tienen modo check.',
+    },
     prefillMismatch: 'No se pueden cargar los datos: el formulario no coincide.',
     connecting: 'Conectando con la API de trabajos',
     editTitle: 'Editar {title}',

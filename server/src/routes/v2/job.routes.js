@@ -9,6 +9,8 @@ router.get('/approvals', jobControllerv2.findApprovals);
 router.get('/paused', jobControllerv2.findPaused);
 // upload file
 router.post('/upload',uploadController.upload)
+// whether a form's check toggle gives a dry run (before /:id)
+router.get('/check-mode', jobControllerv2.getCheckMode);
 // get a job
 router.get('/:id', jobControllerv2.getJob);
 // a workflow job's node : its variables and its artifacts

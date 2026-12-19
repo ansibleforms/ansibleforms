@@ -364,7 +364,11 @@ watch(visible, (shown) => {
               </div>
 
               <div v-for="p in e.proposals" :key="p.planId" class="af-chat-box mt-2">
-                <div class="fw-semibold">{{ p.fields?.length ? p.form : p.summary }}</div>
+                <div class="fw-semibold">
+                  {{ p.fields?.length ? p.form : p.summary }}
+                  <!-- a dry run : said on the card the operator clicks -->
+                  <AppStatusPill v-if="p.check" class="ms-1" :label="t('jobs.checkMode')" tone="amber" />
+                </div>
                 <ul v-if="p.fields?.length" class="af-chat-list small">
                   <li v-for="f in p.fields" :key="f.label">
                     {{ f.label }}: <FaIcon v-if="f.value === true" icon="check" class="text-success" /><code v-else>{{

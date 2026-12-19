@@ -2869,7 +2869,11 @@
         "tags": ["job"],
         "summary": "Launch a new job",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/JobLaunch" } } } },
-        "responses": { "200": { "description": "Job launched" } }
+        "responses": {
+          "200": { "description": "Job launched" },
+          "400": { "description": "Check mode asked for a form that has none (Rundeck, Jenkins)" },
+          "403": { "description": "Verbose mode without allowVerboseMode, or check mode without allowCheckMode" }
+        }
       }
     },
     "/job/approvals": {
@@ -3057,6 +3061,20 @@
           "404": { "description": "Job or form not found, or no stored form data (relaunch with values)" },
           "409": { "description": "The job is still running" },
           "422": { "description": "The changed values break the form's rules ; details list the failing fields and rows" }
+        }
+      }
+    },
+    "/job/check-mode": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "Whether a form can be launched in check mode",
+        "description": "For the check toggle of a form : available is false where the run would not be a dry run, with the reason - runner (Rundeck and Jenkins have no check mode), workflow (an AWX workflow template), prompt (an AWX template that does not prompt for its job type), app (a Semaphore template that is not Ansible's) - and the name of the product or template. True when it cannot be told before the launch.",
+        "parameters": [ { "name": "form", "in": "query", "required": true, "schema": { "type": "string" }, "description": "The form's name" } ],
+        "responses": {
+          "200": { "description": "{ available: boolean, reason?: string, name?: string }" },
+          "403": { "description": "A form the caller may not open" },
+          "404": { "description": "Form not found" }
         }
       }
     },
@@ -8990,7 +9008,7 @@
             "description": "Missing name or moment (one_time_run), invalid cron, a refused rrule or moment (or a rrule with a one-time run), or extra_vars / raw_form_data not a dictionary"
           },
           "403": {
-            "description": "No allowScheduledJobs or allowPlannedJobs, a recurring plan, a form the caller may not run, or verbose mode without allowVerboseMode"
+            "description": "No allowScheduledJobs or allowPlannedJobs, a recurring plan, a form the caller may not run, verbose mode without allowVerboseMode, or check mode without allowCheckMode"
           },
           "409": {
             "description": "Another schedule has that name"
@@ -12544,7 +12562,7 @@
             "description": "Missing name or run_at, invalid cron, or extra_vars / raw_form_data not a dictionary"
           },
           "403": {
-            "description": "No allowScheduledJobs or allowPlannedJobs, a recurring plan, a form the caller may not run, or verbose mode without allowVerboseMode"
+            "description": "No allowScheduledJobs or allowPlannedJobs, a recurring plan, a form the caller may not run, verbose mode without allowVerboseMode, or check mode without allowCheckMode"
           },
           "422": {
             "description": "Launch validation refuses the field values of a planned run"
@@ -13297,7 +13315,7 @@
         "description": "Job launch request object.",
         "properties": {
           "formName": { "type": "string", "description": "Name of the form to launch.", "example": "Create Virtual Machine" },
-          "extravars": { "type": "object", "description": "Extra variables for the job.", "example": { "vm_name": "test-vm", "datacenter": "dc1" } },
+          "extravars": { "type": "object", "description": "Extra variables for the job. `__check__: true` runs it in check mode, a dry run (needs the allowCheckMode role option).", "example": { "vm_name": "test-vm", "datacenter": "dc1" } },
           "payload": { "type": "object", "description": "The same as extravars, the word a Rundeck job uses ; when both are sent, extravars wins.", "example": { "vm_name": "test-vm", "datacenter": "dc1" } },
           "credentials": { "type": "object", "description": "Credentials for the job.", "example": { "vcenter": "VCENTER_CRED" } },
           "notifications": { "type": "object", "description": "Notification settings for the job.", "example": { "email": "user@example.com" } },

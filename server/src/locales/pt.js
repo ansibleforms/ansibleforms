@@ -39,6 +39,7 @@ export default {
     apiTokenNotFound: "Esse token de API não existe",
     requiredFields: "Preencha todos os campos obrigatórios",
     noVerbosePermission: "Não tem permissão para utilizar o modo detalhado",
+    noCheckPermission: "Não tem permissão para utilizar o modo check",
   },
   auth: {
     authFailed: "A autenticação falhou",

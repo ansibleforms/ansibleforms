@@ -2276,6 +2276,7 @@
       - allowLogin: The user can login.
       - allowBackupOps: The user can perform database operations, such as backup and restore.
       - allowVerboseMode: The user can enable verbose mode on ansible forms.
+      - allowCheckMode: The user can tick check mode on a form's toolbar, or ask the chat assistant or an MCP agent, to run it in check mode (a dry run, nothing is changed). Default true. (Added in 7.13.0)
       - allowJobRelaunch: The user can relaunch jobs with pre-filled form data from previous submissions.
       - allowJobDeletion: The user can delete jobs (their own ; an admin every job). Without it the job history stays whole. Default true. (Added in 7.3.0)
       - manageAllJobs: The user can abort, delete and relaunch the jobs of every user, not only their own, without the admin role (delete and relaunch also need allowJobDeletion and allowJobRelaunch). Default: admins. (Added in 7.3.0)
@@ -2507,6 +2508,7 @@
           - allowLogin: The user can login.
           - allowBackupOps: The user can perform database operations, such as backup and restore.
           - allowVerboseMode: The user can enable verbose mode on ansible forms.
+          - allowCheckMode: The user can tick check mode on a form's toolbar, or ask the chat assistant or an MCP agent, to run it in check mode (a dry run, nothing is changed). Default true. (Added in 7.13.0)
           - allowJobRelaunch: The user can relaunch jobs with pre-filled form data from previous submissions.
           - allowJobDeletion: The user can delete jobs (their own ; an admin every job). Without it the job history stays whole. Default true. (Added in 7.3.0)
           - manageAllJobs: The user can abort, delete and relaunch the jobs of every user, not only their own, without the admin role (delete and relaunch also need allowJobDeletion and allowJobRelaunch). Default: admins. (Added in 7.3.0)
@@ -3827,6 +3829,8 @@
         short: Run in check mode
         description: |
           In both awx and ansible core you run a playbook in check mode.  Enable this attribute to do so.  
+
+          Without it, a user whose role allows it (`allowCheckMode`) can tick **check mode** on the form's toolbar for one run: a dry run, with the diff of what it would change.  The toggle is not shown on a form that sets `check: true` or has a `__check__` field.  Rundeck and Jenkins have no check mode, and an AWX job template needs "Prompt on launch" for its job type: there the toggle is disabled, and a run that asks for it is refused rather than run for real.  In a workflow, a project node still updates its repository.
 
           **Note**: You can also dynamically set the check mode by using a field called `__check__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static check field.  The field must result in a boolean (expression or checkbox)
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              

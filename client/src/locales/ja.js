@@ -488,6 +488,7 @@ export default {
       manageAllJobs:
         '自分のものだけでなく、全ユーザーのジョブを中止・削除・再実行します。削除と再実行にはそれぞれのオプションも必要です。',
       allowVerboseMode: 'ジョブを詳細モードで実行します。',
+      allowCheckMode: 'ジョブをチェックモードで実行します（変更なしの試行）。',
       allowScheduledJobs: 'スケジュールページでスケジュールを作成・管理します（定期または1回）。',
       allowStoredJobs: 'フォームのデータを保存し、後で再び読み込みます。',
       allowStoredJobsShare:
@@ -2638,6 +2639,7 @@ export default {
       roleOptionAllowLogin: 'ログインを許可',
       roleOptionAllowBackupOps: 'バックアップを表示',
       roleOptionAllowVerboseMode: '詳細モードを許可',
+      roleOptionAllowCheckMode: 'チェックモードを許可',
       roleOptionAllowJobRelaunch: 'ジョブの再起動を許可',
       roleOptionAllowJobDeletion: 'ジョブの削除を許可',
       roleOptionManageAllJobs: '全ユーザーのジョブを管理',
@@ -3549,6 +3551,8 @@ export default {
     relaunchAsk: 'ジョブ {id} を再起動しますか?',
     relaunchChoose: 'ジョブの再起動方法を選択',
     relaunchVerbose: '詳細モード',
+    checkMode: 'チェックモード',
+    checkModeShort: 'チェック',
     relaunchEdit: '再起動する前に値を編集',
     relaunch: '再起動',
     editRelaunch: '編集して再起動',
@@ -3976,6 +3980,14 @@ export default {
     launchWaiting: '読み込み中: {fields}',
     prefillNotFound: '前回のジョブのデータが見つからないか、利用できなくなりました。',
     prefillForbidden: 'ジョブを再実行する権限がありません。',
+    // why the check toggle of a form is disabled
+    noCheck: {
+      permission: 'チェックモードを使用する権限がありません。',
+      runner: '{name} にはチェックモードがありません。',
+      workflow: 'ワークフローテンプレートにはチェックモードがありません。',
+      prompt: 'テンプレートは起動時にジョブタイプを確認しません。',
+      app: 'チェックモードがあるのは Ansible テンプレートのみです。',
+    },
     prefillMismatch: 'データを読み込めません: フォームが一致しません。',
     connecting: 'ジョブ API に接続しています',
     editTitle: '{title} を編集',
