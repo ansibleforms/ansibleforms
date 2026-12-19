@@ -28,6 +28,8 @@ import { roleListColumns, requiredRoleDescription } from '@/config/roles';
 import { fieldColumns } from '@/lib/dataTable';
 import { listColumns } from '@/lib/listSkeleton';
 import { tableButtons } from '@/lib/titleButtons';
+import { pagerSkeleton } from '@/lib/pageSkeleton';
+import { useRoute } from 'vue-router';
 import Helpers from '@/lib/Helpers';
 import BsDataTable from '@/components/BsDataTable.vue';
 
@@ -94,6 +96,10 @@ const tables = computed(() => {
     },
   };
 });
+// the pager under the card as it was left (lib/pageShape.js), grey while the account is read, so
+// it does not leave and come back between the page's placeholder and the table
+const route = useRoute();
+const keptPager = pagerSkeleton(route.path);
 const open = computed(() => tables.value[props.tab] || tables.value.user);
 </script>
 
@@ -105,6 +111,9 @@ const open = computed(() => tables.value[props.tab] || tables.value.user);
     <AppSkeleton shape="table" :count="1" :tableColumns="listColumns(`account/${tab}`)" />
     <Teleport v-if="toolbarTo" defer :to="toolbarTo">
       <AppSkeleton shape="buttons" :widths="tableButtons('account', { selectable: false })" :delay="0" />
+    </Teleport>
+    <Teleport v-if="pagerTo && keptPager" defer :to="pagerTo">
+      <AppSkeleton shape="pager" :pager="keptPager" />
     </Teleport>
   </template>
   <!-- the app's data table, as the lists : its header, sorting, its search, columns and export on
