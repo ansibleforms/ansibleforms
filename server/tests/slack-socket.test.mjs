@@ -189,7 +189,7 @@ const payload = (over = {}, action = {}) => ({
   ...over,
 });
 const click = (over, action) => socket.clickOf(payload(over, action));
-const replies = () => requests.filter((r) => /hooks\.slack\.com\/actions/.test(r.url)).map((r) => r.data);
+const replies = () => requests.filter((r) => /chat\.postEphemeral$/.test(r.url)).map((r) => r.data);
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe("the pure parts", () => {
@@ -200,16 +200,6 @@ describe("the pure parts", () => {
     expect(socket.tokenKey("xapp-1")).not.toContain("xapp");
   });
 
-  test("a click's answer goes only to Slack, or to a channel's own Web API host", () => {
-    expect(socket.safeResponseUrl("https://hooks.slack.com/actions/T1/1/x", new Set())).toBe("https://hooks.slack.com/actions/T1/1/x");
-    expect(socket.safeResponseUrl("https://hooks.slack-gov.com/actions/T1/1/x", new Set())).toBe("https://hooks.slack-gov.com/actions/T1/1/x");
-    expect(socket.safeResponseUrl("http://hooks.slack.com/actions/x", new Set())).toBeNull();
-    expect(socket.safeResponseUrl("https://evil.example.com/slack.com", new Set())).toBeNull();
-    expect(socket.safeResponseUrl("https://slack.com.evil.example/x", new Set())).toBeNull();
-    expect(socket.safeResponseUrl("http://169.254.169.254/latest", new Set())).toBeNull();
-    expect(socket.safeResponseUrl("not a url", new Set())).toBeNull();
-    expect(socket.safeResponseUrl("http://127.0.0.1:9788/respond/1", new Set(["127.0.0.1:9788"]))).toBe("http://127.0.0.1:9788/respond/1");
-  });
 
   test("the waits grow, then stay at a minute", () => {
     expect([0, 1, 2, 3, 4, 5, 6, 50].map(socket.backoffMs)).toEqual([1000, 2000, 5000, 10000, 30000, 60000, 60000, 60000]);
@@ -223,7 +213,7 @@ describe("the pure parts", () => {
   });
 
   test("a click : our Approve or Reject only, its value naming the same choice", () => {
-    expect(click()).toEqual({ decision: "approve", job: 42, round: ROUND, channel: "C0123", ts: TS, user: "U1", team: "T1", enterprise: "", responseUrl: "https://hooks.slack.com/actions/T1/1/x" });
+    expect(click()).toEqual({ decision: "approve", job: 42, round: ROUND, channel: "C0123", ts: TS, user: "U1", team: "T1", enterprise: "" });
     expect(click({}, { action_id: "af_reject", value: slackValue(42, ROUND, "reject") }).decision).toBe("reject");
     expect(click({}, { action_id: "af_reject" })).toBeNull();
     expect(click({}, { action_id: "af_open", url: "https://af" })).toBeNull();
@@ -375,7 +365,7 @@ describe("a click", () => {
     expect(voted).toHaveLength(0);
     const said = replies();
     expect(said).toHaveLength(1);
-    expect(said[0]).toMatchObject({ response_type: "ephemeral", replace_original: false });
+    expect(said[0]).toMatchObject({ channel: "C0123", user: "U1" });
     expect(said[0].text).toBe(text);
   };
 
@@ -384,9 +374,11 @@ describe("a click", () => {
     await refused("slackUnknownMessage", "AnsibleForms does not know this message: decide in the app.");
   });
 
-  test("its channel turned off or no longer a Slack app : unknown", async () => {
+  test("its channel turned off or no longer a Slack app : unknown, and nothing said (no bot to say it)", async () => {
     channels = [{ ...app, enabled: 0 }];
-    await refused("slackUnknownMessage", "AnsibleForms does not know this message: decide in the app.");
+    expect(await socket.handleClick(click())).toBe("slackUnknownMessage");
+    expect(voted).toHaveLength(0);
+    expect(replies()).toEqual([]);
   });
 
   test("another workspace", async () => {

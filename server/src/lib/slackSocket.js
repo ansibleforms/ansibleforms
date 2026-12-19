@@ -24,11 +24,10 @@
 /*       (delegation, quorum, four eyes), said ", in Slack" in    */
 /*       the job's output, and audited                            */
 /*    5. a refusal said to the clicker alone (an ephemeral        */
-/*       message through the click's response_url) ; the message */
+/*       message through chat.postEphemeral) ; the message        */
 /*       itself is edited by ApprovalMessage.changed              */
 /*                                                                */
 /******************************************************************/
-import axios from "axios";
 import WebSocket from "ws";
 import logger from "./logger.js";
 import i18n from "./i18n.js";
@@ -50,8 +49,6 @@ const BACKOFF_MS = [1000, 2000, 5000, 10000, 30000, 60000];
 const CACHE_MS = 5 * 60000;
 // the envelopes remembered, so a delivery Slack retries is handled once
 const SEEN_MAX = 1000;
-// how long an ephemeral reply may take
-const REPLY_TIMEOUT_MS = 10000;
 
 // app-level token (hashed) -> its connection
 const connections = new Map();
@@ -89,36 +86,6 @@ export function tokenKey(token) {
   const value = String(token);
   if (!tokenIds.has(value)) tokenIds.set(value, `app-${tokenIds.size + 1}`);
   return tokenIds.get(value);
-}
-
-// the hosts of the Web API addresses the Slack app channels name (GovSlack, a test server) :
-// a click's response_url may point there too, besides Slack's own
-let apiHosts = new Set();
-
-/**
- * The address a click's answer may be sent to : its response_url when it is Slack's own (https,
- * slack.com or one of its subdomains, slack-gov.com) or on the host of a Slack app channel's
- * Web API address ; null otherwise, so a forged payload never makes the server call elsewhere.
- *
- * Args:
- *   responseUrl (string): the click's response_url.
- *   hosts (Set<string>): the channels' Web API hosts.
- *
- * Returns:
- *   string|null: the address, rebuilt from its parts, or null.
- */
-export function safeResponseUrl(responseUrl, hosts = apiHosts) {
-  let url;
-  try {
-    url = new URL(String(responseUrl || ""));
-  } catch {
-    return null;
-  }
-  const host = url.hostname.toLowerCase();
-  const slack = ["slack.com", "slack-gov.com"].some((d) => host === d || host.endsWith(`.${d}`));
-  if (slack && url.protocol === "https:") return `https://${url.host}${url.pathname}${url.search}`;
-  if (hosts.has(url.host.toLowerCase()) && (url.protocol === "https:" || url.protocol === "http:")) return `${url.protocol}//${url.host}${url.pathname}${url.search}`;
-  return null;
 }
 
 /**
@@ -162,7 +129,7 @@ export function seenBefore(id) {
  *   payload (object): the interactive payload Slack sent.
  *
  * Returns:
- *   object|null: { decision, job, round, channel, ts, user, team, enterprise, responseUrl }.
+ *   object|null: { decision, job, round, channel, ts, user, team, enterprise }.
  */
 export function clickOf(payload) {
   if (payload?.type !== "block_actions") return null;
@@ -183,7 +150,6 @@ export function clickOf(payload) {
     user: String(payload.user?.id || ""),
     team: String(payload.user?.team_id || payload.team?.id || ""),
     enterprise: String(payload.enterprise?.id || payload.team?.enterprise_id || ""),
-    responseUrl: payload.response_url || "",
   };
 }
 
@@ -432,17 +398,6 @@ export function reconcileSlackSockets() {
         return;
       }
       const channels = ((await NotificationChannel.findAll()) || []).filter((c) => c.enabled && isSlackApp(c));
-      apiHosts = new Set(
-        channels
-          .map((c) => {
-            try {
-              return c.api_url ? new URL(c.api_url).host.toLowerCase() : null;
-            } catch {
-              return null;
-            }
-          })
-          .filter(Boolean),
-      );
       const wanted = new Map();
       tokenErrors.clear();
       for (const channel of channels) {
@@ -524,30 +479,42 @@ function reasonOf(err) {
 }
 
 /**
- * Tells the clicker alone (an ephemeral message through the click's response_url), never
- * replacing the message.
+ * Tells the clicker alone, with the Web API's chat.postEphemeral (the bot token, chat:write) in
+ * the channel they clicked in : a message only they see, the request's message left as it is.
+ * Never through the click's response_url, an address a payload brings, so the server only ever
+ * calls the Slack Web API its channel names.
  *
  * Args:
- *   click (object): the click.
+ *   channel (object|null): the Slack app channel to answer through (none : nothing said).
+ *   click (object): the click (its channel and user).
  *   text (string): what to say.
  *
  * Returns:
  *   Promise<void>
  */
-async function reply(click, text) {
-  const url = safeResponseUrl(click.responseUrl);
-  if (!url) return;
+async function reply(channel, click, text) {
+  if (!channel || !click.channel || !click.user) return;
   try {
-    await axios({
-      url,
-      method: "POST",
-      data: { response_type: "ephemeral", replace_original: false, text },
-      timeout: REPLY_TIMEOUT_MS,
-      headers: { "Content-Type": "application/json" },
-    });
+    await slackApi(channel, "chat.postEphemeral", { channel: click.channel, user: click.user, text });
   } catch (err) {
-    logger.warning(`Slack app: the reply to a click on job ${click.job} could not be sent: ${err.message || err}`);
+    logger.warning(`Slack app: the answer to ${click.user} on job ${click.job} could not be sent: ${reasonOf(err)}`);
   }
+}
+
+/**
+ * The Slack app channel a click came through, to answer with : the one posting in the Slack
+ * channel clicked in, else the first of the connection's.
+ *
+ * Args:
+ *   click (object): the click.
+ *   conn (object|null): its connection.
+ *
+ * Returns:
+ *   Promise<object|null>: the channel, or null.
+ */
+async function channelOfClick(click, conn) {
+  const all = ((await NotificationChannel.findAll().catch(() => [])) || []).filter((c) => c.enabled && isSlackApp(c));
+  return all.find((c) => String(c.chat_id) === String(click.channel)) || conn?.channel?.() || null;
 }
 
 /**
@@ -636,8 +603,10 @@ async function ownVote(jobId, round, user) {
  *     tests.
  */
 export async function handleClick(click, conn = null) {
+  // the channel answered through : the click's own once it is known (step 1)
+  let answerWith = null;
   const say = async (key, vars = {}) => {
-    await reply(click, i18n.t(null, `notifications.${key}`, { id: click.job, ...vars }));
+    await reply(answerWith || (await channelOfClick(click, conn)), click, i18n.t(null, `notifications.${key}`, { id: click.job, ...vars }));
     return key;
   };
   try {
@@ -650,6 +619,7 @@ export async function handleClick(click, conn = null) {
     if (!row || (conn && !conn.channels.has(row.channel))) return await say("slackUnknownMessage");
     const channel = await NotificationChannel.findByName(row.channel);
     if (!channel || !channel.enabled || !isSlackApp(channel)) return await say("slackUnknownMessage");
+    answerWith = channel;
     // step 2 : clicked in the workspace of the channel's bot
     if (!sameWorkspace(click, await teamOf(channel))) return await say("slackOtherWorkspace");
     // step 3 : the stage still runs
