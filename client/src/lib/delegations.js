@@ -78,7 +78,7 @@ export const isActive = (row, today) => !!today && row?.start <= today && row?.e
  *
  * Args:
  *   t (function): vue-i18n's t.
- *   opts (object): { user (show whose approvals, true for Settings), delegate (show to whom,
+ *   opts (object): { user (show whose approvals, Delegated by), delegate (show to whom,
  *     false for the Delegated to me list, which shows whose instead) }.
  *
  * Returns:
@@ -87,13 +87,21 @@ export const isActive = (row, today) => !!today && row?.start <= today && row?.e
 export function delegationColumns(t, { user = false, delegate = true } = {}) {
   return [
     ...(user
-      ? [{ key: 'user', label: t('delegations.user'), sortable: true, filterable: true, render: (v) => esc(v || '–') }]
+      ? [
+          {
+            key: 'user',
+            label: t('delegations.delegatedBy'),
+            sortable: true,
+            filterable: true,
+            render: (v) => esc(v || '–'),
+          },
+        ]
       : []),
     ...(delegate
       ? [
           {
             key: 'delegate_to',
-            label: t('delegations.delegateTo'),
+            label: t('delegations.delegatedTo'),
             sortable: true,
             filterable: true,
             render: (v) => esc(v || '–'),

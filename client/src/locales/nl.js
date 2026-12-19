@@ -328,6 +328,8 @@ export default {
     user: 'Gebruiker',
     userHelp: 'Wiens goedkeuringen worden gedelegeerd, als type/naam, zoals ldap/maria.',
     delegateTo: 'Delegeren aan',
+    delegatedTo: 'Gedelegeerd aan',
+    delegatedBy: 'Gedelegeerd door',
     delegateToHelp: 'Wie voor hen goedkeurt, als type/naam; een losse naam is lokaal.',
     start: 'Begin',
     startHelp: 'De eerste dag, in de tijdzone van de app.',

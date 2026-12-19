@@ -328,6 +328,8 @@ export default {
     user: 'Benutzer',
     userHelp: 'Wessen Genehmigungen vertreten werden, als Typ/Benutzername, etwa ldap/maria.',
     delegateTo: 'Vertreten durch',
+    delegatedTo: 'Delegiert an',
+    delegatedBy: 'Delegiert von',
     delegateToHelp: 'Wer für sie genehmigt, als Typ/Benutzername; ein bloßer Name ist lokal.',
     start: 'Beginn',
     startHelp: 'Der erste Tag, in der Zeitzone der App.',

@@ -329,6 +329,8 @@ export default {
     user: 'Użytkownik',
     userHelp: 'Czyje zatwierdzenia są delegowane, jako typ/nazwa, np. ldap/maria.',
     delegateTo: 'Deleguj do',
+    delegatedTo: 'Delegowano do',
+    delegatedBy: 'Delegujący',
     delegateToHelp: 'Kto zatwierdza za niego, jako typ/nazwa; sama nazwa jest lokalna.',
     start: 'Początek',
     startHelp: 'Pierwszy dzień, w strefie czasowej aplikacji.',
