@@ -87,7 +87,11 @@
   },
   "overrides": {
     "node-jq": {
-      "tar": "$tar"
+      "tar": "$tar",
+      "zod": "$zod"
+    },
+    "nodemon": {
+      "minimatch": "^11.0.10"
     }
   },
   "eslintConfig": {

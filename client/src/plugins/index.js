@@ -28,7 +28,6 @@ axios.interceptors.request.use((config) => {
 // Plugins
 import pinia from '@/stores';
 import router from '@/router';
-import { VueShowdownPlugin } from 'vue-showdown';
 import Popper from 'vue3-popper';
 import clickOutside from '@/directives/clickOutside';
 import fitColumns from '@/directives/fitColumns';
@@ -73,7 +72,6 @@ export function registerPlugins(app) {
     .use(i18n)
     .use(router)
     .use(pinia)
-    .use(VueShowdownPlugin)
     .use(VueHighlightJS)
     .component('font-awesome-icon', FontAwesomeIcon)
     .component('font-awesome-layers', FontAwesomeLayers)
