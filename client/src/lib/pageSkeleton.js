@@ -840,7 +840,7 @@ function addressLook(path, { t, te, locale }, options) {
         ],
         tabs: 1,
         buttons: ['search', 'save'],
-        parts: [{ shape: 'form', count: 8 }],
+        parts: [{ shape: 'form', count: 5 }],
       };
     }
     const content = profileContent(view.name, words[2], { t, te, locale }, options, local);

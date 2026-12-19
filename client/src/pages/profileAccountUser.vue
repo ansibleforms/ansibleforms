@@ -8,8 +8,9 @@
 /*  What the user may change of itself : its description always,  */
 /*  its email for a local account only (an LDAP, Entra ID or      */
 /*  OpenID Connect user's email is written again from its         */
-/*  directory at every sign-in). Its name, username, login type,  */
-/*  latest sign-in, groups and roles are read only.               */
+/*  directory at every sign-in). Its username, name and login     */
+/*  type come first, read only ; its groups and roles are in the  */
+/*  Account view's tabs.                                          */
 /*                                                                */
 /*  Read from GET /api/v2/profile/account, saved with PATCH       */
 /*  /api/v2/profile/account (server lib/profileAccount.js) : the  */
@@ -128,16 +129,6 @@ const DASH = '–';
 // the name its directory gave it ; a local account has none
 const displayName = computed(() => user.value?.display_name || DASH);
 const loginType = computed(() => Profile.loginType(t, user.value?.source || 'local'));
-// its latest sign-in, in the user's zone ; none recorded yet, a dash
-const lastSignIn = computed(() => (user.value?.last_login ? Helpers.formatServerDate(user.value.last_login) : DASH));
-// its groups (an LDAP or SSO user's as type/name) and roles, by name
-const groupNames = computed(
-  () =>
-    (account.value?.groups || [])
-      .map((g) => (g.source && g.source !== 'local' ? `${g.source}/${g.name}` : g.name))
-      .join(', ') || DASH,
-);
-const roleNames = computed(() => (account.value?.roles || []).map((r) => r.name).join(', ') || DASH);
 // the email's help : a directory user's comes from its directory
 const emailHelp = computed(() =>
   canEditEmail.value ? t('profilePage.accountUser.emailHelp') : t('profilePage.accountUser.emailFromDirectory'),
@@ -149,14 +140,11 @@ const emailHelp = computed(() =>
 const { search, searching, matchingKeys } = useRecordSearch();
 const shownFields = computed(() =>
   matchingKeys([
+    ['username', t('profilePage.username'), user.value?.username || ''],
     ['name', t('settings.fields.name'), displayName.value],
+    ['loginType', t('profilePage.loginType'), loginType.value.label],
     ['description', t('settings.fields.description'), t('profilePage.accountUser.descriptionHelp')],
     ['email', t('settings.fields.email'), emailHelp.value],
-    ['username', t('profilePage.username'), user.value?.username || ''],
-    ['loginType', t('profilePage.loginType'), loginType.value.label],
-    ['lastLogin', t('settings.directory.lastLogin'), lastSignIn.value],
-    ['groups', t('profilePage.groups'), groupNames.value],
-    ['roles', t('profilePage.roles'), roleNames.value],
   ]),
 );
 const fieldShown = (key) => shownFields.value.includes(key);
@@ -232,8 +220,16 @@ onMounted(async () => {
             >
               <FaIcon :icon="tabs[0].icon" class="me-1" />{{ tabs[0].label }}
             </h6>
-            <!-- Name first (the name its directory gave it ; a local account has none), then
-                 Description, then the rest -->
+            <!-- who the user is (read only), then what it may change -->
+            <BsInput
+              v-show="fieldShown('username')"
+              class="af-account-field"
+              :modelValue="user.username"
+              icon="user"
+              :isFloating="false"
+              :disabled="true"
+              :label="t('profilePage.username')"
+            />
             <BsInput
               v-show="fieldShown('name')"
               class="af-account-field"
@@ -242,6 +238,15 @@ onMounted(async () => {
               :isFloating="false"
               :disabled="true"
               :label="t('settings.fields.name')"
+            />
+            <BsInput
+              v-show="fieldShown('loginType')"
+              class="af-account-field"
+              :modelValue="loginType.label"
+              :icon="loginType.icon"
+              :isFloating="false"
+              :disabled="true"
+              :label="t('profilePage.loginType')"
             />
             <BsInput
               v-show="fieldShown('description')"
@@ -263,51 +268,6 @@ onMounted(async () => {
               :hasError="canEditEmail && !emailValid"
               :help="emailHelp"
               :label="t('settings.fields.email')"
-            />
-            <BsInput
-              v-show="fieldShown('username')"
-              class="af-account-field"
-              :modelValue="user.username"
-              icon="user"
-              :isFloating="false"
-              :disabled="true"
-              :label="t('profilePage.username')"
-            />
-            <BsInput
-              v-show="fieldShown('loginType')"
-              class="af-account-field"
-              :modelValue="loginType.label"
-              :icon="loginType.icon"
-              :isFloating="false"
-              :disabled="true"
-              :label="t('profilePage.loginType')"
-            />
-            <BsInput
-              v-show="fieldShown('lastLogin')"
-              class="af-account-field"
-              :modelValue="lastSignIn"
-              icon="clock"
-              :isFloating="false"
-              :disabled="true"
-              :label="t('settings.directory.lastLogin')"
-            />
-            <BsInput
-              v-show="fieldShown('groups')"
-              class="af-account-field"
-              :modelValue="groupNames"
-              icon="users"
-              :isFloating="false"
-              :disabled="true"
-              :label="t('profilePage.groups')"
-            />
-            <BsInput
-              v-show="fieldShown('roles')"
-              class="af-account-field"
-              :modelValue="roleNames"
-              icon="user-shield"
-              :isFloating="false"
-              :disabled="true"
-              :label="t('profilePage.roles')"
             />
           </div>
         </template>
