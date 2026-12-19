@@ -7,7 +7,9 @@
 //             Microsoft 365 with OAuth2 : an entraid credential (an app registration, its secret
 //             or its certificate), sending through Microsoft Graph or through SMTP with a token
 //             (send_through, lib/microsoftMail.js)
-//   slack     an incoming webhook of a Slack channel
+//   slack     an incoming webhook of a Slack channel, or a Slack app (delivery app) : its bot posts
+//             in a channel (chat_id) with Approve and Reject buttons that vote from Slack, heard
+//             over its Socket Mode connection (lib/slackSocket.js)
 //   teams     a Microsoft Teams webhook (a Workflows webhook, or an incoming webhook)
 //   telegram  a bot posting in a chat : its token the password of an api credential
 //   webhook   any HTTP endpoint : a JSON body from a template, an optional bearer token (the
@@ -82,6 +84,46 @@ function isHttpUrl(value) {
   } catch {
     return false;
   }
+}
+
+// how a Slack channel posts : an incoming webhook (the default), or a Slack app
+export const SLACK_DELIVERIES = ['webhook', 'app'];
+
+/**
+ * How a Slack channel being saved posts : the value sent, else the stored one, else webhook ;
+ * written back lower case.
+ *
+ * Args:
+ *   data (object): the fields being saved (its delivery set to the value checked).
+ *   merged (object): the channel as stored, with the fields being saved over it.
+ *
+ * Returns:
+ *   string: webhook or app.
+ *
+ * Raises:
+ *   BadRequestError: the value is neither.
+ */
+function slackDelivery(data, merged) {
+  const raw = merged.delivery === undefined || merged.delivery === null || merged.delivery === '' ? 'webhook' : String(merged.delivery).toLowerCase();
+  if (!SLACK_DELIVERIES.includes(raw)) {
+    throw new Errors.BadRequestError(`A Slack channel posts through ${SLACK_DELIVERIES.join(' or ')}: '${merged.delivery}' is not one`);
+  }
+  if (data.delivery !== undefined) data.delivery = raw;
+  return raw;
+}
+
+/**
+ * Whether a channel is a Slack app (a Slack channel with delivery app) : it posts with its bot
+ * token and hears its buttons over Socket Mode.
+ *
+ * Args:
+ *   channel (object): the channel, as stored.
+ *
+ * Returns:
+ *   boolean: true for a Slack app channel.
+ */
+export function isSlackApp(channel) {
+  return channel?.type === 'slack' && String(channel.delivery || 'webhook').toLowerCase() === 'app';
 }
 
 class NotificationChannel extends CrudModel {
@@ -213,7 +255,17 @@ class NotificationChannel extends CrudModel {
       // only mail has an active one
       data.is_active = 0;
     }
-    if (type === 'slack' || type === 'teams') {
+    // a Slack channel posts through an incoming webhook (the default) or as a Slack app : its bot
+    // posts in the channel with Approve and Reject buttons, the clicks coming back over its
+    // Socket Mode connection (lib/slackSocket.js)
+    const delivery = type === 'slack' ? slackDelivery(data, merged) : null;
+    if (type === 'slack' && delivery === 'app') {
+      if (missing('chat_id')) throw new Errors.BadRequestError("A Slack app channel needs the ID of the Slack channel it posts in");
+      if (missing('token_credential')) throw new Errors.BadRequestError('A Slack app channel needs the credential of its bot token');
+      if (missing('app_token_credential')) throw new Errors.BadRequestError('A Slack app channel needs the credential of its app-level token');
+      await this.assertCredential(data, 'token_credential', 'api', 'Slack app');
+      await this.assertCredential(data, 'app_token_credential', 'api', 'Slack app');
+    } else if (type === 'slack' || type === 'teams') {
       if (missing('webhook_url')) throw new Errors.BadRequestError(`A ${type} channel needs its webhook address`);
       if (data.webhook_url !== undefined && !CrudModel.isSecretMask(data.webhook_url) && !isHttpUrl(data.webhook_url)) {
         throw new Errors.BadRequestError(`A ${type} channel's webhook address is an http(s) url`);
@@ -260,6 +312,7 @@ class NotificationChannel extends CrudModel {
     // the defaults, written so the table and the API say what is used
     if (!existing) {
       if (data.enabled === undefined) data.enabled = 1;
+      if (type === 'slack' && !data.delivery) data.delivery = 'webhook';
       if (type === 'webhook') {
         data.method = data.method || 'POST';
         if (data.verify_tls === undefined) data.verify_tls = 1;

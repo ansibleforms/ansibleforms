@@ -24,6 +24,8 @@ import { die } from "../lib/die.js";
 import { abandonAndResumeOnce } from "../lib/jobResume.js";
 import { confirmWorkerLock } from "../lib/workerLock.js";
 import { ENABLED } from "../lib/enabledRecords.js";
+import { startSlackSockets, stopSlackSockets } from "../lib/slackSocket.js";
+import { onShutdown } from "../lib/shutdown.js";
 
 // The worker's start : the database bootstrap and every background task. It runs only in the
 // process holding the worker lock (lib/workerLock.js) - AF_ROLE unset, or a worker - so
@@ -452,6 +454,13 @@ const initOnce = async function({ boot = false } = {}){
     .then((released) => { if (released) logger.warning(`Released ${released} schedule(s) left at 'running' by a previous run`) })
     .catch((e) => logger.error("Failed to release stale running schedules: " + e))
     .finally(() => setTimeout(checkSchedules,10000))
+
+  // the Slack app channels' Socket Mode connections : their Approve and Reject buttons heard here,
+  // on the worker only (lib/slackSocket.js) ; once per process, closed on a stop
+  if(startBackground){
+    startSlackSockets()
+    onShutdown('slack', () => stopSlackSockets())
+  }
 
   return schemaIsReady
 }

@@ -244,7 +244,7 @@ export async function principalOf(ref) {
  * Returns:
  *   Promise<object[]>: the roles ; none when the configuration cannot be read.
  */
-async function configRoles() {
+export async function configRoles() {
   try {
     const config = await Form.load(null, null, null, true);
     return Array.isArray(config?.roles) ? config.roles : [];

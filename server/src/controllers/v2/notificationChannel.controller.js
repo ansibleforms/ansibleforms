@@ -2,8 +2,9 @@
 // Connections > Notifications : the channels notifications go to (models/notificationChannel),
 // and a test notification through one (lib/notifiers). A Slack or Teams webhook address is a
 // secret : every answer hands it back masked.
-import NotificationChannel from "../../models/notificationChannel.model.js";
+import NotificationChannel, { isSlackApp } from "../../models/notificationChannel.model.js";
 import { send } from "../../lib/notifiers.js";
+import { connectionStates, checkSlackApp, slackHint } from "../../lib/slackSocket.js";
 import RestResult from "../../models/restResult.model.v2.js";
 import Errors from "../../lib/errors.js";
 import Helpers from "../../lib/common.js";
@@ -13,12 +14,12 @@ import { isAdminRequest } from "../../lib/adminGrants.js";
 import RepoObjects from "../../lib/repoObjects/index.js";
 
 // the fields that say where a channel sends the credential it names, by type : a mail channel's
-// own server (used while its credential has none), a webhook's url and a telegram bot's API
-// address ; a certificate check turned off counts too
-const CHANNEL_TARGETS = { mail: ["server", "port", "secure"], webhook: ["url", "verify_tls"], telegram: ["api_url"] };
+// own server (used while its credential has none), a webhook's url, a telegram bot's API address
+// and a Slack app's (its bot and app-level tokens go there) ; a certificate check turned off counts too
+const CHANNEL_TARGETS = { mail: ["server", "port", "secure"], webhook: ["url", "verify_tls"], telegram: ["api_url"], slack: ["api_url"] };
 const FLAG_FIELDS = ["secure", "verify_tls"];
 // the fields a channel names a credential in
-const CHANNEL_CREDENTIALS = ["credential", "token_credential"];
+const CHANNEL_CREDENTIALS = ["credential", "token_credential", "app_token_credential"];
 
 /**
  * Whether a write sends a channel's credential to another place : one of its type's target fields
@@ -106,14 +107,31 @@ async function guardChannelCredentials(req, existing) {
   }
 }
 
+/**
+ * The channels as the API hands them out, a Slack app channel with the state of its Socket Mode
+ * connection (connection : { state, message, since }, lib/slackSocket.js) ; the others as they are.
+ *
+ * Args:
+ *   channels (object[]): the channels, masked.
+ *
+ * Returns:
+ *   Promise<object[]>: copies.
+ */
+async function withConnection(channels) {
+  if (!channels.some((c) => isSlackApp(c))) return channels;
+  const states = await connectionStates().catch(() => ({}));
+  return channels.map((c) => (isSlackApp(c) ? { ...c, connection: states[c.name] || (c.enabled ? { state: "connecting", message: "", since: null } : { state: "off", message: "", since: null }) } : c));
+}
+
 const find = async (req, res) => {
   try {
     if (req.query.name) {
       const [channel] = await NotificationChannel.withServer([await NotificationChannel.findByName(req.query.name)]);
-      return res.json(RestResult.single(NotificationChannel.masked(channel)));
+      const [shown] = channel ? await withConnection([NotificationChannel.masked(channel)]) : [channel];
+      return res.json(RestResult.single(shown));
     }
     const channels = await NotificationChannel.withServer(await NotificationChannel.findAll());
-    return res.json(RestResult.list(channels.map((c) => NotificationChannel.masked(c))));
+    return res.json(RestResult.list(await withConnection(channels.map((c) => NotificationChannel.masked(c)))));
   } catch (err) {
     Errors.ReturnError(res, err);
   }
@@ -139,8 +157,9 @@ const findById = async (req, res) => {
   try {
     const channel = await NotificationChannel.findById(req.params.id);
     if (!channel) throw new Errors.NotFoundError(`No notification channel with id ${req.params.id}`);
-    const [shown] = await NotificationChannel.withServer([channel]);
-    return res.json(RestResult.single(NotificationChannel.masked(shown)));
+    const [server] = await NotificationChannel.withServer([channel]);
+    const [shown] = await withConnection([NotificationChannel.masked(server)]);
+    return res.json(RestResult.single(shown));
   } catch (err) {
     Errors.ReturnError(res, err);
   }
@@ -194,7 +213,13 @@ const test = async (req, res) => {
       job: { id: 0, form: "", user: who },
       link: "",
     };
-    const id = await send(channel, message, channel.type === "mail" ? [req.body.to] : []);
+    // a Slack app : its bot token first (auth.test), then the test message, then its app-level
+    // token (a Socket Mode address asked), each failure said with what to do about it
+    if (isSlackApp(channel)) await checkSlackApp(channel, "bot", req);
+    const id = await send(channel, message, channel.type === "mail" ? [req.body.to] : []).catch((err) => {
+      throw isSlackApp(channel) ? slackHint(err, req) : err;
+    });
+    if (isSlackApp(channel)) await checkSlackApp(channel, "app", req);
     const text = channel.type === "mail" ? i18n.t(req, "resources.mailSent", { id }) : i18n.t(req, "notifications.testSent", { name: channel.name });
     return res.json(RestResult.single({ message: text }));
   } catch (err) {

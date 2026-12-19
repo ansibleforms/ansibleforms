@@ -224,6 +224,9 @@ const crudConfigs = {
       { name: 'chat_id' },
       { name: 'api_url' },
       { name: 'token_credential' },
+      // slack : webhook or app (a Slack app, its Socket Mode app-level token's credential)
+      { name: 'delivery' },
+      { name: 'app_token_credential' },
       { name: 'url' },
       { name: 'method' },
       { name: 'headers' },
