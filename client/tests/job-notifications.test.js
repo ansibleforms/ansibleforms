@@ -1,5 +1,6 @@
-// lib/jobNotifications.js : what a look tells - the user's jobs that ended since the last look,
-// the jobs that now wait for its approval - each once, the first look telling nothing.
+// lib/jobNotifications.js : what a look tells - the jobs that ended since the last look, the
+// scheduled jobs that started, the jobs that now wait for approval - each once, the first look
+// telling nothing.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { whatIsNew, mayApprove, mayDecide, turnNotificationsOff } from '@/lib/jobNotifications';
 
@@ -11,7 +12,7 @@ describe('a look at the jobs', () => {
   beforeEach(() => turnNotificationsOff());
 
   it('the first look tells nothing : jobs that ended before stay quiet', () => {
-    expect(whatIsNew([job(1, 'success'), job(2, 'running')], [], me)).toEqual({ ended: [], approve: [] });
+    expect(whatIsNew([job(1, 'success'), job(2, 'running')], [], me)).toEqual({ ended: [], started: [], approve: [] });
   });
 
   it('a job seen running and now ended is told once', () => {
@@ -24,6 +25,28 @@ describe('a look at the jobs', () => {
     whatIsNew([job(5, 'success')], [], me);
     const { ended } = whatIsNew([job(6, 'success'), job(5, 'success'), job(3, 'aborted')], [], me);
     expect(ended.map((j) => j.id)).toEqual([6]);
+  });
+
+  it('a scheduled job seen first while it runs is told started once, then its end apart', () => {
+    whatIsNew([job(20, 'success')], [], me);
+    // new since, still going, a schedule's : started
+    const first = whatIsNew([job(21, 'running', { schedule_id: 3 }), job(22, 'running')], [], me);
+    expect(first.started.map((j) => j.id)).toEqual([21]);
+    // seen again still running : not again
+    expect(whatIsNew([job(21, 'running', { schedule_id: 3 })], [], me).started).toEqual([]);
+    // it ends : an end, no start
+    const end = whatIsNew([job(21, 'success', { schedule_id: 3 })], [], me);
+    expect(end.started).toEqual([]);
+    expect(end.ended.map((j) => j.id)).toEqual([21]);
+    // launched and ended between two looks : its end only
+    const quick = whatIsNew([job(23, 'failed', { schedule_id: 3 })], [], me);
+    expect(quick.started).toEqual([]);
+    expect(quick.ended.map((j) => j.id)).toEqual([23]);
+  });
+
+  it('a scheduled job running before the first look is not told started', () => {
+    whatIsNew([job(30, 'running', { schedule_id: 3 })], [], me);
+    expect(whatIsNew([job(30, 'running', { schedule_id: 3 })], [], me).started).toEqual([]);
   });
 
   it("a multistep job's steps stay quiet : its own job tells", () => {

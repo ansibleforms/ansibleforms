@@ -166,8 +166,9 @@ export const NOTIFICATION_FIELDS = [
   { label: 'profilePage.notifications', kind: 'switch', help: 1 },
   { label: 'profilePage.notifyEnded', kind: 'radio', options: 3, help: 1 },
   { label: 'profilePage.notifyFailed', kind: 'radio', options: 3, help: 1 },
+  { label: 'profilePage.notifyStarted', kind: 'radio', options: 3, help: 1 },
   { label: 'profilePage.notifyScheduled', kind: 'radio', options: 3, help: 1 },
-  { label: 'profilePage.notifyApprove', kind: 'switch', help: 1 },
+  { label: 'profilePage.notifyApprove', kind: 'radio', options: 3, help: 1 },
 ];
 export const PASSWORD_FIELDS = [
   { label: 'profilePage.currentPassword' },

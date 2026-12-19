@@ -7,10 +7,10 @@
 /*    Desktop notifications : on or off ; the browser asks the    */
 /*      first time, and a site it blocks or a plain http address  */
 /*      says so under the switch.                                 */
-/*    Jobs end, Jobs fail, Scheduled jobs end : each Off, My      */
-/*      jobs or Anyone's jobs (Anyone's for who sees every job) ; */
-/*      Jobs waiting for my approval : on or off. Kept in this    */
-/*      browser too, shown once the notifications are on.         */
+/*    Jobs end, Jobs fail, Scheduled jobs start and end, Jobs     */
+/*      waiting for approval : each Off, the user's or anyone's   */
+/*      (Anyone's for who sees every job). Kept in this browser   */
+/*      too, shown once the notifications are on.                 */
 /*  What is picked is a draft until Save (the page's button), as  */
 /*  on Preferences ; leaving with a change unsaved asks first.    */
 /*                                                                */
@@ -50,15 +50,15 @@ const blocked = ref(notificationPermission() === 'denied');
 const SCOPED = [
   { key: 'ended', label: 'profilePage.notifyEnded', help: 'profilePage.notifyEndedHint', choices: 'jobs' },
   { key: 'failed', label: 'profilePage.notifyFailed', help: 'profilePage.notifyFailedHint', choices: 'jobs' },
+  { key: 'started', label: 'profilePage.notifyStarted', help: 'profilePage.notifyStartedHint', choices: 'schedules' },
   {
     key: 'scheduled',
     label: 'profilePage.notifyScheduled',
     help: 'profilePage.notifyScheduledHint',
     choices: 'schedules',
   },
+  { key: 'approve', label: 'profilePage.notifyApprove', help: 'profilePage.notifyApproveHint', choices: 'approvals' },
 ];
-// the approvals : a switch, about the user always
-const APPROVE = { key: 'approve', label: 'profilePage.notifyApprove', help: 'profilePage.notifyApproveHint' };
 
 // a choice's label and grey words : Off, then the user's own, then anyone's
 const CHOICES = {
@@ -72,6 +72,11 @@ const CHOICES = {
     { value: 'mine', label: 'profilePage.scopeMineScheduled', hint: 'profilePage.scopeMineScheduledHint' },
     { value: 'all', label: 'profilePage.scopeAllScheduled', hint: 'profilePage.scopeAllScheduledHint' },
   ],
+  approvals: [
+    { value: 'off', label: 'profilePage.scopeOff' },
+    { value: 'mine', label: 'profilePage.scopeMineApprove', hint: 'profilePage.scopeMineApproveHint' },
+    { value: 'all', label: 'profilePage.scopeAllApprove', hint: 'profilePage.scopeAllApproveHint' },
+  ],
 };
 
 // anyone's jobs : offered only to who sees every user's jobs ; a choice of them kept from a role
@@ -83,7 +88,7 @@ const seesAll = computed(() => seesAllJobs(store.profile, store.isAdmin));
  * What is kept in this browser now : the notifications on (and allowed), and their kinds.
  *
  * Returns:
- *   object: { on, ended, failed, scheduled, approve }.
+ *   object: { on, ended, failed, started, scheduled, approve }.
  */
 function kept() {
   const kinds = notificationKinds();
@@ -147,8 +152,7 @@ const shownScoped = computed(() =>
       )
     : [],
 );
-const approveShown = computed(() => draft.value.on && matches(t(APPROVE.label), t(APPROVE.help)));
-const anyKindShown = computed(() => shownScoped.value.length > 0 || approveShown.value);
+const anyKindShown = computed(() => shownScoped.value.length > 0);
 // the search : a switch shows when its label or its help has the word typed
 const query = computed(() => props.search.trim().toLowerCase());
 const matches = (...texts) =>
@@ -207,18 +211,6 @@ defineExpose({ save, dirty });
           </label>
         </div>
         <div class="form-text mt-0">{{ t(kind.help) }}</div>
-      </div>
-      <!-- the approvals : always the user's, a switch -->
-      <div v-if="approveShown" :class="{ 'mt-3': shownScoped.length > 0 }">
-        <label class="form-label fw-bold d-block" :for="`af-notify-${APPROVE.key}`">{{ t(APPROVE.label) }}</label>
-        <BsSwitch
-          :id="`af-notify-${APPROVE.key}`"
-          :model-value="draft.approve"
-          :disabled="!canNotify"
-          @change="draft.approve = $event.target.checked"
-          class="mb-0"
-        />
-        <div class="form-text">{{ t(APPROVE.help) }}</div>
       </div>
     </div>
     <div v-if="!mainShown && !anyKindShown" class="text-body-secondary fst-italic">
