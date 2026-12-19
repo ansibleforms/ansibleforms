@@ -535,6 +535,14 @@ export default {
     username: 'ユーザー名',
     // Profile > Account's first tab
     tabUser: 'ユーザー',
+    // the user's own record page (Profile > Account > its name)
+    accountUser: {
+      description: 'あなた自身の情報：あなたの役割と、AnsibleForms からのメールの送信先。',
+      descriptionHelp: 'あなたの役割や立場。ユーザー一覧に表示されます。',
+      emailHelp: 'AnsibleForms があなた宛てのメールを送るアドレス。',
+      emailFromDirectory: 'サインイン時にディレクトリから取得されます。',
+      notRead: 'アカウントを読み込めませんでした。',
+    },
     loginType: 'ログインの種類',
     groups: 'グループ',
     roles: 'ロール',
@@ -742,6 +750,7 @@ export default {
       oauth2_update: 'SSO プロバイダーを更新',
       oauth2_delete: 'SSO プロバイダーを削除',
       profile_update: '自分のプロフィールを更新',
+      profile_account_update: '自分のアカウント情報を更新',
       query_create: 'データベースクエリを実行',
       repository_create: 'リポジトリを作成',
       repository_update: 'リポジトリを更新',

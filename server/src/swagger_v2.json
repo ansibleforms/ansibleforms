@@ -5930,6 +5930,33 @@
           },
           "401": { "description": "Unauthorized - invalid or missing token" }
         }
+      },
+      "patch": {
+        "tags": ["user"],
+        "summary": "Change the current user's description and email",
+        "description": "Changes the signed-in user's own description and email, never another user's. A local account may change both; an LDAP, Entra ID or OpenID Connect user its description only, as its email comes from its directory at every sign-in. When a users repository holds the user, its entry follows the change.",
+        "security": [ { "bearerAuth": [] } ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": { "type": "string", "maxLength": 250, "description": "What the user is; empty for none" },
+                  "email": { "type": "string", "maxLength": 250, "description": "The user's email; local accounts only, empty for none" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "The account after the change, as GET /profile/account reads it" },
+          "400": { "description": "Nothing to change, a value too long, an invalid email, or a directory user's email" },
+          "401": { "description": "Unauthorized - invalid or missing token" },
+          "404": { "description": "The local user no longer exists" },
+          "409": { "description": "The users repository cannot follow the change now" }
+        }
       }
     },
     "/profile/tokens": {

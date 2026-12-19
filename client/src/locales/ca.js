@@ -543,6 +543,14 @@ export default {
     username: "Nom d'usuari",
     // Profile > Account's first tab
     tabUser: 'Usuari',
+    // the user's own record page (Profile > Account > its name)
+    accountUser: {
+      description: "Les teves dades: què fas i on t'escriu AnsibleForms.",
+      descriptionHelp: "Què fas o qui ets, tal com ho mostra la llista d'usuaris.",
+      emailHelp: 'On envia AnsibleForms els correus adreçats a tu.',
+      emailFromDirectory: 'Ve del teu directori en iniciar la sessió.',
+      notRead: "No s'ha pogut llegir el teu compte.",
+    },
     loginType: "Tipus d'inici de sessió",
     groups: 'Grups',
     roles: 'Rols',
@@ -750,6 +758,7 @@ export default {
       oauth2_update: 'Proveïdor SSO actualitzat',
       oauth2_delete: 'Proveïdor SSO suprimit',
       profile_update: 'Perfil propi actualitzat',
+      profile_account_update: 'Dades del compte propi actualitzades',
       query_create: 'Consulta de base de dades executada',
       repository_create: 'Repositori creat',
       repository_update: 'Repositori actualitzat',

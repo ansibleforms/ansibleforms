@@ -9,9 +9,63 @@ import { withUserJobCounts } from './jobCounts.js';
 import { directoryUserRows, directoryGroupRows } from './directoryViews.js';
 import { memberRefs } from './directoryTypes.js';
 import { isEveryoneRole } from './defaultRole.js';
+import Errors from './errors.js';
+import RepoObjects from './repoObjects/index.js';
+import { userBefore, userSaved } from './repoObjects/access.js';
 
 // what a user's record never carries out of the server
 const SECRET_FIELDS = ['password'];
+/**
+ * Whether a text is an email as the users' pages check it (client pages/admin/user.vue) :
+ * something@something.tld, no spaces, one @, a dot inside the part after it. Checked by hand,
+ * in one pass, rather than by a regular expression, whose backtracking could take polynomial
+ * time on a crafted value (CodeQL js/polynomial-redos).
+ *
+ * Args:
+ *   text (string): the value.
+ *
+ * Returns:
+ *   boolean: true for an email.
+ */
+export function isEmail(text) {
+  if (typeof text !== 'string' || /\s/.test(text)) return false;
+  const at = text.indexOf('@');
+  if (at < 1 || at !== text.lastIndexOf('@')) return false;
+  // a dot with something before and after it, as the users' pages ask
+  return text.slice(at + 2, -1).includes('.');
+}
+// the longest description and email the users' tables keep (users and directory_users)
+const MAX_DESCRIPTION = 250;
+const MAX_EMAIL = 250;
+
+/**
+ * Whether the session's user is a local account (no type, or local).
+ *
+ * Args:
+ *   me (object): the session's user.
+ *
+ * Returns:
+ *   boolean: true for an account of the app's own.
+ */
+function isLocal(me) {
+  return !me?.type || me.type === 'local';
+}
+
+/**
+ * What the user may change of its own row on its account page : its description always, its
+ * email only for a local account. An LDAP, Entra ID or OpenID Connect user's email is written
+ * again from its directory at every sign-in (DirectoryUser.recordSignIn), so a change would not
+ * last.
+ *
+ * Args:
+ *   me (object): the session's user.
+ *
+ * Returns:
+ *   object: { description, email } - each true when the user may change it.
+ */
+export function editableOf(me) {
+  return { description: true, email: isLocal(me) };
+}
 
 /**
  * A user's record without its secrets.
@@ -150,10 +204,90 @@ export async function accountOf(me) {
   const data = { users, groups, seen, roles };
   const user = await userRow(me, data);
   return {
-    user: user ? (await withUserJobCounts([user]))[0] : null,
+    // its row, with what its account page shows and may change : its own description (a
+    // directory user's note, not the name its directory gave it), its display name, and which
+    // fields it may change
+    user: user
+      ? {
+          ...(await withUserJobCounts([user]))[0],
+          own_description: isLocal(me) ? user.description || '' : user.note || '',
+          display_name: user.display_name || '',
+          editable: editableOf(me),
+        }
+      : null,
     groups: await groupRows(me, data),
     roles: roleRows(me, data),
   };
 }
 
-export default { accountOf };
+/**
+ * Changes the signed-in user's own description and email (PATCH /api/v2/profile/account) : a
+ * local account's in its users row, an LDAP or SSO user's description in its directory row (made
+ * when it has none yet). An LDAP or SSO user's email is its directory's : a different one is
+ * refused. The users repository, when one holds the user, follows the change, as it follows an
+ * admin's edit (lib/repoObjects/access.js).
+ *
+ * Args:
+ *   me (object): the session's user (req.user.user) ; never another user.
+ *   body (object): { description?, email? } - any other key is ignored.
+ *   say (Function): the message of a key of resources (lib/i18n.js, in the request's language).
+ *
+ * Returns:
+ *   Promise<object>: the account as accountOf reads it after the change.
+ *
+ * Raises:
+ *   Errors.BadRequestError: nothing to change, a value not a string or too long, an email that is
+ *     no address, or a directory user's email changed.
+ *   Errors.NotFoundError: a local user whose row is gone.
+ *   Errors.ConflictError: the users repository cannot follow the change now (lib/repoObjects).
+ */
+export async function updateAccount(me, body, say = (key) => key) {
+  const has = (key) => body && Object.prototype.hasOwnProperty.call(body, key);
+  if (!has('description') && !has('email')) throw new Errors.BadRequestError(say('accountNothingToChange'));
+  // each a string (null : cleared), trimmed, never longer than its column
+  const value = (key) => (body[key] === null || body[key] === undefined ? '' : body[key]);
+  for (const key of ['description', 'email']) {
+    if (!has(key)) continue;
+    if (typeof value(key) !== 'string') throw new Errors.BadRequestError(say('accountNothingToChange'));
+  }
+  const description = has('description') ? value('description').trim() : undefined;
+  const email = has('email') ? value('email').trim() : undefined;
+  if ((description || '').length > MAX_DESCRIPTION || (email || '').length > MAX_EMAIL) {
+    throw new Errors.BadRequestError(say('accountTooLong'));
+  }
+  if (email && !isEmail(email)) throw new Errors.BadRequestError(say('accountEmailInvalid'));
+
+  if (isLocal(me)) {
+    const mine = await User.findByUsername(me.username).catch(() => null);
+    if (!mine?.id) throw new Errors.NotFoundError(say('userNotFound'));
+    const data = {};
+    if (description !== undefined) data.description = description;
+    if (email !== undefined) data.email = email;
+    // one of the users repository : its changed fields written to its entry, as an admin's edit
+    const before = await userBefore({ id: mine.id });
+    await RepoObjects.holding([], async () => {
+      await User.update(data, mine.id);
+      await userSaved(before, await userBefore({ id: mine.id }));
+    }, before);
+    return accountOf(me);
+  }
+
+  // an LDAP or SSO user : its email is the directory's, written again at every sign-in
+  const seen = await DirectoryUser.find(me.type, me.username).catch(() => null);
+  if (email !== undefined && email !== String(seen?.email ?? me.email ?? '').trim()) {
+    throw new Errors.BadRequestError(say('accountEmailFromDirectory'));
+  }
+  if (description !== undefined) {
+    // the users repository, when there is one : the description written to its entry, or a new
+    // entry for a user it did not hold yet (as blocking one does, controllers/v2/directory)
+    const which = { type: me.type, username: me.username };
+    const before = await userBefore(which);
+    await RepoObjects.holding(before ? [] : ['users'], async () => {
+      await DirectoryUser.setDescription(me.type, me.username, description);
+      await userSaved(before, await userBefore(which));
+    }, before);
+  }
+  return accountOf(me);
+}
+
+export default { accountOf, updateAccount, editableOf };

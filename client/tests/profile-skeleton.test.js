@@ -33,6 +33,29 @@ describe('the profile placeholders', () => {
     expect(listColumns('account/roles')).toBeTruthy();
   });
 
+  it("draw the user's own record as a record page : its name, Details, its search and Save, its fields", () => {
+    const look = pageSkeleton('/profile/account/user/jane%20doe', i18n, options);
+    expect(look.frame).toBe('profile');
+    expect(look.record).toBe(true);
+    expect(look.crumbs.slice(-2).map((c) => c.title)).toEqual(['jane doe', 'settings.common.tabDetails']);
+    expect(look.tabs).toBe(1);
+    expect(look.buttons).toEqual(['search', 'save']);
+    expect(look.parts[0]).toEqual({ shape: 'form', count: 5 });
+  });
+
+  it("open the user's own record from the User tab's row, at an address of its own", () => {
+    expect(read('components/AppProfileAccount.vue')).toMatch(
+      /\/profile\/account\/user\/\$\{encodeURIComponent\(row\.username\)\}/,
+    );
+    expect(read('router/index.js')).toMatch(/path: '\/profile\/account\/user\/:name\/:tab\?'/);
+    // the email is changed only where the server allows it (a local account)
+    const page = read('pages/profileAccountUser.vue');
+    expect(page).toMatch(/:disabled="!canEditEmail"/);
+    // who the user is first, then what it may change ; its groups and roles are the Account tabs'
+    const order = [...page.matchAll(/v-show="fieldShown\('(\w+)'\)"/g)].map((m) => m[1]);
+    expect(order).toEqual(['username', 'name', 'loginType', 'description', 'email']);
+  });
+
   it('count the groups only once read, the roles at once', () => {
     expect(accountTabs(t).map((x) => x.count)).toEqual([undefined, undefined, undefined]);
     expect(accountTabs(t, { groups: 2, roles: 3 }).map((x) => x.count)).toEqual([undefined, 2, 3]);

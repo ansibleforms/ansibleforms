@@ -194,6 +194,10 @@ export default {
     cantBlockAdmin:
       "O utilizador admin não pode ser bloqueado: é a forma de voltar a entrar",
     cantBlockYourself: "Não pode bloquear o seu próprio início de sessão",
+    accountNothingToChange: "Nada a alterar: envie uma descrição ou um e-mail",
+    accountEmailInvalid: "O e-mail não é um endereço válido",
+    accountEmailFromDirectory: "O seu e-mail vem do seu diretório ao iniciar sessão",
+    accountTooLong: "A descrição ou o e-mail é demasiado longo",
     groupNotFound: "Grupo não encontrado",
     groupHasUsers: "Grupo desconhecido ou o grupo tem utilizadores",
     failedFindGroup: "Falha ao encontrar o grupo",

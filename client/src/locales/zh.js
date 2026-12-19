@@ -526,6 +526,14 @@ export default {
     username: '用户名',
     // Profile > Account's first tab
     tabUser: '用户',
+    // the user's own record page (Profile > Account > its name)
+    accountUser: {
+      description: '你自己的资料：你的职责，以及 AnsibleForms 给你发邮件的地址。',
+      descriptionHelp: '你的职责或身份，如用户列表所示。',
+      emailHelp: 'AnsibleForms 发送给你的邮件的地址。',
+      emailFromDirectory: '登录时来自你的目录。',
+      notRead: '无法读取你的帐户。',
+    },
     loginType: '登录类型',
     groups: '组',
     roles: '角色',
@@ -733,6 +741,7 @@ export default {
       oauth2_update: '已更新 SSO 提供商',
       oauth2_delete: '已删除 SSO 提供商',
       profile_update: '已更新自己的个人资料',
+      profile_account_update: '已更新自己的帐户资料',
       query_create: '已运行数据库查询',
       repository_create: '已创建仓库',
       repository_update: '已更新仓库',

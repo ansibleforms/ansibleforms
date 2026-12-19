@@ -17,7 +17,7 @@ import Token from '../../models/token.model.js';
 import { revokeUser } from '../../lib/tokenRevocation.js';
 import { revocationHorizonSeconds } from '../../lib/tokenLifetime.js';
 import { passwordProblem } from '../../lib/passwordPolicy.js';
-import { accountOf } from '../../lib/profileAccount.js';
+import { accountOf, updateAccount as updateOwnAccount } from '../../lib/profileAccount.js';
 import RepoObjects from '../../lib/repoObjects/index.js';
 import { groupsBefore, groupIdsOfUser, membersSaved, userBefore, userSaved } from '../../lib/repoObjects/access.js';
 
@@ -344,6 +344,33 @@ const findAccount = async function(req, res) {
     }
 };
 
+/**
+ * Changes the signed-in user's own description and email (PATCH /api/v2/profile/account), never
+ * another user's : a local account both, an LDAP or SSO user its description (its email is its
+ * directory's). Answers the account as GET /profile/account reads it.
+ *
+ * Args:
+ *   req (object): the request ; its body { description?, email? }.
+ *   res (object): the response.
+ *
+ * Returns:
+ *   Promise<void>: settles once answered (400 a refused value, 404 a local user gone, 409 a
+ *     change its repository cannot follow).
+ */
+const updateAccount = async function(req, res) {
+    try {
+      const say = (key) => i18n.t(req, `resources.${key}`);
+      res.json(RestResult.single(await updateOwnAccount(req.user.user, req.body || {}, say)));
+    } catch(err) {
+      if (refused(res, err)) return;
+      if (err instanceof Errors.BadRequestError || err instanceof Errors.NotFoundError) {
+        res.status(err.status).json(RestResult.error(err.message));
+        return;
+      }
+      res.status(500).json(RestResult.error(err.toString()));
+    }
+};
+
 const deleteUser = async function(req, res) {
     try {
       await assertMayTouchAdmin(req, { userId: req.params.id });
@@ -373,6 +400,7 @@ export default {
   changePassword,
   find,
   findAccount,
+  updateAccount,
   delete: deleteUser,
   addGroup,
   removeGroup,

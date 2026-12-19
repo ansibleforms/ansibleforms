@@ -825,6 +825,24 @@ function addressLook(path, { t, te, locale }, options) {
     );
     const view = views.find((v) => v.name === words[1]) || views[0];
     const local = TokenStorage.getPayload()?.user?.type === 'local';
+    // the user's own record (/profile/account/user/<name>, pages/profileAccountUser.vue) : its
+    // name, its Details tab, its search and Save, its fields
+    if (view.name === 'account' && words[2] === 'user' && words[3]) {
+      return {
+        frame: 'profile',
+        view: view.name,
+        record: true,
+        crumbs: [
+          section,
+          { title: view.label(), icon: view.icon, to: `/profile/${view.name}` },
+          { title: decodeURIComponent(words[3]), icon: 'user' },
+          recordTab(words[4], t),
+        ],
+        tabs: 1,
+        buttons: ['search', 'save'],
+        parts: [{ shape: 'form', count: 5 }],
+      };
+    }
     const content = profileContent(view.name, words[2], { t, te, locale }, options, local);
     const tab = content.tabItems?.[content.tabActive || 0];
     return {

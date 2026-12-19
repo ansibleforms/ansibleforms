@@ -200,6 +200,10 @@ export default {
     cantBlockAdmin:
       "Der Benutzer admin kann nicht gesperrt werden: er ist der Weg zurück",
     cantBlockYourself: "Du kannst deine eigene Anmeldung nicht sperren",
+    accountNothingToChange: "Nichts zu ändern: sende eine Beschreibung oder eine E-Mail",
+    accountEmailInvalid: "Die E-Mail ist keine gültige Adresse",
+    accountEmailFromDirectory: "Deine E-Mail kommt bei der Anmeldung aus deinem Verzeichnis",
+    accountTooLong: "Die Beschreibung oder die E-Mail ist zu lang",
     groupNotFound: "Keine passende Gruppe gefunden",
     groupHasUsers: "Unbekannte Gruppe oder Gruppe mit Benutzern",
     failedFindGroup: "Gruppe konnte nicht gefunden werden",

@@ -194,6 +194,10 @@ export default {
     cantBlockAdmin:
       "admin ユーザーはブロックできません。復帰するための手段です",
     cantBlockYourself: "自分自身のサインインはブロックできません",
+    accountNothingToChange: "変更するものがありません。説明またはメールを送信してください",
+    accountEmailInvalid: "メールアドレスが正しくありません",
+    accountEmailFromDirectory: "メールアドレスはサインイン時にディレクトリから取得されます",
+    accountTooLong: "説明またはメールアドレスが長すぎます",
     groupNotFound: "該当するグループが見つかりません",
     groupHasUsers: "不明なグループか、グループにユーザーが所属しています",
     failedFindGroup: "グループの検索に失敗しました",

@@ -203,6 +203,10 @@ export default {
     cantBlockAdmin:
       "L'utilisateur admin ne peut pas être bloqué : c'est le moyen de revenir",
     cantBlockYourself: "Vous ne pouvez pas bloquer votre propre connexion",
+    accountNothingToChange: "Rien à modifier : envoyez une description ou un e-mail",
+    accountEmailInvalid: "L'e-mail n'est pas une adresse valide",
+    accountEmailFromDirectory: "Votre e-mail vient de votre annuaire à la connexion",
+    accountTooLong: "La description ou l'e-mail est trop long",
     groupNotFound: "Aucun groupe trouve",
     groupHasUsers: "Groupe inconnu ou groupe contenant des utilisateurs",
     failedFindGroup: "Echec de la recherche du groupe",

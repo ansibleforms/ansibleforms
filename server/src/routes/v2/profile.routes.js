@@ -12,6 +12,8 @@ const limiter = authRateLimit();
 router.get('/', userController.find);
 // Profile > Account : the user's own row, groups and roles, as the lists of Settings > Access
 router.get('/account', userController.findAccount);
+// the user's own description and email (a local account's ; an LDAP or SSO user's description)
+router.patch('/account', userController.updateAccount);
 // Update password
 router.put('/', limiter, userController.changePassword);
 // the user's api tokens : made from this session, listed, revoked (#1068)

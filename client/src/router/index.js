@@ -19,6 +19,7 @@ const apidocs = () => import('@/pages/api-docs.vue');
 const unknown = () => import('@/pages/unknown.vue');
 const changePassword = () => import('@/pages/change-password.vue');
 const profile = () => import('@/pages/profile.vue');
+const profileAccountUser = () => import('@/pages/profileAccountUser.vue');
 const schema = () => import('@/pages/schema.vue');
 const error = () => import('@/pages/error.vue');
 
@@ -112,6 +113,13 @@ const routes = [
   { path: '/change-password', name: '/change-password', component: changePassword },
   // the profile : a view at /profile/<view> ; /profile alone opens the first of its menu ; a view
   // in tabs (Preferences) its tab after it, the first tab none
+  // the user's own record, from Profile > Account's User tab : its name, then its tab (Details,
+  // none) ; fixed words outrank the profile's /:view/:tab, whatever the order
+  {
+    path: '/profile/account/user/:name/:tab?',
+    name: '/profile/account/user',
+    component: profileAccountUser,
+  },
   { path: '/profile/:view?/:tab?', name: '/profile', component: profile },
   { path: '/logout', name: '/logout', component: logout },
   // every job at /jobs/all (lib/jobsPath.js) ; /jobs leads there
