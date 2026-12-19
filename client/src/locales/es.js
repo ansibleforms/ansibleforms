@@ -423,12 +423,6 @@ export default {
       yours: 'Tus tokens',
     },
     columnSetting: 'Ajuste',
-    // Profile > Account's tables : the user's details, its groups, its roles
-    columnField: 'Campo',
-    columnValue: 'Valor',
-    columnGroup: 'Grupo',
-    columnType: 'Tipo',
-    columnRole: 'Rol',
     columnDescription: 'Descripción',
     columnAccess: 'Tu acceso',
     // what each role option lets the user do
@@ -508,9 +502,8 @@ export default {
       permissions: 'Lo que tus roles te permiten hacer en AnsibleForms.',
     },
     username: 'Usuario',
-    // Profile > Account's first tab, and its row of the person's name
+    // Profile > Account's first tab
     tabUser: 'Usuario',
-    displayName: 'Nombre',
     loginType: 'Tipo de inicio de sesión',
     groups: 'Grupos',
     roles: 'Roles',

@@ -89,10 +89,11 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
     );
     return { tabs: items.length, tabItems: items, tabActive: at, open: items[at]?.key };
   };
-  // the account : its tabs, then the open one's table - the user's three details, a group, its roles
+  // the account : its tabs, then the open one's table, as the Users, Groups and Roles lists' - the
+  // user's own row, a group, its roles
   if (view === 'account') {
     const { open, ...tabs } = withTabs(accountTabs(t));
-    const count = { user: 3, groups: 1, roles: 2 }[open];
+    const count = { user: 1, groups: 1, roles: 2 }[open];
     return { ...tabs, parts: [{ shape: 'table', count, tableColumns: listColumns(`account/${open}`) }] };
   }
   if (view === 'preferences') {

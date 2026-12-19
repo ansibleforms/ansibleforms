@@ -425,12 +425,6 @@ export default {
       yours: 'Vos jetons',
     },
     columnSetting: 'Paramètre',
-    // Profile > Account's tables : the user's details, its groups, its roles
-    columnField: 'Champ',
-    columnValue: 'Valeur',
-    columnGroup: 'Groupe',
-    columnType: 'Type',
-    columnRole: 'Rôle',
     columnDescription: 'Description',
     columnAccess: 'Votre accès',
     // what each role option lets the user do
@@ -510,9 +504,8 @@ export default {
       permissions: 'Ce que vos rôles vous permettent de faire dans AnsibleForms.',
     },
     username: "Nom d'utilisateur",
-    // Profile > Account's first tab, and its row of the person's name
+    // Profile > Account's first tab
     tabUser: 'Utilisateur',
-    displayName: 'Nom',
     loginType: 'Type de connexion',
     groups: 'Groupes',
     roles: 'Rôles',

@@ -5906,6 +5906,32 @@
         }
       }
     },
+    "/profile/account": {
+      "get": {
+        "tags": ["user"],
+        "summary": "Get the current user's account rows",
+        "description": "Returns the signed-in user's own row, groups and roles, as the Users, Groups and Roles lists of Settings > Access show them. Only the user's own, whatever it may read.",
+        "security": [ { "bearerAuth": [] } ],
+        "responses": {
+          "200": {
+            "description": "The user's row, its groups and its roles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": { "type": "object", "nullable": true, "description": "The user's row of the Users list, without its password" },
+                    "groups": { "type": "array", "items": { "type": "object" }, "description": "The user's groups, as rows of the Groups list" },
+                    "roles": { "type": "array", "items": { "type": "object" }, "description": "The user's roles: name, description, users and groups counts (null for the role everyone has)" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized - invalid or missing token" }
+        }
+      }
+    },
     "/profile/tokens": {
       "get": {
         "security": [

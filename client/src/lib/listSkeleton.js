@@ -59,10 +59,6 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
     { width: 168, head: 103, kind: 'pill', cell: 94, align: 'end' },
   ],
-  // the account's tabs : the user's details (Field, Value), its groups (Group, Type), its roles (Role)
-  'account/user': [{ width: 201, head: 40, cell: 80 }, { width: 400, head: 45, cell: 110 }, { kind: 'spacer' }],
-  'account/groups': [{ width: 400, head: 45, cell: 120 }, { width: 201, head: 35, cell: 100 }, { kind: 'spacer' }],
-  'account/roles': [{ width: 400, head: 35, cell: 70 }, { kind: 'spacer' }],
   tokens: [
     { width: 44, kind: 'check' },
     { width: 103, head: 40, cell: 39 },
@@ -371,6 +367,13 @@ export function listKindAt(path) {
  * Returns:
  *   Array|null: its columns ; null for a list not known here (the usual three bars a row).
  */
+// the account's tabs (Profile > Account) : the Users, Groups and Roles lists' own columns, read
+// only - no tick box, no row menu
+const readOnly = (columns) => columns.filter((c) => c.kind !== 'check' && c.kind !== 'menu');
+LIST_COLUMNS['account/user'] = readOnly(LIST_COLUMNS.users);
+LIST_COLUMNS['account/groups'] = readOnly(LIST_COLUMNS.groups);
+LIST_COLUMNS['account/roles'] = readOnly(LIST_COLUMNS.roles);
+
 export function listColumns(kind) {
   return (kind && LIST_COLUMNS[kind]) || null;
 }

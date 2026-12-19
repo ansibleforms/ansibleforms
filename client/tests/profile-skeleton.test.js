@@ -24,7 +24,7 @@ describe('the profile placeholders', () => {
     expect(look.tabItems.map((x) => x.key)).toEqual(['user', 'groups', 'roles']);
     expect(look.tabItems[look.tabActive].key).toBe('user');
     expect(look.parts[0].shape).toBe('table');
-    expect(look.parts[0].count).toBe(3);
+    expect(look.parts[0].count).toBe(1);
     expect(look.parts[0].tableColumns).toEqual(listColumns('account/user'));
     const groups = pageSkeleton('/profile/account/groups', i18n, options);
     expect(groups.tabItems[groups.tabActive].key).toBe('groups');

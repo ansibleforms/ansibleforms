@@ -423,12 +423,6 @@ export default {
       yours: 'Os seus tokens',
     },
     columnSetting: 'Definição',
-    // Profile > Account's tables : the user's details, its groups, its roles
-    columnField: 'Campo',
-    columnValue: 'Valor',
-    columnGroup: 'Grupo',
-    columnType: 'Tipo',
-    columnRole: 'Função',
     columnDescription: 'Descrição',
     columnAccess: 'O seu acesso',
     // what each role option lets the user do
@@ -507,9 +501,8 @@ export default {
       permissions: 'O que as suas funções lhe permitem fazer no AnsibleForms.',
     },
     username: 'Nome de utilizador',
-    // Profile > Account's first tab, and its row of the person's name
+    // Profile > Account's first tab
     tabUser: 'Utilizador',
-    displayName: 'Nome',
     loginType: 'Tipo de início de sessão',
     groups: 'Grupos',
     roles: 'Funções',

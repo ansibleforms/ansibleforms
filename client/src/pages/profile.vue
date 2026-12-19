@@ -24,7 +24,6 @@ import Theme from '@/lib/Theme';
 import Helpers from '@/lib/Helpers';
 import TokenStorage from '@/lib/TokenStorage';
 import Profile from '@/lib/Profile';
-import { listColumns } from '@/lib/listSkeleton';
 import { languages, fallbackLanguage } from '@/config/languages';
 import dayjs from 'dayjs';
 import Time, { DATE_FORMATS } from '@/lib/Time';
@@ -615,10 +614,10 @@ onBeforeRouteUpdate((to, from) => {
   return askToLeave(savePreferences, () => prefsDirty.value);
 });
 
-// ─── account and permissions : searched ───────────────────────────────────────
-// a word typed in the title line's search narrows the view : the account's rows by their label or
-// a value (a group, a role, an LDAP or SSO group's whole name), the permissions by their option,
-// description or note ; another view starts with none
+// ─── permissions : searched ───────────────────────────────────────────────────
+// a word typed in the title line's search narrows the view : the permissions by their option,
+// description or note ; another view starts with none (the account's tables have their own, as
+// the lists)
 const viewSearch = ref('');
 const viewSearching = computed(() => !!viewSearch.value.trim());
 watch(currentView, () => {
@@ -636,53 +635,6 @@ const hit = (...texts) => {
     )
   );
 };
-// the account's tabs, a table each : the user's details (a field and its value), its groups (the
-// group and the sign-in it comes from : the prefix of its whole name, local/ or ldap/...), its roles
-const accountTables = computed(() => {
-  const tabs = accountTabs(t, accountCounts.value);
-  const groups = groupsKnown.value ? profile.value.groups : [];
-  return [
-    {
-      ...tabs[0],
-      columns: [
-        { key: 'field', label: t('profilePage.columnField'), keep: true },
-        { key: 'value', label: t('profilePage.columnValue') },
-      ],
-      rows: [
-        { key: 'displayName', field: t('profilePage.displayName'), value: profile.value.displayName || '–' },
-        { key: 'username', field: t('profilePage.username'), value: profile.value.username },
-        {
-          key: 'loginType',
-          field: t('profilePage.loginType'),
-          value: loginType.value.label,
-          icon: loginType.value.icon,
-        },
-      ],
-    },
-    {
-      ...tabs[1],
-      columns: [
-        { key: 'key', label: t('profilePage.columnGroup') },
-        { key: 'type', label: t('profilePage.columnType'), keep: true },
-      ],
-      rows: groups.map((g) => {
-        const type = Profile.loginType(t, g.includes('/') ? g.split('/')[0] : '');
-        return { key: g, type: type.label, icon: type.icon };
-      }),
-      loading: !groupsKnown.value,
-    },
-    {
-      ...tabs[2],
-      columns: [{ key: 'key', label: t('profilePage.columnRole') }],
-      rows: shownRoles.value.map((r) => ({ key: r })),
-    },
-  ];
-});
-// searching : the tables with a row that matches, as their tables filter them (AppLinkedTable : a
-// row by its cells)
-const shownAccountTables = computed(() =>
-  accountTables.value.filter((x) => x.rows.some((r) => hit(...x.columns.map((c) => r[c.key])))),
-);
 // the permission groups with a row that matches, as their tables filter them (AppLinkedTable : a
 // row by its cells)
 const shownPermissionGroups = computed(() =>
@@ -720,7 +672,7 @@ async function changePassword() {
           v-if="
             viewTabs.length &&
             !(currentView === 'preferences' && prefSearching) &&
-            !((currentView === 'permissions' || currentView === 'account') && viewSearching)
+            !(currentView === 'permissions' && viewSearching)
           "
           #tabs
         >
@@ -735,50 +687,10 @@ async function changePassword() {
           </ul>
         </template>
         <!-- ===================== account ===================== -->
-        <!-- a tab each for the user, its groups and its roles, a table each ; searching, the
-             matching rows of every table, each under its tab's name, as the permissions -->
+        <!-- a tab each for the user, its groups and its roles, a table each as the lists of
+             Settings > Access show them (AppProfileAccount) -->
         <template v-if="currentView === 'account'">
-          <template v-for="(tab, ti) in viewSearching ? shownAccountTables : accountTables" :key="tab.key">
-            <div v-if="viewSearching || tab.key === prefTab">
-              <template v-if="viewSearching">
-                <hr v-if="ti > 0" class="mt-4 mb-0 af-search-line" />
-                <h6 class="fw-bold text-body-secondary af-search-tab" :class="{ 'af-search-first': ti === 0 }">
-                  <FaIcon :icon="tab.icon" class="me-1" />{{ tab.label }}
-                </h6>
-              </template>
-              <!-- the groups are read from the server (the token does not carry them) : a grey
-                   table until then, rather than "none" -->
-              <AppSkeleton
-                v-if="tab.loading"
-                shape="table"
-                :count="1"
-                :tableColumns="listColumns(`account/${tab.key}`)"
-              />
-              <AppLinkedTable
-                v-else
-                :search="viewSearch"
-                :columns="tab.columns"
-                :rows="tab.rows"
-                rowKey="key"
-                :empty="t('profilePage.noneYet')"
-                :exportName="`account-${tab.key}`"
-              >
-                <template #cell-value="{ row }">
-                  <span class="d-inline-flex align-items-center gap-2"
-                    ><FaIcon v-if="row.icon" :icon="row.icon" class="text-body-secondary" />{{ row.value }}</span
-                  >
-                </template>
-                <template #cell-type="{ row }">
-                  <span class="d-inline-flex align-items-center gap-2"
-                    ><FaIcon :icon="row.icon" class="text-body-secondary" />{{ row.type }}</span
-                  >
-                </template>
-              </AppLinkedTable>
-            </div>
-          </template>
-          <div v-if="viewSearching && !shownAccountTables.length" class="text-body-secondary fst-italic">
-            {{ t('settings.settingsPage.searchNone') }}
-          </div>
+          <AppProfileAccount :tab="prefTab" :toolbarTo="'#' + tokenToolsId" :pagerTo="'#' + tokenPagerId" />
         </template>
 
         <!-- ===================== preferences ===================== -->
@@ -1223,17 +1135,17 @@ async function changePassword() {
         <!-- the view's action, where the settings pages put their Save button : below the card,
              on the right, grey until the form can be sent, then the accent color -->
         <!-- the token list's pager, under the card as on the other lists -->
-        <template v-if="currentView === 'token'" #footer>
+        <template v-if="currentView === 'token' || currentView === 'account'" #footer>
           <div :id="tokenPagerId"></div>
         </template>
         <!-- the token list's search and buttons, on the title line as on the other lists -->
         <template v-if="currentView === 'preferences'" #headerActions>
           <BsSearch v-model="prefSearch" />
         </template>
-        <template v-else-if="currentView === 'account' || currentView === 'permissions'" #headerActions>
+        <template v-else-if="currentView === 'permissions'" #headerActions>
           <BsSearch v-model="viewSearch" />
         </template>
-        <template v-else-if="currentView === 'token'" #headerActions>
+        <template v-else-if="currentView === 'token' || currentView === 'account'" #headerActions>
           <div :id="tokenToolsId" class="af-title-flow"></div>
         </template>
         <template v-if="currentView === 'preferences'" #actions>

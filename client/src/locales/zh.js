@@ -412,12 +412,6 @@ export default {
       yours: '您的令牌',
     },
     columnSetting: '设置',
-    // Profile > Account's tables : the user's details, its groups, its roles
-    columnField: '字段',
-    columnValue: '值',
-    columnGroup: '组',
-    columnType: '类型',
-    columnRole: '角色',
     columnDescription: '描述',
     columnAccess: '您的权限',
     // what each role option lets the user do
@@ -490,9 +484,8 @@ export default {
       permissions: '您的角色允许您在 AnsibleForms 中执行的操作。',
     },
     username: '用户名',
-    // Profile > Account's first tab, and its row of the person's name
+    // Profile > Account's first tab
     tabUser: '用户',
-    displayName: '姓名',
     loginType: '登录类型',
     groups: '组',
     roles: '角色',

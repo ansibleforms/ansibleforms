@@ -425,12 +425,6 @@ export default {
       yours: 'Jouw tokens',
     },
     columnSetting: 'Instelling',
-    // Profile > Account's tables : the user's details, its groups, its roles
-    columnField: 'Veld',
-    columnValue: 'Waarde',
-    columnGroup: 'Groep',
-    columnType: 'Type',
-    columnRole: 'Rol',
     columnDescription: 'Omschrijving',
     columnAccess: 'Jouw toegang',
     // what each role option lets the user do
@@ -508,9 +502,8 @@ export default {
       permissions: 'Wat je rollen je toestaan in AnsibleForms.',
     },
     username: 'Gebruikersnaam',
-    // Profile > Account's first tab, and its row of the person's name
+    // Profile > Account's first tab
     tabUser: 'Gebruiker',
-    displayName: 'Naam',
     loginType: 'Aanmeldtype',
     groups: 'Groepen',
     roles: 'Rollen',

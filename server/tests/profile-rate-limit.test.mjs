@@ -4,7 +4,7 @@ import { describe, test, expect, vi, beforeAll, afterAll } from "vitest";
 import express from "express";
 
 const ok = (_req, res) => res.json({ ok: true });
-vi.mock("../src/controllers/v2/user.controller.js", () => ({ default: { find: ok, changePassword: ok } }));
+vi.mock("../src/controllers/v2/user.controller.js", () => ({ default: { find: ok, findAccount: ok, changePassword: ok } }));
 vi.mock("../src/controllers/v2/apiToken.controller.js", () => ({ default: { findMine: ok, create: ok, revokeMine: ok } }));
 vi.mock("../src/controllers/v2/approvalDelegation.controller.js", () => ({ default: { findMine: ok, createMine: ok, deleteMine: ok } }));
 

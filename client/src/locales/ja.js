@@ -419,12 +419,6 @@ export default {
       yours: 'あなたのトークン',
     },
     columnSetting: '設定',
-    // Profile > Account's tables : the user's details, its groups, its roles
-    columnField: '項目',
-    columnValue: '値',
-    columnGroup: 'グループ',
-    columnType: '種類',
-    columnRole: 'ロール',
     columnDescription: '説明',
     columnAccess: 'あなたのアクセス権',
     // what each role option lets the user do
@@ -500,9 +494,8 @@ export default {
       permissions: 'ロールによって AnsibleForms で許可されている操作です。',
     },
     username: 'ユーザー名',
-    // Profile > Account's first tab, and its row of the person's name
+    // Profile > Account's first tab
     tabUser: 'ユーザー',
-    displayName: '名前',
     loginType: 'ログインの種類',
     groups: 'グループ',
     roles: 'ロール',

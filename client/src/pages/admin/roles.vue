@@ -7,7 +7,7 @@ import { useFormsConfig } from '@/composables/useFormsConfig';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRoleSupport, roleNameProblem } from '@/composables/useRoleSupport';
 import { useWizard } from '@/composables/useWizard';
-import { requiredRoleDescription, roleWizardSteps } from '@/config/roles';
+import { requiredRoleDescription, roleWizardSteps, roleListColumns } from '@/config/roles';
 import { toast } from 'vue-sonner';
 import BsDataTable from '@/components/BsDataTable.vue';
 import { tableButtons } from '@/lib/titleButtons';
@@ -152,12 +152,6 @@ const toolsId = `af-tools-${useId()}`;
 // and where its pager goes, under the card
 const pagerId = `af-pager-${useId()}`;
 const selectedIds = ref(new Set());
-const escapeHtml = (v) =>
-  String(v ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 /**
  * How many users a role reaches : those named in it, and the local users of its local groups,
  * each once (the Users tab of its page). Members of LDAP or SSO groups are only known when they
@@ -188,50 +182,8 @@ const tableItems = computed(() =>
     groups: role._default ? null : role.groups.length,
   })),
 );
-const columns = computed(() => [
-  {
-    key: 'name',
-    // as wide as the longest name and its Required badge (v-fit-columns)
-    label: t('settings.settingsPage.name'),
-    sortable: true,
-    filterable: true,
-    // admin and default : the config must keep them, said beside their name
-    render: (v, row) =>
-      escapeHtml(v) +
-      (row.required
-        ? ` <span class="badge af-required-badge ms-2">${escapeHtml(t('settings.settingsPage.requiredItem'))}</span>`
-        : ''),
-  },
-  // what the role is for ; an en dash when it says nothing
-  {
-    key: 'description',
-    label: t('settings.fields.description'),
-    sortable: true,
-    filterable: true,
-    render: (v) => (v ? escapeHtml(v) : '–'),
-  },
-  // how many users it reaches (local ones : see roleUserCount) ; default, everyone's, says All
-  {
-    key: 'users',
-    label: t('settings.settingsPage.users'),
-    align: 'end',
-    sortable: true,
-    filterable: false,
-    sortValue: (row) => (row.users === null ? Number.MAX_SAFE_INTEGER : row.users),
-    // none : an en dash, as the other empty cells
-    render: (v) => (v === null ? escapeHtml(t('settings.settingsPage.roleUsersAll')) : v ? String(v) : '–'),
-  },
-  // how many groups it names ; default, everyone's, names none : All, as its users
-  {
-    key: 'groups',
-    label: t('settings.settingsPage.groups'),
-    align: 'end',
-    sortable: true,
-    filterable: false,
-    sortValue: (row) => (row.groups === null ? Number.MAX_SAFE_INTEGER : row.groups),
-    render: (v) => (v === null ? escapeHtml(t('settings.settingsPage.roleUsersAll')) : v ? String(v) : '–'),
-  },
-]);
+// the columns : the shared ones of a roles list (config/roles.js, Profile > Account shows them too)
+const columns = computed(() => roleListColumns(t));
 
 /**
  * Removes roles and saves at once ; refused (the config locked), they come back.
