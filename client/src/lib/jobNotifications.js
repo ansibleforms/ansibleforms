@@ -193,6 +193,9 @@ export function isOwnJob(job, profile) {
 export function mayDecide(job, profile) {
   // already voted on this approval (an approval needing several approvers) : asked no more
   if (job?.voted === true) return false;
+  // the job's page says it as the server judges a vote (its stage's roles, groups and users, a
+  // delegation : server Job.decisionsFor) ; the list, without it, by the approval's roles
+  if (job?.decisions) return job.decisions.reject === true || job.decisions.approve === true;
   const roles = profile?.roles || [];
   if (roles.includes('admin')) return true;
   const approval = approvalOf(job);
@@ -216,6 +219,8 @@ export function mayDecide(job, profile) {
  */
 export function mayApprove(job, profile) {
   if (!mayDecide(job, profile)) return false;
+  // the server's word on the job's page, the four-eyes rule included
+  if (job?.decisions) return job.decisions.approve === true;
   if ((profile?.roles || []).includes('admin')) return true;
   if (!isOwnJob(job, profile)) return true;
   return approvalOf(job)?.allowSelf === true;

@@ -3642,6 +3642,8 @@ export default {
     jobId: 'id zadania',
     details: 'szczegóły',
     alreadyDecided: 'To zadanie nie wymaga już zatwierdzenia: w międzyczasie zostało zatwierdzone lub odrzucone.',
+    decideDecided: 'Zatwierdzenie zadania {id}, o które prosił ten link, jest już rozstrzygnięte.',
+    decideNotApprover: 'Nie możesz decydować o zatwierdzeniu zadania {id}.',
     approve: 'Zatwierdź',
     reject: 'Odrzuć',
     id: 'ID',

@@ -3612,6 +3612,8 @@ export default {
     jobId: 'Job-ID',
     details: 'Details',
     alreadyDecided: 'Dieser Job braucht keine Genehmigung mehr: Er wurde inzwischen genehmigt oder abgelehnt.',
+    decideDecided: 'Die Genehmigung, nach der dieser Link für Job {id} fragte, ist bereits entschieden.',
+    decideNotApprover: 'Sie dürfen über die Genehmigung von Job {id} nicht entscheiden.',
     approve: 'Freigeben',
     reject: 'Ablehnen',
     id: 'ID',

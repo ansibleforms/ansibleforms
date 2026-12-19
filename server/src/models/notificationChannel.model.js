@@ -40,8 +40,9 @@ export const DEFAULT_PAYLOAD = `{
   "job": { "id": "{{jobId}}", "form": "{{form}}", "user": "{{user}}" },
   "link": "{{link}}"
 }`;
-// the placeholders a webhook's template may use
-export const PAYLOAD_PLACEHOLDERS = ['title', 'text', 'status', 'statusMessage', 'event', 'jobId', 'form', 'user', 'link'];
+// the placeholders a webhook's template may use ; approveLink and rejectLink an approval's only
+// (lib/approvalLinks.js), empty for every other notification
+export const PAYLOAD_PLACEHOLDERS = ['title', 'text', 'status', 'statusMessage', 'event', 'jobId', 'form', 'user', 'link', 'approveLink', 'rejectLink'];
 
 /**
  * A webhook's body : its template with each {{placeholder}} filled in. A placeholder that is a

@@ -3661,6 +3661,8 @@ export default {
     jobId: 'id du job',
     details: 'détails',
     alreadyDecided: "Ce job n'attend plus d'approbation : il a été approuvé ou rejeté entre-temps.",
+    decideDecided: "L'approbation demandée par ce lien pour la tâche {id} est déjà décidée.",
+    decideNotApprover: "Vous ne pouvez pas décider de l'approbation de la tâche {id}.",
     approve: 'Approuver',
     reject: 'Rejeter',
     id: 'ID',

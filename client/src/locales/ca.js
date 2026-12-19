@@ -3660,6 +3660,8 @@ export default {
     jobId: 'id de la feina',
     details: 'detalls',
     alreadyDecided: "Aquesta feina ja no necessita aprovació: s'ha aprovat o rebutjat mentrestant.",
+    decideDecided: "L'aprovació que demanava aquest enllaç per a la tasca {id} ja està decidida.",
+    decideNotApprover: "No pots decidir sobre l'aprovació de la tasca {id}.",
     approve: 'Aprova',
     reject: 'Rebutja',
     id: 'ID',

@@ -3588,6 +3588,8 @@ export default {
     jobId: 'id da tarefa',
     details: 'detalhes',
     alreadyDecided: 'Esta tarefa já não precisa de aprovação: foi aprovada ou rejeitada entretanto.',
+    decideDecided: 'A aprovação pedida por este link para o job {id} já está decidida.',
+    decideNotApprover: 'Não pode decidir sobre a aprovação do job {id}.',
     approve: 'Aprovar',
     reject: 'Rejeitar',
     id: 'ID',

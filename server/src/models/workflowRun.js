@@ -43,6 +43,7 @@ import Errors from "../lib/errors.js";
 import Runner from "./runner.model.js";
 import ApprovalVote, { requiredOf, timeoutOf, onTimeoutOf } from "./approvalVote.model.js";
 import { startApproval, currentOf, hasStages, stageLine, stageNotice } from "../lib/approvalStages.js";
+import ApprovalMessage from "./approvalMessage.model.js";
 import { workflowsOf, mentionsWorkflowsKey, workflowErrors, nextStep, workflowFailed, varsOf, ancestorArtifacts, unmetConditionLines } from "../lib/workflowDefs.js";
 import { workflowSummaryLines } from "../lib/workflowSummary.js";
 import { workflowHash, carriedNodes } from "../lib/workflowRelaunch.js";
@@ -1011,7 +1012,9 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
       // waiting on an approval : it runs again, to end as aborted. Rejected meanwhile (the abort
       // flag kept) too : left rejected, the loop would read it as given up on (no approval is
       // waited on any more) and the job would never end aborted
-      await Job.transitionStatus(jobid, ["approve", "rejected"], { status: "running", end: null });
+      const wasWaiting = await Job.transitionStatus(jobid, ["approve", "rejected"], { status: "running", end: null });
+      // the channels that asked for its approval say it was aborted (models/approvalMessage.model.js)
+      if (wasWaiting) ApprovalMessage.later(jobid);
       await print("changed: [aborting the workflow: nothing more starts]", "stderr");
       // the running jobs : Job.abort aborts a running child ; asked again for one created since
       for (const [identifier] of running) {

@@ -622,7 +622,7 @@ const SCHEMA_MANIFEST = {
              'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
              'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
-             'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes', 'approval_delegations'],
+             'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
   },
   patches: {
     patchVersion4: { columns: ['ldap.groups_search_base', 'ldap.groups_attribute', 'ldap.group_class',
@@ -663,7 +663,7 @@ const SCHEMA_MANIFEST = {
     patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
-                              'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes', 'approval_delegations'],
+                              'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
                      columns: ['job_events.result', 'jobs.workflow_hash', 'jobs.image', 'stored_jobs.visibility', 'runners.rte_mode', 'runners.enabled', 'schedule.enabled', 'runners.pending', 'runners.pending_since', 'runners.pending_info', 'runners.rte_cert_sha256', 'runners.rte_max_jobs', 'runners.rte_cache_mb', 'runners.rte_files', 'runners.rte_drain_seconds', 'runners.rte_image', 'runners.rte_default_image', 'schedule.owner', 'credentials.secret_store', 'credentials.secret_ref', 'settings.vault_env_imported_at', 'settings.syslog_env_imported_at', 'jobs.runner', 'jobs.runner_kind', 'jobs.runner_job_url',
                                'runners.username', 'runners.password', 'runners.use_credentials', 'runners.node_id', 'jobs.job_log', 'jobs.status_message', 'jobs.status_detail',
                                'jobs.tracker', 'repositories.claim_node', 'repositories.claim_since',
@@ -1401,6 +1401,9 @@ async function patchVersion7(messages, success, failed) {
   const approvalDelegations = fs.readFileSync(`${__dirname}/../db/create_approval_delegations_table.sql`);
   await checkPromise(addTable("approval_delegations", approvalDelegations.toString()), messages, success, failed);
   await checkPromise(addColumn("repositories", "use_for_delegations", "tinyint(4)", true, "0"), messages, success, failed);
+  // the messages that asked for an approval, edited or followed up as it is decided (models/approvalMessage.model.js)
+  const approvalMessages = fs.readFileSync(`${__dirname}/../db/create_approval_messages_table.sql`);
+  await checkPromise(addTable("approval_messages", approvalMessages.toString()), messages, success, failed);
   // a JWT authentication provider (#1619, lib/externalJwt.js) : the audience its tokens are issued
   // for, the claims that name the user and its groups ; NULL for the other providers
   await checkPromise(addColumn("oauth2_providers", "audience", "TEXT", true, "NULL"), messages, success, failed);

@@ -6699,6 +6699,8 @@
             description: | 
               The notification channels of Connections > Notifications that receive the approval message, with a link to the job, where it is approved or rejected: Slack, Microsoft Teams, Telegram, a webhook.  
               A mail channel in this list sends the approval mail to the `notifications` addresses through that server instead of the active one.  
+              From 7.12.0 the message has Approve, Reject and Open buttons (Telegram: links), and so has the mail. Approve and Reject open the job's review with that choice, `/jobs/<id>?decide=approve&round=<round>`: a sign-in and a click still decide, and a link of a stage that is over says so. A webhook gets them as `{{approveLink}}` and `{{rejectLink}}`.  
+              When the stage is decided, Telegram's message is edited (and on every vote), Teams and Slack get one short follow-up: "Job 42: approved by maria at 10:42".  
               A name that is not there is said in the log and skipped. (Added in 7.0.0)
           - name: allowSelf
             type: boolean
