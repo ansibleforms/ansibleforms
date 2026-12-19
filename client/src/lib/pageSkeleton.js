@@ -24,6 +24,7 @@ import { designerViews } from '@/config/designerViews';
 import { slugOf } from '@/lib/formsPath';
 import { settingsTabs } from '@/config/settingsTabs';
 import { profileButtons } from '@/lib/titleButtons';
+import { delegationTabs } from '@/lib/delegations';
 import { pageShape, shapeKey } from '@/lib/pageShape';
 import {
   preferenceTabs,
@@ -115,14 +116,11 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
     return { ...tabs, parts: [{ shape: 'table', count: rows, tableColumns: columns, tallRows }] };
   }
   if (view === 'token') return { parts: [listTable('tokens')] };
-  // the approval delegations : the user's own, then those to them, each a table
-  if (view === 'approvals')
-    return {
-      parts: [
-        { shape: 'table', count: 1 },
-        { shape: 'table', count: 1 },
-      ],
-    };
+  // the approval delegations : two tabs, the user's own and those to them, the open one's table
+  if (view === 'approvals') {
+    const { tabs, tabItems, tabActive } = withTabs(delegationTabs(t));
+    return { tabs, tabItems, tabActive, parts: [{ shape: 'table', count: 1 }] };
+  }
   return { parts: [{ shape: 'detail', count: 4, card: true }] };
 }
 
@@ -769,7 +767,7 @@ function addressLook(path, { t, te, locale }, options) {
       ],
       // its search and buttons, by their labels (lib/titleButtons.js) ; Change password for a user
       // of the app's own
-      buttons: profileButtons(view.name, local),
+      buttons: profileButtons(view.name, local, words[2]),
       // the account in a card of its own, the others in the page's
       bare: view.name === 'account',
       // its tabs and content, as the page draws them
