@@ -3,7 +3,8 @@
 /*  Desktop notifications for the signed-in user's jobs : one     */
 /*  when a job it launched ends (succeeded, failed, aborted...),  */
 /*  one when a job waits for its approval. Turned on per browser  */
-/*  in Profile > Preferences, after the browser's own permission. */
+/*  in Profile > Notifications, after the browser's own           */
+/*  permission, with which kinds of job raise one there too.      */
 /*                                                                */
 /*  It hears the jobs change on the live stream the header        */
 /*  already follows (lib/liveEvents.js) and compares the user's   */
@@ -28,8 +29,25 @@ import State from '@/lib/State';
 
 // ─── the browser's choice ────────────────────────────────────────────────────
 
-// on or off for this browser (Profile > Preferences)
+// on or off for this browser (Profile > Notifications ; Profile > Preferences before 7.12.0, the
+// same key, so the choice made there stays)
 const STORAGE_KEY = 'af_job_notifications';
+// which kinds of notification, in this browser (Profile > Notifications), as a JSON object ; none
+// kept yet : the defaults, which tell what was told before the kinds existed
+const KINDS_KEY = 'af_job_notifications_kinds';
+
+/**
+ * The kinds of notification and their defaults :
+ *   ended       a job the user launched ends
+ *   approve     a job waits for an approval the user may give
+ *   failedOnly  of the jobs that end, only those that did not succeed
+ *   planned     a job the user planned (Run later) ends : launched by its schedule, under the
+ *               user's name (jobs.schedule_id), told before as any job of theirs, so on by default
+ */
+export const DEFAULT_KINDS = Object.freeze({ ended: true, approve: true, failedOnly: false, planned: true });
+
+// the statuses of a job that did not succeed : every end but success (Only failed jobs)
+export const NOT_SUCCESS = ['warning', 'failed', 'aborted', 'rejected', 'abandoned'];
 
 // the statuses a job ends with : the jobs menu's Past
 export const FINAL_STATUSES = ['success', 'warning', 'failed', 'aborted', 'rejected', 'abandoned'];
@@ -88,6 +106,66 @@ function saveChoice(on) {
   } catch {
     // storage refused (a private window) : the choice lasts as long as the page
   }
+}
+
+/**
+ * The kinds of notification chosen in this browser, each a boolean : the defaults for those never
+ * chosen (an older browser, a new kind), so nobody loses what they were told before.
+ *
+ * Returns:
+ *   object: { ended, approve, failedOnly, planned }.
+ */
+export function notificationKinds() {
+  let kept;
+  try {
+    kept = JSON.parse(localStorage.getItem(KINDS_KEY) || '{}') || {};
+  } catch {
+    kept = {};
+  }
+  const kinds = { ...DEFAULT_KINDS };
+  for (const key of Object.keys(DEFAULT_KINDS)) {
+    if (typeof kept[key] === 'boolean') kinds[key] = kept[key];
+  }
+  return kinds;
+}
+
+/**
+ * Keeps the kinds of notification in this browser.
+ *
+ * Args:
+ *   kinds (object): { ended, approve, failedOnly, planned } ; the others are left out.
+ */
+export function saveNotificationKinds(kinds) {
+  const kept = {};
+  for (const key of Object.keys(DEFAULT_KINDS))
+    kept[key] = kinds?.[key] === undefined ? DEFAULT_KINDS[key] : !!kinds[key];
+  try {
+    localStorage.setItem(KINDS_KEY, JSON.stringify(kept));
+  } catch {
+    // storage refused (a private window) : the choice lasts as long as the page
+  }
+}
+
+/**
+ * Whether a job that ended or waits is told, by the kinds chosen : an ended job of the user's by
+ * Jobs I launched end, or by Jobs I planned when a schedule launched it (Run later) ; with Only
+ * failed jobs, not when it succeeded ; a job waiting for approval by Jobs waiting for my approval.
+ *
+ * Args:
+ *   job (object): the job, { status, schedule_id }.
+ *   kind (string): 'ended' or 'approve'.
+ *   kinds (object): the kinds chosen (notificationKinds).
+ *
+ * Returns:
+ *   boolean: true when it is told.
+ */
+export function shouldTell(job, kind, kinds = DEFAULT_KINDS) {
+  if (kind === 'approve') return !!kinds.approve;
+  if (kind !== 'ended') return false;
+  const planned = Number(job?.schedule_id) > 0;
+  if (planned ? !kinds.planned : !kinds.ended) return false;
+  if (kinds.failedOnly && !NOT_SUCCESS.includes(job?.status)) return false;
+  return true;
 }
 
 /**
@@ -441,7 +519,11 @@ async function look({ t, router, store }) {
     // signed out, no right to see jobs, or the server away : the next change looks again
     return;
   }
-  const { ended, approve } = whatIsNew(mine, waiting, profile);
+  const found = whatIsNew(mine, waiting, profile);
+  // the kinds chosen in this browser (Profile > Notifications) : what is told of what is new
+  const kinds = notificationKinds();
+  const ended = found.ended.filter((j) => shouldTell(j, 'ended', kinds));
+  const approve = found.approve.filter((j) => shouldTell(j, 'approve', kinds));
   const current = router.currentRoute.value.path;
   const name = (j) => j.form || j.target || t('profilePage.notificationsJob', { id: j.id });
   for (const j of ended) {
@@ -505,6 +587,9 @@ export default {
   notificationsActive,
   turnNotificationsOn,
   turnNotificationsOff,
+  notificationKinds,
+  saveNotificationKinds,
+  shouldTell,
   followJobNotifications,
   whatIsNew,
   mayDecide,

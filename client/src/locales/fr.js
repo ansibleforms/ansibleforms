@@ -384,10 +384,8 @@ export default {
     tabLanguage: 'Langue',
     tabTheme: 'Thème',
     tabLayout: 'Disposition',
-    tabNotifications: 'Notifications',
     notifications: 'Notifications de bureau',
-    notificationsHint:
-      "Une notification de bureau de ce navigateur quand vos jobs se terminent ou qu'un job attend votre approbation, même quand cet onglet est en arrière-plan.",
+    notificationsHint: 'Affichées par ce navigateur, même quand son onglet est en arrière-plan.',
     notificationsBlocked:
       'Le navigateur bloque les notifications de ce site. Autorisez-les dans ses paramètres du site, puis réactivez ceci.',
     notificationsUnsupported:
@@ -395,6 +393,15 @@ export default {
     notificationsBody: 'Job {id} · {duration}',
     notificationsApprovalBody: 'Job {id} · lancé par {user}',
     notificationsJob: 'Job {id}',
+    notificationsSaved: 'Notifications enregistrées',
+    notifyEnded: 'Fin de mes jobs',
+    notifyEndedHint: 'Quand un job que vous avez lancé se termine, quel que soit son statut.',
+    notifyApprove: 'Jobs en attente de mon approbation',
+    notifyApproveHint: 'Quand un job attend une approbation que vous pouvez donner.',
+    notifyFailedOnly: 'Seulement les jobs en échec',
+    notifyFailedOnlyHint: 'Parmi les jobs terminés, seulement ceux qui n’ont pas réussi.',
+    notifyPlanned: 'Mes jobs planifiés',
+    notifyPlannedHint: 'Quand un job planifié avec Exécuter plus tard se termine.',
     // the api token view
     token: {
       lifetimeHint:
@@ -491,12 +498,14 @@ export default {
       password: 'Mot de passe',
       permissions: 'Autorisations',
       approvals: 'Approbations',
+      notifications: 'Notifications',
       token: "Jetons d'API",
     },
     description: {
       account:
         'Avec quel compte vous êtes connecté, et les groupes et rôles qui décident de ce que vous pouvez voir et lancer.',
       approvals: 'Qui approuve pour vous pendant votre absence, et pour qui vous approuvez.',
+      notifications: 'Notifications de bureau sur vos jobs. Ces choix sont gardés dans ce navigateur.',
       token: "Des jetons de longue durée pour les scripts et l'API, chacun créé avec votre mot de passe.",
       preferences: "L'apparence d'AnsibleForms pour vous. Ces choix sont gardés dans ce navigateur.",
       password: 'Changez le mot de passe de votre compte local.',

@@ -386,10 +386,8 @@ export default {
     tabLanguage: 'Sprache',
     tabTheme: 'Design',
     tabLayout: 'Layout',
-    tabNotifications: 'Benachrichtigungen',
     notifications: 'Desktop-Benachrichtigungen',
-    notificationsHint:
-      'Eine Desktop-Benachrichtigung von diesem Browser, wenn Ihre Jobs enden oder ein Job auf Ihre Genehmigung wartet, auch wenn dieser Tab im Hintergrund ist.',
+    notificationsHint: 'Von diesem Browser angezeigt, auch wenn sein Tab im Hintergrund ist.',
     notificationsBlocked:
       'Der Browser blockiert Benachrichtigungen für diese Seite. Erlauben Sie sie in den Website-Einstellungen und schalten Sie dies erneut ein.',
     notificationsUnsupported:
@@ -397,6 +395,15 @@ export default {
     notificationsBody: 'Job {id} · {duration}',
     notificationsApprovalBody: 'Job {id} · gestartet von {user}',
     notificationsJob: 'Job {id}',
+    notificationsSaved: 'Benachrichtigungen gespeichert',
+    notifyEnded: 'Ende meiner Jobs',
+    notifyEndedHint: 'Wenn ein von Ihnen gestarteter Job endet, mit jedem Status.',
+    notifyApprove: 'Jobs, die auf meine Genehmigung warten',
+    notifyApproveHint: 'Wenn ein Job auf eine Genehmigung wartet, die Sie erteilen dürfen.',
+    notifyFailedOnly: 'Nur fehlgeschlagene Jobs',
+    notifyFailedOnlyHint: 'Von den beendeten Jobs nur die, die nicht erfolgreich waren.',
+    notifyPlanned: 'Meine geplanten Jobs',
+    notifyPlannedHint: 'Wenn ein mit Später ausführen geplanter Job endet.',
     // the api token view
     token: {
       lifetimeHint:
@@ -490,12 +497,14 @@ export default {
       password: 'Passwort',
       permissions: 'Berechtigungen',
       approvals: 'Genehmigungen',
+      notifications: 'Benachrichtigungen',
       token: 'API-Tokens',
     },
     description: {
       account:
         'Als wer Sie angemeldet sind, und die Gruppen und Rollen, die bestimmen, was Sie sehen und ausführen können.',
       approvals: 'Wer für Sie genehmigt, während Sie abwesend sind, und für wen Sie genehmigen.',
+      notifications: 'Desktop-Benachrichtigungen zu Ihren Jobs. Diese Auswahl bleibt in diesem Browser.',
       token: 'Langlebige Tokens für Skripte und die API, jeder mit Ihrem Passwort erstellt.',
       preferences: 'Wie AnsibleForms für Sie aussieht. Diese Einstellungen werden in diesem Browser gespeichert.',
       password: 'Ändern Sie das Passwort Ihres lokalen Kontos.',

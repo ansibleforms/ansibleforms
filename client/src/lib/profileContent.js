@@ -13,17 +13,16 @@ import { hasPermission } from '@/lib/permission';
 
 /**
  * Preferences' tabs : the theme first, the others in alphabetical order of their title in the
- * user's language ; the notifications for a user who sees its jobs.
+ * user's language. The notifications have a view of their own (Profile > Notifications).
  *
  * Args:
  *   t (Function): vue-i18n's translate function.
  *   locale (string): the user's language.
- *   options (object): the user's role options.
  *
  * Returns:
  *   Array: the tabs, { key, label, icon }.
  */
-export function preferenceTabs(t, locale, options) {
+export function preferenceTabs(t, locale) {
   return [
     { key: 'theme', label: t('profilePage.tabTheme'), icon: 'palette' },
     // the layout's key stays appearance, the tab's name before
@@ -31,7 +30,6 @@ export function preferenceTabs(t, locale, options) {
       { key: 'appearance', label: t('profilePage.tabLayout'), icon: 'table-columns' },
       { key: 'datetime', label: t('profilePage.tabDateTime'), icon: 'clock' },
       { key: 'language', label: t('profilePage.tabLanguage'), icon: 'language' },
-      ...(mayNotify(options) ? [{ key: 'notifications', label: t('profilePage.tabNotifications'), icon: 'bell' }] : []),
     ].sort((a, b) => a.label.localeCompare(b.label, locale)),
   ];
 }
@@ -149,8 +147,15 @@ export const PREFERENCE_FIELDS = {
     { label: 'profilePage.preview', kind: 'preview' },
   ],
   language: [{ label: 'profilePage.language', help: 1 }],
-  notifications: [{ label: 'profilePage.notifications', kind: 'switch', help: 1 }],
 };
+// the Notifications view's switches, in their order (AppProfileNotifications)
+export const NOTIFICATION_FIELDS = [
+  { label: 'profilePage.notifications', kind: 'switch', help: 1 },
+  { label: 'profilePage.notifyEnded', kind: 'switch', help: 1 },
+  { label: 'profilePage.notifyApprove', kind: 'switch', help: 1 },
+  { label: 'profilePage.notifyFailedOnly', kind: 'switch', help: 1 },
+  { label: 'profilePage.notifyPlanned', kind: 'switch', help: 1 },
+];
 export const PASSWORD_FIELDS = [
   { label: 'profilePage.currentPassword' },
   { label: 'profilePage.newPassword' },

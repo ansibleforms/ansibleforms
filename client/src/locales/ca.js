@@ -384,16 +384,23 @@ export default {
     tabLanguage: 'Idioma',
     tabTheme: 'Tema',
     tabLayout: 'Disposició',
-    tabNotifications: 'Notificacions',
     notifications: "Notificacions d'escriptori",
-    notificationsHint:
-      "Una notificació d'escriptori d'aquest navegador quan acaben les teves tasques o una tasca espera la teva aprovació, fins i tot amb aquesta pestanya en segon pla.",
+    notificationsHint: 'Les mostra aquest navegador, fins i tot amb la pestanya en segon pla.',
     notificationsBlocked:
       "El navegador bloqueja les notificacions d'aquest lloc. Permet-les a la seva configuració del lloc i torna a activar això.",
     notificationsUnsupported: 'Aquest navegador no pot mostrar notificacions aquí: cal una adreça segura (https).',
     notificationsBody: 'Tasca {id} · {duration}',
     notificationsApprovalBody: 'Tasca {id} · llançada per {user}',
     notificationsJob: 'Tasca {id}',
+    notificationsSaved: 'Notificacions desades',
+    notifyEnded: 'Fi de les meves tasques',
+    notifyEndedHint: 'Quan acaba una tasca que vas llançar, sigui quin sigui el seu estat.',
+    notifyApprove: 'Tasques pendents de la meva aprovació',
+    notifyApproveHint: 'Quan una tasca espera una aprovació que pots donar.',
+    notifyFailedOnly: 'Només tasques fallides',
+    notifyFailedOnlyHint: 'De les tasques que acaben, només les que no han tingut èxit.',
+    notifyPlanned: 'Les meves tasques programades',
+    notifyPlannedHint: 'Quan acaba una tasca programada amb Executa més tard.',
     // the api token view
     token: {
       lifetimeHint:
@@ -489,11 +496,14 @@ export default {
       password: 'Contrasenya',
       permissions: 'Permisos',
       approvals: 'Aprovacions',
+      notifications: 'Notificacions',
       token: "Tokens d'API",
     },
     description: {
       account: 'Amb quin usuari has iniciat la sessió, i els grups i rols que decideixen què pots veure i executar.',
       approvals: 'Qui aprova per tu mentre no hi ets, i per qui aproves tu.',
+      notifications:
+        "Notificacions d'escriptori sobre les teves tasques. Aquestes opcions es guarden en aquest navegador.",
       token: "Tokens de llarga durada per a scripts i l'API, cadascun creat amb la teva contrasenya.",
       preferences: 'Com veus AnsibleForms. Aquestes opcions es desen en aquest navegador.',
       password: 'Canvia la contrasenya del teu compte local.',

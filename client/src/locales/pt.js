@@ -383,10 +383,8 @@ export default {
     tabLanguage: 'Idioma',
     tabTheme: 'Tema',
     tabLayout: 'Disposição',
-    tabNotifications: 'Notificações',
     notifications: 'Notificações no ambiente de trabalho',
-    notificationsHint:
-      'Uma notificação no ambiente de trabalho deste navegador quando as suas tarefas terminam ou uma tarefa aguarda a sua aprovação, mesmo com este separador em segundo plano.',
+    notificationsHint: 'Mostradas por este navegador, mesmo com o separador em segundo plano.',
     notificationsBlocked:
       'O navegador bloqueia as notificações deste site. Permita-as nas definições do site e volte a ativar isto.',
     notificationsUnsupported:
@@ -394,6 +392,15 @@ export default {
     notificationsBody: 'Tarefa {id} · {duration}',
     notificationsApprovalBody: 'Tarefa {id} · iniciado por {user}',
     notificationsJob: 'Tarefa {id}',
+    notificationsSaved: 'Notificações guardadas',
+    notifyEnded: 'Fim das minhas tarefas',
+    notifyEndedHint: 'Quando uma tarefa que lançou termina, seja qual for o estado.',
+    notifyApprove: 'Tarefas à espera da minha aprovação',
+    notifyApproveHint: 'Quando uma tarefa espera uma aprovação que pode dar.',
+    notifyFailedOnly: 'Só tarefas falhadas',
+    notifyFailedOnlyHint: 'Das tarefas que terminam, só as que não tiveram sucesso.',
+    notifyPlanned: 'As minhas tarefas agendadas',
+    notifyPlannedHint: 'Quando termina uma tarefa agendada com Executar mais tarde.',
     // the api token view
     token: {
       lifetimeHint:
@@ -489,11 +496,14 @@ export default {
       password: 'Palavra-passe',
       permissions: 'Permissões',
       approvals: 'Aprovações',
+      notifications: 'Notificações',
       token: 'Tokens de API',
     },
     description: {
       account: 'Com que utilizador iniciou sessão, e os grupos e funções que decidem o que pode ver e executar.',
       approvals: 'Quem aprova por si enquanto está ausente, e por quem aprova.',
+      notifications:
+        'Notificações de ambiente de trabalho sobre as suas tarefas. Estas escolhas ficam neste navegador.',
       token: 'Tokens de longa duração para scripts e a API, cada um criado com a sua palavra-passe.',
       preferences: 'O aspeto do AnsibleForms para si. Estas escolhas são guardadas neste navegador.',
       password: 'Alterar a palavra-passe da sua conta local.',

@@ -30,7 +30,6 @@ import Time, { DATE_FORMATS } from '@/lib/Time';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
 import {
   preferenceTabs,
-  mayNotify as mayNotifyUser,
   permissionGroups as groupPermissions,
   permissionTabs,
   permissionIcon,
@@ -40,14 +39,7 @@ import { neverExpires } from '@/lib/apiTokens';
 import { rememberSsoOrigin, ssoSettled, ssoReturning } from '@/lib/ssoReturn';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
-import {
-  notificationsSupported,
-  notificationPermission,
-  notificationsActive,
-  turnNotificationsOn,
-  turnNotificationsOff,
-} from '@/lib/jobNotifications';
-import BsSwitch from '@/components/BsSwitch.vue';
+import AppProfileNotifications from '@/components/AppProfileNotifications.vue';
 import { SIDEBAR_WIDTH, sidebarWidth } from '@/config/sidebar';
 
 // INIT
@@ -116,12 +108,10 @@ const isLocal = computed(() => profile.value.type == 'local');
 const permissionGroups = computed(() => groupPermissions(t, te, locale.value, profile.value.options));
 
 const view = computed(() => VIEWS.find((v) => v.name === currentView.value));
-// desktop notifications are offered only to a user who sees its jobs
-const mayNotify = computed(() => mayNotifyUser(store.profile?.options));
 // Preferences in tabs, kept in the address (/profile/preferences/<tab>) : the theme, the layout (the
-// forms view and the menu width), dates and times, the language, and the notifications for a user
-// who sees its jobs (lib/profileContent.js)
-const prefTabs = computed(() => preferenceTabs(t, locale.value, store.profile?.options));
+// forms view and the menu width), dates and times, the language (lib/profileContent.js) ; the
+// desktop notifications have a view of their own (AppProfileNotifications)
+const prefTabs = computed(() => preferenceTabs(t, locale.value));
 // a permission group's table : the option, what it allows (and why it applies or not), whether the
 // user has it ; the description searched with its note
 const permissionColumns = computed(() => [
@@ -242,6 +232,8 @@ const tokenPagerId = `af-token-pager-${useId()}`;
 // button opens), and whether the user's roles let them delegate (no button otherwise)
 const delegations = ref(null);
 const delegationAllowed = ref(false);
+// the Notifications view (AppProfileNotifications) : its draft saved by the title line's Save
+const notifications = ref(null);
 // the New token wizard : its steps, the one shown, the furthest reached
 const tokenDialog = ref(false);
 const tokenStep = ref(0);
@@ -461,11 +453,6 @@ const timezone = computed({
   set: (value) => Time.setPreference(value),
 });
 // the date format dates show in : the app's default until the user picks one (lib/Time.js)
-// desktop notifications (lib/jobNotifications.js) : only for a user who sees its jobs ; on once
-// the browser allows them, off when it blocks them (the note says how to allow them again)
-const canNotify = notificationsSupported();
-const notifyOn = ref(notificationsActive());
-const notifyBlocked = ref(notificationPermission() === 'denied');
 const dateFormat = computed({
   get: () => Time.datePattern(),
   set: (value) => Time.setDateFormat(value),
@@ -496,7 +483,6 @@ const PREF_GROUPS = {
   appearance: ['forms', 'menu'],
   datetime: ['timezone', 'date', 'preview'],
   language: ['language'],
-  notifications: ['notify'],
 };
 const prefTexts = computed(() => ({
   language: [t('profilePage.language'), t('profilePage.languageHint')],
@@ -506,7 +492,6 @@ const prefTexts = computed(() => ({
   timezone: [t('profilePage.timezone'), t('profilePage.timezoneHint')],
   date: [t('profilePage.dateFormat'), t('profilePage.dateFormatHint')],
   preview: [t('profilePage.preview')],
-  notify: [t('profilePage.notifications'), t('profilePage.notificationsHint')],
 }));
 function prefMatches(key) {
   const q = prefSearch.value.trim().toLowerCase();
@@ -525,17 +510,13 @@ const prefSpaced = (key) => {
   const group = Object.keys(PREF_GROUPS).find((g) => PREF_GROUPS[g].includes(key));
   return prefGroupShown(group)[0] !== key;
 };
-// searching : the tabs with a match (Notifications only for a user who sees its jobs)
-const prefHeads = computed(() =>
-  prefTabs.value
-    .map((x) => x.key)
-    .filter((g) => (g !== 'notifications' || mayNotify.value) && prefGroupShown(g).length),
-);
+// searching : the tabs with a match
+const prefHeads = computed(() => prefTabs.value.map((x) => x.key).filter((g) => prefGroupShown(g).length));
 
 // ─── preferences : a draft, saved by Save ─────────────────────────────────────
 // What the user picks is a draft until Save, as on every settings page : then each is applied
-// and kept in this browser (the language and forms view in cookies, the theme, zone, date format
-// and notifications in its storage). Leaving with a change unsaved asks first.
+// and kept in this browser (the language and forms view in cookies, the theme, zone and date
+// format in its storage). Leaving with a change unsaved asks first.
 function currentPreferences() {
   return {
     language: locale.value,
@@ -546,7 +527,6 @@ function currentPreferences() {
     menuWidth: String(sidebarWidth.value),
     timezone: store.timezone || 'UTC',
     dateFormat: Time.datePattern(),
-    notify: notifyOn.value,
   };
 }
 const draft = ref(currentPreferences());
@@ -567,8 +547,7 @@ watch([() => store.theme, locale, sidebarWidth], () => {
 });
 
 /**
- * Applies the draft : each preference changed is set and kept in this browser ; the
- * notifications ask the browser first, the first time (refused, they stay off).
+ * Applies the draft : each preference changed is set and kept in this browser.
  */
 async function savePreferences() {
   const d = draft.value;
@@ -586,16 +565,6 @@ async function savePreferences() {
   if (d.formsView !== was.formsView) setFormsView(d.formsView);
   if (d.timezone !== was.timezone) timezone.value = d.timezone;
   if (d.dateFormat !== was.dateFormat) dateFormat.value = d.dateFormat;
-  if (d.notify !== was.notify) {
-    if (d.notify) {
-      const answer = await turnNotificationsOn();
-      notifyOn.value = answer === 'granted';
-      notifyBlocked.value = answer === 'denied';
-    } else {
-      turnNotificationsOff();
-      notifyOn.value = false;
-    }
-  }
   draft.value = currentPreferences();
   savedPrefs.value = currentPreferences();
   toast.success(t('profilePage.preferencesSaved'));
@@ -951,40 +920,6 @@ async function changePassword() {
               <div class="form-text">{{ t('profilePage.languageHint') }}</div>
             </div>
           </div>
-          <div v-if="mayNotify && prefGroupShown('notifications').length">
-            <template v-if="prefSearching">
-              <hr v-if="prefHeads[0] !== 'notifications'" class="mt-4 mb-0 af-search-line" />
-              <h6
-                class="fw-bold text-body-secondary af-search-tab"
-                :class="{ 'af-search-first': prefHeads[0] === 'notifications' }"
-              >
-                <FaIcon :icon="viewTabs.find((x) => x.key === 'notifications').icon" class="me-1" />{{
-                  viewTabs.find((x) => x.key === 'notifications').label
-                }}
-              </h6>
-            </template>
-            <div v-show="prefShown('notify')" :class="{ 'mt-4': prefSpaced('notify') }">
-              <label class="form-label fw-bold d-block" for="af-job-notifications">{{
-                t('profilePage.notifications')
-              }}</label>
-              <BsSwitch
-                id="af-job-notifications"
-                :model-value="draft.notify"
-                :disabled="!canNotify"
-                @change="draft.notify = $event.target.checked"
-                class="mb-0"
-              />
-              <div class="form-text">
-                {{
-                  !canNotify
-                    ? t('profilePage.notificationsUnsupported')
-                    : notifyBlocked
-                      ? t('profilePage.notificationsBlocked')
-                      : t('profilePage.notificationsHint')
-                }}
-              </div>
-            </div>
-          </div>
           <div v-if="prefSearching && !prefHeads.length" class="text-body-secondary fst-italic">
             {{ t('settings.settingsPage.searchNone') }}
           </div>
@@ -1084,6 +1019,12 @@ async function changePassword() {
           <div v-if="viewSearching && !shownPermissionGroups.length" class="text-body-secondary fst-italic">
             {{ t('settings.settingsPage.searchNone') }}
           </div>
+        </template>
+
+        <!-- ===================== notifications ===================== -->
+        <!-- this browser's desktop notifications and which jobs raise one -->
+        <template v-else-if="currentView === 'notifications'">
+          <AppProfileNotifications ref="notifications" />
         </template>
 
         <!-- ===================== approvals ===================== -->
@@ -1223,6 +1164,11 @@ async function changePassword() {
         </template>
         <template v-if="currentView === 'preferences'" #actions>
           <BsButton icon="save" :disabled="!prefsDirty" @click="savePreferences">{{
+            t('settings.common.save')
+          }}</BsButton>
+        </template>
+        <template v-else-if="currentView === 'notifications'" #actions>
+          <BsButton icon="save" :disabled="!notifications?.dirty" @click="notifications?.save()">{{
             t('settings.common.save')
           }}</BsButton>
         </template>

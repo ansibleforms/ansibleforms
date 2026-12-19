@@ -30,6 +30,7 @@ import {
   permissionGroups,
   permissionTabs,
   PREFERENCE_FIELDS,
+  NOTIFICATION_FIELDS,
   PASSWORD_FIELDS,
   ACCOUNT_ROWS,
 } from '@/lib/profileContent';
@@ -91,7 +92,7 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
   };
   if (view === 'account') return { parts: [{ shape: 'detail', fields: ACCOUNT_ROWS.map(label) }] };
   if (view === 'preferences') {
-    const { open, ...tabs } = withTabs(preferenceTabs(t, lang, options));
+    const { open, ...tabs } = withTabs(preferenceTabs(t, lang));
     return {
       ...tabs,
       parts: [{ shape: 'form', fields: (PREFERENCE_FIELDS[open] || []).map(label), fieldMax: '30rem' }],
@@ -114,6 +115,9 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
     const tallRows = shown.slice(0, rows).flatMap((o, i) => (o.note ? [i + 1] : []));
     return { ...tabs, parts: [{ shape: 'table', count: rows, tableColumns: columns, tallRows }] };
   }
+  // the desktop notifications : their switches, one under the other
+  if (view === 'notifications')
+    return { parts: [{ shape: 'form', fields: NOTIFICATION_FIELDS.map(label), fieldMax: '30rem' }] };
   if (view === 'token') return { parts: [listTable('tokens')] };
   // the approval delegations : the user's own, then those to them, each a table
   if (view === 'approvals')

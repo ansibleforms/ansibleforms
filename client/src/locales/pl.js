@@ -387,10 +387,8 @@ export default {
     tabLanguage: 'Język',
     tabTheme: 'Motyw',
     tabLayout: 'Układ',
-    tabNotifications: 'Powiadomienia',
     notifications: 'Powiadomienia na pulpicie',
-    notificationsHint:
-      'Powiadomienie na pulpicie z tej przeglądarki, gdy Twoje zadania się kończą lub zadanie czeka na Twoją akceptację, nawet gdy ta karta jest w tle.',
+    notificationsHint: 'Wyświetlane przez tę przeglądarkę, nawet gdy jej karta jest w tle.',
     notificationsBlocked:
       'Przeglądarka blokuje powiadomienia z tej witryny. Zezwól na nie w ustawieniach witryny, a potem włącz to ponownie.',
     notificationsUnsupported:
@@ -398,6 +396,15 @@ export default {
     notificationsBody: 'Zadanie {id} · {duration}',
     notificationsApprovalBody: 'Zadanie {id} · uruchomione przez {user}',
     notificationsJob: 'Zadanie {id}',
+    notificationsSaved: 'Powiadomienia zapisane',
+    notifyEnded: 'Koniec moich zadań',
+    notifyEndedHint: 'Gdy uruchomione przez Ciebie zadanie się kończy, w dowolnym stanie.',
+    notifyApprove: 'Zadania czekające na moją akceptację',
+    notifyApproveHint: 'Gdy zadanie czeka na akceptację, którą możesz dać.',
+    notifyFailedOnly: 'Tylko nieudane zadania',
+    notifyFailedOnlyHint: 'Z zakończonych zadań tylko te, które się nie powiodły.',
+    notifyPlanned: 'Moje zaplanowane zadania',
+    notifyPlannedHint: 'Gdy kończy się zadanie zaplanowane przez Uruchom później.',
     // the api token view
     token: {
       lifetimeHint: 'Po tym czasie token przestaje działać. Wybierz najkrótszy czas, jakiego potrzebuje Twój skrypt.',
@@ -490,11 +497,13 @@ export default {
       password: 'Hasło',
       permissions: 'Uprawnienia',
       approvals: 'Zatwierdzenia',
+      notifications: 'Powiadomienia',
       token: 'Tokeny API',
     },
     description: {
       account: 'Jako kto jesteś zalogowany oraz grupy i role, które decydują o tym, co możesz widzieć i uruchamiać.',
       approvals: 'Kto zatwierdza za Ciebie podczas nieobecności i za kogo Ty zatwierdzasz.',
+      notifications: 'Powiadomienia na pulpicie o Twoich zadaniach. Te wybory zostają w tej przeglądarce.',
       token: 'Długotrwałe tokeny dla skryptów i API, każdy utworzony Twoim hasłem.',
       preferences: 'Jak AnsibleForms wygląda dla Ciebie. Te ustawienia są zapisywane w tej przeglądarce.',
       password: 'Zmień hasło swojego konta lokalnego.',

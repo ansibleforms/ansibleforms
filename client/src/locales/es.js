@@ -384,10 +384,8 @@ export default {
     tabLanguage: 'Idioma',
     tabTheme: 'Tema',
     tabLayout: 'Disposición',
-    tabNotifications: 'Notificaciones',
     notifications: 'Notificaciones de escritorio',
-    notificationsHint:
-      'Una notificación de escritorio de este navegador cuando terminan tus trabajos o un trabajo espera tu aprobación, incluso con esta pestaña en segundo plano.',
+    notificationsHint: 'Las muestra este navegador, incluso con su pestaña en segundo plano.',
     notificationsBlocked:
       'El navegador bloquea las notificaciones de este sitio. Permítelas en su configuración del sitio y vuelve a activar esto.',
     notificationsUnsupported:
@@ -395,6 +393,15 @@ export default {
     notificationsBody: 'Trabajo {id} · {duration}',
     notificationsApprovalBody: 'Trabajo {id} · lanzado por {user}',
     notificationsJob: 'Trabajo {id}',
+    notificationsSaved: 'Notificaciones guardadas',
+    notifyEnded: 'Fin de mis trabajos',
+    notifyEndedHint: 'Cuando termina un trabajo que lanzaste, sea cual sea su estado.',
+    notifyApprove: 'Trabajos pendientes de mi aprobación',
+    notifyApproveHint: 'Cuando un trabajo espera una aprobación que puedes dar.',
+    notifyFailedOnly: 'Solo trabajos fallidos',
+    notifyFailedOnlyHint: 'De los trabajos que terminan, solo los que no tuvieron éxito.',
+    notifyPlanned: 'Mis trabajos programados',
+    notifyPlannedHint: 'Cuando termina un trabajo programado con Ejecutar más tarde.',
     // the api token view
     token: {
       lifetimeHint: 'El token deja de funcionar pasado este tiempo. Elige el tiempo más corto que necesite tu script.',
@@ -490,11 +497,13 @@ export default {
       password: 'Contraseña',
       permissions: 'Permisos',
       approvals: 'Aprobaciones',
+      notifications: 'Notificaciones',
       token: 'Tokens de API',
     },
     description: {
       account: 'Con qué usuario has iniciado sesión, y los grupos y roles que deciden qué puedes ver y ejecutar.',
       approvals: 'Quién aprueba por ti mientras no estás, y por quién apruebas tú.',
+      notifications: 'Notificaciones de escritorio sobre tus trabajos. Estas opciones se guardan en este navegador.',
       token: 'Tokens de larga duración para scripts y la API, cada uno creado con tu contraseña.',
       preferences: 'Cómo se ve AnsibleForms para ti. Estas opciones se guardan en este navegador.',
       password: 'Cambia la contraseña de tu cuenta local.',

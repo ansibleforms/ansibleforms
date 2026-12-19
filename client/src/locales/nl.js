@@ -386,10 +386,8 @@ export default {
     tabLanguage: 'Taal',
     tabTheme: 'Thema',
     tabLayout: 'Indeling',
-    tabNotifications: 'Meldingen',
     notifications: 'Bureaubladmeldingen',
-    notificationsHint:
-      'Een bureaubladmelding van deze browser wanneer uw jobs eindigen of een job op uw goedkeuring wacht, ook als dit tabblad op de achtergrond staat.',
+    notificationsHint: 'Getoond door deze browser, ook als zijn tabblad op de achtergrond staat.',
     notificationsBlocked:
       'De browser blokkeert meldingen voor deze site. Sta ze toe in de site-instellingen en zet dit daarna opnieuw aan.',
     notificationsUnsupported:
@@ -397,6 +395,15 @@ export default {
     notificationsBody: 'Job {id} · {duration}',
     notificationsApprovalBody: 'Job {id} · gestart door {user}',
     notificationsJob: 'Job {id}',
+    notificationsSaved: 'Meldingen opgeslagen',
+    notifyEnded: 'Einde van mijn jobs',
+    notifyEndedHint: 'Als een job die u startte eindigt, met welke status ook.',
+    notifyApprove: 'Jobs die op mijn goedkeuring wachten',
+    notifyApproveHint: 'Als een job wacht op een goedkeuring die u mag geven.',
+    notifyFailedOnly: 'Alleen mislukte jobs',
+    notifyFailedOnlyHint: 'Van de jobs die eindigen, alleen die niet geslaagd zijn.',
+    notifyPlanned: 'Mijn geplande jobs',
+    notifyPlannedHint: 'Als een job eindigt die u plande met Later uitvoeren.',
     // the api token view
     token: {
       lifetimeHint: 'Het token werkt na deze tijd niet meer. Kies de kortste tijd die je script nodig heeft.',
@@ -490,11 +497,13 @@ export default {
       password: 'Wachtwoord',
       permissions: 'Rechten',
       approvals: 'Goedkeuringen',
+      notifications: 'Meldingen',
       token: 'API-tokens',
     },
     description: {
       account: 'Als wie je bent aangemeld, en de groepen en rollen die bepalen wat je kunt zien en uitvoeren.',
       approvals: 'Wie voor jou goedkeurt tijdens je afwezigheid, en voor wie jij goedkeurt.',
+      notifications: 'Bureaubladmeldingen over uw jobs. Deze keuzes blijven in deze browser.',
       token: 'Langlevende tokens voor scripts en de API, elk aangemaakt met uw wachtwoord.',
       preferences: 'Hoe AnsibleForms er voor jou uitziet. Deze keuzes worden in deze browser bewaard.',
       password: 'Wijzig het wachtwoord van je lokale account.',

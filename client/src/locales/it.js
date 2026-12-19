@@ -385,16 +385,23 @@ export default {
     tabLanguage: 'Lingua',
     tabTheme: 'Tema',
     tabLayout: 'Layout',
-    tabNotifications: 'Notifiche',
     notifications: 'Notifiche desktop',
-    notificationsHint:
-      'Una notifica desktop da questo browser quando i tuoi job terminano o un job attende la tua approvazione, anche con questa scheda in background.',
+    notificationsHint: 'Mostrate da questo browser, anche quando la sua scheda è in background.',
     notificationsBlocked:
       'Il browser blocca le notifiche di questo sito. Consentile nelle impostazioni del sito, poi riattiva questa opzione.',
     notificationsUnsupported: 'Questo browser non può mostrare notifiche qui: serve un indirizzo sicuro (https).',
     notificationsBody: 'Job {id} · {duration}',
     notificationsApprovalBody: 'Job {id} · avviato da {user}',
     notificationsJob: 'Job {id}',
+    notificationsSaved: 'Notifiche salvate',
+    notifyEnded: 'Fine dei miei job',
+    notifyEndedHint: 'Quando un job che hai avviato termina, qualunque sia il suo stato.',
+    notifyApprove: 'Job in attesa della mia approvazione',
+    notifyApproveHint: 'Quando un job attende un’approvazione che puoi dare.',
+    notifyFailedOnly: 'Solo job non riusciti',
+    notifyFailedOnlyHint: 'Dei job terminati, solo quelli che non sono riusciti.',
+    notifyPlanned: 'I miei job pianificati',
+    notifyPlannedHint: 'Quando termina un job pianificato con Esegui più tardi.',
     // the api token view
     token: {
       lifetimeHint:
@@ -488,12 +495,14 @@ export default {
       password: 'Password',
       permissions: 'Permessi',
       approvals: 'Approvazioni',
+      notifications: 'Notifiche',
       token: 'Token API',
     },
     description: {
       account:
         "Con quale utente hai effettuato l'accesso, e i gruppi e i ruoli che decidono cosa puoi vedere ed eseguire.",
       approvals: 'Chi approva per te durante la tua assenza, e per chi approvi tu.',
+      notifications: 'Notifiche desktop sui tuoi job. Queste scelte restano in questo browser.',
       token: 'Token di lunga durata per script e API, ciascuno creato con la tua password.',
       preferences: 'Come appare AnsibleForms per te. Queste scelte sono salvate in questo browser.',
       password: 'Cambia la password del tuo account locale.',

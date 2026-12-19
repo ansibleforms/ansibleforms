@@ -1,0 +1,137 @@
+<script setup>
+/******************************************************************/
+/*                                                                */
+/*  The profile's Notifications view : the desktop notifications  */
+/*  of this browser (lib/jobNotifications.js), and which jobs     */
+/*  raise one.                                                    */
+/*    Desktop notifications : on or off ; the browser asks the    */
+/*      first time, and a site it blocks or a plain http address  */
+/*      says so under the switch.                                 */
+/*    Jobs I launched end, Jobs waiting for my approval, Only     */
+/*      failed jobs, Jobs I planned : the kinds, kept in this     */
+/*      browser too, read only while the notifications are off.  */
+/*  What is picked is a draft until Save (the page's button), as  */
+/*  on Preferences ; leaving with a change unsaved asks first.    */
+/*                                                                */
+/*  @expose save - applies and keeps the draft                    */
+/*  @expose dirty - whether the draft differs from what is kept   */
+/*                                                                */
+/******************************************************************/
+import { ref, computed } from 'vue';
+import { onBeforeRouteUpdate } from 'vue-router';
+import { toast } from 'vue-sonner';
+import { useI18n } from 'vue-i18n';
+import BsSwitch from '@/components/BsSwitch.vue';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
+import { askToLeave } from '@/lib/unsavedPrompt';
+import {
+  notificationsSupported,
+  notificationPermission,
+  notificationsActive,
+  turnNotificationsOn,
+  turnNotificationsOff,
+  notificationKinds,
+  saveNotificationKinds,
+} from '@/lib/jobNotifications';
+
+const { t } = useI18n();
+
+// ─── what is kept, and the draft ──────────────────────────────────────────────
+// the browser can show them here (a secure address, the API there) ; it blocks them for this site
+const canNotify = notificationsSupported();
+const blocked = ref(notificationPermission() === 'denied');
+
+// the kinds, in the order the view shows them : each its key (lib/jobNotifications.js
+// DEFAULT_KINDS), its label and its help (profilePage.notify<Kind>)
+const KINDS = [
+  { key: 'ended', label: 'profilePage.notifyEnded', help: 'profilePage.notifyEndedHint', icon: 'flag-checkered' },
+  { key: 'approve', label: 'profilePage.notifyApprove', help: 'profilePage.notifyApproveHint', icon: 'thumbs-up' },
+  {
+    key: 'failedOnly',
+    label: 'profilePage.notifyFailedOnly',
+    help: 'profilePage.notifyFailedOnlyHint',
+    icon: 'circle-xmark',
+  },
+  { key: 'planned', label: 'profilePage.notifyPlanned', help: 'profilePage.notifyPlannedHint', icon: 'clock' },
+];
+
+/**
+ * What is kept in this browser now : the notifications on (and allowed), and their kinds.
+ *
+ * Returns:
+ *   object: { on, ended, approve, failedOnly, planned }.
+ */
+function kept() {
+  return { on: notificationsActive(), ...notificationKinds() };
+}
+const draft = ref(kept());
+const saved = ref(kept());
+const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(saved.value));
+
+// the line under the main switch : why it cannot be turned on, else what it does
+const mainHelp = computed(() =>
+  !canNotify
+    ? t('profilePage.notificationsUnsupported')
+    : blocked.value
+      ? t('profilePage.notificationsBlocked')
+      : t('profilePage.notificationsHint'),
+);
+
+/**
+ * Applies the draft : the kinds kept, then the notifications turned on (the browser asks the
+ * first time ; refused, they stay off and the switch says why) or off.
+ *
+ * Returns:
+ *   Promise<boolean>: true once kept.
+ */
+async function save() {
+  const d = draft.value;
+  saveNotificationKinds(d);
+  if (d.on !== saved.value.on) {
+    if (d.on) {
+      const answer = await turnNotificationsOn();
+      blocked.value = answer === 'denied';
+    } else {
+      turnNotificationsOff();
+    }
+  }
+  draft.value = kept();
+  saved.value = kept();
+  toast.success(t('profilePage.notificationsSaved'));
+  return true;
+}
+useUnsavedGuard(dirty, save);
+// another view of the profile is the same page to the router : asked there too
+onBeforeRouteUpdate((to, from) => {
+  if (from.params.view !== 'notifications' || to.params.view === 'notifications' || !dirty.value) return true;
+  return askToLeave(save, () => dirty.value);
+});
+
+defineExpose({ save, dirty });
+</script>
+
+<template>
+  <div class="af-field">
+    <label class="form-label fw-bold d-block" for="af-job-notifications">{{ t('profilePage.notifications') }}</label>
+    <BsSwitch
+      id="af-job-notifications"
+      :model-value="draft.on"
+      :disabled="!canNotify"
+      @change="draft.on = $event.target.checked"
+      class="mb-0"
+    />
+    <div class="form-text">{{ mainHelp }}</div>
+
+    <div v-for="kind in KINDS" :key="kind.key" class="mt-4">
+      <label class="form-label fw-bold d-block" :for="`af-notify-${kind.key}`">{{ t(kind.label) }}</label>
+      <BsSwitch
+        :id="`af-notify-${kind.key}`"
+        :model-value="draft[kind.key]"
+        :disabled="!canNotify || !draft.on"
+        @change="draft[kind.key] = $event.target.checked"
+        class="mb-0"
+      />
+      <div class="form-text">{{ t(kind.help) }}</div>
+    </div>
+  </div>
+</template>
