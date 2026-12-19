@@ -41,7 +41,6 @@ import { useFormLinks } from '@/composables/useFormLinks';
 import { formPath } from '@/lib/formsPath';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
-import { recordButtons } from '@/lib/recordButtons';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { reloadKeepingEdits } from '@/lib/keepEdits';
 import { askConfirm } from '@/lib/confirmPrompt';
@@ -632,7 +631,7 @@ onMounted(async () => {
   </BsModal>
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || runner)"
       icon="rocket"
       :title="runner?.name || runnerId"
       :crumbs="crumbs"
@@ -653,17 +652,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tabs as grey placeholders -->
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loaded && !runner" class="empty-state">
           <FaIcon icon="rocket" class="empty-state-icon" />
           <span>{{ t('settings.runners.notFound', { id: runnerId }) }}</span>
         </div>
-        <!-- the record loading : its fields as grey placeholders, where they come -->
-        <AppSkeleton v-else-if="!loaded && !runner" shape="form" :count="3" />
         <div v-if="runner && edit && ['details', 'type', 'credentials', 'rte'].some(tabShown)" class="af-runner-tab">
           <!-- an RTE that asked to join : who it says it is, and Approve or Reject -->
           <div v-if="pending" class="alert alert-warning af-runner-pending">
@@ -965,12 +958,10 @@ onMounted(async () => {
           <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>
         </template>
       </template>
-      <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
-           height and nothing moves when they come -->
-      <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="recordButtons('runners', runnerId, appStore.isAdmin)" />
-      </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

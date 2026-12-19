@@ -13,10 +13,12 @@ import BsDataTable from '@/components/BsDataTable.vue';
 import { tableButtons } from '@/lib/titleButtons';
 import { askConfirm } from '@/lib/confirmPrompt';
 import { rememberListRows } from '@/lib/listSkeleton';
-import { tableSkeleton } from '@/lib/pageSkeleton';
+import { tableSkeleton, pagerSkeleton } from '@/lib/pageSkeleton';
 
 const { t } = useI18n();
 const router = useRouter();
+// the pager under the card as it was left, grey while the list loads (as AppAdminMulti's)
+const keptPager = pagerSkeleton(router.currentRoute.value.path);
 const authenticated = ref(false);
 // the roles read once : until then the table's rows as grey placeholders
 const loaded = ref(false);
@@ -368,8 +370,11 @@ onMounted(async () => {
           </BsDataTable>
         </div>
       </template>
-      <!-- the table's pager, under the card -->
-      <template #footer><div :id="pagerId"></div></template>
+      <!-- the table's pager, under the card ; grey as it was left while the list loads -->
+      <template #footer>
+        <AppSkeleton v-if="!loaded && keptPager" shape="pager" :pager="keptPager" />
+        <div :id="pagerId"></div>
+      </template>
       <template #actions>
         <BsButton icon="plus" :disabled="readOnly" @click="addRole()">{{
           t('settings.settingsPage.addRole')

@@ -707,6 +707,26 @@ function asLeft(look, shape) {
 }
 
 /**
+ * A record page's look with its own tabs, while it reads its record (AppPageSkeleton's tabs) :
+ * the page knows its tabs (their labels, the open one) before its record ; the look from its
+ * address alone draws as many grey ones. Tabs kept as the page was left win : they are those it
+ * showed.
+ *
+ * Args:
+ *   look (Object|null): the page's look (pageSkeleton).
+ *   tabs (Array|null): the page's tabs, { key, icon, label }.
+ *   activeKey (string|null): the open tab's key.
+ *
+ * Returns:
+ *   Object|null: the look, its tabs those of the page when it had none kept.
+ */
+export function withOwnTabs(look, tabs, activeKey) {
+  if (!look || !tabs?.length || look.tabItems) return look;
+  const open = tabs.findIndex((x) => x.key === activeKey);
+  return { ...look, tabs: tabs.length, tabItems: tabs, tabActive: Math.max(0, open) };
+}
+
+/**
  * A page's pager drawn grey, as it was when the page was last left (lib/pageShape.js) : shown by a
  * page that reads its list itself until the list is read, so its pager does not show one page
  * first, then all of them.

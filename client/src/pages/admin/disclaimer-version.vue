@@ -268,7 +268,7 @@ onMounted(async () => {
   <AppDisclaimer v-if="previewOpen && edit" :preview="{ ...edit }" @close="previewOpen = false" />
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || record)"
       icon="file-signature"
       :title="record?.title || versionId"
       :crumbs="crumbs"
@@ -294,15 +294,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :count="2" />
-      </template>
       <template #default>
         <div v-if="loaded && !record" class="empty-state">
           <FaIcon icon="file-signature" class="empty-state-icon" />
           <span>{{ t('settings.disclaimer.notFound', { id: versionId }) }}</span>
         </div>
-        <AppSkeleton v-else-if="!loaded" shape="form" :count="3" />
         <div v-if="record && tabShown('details')" class="af-disclaimer-tab">
           <h6
             v-if="searching && searchHead('details')"
@@ -390,6 +386,9 @@ onMounted(async () => {
         <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>
       </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

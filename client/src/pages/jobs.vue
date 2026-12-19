@@ -33,6 +33,7 @@ import { mayDeleteJobs, canManageJob, canDeleteJob } from '@/lib/jobActions';
 import { useStuckBar } from '@/composables/useStuckBar';
 import { useClock } from '@/composables/useClock';
 import { JOBS_COLUMNS, jobsSkeletonRows } from '@/lib/jobsTableSkeleton';
+import { pagerSkeleton } from '@/lib/pageSkeleton';
 import { rememberListTotal } from '@/lib/listSkeleton';
 import { pageShape } from '@/lib/pageShape';
 
@@ -50,6 +51,9 @@ dayjs.extend(utc);
 const jobs = ref([]);
 // the jobs loaded once : until then the menu shows the counts it had
 const jobsLoaded = ref(false);
+// the list's pager as it was left (lib/pageShape.js), grey until the jobs are read : the start-up
+// screen draws it, so it does not leave and come back
+const keptPager = computed(() => pagerSkeleton(route.path));
 // the job of the page : at once the light read the start-up screen already has of it, when it
 // has (lib/jobSummaryCache.js) - the page then draws its title line, its buttons and its facts
 // from its first frame, as that screen drew them, with no blank moment between the two
@@ -2272,7 +2276,8 @@ onMounted(async () => {
         <!-- the list's pager : the rows shown, the page size and boxes, under the card as every
              table's -->
         <template #footer>
-          <div v-if="!isJobPage" class="af-table-pager">
+          <AppSkeleton v-if="!isJobPage && !jobsLoaded && keptPager" shape="pager" :pager="keptPager" />
+          <div v-else-if="!isJobPage" class="af-table-pager">
             <span class="af-table-count">{{ jobsRange }}</span>
             <BsPagination
               v-if="!isLoading"

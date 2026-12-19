@@ -54,7 +54,6 @@ import {
 import { formRows, dynamicFormRows, joinRowsByLink } from '@/lib/formUseRows';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
-import { recordButtons } from '@/lib/recordButtons';
 import { ssoCallbackUrl, SSO_EXAMPLE_BASE } from '@/lib/ssoCallback';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import BsRadioChoice from '@/components/BsRadioChoice.vue';
@@ -881,7 +880,7 @@ onMounted(async () => {
   </BsModal>
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || credential)"
       icon="lock"
       :title="credential?.name || credentialId"
       :crumbs="crumbs"
@@ -902,17 +901,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tabs as grey placeholders -->
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loaded && !credential" class="empty-state">
           <FaIcon icon="lock" class="empty-state-icon" />
           <span>{{ t('settings.credentials.notFound', { id: credentialId }) }}</span>
         </div>
-        <!-- the record loading : its fields as grey placeholders, where they come -->
-        <AppSkeleton v-else-if="!loaded && !credential" shape="form" :count="3" />
         <div
           v-if="credential && edit && ['details', 'type', 'login', 'store'].some(tabShown)"
           class="af-credential-tab"
@@ -1557,12 +1550,10 @@ onMounted(async () => {
           <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>
         </template>
       </template>
-      <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
-           height and nothing moves when they come -->
-      <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="recordButtons('credentials', credentialId)" />
-      </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

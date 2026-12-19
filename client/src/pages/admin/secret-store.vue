@@ -27,7 +27,6 @@ import Helpers from '@/lib/Helpers';
 import getSettings, { SECRET_STORE_TYPES, PVWA_AUTH, noCredentialsText } from '@/config/settings';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
-import { recordButtons } from '@/lib/recordButtons';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useAppStore } from '@/stores/app';
 import { isEnabled } from '@/lib/enabledRecords';
@@ -433,7 +432,7 @@ onMounted(async () => {
   </div>
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || store)"
       icon="vault"
       :title="store?.name || storeId"
       :crumbs="crumbs"
@@ -458,17 +457,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tabs as grey placeholders -->
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loaded && !store" class="empty-state">
           <FaIcon icon="vault" class="empty-state-icon" />
           <span>{{ t('settings.secretStores.notFound', { id: storeId }) }}</span>
         </div>
-        <!-- the record loading : its fields as grey placeholders, where they come -->
-        <AppSkeleton v-else-if="!loaded && !store" shape="form" :count="3" />
         <div v-else-if="store && edit && shownTabs.length" class="af-store-tab">
           <!-- a store of the config seed : read only here -->
           <div v-if="managed" class="alert alert-secondary py-2">
@@ -787,12 +780,10 @@ onMounted(async () => {
           <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>
         </template>
       </template>
-      <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
-           height and nothing moves when they come -->
-      <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="recordButtons('secret-stores', storeId)" />
-      </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

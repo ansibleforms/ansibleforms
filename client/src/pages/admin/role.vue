@@ -21,7 +21,6 @@ import { useRoleSupport } from '@/composables/useRoleSupport';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useFormLinks } from '@/composables/useFormLinks';
 import { formPath } from '@/lib/formsPath';
-import { recordButtons } from '@/lib/recordButtons';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 
 const { t } = useI18n();
@@ -381,7 +380,7 @@ onMounted(async () => {
   </BsModal>
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || role)"
       icon="user-shield"
       :title="role?.name || roleName"
       :crumbs="crumbs"
@@ -412,10 +411,6 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the role loading : its tabs as grey placeholders -->
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loadError" class="alert alert-danger" role="alert">
           {{ t('settings.common.failedToLoad') }} : {{ loadError }}
@@ -425,7 +420,6 @@ onMounted(async () => {
           <span>{{ t('settings.settingsPage.roleNotFound', { name: roleName }) }}</span>
         </div>
         <!-- the role loading : its fields as grey placeholders, where they come -->
-        <AppSkeleton v-else-if="!loaded && !role" shape="form" :count="3" />
         <template v-if="role && !loadError">
           <!-- Details : the name, its description and the permissions -->
           <template v-if="tabShown('details')">
@@ -585,12 +579,10 @@ onMounted(async () => {
           t('settings.common.save')
         }}</BsButton>
       </template>
-      <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
-           height and nothing moves when they come -->
-      <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="recordButtons('roles', roleName)" />
-      </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

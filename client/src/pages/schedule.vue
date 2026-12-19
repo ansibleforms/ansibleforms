@@ -42,7 +42,6 @@ import { cronValidationMessage } from '@/config/cron';
 import { rruleValidationMessage, defaultRrule } from '@/config/rrule';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
-import { recordButtons } from '@/lib/recordButtons';
 import { endOf, endError, endPayload } from '@/lib/scheduleEnd';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
@@ -535,7 +534,7 @@ onMounted(async () => {
     <main class="d-flex flex-nowrap af-settings-layout">
       <AppJobsSidebar />
       <AppSettings
-        v-if="authenticated"
+        v-if="authenticated && (loaded || schedule)"
         icon="clock"
         :title="schedule?.name || scheduleId"
         :crumbs="crumbs"
@@ -561,17 +560,11 @@ onMounted(async () => {
             </li>
           </ul>
         </template>
-        <!-- the record loading : its tabs as grey placeholders -->
-        <template v-else-if="!loaded && !searching" #tabs>
-          <AppSkeleton shape="tabs" :tabs="tabs" />
-        </template>
         <template #default>
           <div v-if="loaded && !schedule" class="empty-state">
             <FaIcon icon="clock" class="empty-state-icon" />
             <span>{{ t('settings.schedules.notFound', { id: scheduleId }) }}</span>
           </div>
-          <!-- the record loading : its fields as grey placeholders, where they come -->
-          <AppSkeleton v-else-if="!loaded && !schedule" shape="form" :count="3" />
           <div v-else-if="schedule && edit" class="af-schedule-tab">
             <!-- Details : where it stands, its name and the form it runs -->
             <template v-if="tabShown('details')">
@@ -788,14 +781,9 @@ onMounted(async () => {
           <BsButton icon="trash" @click="confirmDelete = true">{{ t('common.delete') }}</BsButton>
           <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>
         </template>
-        <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
-             height and nothing moves when they come -->
-        <template v-else-if="!loaded" #actions>
-          <AppSkeleton shape="buttons" :widths="recordButtons('scheduled', scheduleId)" />
-        </template>
       </AppSettings>
       <!-- the user being checked : the title and placeholders where the page comes -->
-      <AppPageSkeleton v-else />
+      <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
     </main>
   </div>
 </template>

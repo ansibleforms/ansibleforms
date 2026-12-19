@@ -194,7 +194,7 @@ onMounted(async () => {
   </BsModal>
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || record)"
       icon="bullhorn"
       :title="shortName || announcementId"
       :crumbs="crumbs"
@@ -219,16 +219,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tab as a grey placeholder -->
-      <template v-else-if="!loaded" #tabs>
-        <AppSkeleton shape="tabs" :count="1" />
-      </template>
       <template #default>
         <div v-if="loaded && !record" class="empty-state">
           <FaIcon icon="bullhorn" class="empty-state-icon" />
           <span>{{ t('settings.interface.announcementNotFound', { id: announcementId }) }}</span>
         </div>
-        <AppSkeleton v-else-if="!loaded" shape="form" :count="5" />
         <div v-else class="af-announcement-tab">
           <div v-if="searching && !shownFields.length" class="text-body-secondary fst-italic">
             {{ t('settings.settingsPage.searchNone') }}
@@ -286,6 +281,9 @@ onMounted(async () => {
         <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>
       </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

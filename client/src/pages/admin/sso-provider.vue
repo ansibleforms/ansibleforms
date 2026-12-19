@@ -28,7 +28,6 @@ import Profile from '@/lib/Profile';
 import getSettings, { SSO_TYPES, JWT_FIELDS, JWT_REQUIRED, noCredentialsText } from '@/config/settings';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
-import { recordButtons } from '@/lib/recordButtons';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import Helpers from '@/lib/Helpers';
 import BsSwitch from '@/components/BsSwitch.vue';
@@ -298,7 +297,7 @@ onMounted(async () => {
   </BsModal>
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || provider)"
       icon="right-to-bracket"
       :title="provider?.name || providerId"
       :crumbs="crumbs"
@@ -323,17 +322,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tabs as grey placeholders -->
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loaded && !provider" class="empty-state">
           <FaIcon icon="right-to-bracket" class="empty-state-icon" />
           <span>{{ t('settings.oauth2.providerNotFound', { id: providerId }) }}</span>
         </div>
-        <!-- the record loading : its fields as grey placeholders, where they come -->
-        <AppSkeleton v-else-if="!loaded && !provider" shape="form" :count="3" />
         <div v-else-if="provider" class="af-provider-tab">
           <!-- Details : its name, description, whether users sign in with it -->
           <template v-if="tabShown('details')">
@@ -524,12 +517,10 @@ onMounted(async () => {
         <BsButton icon="trash" @click="confirmDelete = true">{{ t('common.delete') }}</BsButton>
         <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>
       </template>
-      <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
-           height and nothing moves when they come -->
-      <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="recordButtons('sso', providerId)" />
-      </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>
