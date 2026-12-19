@@ -39,7 +39,7 @@ export const PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 500;
 
 // the columns a vote is read with
-const COLUMNS = 'id, job_id, round, form, title, `user`, user_type, vote, comment, on_behalf_of, created_at';
+const COLUMNS = 'id, job_id, round, form, title, `user`, user_type, vote, comment, on_behalf_of, on_behalf_via, created_at';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -88,18 +88,22 @@ export function oneLine(comment) {
  *   forWhom (string|null): the user the voter voted for as their delegate (type/username) ;
  *     none for a vote of their own.
  *   via (string|null): where the vote came from when not the app (Slack) ; none from the app.
+ *   through (string|null): the group or role a delegation to it reached the voter through
+ *     (ldap/DBAs, dba) ; none for a delegation to them by name.
  *
  * Returns:
  *   string: e.g. "changed: [approved by alice] Looks right", "changed: [approved by bob, 1 of 2]",
  *     "changed: [approved by bob, stage 2 of 2, DBAs, 1 of 2]", "changed: [approved by john, for
- *     ldap/maria]", "changed: [approved by maria, in Slack]".
+ *     ldap/maria]", "changed: [approved by john (ldap/DBAs), for ldap/maria]", "changed:
+ *     [approved by maria, in Slack]".
  */
-export function voteLine(vote, username, comment, progress = null, forWhom = null, via = null) {
+export function voteLine(vote, username, comment, progress = null, forWhom = null, via = null, through = null) {
   const said = oneLine(comment);
+  const who = forWhom && through ? `${username} (${through})` : username;
   const behalf = `${forWhom ? `, for ${forWhom}` : ''}${via ? `, in ${via}` : ''}`;
   const place = progress?.place ? `, ${progress.place}` : '';
   const count = progress && progress.required > 1 ? `, ${progress.count} of ${progress.required}` : '';
-  return `changed: [${vote === 'approve' ? 'approved' : 'rejected'} by ${username}${behalf}${place}${count}]${said ? ` ${said}` : ''}`;
+  return `changed: [${vote === 'approve' ? 'approved' : 'rejected'} by ${who}${behalf}${place}${count}]${said ? ` ${said}` : ''}`;
 }
 
 // the person a vote counts for : the user the voter stood in for, else the voter
@@ -218,17 +222,19 @@ const ApprovalVote = {
    *   comment (any): what they said, optional.
    *   onBehalfOf (string|null): the user the voter votes for as their delegate (type/username,
    *     models/approvalDelegation.model.js) ; none for a vote of their own.
+   *   onBehalfVia (string|null): the group or role that delegation reached the voter through ;
+   *     none for one to them by name.
    *
    * Returns:
    *   Promise<object>: the vote kept (job_id, round, form, title, user, user_type, vote, comment,
-   *     on_behalf_of).
+   *     on_behalf_of, on_behalf_via).
    *
    * Raises:
    *   BadRequestError: the vote is not approve or reject.
    *   ConflictError: this user already voted on this approval, or someone already voted for the
    *     user they stand in for (code ALREADY_VOTED).
    */
-  async record({ job, approval, user, vote, comment, onBehalfOf = null }) {
+  async record({ job, approval, user, vote, comment, onBehalfOf = null, onBehalfVia = null }) {
     if (!VOTES.includes(vote)) throw new Errors.BadRequestError(`A vote is approve or reject, not '${vote}'`);
     const row = {
       job_id: Number(job.id),
@@ -240,6 +246,7 @@ const ApprovalVote = {
       vote,
       comment: commentOf(comment),
       ...(onBehalfOf ? { on_behalf_of: String(onBehalfOf) } : {}),
+      ...(onBehalfOf && onBehalfVia ? { on_behalf_via: String(onBehalfVia) } : {}),
     };
     try {
       await mysql.do('INSERT INTO AnsibleForms.`approval_votes` SET ?', row);

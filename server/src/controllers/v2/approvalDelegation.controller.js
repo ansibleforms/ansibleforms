@@ -25,11 +25,11 @@ import RepoObjects from "../../lib/repoObjects/index.js";
  *   body (object): the request's body.
  *
  * Returns:
- *   object: { user, delegate_to, start, end, comment }, those given.
+ *   object: { user, delegate_type, delegate_to, start, end, comment }, those given.
  */
 function fieldsOf(body = {}) {
   const out = {};
-  for (const k of ["user", "delegate_to", "start", "end", "comment"]) if (body[k] !== undefined) out[k] = body[k];
+  for (const k of ["user", "delegate_type", "delegate_to", "start", "end", "comment"]) if (body[k] !== undefined) out[k] = body[k];
   return out;
 }
 

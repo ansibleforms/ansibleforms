@@ -1553,7 +1553,9 @@ async function approverCondition(user, alias = "") {
  *   onBehalfOf (string|null): the user the voter asks to vote for (type/username), optional.
  *
  * Returns:
- *   Promise<string|null>: the user voted for (type/username) ; null for a vote of the voter's own.
+ *   Promise<{ ref: string, through: string|null }|null>: the user voted for (type/username) and
+ *     the group or role the delegation reached the voter through (null for one by name) ; null
+ *     for a vote of the voter's own.
  *
  * Raises:
  *   Errors.AccessDeniedError: the stage names neither the voter nor anyone they stand in for.
@@ -1565,14 +1567,15 @@ async function voterFor(user, job, approval, stage, onBehalfOf = null) {
   const named = (await ApprovalDelegation.delegatorsOf(user))
     .filter((d) => isNamedApprover(d, stage))
     .filter((d) => approval?.allowSelf === true || refOf(d) !== launcher)
-    .map((d) => refOf(d))
-    .sort();
+    .map((d) => ({ ref: refOf(d), through: d.via || null }))
+    .sort((a, b) => a.ref.localeCompare(b.ref));
   if (wanted) {
-    if (named.includes(wanted)) return wanted;
+    const found = named.find((n) => n.ref === wanted);
+    if (found) return found;
     throw new Errors.AccessDeniedError(`${user.username} does not stand in for ${wanted} on job ${job.id}`);
   }
-  for (const ref of named) {
-    if (!(await ApprovalVote.votedFor(job.id, stage?.round, ref))) return ref;
+  for (const n of named) {
+    if (!(await ApprovalVote.votedFor(job.id, stage?.round, n.ref))) return n;
   }
   if (named.length) return named[0];
   throw new Errors.AccessDeniedError(`Vote denied for user ${user.username}`);
@@ -1667,6 +1670,32 @@ async function markVoted(user, rows) {
   if (!waiting.length) return rows;
   const voted = await ApprovalVote.votedBy(user, waiting).catch(() => new Set());
   for (const r of waiting) if (voted.has(Number(r.id))) r.voted = true;
+  return markApprover(user, rows);
+}
+
+/**
+ * Marks the jobs waiting for approval the user may vote on (approver : true or false), as the
+ * server judges a vote : an approver of the stage running (its roles, groups or users, an admin)
+ * or a delegate of one, to them by name, to one of their groups or to one of their roles
+ * (models/approvalDelegation.model.js). The list's review and the desktop notifications' Mine to
+ * approve read it, the bell counting the same (Job.findApprovals) ; the four-eyes rule on one's
+ * own job is the client's still (lib/jobNotifications.js mayApprove).
+ *
+ * Args:
+ *   user (object): the caller.
+ *   rows (object[]): the jobs listed.
+ *
+ * Returns:
+ *   Promise<object[]>: the same rows.
+ */
+async function markApprover(user, rows) {
+  const waiting = (rows || []).filter((r) => r.status === "approve");
+  if (!waiting.length) return rows;
+  const delegators = user?.roles?.includes("admin") ? [] : await ApprovalDelegation.delegatorsOf(user);
+  for (const r of waiting) {
+    const stage = currentOf(safeParse(r.approval, null, `job.approval id=${r.id}`));
+    r.approver = !stage || mayApprove(user, stage) || delegators.some((d) => isNamedApprover(d, stage));
+  }
   return rows;
 }
 // the forms a user may relaunch jobs of, kept a short while per set of roles : the jobs list is
@@ -3199,16 +3228,20 @@ function relaunchOriginLines(extravars) {
 Job.approve = async function (user, id, comment = null, onBehalfOf = null, { via = null } = {}) {
   const job = await Job.findById(user, id, true);
   // the vote's line in the job's output : who, for whom, where (", in Slack"), the stage, the count
-  const lineOf = (said, progress, forWhom) => voteLine("approve", user.username, said, progress, forWhom, via);
+  const lineOf = (said, progress, forWhom) => voteLine("approve", user.username, said, progress, forWhom, via, through);
 
   var approval = safeParse(job.approval, null, `job.approval id=${id}`);
   // the stage the job waits on, whatever the shape it keeps its approval in
   const stage = currentOf(approval);
-  // who the vote counts for : the approver, or a user they stand in for
+  // who the vote counts for : the approver, or a user they stand in for (and the group or role
+  // that delegation reached them through)
   let forWhom = null;
+  let through = null;
   if (approval) {
     try {
-      forWhom = await voterFor(user, job, approval, stage, onBehalfOf);
+      const pick = await voterFor(user, job, approval, stage, onBehalfOf);
+      forWhom = pick?.ref || null;
+      through = pick?.through || null;
       logger.notice(`Approve allowed for user ${user.username}${forWhom ? `, for ${forWhom}` : ""}`);
     } catch (err) {
       logger.warning(`Approve denied for user ${user.username}`);
@@ -3251,7 +3284,7 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null, { via
   const said = commentOf(comment);
   // one vote per user and round, whoever gives it : the user voted for, else the approver
   if (approval) await assertNotVotedFor(job, stage, forWhom || refOf(user));
-  await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "approve", comment: said, onBehalfOf: forWhom });
+  await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "approve", comment: said, onBehalfOf: forWhom, onBehalfVia: through });
   const required = stage?.required || 1;
   const approvals = required > 1 ? await ApprovalVote.approvalsIn(id, stage?.round) : 1;
   const place = stagePlace(stage);
@@ -3976,9 +4009,12 @@ Job.reject = async function (user, id, comment = null, onBehalfOf = null, { via 
   // or a delegate for one of them (voterFor)
   const stage = currentOf(approval);
   let forWhom = null;
+  let through = null;
   if (approval) {
     try {
-      forWhom = await voterFor(user, job, { ...approval, allowSelf: true }, stage, onBehalfOf);
+      const pick = await voterFor(user, job, { ...approval, allowSelf: true }, stage, onBehalfOf);
+      forWhom = pick?.ref || null;
+      through = pick?.through || null;
       logger.notice(`Reject allowed for user ${user.username}${forWhom ? `, for ${forWhom}` : ""}`);
     } catch (err) {
       logger.warning(`Reject denied for user ${user.username}`);
@@ -3990,10 +4026,10 @@ Job.reject = async function (user, id, comment = null, onBehalfOf = null, { via 
     logger.notice(`Rejecting job ${id} with form ${job.form}`);
     const said = commentOf(comment);
     if (approval) await assertNotVotedFor(job, stage, forWhom || refOf(user));
-    await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "reject", comment: said, onBehalfOf: forWhom });
+    await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "reject", comment: said, onBehalfOf: forWhom, onBehalfVia: through });
     const place = stagePlace(stage);
     await Job.printJobOutput(
-      voteLine("reject", user.username, said, place ? { place } : null, forWhom, via),
+      voteLine("reject", user.username, said, place ? { place } : null, forWhom, via, through),
       "stderr",
       id,
       counter + 1

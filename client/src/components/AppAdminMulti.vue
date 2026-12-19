@@ -74,7 +74,8 @@
 /*  field.help / field.placeholder / field.dialogLabel: a text,   */
 /*      or (item, config, lists) => text, following the record    */
 /*      shown (its type) and the dropdowns' lists (a secret store */
-/*      chosen : its type)                                        */
+/*      chosen : its type) ; field.icon too, for a plain input    */
+/*      (a delegation's name : a user, a group, a role)           */
 /*  field.onEdit: a password shown when editing too, as ******** ;*/
 /*      left empty it is not sent, so the stored one stays        */
 /*  field.keepHelp: the help of an onEdit field when editing      */
@@ -2305,7 +2306,7 @@ defineExpose({
           :type="field.type"
           :placeholder="action == 'edit' && field.onEdit ? '********' : textOf(field.placeholder)"
           :suffix="textOf(field.suffix)"
-          :icon="field.icon"
+          :icon="textOf(field.icon)"
           :help="
             action == 'edit' && field.onEdit ? field.keepHelp || t('settings.common.passwordKeep') : textOf(field.help)
           "

@@ -2,17 +2,177 @@
 /*                                                                */
 /*  Approval delegations (server/src/models/                      */
 /*  approvalDelegation.model.js) as the app shows them : a user   */
-/*  away hands their approvals to another, from a first day to a  */
-/*  last one. Shared by the profile's Approvals view              */
-/*  (AppProfileDelegations.vue) and Settings > Access >           */
+/*  away hands their approvals to another user, to the members of */
+/*  a group or to the holders of a role (delegate_type), from a   */
+/*  first day to a last one. Shared by the profile's Approvals    */
+/*  view (AppProfileDelegations.vue) and Settings > Access >      */
 /*  Delegations (config/settings.js) : their days, their users,   */
-/*  their columns and why one cannot be changed here.             */
+/*  what they are delegated to, the names offered, their columns  */
+/*  and why one cannot be changed here.                           */
 /*                                                                */
 /******************************************************************/
 import dayjs from 'dayjs';
+import axios from 'axios';
+import yaml from 'yaml';
+import { icon as faIcon } from '@fortawesome/fontawesome-svg-core';
+import { faUser, faUsers, faUserShield } from '@fortawesome/free-solid-svg-icons';
 import Time from '@/lib/Time';
 import { esc } from '@/lib/tableCells';
 import { repositoryBadge } from '@/lib/repositoryUsage';
+import { hasPermission } from '@/lib/permission';
+
+// ─── what a delegation goes to ───────────────────────────────────────────────
+
+// what a delegation may go to, the server's DELEGATE_TYPES : a user by name, the members of a
+// group, the holders of a role
+export const DELEGATE_TYPES = Object.freeze(['user', 'group', 'role']);
+
+// each one's field in the dialogs : its icon (Settings > Access's : users a person, groups
+// people, roles a shield), its example and the keys of its label and help, for someone else's
+// delegation (Settings, help) and for the user's own (the profile, mine)
+const DELEGATE_FIELDS = Object.freeze({
+  user: {
+    icon: 'user',
+    svg: faUser,
+    placeholder: 'ldap/maria',
+    label: 'delegateUser',
+    help: 'delegateToHelp',
+    mine: 'delegateUserHelpMine',
+  },
+  group: {
+    icon: 'users',
+    svg: faUsers,
+    placeholder: 'ldap/DBAs',
+    label: 'delegateGroup',
+    help: 'delegateGroupHelp',
+    mine: 'delegateGroupHelpMine',
+  },
+  role: {
+    icon: 'user-shield',
+    svg: faUserShield,
+    placeholder: 'dba',
+    label: 'delegateRole',
+    help: 'delegateRoleHelp',
+    mine: 'delegateRoleHelpMine',
+  },
+});
+
+/**
+ * What a delegation goes to, as kept : one of DELEGATE_TYPES, a user when none or another.
+ *
+ * Args:
+ *   type (any): the type as stored or chosen.
+ *
+ * Returns:
+ *   string: user, group or role.
+ */
+export function delegateTypeOf(type) {
+  const kind = String(type ?? '').toLowerCase();
+  return DELEGATE_TYPES.includes(kind) ? kind : 'user';
+}
+
+/**
+ * The choices of the Delegate to dropdown : User, Group, Role.
+ *
+ * Args:
+ *   t (function): vue-i18n's t.
+ *
+ * Returns:
+ *   object[]: the choices, { value, label }.
+ */
+export function delegateTypeChoices(t) {
+  return DELEGATE_TYPES.map((value) => ({ value, label: t(`delegations.type.${value}`) }));
+}
+
+/**
+ * The name field of a delegation as its type has it : its label, icon, example and help.
+ *
+ * Args:
+ *   t (function): vue-i18n's t.
+ *   type (string): user, group or role.
+ *   opts (object): { mine : the user's own delegation (the profile), its help saying "you" }.
+ *
+ * Returns:
+ *   object: { label, icon, placeholder, help }.
+ */
+export function delegateField(t, type, { mine = false } = {}) {
+  const f = DELEGATE_FIELDS[delegateTypeOf(type)];
+  return {
+    label: t(`delegations.${f.label}`),
+    icon: f.icon,
+    placeholder: f.placeholder,
+    help: t(`delegations.${mine ? f.mine : f.help}`),
+  };
+}
+
+/**
+ * The name a delegation keeps, as the server does : a user or a group as type/name (a bare name
+ * a local one), a role by its name.
+ *
+ * Args:
+ *   type (string): user, group or role.
+ *   text (any): the name as typed.
+ *
+ * Returns:
+ *   string: the name kept ; '' for none.
+ */
+export function delegateRefOf(type, text) {
+  return delegateTypeOf(type) === 'role' ? String(text ?? '').trim() : userRefOf(text);
+}
+
+/**
+ * What a delegation goes to, in a list : its type's icon, titled, then its name.
+ *
+ * Args:
+ *   t (function): vue-i18n's t.
+ *   row (object): the delegation ({ delegate_type, delegate_to }).
+ *
+ * Returns:
+ *   string: the cell's HTML.
+ */
+export function delegateCell(t, row) {
+  const type = delegateTypeOf(row?.delegate_type);
+  const title = esc(t(`delegations.type.${type}`));
+  const svg = faIcon(DELEGATE_FIELDS[type].svg, { classes: ['me-2', 'text-body-secondary'], title }).html.join('');
+  return `<span class="af-delegate-type" title="${title}">${svg}</span>${esc(row?.delegate_to || '–')}`;
+}
+
+/**
+ * The names offered while typing a delegation's name, where the user may list them : their own
+ * groups or roles, and with the settings (showSettings) the app's users, groups or roles. What
+ * cannot be read is left out ; anything may still be typed.
+ *
+ * Args:
+ *   type (string): user, group or role.
+ *   profile (object): the signed-in user ({ groups, roles, options }).
+ *
+ * Returns:
+ *   Promise<string[]>: the names, sorted, each once.
+ */
+export async function delegateSuggestions(type, profile) {
+  const kind = delegateTypeOf(type);
+  const settings = hasPermission(profile?.options, 'showSettings');
+  const read = async (url, pick) => {
+    if (!settings) return [];
+    try {
+      return pick((await axios.get(url)).data);
+    } catch {
+      return [];
+    }
+  };
+  const records = (data) => (Array.isArray(data) ? data : data?.records || []);
+  let names;
+  if (kind === 'user') {
+    names = await read('/api/v2/user/', (d) => records(d).map((u) => u?.username && `local/${u.username}`));
+  } else if (kind === 'group') {
+    const local = await read('/api/v2/group/', (d) => records(d).map((g) => g?.name && `local/${g.name}`));
+    names = [...(profile?.groups || []), ...local];
+  } else {
+    const all = await read('/api/v2/settings/config', (d) => (yaml.parse(d?.config_yaml || '') || {}).roles || []);
+    names = [...(profile?.roles || []), ...all.map((r) => r?.name)];
+  }
+  return [...new Set(names.filter((n) => typeof n === 'string' && n))].sort((a, b) => a.localeCompare(b));
+}
 
 /**
  * A day of a delegation (YYYY-MM-DD) in the date format the user picked.
@@ -73,8 +233,8 @@ export function keptElsewhere(row) {
 export const isActive = (row, today) => !!today && row?.start <= today && row?.end >= today;
 
 /**
- * The columns of a list of delegations (BsDataTable) : whose (optional), to whom, from, to, why,
- * and where it is kept.
+ * The columns of a list of delegations (BsDataTable) : whose (optional), to whom (its type's icon
+ * before it), from, to, why, and where it is kept.
  *
  * Args:
  *   t (function): vue-i18n's t.
@@ -104,7 +264,8 @@ export function delegationColumns(t, { user = false, delegate = true } = {}) {
             label: t('delegations.delegatedTo'),
             sortable: true,
             filterable: true,
-            render: (v) => esc(v || '–'),
+            // its type's icon before it : a user, a group, a role
+            render: (v, row) => delegateCell(t, row),
           },
         ]
       : []),

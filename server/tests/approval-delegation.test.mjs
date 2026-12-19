@@ -45,17 +45,20 @@ vi.mock("../src/models/db.model.js", () => ({
         const [job, round, who] = params;
         return votes.filter((v) => v.job_id === job && v.round === round && person(v) === who).slice(0, 1);
       }
-      if (/^SELECT `user` FROM AnsibleForms\.`approval_delegations` WHERE delegate_to = \? AND `start` <= \? AND `end` >= \?$/.test(sql)) {
-        const [me, day] = params;
-        return delegations.filter((d) => d.delegate_to === me && d.start <= day && d.end >= day).map((d) => ({ user: d.user }));
+      if (/^SELECT `user`, delegate_type, delegate_to FROM AnsibleForms\.`approval_delegations` WHERE `start` <= \? AND `end` >= \?$/.test(sql)) {
+        const [day] = params;
+        return delegations.filter((d) => d.start <= day && d.end >= day).map((d) => ({ user: d.user, delegate_type: d.delegate_type || "user", delegate_to: d.delegate_to }));
+      }
+      if (/FROM AnsibleForms\.`approval_delegations` WHERE `end` >= \? ORDER BY `start`$/.test(sql)) {
+        return delegations.filter((d) => d.end >= params[0]).map((d) => ({ delegate_type: "user", ...d }));
       }
       if (/FROM AnsibleForms\.`approval_delegations` WHERE `user` = \? AND id <> \?$/.test(sql)) {
         return delegations.filter((d) => d.user === params[0] && d.id !== params[1]);
       }
       if (/FROM AnsibleForms\.`approval_delegations` WHERE id = \?$/.test(sql)) return delegations.filter((d) => d.id === Number(params[0]));
       if (sql.startsWith("INSERT INTO AnsibleForms.`approval_delegations`")) {
-        const [user, delegate_to, start, end, comment] = params;
-        delegations.push({ id: nextId, user, delegate_to, start, end, comment });
+        const [user, delegate_type, delegate_to, start, end, comment] = params;
+        delegations.push({ id: nextId, user, delegate_type, delegate_to, start, end, comment });
         return { insertId: nextId++ };
       }
       if (/FROM AnsibleForms\.`directory_users` WHERE type = \? AND username = \?$/.test(sql)) {
@@ -68,7 +71,7 @@ vi.mock("../src/models/db.model.js", () => ({
   },
 }));
 
-const { default: ApprovalDelegation, userRef, dayOf, todayIn, problemsOf, overlaps, nameOf, canonical } = await import("../src/models/approvalDelegation.model.js");
+const { default: ApprovalDelegation, userRef, dayOf, todayIn, problemsOf, overlaps, nameOf, canonical, reaches } = await import("../src/models/approvalDelegation.model.js");
 const { default: ApprovalVote } = await import("../src/models/approvalVote.model.js");
 const { default: Job } = await import("../src/models/job.model.js");
 const { default: Form } = await import("../src/models/form.model.js");
@@ -144,7 +147,7 @@ describe("a delegation on its own", () => {
 
   test("found by its user and first day ; compared as kept", () => {
     expect(nameOf({ user: "maria", start: "2026-12-24" })).toBe("local/maria from 2026-12-24");
-    expect(canonical({ user: "entraid/x", delegate_to: "y", start: "2026-12-24", comment: null })).toEqual({ user: "azuread/x", delegate_to: "local/y", start: "2026-12-24", comment: "" });
+    expect(canonical({ user: "entraid/x", delegate_to: "y", start: "2026-12-24", comment: null })).toEqual({ user: "azuread/x", delegate_type: "user", delegate_to: "local/y", start: "2026-12-24", comment: "" });
   });
 
   test("refused : to oneself, the last day first, days missing", () => {
@@ -254,6 +257,108 @@ describe("voting for someone", () => {
   });
 });
 
+describe("to a group or a role", () => {
+  // john in the ops team today ; a role of his own ; maria hands her approvals to them
+  const opsJohn = { ...john, groups: ["ldap/Ops"], roles: ["default", "oncall"] };
+
+  test("kept by its type : a group as type/name, a role by its name, no type a user", () => {
+    expect(canonical({ user: "ldap/maria", delegate_type: "group", delegate_to: "Ops" })).toMatchObject({ delegate_type: "group", delegate_to: "local/Ops" });
+    expect(canonical({ user: "ldap/maria", delegate_type: "Role", delegate_to: " oncall " })).toMatchObject({ delegate_type: "role", delegate_to: "oncall" });
+    expect(canonical({ user: "ldap/maria", delegate_to: "bob" })).toMatchObject({ delegate_type: "user", delegate_to: "local/bob" });
+  });
+
+  test("refused : an unknown type, a role without a name ; a user may delegate to a group of their own", () => {
+    const base = { user: "ldap/maria", start: "2026-12-24", end: "2026-12-31" };
+    expect(problemsOf(canonical({ ...base, delegate_type: "team", delegate_to: "x" }))).toEqual(["delegate_type: user, group or role, not team"]);
+    expect(problemsOf(canonical({ ...base, delegate_type: "role", delegate_to: "" }))).toEqual(["delegate_to: give the role whose holders approve for them"]);
+    expect(problemsOf(canonical({ ...base, delegate_type: "group", delegate_to: "ldap/DBA Team" }))).toEqual([]);
+  });
+
+  test("reaches the group's members and the role's holders, as they are now", () => {
+    expect(reaches({ delegate_type: "group", delegate_to: "ldap/Ops" }, opsJohn)).toBe(true);
+    expect(reaches({ delegate_type: "group", delegate_to: "ldap/Ops" }, john)).toBe(false);
+    expect(reaches({ delegate_type: "role", delegate_to: "oncall" }, opsJohn)).toBe(true);
+    expect(reaches({ delegate_type: "role", delegate_to: "oncall" }, john)).toBe(false);
+    expect(reaches({ delegate_to: "ldap/john" }, john)).toBe(true);
+  });
+
+  test("a member of the group stands in for maria, through it ; one who left it no more", async () => {
+    delegations = [{ id: 7, user: "ldap/maria", delegate_type: "group", delegate_to: "ldap/Ops", start: "2000-01-01", end: "2999-12-31" }];
+    const [d] = await ApprovalDelegation.delegatorsOf(opsJohn);
+    expect(d).toMatchObject({ username: "maria", via: "ldap/Ops" });
+    expect(await ApprovalDelegation.delegatorsOf(john)).toEqual([]);
+  });
+
+  test("maria in the group she delegates to never stands in for herself", async () => {
+    delegations = [{ id: 7, user: "ldap/maria", delegate_type: "group", delegate_to: "ldap/DBA Team", start: "2000-01-01", end: "2999-12-31" }];
+    expect(await ApprovalDelegation.delegatorsOf(maria)).toEqual([]);
+  });
+
+  test("a holder of the role votes for maria, the group or role said in the output and kept with the vote", async () => {
+    delegations = [{ id: 7, user: "ldap/maria", delegate_type: "role", delegate_to: "oncall", start: "2000-01-01", end: "2999-12-31" }];
+    waitingJob(1, { message: "Go?", roles: ["dbas"] });
+    await Job.approve(opsJohn, 1, "ok");
+    expect(votes[0]).toMatchObject({ user: "john", on_behalf_of: "ldap/maria", on_behalf_via: "oncall" });
+    expect(Job.continue).toHaveBeenCalledWith(expect.objectContaining({ line: "changed: [approved by john (oncall), for ldap/maria] ok" }));
+  });
+
+  test("a member's reject for maria, said with the group ; without it, refused", async () => {
+    delegations = [{ id: 7, user: "ldap/maria", delegate_type: "group", delegate_to: "ldap/Ops", start: "2000-01-01", end: "2999-12-31" }];
+    waitingJob(1, { message: "Go?", roles: ["dbas"] });
+    await expect(Job.reject(john, 1, "no")).rejects.toMatchObject({ name: "AccessDeniedError" });
+    await Job.reject(opsJohn, 1, "not now");
+    expect(Job.printJobOutput).toHaveBeenCalledWith("changed: [rejected by john (ldap/Ops), for ldap/maria] not now", "stderr", 1, 4);
+  });
+
+  test("Delegated to me : the delegations to the user's group and role too, never their own", async () => {
+    delegations = [
+      { id: 7, user: "ldap/maria", delegate_type: "group", delegate_to: "ldap/Ops", start: "2000-01-01", end: "2999-12-31" },
+      { id: 8, user: "ldap/carl", delegate_type: "role", delegate_to: "oncall", start: "2000-01-01", end: "2999-12-31" },
+      { id: 9, user: "ldap/john", delegate_type: "group", delegate_to: "ldap/Ops", start: "2000-01-01", end: "2999-12-31" },
+    ];
+    const { mine, toMe } = await ApprovalDelegation.findFor(opsJohn);
+    expect(toMe.map((d) => d.id)).toEqual([7, 8]);
+    expect(mine.map((d) => d.id)).toEqual([9]);
+  });
+
+  test("the header's count : the jobs of the users a member stands in for", async () => {
+    delegations = [{ id: 7, user: "ldap/maria", delegate_type: "group", delegate_to: "ldap/Ops", start: "2000-01-01", end: "2999-12-31" }];
+    waitingJob(1, { message: "Go?", roles: ["dbas"] });
+    const db = (await import("../src/models/db.model.js")).default;
+    const real = db.do;
+    vi.spyOn(db, "do").mockImplementation(async (sql, params) => (sql.startsWith("SELECT id, approval FROM") ? [...jobs.values()] : real(sql, params)));
+    expect(await Job.findApprovals(opsJohn)).toBe(1);
+    expect(await Job.findApprovals(john)).toBe(0);
+  });
+
+  test("the jobs list says which a member may vote on (approver), for Mine to approve", async () => {
+    delegations = [{ id: 7, user: "ldap/maria", delegate_type: "group", delegate_to: "ldap/Ops", start: "2000-01-01", end: "2999-12-31" }];
+    waitingJob(1, { message: "Go?", roles: ["dbas"] });
+    waitingJob(2, { message: "Go?", roles: ["ops-leads"] });
+    const db = (await import("../src/models/db.model.js")).default;
+    const real = db.do;
+    vi.spyOn(db, "do").mockImplementation(async (sql, params) => (/^SELECT id,form,target,status/.test(sql) ? [...jobs.values()].map((j) => ({ ...j })) : real(sql, params)));
+    const rows = await Job.findAll({ ...opsJohn, options: {} }, 10);
+    expect(rows.map((r) => [r.id, r.approver])).toEqual([[1, true], [2, false]]);
+    const outsider = await Job.findAll({ ...john, options: {} }, 10);
+    expect(outsider.map((r) => r.approver)).toEqual([false, false]);
+  });
+
+  test("the channels say it too : john (ldap/Ops), for ldap/maria", async () => {
+    const { whoOf } = await import("../src/models/approvalMessage.model.js");
+    expect(whoOf({ user: "john", on_behalf_of: "ldap/maria", on_behalf_via: "ldap/Ops" })).toMatch(/^john \(ldap\/Ops\).*ldap\/maria/);
+  });
+
+  test("the schema : delegate_type and on_behalf_via, on a fresh install and by the 7 patch", () => {
+    for (const file of ["src/db/create_schema_and_tables.sql", "src/db/create_approval_delegations_table.sql"]) expect(read(file), file).toMatch(/`delegate_type` varchar\(10\) NOT NULL DEFAULT 'user'/);
+    for (const file of ["src/db/create_schema_and_tables.sql", "src/db/create_approval_votes_table.sql"]) expect(read(file), file).toMatch(/`on_behalf_via` varchar\(271\) DEFAULT NULL/);
+    const schema = read("src/models/schema.model.js");
+    expect(schema).toMatch(/addColumn\("approval_delegations", "delegate_type", "varchar\(10\)", false, "'user'"\)/);
+    expect(schema).toMatch(/addColumn\("approval_votes", "on_behalf_via", "varchar\(271\)", true, "NULL"\)/);
+    expect(schema).toMatch(/'approval_delegations\.delegate_type'/);
+  });
+});
+
 describe("the schema, the seed and the repositories", () => {
   test("its table on a fresh install and by the 7 patch ; the vote's on_behalf_of", () => {
     for (const file of ["src/db/create_schema_and_tables.sql", "src/db/create_approval_delegations_table.sql"]) {
@@ -283,6 +388,18 @@ describe("the schema, the seed and the repositories", () => {
     expect(fileKeyOf("delegations")).toBe("controller_approval_delegations");
     const { default: desc } = await import("../src/lib/repoObjects/delegations.js");
     expect(desc.nameField((k) => ({ user: "ldap/maria", start: "2026-12-24" })[k])).toBe("ldap/maria from 2026-12-24");
+  });
+
+  test("delegate_type : before delegate_to in a file, user when left out, an unknown one refused", async () => {
+    const { validateSeed } = await import("../src/lib/seed-schema.js");
+    const { default: desc } = await import("../src/lib/repoObjects/delegations.js");
+    expect(desc.keyOrder.indexOf("delegate_type")).toBe(desc.keyOrder.indexOf("delegate_to") - 1);
+    const item = { user: "ldap/maria", delegate_type: "group", delegate_to: "ldap/DBAs", start: "2026-12-24", end: "2027-01-06" };
+    expect(() => validateSeed({ approval_delegations: { items: [item] } })).not.toThrow();
+    expect(() => validateSeed({ approval_delegations: { items: [{ ...item, delegate_type: "team" }] } })).toThrow();
+    const parsed = desc.parseEntry({ user: "ldap/maria", delegate_to: "ldap/john", start: "2026-12-24", end: "2027-01-06" });
+    expect(parsed.errors || []).toEqual([]);
+    expect(canonical(parsed.object)).toMatchObject({ delegate_type: "user", delegate_to: "ldap/john" });
   });
 
   test("the role option, on unless a role turns it off", async () => {

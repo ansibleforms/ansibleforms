@@ -1069,6 +1069,8 @@ CREATE TABLE `approval_delegations` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   -- whose approvals are delegated, and who approves for them
   `user` varchar(271) NOT NULL,
+  -- who approves for them : a user (type/username), a group (type/group) or a role (its name)
+  `delegate_type` varchar(10) NOT NULL DEFAULT 'user',
   `delegate_to` varchar(271) NOT NULL,
   `start` date NOT NULL,
   `end` date NOT NULL,
@@ -1135,6 +1137,9 @@ CREATE TABLE `approval_votes` (
   -- the user the voter voted for, as their delegate (type/username, models/approvalDelegation.model.js) ;
   -- NULL for a vote of the voter's own
   `on_behalf_of` varchar(271) DEFAULT NULL,
+  -- the group or role through which the voter stands in for that user ; NULL for a delegation to
+  -- them by name
+  `on_behalf_via` varchar(271) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   -- one vote per user and approval point

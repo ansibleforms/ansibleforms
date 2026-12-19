@@ -19,6 +19,9 @@ CREATE TABLE `approval_votes` (
   -- the user the voter voted for, as their delegate (type/username, models/approvalDelegation.model.js) ;
   -- NULL for a vote of the voter's own
   `on_behalf_of` varchar(271) DEFAULT NULL,
+  -- the group or role through which the voter stands in for that user ; NULL for a delegation to
+  -- them by name
+  `on_behalf_via` varchar(271) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   -- one vote per user and approval point

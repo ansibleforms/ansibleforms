@@ -2268,7 +2268,7 @@
       - showJobs: The user can see the jobs page. Default true.
       - showArtifacts: The user can see the artifacts an AWX job returns. Default true.
       - allowFileUploads: The user can upload files through a form's file fields. Without it the field is read-only and the upload is refused. Default true. (Added in 7.3.0)
-      - allowApprovalDelegation: The user can hand their approvals to another user for a while (Profile > Approvals): the delegate approves or rejects for them. Default true. (Added in 7.12.0)
+      - allowApprovalDelegation: The user can hand their approvals to another user, a group or a role for a while (Profile > Approvals): the delegate approves or rejects for them. Default true. (Added in 7.12.0)
       - allowApiTokens: The user can make API tokens (Profile > API token), living up to API_TOKEN_MAX_DAYS. Default true for an admin, else false (true for a role that only sets extendedTokenExpiration, as before this option). (Added in 7.3.0)
       - extendedTokenExpiration: With allowApiTokens, the user can also make API tokens that never expire. Default false.
       - showAllJobLogs: The user can see all job logs (not only his own) (Added in 5.0.9)
@@ -2499,7 +2499,7 @@
           - showJobs: The user can see the jobs page. Default true.
           - showArtifacts: The user can see the artifacts an AWX job returns. Default true.
           - allowFileUploads: The user can upload files through a form's file fields. Without it the field is read-only and the upload is refused. Default true. (Added in 7.3.0)
-          - allowApprovalDelegation: The user can hand their approvals to another user for a while (Profile > Approvals): the delegate approves or rejects for them. Default true. (Added in 7.12.0)
+          - allowApprovalDelegation: The user can hand their approvals to another user, a group or a role for a while (Profile > Approvals): the delegate approves or rejects for them. Default true. (Added in 7.12.0)
           - allowApiTokens: The user can make API tokens (Profile > API token), living up to API_TOKEN_MAX_DAYS. Default true for an admin, else false (true for a role that only sets extendedTokenExpiration, as before this option). (Added in 7.3.0)
           - extendedTokenExpiration: With allowApiTokens, the user can also make API tokens that never expire. Default false.
           - showAllJobLogs: The user can see all job logs (not only his own) (Added in 5.0.9)
@@ -6739,7 +6739,7 @@
             short: The approvers needed
             description: |
               How many distinct users must approve before the job runs, as Ascender's quorum. Until then the job keeps waiting, and each approval shows in its output (`approved by alice, 1 of 2`) and its votes.
-              A delegate's vote counts for the user they stand in for (Profile > Approvals): a user counts once, whoever voted for them (`approved by john, for ldap/maria`).
+              A delegate's vote counts for the user they stand in for (Profile > Approvals): a user counts once, whoever voted for them (`approved by john, for ldap/maria`). A delegation may go to a group or a role (`delegate_type: group` or `role`): any member of the group, or holder of the role, may then vote for that user, and the output says which (`approved by john (ldap/DBAs), for ldap/maria`).
               A single reject ends it, however many approved before. Each user votes once on an approval: who approved does not reject afterwards. An admin counts as one approver.
               A workflow's approval node may say its own (`required_approvals`, Ascender's), else it takes this one. (Added in 7.12.0)
           - name: timeout
@@ -7718,7 +7718,7 @@
       | `controller_groups:` | a list of local groups, each found by its `name`, listing its members | `- name: ops` |
       | `controller_users:` | a list of users, each found by its `type` (local when not said) and `username` | `- username: alice` |
       | `controller_disclaimer:` | a list of versions, each found by its `version` | `- version: 2` |
-      | `controller_approval_delegations:` | a list of approval delegations, each found by its `user` and `start` | `- user: ldap/maria` |
+      | `controller_approval_delegations:` | a list of approval delegations, each found by its `user` and `start`; `delegate_type` (`user`, `group` or `role`, `user` when left out) says what `delegate_to` names | `- user: ldap/maria` |
       | `controller_general:`, `controller_mcp:`, `controller_ssh:`, `controller_chat_assistant:`, `controller_defaults:`, `controller_logo:`, `controller_icon:`, `controller_name:`, `controller_links:` | one map, what the app has one of | `default_theme: dark` |
       | `controller_roles:`, `controller_categories:`, `controller_constants:` | the base configuration's key, as before | |
 

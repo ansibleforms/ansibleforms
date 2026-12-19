@@ -3,15 +3,18 @@
 /*                                                                */
 /*  The profile's Approvals view : the user's approval            */
 /*  delegations (server/src/models/approvalDelegation.model.js),  */
-/*  a user away handing their approvals to another for a while,   */
+/*  a user away handing their approvals to another user, to the   */
+/*  members of a group or to the holders of a role for a while,   */
 /*  in two tabs (the page's, lib/delegations.js delegationTabs),  */
 /*  each a table as the other lists have : its search, columns    */
 /*  and export on the page's title line, its pager under it.      */
 /*    My delegations : those that have not ended, each to remove  */
 /*      (one kept in a repository or by the config seed is        */
 /*      changed there, said on its row) ; New delegation (the     */
-/*      page's button, openNew) asks to whom, from, to and why.   */
-/*    Delegated to me : who hands me their approvals, read only.  */
+/*      page's button, openNew) asks what to (Delegate to : User, */
+/*      Group, Role, the name field following it), from, to, why. */
+/*    Delegated to me : who hands me their approvals, by name or  */
+/*      through one of my groups or roles, read only.             */
 /*  A user whose roles turn allowApprovalDelegation off is told   */
 /*  so instead of the New button.                                 */
 /*                                                                */
@@ -26,12 +29,20 @@
 /*  @expose openNew - opens the New delegation dialog             */
 /*                                                                */
 /******************************************************************/
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import axios from 'axios';
 import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import Helpers from '@/lib/Helpers';
-import { delegationColumns, keptElsewhere, userRefOf } from '@/lib/delegations';
+import {
+  delegationColumns,
+  keptElsewhere,
+  delegateField,
+  delegateRefOf,
+  delegateSuggestions,
+  delegateTypeChoices,
+} from '@/lib/delegations';
+import { useAppStore } from '@/stores/app';
 import { tableButtons } from '@/lib/titleButtons';
 import { pagerSkeleton } from '@/lib/pageSkeleton';
 import { useRoute } from 'vue-router';
@@ -44,6 +55,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['allowed', 'counts']);
 const { t } = useI18n();
+const store = useAppStore();
 
 // ─── the delegations ──────────────────────────────────────────────────────────
 const mine = ref([]);
@@ -78,18 +90,34 @@ onMounted(load);
 
 // the tab open : Delegated to me, else the user's own
 const toMeOpen = computed(() => props.tab === 'to-me');
-// the columns : to whom (mine), whose (to me), from, to, why
+// the columns : to whom (mine), whose and to whom (to me : the user, or one of their groups or
+// roles), from, to, why
 const mineColumns = computed(() => delegationColumns(t));
-const toMeColumns = computed(() => delegationColumns(t, { user: true, delegate: false }));
+const toMeColumns = computed(() => delegationColumns(t, { user: true }));
 
 // ─── New delegation ───────────────────────────────────────────────────────────
 const dialog = ref(false);
-const form = ref({ delegate_to: '', start: '', end: '', comment: '' });
+const form = ref({ delegate_type: 'user', delegate_to: '', start: '', end: '', comment: '' });
 const saving = ref(false);
+// the type choices, and the name field as the type chosen has it (label, icon, example, help)
+const typeChoices = computed(() => delegateTypeChoices(t));
+const nameField = computed(() => delegateField(t, form.value.delegate_type, { mine: true }));
+// the names offered for the type chosen, where the user may list them ; typing stays free
+const suggestions = ref([]);
+watch(
+  () => [dialog.value, form.value.delegate_type],
+  async ([open, type]) => {
+    suggestions.value = [];
+    if (!open) return;
+    const names = await delegateSuggestions(type, store.profile);
+    // still the type asked for (another may have been chosen meanwhile)
+    if (form.value.delegate_type === type) suggestions.value = names;
+  },
+);
 // what is wrong with what is typed, said under its field
 const problem = computed(() => {
   const f = form.value;
-  if (!userRefOf(f.delegate_to)) return 'delegate_to';
+  if (!delegateRefOf(f.delegate_type, f.delegate_to)) return 'delegate_to';
   if (!f.start) return 'start';
   if (!f.end || f.end < f.start) return 'end';
   return null;
@@ -97,7 +125,7 @@ const problem = computed(() => {
 
 /** Opens the New delegation dialog, from today to today. */
 function openNew() {
-  form.value = { delegate_to: '', start: today.value, end: today.value, comment: '' };
+  form.value = { delegate_type: 'user', delegate_to: '', start: today.value, end: today.value, comment: '' };
   dialog.value = true;
 }
 defineExpose({ openNew });
@@ -113,7 +141,13 @@ async function save() {
   saving.value = true;
   try {
     const f = form.value;
-    await axios.post(URL, { delegate_to: userRefOf(f.delegate_to), start: f.start, end: f.end, comment: f.comment });
+    await axios.post(URL, {
+      delegate_type: f.delegate_type,
+      delegate_to: delegateRefOf(f.delegate_type, f.delegate_to),
+      start: f.start,
+      end: f.end,
+      comment: f.comment,
+    });
     toast.success(t('delegations.added'));
     dialog.value = false;
     await load();
@@ -161,23 +195,39 @@ const keptPager = pagerSkeleton(useRoute().path);
       <BsButton icon="trash" colorClass="danger" @click="remove()">{{ t('delegations.remove') }}</BsButton>
     </template>
   </BsModal>
-  <!-- New delegation : to whom, from, to, why ; each label above its field, its icon on the left -->
+  <!-- New delegation : what to (a user, a group, a role) and which, from, to, why ; each label
+       above its field, its icon on the left -->
   <BsModal v-if="dialog" size="md" icon="user-clock" @close="dialog = false">
     <template #title>{{ t('delegations.new') }}</template>
     <template #default>
+      <BsInput
+        type="select"
+        v-model="form.delegate_type"
+        :label="t('delegations.delegateTo')"
+        icon="user-check"
+        :values="typeChoices"
+        :isFloating="false"
+        :help="t('delegations.delegateTypeHelp')"
+      />
       <div class="mb-3">
-        <label class="form-label fw-bold" for="af-deleg-to">{{ t('delegations.delegateTo') }}</label>
+        <label class="form-label fw-bold" for="af-deleg-to">{{ nameField.label }}</label>
         <div class="input-group">
-          <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="user-check" /></span>
+          <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" :icon="nameField.icon" /></span>
           <input
             id="af-deleg-to"
             v-model="form.delegate_to"
             class="form-control"
-            placeholder="ldap/maria"
+            list="af-deleg-to-options"
+            autocomplete="off"
+            :placeholder="nameField.placeholder"
             :class="{ 'is-invalid': form.delegate_to && problem === 'delegate_to' }"
           />
         </div>
-        <div class="form-text">{{ t('delegations.delegateToHelp') }}</div>
+        <!-- the names offered, where the user may list them -->
+        <datalist id="af-deleg-to-options">
+          <option v-for="n in suggestions" :key="n" :value="n" />
+        </datalist>
+        <div class="form-text">{{ nameField.help }}</div>
       </div>
       <div class="mb-3">
         <label class="form-label fw-bold" for="af-deleg-start">{{ t('delegations.start') }}</label>

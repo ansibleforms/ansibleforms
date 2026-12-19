@@ -9,8 +9,11 @@
 // nobody when either of them is blocked or when a role of the user turns allowApprovalDelegation
 // off.
 //
-// Users are written type/username, as the roles write them (local/bob, ldap/maria) ; a bare name
-// is a local user, entraid/ is azuread/ (lib/directoryTypes.js memberRef). Kept in the
+// A delegation goes to a user, a group or a role (delegate_type) : to a group, any member of it
+// may approve for the user, to a role, anyone who holds it, both as they are when they vote.
+// Users and groups are written type/name, as the roles write them (local/bob, ldap/maria,
+// ldap/DBAs) ; a bare name is a local one, entraid/ is azuread/ (lib/directoryTypes.js
+// memberRef) ; a role by its name (dba). Kept in the
 // approval_delegations table ; made in the app (Profile > Approvals, Settings > Access >
 // Delegations), by a repository's controller_approval_delegations: (lib/repoObjects/delegations.js)
 // or by the config seed's approval_delegations: section, those two read only in the app.
@@ -20,7 +23,7 @@ import User from "./user.model.js";
 import Form from "./form.model.js";
 import Errors from "../lib/errors.js";
 import logger from "../lib/logger.js";
-import { memberRef } from "../lib/directoryTypes.js";
+import { memberRef, memberRefs } from "../lib/directoryTypes.js";
 
 // ===========================================================================
 // CONSTANTS
@@ -28,10 +31,13 @@ import { memberRef } from "../lib/directoryTypes.js";
 
 export const TABLE = "AnsibleForms.`approval_delegations`";
 const COLUMNS =
-  "id, `user`, delegate_to, DATE_FORMAT(`start`, '%Y-%m-%d') AS `start`, DATE_FORMAT(`end`, '%Y-%m-%d') AS `end`, comment, repository, repo_file, created_by";
+  "id, `user`, delegate_type, delegate_to, DATE_FORMAT(`start`, '%Y-%m-%d') AS `start`, DATE_FORMAT(`end`, '%Y-%m-%d') AS `end`, comment, repository, repo_file, created_by";
 
 // the role option that lets a user's approvals be delegated : on unless a role turns it off
 export const DELEGATION_OPTION = "allowApprovalDelegation";
+
+// whom a delegation goes to : a user, the members of a group, or the holders of a role
+export const DELEGATE_TYPES = ["user", "group", "role"];
 
 // a day as the files and the API write it
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -54,6 +60,52 @@ export function userRef(text) {
   const t = String(text ?? "").trim();
   if (!t) return "";
   return memberRef(t.includes("/") ? t : `local/${t}`);
+}
+
+/**
+ * A group as delegations name it : type/group, a bare name being a local group, Entra ID as the
+ * app stores it (azuread/).
+ *
+ * Args:
+ *   text (any): the group as written (ldap/DBAs, admins).
+ *
+ * Returns:
+ *   string: the group (ldap/DBAs, local/admins) ; '' for none.
+ */
+export const groupRef = (text) => userRef(text);
+
+/**
+ * Whom a delegation goes to, as it is kept : a user or a group as type/name, a role by its name.
+ *
+ * Args:
+ *   type (string): user, group or role.
+ *   text (any): the delegate as written.
+ *
+ * Returns:
+ *   string: the delegate ; '' for none.
+ */
+export function delegateRef(type, text) {
+  if (type === "role") return String(text ?? "").trim();
+  return type === "group" ? groupRef(text) : userRef(text);
+}
+
+/**
+ * Whether a delegation goes to a user : to them by name, to one of their groups, or to one of
+ * their roles, as they are now (a signed-in user's, or asUser's).
+ *
+ * Args:
+ *   d (object): the delegation, { delegate_type, delegate_to }.
+ *   user (object): the user, { type, username, groups, roles }.
+ *
+ * Returns:
+ *   boolean: true when the user may approve for the delegation's user.
+ */
+export function reaches(d, user) {
+  if (!d || !user?.username) return false;
+  const type = d.delegate_type || "user";
+  if (type === "group") return memberRefs((user.groups || []).filter((g) => typeof g === "string")).includes(d.delegate_to);
+  if (type === "role") return (user.roles || []).includes(d.delegate_to);
+  return d.delegate_to === refOf(user);
 }
 
 /**
@@ -141,12 +193,14 @@ export const nameOf = (d) => `${userRef(d?.user)} from ${dayOf(d?.start)}`;
  *   d (object): the delegation as given.
  *
  * Returns:
- *   object: { user, delegate_to, start, end, comment }.
+ *   object: { user, delegate_type, delegate_to, start, end, comment } ; no type is a user.
  */
 export function canonical(d) {
   const out = { ...d };
   if (d.user !== undefined) out.user = userRef(d.user);
-  if (d.delegate_to !== undefined) out.delegate_to = userRef(d.delegate_to);
+  const given = d.delegate_type === undefined || d.delegate_type === null || d.delegate_type === "" ? "user" : String(d.delegate_type).trim().toLowerCase();
+  out.delegate_type = given;
+  if (d.delegate_to !== undefined) out.delegate_to = DELEGATE_TYPES.includes(given) ? delegateRef(given, d.delegate_to) : String(d.delegate_to ?? "").trim();
   if (d.start !== undefined) out.start = dayOf(d.start);
   if (d.end !== undefined) out.end = dayOf(d.end);
   if (d.comment !== undefined) out.comment = d.comment === null ? "" : String(d.comment);
@@ -165,8 +219,14 @@ export function canonical(d) {
 export function problemsOf(d) {
   const problems = [];
   if (!d.user || !/^[^/]+\/.+/.test(d.user)) problems.push("user: give the user whose approvals are delegated (type/username)");
-  if (!d.delegate_to || !/^[^/]+\/.+/.test(d.delegate_to)) problems.push("delegate_to: give the user who approves for them (type/username)");
-  if (d.user && d.user === d.delegate_to) problems.push("delegate_to: a user cannot delegate to themselves");
+  const type = d.delegate_type || "user";
+  if (!DELEGATE_TYPES.includes(type)) problems.push(`delegate_type: user, group or role, not ${type}`);
+  else if (type === "role") {
+    if (!d.delegate_to) problems.push("delegate_to: give the role whose holders approve for them");
+  } else if (!d.delegate_to || !/^[^/]+\/.+/.test(d.delegate_to)) {
+    problems.push(type === "group" ? "delegate_to: give the group whose members approve for them (type/group)" : "delegate_to: give the user who approves for them (type/username)");
+  }
+  if (type === "user" && d.user && d.user === d.delegate_to) problems.push("delegate_to: a user cannot delegate to themselves");
   if (!d.start) problems.push("start: give the first day (YYYY-MM-DD)");
   if (!d.end) problems.push("end: give the last day (YYYY-MM-DD)");
   if (d.start && d.end && d.end < d.start) problems.push("end: the last day comes before the first");
@@ -315,10 +375,11 @@ ApprovalDelegation.findById = async function (id) {
 };
 
 /**
- * A user's own delegations and those to them that have not ended.
+ * A user's own delegations and those to them that have not ended : to them by name, to one of
+ * their groups or to one of their roles (reaches).
  *
  * Args:
- *   user (object): the signed-in user, { type, username }.
+ *   user (object): the signed-in user, { type, username, groups, roles }.
  *   now (Date): the moment.
  *
  * Returns:
@@ -327,10 +388,11 @@ ApprovalDelegation.findById = async function (id) {
 ApprovalDelegation.findFor = async function (user, now = new Date()) {
   const me = refOf(user);
   const day = await today(now);
-  const rows = (await mysql.do(`SELECT ${COLUMNS} FROM ${TABLE} WHERE (\`user\` = ? OR delegate_to = ?) AND \`end\` >= ? ORDER BY \`start\``, [me, me, day])) || [];
+  // every delegation not ended : few, and a group's or a role's are matched here, not in SQL
+  const rows = (await mysql.do(`SELECT ${COLUMNS} FROM ${TABLE} WHERE \`end\` >= ? ORDER BY \`start\``, [day])) || [];
   return {
     mine: rows.filter((r) => r.user === me).map((r) => ({ ...r, name: nameOf(r) })),
-    toMe: rows.filter((r) => r.delegate_to === me).map((r) => ({ ...r, name: nameOf(r) })),
+    toMe: rows.filter((r) => r.user !== me && reaches(r, user)).map((r) => ({ ...r, name: nameOf(r) })),
     today: day,
   };
 };
@@ -366,7 +428,7 @@ ApprovalDelegation.check = async function (d, id = null, opts = {}) {
  * Keeps a new delegation.
  *
  * Args:
- *   data (object): { user, delegate_to, start, end, comment }.
+ *   data (object): { user, delegate_type, delegate_to, start, end, comment }.
  *   opts (object): { by (who made it, type/username), fromRepo }.
  *
  * Returns:
@@ -375,8 +437,9 @@ ApprovalDelegation.check = async function (d, id = null, opts = {}) {
 ApprovalDelegation.create = async function (data, opts = {}) {
   const d = canonical({ comment: "", ...data });
   await ApprovalDelegation.check(d, null, opts);
-  const res = await mysql.do(`INSERT INTO ${TABLE} (\`user\`, delegate_to, \`start\`, \`end\`, comment, created_by) VALUES (?,?,?,?,?,?)`, [
+  const res = await mysql.do(`INSERT INTO ${TABLE} (\`user\`, delegate_type, delegate_to, \`start\`, \`end\`, comment, created_by) VALUES (?,?,?,?,?,?,?)`, [
     d.user,
+    d.delegate_type,
     d.delegate_to,
     d.start,
     d.end,
@@ -405,7 +468,7 @@ ApprovalDelegation.update = async function (data, id, opts = {}) {
   if (!row) throw new Errors.NotFoundError(`Approval delegation ${id} not found`);
   const d = canonical({ ...row, ...data });
   await ApprovalDelegation.check(d, Number(id), opts);
-  await mysql.do(`UPDATE ${TABLE} SET \`user\` = ?, delegate_to = ?, \`start\` = ?, \`end\` = ?, comment = ? WHERE id = ?`, [d.user, d.delegate_to, d.start, d.end, d.comment || null, id]);
+  await mysql.do(`UPDATE ${TABLE} SET \`user\` = ?, delegate_type = ?, delegate_to = ?, \`start\` = ?, \`end\` = ?, comment = ? WHERE id = ?`, [d.user, d.delegate_type, d.delegate_to, d.start, d.end, d.comment || null, id]);
 };
 
 /**
@@ -422,17 +485,20 @@ ApprovalDelegation.delete = async function (id) {
 };
 
 /**
- * The users a user stands in for today : the active delegations to them, whose user is not
- * blocked, whose roles allow delegating, and when the delegate is not blocked either. Each with
- * their roles and groups as the app knows them today (asUser), for the approval checks
- * (lib/approvalStages.js). A delegate's own delegations are never handed on.
+ * The users a user stands in for today : the active delegations to them (by name, to one of
+ * their groups or to one of their roles as they are now, reaches), whose user is not blocked,
+ * whose roles allow delegating, and when the delegate is not blocked either. Each with their
+ * roles and groups as the app knows them today (asUser), for the approval checks
+ * (lib/approvalStages.js), and the group or role it came through (via, null for one by name). A
+ * delegate's own delegations are never handed on, and a user never stands in for themselves (a
+ * member of the group they delegate to).
  *
  * Args:
- *   user (object): the signed-in user, { type, username }.
+ *   user (object): the signed-in user, { type, username, groups, roles }.
  *   now (Date): the moment.
  *
  * Returns:
- *   Promise<object[]>: the users, { type, username, roles, groups, options } ; none on an error
+ *   Promise<object[]>: the users, { type, username, roles, groups, options, via } ; none on an error
  *     (logged), so a page never fails for it.
  */
 ApprovalDelegation.delegatorsOf = async function (user, now = new Date()) {
@@ -440,7 +506,9 @@ ApprovalDelegation.delegatorsOf = async function (user, now = new Date()) {
   try {
     const me = refOf(user);
     const day = await today(now);
-    const rows = (await mysql.do(`SELECT \`user\` FROM ${TABLE} WHERE delegate_to = ? AND \`start\` <= ? AND \`end\` >= ?`, [me, day, day])) || [];
+    const rows = ((await mysql.do(`SELECT \`user\`, delegate_type, delegate_to FROM ${TABLE} WHERE \`start\` <= ? AND \`end\` >= ?`, [day, day])) || []).filter(
+      (r) => r.user !== me && reaches(r, user)
+    );
     if (!rows.length) return [];
     const self = await principalOf(me);
     if (self.blocked) return [];
@@ -449,7 +517,7 @@ ApprovalDelegation.delegatorsOf = async function (user, now = new Date()) {
     for (const r of rows) {
       const u = await asUser(r.user, roles);
       if (u.blocked || !mayDelegate(u)) continue;
-      out.push(u);
+      out.push({ ...u, via: r.delegate_type && r.delegate_type !== "user" ? r.delegate_to : null });
     }
     return out;
   } catch (err) {
