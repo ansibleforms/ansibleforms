@@ -33,6 +33,8 @@ import { useI18n } from 'vue-i18n';
 import Helpers from '@/lib/Helpers';
 import { delegationColumns, keptElsewhere, userRefOf } from '@/lib/delegations';
 import { tableButtons } from '@/lib/titleButtons';
+import { pagerSkeleton } from '@/lib/pageSkeleton';
+import { useRoute } from 'vue-router';
 
 const URL = '/api/v2/profile/delegations';
 const props = defineProps({
@@ -145,6 +147,8 @@ async function remove() {
     removing.value = null;
   }
 }
+// the pager under the card as it was left (lib/pageShape.js), grey while the lists are read
+const keptPager = pagerSkeleton(useRoute().path);
 </script>
 <template>
   <!-- Remove : asked first -->
@@ -213,10 +217,16 @@ async function remove() {
 
   <!-- while the lists are read : the open tab's table, and its search and buttons on the title
        line, grey (lib/titleButtons.js), so nothing moves when they come -->
-  <AppSkeleton v-if="!loaded" shape="table" :count="1" />
-  <Teleport v-if="!loaded && toolbarTo" defer :to="toolbarTo">
-    <AppSkeleton shape="buttons" :widths="tableButtons('delegations', { selectable: false })" :delay="0" />
-  </Teleport>
+  <template v-if="!loaded">
+    <AppSkeleton shape="table" :count="1" />
+    <Teleport v-if="toolbarTo" defer :to="toolbarTo">
+      <AppSkeleton shape="buttons" :widths="tableButtons('delegations', { selectable: false })" :delay="0" />
+    </Teleport>
+    <!-- the pager under the card, grey, as the page's placeholder drew it -->
+    <Teleport v-if="pagerTo && keptPager" defer :to="pagerTo">
+      <AppSkeleton shape="pager" :pager="keptPager" />
+    </Teleport>
+  </template>
   <!-- Delegated to me : who hands me their approvals, read only -->
   <BsDataTable
     v-else-if="toMeOpen"

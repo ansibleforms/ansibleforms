@@ -13,6 +13,10 @@
 /*            current address's                                  */
 /*      delay: Number - milliseconds before the placeholders show */
 /*             (AppSkeleton) ; 0 at start-up                      */
+/*      tabs: Array - a record's page while it reads its record : */
+/*            its tabs, { icon, label, key }, drawn when the page */
+/*            was not kept as it was left (lib/pageShape.js)      */
+/*      activeTab: String - with tabs : the open one's key        */
 /*                                                                */
 /*  @slots:                                                       */
 /*      default - the content, in place of the parts' placeholders */
@@ -28,7 +32,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAppStore } from '@/stores/app';
 import BaseUrl from '@/lib/BaseUrl';
-import { pageSkeleton } from '@/lib/pageSkeleton';
+import { pageSkeleton, withOwnTabs } from '@/lib/pageSkeleton';
 
 // INIT
 
@@ -40,12 +44,20 @@ const store = useAppStore();
 const props = defineProps({
   page: { type: Object, default: null },
   delay: { type: Number, default: 150 },
+  tabs: { type: Array, default: null },
+  activeTab: { type: String, default: null },
 });
 
 // the page's look : given, or the address's (read from the window : the router may not have
 // read it yet)
-const look = computed(
-  () => props.page || pageSkeleton(window.location.pathname.slice(BaseUrl.length) || '/', i18n, store.profile?.options),
+// (a record's page reading its record : its own tabs, the open one too, when they were not kept
+// as it was left)
+const look = computed(() =>
+  withOwnTabs(
+    props.page || pageSkeleton(window.location.pathname.slice(BaseUrl.length) || '/', i18n, store.profile?.options),
+    props.tabs,
+    props.activeTab,
+  ),
 );
 // the title as AppSettings takes it : its last step known (a title of one step), its steps
 const last = computed(() => look.value?.crumbs?.at(-1) || {});

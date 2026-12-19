@@ -36,7 +36,6 @@ import {
 } from '@/lib/repositoryUsage';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
-import { recordButtons } from '@/lib/recordButtons';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import Helpers from '@/lib/Helpers';
 import { useAppStore } from '@/stores/app';
@@ -452,7 +451,7 @@ onMounted(async () => {
     <!-- a title from the first frame (a space until the repository's name is read) : without one
          the title line is left out, and the page jumps when it comes -->
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || repo)"
       icon="fab,git"
       :title="repo?.name || repoName || ' '"
       :crumbs="crumbs"
@@ -477,17 +476,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tabs as grey placeholders -->
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loaded && !repo" class="empty-state">
           <FaIcon icon="fab,git" class="empty-state-icon" />
           <span>{{ t('settings.repositories.notFound', { id: repoId }) }}</span>
         </div>
-        <!-- the record loading : its fields as grey placeholders, where they come -->
-        <AppSkeleton v-else-if="!loaded && !repo" shape="form" :count="3" />
         <div v-else-if="repo && edit && shownTabs.length" class="af-repo-tab">
           <!-- Details : what it is, and where it stands -->
           <template v-if="tabShown('details')">
@@ -760,12 +753,10 @@ onMounted(async () => {
         <BsButton v-if="appStore.isAdmin" icon="trash" @click="askDelete()">{{ t('common.delete') }}</BsButton>
         <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>
       </template>
-      <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
-           height and nothing moves when they come -->
-      <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="recordButtons('repositories', repoId)" />
-      </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

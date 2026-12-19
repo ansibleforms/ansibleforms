@@ -27,7 +27,6 @@ import { useRoleMembership } from '@/composables/useRoleMembership';
 import BsDataTable from '@/components/BsDataTable.vue';
 import { useFormLinks } from '@/composables/useFormLinks';
 import { formPath } from '@/lib/formsPath';
-import { recordButtons } from '@/lib/recordButtons';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 
 const { t } = useI18n();
@@ -322,7 +321,7 @@ onMounted(async () => {
   </BsModal>
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || group)"
       icon="users"
       :title="group?.name || groupId"
       :crumbs="crumbs"
@@ -353,17 +352,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tabs as grey placeholders -->
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loaded && !group" class="empty-state">
           <FaIcon icon="users" class="empty-state-icon" />
           <span>{{ t('settings.groups.groupNotFound', { id: groupId }) }}</span>
         </div>
-        <!-- the record loading : its fields as grey placeholders, where they come -->
-        <AppSkeleton v-else-if="!loaded && !group" shape="form" :count="2" />
         <!-- Details : the name and the description -->
         <div v-if="group && tabShown('details')" class="af-group-details">
           <h6
@@ -546,12 +539,10 @@ onMounted(async () => {
           t('settings.common.save')
         }}</BsButton>
       </template>
-      <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
-           height and nothing moves when they come -->
-      <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="recordButtons('groups', groupId)" />
-      </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

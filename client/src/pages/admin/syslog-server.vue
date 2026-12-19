@@ -26,7 +26,6 @@ import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
-import { recordButtons } from '@/lib/recordButtons';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import BsSwitch from '@/components/BsSwitch.vue';
 
@@ -299,7 +298,7 @@ onMounted(async () => {
   </BsModal>
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || server)"
       icon="tower-broadcast"
       :title="server?.name || serverId"
       :crumbs="crumbs"
@@ -324,17 +323,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tabs as grey placeholders -->
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loaded && !server" class="empty-state">
           <FaIcon icon="tower-broadcast" class="empty-state-icon" />
           <span>{{ t('settings.syslogServers.notFound', { id: serverId }) }}</span>
         </div>
-        <!-- the record loading : its fields as grey placeholders, where they come -->
-        <AppSkeleton v-else-if="!loaded && !server" shape="form" :count="3" />
         <div v-else-if="server && edit" class="af-syslog-tab">
           <!-- a server of the config seed : read only here -->
           <div v-if="managed" class="alert alert-secondary py-2">
@@ -534,12 +527,10 @@ onMounted(async () => {
           <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>
         </template>
       </template>
-      <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
-           height and nothing moves when they come -->
-      <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="recordButtons('syslog', serverId)" />
-      </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

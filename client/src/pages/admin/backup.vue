@@ -176,7 +176,7 @@ onMounted(async () => {
   </BsModal>
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || record)"
       icon="box-archive"
       :title="folder"
       :crumbs="crumbs"
@@ -201,16 +201,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tab as a grey placeholder -->
-      <template v-else-if="!loaded" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loaded && !record" class="empty-state">
           <FaIcon icon="box-archive" class="empty-state-icon" />
           <span>{{ t('admin.backups.pageNotFound', { folder }) }}</span>
         </div>
-        <AppSkeleton v-else-if="!loaded" shape="form" :count="7" />
         <div v-else class="af-backup-details">
           <!-- a folder the backup failed to fill : no dump, so not a restore point -->
           <div v-if="!record.valid && !searching" class="alert alert-warning py-2" role="alert">
@@ -242,12 +237,10 @@ onMounted(async () => {
         <BsButton icon="undo" @click="restoring = record">{{ t('settings.backups.restore') }}</BsButton>
         <BsButton icon="trash" @click="confirmDelete = true">{{ t('common.delete') }}</BsButton>
       </template>
-      <!-- the record loading : its buttons as grey placeholders, so the title line keeps its
-           height and nothing moves when they come -->
-      <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="['downloadBackup', 'restoreBackup', 'delete']" />
-      </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

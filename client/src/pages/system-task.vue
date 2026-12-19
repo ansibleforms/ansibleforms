@@ -441,7 +441,7 @@ onMounted(async () => {
     <main class="d-flex flex-nowrap af-settings-layout">
       <AppJobsSidebar />
       <AppSettings
-        v-if="authenticated"
+        v-if="authenticated && (loaded || task)"
         icon="gears"
         :title="name || taskKey"
         :crumbs="crumbs"
@@ -468,17 +468,12 @@ onMounted(async () => {
             </li>
           </ul>
         </template>
-        <!-- the task loading : its tabs as grey placeholders -->
-        <template v-else-if="!loaded && !searching" #tabs>
-          <AppSkeleton shape="tabs" :tabs="tabs" />
-        </template>
         <template #default>
           <div v-if="loaded && !task" class="empty-state">
             <FaIcon icon="gears" class="empty-state-icon" />
             <span>{{ t('jobs.system.notFound', { key: taskKey }) }}</span>
           </div>
           <!-- the task loading : its fields as grey placeholders, where they come -->
-          <AppSkeleton v-else-if="!loaded && !task" shape="form" :count="3" />
           <div v-else-if="task" class="af-system-tab">
             <!-- Details : what it is, when it runs, how it last went, and what it applies -->
             <template v-if="tabShown('details')">
@@ -642,7 +637,7 @@ onMounted(async () => {
         </template>
       </AppSettings>
       <!-- the user being checked : the title and placeholders where the page comes -->
-      <AppPageSkeleton v-else />
+      <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
     </main>
   </div>
 </template>

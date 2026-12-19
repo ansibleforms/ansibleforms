@@ -25,7 +25,6 @@ import { BUILDERS_PATH, socketPill, noCredentialsText } from '@/config/settings'
 import { tableMatches } from '@/lib/recordSearch';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
-import { recordButtons } from '@/lib/recordButtons';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useAppStore } from '@/stores/app';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
@@ -337,7 +336,7 @@ onMounted(async () => {
   </BsModal>
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || builder)"
       icon="hammer"
       :title="builder?.name || builderId"
       :crumbs="crumbs"
@@ -363,16 +362,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tabs as grey placeholders -->
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loaded && !builder" class="empty-state">
           <FaIcon icon="hammer" class="empty-state-icon" />
           <span>{{ t('settings.builders.notFound', { id: builderId }) }}</span>
         </div>
-        <AppSkeleton v-else-if="!loaded && !builder" shape="form" :count="3" />
         <div v-else-if="builder && edit" class="af-builder-tab">
           <fieldset :disabled="!canManage">
             <!-- Details : what it is called, its connection, whether it takes builds -->
@@ -527,10 +521,10 @@ onMounted(async () => {
           <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>
         </template>
       </template>
-      <template v-else-if="!loaded" #actions>
-        <AppSkeleton shape="buttons" :widths="recordButtons('builders', builderId)" />
-      </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>

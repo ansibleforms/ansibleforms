@@ -27,6 +27,9 @@ import getSettings from '@/config/settings';
 import { roleListColumns, requiredRoleDescription } from '@/config/roles';
 import { fieldColumns } from '@/lib/dataTable';
 import { listColumns } from '@/lib/listSkeleton';
+import { tableButtons } from '@/lib/titleButtons';
+import { pagerSkeleton } from '@/lib/pageSkeleton';
+import { useRoute } from 'vue-router';
 import Helpers from '@/lib/Helpers';
 import BsDataTable from '@/components/BsDataTable.vue';
 
@@ -93,12 +96,26 @@ const tables = computed(() => {
     },
   };
 });
+// the pager under the card as it was left (lib/pageShape.js), grey while the account is read, so
+// it does not leave and come back between the page's placeholder and the table
+const route = useRoute();
+const keptPager = pagerSkeleton(route.path);
 const open = computed(() => tables.value[props.tab] || tables.value.user);
 </script>
 
 <template>
-  <!-- read : a grey table as the lists' while they load -->
-  <AppSkeleton v-if="!account" shape="table" :count="1" :tableColumns="listColumns(`account/${tab}`)" />
+  <!-- read : a grey table as the lists' while they load, and its search and buttons on the title
+       line, grey (lib/titleButtons.js), so the title line does not empty between the page's
+       placeholder and the table -->
+  <template v-if="!account">
+    <AppSkeleton shape="table" :count="1" :tableColumns="listColumns(`account/${tab}`)" />
+    <Teleport v-if="toolbarTo" defer :to="toolbarTo">
+      <AppSkeleton shape="buttons" :widths="tableButtons('account', { selectable: false })" :delay="0" />
+    </Teleport>
+    <Teleport v-if="pagerTo && keptPager" defer :to="pagerTo">
+      <AppSkeleton shape="pager" :pager="keptPager" />
+    </Teleport>
+  </template>
   <!-- the app's data table, as the lists : its header, sorting, its search, columns and export on
        the title line, its pager under the card ; read only -->
   <BsDataTable

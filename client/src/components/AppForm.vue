@@ -34,6 +34,7 @@ import HtmlSanitizer from '@/lib/HtmlSanitizer';
 import TokenStorage from '@/lib/TokenStorage';
 import axios from 'axios';
 import YAML from 'yaml';
+import AppLinkedText from '@/components/AppLinkedText.vue';
 
 // INIT
 //----------------------------------------------------------------
@@ -378,6 +379,23 @@ const fieldHelp = computed(() => {
   });
   return help;
 });
+
+/**
+ * A field's help line as shown : its placeholders filled in when it has any (fieldHelp holds a
+ * computed for those), the help itself otherwise. Its links are made where it is drawn
+ * (AppLinkedText).
+ *
+ * Args:
+ *   name (string): the field's name.
+ *
+ * Returns:
+ *   string: the help line, '' when the field has none.
+ */
+function helpOf(name) {
+  const help = fieldHelp.value[name];
+  const text = help && typeof help === 'object' && 'value' in help ? help.value : help;
+  return text ?? '';
+}
 
 // computed field placeholders with placeholder support
 const fieldPlaceholders = computed(() => {
@@ -2700,9 +2718,7 @@ defineExpose({
                     :showDownloadButton="field.showDownloadButton === true"
                     :hasError="v$.form[field.name].$invalid"
                     :errors="getErrorsToDisplay(field.name)"
-                    :help="
-                      typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
-                    "
+                    :help="helpOf(field.name)"
                     @update:modelValue="evaluateDynamicFields(field.name)"
                   />
                 </div>
@@ -2748,9 +2764,7 @@ defineExpose({
                     :sticky="field.sticky || false"
                     :horizontal="field.horizontal || false"
                     :errors="getErrorsToDisplay(field.name)"
-                    :help="
-                      typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
-                    "
+                    :help="helpOf(field.name)"
                   />
                   <!-- raw query data -->
                   <div
@@ -2781,9 +2795,7 @@ defineExpose({
                     "
                     :errors="getErrorsToDisplay(field.name)"
                     :values="field.values"
-                    :help="
-                      typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
-                    "
+                    :help="helpOf(field.name)"
                   />
                 </div>
 
@@ -2809,9 +2821,7 @@ defineExpose({
                       :required="field.required"
                       @change="evaluateDynamicFields(field.name)"
                       :errors="getErrorsToDisplay(field.name)"
-                      :help="
-                        typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
-                      "
+                      :help="helpOf(field.name)"
                     />
                     <BsInputForForm
                       v-else
@@ -2824,9 +2834,7 @@ defineExpose({
                       :name="field.name"
                       :isHtml="field.isHtml"
                       :errors="getErrorsToDisplay(field.name)"
-                      :help="
-                        typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
-                      "
+                      :help="helpOf(field.name)"
                     />
                   </div>
                   <!-- expression raw data -->
@@ -2910,10 +2918,8 @@ defineExpose({
                         getErrorsToDisplay(field.name)[0].$params?.description
                       }}
                     </div>
-                    <div class="form-text" v-if="fieldHelp[field.name]">
-                      {{
-                        typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
-                      }}
+                    <div class="form-text" v-if="helpOf(field.name)">
+                      <AppLinkedText :text="helpOf(field.name)" />
                     </div>
                   </div>
                   <!-- YAML without subform: normal editor -->
@@ -2928,9 +2934,7 @@ defineExpose({
                       :showDownloadButton="field.showDownloadButton === true"
                       :name="field.name"
                       :errors="getErrorsToDisplay(field.name)"
-                      :help="
-                        typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
-                      "
+                      :help="helpOf(field.name)"
                       @update:modelValue="evaluateDynamicFields(field.name)"
                       @blur="handleBlur(field.name)"
                     />
@@ -2966,9 +2970,7 @@ defineExpose({
                   :values="field.values"
                   :disabledColumn="field.disabledColumn || ''"
                   :orientation="field.orientation || 'horizontal'"
-                  :help="
-                    typeof fieldHelp[field.name] === 'object' ? fieldHelp[field.name].value : fieldHelp[field.name]
-                  "
+                  :help="helpOf(field.name)"
                 />
 
                 <!-- TYPE = FILE -->
@@ -2984,13 +2986,7 @@ defineExpose({
                   :errors="getErrorsToDisplay(field.name)"
                   :progress="fileProgress[field.name]"
                   :readonly="!canUploadFiles"
-                  :help="
-                    !canUploadFiles
-                      ? t('form.fileUploadsNotAllowed')
-                      : typeof fieldHelp[field.name] === 'object'
-                        ? fieldHelp[field.name].value
-                        : fieldHelp[field.name]
-                  "
+                  :help="!canUploadFiles ? t('form.fileUploadsNotAllowed') : helpOf(field.name)"
                 />
               </div>
             </div>

@@ -16,6 +16,7 @@ import 'ace-builds/src-noconflict/mode-yaml';
 import YAML from 'yaml';
 import Helpers from '@/lib/Helpers';
 import { toast } from 'vue-sonner';
+import AppLinkedText from '@/components/AppLinkedText.vue';
 
 const { t } = useI18n();
 
@@ -181,7 +182,7 @@ function handleDownload() {
     </div>
 
     <!-- Help text -->
-    <small v-if="help" class="form-text text-muted">{{ help }}</small>
+    <small v-if="help" class="form-text text-muted"><AppLinkedText :text="help" /></small>
   </div>
 </template>
 

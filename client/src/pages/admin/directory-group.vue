@@ -164,7 +164,7 @@ onMounted(async () => {
   <AppAddRoleDialog v-if="addingRole" :choices="roleChoices" @save="addRole" @close="addingRole = false" />
   <AppSettingsPage>
     <AppSettings
-      v-if="authenticated"
+      v-if="authenticated && (loaded || group)"
       icon="users"
       :title="groupName"
       :crumbs="crumbs"
@@ -190,17 +190,11 @@ onMounted(async () => {
           </li>
         </ul>
       </template>
-      <!-- the record loading : its tabs as grey placeholders -->
-      <template v-else-if="!loaded && !searching" #tabs>
-        <AppSkeleton shape="tabs" :tabs="tabs" />
-      </template>
       <template #default>
         <div v-if="loaded && !group" class="empty-state">
           <FaIcon icon="users" class="empty-state-icon" />
           <span>{{ t('settings.directory.groupNotFound', { name: groupName, source: sourceName }) }}</span>
         </div>
-        <!-- the record loading : its fields as grey placeholders, where they come -->
-        <AppSkeleton v-else-if="!loaded && !group" shape="form" :count="3" />
         <template v-else-if="group">
           <!-- Details : where it comes from (its users are those seen in it), read only -->
           <div v-if="tabShown('details')" class="af-group-details">
@@ -327,6 +321,9 @@ onMounted(async () => {
         }}</BsButton>
       </template>
     </AppSettings>
+    <!-- the record not read yet : the page as the start-up screen draws it from its address (its
+         buttons, tabs, table or fields and pager as it was left), so nothing moves meanwhile -->
+    <AppPageSkeleton v-else :tabs="tabs" :activeTab="activeTab" />
   </AppSettingsPage>
 </template>
 <style scoped>
