@@ -171,3 +171,20 @@ test("a directory user's email is its directory's : the same one passes, another
   expect(descriptions).toEqual([["ldap", "maria", ""]]);
   await expect(updateAccount({ username: "maria", type: "ldap" }, { email: "other@x.org" })).rejects.toThrow("accountEmailFromDirectory");
 });
+
+// ─── isEmail : one pass, no regular expression (CodeQL js/polynomial-redos) ─────────────
+test('isEmail takes what the users pages take', async () => {
+  const { isEmail } = await import('../src/lib/profileAccount.js');
+  for (const ok of ['a@b.c', 'maria@example.com', 'x.y@sub.example.org', 'a@b.c.']) expect(isEmail(ok)).toBe(true);
+  for (const bad of ['', 'a', 'a@b', '@b.c', 'a@.c', 'a@b.', 'a@@b.c', 'a@b@c.d', 'a b@c.d', 'a@b .c', null, 3]) {
+    expect(isEmail(bad)).toBe(false);
+  }
+});
+
+test('isEmail answers at once on a long crafted value', async () => {
+  const { isEmail } = await import('../src/lib/profileAccount.js');
+  const start = Date.now();
+  expect(isEmail('!@!.' + '!.'.repeat(50000))).toBe(true);
+  expect(isEmail('!@' + '!.'.repeat(50000) + ' ')).toBe(false);
+  expect(Date.now() - start).toBeLessThan(200);
+});

@@ -15,8 +15,25 @@ import { userBefore, userSaved } from './repoObjects/access.js';
 
 // what a user's record never carries out of the server
 const SECRET_FIELDS = ['password'];
-// an email as the users' pages check it (client pages/admin/user.vue) : something@something.tld
-export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+/**
+ * Whether a text is an email as the users' pages check it (client pages/admin/user.vue) :
+ * something@something.tld, no spaces, one @, a dot inside the part after it. Checked by hand,
+ * in one pass, rather than by a regular expression, whose backtracking could take polynomial
+ * time on a crafted value (CodeQL js/polynomial-redos).
+ *
+ * Args:
+ *   text (string): the value.
+ *
+ * Returns:
+ *   boolean: true for an email.
+ */
+export function isEmail(text) {
+  if (typeof text !== 'string' || /\s/.test(text)) return false;
+  const at = text.indexOf('@');
+  if (at < 1 || at !== text.lastIndexOf('@')) return false;
+  // a dot with something before and after it, as the users' pages ask
+  return text.slice(at + 2, -1).includes('.');
+}
 // the longest description and email the users' tables keep (users and directory_users)
 const MAX_DESCRIPTION = 250;
 const MAX_EMAIL = 250;
@@ -238,7 +255,7 @@ export async function updateAccount(me, body, say = (key) => key) {
   if ((description || '').length > MAX_DESCRIPTION || (email || '').length > MAX_EMAIL) {
     throw new Errors.BadRequestError(say('accountTooLong'));
   }
-  if (email && !EMAIL_PATTERN.test(email)) throw new Errors.BadRequestError(say('accountEmailInvalid'));
+  if (email && !isEmail(email)) throw new Errors.BadRequestError(say('accountEmailInvalid'));
 
   if (isLocal(me)) {
     const mine = await User.findByUsername(me.username).catch(() => null);
