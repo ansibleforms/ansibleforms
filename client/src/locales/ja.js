@@ -330,6 +330,7 @@ export default {
     delegateUser: '代理人',
     delegateGroup: 'グループ',
     delegateRole: 'ロール',
+    chooseRole: 'ロールを選択',
     delegateUserHelpMine: '代わりに承認するユーザー。種類/ユーザー名で。名前のみはローカルです。',
     delegateGroupHelpMine: 'グループのメンバーなら誰でも代わりに承認できます。',
     delegateRoleHelpMine: 'ロールを持つ人なら誰でも代わりに承認できます。',

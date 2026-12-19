@@ -41,6 +41,8 @@ import {
   delegateRefOf,
   delegateSuggestions,
   delegateTypeChoices,
+  delegateRoleNames,
+  delegateRoleChoices,
 } from '@/lib/delegations';
 import { useAppStore } from '@/stores/app';
 import { tableButtons } from '@/lib/titleButtons';
@@ -112,6 +114,20 @@ watch(
     const names = await delegateSuggestions(type, store.profile);
     // still the type asked for (another may have been chosen meanwhile)
     if (form.value.delegate_type === type) suggestions.value = names;
+  },
+);
+// a role is picked from every role of the app (names only, readable by anyone), not typed : read
+// once the dialog opens ; the name typed for a user or group does not carry over to it
+const roleNames = ref([]);
+const roleChoices = computed(() => delegateRoleChoices(t, roleNames.value));
+const isRole = computed(() => form.value.delegate_type === 'role');
+watch(dialog, async (open) => {
+  if (open && !roleNames.value.length) roleNames.value = await delegateRoleNames(store.profile);
+});
+watch(
+  () => form.value.delegate_type,
+  (type, before) => {
+    if (type === 'role' || before === 'role') form.value.delegate_to = '';
   },
 );
 // what is wrong with what is typed, said under its field
@@ -209,7 +225,19 @@ const keptPager = pagerSkeleton(useRoute().path);
         :isFloating="false"
         :help="t('delegations.delegateTypeHelp')"
       />
-      <div class="mb-3">
+      <!-- a role : a dropdown of every role of the app -->
+      <BsInput
+        v-if="isRole"
+        type="select"
+        v-model="form.delegate_to"
+        :label="nameField.label"
+        :icon="nameField.icon"
+        :values="roleChoices"
+        :isFloating="false"
+        :help="nameField.help"
+      />
+      <!-- a user or a group : typed, with the names the user may list offered -->
+      <div v-else class="mb-3">
         <label class="form-label fw-bold" for="af-deleg-to">{{ nameField.label }}</label>
         <div class="input-group">
           <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" :icon="nameField.icon" /></span>

@@ -71,7 +71,7 @@ vi.mock("../src/models/db.model.js", () => ({
   },
 }));
 
-const { default: ApprovalDelegation, userRef, dayOf, todayIn, problemsOf, overlaps, nameOf, canonical, reaches } = await import("../src/models/approvalDelegation.model.js");
+const { default: ApprovalDelegation, userRef, dayOf, todayIn, problemsOf, overlaps, nameOf, canonical, reaches, roleNamesOf } = await import("../src/models/approvalDelegation.model.js");
 const { default: ApprovalVote } = await import("../src/models/approvalVote.model.js");
 const { default: Job } = await import("../src/models/job.model.js");
 const { default: Form } = await import("../src/models/form.model.js");
@@ -165,6 +165,18 @@ describe("a delegation on its own", () => {
 });
 
 describe("kept", () => {
+  test("a role is one of the app's : another name is refused ; a repository's is kept", async () => {
+    delegations = [];
+    await expect(ApprovalDelegation.create({ user: "ldap/maria", delegate_type: "role", delegate_to: "nosuchrole", start: "2026-12-24", end: "2027-01-06" })).rejects.toThrow(/no role is named nosuchrole/);
+    await expect(ApprovalDelegation.create({ user: "ldap/maria", delegate_type: "role", delegate_to: "dbas", start: "2026-12-24", end: "2027-01-06" })).resolves.toBeGreaterThan(0);
+    await expect(ApprovalDelegation.create({ user: "ldap/maria", delegate_type: "role", delegate_to: "nosuchrole", start: "2027-03-01", end: "2027-03-05" }, { fromRepo: true })).resolves.toBeGreaterThan(0);
+  });
+
+  test("the role names : sorted, each once, names only", () => {
+    expect(roleNamesOf([{ name: "dbas", options: { x: 1 } }, { name: "admin" }, { name: "dbas" }, {}, null])).toEqual(["admin", "dbas"]);
+    expect(roleNamesOf(undefined)).toEqual([]);
+  });
+
   test("a second at once for the same user is refused ; one after it is kept", async () => {
     delegations = [];
     await ApprovalDelegation.create({ user: "ldap/maria", delegate_to: "ldap/john", start: "2026-12-24", end: "2027-01-06" });

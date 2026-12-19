@@ -4322,6 +4322,15 @@ export default function getSettings(t) {
           help: (item) => delegateField(t, item.delegate_type).help,
           placeholder: (item) => delegateField(t, item.delegate_type).placeholder,
           icon: (item) => delegateField(t, item.delegate_type).icon,
+          // a role is picked from every role of the app (GET profile/roles, the names only), a user
+          // or a group typed
+          typeOf: (item) => (delegateTypeOf(item.delegate_type) === 'role' ? 'select' : undefined),
+          parent: 'delegateRoles',
+          values: 'profile/roles',
+          valueKey: 'name',
+          labelKey: 'name',
+          clearable: true,
+          emptyLabel: t('delegations.chooseRole'),
           required: true,
           render: (v, r) => delegateCell(t, r),
         },

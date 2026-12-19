@@ -13,7 +13,6 @@
 /******************************************************************/
 import dayjs from 'dayjs';
 import axios from 'axios';
-import yaml from 'yaml';
 import { icon as faIcon } from '@fortawesome/fontawesome-svg-core';
 import { faUser, faUsers, faUserShield } from '@fortawesome/free-solid-svg-icons';
 import Time from '@/lib/Time';
@@ -138,9 +137,46 @@ export function delegateCell(t, row) {
 }
 
 /**
- * The names offered while typing a delegation's name, where the user may list them : their own
- * groups or roles, and with the settings (showSettings) the app's users, groups or roles. What
- * cannot be read is left out ; anything may still be typed.
+ * The names a delegation to a role picks from : every role of the app, by its name, which any
+ * signed-in user may read (GET /api/v2/profile/roles, the names only). Should that fail, the
+ * user's own roles, so the dropdown is never empty for nothing.
+ *
+ * Args:
+ *   profile (object): the signed-in user ({ roles }).
+ *
+ * Returns:
+ *   Promise<string[]>: the names, sorted, each once.
+ */
+export async function delegateRoleNames(profile) {
+  let names;
+  try {
+    const data = (await axios.get('/api/v2/profile/roles')).data;
+    names = (Array.isArray(data) ? data : data?.records || []).map((r) => (typeof r === 'string' ? r : r?.name));
+  } catch {
+    names = profile?.roles || [];
+  }
+  return [...new Set(names.filter((n) => typeof n === 'string' && n))].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * The choices of a delegation's role dropdown : a first one asking to choose, then every role.
+ *
+ * Args:
+ *   t (function): vue-i18n's t.
+ *   names (string[]): the role names (delegateRoleNames).
+ *
+ * Returns:
+ *   object[]: { value, label } each, the first one empty.
+ */
+export function delegateRoleChoices(t, names) {
+  return [{ value: '', label: t('delegations.chooseRole') }, ...(names || []).map((n) => ({ value: n, label: n }))];
+}
+
+/**
+ * The names offered while typing a delegation's user or group, where the user may list them :
+ * their own groups, and with the settings (showSettings) the app's users or groups. What cannot
+ * be read is left out ; anything may still be typed. A role is picked from a dropdown instead
+ * (delegateRoleNames) : none are offered for it here.
  *
  * Args:
  *   type (string): user, group or role.
@@ -168,8 +204,7 @@ export async function delegateSuggestions(type, profile) {
     const local = await read('/api/v2/group/', (d) => records(d).map((g) => g?.name && `local/${g.name}`));
     names = [...(profile?.groups || []), ...local];
   } else {
-    const all = await read('/api/v2/settings/config', (d) => (yaml.parse(d?.config_yaml || '') || {}).roles || []);
-    names = [...(profile?.roles || []), ...all.map((r) => r?.name)];
+    names = [];
   }
   return [...new Set(names.filter((n) => typeof n === 'string' && n))].sort((a, b) => a.localeCompare(b));
 }

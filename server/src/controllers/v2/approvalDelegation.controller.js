@@ -7,7 +7,7 @@
 // written to its entry too (lib/repoObjects), as every repository-backed object ; on the profile
 // it is read only, changed in its repository.
 
-import ApprovalDelegation, { refOf, mayDelegate, DELEGATION_OPTION } from "../../models/approvalDelegation.model.js";
+import ApprovalDelegation, { refOf, mayDelegate, DELEGATION_OPTION, configRoles, roleNamesOf } from "../../models/approvalDelegation.model.js";
 import RestResult from "../../models/restResult.model.v2.js";
 import Errors from "../../lib/errors.js";
 import i18n from "../../lib/i18n.js";
@@ -170,6 +170,17 @@ const findMine = async (req, res) => {
   }
 };
 
+// the names of the app's roles, for any signed-in user : what a delegation to a role picks from ;
+// the names only ({ name } each, as the dropdowns read a list), never a role's options, groups or
+// users
+const roleNames = async (req, res) => {
+  try {
+    return res.json(RestResult.list(roleNamesOf(await configRoles()).map((name) => ({ name }))));
+  } catch (err) {
+    Errors.ReturnError(res, publicError(req, err));
+  }
+};
+
 // a delegation of the user's own : their user, whatever the body says
 const createMine = async (req, res) => {
   try {
@@ -195,4 +206,4 @@ const deleteMine = async (req, res) => {
   }
 };
 
-export default { find, findById, create, update, delete: deleteOne, findMine, createMine, deleteMine };
+export default { find, findById, create, update, delete: deleteOne, findMine, createMine, deleteMine, roleNames };

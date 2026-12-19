@@ -17,6 +17,8 @@ const {
   delegateRefOf,
   delegateCell,
   delegateSuggestions,
+  delegateRoleNames,
+  delegateRoleChoices,
   delegationColumns,
 } = await import('@/lib/delegations');
 
@@ -138,7 +140,7 @@ describe('the names offered', () => {
   it("without the settings : the user's own groups and roles only, no request", async () => {
     const profile = { groups: ['ldap/Ops', 'ldap/DBAs'], roles: ['public', 'dba'], options: {} };
     expect(await delegateSuggestions('group', profile)).toEqual(['ldap/DBAs', 'ldap/Ops']);
-    expect(await delegateSuggestions('role', profile)).toEqual(['dba', 'public']);
+    expect(await delegateSuggestions('role', profile)).toEqual([]);
     expect(await delegateSuggestions('user', profile)).toEqual([]);
     expect(axios.get).not.toHaveBeenCalled();
   });
@@ -157,7 +159,55 @@ describe('the names offered', () => {
     );
     expect(await delegateSuggestions('user', profile)).toEqual(['local/ann', 'local/bob']);
     expect(await delegateSuggestions('group', profile)).toEqual(['ldap/Ops', 'local/admins']);
-    expect(await delegateSuggestions('role', profile)).toEqual(['admin']);
+    expect(await delegateSuggestions('role', profile)).toEqual([]);
+  });
+});
+
+describe('a role picked from a list', () => {
+  // braces : a function returned by beforeEach runs as its teardown, and mockReset returns the mock
+  beforeEach(() => {
+    axios.get.mockReset();
+  });
+
+  it('every role of the app, read by anyone from profile/roles, sorted, each once', async () => {
+    axios.get.mockResolvedValue({ data: { records: [{ name: 'dba' }, { name: 'admin' }, { name: 'dba' }] } });
+    const profile = { roles: ['default'], options: {} };
+    expect(await delegateRoleNames(profile)).toEqual(['admin', 'dba']);
+    expect(axios.get).toHaveBeenCalledWith('/api/v2/profile/roles');
+  });
+
+  it("the user's own roles when the list cannot be read", async () => {
+    axios.get.mockImplementation(() => Promise.reject(new Error('500')));
+    expect(await delegateRoleNames({ roles: ['public', 'dba'] })).toEqual(['dba', 'public']);
+  });
+
+  it('the dropdown : a first choice asking for one, then every role', () => {
+    expect(delegateRoleChoices(t, ['admin', 'dba'])).toEqual([
+      { value: '', label: 'Choose a role' },
+      { value: 'admin', label: 'admin' },
+      { value: 'dba', label: 'dba' },
+    ]);
+  });
+
+  it('the profile dialog shows the dropdown for a role, the typed field otherwise', () => {
+    const vue = read('src/components/AppProfileDelegations.vue');
+    const dialog = vue.slice(vue.indexOf('<BsModal v-if="dialog"'));
+    expect(dialog).toMatch(
+      /<BsInput\s+v-if="isRole"\s+type="select"\s+v-model="form\.delegate_to"[\s\S]*?:values="roleChoices"/,
+    );
+    expect(dialog).toMatch(/<div v-else class="mb-3">\s*<label class="form-label fw-bold" for="af-deleg-to">/);
+    expect(vue).toMatch(/delegateRoleNames\(store\.profile\)/);
+  });
+
+  it('Settings > Access > Delegations : the same dropdown, its list from profile/roles', () => {
+    const settings = read('src/config/settings.js');
+    const block = settings.slice(settings.indexOf('    delegations: {'), settings.indexOf('    labels: {'));
+    const to = block.slice(block.indexOf("key: 'delegate_to'"));
+    expect(to).toMatch(
+      /typeOf: \(item\) => \(delegateTypeOf\(item\.delegate_type\) === 'role' \? 'select' : undefined\)/,
+    );
+    expect(to).toMatch(/values: 'profile\/roles',\s*valueKey: 'name',\s*labelKey: 'name',\s*clearable: true/);
+    expect(read('src/components/AppAdminMulti.vue')).toMatch(/:type="textOf\(field\.typeOf\) \|\| field\.type"/);
   });
 });
 
@@ -175,6 +225,7 @@ describe('the texts', () => {
     'type.user',
     'type.group',
     'type.role',
+    'chooseRole',
   ];
   const at = (obj, key) => key.split('.').reduce((o, k) => o?.[k], obj);
 

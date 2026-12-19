@@ -328,6 +328,7 @@ export default {
     delegateUser: '代理人',
     delegateGroup: '组',
     delegateRole: '角色',
+    chooseRole: '选择角色',
     delegateUserHelpMine: '代你审批的用户，写成 类型/用户名；仅名称表示本地用户。',
     delegateGroupHelpMine: '该组的任何成员都可代你审批。',
     delegateRoleHelpMine: '拥有该角色的任何人都可代你审批。',

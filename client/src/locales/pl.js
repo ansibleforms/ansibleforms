@@ -336,6 +336,7 @@ export default {
     delegateUser: 'Zastępca',
     delegateGroup: 'Grupa',
     delegateRole: 'Rola',
+    chooseRole: 'Wybierz rolę',
     delegateUserHelpMine: 'Kto zatwierdza za Ciebie, jako typ/nazwa; sama nazwa jest lokalna.',
     delegateGroupHelpMine: 'Każdy członek grupy może zatwierdzać za Ciebie.',
     delegateRoleHelpMine: 'Każdy z tą rolą może zatwierdzać za Ciebie.',

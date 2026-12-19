@@ -49,6 +49,9 @@
 /*  field.initial: (item) => value - a dialog-only field's value  */
 /*      on opening, from the record (not stored ; beforeSave      */
 /*      drops it)                                                 */
+/*  field.typeOf: (item) => String - the field's type as the      */
+/*      record has it, over field.type (a delegation's name : a   */
+/*      dropdown of the roles for a role, typed otherwise)        */
 /*  field.type 'radio' with field.options [{ value, label, hint,  */
 /*      icon }] : one choice, radio buttons at the dialog's left  */
 /*      edge, each its icon (optional), label and a few words     */
@@ -2303,7 +2306,7 @@ defineExpose({
             field.type !== 'usage' &&
             !field.listWhen?.(item)
           "
-          :type="field.type"
+          :type="textOf(field.typeOf) || field.type"
           :placeholder="action == 'edit' && field.onEdit ? '********' : textOf(field.placeholder)"
           :suffix="textOf(field.suffix)"
           :icon="textOf(field.icon)"

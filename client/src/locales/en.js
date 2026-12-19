@@ -329,6 +329,7 @@ export default {
     delegateUser: 'Delegate',
     delegateGroup: 'Group',
     delegateRole: 'Role',
+    chooseRole: 'Choose a role',
     delegateUserHelpMine: 'Who approves for you, as type/username; a bare name is a local user.',
     delegateGroupHelpMine: 'Any member of the group may approve for you.',
     delegateRoleHelpMine: 'Anyone with the role may approve for you.',

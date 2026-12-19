@@ -315,6 +315,21 @@ export async function configRoles() {
 }
 
 /**
+ * The names of the configuration's roles, sorted, each once : what a delegation to a role picks
+ * from, and all a user without the settings may read of the roles.
+ *
+ * Args:
+ *   roles (object[]): the configuration's roles (configRoles).
+ *
+ * Returns:
+ *   string[]: the names.
+ */
+export function roleNamesOf(roles) {
+  const names = (roles || []).map((r) => r?.name).filter((n) => typeof n === "string" && n);
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+}
+
+/**
  * A user with their roles and options as a sign-in would give them today, from their groups as
  * the app knows them.
  *
@@ -417,8 +432,14 @@ ApprovalDelegation.check = async function (d, id = null, opts = {}) {
     const clash = others.find((o) => overlaps(o, d));
     if (clash) problems.push(`start, end: ${d.user} already delegates from ${clash.start} to ${clash.end}`);
     if (!opts.fromRepo && !opts.fromSeed) {
-      const user = await asUser(d.user, await configRoles());
+      const roles = await configRoles();
+      const user = await asUser(d.user, roles);
       if (!mayDelegate(user)) problems.push(`user: the roles of ${d.user} do not allow delegating approvals`);
+      // a role is picked from the app's roles (the dialogs list them) : a name no role has is a
+      // mistake ; a repository's or the seed's entry naming one is kept, its holders being none
+      if ((d.delegate_type || "user") === "role" && !roleNamesOf(roles).includes(d.delegate_to)) {
+        problems.push(`delegate_to: no role is named ${d.delegate_to}`);
+      }
     }
   }
   if (problems.length) throw new Errors.BadRequestError(problems.join("; "));

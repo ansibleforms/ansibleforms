@@ -333,6 +333,7 @@ export default {
     delegateUser: 'Delegado',
     delegateGroup: 'Grupo',
     delegateRole: 'Rol',
+    chooseRole: 'Elige un rol',
     delegateUserHelpMine: 'Quién aprueba por ti, como tipo/usuario; un nombre solo es local.',
     delegateGroupHelpMine: 'Cualquier miembro del grupo puede aprobar por ti.',
     delegateRoleHelpMine: 'Cualquiera con el rol puede aprobar por ti.',

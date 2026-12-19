@@ -335,6 +335,7 @@ export default {
     delegateUser: 'Vertreter',
     delegateGroup: 'Gruppe',
     delegateRole: 'Rolle',
+    chooseRole: 'Rolle auswählen',
     delegateUserHelpMine: 'Wer für Sie genehmigt, als Typ/Benutzername; ein bloßer Name ist lokal.',
     delegateGroupHelpMine: 'Jedes Mitglied der Gruppe darf für Sie genehmigen.',
     delegateRoleHelpMine: 'Jeder mit der Rolle darf für Sie genehmigen.',

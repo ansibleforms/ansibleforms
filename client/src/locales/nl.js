@@ -335,6 +335,7 @@ export default {
     delegateUser: 'Gedelegeerde',
     delegateGroup: 'Groep',
     delegateRole: 'Rol',
+    chooseRole: 'Kies een rol',
     delegateUserHelpMine: 'Wie voor jou goedkeurt, als type/naam; een losse naam is lokaal.',
     delegateGroupHelpMine: 'Elk lid van de groep mag voor jou goedkeuren.',
     delegateRoleHelpMine: 'Iedereen met de rol mag voor jou goedkeuren.',
