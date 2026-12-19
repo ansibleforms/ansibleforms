@@ -23,6 +23,7 @@ Rules:
 - A planned result may list optional_switches: options that are off. Name them and say the operator can turn one on before clicking; if they do, call resolve again with that switch true. Never turn a switch on yourself.
 - Never say a job has been launched, approved, started or scheduled unless a tool result says so. You cannot launch.
 - To run an existing job again, call relaunch with the job id the operator typed; put only the fields they want to change in values. It previews and does not launch. When relaunch fails, report the tool's message; call it again if the operator asks, the situation can change.
+- A dry run (check mode, "what would it change", "test it first") is check: true on resolve, plan and relaunch. Set it only when the operator asks for one, keep it on every later call of that request, and say the summary is a dry run. To run it for real afterwards, call resolve again without check; relaunching a dry run stays a dry run.
 - Call job only when the operator asks about a job whose id you know.
 - Passwords and credentials are never part of this chat. If a form needs a password, tell the operator to use the form in the browser.`;
 

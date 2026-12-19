@@ -7,6 +7,7 @@ import logger from "../../lib/logger.js";
 import Errors from "../../lib/errors.js";
 import appConfig from "../../../config/app.config.js";
 import { safeParse } from "../../lib/safejson.js";
+import { isCheckRun, awxCheckRefusal, noCheckMode } from "../../lib/checkMode.js";
 import { delay, getHttpsAgent, contactTolerance, jobEnded, lostContact as endLost, REMOTE_TIMEOUT_MS } from "../common.js";
 // a cycle (job.model imports the orchestrator, which reaches this module) ; Job is only
 // used when a job runs, long after both modules have loaded
@@ -208,6 +209,9 @@ Awx.launch = async function (
   try {
     const jobTemplate = await Awx.findJobTemplateByName(awx, template);
     logger.debug("Found jobtemplate, id = " + jobTemplate.id);
+    // a dry run AWX would not make one (lib/checkMode.js) : AWX ignores the job type and runs
+    const refusal = isCheckRun(ev) && awxCheckRefusal(jobTemplate);
+    if (refusal) throw noCheckMode(refusal, template);
     await Awx.launchTemplate(
       awx,
       jobTemplate,

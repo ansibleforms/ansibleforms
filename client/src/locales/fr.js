@@ -497,6 +497,7 @@ export default {
       manageAllJobs:
         'Interrompre, supprimer et relancer les jobs de tous les utilisateurs, pas seulement les vôtres. Supprimer et relancer demandent aussi leurs options.',
       allowVerboseMode: 'Lancer des jobs en mode verbeux.',
+      allowCheckMode: 'Lancer des jobs en mode check, un essai qui ne change rien.',
       allowScheduledJobs: 'Créer et gérer des planifications sur la page Planifications, récurrentes ou ponctuelles.',
       allowStoredJobs: "Enregistrer les données d'un formulaire et les recharger plus tard.",
       allowStoredJobsShare:
@@ -2772,6 +2773,7 @@ export default {
       roleOptionAllowLogin: 'Autoriser la connexion',
       roleOptionAllowBackupOps: 'Afficher les Sauvegardes',
       roleOptionAllowVerboseMode: 'Autoriser le mode verbeux',
+      roleOptionAllowCheckMode: 'Autoriser le mode check',
       roleOptionAllowJobRelaunch: 'Autoriser le relancement de jobs',
       roleOptionAllowJobDeletion: 'Autoriser la suppression des jobs',
       roleOptionManageAllJobs: 'Gérer les jobs de tous les utilisateurs',
@@ -3690,6 +3692,8 @@ export default {
     relaunchAsk: 'Relancer le job {id} ?',
     relaunchChoose: 'Choisissez comment relancer le job',
     relaunchVerbose: 'Mode verbeux',
+    checkMode: 'Mode check',
+    checkModeShort: 'check',
     relaunchEdit: 'Modifier les valeurs avant de relancer',
     relaunch: 'Relancer',
     editRelaunch: 'Modifier et relancer',
@@ -4123,6 +4127,14 @@ export default {
     launchWaiting: 'Encore en chargement : {fields}',
     prefillNotFound: 'Les données du job précédent sont introuvables ou ne sont plus disponibles.',
     prefillForbidden: "Vous n'avez pas l'autorisation de relancer des jobs.",
+    // why the check toggle of a form is disabled
+    noCheck: {
+      permission: "Vous n'avez pas l'autorisation d'utiliser le mode check.",
+      runner: "{name} n'a pas de mode check.",
+      workflow: "Un modèle de workflow n'a pas de mode check.",
+      prompt: 'Le modèle ne demande pas le type de job au lancement.',
+      app: 'Seuls les modèles Ansible ont un mode check.',
+    },
     prefillMismatch: 'Impossible de charger les données : le formulaire ne correspond pas.',
     connecting: 'Connexion à l’API des jobs',
     editTitle: 'Modifier {title}',

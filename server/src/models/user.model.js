@@ -21,6 +21,8 @@ import CrudModel from './crud.model.js';
  */
 export function applyOptionDefaults(options, isAdmin) {
   if (options.allowVerboseMode === undefined) options.allowVerboseMode = true;
+  // the check toggle of a form (lib/checkMode.js) : on as verbose, a dry run of a form they may run
+  if (options.allowCheckMode === undefined) options.allowCheckMode = true;
   if (options.showSettings === undefined) options.showSettings = isAdmin;
   if (options.showDesigner === undefined) options.showDesigner = isAdmin;
   // in the designer, each kind of file written (saved, new, removed, pushed) : on for every

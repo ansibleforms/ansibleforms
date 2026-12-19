@@ -1,7 +1,7 @@
 'use strict';
 
 import logger from "../lib/logger.js";
-import Job, { guardLaunch, filterRawFormDataOf } from "./job.model.js";
+import Job, { guardLaunch, filterRawFormDataOf, declaredReservedFields } from "./job.model.js";
 import yaml from 'yaml';
 import CrudModel from './crud.model.js';
 import mysql from './db.model.js';
@@ -24,6 +24,7 @@ import { checkEnd, endReached, runsBeforeEnd, endActionOf, onceActionOf } from '
 const REPOSITORY_FIELDS = ['repository', 'repo_file', 'launch_options'];
 import Audit from './audit.model.js';
 import { storedJobOfLaunch } from '../lib/storedJobUse.js';
+import { takeCheckToggle, assertCheckAllowed } from '../lib/checkMode.js';
 
 /**
  * Adds when a schedule runs next (next_run, an ISO string or null) : its cron's next occurrence,
@@ -251,7 +252,7 @@ class Schedule extends CrudModel {
    * would allow :
    *   - one-time only, with its moment (one_time_run) ; no cron, no rrule, nothing recurring ;
    *   - only a form the user may run (Form.load with the user's roles), checked here ;
-   *   - verbose only with allowVerboseMode, as the launch controller checks it ;
+   *   - verbose only with allowVerboseMode, and check mode only with allowCheckMode, as a launch ;
    *   - only the fields below are taken from the request - not status, state, output,
    *     queue_id, and above all not owner ;
    *   - `owner` records the user, and launch() runs the job AS that user, through the
@@ -268,7 +269,7 @@ class Schedule extends CrudModel {
    *   dictionary
    * @throws {Errors.ValidationError} launch validation 'enforce' refuses the field values
    * @throws {Errors.AccessDeniedError} no allowPlannedJobs, not one-time, a form the user may
-   *   not run, or verbose mode without allowVerboseMode
+   *   not run, verbose mode without allowVerboseMode, or check mode without allowCheckMode
    */
   static async plan(user, data = {}) {
     if (!user?.options?.allowPlannedJobs) {
@@ -326,7 +327,10 @@ class Schedule extends CrudModel {
     if (rawFormData === null || typeof rawFormData !== 'object' || Array.isArray(rawFormData)) {
       throw new Errors.BadRequestError("Raw form data is not a valid dictionary.");
     }
-    await guardLaunch({ form: formName, formConfig, formObj: formConfig.forms[0], user, rawFormData, extravars: structuredClone(extravars) });
+    // the check toggle (lib/checkMode.js) : allowed now as when the run fires, and no form output
+    const checked = structuredClone(extravars);
+    if (takeCheckToggle(checked, declaredReservedFields(formConfig.forms[0]))) assertCheckAllowed(user, formConfig.forms[0]);
+    await guardLaunch({ form: formName, formConfig, formObj: formConfig.forms[0], user, rawFormData, extravars: checked });
     // the stored job the values came from : kept when this user may use it for this form, else
     // dropped (logged by storedJobOfLaunch) and the run is planned without one. Its last use is
     // not written here : planning is no launch, the run counts when it fires (launch below).

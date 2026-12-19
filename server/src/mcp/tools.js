@@ -6,6 +6,7 @@ import { buildLaunchPayload, filterRawFormData, filterWizardRawFormData, maskPas
 import { sha256 } from '../lib/formEngine/node/hash.js';
 import { createFormServices } from '../lib/formServices.js';
 import { describeRowErrors, resolveWizard } from '../lib/launchValidation.js';
+import { assertCheckAllowed, refusalText } from '../lib/checkMode.js';
 import { cronError } from '../lib/cronValidate.js';
 import { parseMoment, oneTimeRunOf } from '../lib/oneTimeRun.js';
 import yaml from 'yaml';
@@ -83,7 +84,7 @@ function publicResolution(res) {
 /**
  * @param {object} args
  * @param {object} args.user  req.user.user
- * @param {object} args.deps  { Form, Job, Expression, Query, resolveFormQuery } ; for the
+ * @param {object} args.deps  { Form, Job, Expression, Query, resolveFormQuery, checkAvailability } ; for the
  *   schedules also { Schedule, cron (the cron service : add and remove a schedule's task),
  *   appTimezone (async : the app's display zone, Settings > Appearance) } ; for the stored jobs
  *   { StoredJobs : findAll, findById, create, delete on the stored_jobs table, and
@@ -627,6 +628,26 @@ export function createHandlers({ user, deps, policy = {} }) {
   }
 
   /**
+   * Refuses a dry run this user may not ask, or that the form could not be (its product or its
+   * template has no check mode, deps.checkAvailability).
+   *
+   * Args:
+   *   formObj (object): the form.
+   *
+   * Raises:
+   *   ToolError: access_denied, or no_check_mode with why.
+   */
+  async function assertCheckable(formObj) {
+    try {
+      assertCheckAllowed(user, formObj);
+    } catch (err) {
+      throw new ToolError(err.message, err.code === 'NO_CHECK_MODE' ? 'no_check_mode' : 'access_denied');
+    }
+    const answer = await deps.checkAvailability?.(formObj);
+    if (answer?.available === false) throw new ToolError(`It cannot run in check mode: ${refusalText(answer.reason, answer.name)}`, 'no_check_mode');
+  }
+
+  /**
    * A form resolved, validated and turned into its launch payload, as launch_job submits it and
    * plan_job plans it : refused while incomplete, with a file field, or when the payload differs
    * from the confirmed one.
@@ -635,7 +656,7 @@ export function createHandlers({ user, deps, policy = {} }) {
    *   Promise<object>: { formObj, extravars, credentials, payloadHash, rawFormData, warnings,
    *   storedJobId } - `storedJobId` the stored job started from, none without one.
    */
-  async function readyToLaunch({ form, values: given, skipped: givenSkips, storedJob, verbose, expectedPayloadHash }) {
+  async function readyToLaunch({ form, values: given, skipped: givenSkips, storedJob, verbose, check, expectedPayloadHash }) {
     const loaded = await loadForm(form);
     const { formConfig, formObj } = loaded;
     const { values, skipped, warnings: storedWarnings, storedJobId } = await overStored(form, given, storedJob, givenSkips, loaded);
@@ -651,7 +672,8 @@ export function createHandlers({ user, deps, policy = {} }) {
     if (verbose && !user?.options?.allowVerboseMode) {
       throw new ToolError('You do not have permission to run jobs in verbose mode', 'access_denied');
     }
-    if (isWizard(formObj)) return { ...(await readyWizard({ loaded, values, skipped, storedWarnings, verbose, expectedPayloadHash })), storedJobId };
+    if (check) await assertCheckable(formObj);
+    if (isWizard(formObj)) return { ...(await readyWizard({ loaded, values, skipped, storedWarnings, verbose, check, expectedPayloadHash })), storedJobId };
     const res = await resolveForm({
       form: formObj,
       constants: formConfig.constants || {},
@@ -676,11 +698,13 @@ export function createHandlers({ user, deps, policy = {} }) {
         'payload_mismatch', { expectedPayloadHash, payloadHash });
     }
     if (verbose) extravars.__verbose__ = true;
+    // a dry run, whatever a __check__ field of the form says (lib/checkMode.js)
+    if (check) extravars.__checkMode__ = true;
     return { formObj, extravars, credentials, payloadHash, rawFormData: filterRawFormData(res._fields, res._values), warnings: [...(res.warnings || []), ...storedWarnings], storedJobId };
   }
 
   /** readyToLaunch for a wizard : its steps resolved in order, their output merged. */
-  async function readyWizard({ loaded, values, skipped, storedWarnings, verbose, expectedPayloadHash }) {
+  async function readyWizard({ loaded, values, skipped, storedWarnings, verbose, check, expectedPayloadHash }) {
     const { formObj } = loaded;
     const { res, drafts, skipped: skips } = await resolveWizardFor({ form: formObj.name, values, skipped }, loaded);
     if (!res.complete) throw incomplete(res);
@@ -691,10 +715,17 @@ export function createHandlers({ user, deps, policy = {} }) {
         'payload_mismatch', { expectedPayloadHash, payloadHash });
     }
     if (verbose) extravars.__verbose__ = true;
+    // a dry run, whatever a __check__ field of the form says (lib/checkMode.js)
+    if (check) extravars.__checkMode__ = true;
     return { formObj, extravars, credentials, payloadHash, rawFormData: wizardRawFormData(formObj, drafts, skips), warnings: [...(res.warnings || []), ...storedWarnings] };
   }
 
   const handlers = {
+    /** Refuses a dry run of a form that cannot be one (the chat assistant asks before its summary). */
+    async assertCheck({ form }) {
+      await assertCheckable((await loadForm(form)).formObj);
+    },
+
     async listForms() {
       const cfg = await Form.load(roles);
       return {
@@ -758,9 +789,9 @@ export function createHandlers({ user, deps, policy = {} }) {
       return out;
     },
 
-    async launchJob({ form, values, skipped, storedJob, verbose, expectedPayloadHash }) {
+    async launchJob({ form, values, skipped, storedJob, verbose, check, expectedPayloadHash }) {
       refuseWhenReadOnly();
-      const ready = await readyToLaunch({ form, values, skipped, storedJob, verbose, expectedPayloadHash });
+      const ready = await readyToLaunch({ form, values, skipped, storedJob, verbose, check, expectedPayloadHash });
       const job = await Job.launch({
         form: ready.formObj.name,
         user,
@@ -778,12 +809,12 @@ export function createHandlers({ user, deps, policy = {} }) {
       return { id: job?.id, form: ready.formObj.name, payloadHash: ready.payloadHash, warnings: ready.warnings };
     },
 
-    async planJob({ form, values, skipped, storedJob, run_at: runAt, name, verbose, expectedPayloadHash }) {
+    async planJob({ form, values, skipped, storedJob, run_at: runAt, name, verbose, check, expectedPayloadHash }) {
       refuseWhenReadOnly('jobs cannot be planned through it');
       if (!mayPlan) throw new ToolError('You do not have permission to plan jobs (the allowPlannedJobs role option)', 'access_denied');
       const when = momentOf(runAt);
       if (!String(name ?? '').trim()) throw new ToolError('A planned job needs a name', 'invalid_request');
-      const ready = await readyToLaunch({ form, values, skipped, storedJob, verbose, expectedPayloadHash });
+      const ready = await readyToLaunch({ form, values, skipped, storedJob, verbose, check, expectedPayloadHash });
       // Run later on the form : a one-time run as this user, checked again when it fires
       const id = await stored(String(name).trim(), () => Schedule.plan(user, {
         name: String(name).trim(),
@@ -970,7 +1001,7 @@ export function createHandlers({ user, deps, policy = {} }) {
       return { id: row.id, name: row.name, deleted: true };
     },
 
-    async relaunchJob({ id, values, verbose, preview, expectedPayloadHash }) {
+    async relaunchJob({ id, values, verbose, check, preview, expectedPayloadHash }) {
       if (!preview) refuseWhenReadOnly();
       // the job's form must be one MCP offers
       if (policy.chatFormsOnly) {
@@ -980,7 +1011,11 @@ export function createHandlers({ user, deps, policy = {} }) {
       if (verbose && !user?.options?.allowVerboseMode) {
         throw new ToolError('You do not have permission to run jobs in verbose mode', 'access_denied');
       }
-      const out = await Job.relaunchWithValues({ user, id, values: values || {}, verbose: !!verbose, preview: !!preview, expectedPayloadHash });
+      if (check) {
+        const job = await Job.findById(user, id, true, true);
+        await assertCheckable((await loadForm(job.form)).formObj);
+      }
+      const out = await Job.relaunchWithValues({ user, id, values: values || {}, verbose: !!verbose, ...(check ? { check: true } : {}), preview: !!preview, expectedPayloadHash });
       if (preview) {
         const { extravars, ...rest } = out;
         return { job: id, ...rest, modeledExtravars: extravars, modeledPayload: extravars };
@@ -1003,6 +1038,8 @@ export function createHandlers({ user, deps, policy = {} }) {
         end: job.end,
         user: job.user,
         job_type: job.job_type,
+        // run in check mode : nothing was changed
+        check_mode: !!job.check_mode,
         parent_id: job.parent_id,
         subjobs: String(job.subjobs || '').split(',').filter((x) => x !== '').map((x) => parseInt(x, 10)),
         // masked by findById(logSafe) ; credentials are never part of the answer
@@ -1025,9 +1062,9 @@ export function createHandlers({ user, deps, policy = {} }) {
 // audit middleware sees one POST /api/v2/mcp per call (`mcp.create`), never which tool ran nor
 // what it launched ; these entries say it. Never the values : a form's values may hold secrets.
 const AUDITED_TOOLS = {
-  launchJob: { action: 'mcp.job.launch', targetType: 'job', target: (args, out) => out?.id, detail: (args, out) => ({ form: out?.form ?? args.form, payloadHash: out?.payloadHash, storedJob: args.storedJob }) },
-  relaunchJob: { action: 'mcp.job.relaunch', targetType: 'job', target: (args, out) => out?.id, detail: (args, out) => ({ relaunchOf: args.id, payloadHash: out?.payloadHash }), skip: (args) => !!args.preview },
-  planJob: { action: 'mcp.job.plan', targetType: 'schedule', target: (args, out) => out?.id, detail: (args, out) => ({ name: args.name, form: out?.form ?? args.form, run_at: args.run_at, payloadHash: out?.payloadHash }) },
+  launchJob: { action: 'mcp.job.launch', targetType: 'job', target: (args, out) => out?.id, detail: (args, out) => ({ form: out?.form ?? args.form, payloadHash: out?.payloadHash, storedJob: args.storedJob, check: args.check }) },
+  relaunchJob: { action: 'mcp.job.relaunch', targetType: 'job', target: (args, out) => out?.id, detail: (args, out) => ({ relaunchOf: args.id, check: args.check, payloadHash: out?.payloadHash }), skip: (args) => !!args.preview },
+  planJob: { action: 'mcp.job.plan', targetType: 'schedule', target: (args, out) => out?.id, detail: (args, out) => ({ name: args.name, form: out?.form ?? args.form, run_at: args.run_at, check: args.check, payloadHash: out?.payloadHash }) },
   createSchedule: { action: 'mcp.schedule.create', targetType: 'schedule', target: (args, out) => out?.id, detail: (args) => ({ name: args.name, form: args.form, cron: args.cron, run_at: args.run_at }) },
   deleteSchedule: { action: 'mcp.schedule.delete', targetType: 'schedule', target: (args) => args.id, detail: (args, out) => ({ name: out?.name }) },
   storeJob: { action: 'mcp.storedjob.create', targetType: 'stored_job', target: (args, out) => out?.id, detail: (args) => ({ name: args.name, form: args.form }) },
@@ -1214,6 +1251,7 @@ export function registerTools(server, handlers, policy = {}, user = {}) {
       skipped: skippedSchema,
       storedJob: storedJobSchema,
       verbose: z.boolean().optional().describe('Verbose ansible output (needs the allowVerboseMode role option)'),
+      check: z.boolean().optional().describe('Run it in check mode, a dry run that changes nothing and shows the diff (needs the allowCheckMode role option). Refused (`no_check_mode`) where the form\'s product or template has none'),
       expectedPayloadHash: z.string().optional().describe('The payloadHash resolve_field returned for the approved values ; the launch is refused when the payload differs'),
     },
     annotations: { readOnlyHint: false, destructiveHint: true },
@@ -1234,6 +1272,7 @@ export function registerTools(server, handlers, policy = {}, user = {}) {
       id: z.number().int().positive().describe('Id of the job to relaunch'),
       values: valuesSchema.optional().describe('Only the fields to change, as raw values (per step for a wizard: { <step>: { <field>: value } }) ; the rest is taken from the job'),
       verbose: z.boolean().optional().describe('Verbose ansible output (needs the allowVerboseMode role option)'),
+      check: z.boolean().optional().describe('Relaunch it in check mode, a dry run that changes nothing (needs the allowCheckMode role option). A job that ran with it stays a dry run: launch the form again to run it for real'),
       preview: z.boolean().optional().describe('Resolve and build the payload only, do not launch'),
       expectedPayloadHash: z.string().optional().describe('The payloadHash of the confirmed preview ; the relaunch is refused when the payload differs'),
     },
@@ -1257,6 +1296,7 @@ export function registerTools(server, handlers, policy = {}, user = {}) {
       run_at: z.string().describe('When to run it: ISO 8601 with its offset or Z'),
       name: z.string().min(1).max(255).describe('A name for the planned run, as listed under Jobs > Scheduled ; names are unique'),
       verbose: z.boolean().optional().describe('Verbose ansible output (needs the allowVerboseMode role option)'),
+      check: z.boolean().optional().describe('Run it in check mode, a dry run that changes nothing and shows the diff (needs the allowCheckMode role option). Refused (`no_check_mode`) where the form\'s product or template has none'),
       expectedPayloadHash: z.string().optional().describe('The payloadHash resolve_field returned for the approved values'),
     },
     annotations: { readOnlyHint: false, destructiveHint: true },

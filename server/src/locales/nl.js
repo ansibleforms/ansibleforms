@@ -41,6 +41,7 @@ export default {
     requiredFields: "Vul alle verplichte velden in",
     noVerbosePermission:
       "U heeft geen toestemming om de verbose modus te gebruiken",
+    noCheckPermission: "U heeft geen toestemming om de check-modus te gebruiken",
   },
   auth: {
     authFailed: "Authenticatie mislukt",

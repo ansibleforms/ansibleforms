@@ -494,6 +494,7 @@ export default {
       manageAllJobs:
         'Interromper, eliminar e relançar as tarefas de todos os utilizadores, não só as próprias. Eliminar e relançar também precisam das suas opções.',
       allowVerboseMode: 'Executar tarefas em modo detalhado.',
+      allowCheckMode: 'Executar tarefas em modo check, um teste que não altera nada.',
       allowScheduledJobs: 'Criar e gerir agendamentos na página Agendamentos, recorrentes ou pontuais.',
       allowStoredJobs: 'Guardar os dados de um formulário e voltar a carregá-los mais tarde.',
       allowStoredJobsShare:
@@ -2698,6 +2699,7 @@ export default {
       roleOptionAllowLogin: 'Permitir início de sessão',
       roleOptionAllowBackupOps: 'Mostrar as Cópias de segurança',
       roleOptionAllowVerboseMode: 'Permitir modo detalhado',
+      roleOptionAllowCheckMode: 'Permitir modo check',
       roleOptionAllowJobRelaunch: 'Permitir relançar tarefas',
       roleOptionAllowJobDeletion: 'Permitir eliminar tarefas',
       roleOptionManageAllJobs: 'Gerir as tarefas de todos os utilizadores',
@@ -3617,6 +3619,8 @@ export default {
     relaunchAsk: 'Relançar a tarefa {id}?',
     relaunchChoose: 'Escolha como relançar a tarefa',
     relaunchVerbose: 'Modo detalhado',
+    checkMode: 'Modo check',
+    checkModeShort: 'check',
     relaunchEdit: 'Editar os valores antes de relançar',
     relaunch: 'Relançar',
     editRelaunch: 'Editar e relançar',
@@ -4050,6 +4054,14 @@ export default {
     launchWaiting: 'Ainda a carregar: {fields}',
     prefillNotFound: 'Os dados da tarefa anterior não foram encontrados ou já não estão disponíveis.',
     prefillForbidden: 'Não tem permissão para relançar tarefas.',
+    // why the check toggle of a form is disabled
+    noCheck: {
+      permission: 'Não tem permissão para usar o modo check.',
+      runner: '{name} não tem modo check.',
+      workflow: 'Um modelo de workflow não tem modo check.',
+      prompt: 'O modelo não pede o tipo de tarefa ao lançar.',
+      app: 'Só os modelos Ansible têm modo check.',
+    },
     prefillMismatch: 'Não é possível carregar os dados: o formulário não corresponde.',
     connecting: 'A ligar à API de tarefas',
     editTitle: 'Editar {title}',

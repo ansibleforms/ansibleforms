@@ -21,7 +21,7 @@ export const TOOLS = [
     description: 'Evaluate a form with the answers so far: missing fields, choices, errors. When complete it stores a summary the operator can approve. Does not launch.',
     parameters: {
       type: 'object',
-      properties: { form: { type: 'string' }, answers: { type: 'object' } },
+      properties: { form: { type: 'string' }, answers: { type: 'object' }, check: { type: 'boolean', description: 'true for a dry run (check mode), only when the operator asks for one' } },
       required: ['form', 'answers'],
     },
   },
@@ -30,7 +30,7 @@ export const TOOLS = [
     description: 'Same as resolve for a form you believe is complete: stores the summary the operator can approve. Does not launch.',
     parameters: {
       type: 'object',
-      properties: { form: { type: 'string' }, answers: { type: 'object' } },
+      properties: { form: { type: 'string' }, answers: { type: 'object' }, check: { type: 'boolean', description: 'true for a dry run (check mode), only when the operator asks for one' } },
       required: ['form', 'answers'],
     },
   },
@@ -39,7 +39,7 @@ export const TOOLS = [
     description: 'Preview running an existing job again, optionally changing some fields. Does not launch.',
     parameters: {
       type: 'object',
-      properties: { job_id: { type: 'integer' }, values: { type: 'object' } },
+      properties: { job_id: { type: 'integer' }, values: { type: 'object' }, check: { type: 'boolean', description: 'true for a dry run (check mode), only when the operator asks for one' } },
       required: ['job_id'],
     },
   },
@@ -178,6 +178,9 @@ async function resolve(args, ctx, planOnly) {
   if (typeof formName !== 'string' || !answers) return { payload: error('invalid_arguments', 'form and answers are required') };
   const { def, info, refused } = await chatForm(formName, ctx);
   if (refused) return { payload: refused };
+  // a dry run : refused now when it cannot be one, not after the operator's click
+  const check = args.check === true;
+  if (check) await ctx.handlers.assertCheck({ form: info.form });
 
   const text = operatorText(ctx.session.operatorMessages);
   const denied = checkOperatorSlots(info.operatorSlots, answers, text, ctx.session.selections);
@@ -241,18 +244,18 @@ async function resolve(args, ctx, planOnly) {
   const plan = createPlan({
     username: ctx.user.username, userType: ctx.user.type, sessionId: ctx.session.id,
     form: info.form, values, ...(skipped ? { skipped } : {}), payloadHash: res.payloadHash, formFingerprint: res.formFingerprint,
-    summary, label,
+    summary, label, check,
   });
   const extravars = mask(res.modeledExtravars || {});
   return {
     payload: {
-      status: 'planned', form: info.form, plan_id: plan.planId, summary,
+      status: 'planned', form: info.form, plan_id: plan.planId, summary, check_mode: check,
       expires_at: new Date(plan.expiresAt).toISOString(),
       ...(optionalSwitches.length ? { optional_switches: optionalSwitches } : {}),
       ...(stepNote ? { note: stepNote } : {}),
     },
     proposal: {
-      planId: plan.planId, label, form: info.form, summary, fields: chosen, extravars,
+      planId: plan.planId, label, form: info.form, summary, fields: chosen, extravars, ...(check ? { check: true } : {}),
       expiresAt: new Date(plan.expiresAt).toISOString(),
       ...(optionalSwitches.length ? { optionalSwitches } : {}),
     },
@@ -276,19 +279,22 @@ async function relaunch(args, ctx) {
   const { values: prepared, flat, errors } = prepareValues(info, values);
   if (errors) return { payload: { status: 'needs_input', form: info.form, validation_errors: errors } };
 
-  const preview = await ctx.handlers.relaunchJob({ id, values: prepared, preview: true });
+  const preview = await ctx.handlers.relaunchJob({ id, values: prepared, ...(args.check === true ? { check: true } : {}), preview: true });
   if (!preview?.payloadHash) return { payload: error('bad_response', 'The relaunch preview did not return a payload') };
   const changed = Object.keys(flat);
+  // asked as a dry run, or the job was one : it stays one
+  const check = args.check === true || preview.checkMode === true;
   const summary = `Relaunch job ${id} (${info.form})${changed.length ? `, changing ${changed.join(', ')}` : ''}`;
   const plan = createPlan({
     username: ctx.user.username, userType: ctx.user.type, sessionId: ctx.session.id,
     form: info.form, values: prepared, payloadHash: preview.payloadHash, summary, label: 'Relaunch',
-    sourceJobId: id,
+    sourceJobId: id, check: args.check === true,
   });
   return {
-    payload: { status: 'planned', form: info.form, source_job_id: id, plan_id: plan.planId, summary, expires_at: new Date(plan.expiresAt).toISOString() },
+    payload: { status: 'planned', form: info.form, source_job_id: id, plan_id: plan.planId, summary, check_mode: check, expires_at: new Date(plan.expiresAt).toISOString() },
     proposal: {
       planId: plan.planId, label: 'Relaunch', form: info.form, summary, sourceJobId: id,
+      ...(check ? { check: true } : {}),
       extravars: mask(preview.modeledExtravars || {}), expiresAt: new Date(plan.expiresAt).toISOString(),
     },
   };
@@ -300,7 +306,7 @@ async function job(args, ctx) {
   if (!Number.isInteger(id) || id < 1) return { payload: error('invalid_arguments', 'job_id must be a positive integer') };
   const j = await ctx.handlers.getJob({ id, tail: 1 });
   // the status only : never the extravars, never the output
-  const out = { id: j.id, form: j.form, status: j.status, start: j.start, end: j.end, user: j.user };
+  const out = { id: j.id, form: j.form, status: j.status, start: j.start, end: j.end, user: j.user, ...(j.check_mode ? { check_mode: true } : {}) };
   return { payload: { status: 'ok', job: out }, job: out };
 }
 

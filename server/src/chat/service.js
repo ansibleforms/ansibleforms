@@ -86,11 +86,12 @@ export function createChatService({
       const plan = takePlan(body?.planId, { username: user.username, userType: user.type, sessionId: session.id });
       const handlers = createHandlers({ user, deps });
       let launched;
+      const dryRun = plan.check ? { check: true } : {};
       try {
         if (plan.sourceJobId) {
-          const preview = await handlers.relaunchJob({ id: plan.sourceJobId, values: plan.values, preview: true });
+          const preview = await handlers.relaunchJob({ id: plan.sourceJobId, values: plan.values, ...dryRun, preview: true });
           if (preview?.payloadHash !== plan.payloadHash) throw new ChatError('plan_stale', 'The job changed since the summary was made - ask again', 409);
-          launched = await handlers.relaunchJob({ id: plan.sourceJobId, values: plan.values, expectedPayloadHash: plan.payloadHash });
+          launched = await handlers.relaunchJob({ id: plan.sourceJobId, values: plan.values, ...dryRun, expectedPayloadHash: plan.payloadHash });
         } else {
           const res = await handlers.resolveField({ form: plan.form, values: plan.values, skipped: plan.skipped });
           if (!res.complete || res.payloadHash !== plan.payloadHash) {
@@ -99,12 +100,12 @@ export function createChatService({
           if (plan.formFingerprint && res.formFingerprint !== plan.formFingerprint) {
             throw new ChatError('plan_stale', 'The form was changed since the summary was made - ask again', 409);
           }
-          launched = await handlers.launchJob({ form: plan.form, values: plan.values, skipped: plan.skipped, expectedPayloadHash: plan.payloadHash });
+          launched = await handlers.launchJob({ form: plan.form, values: plan.values, skipped: plan.skipped, ...dryRun, expectedPayloadHash: plan.payloadHash });
         }
       } catch (err) {
         if (err instanceof ChatError) throw err;
         const d = describeError(err);
-        const status = { access_denied: 403, not_found: 404, form_incomplete: 409, payload_mismatch: 409, unsupported: 400, no_form_data: 400 }[d.code] || 500;
+        const status = { access_denied: 403, not_found: 404, form_incomplete: 409, payload_mismatch: 409, unsupported: 400, no_check_mode: 400, no_form_data: 400 }[d.code] || 500;
         throw new ChatError(d.code, d.message, status);
       }
       const jobId = launched?.id ?? null;
@@ -118,7 +119,7 @@ export function createChatService({
       logger.notice(`Chat: ${user.username} launched '${plan.form}' as job ${jobId} (plan ${plan.planId})`);
       audit({
         user, ip, action: 'chat.launch', targetType: 'job', target: jobId,
-        detail: { form: plan.form, provider: (await loadSettings().catch(() => ({})))?.provider, payloadHash: plan.payloadHash, planId: plan.planId, relaunchOf: plan.sourceJobId || undefined },
+        detail: { form: plan.form, provider: (await loadSettings().catch(() => ({})))?.provider, payloadHash: plan.payloadHash, planId: plan.planId, relaunchOf: plan.sourceJobId || undefined, check: plan.check || undefined },
       });
       return { job: { id: jobId }, form: plan.form, summary: plan.summary, label: plan.label };
     },

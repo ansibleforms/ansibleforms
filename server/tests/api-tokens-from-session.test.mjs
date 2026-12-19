@@ -55,7 +55,7 @@ vi.mock("../src/lib/tokenRevocation.js", () => ({
 vi.mock("../src/models/audit.model.js", () => ({ default: { log: async () => {} } }));
 vi.mock("../src/lib/i18n.js", () => ({ default: { t: (_req, key) => key } }));
 vi.mock("../src/services/cron.service.js", () => ({ default: { removeSchedule: () => {}, addSchedule: () => {} } }));
-vi.mock("../src/models/job.model.js", () => ({ default: { launch: async () => ({ id: 1 }) }, guardLaunch: async () => {} }));
+vi.mock("../src/models/job.model.js", () => ({ default: { launch: async () => ({ id: 1 }) }, guardLaunch: async () => {}, declaredReservedFields: () => new Set() }));
 vi.mock("../src/models/token.model.js", () => ({ default: { store: async () => {} } }));
 vi.mock("../src/lib/userGroups.js", () => ({
   storedGroups: async () => [],

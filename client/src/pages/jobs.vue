@@ -197,7 +197,8 @@ const columnDefs = computed(() => [
     sortable: true,
     keep: true,
     // a template job : where it ran (jenkins, semaphore, aap ...), its runner's kind
-    render: (j) => jobTypeLabel(j),
+    // ; a dry run says so
+    render: (j) => (j.check_mode ? `${jobTypeLabel(j)} (${t('jobs.checkModeShort')})` : jobTypeLabel(j)),
   },
   {
     key: 'start',

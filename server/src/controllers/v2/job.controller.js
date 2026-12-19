@@ -5,6 +5,8 @@ import JobEvent from '../../models/jobEvent.model.js';
 import { workflowNodeData } from '../../lib/workflowNodeData.js';
 import { addRunnerJobLinks } from '../../lib/runnerJobLinks.js';
 import { storedJobOfJob } from '../../lib/storedJobUse.js';
+import { checkAvailability } from '../../lib/checkAvailability.js';
+import Form from '../../models/form.model.js';
 import RestResultv2 from '../../models/restResult.model.v2.js';
 import logger from "../../lib/logger.js";
 import stream from 'stream';
@@ -326,11 +328,43 @@ const launch = async function(req, res) {
             res.status(422).json(RestResultv2.error(i18n.t(req, 'jobs.invalidFormData'), err.details || err.message));
             return;
           }
+          // the check toggle : not this user's to tick, or a form with no check mode
+          if (err?.code === 'CHECK_FORBIDDEN') {
+            res.status(403).json(RestResultv2.error(i18n.t(req, 'errors.noCheckPermission')));
+            return;
+          }
+          if (err?.code === 'NO_CHECK_MODE') {
+            res.status(400).json(RestResultv2.error(i18n.t(req, 'jobs.failedLaunch'), err.message));
+            return;
+          }
           logger.error("Errors in job launch: ", err)
           try{
             res.status(500).json(RestResultv2.error(i18n.t(req, 'jobs.failedLaunch'), publicMessage(req, err)));
           }catch(e){}
         }
+    }
+};
+/**
+ * GET /api/v2/job/check-mode?form=<name> : whether the form's check toggle gives a dry run, asked
+ * as the form opens (lib/checkAvailability.js).
+ *
+ * Args:
+ *   req (object): the request (query.form, the user).
+ *   res (object): the response : { available: boolean, reason?: string, name?: string }.
+ */
+const getCheckMode = async function(req, res) {
+    const user = req?.user?.user || {};
+    try {
+      const form = (await Form.load(user.roles, String(req.query.form || ''))).forms?.[0];
+      if (!form) {
+        res.status(404).json(RestResultv2.error('Form not found'));
+        return;
+      }
+      res.status(200).json(RestResultv2.single(await checkAvailability(form)));
+    } catch (err) {
+      const status = err.name === 'AccessDeniedError' ? 403 : err.name === 'NotFoundError' ? 404 : 500;
+      if (status === 500) logger.error(`Error reading the check mode of form ${req.query.form}: ${err.toString()}`);
+      res.status(status).json(RestResultv2.error(status === 500 ? publicMessage(req, err) : err.message));
     }
 };
 const relaunchJob = async function(req, res) {
@@ -564,6 +598,7 @@ export default {
   launch,
   relaunchJob,
   getRelaunchOptions,
+  getCheckMode,
   approveJob,
   rejectJob,
   getJobVotes

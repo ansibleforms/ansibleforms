@@ -243,6 +243,29 @@ describe("a summary launches exactly its payload, once, from the click", () => {
     expect(deps.Job.launch).toHaveBeenCalledTimes(1);
   });
 
+  test("a dry run the operator asked is said on the summary, and launched as one", async () => {
+    const tester = { ...user, options: { ...user.options, allowCheckMode: true } };
+    const chat = service([call("resolve", { form: "Health report", answers: {}, check: true }), say("A dry run: click Launch.")]);
+    const { sessionId } = await chat.openSession(tester);
+    const out = await chat.message(tester, { sessionId, message: "dry run the health report" });
+    expect(out.proposals[0].check).toBe(true);
+    expect(allToolText(model.histories.at(-1))).toMatch(/"check_mode":true/);
+    await chat.approve(tester, { sessionId, planId: out.proposals[0].planId });
+    expect(deps.Job.launch.mock.calls[0][0].extravars.__checkMode__).toBe(true);
+  });
+
+  test("a dry run the user may not ask, or the form cannot be, makes no summary", async () => {
+    deps.checkAvailability = async () => ({ available: false, reason: "runner", name: "Jenkins" });
+    for (const [options, code] of [[{}, /access_denied/], [{ allowCheckMode: true }, /no_check_mode/]]) {
+      const who = { ...user, options };
+      const chat = service([call("resolve", { form: "Health report", answers: {}, check: true }), say("It cannot.")]);
+      const { sessionId } = await chat.openSession(who);
+      const out = await chat.message(who, { sessionId, message: "dry run the health report" });
+      expect(out.proposals).toEqual([]);
+      expect(allToolText(model.histories.at(-1))).toMatch(code);
+    }
+  });
+
   test("a click while a turn is answered is refused (409) and the plan stays usable", async () => {
     const chat = service([call("resolve", ready), say("Click Launch.")]);
     const { sessionId, out } = await planned(chat);
@@ -348,6 +371,16 @@ describe("relaunch", () => {
     const last = deps.Job.relaunchWithValues.mock.calls.at(-1)[0];
     expect(last).toMatchObject({ id: 42, preview: false, expectedPayloadHash: "sha256:r" });
     await expect(chat.approve(user, { sessionId, planId: p.planId })).rejects.toMatchObject({ code: "plan_used" });
+  });
+
+  test("a job relaunched as a dry run is previewed and launched as one", async () => {
+    const tester = { ...user, options: { ...user.options, allowCheckMode: true } };
+    const chat = service([call("relaunch", { job_id: 42, check: true }), say("Click Relaunch.")]);
+    const { sessionId } = await chat.openSession(tester);
+    const out = await chat.message(tester, { sessionId, message: "dry run job 42 again" });
+    expect(out.proposals[0].check).toBe(true);
+    await chat.approve(tester, { sessionId, planId: out.proposals[0].planId });
+    expect(deps.Job.relaunchWithValues.mock.calls.every(([a]) => a.check === true)).toBe(true);
   });
 
   test("the job id must be typed by the operator", async () => {

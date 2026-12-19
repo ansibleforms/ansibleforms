@@ -495,6 +495,7 @@ export default {
       manageAllJobs:
         'Avortar, eliminar i tornar a llançar les tasques de tots els usuaris, no només les pròpies. Eliminar i tornar a llançar també necessiten les seves opcions.',
       allowVerboseMode: 'Executar tasques en mode detallat.',
+      allowCheckMode: 'Executar tasques en mode check, una prova que no canvia res.',
       allowScheduledJobs: 'Crear i gestionar programacions a la pàgina Programacions, recurrents o puntuals.',
       allowStoredJobs: "Desar les dades d'un formulari i tornar-les a carregar més tard.",
       allowStoredJobsShare:
@@ -2771,6 +2772,7 @@ export default {
       roleOptionAllowLogin: "Permet l'inici de sessió",
       roleOptionAllowBackupOps: 'Mostra les Còpies de seguretat',
       roleOptionAllowVerboseMode: 'Permet el mode detallat',
+      roleOptionAllowCheckMode: 'Permet el mode check',
       roleOptionAllowJobRelaunch: 'Permet rellançar tasques',
       roleOptionAllowJobDeletion: 'Permet eliminar tasques',
       roleOptionManageAllJobs: 'Gestiona les tasques de tots els usuaris',
@@ -3690,6 +3692,8 @@ export default {
     relaunchAsk: 'Rellançar la tasca {id}?',
     relaunchChoose: 'Tria com vols rellançar la tasca',
     relaunchVerbose: 'Mode detallat',
+    checkMode: 'Mode check',
+    checkModeShort: 'check',
     relaunchEdit: 'Edita els valors abans de rellançar',
     relaunch: 'Rellança',
     editRelaunch: 'Edita i rellança',
@@ -4124,6 +4128,14 @@ export default {
     launchWaiting: "Encara s'està carregant: {fields}",
     prefillNotFound: "Les dades de la tasca anterior no s'han trobat o ja no estan disponibles.",
     prefillForbidden: 'No tens permís per tornar a llançar tasques.',
+    // why the check toggle of a form is disabled
+    noCheck: {
+      permission: 'No tens permís per utilitzar el mode check.',
+      runner: '{name} no té mode check.',
+      workflow: 'Una plantilla de workflow no té mode check.',
+      prompt: 'La plantilla no demana el tipus de tasca en llançar-la.',
+      app: "Només les plantilles d'Ansible tenen mode check.",
+    },
     prefillMismatch: 'No es poden carregar les dades: el formulari no coincideix.',
     connecting: 'Connectant amb l’API de tasques',
     editTitle: 'Edita {title}',

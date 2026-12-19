@@ -30,6 +30,7 @@ vi.mock("../src/models/job.model.js", () => ({
   default: { launch: async (args) => { launched = args; return { id: 42 }; } },
   // the server's filter of the raw form data, as a job's : here it drops a field named secret
   // (the real one, models/job.model.js, is tested with the form engine)
+  declaredReservedFields: () => new Set(),
   filterRawFormDataOf: (_formObj, raw) => Object.fromEntries(Object.entries(raw).filter(([k]) => k !== "secret")),
   // the form 'Strict Form' is under 'enforce' : a planned run without a host is refused
   guardLaunch: async (args) => {

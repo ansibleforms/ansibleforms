@@ -39,6 +39,7 @@ export default {
     apiTokenNotFound: "没有这个 API 令牌",
     requiredFields: "请填写所有必填字段",
     noVerbosePermission: "您无权使用详细模式",
+    noCheckPermission: "您无权使用检查模式",
   },
   auth: {
     authFailed: "身份验证失败",

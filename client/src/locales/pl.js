@@ -496,6 +496,7 @@ export default {
       manageAllJobs:
         'Przerywać, usuwać i ponownie uruchamiać zadania wszystkich użytkowników, nie tylko własne. Usuwanie i ponowne uruchamianie wymagają też swoich opcji.',
       allowVerboseMode: 'Uruchamianie zadań w trybie szczegółowym (verbose).',
+      allowCheckMode: 'Uruchamianie zadań w trybie check, próba bez żadnych zmian.',
       allowScheduledJobs: 'Tworzyć harmonogramy i nimi zarządzać na stronie Harmonogramy, cykliczne lub jednorazowe.',
       allowStoredJobs: 'Zapisywanie danych formularza i ponowne wczytywanie ich później.',
       allowStoredJobsShare:
@@ -2749,6 +2750,7 @@ export default {
       roleOptionAllowLogin: 'Zezwalaj na logowanie',
       roleOptionAllowBackupOps: 'Pokaż Kopie zapasowe',
       roleOptionAllowVerboseMode: 'Zezwalaj na tryb szczegółowy (verbose)',
+      roleOptionAllowCheckMode: 'Zezwalaj na tryb check',
       roleOptionAllowJobRelaunch: 'Zezwalaj na ponowne uruchamianie zadań',
       roleOptionAllowJobDeletion: 'Zezwalaj na usuwanie zadań',
       roleOptionManageAllJobs: 'Zarządzaj zadaniami wszystkich użytkowników',
@@ -3670,6 +3672,8 @@ export default {
     relaunchAsk: 'Uruchomić ponownie zadanie {id}?',
     relaunchChoose: 'Wybierz sposób ponownego uruchomienia zadania',
     relaunchVerbose: 'Tryb szczegółowy (verbose)',
+    checkMode: 'Tryb check',
+    checkModeShort: 'check',
     relaunchEdit: 'Edytuj wartości przed ponownym uruchomieniem',
     relaunch: 'Uruchom ponownie',
     editRelaunch: 'Edytuj i uruchom ponownie',
@@ -4105,6 +4109,14 @@ export default {
     launchWaiting: 'Nadal wczytywane: {fields}',
     prefillNotFound: 'Nie znaleziono danych poprzedniego zadania lub nie są już dostępne.',
     prefillForbidden: 'Nie masz uprawnień do ponownego uruchamiania zadań.',
+    // why the check toggle of a form is disabled
+    noCheck: {
+      permission: 'Nie masz uprawnień do trybu check.',
+      runner: '{name} nie ma trybu check.',
+      workflow: 'Szablon workflow nie ma trybu check.',
+      prompt: 'Szablon nie pyta o typ zadania przy uruchomieniu.',
+      app: 'Tylko szablony Ansible mają tryb check.',
+    },
     prefillMismatch: 'Nie można wczytać danych: formularz się nie zgadza.',
     connecting: 'Łączenie z API zadań',
     editTitle: 'Edytuj {title}',

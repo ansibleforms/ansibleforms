@@ -496,6 +496,7 @@ export default {
       manageAllJobs:
         'De jobs van alle gebruikers afbreken, verwijderen en opnieuw starten, niet alleen de eigen. Verwijderen en opnieuw starten vragen ook hun eigen opties.',
       allowVerboseMode: 'Jobs in verbose-modus uitvoeren.',
+      allowCheckMode: 'Jobs in check-modus uitvoeren, een proef die niets wijzigt.',
       allowScheduledJobs: 'Planningen maken en beheren op de pagina Planner, terugkerend of eenmalig.',
       allowStoredJobs: 'De gegevens van een formulier opslaan en later weer laden.',
       allowStoredJobsShare:
@@ -2692,6 +2693,7 @@ export default {
       roleOptionAllowLogin: 'Inloggen toestaan',
       roleOptionAllowBackupOps: 'Back-ups tonen',
       roleOptionAllowVerboseMode: 'Uitgebreide modus toestaan',
+      roleOptionAllowCheckMode: 'Check-modus toestaan',
       roleOptionAllowJobRelaunch: 'Job herlancering toestaan',
       roleOptionAllowJobDeletion: 'Jobs verwijderen toestaan',
       roleOptionManageAllJobs: 'Jobs van alle gebruikers beheren',
@@ -3612,6 +3614,8 @@ export default {
     relaunchAsk: 'Job {id} herstarten?',
     relaunchChoose: 'Kies hoe u job wilt herstarten',
     relaunchVerbose: 'Uitgebreide modus',
+    checkMode: 'Check-modus',
+    checkModeShort: 'check',
     relaunchEdit: 'Waarden bewerken voor herstarten',
     relaunch: 'Herstarten',
     editRelaunch: 'Bewerken & herstarten',
@@ -4046,6 +4050,14 @@ export default {
     launchWaiting: 'Nog aan het laden: {fields}',
     prefillNotFound: 'De gegevens van de vorige job zijn niet gevonden of niet meer beschikbaar.',
     prefillForbidden: 'U hebt geen toestemming om jobs opnieuw te starten.',
+    // why the check toggle of a form is disabled
+    noCheck: {
+      permission: 'U hebt geen toestemming voor de check-modus.',
+      runner: '{name} heeft geen check-modus.',
+      workflow: 'Een workflowsjabloon heeft geen check-modus.',
+      prompt: 'Het sjabloon vraagt niet naar het jobtype bij het starten.',
+      app: 'Alleen Ansible-sjablonen hebben een check-modus.',
+    },
     prefillMismatch: 'De gegevens kunnen niet worden geladen: het formulier komt niet overeen.',
     connecting: 'Verbinden met de job-API',
     editTitle: '{title} bewerken',

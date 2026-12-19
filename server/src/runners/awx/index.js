@@ -6,6 +6,7 @@ import Credential from "../../models/credential.model.v2.js";
 // a cycle (job.model imports the orchestrator) ; only used when a job runs
 import Job from "../../models/job.model.js";
 import Awx, { check } from "./api.js";
+import { awxCheckRefusal } from "../../lib/checkMode.js";
 import { forgetJobSecrets } from "../../lib/outputMask.js";
 import { safeParse } from "../../lib/safejson.js";
 
@@ -13,6 +14,10 @@ export default {
   type: "awx",
   capabilities: { playbook: false, template: true },
   check,
+  // why a template would not run in check mode (lib/checkAvailability.js) : null when it does
+  async checkRefusal(runner, template) {
+    return awxCheckRefusal(await Awx.findJobTemplateByName(runner, template));
+  },
   // resolves once the template has ended and its output is tracked
   async launch(ctx) {
     const { jobId, extravars, credentialMap, runner } = ctx;

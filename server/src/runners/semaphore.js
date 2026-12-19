@@ -7,6 +7,7 @@
 // API token of a Semaphore user), project (the project id the templates are in).
 import logger from "../lib/logger.js";
 import Errors from "../lib/errors.js";
+import { isCheckRun, semaphoreCheckRefusal, noCheckMode } from "../lib/checkMode.js";
 import mysql from "../models/db.model.js";
 import Credential from "../models/credential.model.v2.js";
 // a cycle (job.model imports the orchestrator) ; only used when a job runs
@@ -116,6 +117,9 @@ async function launchTemplate(runner, extravars, credentials, jobid, counter) {
   let task;
   try {
     template = await findTemplate(http, runner, extravars.__template__);
+    // a dry run the template would not make one (lib/checkMode.js)
+    const refusal = isCheckRun(extravars) && semaphoreCheckRefusal(template);
+    if (refusal) throw noCheckMode(refusal, template.name);
     const body = {
       template_id: template.id,
       environment: JSON.stringify(extraVars(extravars, credentials)),
@@ -246,6 +250,10 @@ export default {
   type: "semaphore",
   capabilities: { playbook: false, template: true },
   check,
+  // why a template would not run in check mode (lib/checkAvailability.js) : null when it does
+  async checkRefusal(runner, template) {
+    return semaphoreCheckRefusal(await findTemplate(client(runner), runner, template));
+  },
   // resolves once the task has ended and its output is tracked
   async launch(ctx) {
     const { jobId, extravars, credentialMap, runner } = ctx;

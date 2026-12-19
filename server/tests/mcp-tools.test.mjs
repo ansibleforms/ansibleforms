@@ -168,6 +168,21 @@ describe("MCP tools", () => {
     expect(deps.Job.launch.mock.calls[0][0].extravars.__verbose__).toBe(true);
   });
 
+  test("check needs allowCheckMode, and a form that has a check mode", async () => {
+    const args = { form: "Create volume", values: { cluster: "c1", name: "v1" }, check: true };
+    let r = await call(await connect(), "launch_job", args);
+    expect(r.isError).toBe(true);
+    expect(deps.Job.launch).not.toHaveBeenCalled();
+    const allowed = { ...user, options: { allowCheckMode: true } };
+    r = await call(await connect(allowed), "launch_job", args);
+    expect(r.isError).toBe(false);
+    expect(deps.Job.launch.mock.calls[0][0].extravars.__checkMode__).toBe(true);
+    deps.checkAvailability = async () => ({ available: false, reason: "prompt", name: "t" });
+    r = await (await connect(allowed)).callTool({ name: "launch_job", arguments: args });
+    expect(r.structuredContent.code).toBe("no_check_mode");
+    expect(deps.Job.launch).toHaveBeenCalledTimes(1);
+  });
+
   test("get_form lists a wizard's steps with their fields, and says it is supported", async () => {
     withWizard();
     const client = await connect();

@@ -41,6 +41,7 @@ export default {
     apiTokenNotFound: "Dieses API-Token gibt es nicht",
     requiredFields: "Bitte alle Pflichtfelder ausfuellen",
     noVerbosePermission: "Du hast keine Berechtigung fuer den Verbose-Modus",
+    noCheckPermission: "Du hast keine Berechtigung für den Check-Modus",
   },
   auth: {
     authFailed: "Authentifizierung fehlgeschlagen",

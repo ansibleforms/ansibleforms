@@ -10,6 +10,7 @@ import { startApproval, currentOf, stageLine, stageNotice } from "../lib/approva
 import Runner from "../models/runner.model.js";
 import { getRunner } from "./index.js";
 import { runnerKind, RUNNER_TYPE_OF } from "../lib/jobTypes.js";
+import { isCheckRun, productWithoutCheck, noCheckMode } from "../lib/checkMode.js";
 
 function getTimestamp() {
   return moment.utc(Date.now()).format("YYYY-MM-DD HH:mm:ss");
@@ -135,6 +136,9 @@ export async function dispatch({ jobId, jobType, formType, extravars, credential
   let runner;
   try {
     runner = await resolveRunner({ jobType, formType, extravars });
+    // a dry run on a product without one would be a real run (lib/checkMode.js)
+    const product = isCheckRun(extravars) && productWithoutCheck({ type: runner.row.type });
+    if (product) throw noCheckMode("runner", product);
   } catch (err) {
     await Job.endJobStatus(jobId, (await Job.lastOrder(jobId)) + 1, "stderr", "failed", `[ERROR]: ${err.message}`);
     return false;

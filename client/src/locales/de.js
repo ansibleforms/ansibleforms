@@ -496,6 +496,7 @@ export default {
       manageAllJobs:
         'Die Jobs aller Benutzer abbrechen, löschen und neu starten, nicht nur die eigenen. Löschen und Neustarten brauchen auch die Optionen dafür.',
       allowVerboseMode: 'Jobs im Verbose-Modus ausführen.',
+      allowCheckMode: 'Jobs im Check-Modus ausführen, ein Testlauf ohne Änderungen.',
       allowScheduledJobs: 'Zeitpläne auf der Seite Zeitpläne erstellen und verwalten, wiederkehrend oder einmalig.',
       allowStoredJobs: 'Die Daten eines Formulars speichern und später wieder laden.',
       allowStoredJobsShare:
@@ -2715,6 +2716,7 @@ export default {
       roleOptionAllowLogin: 'Anmeldung erlauben',
       roleOptionAllowBackupOps: 'Backups anzeigen',
       roleOptionAllowVerboseMode: 'Ausführlicher Modus erlauben',
+      roleOptionAllowCheckMode: 'Check-Modus erlauben',
       roleOptionAllowJobRelaunch: 'Job-Neustart erlauben',
       roleOptionAllowJobDeletion: 'Löschen von Jobs erlauben',
       roleOptionManageAllJobs: 'Jobs aller Benutzer verwalten',
@@ -3642,6 +3644,8 @@ export default {
     relaunchAsk: 'Job {id} neu starten?',
     relaunchChoose: 'Wählen Sie, wie der Job neu gestartet werden soll',
     relaunchVerbose: 'Verbose-Modus',
+    checkMode: 'Check-Modus',
+    checkModeShort: 'Check',
     relaunchEdit: 'Werte vor dem Neustart bearbeiten',
     relaunch: 'Neu starten',
     editRelaunch: 'Bearbeiten und neu starten',
@@ -4078,6 +4082,14 @@ export default {
     launchWaiting: 'Wird noch geladen: {fields}',
     prefillNotFound: 'Die Daten des vorherigen Jobs wurden nicht gefunden oder sind nicht mehr verfügbar.',
     prefillForbidden: 'Sie haben keine Berechtigung, Jobs erneut zu starten.',
+    // why the check toggle of a form is disabled
+    noCheck: {
+      permission: 'Sie haben keine Berechtigung für den Check-Modus.',
+      runner: '{name} hat keinen Check-Modus.',
+      workflow: 'Eine Workflow-Vorlage hat keinen Check-Modus.',
+      prompt: 'Die Vorlage fragt den Jobtyp beim Start nicht ab.',
+      app: 'Nur Ansible-Vorlagen haben einen Check-Modus.',
+    },
     prefillMismatch: 'Die Daten können nicht geladen werden: das Formular stimmt nicht überein.',
     connecting: 'Verbindung zur Job-API wird hergestellt',
     editTitle: '{title} bearbeiten',

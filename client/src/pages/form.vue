@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive, computed, provide, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { jobTypeName, hasArtifacts } from '@/lib/jobTypes';
+import { decidesCheck, withCheck, noCheckText } from '@/lib/checkMode';
 import { useNodeOutput } from '@/composables/useNodeOutput';
 import { useJobEvents } from '@/composables/useJobEvents';
 import { useRoute, useRouter } from 'vue-router';
@@ -448,6 +449,7 @@ function wizardSubmit() {
   if (enableVerbose.value) {
     postdata.extravars.__verbose__ = true;
   }
+  if (enableCheck.value) postdata.extravars = withCheck(postdata.extravars, currentForm.value);
   // Collect credentials from steps: any field with asCredential=true.
   for (const s of wizardSteps.value) {
     if (s.isSummary || !s.subform?.fields) continue;
@@ -515,6 +517,7 @@ function handleWizardSubmitAction(action) {
     toast.info(t('designer.previewNotRun'));
     return;
   }
+  if (action !== 'store' && checkRefused()) return;
   switch (action) {
     case 'submit':
       wizardSubmit();
@@ -589,6 +592,50 @@ const form = ref({}); // the form data mapped to the form -> hold the real data
 const visibility = ref({}); // holds which fields are visiable or not
 const timeout = ref(undefined); // determines how long we should show the result of run
 const enableVerbose = ref(false); // flag to enable verbose mode
+// the check toggle (lib/checkMode.js) : what the user ticked, and what the server says of the form
+// (its product or its template may have no check mode : the toggle is then disabled, with why)
+const checkTicked = ref(false);
+const checkMode = ref(null);
+// shown to who may tick it, and while it is ticked : a dry run opened again (Edit & relaunch) by a
+// user who may not ask for one is not quietly a real run
+const showCheck = computed(
+  () => (!!store.profile.options?.allowCheckMode || checkTicked.value) && !decidesCheck(currentForm.value),
+);
+const noCheckReason = computed(() =>
+  store.profile.options?.allowCheckMode ? noCheckText(checkMode.value, t) : t('form.noCheck.permission'),
+);
+const enableCheck = computed({
+  get: () => checkTicked.value && showCheck.value,
+  set: (on) => (checkTicked.value = on),
+});
+/**
+ * Stops a launch asked as a dry run that cannot be one : it says why, and the user unticks check
+ * mode to run it for real - it is never unticked for them.
+ *
+ * Returns:
+ *   boolean: true when the launch stops.
+ */
+function checkRefused() {
+  if (!enableCheck.value || !noCheckReason.value) return false;
+  toast.warning(noCheckReason.value);
+  return true;
+}
+/**
+ * Asks the server whether the form shown has a check mode ; a playbook always has.
+ *
+ * Args:
+ *   stale (function): true once another form is loading, its answer then dropped.
+ */
+async function loadCheckMode(stale) {
+  checkMode.value = null;
+  if (!showCheck.value || isPreview.value || (currentForm.value.type || 'ansible') === 'ansible') return;
+  try {
+    const { data } = await axios.get('/api/v2/job/check-mode', { params: { form: currentForm.value.name } });
+    if (!stale()) checkMode.value = data;
+  } catch {
+    // not told : the toggle stays, and the launch checks it again
+  }
+}
 const jobId = ref(undefined); // holds the current jobid
 const abortTriggered = ref(false); // flag abort is triggered,
 const pauseJsonOutput = ref(false); // flag to pause jsonoutput interval
@@ -1312,6 +1359,7 @@ async function submitForm(formObjectData) {
   if (enableVerbose.value) {
     postdata.extravars.__verbose__ = true;
   }
+  if (enableCheck.value) postdata.extravars = withCheck(postdata.extravars, currentForm.value);
   postdata.formName = currentForm.value.name;
   // Store raw form data for potential re-use (exclude sensitive/irrelevant fields)
   postdata.rawFormData = getFilteredRawFormData();
@@ -1390,6 +1438,8 @@ async function handleSubmitAction({ action, visibility: formVisibility }) {
     toast.info(t('designer.previewNotRun'));
     return;
   }
+  // storing the values runs nothing
+  if (action !== 'store' && checkRefused()) return;
 
   switch (action) {
     case 'submit':
@@ -1459,6 +1509,7 @@ function closeScheduleOffcanvas() {
 
 // Create schedule via API
 async function createSchedule() {
+  if (checkRefused()) return;
   // Simple validation
   if (!scheduleForm.value.name) {
     toast.warning(t('form.nameRequired'));
@@ -1487,7 +1538,10 @@ async function createSchedule() {
     const scheduleData = {
       name: scheduleForm.value.name,
       form: currentForm.value.name,
-      extra_vars: YAML.stringify(formdata.value),
+      // a ticked check goes along : the run planned here is a dry run too
+      extra_vars: YAML.stringify(
+        enableCheck.value ? withCheck(formdata.value, currentForm.value, !once) : formdata.value,
+      ),
       // the raw field values : a planned run is checked by the launch validation when it is
       // planned and when it fires, as a launch from here is
       raw_form_data: getFilteredRawFormData(),
@@ -1892,6 +1946,7 @@ async function loadForm(seq = loadSeq) {
   const stale = () => seq !== loadSeq;
   // a form (re)loaded starts from no stored job : only ?storedJob=<id> below, or Load, names one
   launchStoredJobId.value = null;
+  checkTicked.value = false;
   const slug = route.params.slug;
   if (!slug) {
     console.error('No form name provided in the URL');
@@ -1961,7 +2016,10 @@ async function loadForm(seq = loadSeq) {
         const result = await axios.get(`/api/v2/job/${route.query.prefillJobId}/rawformdata`);
         if (stale()) return;
         if (result.data) {
-          initialFormData.value = result.data;
+          // a job run in check mode : the toggle comes ticked, so it is not run for real by mistake
+          const { __checkMode__: dryRun, ...values } = result.data;
+          initialFormData.value = values;
+          checkTicked.value = dryRun === true;
           toast.info(t('form.prefilled', { id: route.query.prefillJobId }));
         } else {
           console.log('No data in result:', result.data);
@@ -1991,6 +2049,7 @@ async function loadForm(seq = loadSeq) {
     // Now set currentForm which will trigger component rendering
     currentForm.value = formConfig.value.forms[0];
     formLoaded.value = true;
+    loadCheckMode(stale);
 
     // Initialize wizard drafts so v-model bindings have a stable target.
     if (Array.isArray(currentForm.value?.wizard)) {
@@ -2276,6 +2335,12 @@ onBeforeUnmount(() => {
                           :label="'verbose'"
                           cssClass="d-inline-block mb-0 ms-3"
                         />
+                        <AppCheckToggle
+                          v-if="showCheck"
+                          v-model="enableCheck"
+                          :reason="noCheckReason"
+                          cssClass="ms-3"
+                        />
                       </template>
                     </AppForm>
 
@@ -2416,6 +2481,8 @@ onBeforeUnmount(() => {
                     :label="'verbose'"
                     cssClass="d-inline-block mb-0"
                   />
+                  <!-- check : a dry run, right of verbose -->
+                  <AppCheckToggle v-if="showCheck" v-model="enableCheck" :reason="noCheckReason" cssClass="ms-3" />
                 </template>
               </AppForm>
             </div>
@@ -2447,6 +2514,7 @@ onBeforeUnmount(() => {
                 </button>
                 <FaIcon icon="terminal" />
                 <span>{{ t('jobs.output') }}</span>
+                <AppStatusPill v-if="job.check_mode" :label="t('jobs.checkMode')" tone="amber" />
                 <!-- a bar, then its line count : as a section's header (AppAnsibleOutput) -->
                 <span class="af-output-sep" aria-hidden="true"></span>
                 <span class="af-output-count"

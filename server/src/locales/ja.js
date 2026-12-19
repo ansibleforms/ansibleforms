@@ -39,6 +39,7 @@ export default {
     apiTokenNotFound: "その API トークンは存在しません",
     requiredFields: "必須項目をすべて入力してください",
     noVerbosePermission: "詳細モードを使用する権限がありません",
+    noCheckPermission: "チェックモードを使用する権限がありません",
   },
   auth: {
     authFailed: "認証に失敗しました",

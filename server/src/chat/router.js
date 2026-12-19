@@ -6,6 +6,7 @@ import Job from '../models/job.model.js';
 import Expression from '../models/expression.model.js';
 import Query from '../models/query.model.js';
 import { resolveFormQuery } from '../lib/queryPolicy.js';
+import { checkAvailability } from '../lib/checkAvailability.js';
 import { createChatService, errorStatus } from './service.js';
 
 /**
@@ -13,7 +14,7 @@ import { createChatService, errorStatus } from './service.js';
  * role option (app.js). Every call runs as the logged-in user, with the form roles and job
  * visibility they have in the browser.
  */
-const deps = { Form, Job, Expression, Query, resolveFormQuery };
+const deps = { Form, Job, Expression, Query, resolveFormQuery, checkAvailability };
 const service = createChatService({ deps });
 const router = express.Router();
 

@@ -213,6 +213,8 @@ const waitingQuorum = computed(() => {
       <h3 class="af-job-number">{{ job.form || t('jobs.jobTitle', { id: '#' + job.id }) }}</h3>
       <AppStatusPill :status="job.status" />
       <AppStatusPill :label="jobTypeName(job)" tone="grey" />
+      <!-- a dry run : nothing was changed -->
+      <AppStatusPill v-if="job.check_mode" :label="t('jobs.checkMode')" tone="amber" />
     </div>
     <!-- a job that needs attention : why, and what to follow up, seen even with the details folded -->
     <div

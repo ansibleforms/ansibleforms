@@ -39,6 +39,7 @@ export default {
     apiTokenNotFound: "No such API token",
     requiredFields: "Please provide all required fields",
     noVerbosePermission: "You do not have permission to use verbose mode",
+    noCheckPermission: "You do not have permission to use check mode",
   },
   auth: {
     authFailed: "Authentication failed",
