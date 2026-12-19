@@ -121,26 +121,23 @@
 
 // The icons and carets of every field, in forms, the Designer, dialogs and settings alike : the
 // icon in a field's grey box (BsInput's, a settings row's, a dialog's, the title line's search),
-// an advanced select's caret box, and a dropdown's caret (below) - one grey for all, Bootstrap's
-// secondary text grey of the theme (a help line's), darker than the field's border so it reads
-// on the grey box. Set on the theme's element too, so a part in another theme takes its own.
+// an advanced select's caret box, and a dropdown's caret (below) - one grey for all, #8a939b in
+// every theme : darker than the field's border so it reads on the grey box in the light ones,
+// lighter than the help lines' grey so it stays quiet, and as far from the dark theme's page.
 :root,
 [data-bs-theme] {
-  --af-field-icon: var(--bs-secondary-color);
+  --af-field-icon: #8a939b;
 }
 .input-group > .input-group-text,
 .input-group > .input-group-text.text-gray-500 {
   color: var(--af-field-icon);
 }
 // a dropdown's caret (.form-select) : Bootstrap draws it as an SVG background, which cannot read
-// a CSS variable, so its chevron is drawn again in that same grey, the theme's secondary text
-// grey (rgba(33, 37, 41, 0.75) in the light and color themes, rgba(222, 226, 230, 0.75) in the
-// dark one, as stroke and stroke-opacity) ; Bootstrap's own is the body text's near black
-.form-select {
-  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23212529' stroke-opacity='0.75' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
-}
+// a CSS variable, so its chevron is drawn again in that same grey (#8a939b) ; Bootstrap's own is
+// the body text's colour
+.form-select,
 [data-bs-theme='dark'] .form-select {
-  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23dee2e6' stroke-opacity='0.75' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%238a939b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 }
 // a fixed text after a field (a unit such as rem, a redirect URL's callback path) : read with the
 // value, quieter than it, in the help line's grey (the icons' grey too)
