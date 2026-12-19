@@ -64,6 +64,10 @@ const KINDS = [
 function kept() {
   return { on: notificationsActive(), ...notificationKinds() };
 }
+const props = defineProps({
+  // a word typed in the title line's search : the switches whose label or help has it
+  search: { type: String, default: '' },
+});
 const draft = ref(kept());
 const saved = ref(kept());
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(saved.value));
@@ -109,25 +113,37 @@ onBeforeRouteUpdate((to, from) => {
 
 // the switches of which jobs notify : none while desktop notifications are off, so the view
 // shows only the one switch that matters then
-const shownKinds = computed(() => (draft.value.on ? KINDS : []));
+const shownKinds = computed(() => (draft.value.on ? KINDS.filter((k) => matches(t(k.label), t(k.help))) : []));
+// the search : a switch shows when its label or its help has the word typed
+const query = computed(() => props.search.trim().toLowerCase());
+const matches = (...texts) =>
+  !query.value ||
+  texts.some((x) =>
+    String(x ?? '')
+      .toLowerCase()
+      .includes(query.value),
+  );
+const mainShown = computed(() => matches(t('profilePage.notifications'), mainHelp.value));
 
 defineExpose({ save, dirty });
 </script>
 
 <template>
   <div class="af-field">
-    <label class="form-label fw-bold d-block" for="af-job-notifications">{{ t('profilePage.notifications') }}</label>
-    <BsSwitch
-      id="af-job-notifications"
-      :model-value="draft.on"
-      :disabled="!canNotify"
-      @change="draft.on = $event.target.checked"
-      class="mb-0"
-    />
-    <div class="form-text">{{ mainHelp }}</div>
+    <template v-if="mainShown">
+      <label class="form-label fw-bold d-block" for="af-job-notifications">{{ t('profilePage.notifications') }}</label>
+      <BsSwitch
+        id="af-job-notifications"
+        :model-value="draft.on"
+        :disabled="!canNotify"
+        @change="draft.on = $event.target.checked"
+        class="mb-0"
+      />
+      <div class="form-text">{{ mainHelp }}</div>
+    </template>
 
     <!-- which jobs notify : shown only once desktop notifications are on -->
-    <div v-for="kind in shownKinds" :key="kind.key" class="mt-4">
+    <div v-for="kind in shownKinds" :key="kind.key" :class="{ 'mt-4': mainShown || kind !== shownKinds[0] }">
       <label class="form-label fw-bold d-block" :for="`af-notify-${kind.key}`">{{ t(kind.label) }}</label>
       <BsSwitch
         :id="`af-notify-${kind.key}`"
@@ -137,6 +153,9 @@ defineExpose({ save, dirty });
         class="mb-0"
       />
       <div class="form-text">{{ t(kind.help) }}</div>
+    </div>
+    <div v-if="!mainShown && !shownKinds.length" class="text-body-secondary fst-italic">
+      {{ t('settings.settingsPage.searchNone') }}
     </div>
   </div>
 </template>

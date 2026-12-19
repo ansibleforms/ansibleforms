@@ -119,7 +119,7 @@ export function tableButtons(kind, { selectable = true, exported = true } = {}) 
  */
 export function profileButtons(view, local) {
   if (view === 'account') return ['search'];
-  if (view === 'preferences') return ['search', 'save'];
+  if (view === 'preferences' || view === 'notifications') return ['search', 'save'];
   if (view === 'password') return local ? ['changeOwnPassword'] : null;
   // its tables' columns and export before the page's search (AppLinkedTable's, AppSettings)
   if (view === 'permissions') return ['columns', 'export', 'search'];

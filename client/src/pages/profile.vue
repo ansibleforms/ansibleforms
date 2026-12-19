@@ -1026,7 +1026,7 @@ async function changePassword() {
         <!-- ===================== notifications ===================== -->
         <!-- this browser's desktop notifications and which jobs raise one -->
         <template v-else-if="currentView === 'notifications'">
-          <AppProfileNotifications ref="notifications" />
+          <AppProfileNotifications ref="notifications" :search="viewSearch" />
         </template>
 
         <!-- ===================== approvals ===================== -->
@@ -1158,7 +1158,10 @@ async function changePassword() {
         <template v-if="currentView === 'preferences'" #headerActions>
           <BsSearch v-model="prefSearch" />
         </template>
-        <template v-else-if="currentView === 'account' || currentView === 'permissions'" #headerActions>
+        <template
+          v-else-if="currentView === 'account' || currentView === 'permissions' || currentView === 'notifications'"
+          #headerActions
+        >
           <BsSearch v-model="viewSearch" />
         </template>
         <template v-else-if="currentView === 'token'" #headerActions>
