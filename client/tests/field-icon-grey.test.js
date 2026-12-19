@@ -1,6 +1,6 @@
 // One grey for every field's icons and carets, in forms, the Designer, dialogs and settings alike :
 // the icon in a field's grey box, an advanced select's caret box, a dropdown's caret and the title
-// line's search all take --af-field-icon, one grey (#8a939b) in every theme. Before, the icons took
+// line's search all take --af-field-icon, one grey (#9ea6ae) in every theme. Before, the icons took
 // the border's pale grey, the search its near black body colour and a dropdown Bootstrap's dark
 // chevron : three greys for one kind of thing.
 import { describe, it, expect } from 'vitest';
@@ -53,7 +53,7 @@ function iconBoxColours(text) {
 
 describe('one grey for the icons and carets of every field', () => {
   it('is one grey, on the root and on any element in a theme', () => {
-    expect(override).toMatch(/:root,\s*\[data-bs-theme\]\s*\{\s*--af-field-icon: #8a939b;/);
+    expect(override).toMatch(/:root,\s*\[data-bs-theme\]\s*\{\s*--af-field-icon: #9ea6ae;/);
   });
 
   it('colours every icon box of a field with it', () => {
@@ -66,7 +66,7 @@ describe('one grey for the icons and carets of every field', () => {
     const caret = override.match(
       /\n\.form-select,\s*\[data-bs-theme='dark'\] \.form-select \{\s*--bs-form-select-bg-img: url\("([^"]+)"\)/,
     );
-    expect(caret?.[1]).toContain("stroke='%238a939b'");
+    expect(caret?.[1]).toContain("stroke='%239ea6ae'");
   });
 
   it('leaves the search box its magnifying glass in that grey, with no colour of its own', () => {
