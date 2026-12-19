@@ -501,6 +501,9 @@ export default {
       permissions: 'Què et permeten fer els teus rols a AnsibleForms.',
     },
     username: "Nom d'usuari",
+    // Profile > Account's first tab, and its row of the person's name
+    tabUser: 'Usuari',
+    displayName: 'Nom',
     loginType: "Tipus d'inici de sessió",
     groups: 'Grups',
     roles: 'Rols',

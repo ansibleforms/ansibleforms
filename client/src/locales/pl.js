@@ -502,6 +502,9 @@ export default {
       permissions: 'Co pozwalają Ci robić Twoje role w AnsibleForms.',
     },
     username: 'Nazwa użytkownika',
+    // Profile > Account's first tab, and its row of the person's name
+    tabUser: 'Użytkownik',
+    displayName: 'Imię i nazwisko',
     loginType: 'Typ logowania',
     groups: 'Grupy',
     roles: 'Role',
