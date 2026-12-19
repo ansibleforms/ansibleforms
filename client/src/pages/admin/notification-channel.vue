@@ -15,7 +15,12 @@
 /*                port and TLS, without a login ; or an Entra ID  */
 /*                one, then Send through : Microsoft Graph or     */
 /*                SMTP OAuth2)                                    */
-/*    slack/teams Webhook (its address, a secret)                 */
+/*    slack       Delivery (an incoming webhook or a Slack app),  */
+/*                then Webhook (its address, a secret), or for a  */
+/*                Slack app Credentials (its bot and app-level    */
+/*                tokens) and Slack app (the channel's ID, the    */
+/*                Socket Mode connection, read only)              */
+/*    teams       Webhook (its address, a secret)                 */
 /*    telegram    Bot (its token's credential, the chat, the Bot  */
 /*                API)                                            */
 /*    webhook     Endpoint (url, method, token, TLS check),       */
@@ -46,6 +51,10 @@ import getSettings, {
   credentialTypeOf,
   SEND_THROUGH,
   sendThroughOptionList,
+  SLACK_DELIVERIES,
+  isSlackApp,
+  slackDeliveryOptionList,
+  slackConnectionPill,
 } from '@/config/settings';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useRouteTab } from '@/composables/useRouteTab';
@@ -68,18 +77,30 @@ const type = computed(() => channelType(channel.value));
 // own, used without a credential
 const EDITED_BY_TYPE = {
   mail: ['from_address', 'credential', 'server', 'port', 'secure', 'send_through'],
-  slack: ['webhook_url'],
+  // a Slack channel : the fields of its delivery (save sends those only)
+  slack: ['delivery', 'webhook_url', 'token_credential', 'app_token_credential', 'chat_id'],
   teams: ['webhook_url'],
   telegram: ['token_credential', 'chat_id', 'api_url'],
   webhook: ['url', 'method', 'token_credential', 'verify_tls', 'headers', 'payload'],
 };
+// a Slack channel's fields by its delivery, as edited : an incoming webhook's address, or a Slack
+// app's tokens and channel
+const SLACK_BY_DELIVERY = {
+  webhook: ['delivery', 'webhook_url'],
+  app: ['delivery', 'token_credential', 'app_token_credential', 'chat_id'],
+};
+// the edited one a Slack app
+const slackApp = computed(() => type.value === 'slack' && edit.value?.delivery === 'app');
+const typeFields = computed(() =>
+  type.value === 'slack' ? SLACK_BY_DELIVERY[slackApp.value ? 'app' : 'webhook'] : EDITED_BY_TYPE[type.value],
+);
 // Enabled, and Default for mail, saved with Save as the rest, as every record page's switches
 const edited = computed(() => [
   'name',
   'description',
   'enabled',
   ...(type.value === 'mail' ? ['is_active'] : []),
-  ...EDITED_BY_TYPE[type.value],
+  ...typeFields.value,
 ]);
 
 /**
@@ -107,7 +128,10 @@ function editable(record) {
     send_through: SEND_THROUGH.includes(record.send_through) ? record.send_through : 'graph',
     // masked by the API : sent back as it is, it stays
     webhook_url: record.webhook_url ?? '',
+    // a Slack channel : an incoming webhook (the default) or a Slack app
+    delivery: SLACK_DELIVERIES.includes(record.delivery) ? record.delivery : 'webhook',
     token_credential: record.token_credential ?? '',
+    app_token_credential: record.app_token_credential ?? '',
     chat_id: record.chat_id ?? '',
     api_url: record.api_url ?? '',
     url: record.url ?? '',
@@ -143,6 +167,13 @@ const throughMicrosoft = computed(
 // Microsoft Graph or SMTP with OAuth2, each its label and a few words
 const sendThroughOptions = computed(() => sendThroughOptionList(t));
 const METHODS = ['POST', 'PUT'].map((value) => ({ value, label: value }));
+// a Slack channel : an incoming webhook or a Slack app, each its label and a few words
+const deliveryOptions = computed(() => slackDeliveryOptionList(t));
+// a Slack app's Socket Mode connection as saved, read only : a dash while not known (a new delivery
+// not saved yet, an older server)
+const connectionPill = computed(() =>
+  isSlackApp(channel.value) ? slackConnectionPill(t, channel.value?.connection) : '-',
+);
 
 /**
  * Loads the credentials the dropdowns offer.
@@ -216,6 +247,12 @@ async function onCredentialCreated(name) {
   edit.value[creatingFor.value] = name;
 }
 
+// a token's field the title line's Add credential fills : a Slack app's bot token first, then its
+// app-level token once the bot's is chosen
+const creditField = computed(() =>
+  slackApp.value && edit.value?.token_credential ? 'app_token_credential' : 'token_credential',
+);
+
 // ─── tabs ─────────────────────────────────────────────────────────────────────
 // mail : where it sends and as whom are its smtp credential (the server, port, TLS, login)
 // telegram and webhook : the api credential of their token ; a Slack or Teams webhook address is its
@@ -225,7 +262,6 @@ const TABS_BY_TYPE = {
     { key: 'credentials', label: 'tabCredentials', icon: 'key' },
     { key: 'sender', label: 'stepSender', icon: 'envelope' },
   ],
-  slack: [{ key: 'connection', label: 'stepWebhook', icon: 'link' }],
   teams: [{ key: 'connection', label: 'stepWebhook', icon: 'link' }],
   telegram: [
     { key: 'credentials', label: 'tabCredentials', icon: 'key' },
@@ -237,10 +273,21 @@ const TABS_BY_TYPE = {
     { key: 'payload', label: 'stepPayload', icon: 'code' },
   ],
 };
+// a Slack channel : Delivery first, then an incoming webhook's address, or a Slack app's tokens and
+// channel
+const slackTabs = computed(() => [
+  { key: 'delivery', label: 'stepDelivery', icon: 'route' },
+  ...(slackApp.value
+    ? [
+        { key: 'credentials', label: 'tabCredentials', icon: 'key' },
+        { key: 'connection', label: 'stepSlackApp', icon: 'hashtag' },
+      ]
+    : [{ key: 'connection', label: 'stepWebhook', icon: 'link' }]),
+]);
 const tabs = computed(() => [
   { key: 'details', label: t('settings.common.tabDetails'), icon: 'sliders' },
   { key: 'type', label: t('settings.notificationChannels.stepType'), icon: 'shapes' },
-  ...TABS_BY_TYPE[type.value].map((x) => ({
+  ...(type.value === 'slack' ? slackTabs.value : TABS_BY_TYPE[type.value]).map((x) => ({
     ...x,
     label:
       x.label === 'tabCredentials'
@@ -303,7 +350,19 @@ const tabFields = computed(() => {
         : []),
     ];
     fields.sender = [['from_address', t('settings.mail.mailFrom'), t('settings.mail.mailFromHelp')]];
+  } else if (slackApp.value) {
+    fields.delivery = slackDeliveryOptionList(t).map((o) => [`delivery-${o.value}`, o.label, o.hint]);
+    fields.credentials = [
+      ['token_credential', nc('tokenCredential_slack'), nc('tokenCredentialHelp_slack')],
+      ['app_token_credential', nc('appTokenCredential'), nc('appTokenCredentialHelp')],
+    ];
+    fields.connection = [
+      ['chat_id', nc('chatId_slack'), nc('chatIdHelp_slack')],
+      ['connection', nc('connection')],
+    ];
   } else if (type.value === 'slack' || type.value === 'teams') {
+    if (type.value === 'slack')
+      fields.delivery = slackDeliveryOptionList(t).map((o) => [`delivery-${o.value}`, o.label, o.hint]);
     fields.connection = [['webhook_url', nc('webhookUrl'), nc(`webhookUrlHelp_${type.value}`)]];
   } else if (type.value === 'telegram') {
     fields.credentials = [['token_credential', nc('tokenCredential_telegram'), nc('tokenCredentialHelp_telegram')]];
@@ -344,7 +403,7 @@ async function save() {
   const data = { name: e.name.trim(), description: e.description.trim(), enabled: e.enabled ? 1 : 0 };
   // the default mail channel : made it here, the one before stops being it (never unmade here)
   if (type.value === 'mail' && e.is_active && !channel.value.is_active) data.is_active = 1;
-  for (const key of EDITED_BY_TYPE[type.value]) {
+  for (const key of typeFields.value) {
     const value = e[key];
     if (typeof value === 'boolean') data[key] = value ? 1 : 0;
     else data[key] = typeof value === 'string' ? value.trim() : value;
@@ -751,8 +810,115 @@ onMounted(async () => {
                 :label="t('settings.mail.mailFrom')"
               />
             </template>
+            <!-- slack : Delivery, an incoming webhook or a Slack app -->
+            <template v-if="type === 'slack' && tabShown('delivery')">
+              <template v-if="searching && searchHead('delivery')">
+                <hr v-if="!searchHead('delivery').first" class="mt-4 mb-0 af-search-line" />
+                <h6
+                  class="fw-bold text-body-secondary af-search-tab"
+                  :class="{ 'af-search-first': searchHead('delivery').first }"
+                >
+                  <FaIcon :icon="searchHead('delivery').tab.icon" class="me-1" />{{ searchHead('delivery').tab.label }}
+                </h6>
+              </template>
+              <div v-show="deliveryOptions.some((o) => fieldShown(`delivery-${o.value}`))" class="mb-3">
+                <label class="form-label fw-bold">{{ t('settings.notificationChannels.delivery') }}</label>
+                <div
+                  v-for="opt in deliveryOptions"
+                  v-show="fieldShown(`delivery-${opt.value}`)"
+                  :key="opt.value"
+                  class="form-check af-short-check"
+                >
+                  <input
+                    :id="'af-delivery-' + opt.value"
+                    v-model="edit.delivery"
+                    class="form-check-input"
+                    type="radio"
+                    name="af-delivery"
+                    :value="opt.value"
+                  />
+                  <label class="form-check-label" :for="'af-delivery-' + opt.value">
+                    <span class="af-short-label">{{ opt.label }}</span>
+                    <span class="text-body-secondary small">{{ opt.hint }}</span>
+                  </label>
+                </div>
+              </div>
+            </template>
+            <!-- a Slack app : Credentials, its bot token and its app-level token, api credentials -->
+            <template v-if="slackApp && tabShown('credentials')">
+              <template v-if="searching && searchHead('credentials')">
+                <hr v-if="!searchHead('credentials').first" class="mt-4 mb-0 af-search-line" />
+                <h6
+                  class="fw-bold text-body-secondary af-search-tab"
+                  :class="{ 'af-search-first': searchHead('credentials').first }"
+                >
+                  <FaIcon :icon="searchHead('credentials').tab.icon" class="me-1" />{{
+                    searchHead('credentials').tab.label
+                  }}
+                </h6>
+              </template>
+              <BsInput
+                class="af-channel-field"
+                v-model="edit.token_credential"
+                v-show="fieldShown('token_credential')"
+                type="select"
+                icon="key"
+                :isFloating="false"
+                :required="true"
+                :values="credentialsOf('api')"
+                :emptyText="noCredentialsText(t, 'api')"
+                valueKey="name"
+                labelKey="name"
+                :help="t('settings.notificationChannels.tokenCredentialHelp_slack')"
+                :label="t('settings.notificationChannels.tokenCredential_slack')"
+              />
+              <BsInput
+                class="af-channel-field"
+                v-model="edit.app_token_credential"
+                v-show="fieldShown('app_token_credential')"
+                type="select"
+                icon="key"
+                :isFloating="false"
+                :required="true"
+                :values="credentialsOf('api')"
+                :emptyText="noCredentialsText(t, 'api')"
+                valueKey="name"
+                labelKey="name"
+                :help="t('settings.notificationChannels.appTokenCredentialHelp')"
+                :label="t('settings.notificationChannels.appTokenCredential')"
+              />
+            </template>
+            <!-- a Slack app : Slack app, the channel's ID and its Socket Mode connection, read only -->
+            <template v-if="slackApp && tabShown('connection')">
+              <template v-if="searching && searchHead('connection')">
+                <hr v-if="!searchHead('connection').first" class="mt-4 mb-0 af-search-line" />
+                <h6
+                  class="fw-bold text-body-secondary af-search-tab"
+                  :class="{ 'af-search-first': searchHead('connection').first }"
+                >
+                  <FaIcon :icon="searchHead('connection').tab.icon" class="me-1" />{{
+                    searchHead('connection').tab.label
+                  }}
+                </h6>
+              </template>
+              <BsInput
+                class="af-channel-field"
+                v-model="edit.chat_id"
+                v-show="fieldShown('chat_id')"
+                icon="hashtag"
+                placeholder="C0123456789"
+                :isFloating="false"
+                :required="true"
+                :help="t('settings.notificationChannels.chatIdHelp_slack')"
+                :label="t('settings.notificationChannels.chatId_slack')"
+              />
+              <div v-show="fieldShown('connection')" class="mb-3">
+                <div class="form-label fw-bold">{{ t('settings.notificationChannels.connection') }}</div>
+                <span class="af-field-pill" v-html="connectionPill"></span>
+              </div>
+            </template>
             <!-- slack, teams : Webhook, its address (a secret : shown masked, kept unless retyped) -->
-            <template v-if="(type === 'slack' || type === 'teams') && tabShown('connection')">
+            <template v-if="(type === 'slack' || type === 'teams') && !slackApp && tabShown('connection')">
               <template v-if="searching && searchHead('connection')">
                 <hr v-if="!searchHead('connection').first" class="mt-4 mb-0 af-search-line" />
                 <h6
@@ -968,7 +1134,7 @@ onMounted(async () => {
           v-if="tabShown('credentials')"
           icon="plus"
           :disabled="managed"
-          @click="type === 'mail' ? newCredential('credential', 'smtp') : newCredential('token_credential', 'api')"
+          @click="type === 'mail' ? newCredential('credential', 'smtp') : newCredential(creditField, 'api')"
           >{{ t('settings.repositories.newCredential') }}</BsButton
         >
         <!-- a notification through it, as saved : unsaved changes are saved first -->

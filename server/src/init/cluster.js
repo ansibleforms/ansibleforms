@@ -18,6 +18,7 @@ import cronService from "../services/cron.service.js";
 import { rebuildLoginStrategies } from "../auth/loginStrategies.js";
 import { SYSTEM_TASKS } from "../lib/systemTasks.js";
 import { runNotice, runNoticed } from "../lib/systemTaskRun.js";
+import { reconcileSlackSockets, slackStates } from "../lib/slackSocket.js";
 
 let started = false;
 // the managed .env as this process last applied it
@@ -101,8 +102,12 @@ export async function startCluster() {
         runNoticed(task.key);
       });
     }
-    // what the Status page of any node shows about the scheduler and the seed
-    setWorkerInfo(() => ({ scheduler: cronService.describe(), seed: getSeedState() }));
+    // a Slack app channel or a credential changed, wherever : its Socket Mode connection follows
+    onEpoch("notificationchannel", () => reconcileSlackSockets());
+    onEpoch("credential", () => reconcileSlackSockets());
+    // what the Status page of any node shows about the scheduler and the seed, and each Slack app
+    // channel's page about its connection
+    setWorkerInfo(() => ({ scheduler: cronService.describe(), seed: getSeedState(), slack: slackStates() }));
   }
 
   // the server log and the audit entries to the syslog servers of Connections > Syslog

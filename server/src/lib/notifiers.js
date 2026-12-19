@@ -8,7 +8,11 @@
 //   mail      through the channel's SMTP server, to the recipients (the form's
 //             notifications.recipients, or an approval's notifications)
 //   slack     an incoming webhook : text, and blocks (a section, a button to the job ; Approve
-//             and Reject first for an approval)
+//             and Reject first for an approval, links to the app). Or a Slack app (delivery
+//             app) : its bot posts in the channel (chat.postMessage), an approval's Approve and
+//             Reject are real buttons, each with Slack's own confirm dialog, whose clicks come
+//             back over its Socket Mode connection (lib/slackSocket.js) ; its channel and ts
+//             handed back, so the message can be edited (editSlack)
 //   teams     a message with an Adaptive Card attachment, its buttons as Slack's : what Teams'
 //             Workflows webhooks (the
 //             "post to a channel when a webhook request is received" template) take, and what
@@ -24,8 +28,9 @@
 import https from "https";
 import axios from "axios";
 import logger from "./logger.js";
-import NotificationChannel, { renderPayload } from "../models/notificationChannel.model.js";
+import NotificationChannel, { renderPayload, isSlackApp } from "../models/notificationChannel.model.js";
 import Settings from "../models/settings.model.js";
+import i18n from "./i18n.js";
 
 // how long a channel may take to answer
 const TIMEOUT_MS = 10000;
@@ -33,6 +38,12 @@ const TIMEOUT_MS = 10000;
 const TELEGRAM_MAX = 4000;
 // the longest (escaped) title of a Telegram message
 const TELEGRAM_TITLE_MAX = 256;
+// Slack's Web API, unless a Slack app channel names another (its api_url : GovSlack, a test)
+export const SLACK_API = "https://slack.com/api";
+// the action ids of a Slack app message's buttons : what lib/slackSocket.js reads a click by
+export const SLACK_ACTIONS = { approve: "af_approve", reject: "af_reject", open: "af_open" };
+// Slack's longest text of a section block ; a notification is short anyway
+const SLACK_SECTION_MAX = 2900;
 
 /**
  * A text escaped for HTML (Telegram's parse mode, a mail built from a text).
@@ -172,6 +183,89 @@ export function slackBody(message, buttonLabel = "Open") {
 }
 
 /**
+ * The value a Slack app message's Approve or Reject button carries : the job, the stage's round
+ * and the choice, as JSON (lib/slackSocket.js reads it back with readSlackValue).
+ *
+ * Args:
+ *   jobId (number|string): the job.
+ *   round (string): the stage's round.
+ *   decision (string): approve or reject.
+ *
+ * Returns:
+ *   string: the value.
+ */
+export function slackValue(jobId, round, decision) {
+  return JSON.stringify({ job: Number(jobId), round: String(round), decision });
+}
+
+/**
+ * A Slack app button's value read back : the job, the round and the choice ; null for one that
+ * is not ours (another app's, a value cut or changed).
+ *
+ * Args:
+ *   value (string): the button's value.
+ *
+ * Returns:
+ *   object|null: { job, round, decision }.
+ */
+export function readSlackValue(value) {
+  try {
+    const v = JSON.parse(String(value ?? ""));
+    if (!Number.isInteger(v?.job) || v.job < 1 || typeof v.round !== "string" || !v.round) return null;
+    if (v.decision !== "approve" && v.decision !== "reject") return null;
+    return { job: v.job, round: v.round, decision: v.decision };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The blocks a Slack app posts or edits : the title in bold, the text, the status lines (the
+ * votes so far, what became of the stage) in a context block, and its buttons - an approval's
+ * Approve and Reject while its stage runs (real buttons, each with Slack's own confirm dialog,
+ * their value naming the job and the round), then the one to the job (a link).
+ *
+ * Args:
+ *   message (object): the notification ; message.approval { jobId, round } while the stage runs.
+ *   buttonLabel (string): the label of the button to the job.
+ *   lines (string[]): the status lines, plain text ; none on the first post.
+ *
+ * Returns:
+ *   object: { text (the fallback, in notifications), blocks }.
+ */
+export function slackAppBody(message, buttonLabel = "Open", lines = []) {
+  const title = escapeSlack(message.title);
+  const body = escapeSlack(message.text);
+  const blocks = [{ type: "section", text: { type: "mrkdwn", text: `*${title}*\n${body}`.slice(0, SLACK_SECTION_MAX) } }];
+  if (lines.length) {
+    blocks.push({ type: "context", elements: [{ type: "mrkdwn", text: escapeSlack(lines.join("\n")).slice(0, SLACK_SECTION_MAX) }] });
+  }
+  const buttons = [];
+  const approval = message.approval;
+  if (approval?.jobId && approval?.round) {
+    const id = approval.jobId;
+    const button = (decision, style) => ({
+      type: "button",
+      action_id: SLACK_ACTIONS[decision],
+      text: { type: "plain_text", text: i18n.t(null, `notifications.${decision}`) },
+      style,
+      value: slackValue(id, approval.round, decision),
+      confirm: {
+        title: { type: "plain_text", text: i18n.t(null, decision === "approve" ? "notifications.confirmApproveTitle" : "notifications.confirmRejectTitle", { id }) },
+        text: { type: "plain_text", text: i18n.t(null, "notifications.confirmText") },
+        confirm: { type: "plain_text", text: i18n.t(null, `notifications.${decision}`) },
+        deny: { type: "plain_text", text: i18n.t(null, "notifications.confirmCancel") },
+        ...(decision === "reject" ? { style: "danger" } : { style: "primary" }),
+      },
+    });
+    buttons.push(button("approve", "primary"), button("reject", "danger"));
+  }
+  if (message.link) buttons.push({ type: "button", action_id: SLACK_ACTIONS.open, text: { type: "plain_text", text: String(buttonLabel) }, url: message.link });
+  if (buttons.length) blocks.push({ type: "actions", elements: buttons });
+  return { text: `${message.title}\n${message.text}`, blocks };
+}
+
+/**
  * The JSON a Microsoft Teams webhook takes : a message with one Adaptive Card - the title, the
  * text, a button to the job.
  *
@@ -267,7 +361,7 @@ export function payloadValues(message) {
  *   message (object): the notification.
  *   recipients (string[]): a mail channel's addresses ; the others ignore them.
  *   sink (object): optional : given the posted message's place as sink.ref ({ chat_id,
- *     message_id }) when the channel says it (Telegram), for an edit later.
+ *     message_id }) when the channel says it (Telegram, a Slack app), for an edit later.
  *
  * Returns:
  *   Promise<string>: what was sent (the mail's id, or "sent").
@@ -298,6 +392,12 @@ export async function send(channel, message, recipients = [], sink = null) {
       return id;
     }
     case "slack":
+      if (isSlackApp(channel)) {
+        const posted = await slackApi(channel, "chat.postMessage", { channel: channel.chat_id, ...slackAppBody(message, label) });
+        // Slack's reply names the message : its channel and its ts
+        if (sink && posted?.ts) sink.ref = { chat_id: String(posted.channel || channel.chat_id), message_id: String(posted.ts) };
+        return "sent";
+      }
       return post(channel.webhook_url, slackBody(message, label));
     case "teams":
       return post(channel.webhook_url, teamsBody(message, label));
@@ -374,6 +474,86 @@ export async function sendToChannels(names, message, recipients = [], context = 
 }
 
 /**
+ * The token a Slack app channel names : its bot token (token_credential) or its app-level token
+ * (app_token_credential), the password of an api credential.
+ *
+ * Args:
+ *   channel (object): the channel, as stored (decrypted).
+ *   which (string): bot or app.
+ *
+ * Returns:
+ *   Promise<string>: the token.
+ *
+ * Raises:
+ *   Error: the credential is not found or holds no password.
+ */
+export async function slackToken(channel, which = "bot") {
+  const key = which === "app" ? "app_token_credential" : "token_credential";
+  const cred = channel[key] ? await NotificationChannel.resolveCredential(channel[key]) : null;
+  if (!cred?.password) throw new Error(`slack channel '${channel.name}': its ${which === "app" ? "app-level" : "bot"} token credential '${channel[key] || ""}' is not found`);
+  return cred.password;
+}
+
+/**
+ * Calls a method of Slack's Web API for a Slack app channel : a POST with its bot token (or its
+ * app-level token), JSON in and out. Slack answers 200 with { ok: false, error } for a refusal :
+ * that is a failure too, its error kept (err.slackError : not_in_channel, invalid_auth...).
+ *
+ * Args:
+ *   channel (object): the channel, as stored (decrypted).
+ *   method (string): the method (chat.postMessage, chat.update, auth.test, users.info...).
+ *   body (object): its arguments.
+ *   options (object): { token : app for the app-level token (apps.connections.open) }.
+ *
+ * Returns:
+ *   Promise<object>: Slack's reply.
+ *
+ * Raises:
+ *   Error: it could not be called, or Slack refused it (the reason, without the token).
+ */
+export async function slackApi(channel, method, body = {}, { token = "bot" } = {}) {
+  const secret = await slackToken(channel, token);
+  const base = String(channel.api_url || SLACK_API).replace(/\/+$/, "");
+  let res;
+  try {
+    res = await axios({
+      url: `${base}/${method}`,
+      method: "POST",
+      data: body,
+      timeout: TIMEOUT_MS,
+      headers: { "Content-Type": "application/json; charset=utf-8", Authorization: `Bearer ${secret}` },
+    });
+  } catch (err) {
+    throw new Error(`slack channel '${channel.name}' ${method} ${reasonOf(err)}`, { cause: err });
+  }
+  if (!res?.data?.ok) {
+    const error = res?.data?.error || "no answer";
+    throw Object.assign(new Error(`slack channel '${channel.name}' ${method}: ${error}`), { slackError: error });
+  }
+  return res.data;
+}
+
+/**
+ * Replaces a message a Slack app channel posted (chat.update) : an approval's, as votes come and
+ * when its stage ends.
+ *
+ * Args:
+ *   channel (object): the channel, as stored (decrypted).
+ *   ref (object): { chat_id, message_id (its ts) }, as sendToChannels handed it back.
+ *   body (object): { text, blocks } (slackAppBody).
+ *
+ * Returns:
+ *   Promise<string>: "edited".
+ *
+ * Raises:
+ *   Error: it could not be edited.
+ */
+export async function editSlack(channel, ref, body) {
+  await slackApi(channel, "chat.update", { channel: ref.chat_id, ts: String(ref.message_id), ...body });
+  return "edited";
+}
+
+/**
  * Replaces the text of a message a Telegram channel posted (the Bot API's editMessageText) : an
  * approval's, as votes come and when it is decided. The text is HTML, escaped by the caller, cut
  * to Telegram's length.
@@ -407,4 +587,4 @@ export async function editTelegram(channel, ref, html) {
   return "edited";
 }
 
-export default { send, sendToChannels, editTelegram, slackBody, teamsBody, telegramBody, telegramLinks, buttonsOf, payloadValues, escapeHtml, escapeSlack };
+export default { send, sendToChannels, editTelegram, editSlack, slackApi, slackToken, slackAppBody, slackValue, readSlackValue, slackBody, teamsBody, telegramBody, telegramLinks, buttonsOf, payloadValues, escapeHtml, escapeSlack };

@@ -725,6 +725,7 @@ class CredentialModel extends CrudModel {
     { table: 'secret_stores', column: 'pvwa_credential', label: 'secret store', name: 'name' },
     { table: 'notification_channels', column: 'credential', label: 'notification channel', name: 'name' },
     { table: 'notification_channels', column: 'token_credential', label: 'notification channel', name: 'name' },
+    { table: 'notification_channels', column: 'app_token_credential', label: 'notification channel', name: 'name' },
     { table: 'repositories', column: 'credential', label: 'repository', name: 'name' },
     { table: 'ldap', column: 'credential', label: 'LDAP directory', name: 'name' },
     { table: 'oauth2_providers', column: 'credential', label: 'SSO provider', name: 'name' },

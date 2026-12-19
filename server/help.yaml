@@ -6701,6 +6701,26 @@
               A mail channel in this list sends the approval mail to the `notifications` addresses through that server instead of the active one.  
               From 7.12.0 the message has Approve, Reject and Open buttons (Telegram: links), and so has the mail. Approve and Reject open the job's review with that choice, `/jobs/<id>?decide=approve&round=<round>`: a sign-in and a click still decide, and a link of a stage that is over says so. A webhook gets them as `{{approveLink}}` and `{{rejectLink}}`.  
               When the stage is decided, Telegram's message is edited (and on every vote), Teams and Slack get one short follow-up: "Job 42: approved by maria at 10:42".  
+              From 7.12.0 a Slack channel can be a Slack app (its **Delivery**, `delivery: app`): its bot posts in the channel (`chat_id`, the channel's ID) and Approve and Reject vote from Slack itself, each after Slack's confirm dialog. The clicks come over the app's Socket Mode connection, which the worker opens to Slack: nothing calls AnsibleForms in. Who clicked is the user of AnsibleForms with their Slack email address who signed in before; the vote counts as one given in the app (delegation, quorum, four eyes), the job's output says "in Slack", and the message is edited on every vote. A refusal (not an approver, already decided) is said to the clicker alone. Use one Slack app per AnsibleForms instance: Slack gives each click to one connection of an app. The bot token (`xoxb-`) goes in `token_credential`, the app-level token (`xapp-`, scope `connections:write`) in `app_token_credential`, both api credentials; invite the bot to the channel. The app's manifest, to paste in Slack's "Create an app, from a manifest":
+
+              ```yaml
+              display_information:
+                name: AnsibleForms
+              features:
+                bot_user:
+                  display_name: AnsibleForms
+              oauth_config:
+                scopes:
+                  bot:
+                    - chat:write
+                    - users:read
+                    - users:read.email
+              settings:
+                interactivity:
+                  is_enabled: true
+                socket_mode_enabled: true
+              ```
+
               A name that is not there is said in the log and skipped. (Added in 7.0.0)
           - name: allowSelf
             type: boolean
@@ -7880,7 +7900,7 @@
       | --- | --- | --- | --- | --- |
       | Secret stores | `controller_secret_stores:` | an item of the seed's `secret_stores:` | `credential` | `token`, `client_key` |
       | Databases | `controller_databases:` | an item of `databases:` | `credential` (of type database) | |
-      | Notifications | `controller_notifications:` | an item of `notifications:` | `credential`, `token_credential` | `webhook_url` |
+      | Notifications | `controller_notifications:` | an item of `notifications:` | `credential`, `token_credential`, `app_token_credential` | `webhook_url` |
       | SSO | `controller_sso:` | an item of `sso:` (by its name) | `credential` | `client_secret` |
       | LDAP | `controller_ldap:` | the seed's `ldap:` section with `name`, `position` and `domains` | `credential` | `bind_user_pw` |
       | Syslog | `controller_syslog:` | an item of `syslog:` | | |

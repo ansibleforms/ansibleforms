@@ -383,6 +383,81 @@ export function mailOwnServer(item, credentials) {
   return !!cred && cred.credential_type === 'smtp' && !String(cred.host ?? '').trim();
 }
 
+// how a Slack channel posts : an incoming webhook (links to the app), or a Slack app whose bot posts
+// with Approve and Reject buttons that vote from Slack itself
+export const SLACK_DELIVERIES = ['webhook', 'app'];
+
+/**
+ * Whether a channel is a Slack app (its delivery app) rather than an incoming webhook.
+ *
+ * Args:
+ *   row (object): the channel, or the wizard's item.
+ *
+ * Returns:
+ *   boolean: true for a Slack channel delivered by a Slack app.
+ */
+export function isSlackApp(row) {
+  return channelType(row) === 'slack' && row?.delivery === 'app';
+}
+
+/**
+ * Whose token a channel's token credential is, for its label and help : a Telegram bot's, a Slack
+ * app's bot, or a webhook's bearer token.
+ *
+ * Args:
+ *   row (object): the channel, or the wizard's item.
+ *
+ * Returns:
+ *   string: telegram, slack or webhook.
+ */
+export function tokenKind(row) {
+  if (channelType(row) === 'telegram') return 'telegram';
+  return isSlackApp(row) ? 'slack' : 'webhook';
+}
+
+/**
+ * A Slack channel's deliveries as radio options, each its label and a few words.
+ *
+ * Args:
+ *   t (function): the translation function.
+ *
+ * Returns:
+ *   Array<object>: { value, label, hint } per delivery.
+ */
+export function slackDeliveryOptionList(t) {
+  return SLACK_DELIVERIES.map((value) => ({
+    value,
+    label: t(`settings.notificationChannels.delivery_${value}`),
+    hint: t(`settings.notificationChannels.deliveryHint_${value}`),
+  }));
+}
+
+/**
+ * A Slack app's Socket Mode connection as a pill, as a runner's socket : connected green,
+ * connecting blue, not connected red (why in its title), turned off grey.
+ *
+ * Args:
+ *   t (function): the translation function.
+ *   connection (object): the channel's connection, { state, message }, from the API.
+ *
+ * Returns:
+ *   string: the pill's HTML, escaped ; a dash while it is not known.
+ */
+export function slackConnectionPill(t, connection) {
+  const state = connection?.state;
+  const nc = (key, params) => t(`settings.notificationChannels.${key}`, params);
+  if (state === 'connected') return pill(PILL.green, nc('connection_connected'));
+  if (state === 'connecting') return pill(PILL.blue, nc('connection_connecting'));
+  if (state === 'off') return pill(PILL.grey, nc('connection_off'));
+  if (state === 'error' || state === 'closed')
+    return pill(
+      PILL.red,
+      nc('connection_closed'),
+      connection.message ? nc('connection_error', { message: connection.message }) : '',
+    );
+  return '-';
+}
+
 /**
  * Where a channel sends, as the list shows it : a mail server's host and port, a webhook's host,
  * a Telegram chat ; a Slack or Teams webhook's address is a secret, so only its kind.
@@ -397,6 +472,8 @@ export function mailOwnServer(item, credentials) {
 export function channelAddress(t, row) {
   const type = channelType(row);
   if (type === 'mail') return row?.server ? `${row.server}:${row.port || 25}` : '';
+  if (type === 'slack' && isSlackApp(row))
+    return row?.chat_id ? t('settings.notificationChannels.addressSlackApp', { chat: row.chat_id }) : '';
   if (type === 'slack' || type === 'teams') return t('settings.notificationChannels.addressWebhook');
   if (type === 'telegram')
     return row?.chat_id ? t('settings.notificationChannels.addressChat', { chat: row.chat_id }) : '';
@@ -3608,16 +3685,27 @@ export default function getSettings(t) {
         // its credential first, as on every page : mail's smtp one (the mail server, its port and
         // TLS, the login ; none : its own server, port and TLS, no login), a Telegram bot's or a
         // webhook's token ; then mail's from address
+        // a Slack channel : how it posts first, an incoming webhook or a Slack app
+        {
+          key: 'delivery',
+          label: t('settings.notificationChannels.stepDelivery'),
+          when: (i) => channelType(i) === 'slack',
+        },
         {
           key: 'credentials',
           label: t('settings.common.tabCredentials'),
-          when: (i) => ['mail', 'telegram', 'webhook'].includes(channelType(i)),
+          when: (i) => ['mail', 'telegram', 'webhook'].includes(channelType(i)) || isSlackApp(i),
         },
         { key: 'sender', label: t('settings.notificationChannels.stepSender'), when: (i) => channelType(i) === 'mail' },
         {
           key: 'connection',
           label: t('settings.notificationChannels.stepWebhook'),
-          when: (i) => ['slack', 'teams'].includes(channelType(i)),
+          when: (i) => ['slack', 'teams'].includes(channelType(i)) && !isSlackApp(i),
+        },
+        {
+          key: 'connection',
+          label: t('settings.notificationChannels.stepSlackApp'),
+          when: (i) => isSlackApp(i),
         },
         {
           key: 'connection',
@@ -3760,6 +3848,18 @@ export default function getSettings(t) {
         },
         // ─── slack, teams ───
         {
+          // a Slack channel : an incoming webhook (the default), or a Slack app whose buttons vote
+          key: 'delivery',
+          step: 'delivery',
+          label: t('settings.notificationChannels.delivery'),
+          type: 'radio',
+          options: slackDeliveryOptionList(t),
+          initial: (r) => (SLACK_DELIVERIES.includes(r?.delivery) ? r.delivery : 'webhook'),
+          hidden: true,
+          noTable: true,
+          showWhen: (i) => channelType(i) === 'slack',
+        },
+        {
           // the webhook's address : a secret, never shown again once saved
           key: 'webhook_url',
           step: 'connection',
@@ -3771,7 +3871,7 @@ export default function getSettings(t) {
           required: true,
           icon: 'link',
           hidden: true,
-          showWhen: (i) => ['slack', 'teams'].includes(channelType(i)),
+          showWhen: (i) => ['slack', 'teams'].includes(channelType(i)) && !isSlackApp(i),
         },
         // ─── webhook ───
         {
@@ -3800,20 +3900,14 @@ export default function getSettings(t) {
           showWhen: (i) => channelType(i) === 'webhook',
         },
         {
-          // telegram : its bot token ; webhook : a bearer token - each the password of an api
-          // credential of Connections > Credentials, or a New one
+          // telegram : its bot token ; a Slack app : its bot token (xoxb-) ; webhook : a bearer
+          // token - each the password of an api credential of Connections > Credentials, or a New one
           key: 'token_credential',
           step: 'credentials',
           icon: 'key',
           label: t('settings.notificationChannels.tokenCredential_webhook'),
-          dialogLabel: (i) =>
-            t(
-              `settings.notificationChannels.tokenCredential_${channelType(i) === 'telegram' ? 'telegram' : 'webhook'}`,
-            ),
-          help: (i) =>
-            t(
-              `settings.notificationChannels.tokenCredentialHelp_${channelType(i) === 'telegram' ? 'telegram' : 'webhook'}`,
-            ),
+          dialogLabel: (i) => t(`settings.notificationChannels.tokenCredential_${tokenKind(i)}`),
+          help: (i) => t(`settings.notificationChannels.tokenCredentialHelp_${tokenKind(i)}`),
           type: 'select',
           parent: 'credentials',
           values: 'credential',
@@ -3826,19 +3920,44 @@ export default function getSettings(t) {
           // the api credentials only : a token is their password
           choicesWhen: (c) => !c?.name || c.credential_type === 'api',
           hidden: true,
-          showWhen: (i) => ['telegram', 'webhook'].includes(channelType(i)),
+          showWhen: (i) => ['telegram', 'webhook'].includes(channelType(i)) || isSlackApp(i),
+          requiredWhen: (i) => channelType(i) === 'telegram' || isSlackApp(i),
         },
-        // ─── telegram : its chat, after its bot token ───
+        {
+          // a Slack app : its app-level token (xapp-, connections:write), the password of an api
+          // credential : the Socket Mode connection its button clicks come through
+          key: 'app_token_credential',
+          step: 'credentials',
+          icon: 'key',
+          label: t('settings.notificationChannels.appTokenCredential'),
+          help: t('settings.notificationChannels.appTokenCredentialHelp'),
+          type: 'select',
+          parent: 'credentials',
+          values: 'credential',
+          valueKey: 'name',
+          labelKey: 'name',
+          clearable: true,
+          createWith: 'credentials',
+          createLabel: t('settings.repositories.newCredential'),
+          createDefaults: { credential_type: 'api' },
+          choicesWhen: (c) => !c?.name || c.credential_type === 'api',
+          hidden: true,
+          noTable: true,
+          showWhen: (i) => isSlackApp(i),
+          requiredWhen: (i) => isSlackApp(i),
+        },
+        // ─── telegram, a Slack app : its chat or channel, after its bot token ───
         {
           key: 'chat_id',
           step: 'connection',
           label: t('settings.notificationChannels.chatId'),
-          help: t('settings.notificationChannels.chatIdHelp'),
-          placeholder: '-1001234567890',
+          dialogLabel: (i) => t(`settings.notificationChannels.${isSlackApp(i) ? 'chatId_slack' : 'chatId'}`),
+          help: (i) => t(`settings.notificationChannels.${isSlackApp(i) ? 'chatIdHelp_slack' : 'chatIdHelp'}`),
+          placeholder: (i) => (isSlackApp(i) ? 'C0123456789' : '-1001234567890'),
           required: true,
           icon: 'comments',
           hidden: true,
-          showWhen: (i) => channelType(i) === 'telegram',
+          showWhen: (i) => channelType(i) === 'telegram' || isSlackApp(i),
         },
         {
           // a Bot API of its own (a local Bot API server) ; empty : api.telegram.org

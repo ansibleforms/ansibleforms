@@ -3173,6 +3173,8 @@ function relaunchOriginLines(extravars) {
  *   comment (any): what the approver says with it, optional.
  *   onBehalfOf (string|null): the user the approver votes for as their delegate (type/username),
  *     when they stand in for several ; none : chosen (voterFor).
+ *   options (object): { via : where the vote came from when not the app ("Slack", its button
+ *     through lib/slackSocket.js), said in the job's output }.
  *
  * A delegate (models/approvalDelegation.model.js) votes for a user they stand in for when the
  * stage names that user and not them : one vote per user and round, whoever gives it, said
@@ -3194,8 +3196,10 @@ function relaunchOriginLines(extravars) {
  *   ConflictError: the job is not, or no longer, waiting for approval, or the user already voted
  *     on this approval (code ALREADY_VOTED).
  */
-Job.approve = async function (user, id, comment = null, onBehalfOf = null) {
+Job.approve = async function (user, id, comment = null, onBehalfOf = null, { via = null } = {}) {
   const job = await Job.findById(user, id, true);
+  // the vote's line in the job's output : who, for whom, where (", in Slack"), the stage, the count
+  const lineOf = (said, progress, forWhom) => voteLine("approve", user.username, said, progress, forWhom, via);
 
   var approval = safeParse(job.approval, null, `job.approval id=${id}`);
   // the stage the job waits on, whatever the shape it keeps its approval in
@@ -3255,14 +3259,14 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null) {
   if (approvals < required) {
     // not enough approvers yet : the job keeps waiting, the vote said in its output
     logger.notice(`Job ${id}: approved by ${user.username}, ${approvals} of ${required}`);
-    await Job.printJobOutput(voteLine("approve", user.username, said, progress, forWhom), "stdout", id, (await Job.lastOrder(id)) + 1);
+    await Job.printJobOutput(lineOf(said, progress, forWhom), "stdout", id, (await Job.lastOrder(id)) + 1);
     // the channels that asked say the vote (models/approvalMessage.model.js), after the reply
     ApprovalMessage.later(id);
     return { id, waiting: true, approvals, required };
   }
   // a stage of several reached its quorum, not the last : the next one starts, the job waits on
   if (stage?.staged && stage.index + 1 < stage.count) {
-    const next = await Job.startNextStage(id, approval, stage, extravars, voteLine("approve", user.username, said, progress, forWhom), "approved");
+    const next = await Job.startNextStage(id, approval, stage, extravars, lineOf(said, progress, forWhom), "approved");
     ApprovalMessage.later(id);
     return next;
   }
@@ -3270,7 +3274,7 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null) {
   // the form is not launched again
   if (job.job_type == "workflow") {
     logger.notice(`Approving workflow job ${id}`);
-    await Job.printJobOutput(voteLine("approve", user.username, said, progress, forWhom), "stdout", id, (await Job.lastOrder(id)) + 1);
+    await Job.printJobOutput(lineOf(said, progress, forWhom), "stdout", id, (await Job.lastOrder(id)) + 1);
     const moved = await Job.transitionStatus(id, ["approve"], { status: "running", end: null });
     if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
     ApprovalMessage.later(id);
@@ -3288,8 +3292,8 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null) {
         jobid: id,
         comment: said,
         progress,
-        // a delegate's vote says who it was for
-        ...(forWhom ? { line: voteLine("approve", user.username, said, progress, forWhom) } : {})
+        // a delegate's vote says who it was for, a vote from Slack where it came from
+        ...(forWhom || via ? { line: lineOf(said, progress, forWhom) } : {})
       });
       ApprovalMessage.later(id);
       // Send approve notification
@@ -3494,6 +3498,8 @@ Job._notifyChannels = async function ({ channels, recipients = [], title, text, 
         buttonLabel: buttonLabel || i18n.t(null, "notifications.openJob"),
         // an approval's Approve and Reject, without an address none (as the link to the job)
         decide: round ? decideLinks(url, jobid, round, { approve: i18n.t(null, "notifications.approve"), reject: i18n.t(null, "notifications.reject") }) : null,
+        // the stage asked for : a Slack app's real Approve and Reject buttons name it, address or not
+        approval: round ? { jobId: jobid, round } : null,
       },
       recipients,
       context,
@@ -3951,6 +3957,8 @@ Job.expireApprovals = async function (now = new Date()) {
  *   user (object): who rejects ; one of the approval's roles, or an admin.
  *   id (number|string): the job.
  *   comment (any): what the approver says with it, optional.
+ *   onBehalfOf (string|null): the user the approver votes for as their delegate, as approve.
+ *   options (object): { via : where the vote came from when not the app ("Slack") }.
  *
  * Returns:
  *   Promise<object>: the status change.
@@ -3960,7 +3968,7 @@ Job.expireApprovals = async function (now = new Date()) {
  *   ConflictError: the job is not, or no longer, waiting for approval, or the user already voted
  *     on this approval (code ALREADY_VOTED).
  */
-Job.reject = async function (user, id, comment = null, onBehalfOf = null) {
+Job.reject = async function (user, id, comment = null, onBehalfOf = null, { via = null } = {}) {
   const job = await Job.findById(user, id, true);
 
   var approval = safeParse(job.approval, null, `job.approval id=${id}`);
@@ -3985,7 +3993,7 @@ Job.reject = async function (user, id, comment = null, onBehalfOf = null) {
     await ApprovalVote.record({ job, approval: { round: stage?.round, title: voteTitle(approval) }, user, vote: "reject", comment: said, onBehalfOf: forWhom });
     const place = stagePlace(stage);
     await Job.printJobOutput(
-      voteLine("reject", user.username, said, place ? { place } : null, forWhom),
+      voteLine("reject", user.username, said, place ? { place } : null, forWhom, via),
       "stderr",
       id,
       counter + 1

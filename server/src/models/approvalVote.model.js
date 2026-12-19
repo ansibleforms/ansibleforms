@@ -87,15 +87,16 @@ export function oneLine(comment) {
  *
  *   forWhom (string|null): the user the voter voted for as their delegate (type/username) ;
  *     none for a vote of their own.
+ *   via (string|null): where the vote came from when not the app (Slack) ; none from the app.
  *
  * Returns:
  *   string: e.g. "changed: [approved by alice] Looks right", "changed: [approved by bob, 1 of 2]",
  *     "changed: [approved by bob, stage 2 of 2, DBAs, 1 of 2]", "changed: [approved by john, for
- *     ldap/maria]".
+ *     ldap/maria]", "changed: [approved by maria, in Slack]".
  */
-export function voteLine(vote, username, comment, progress = null, forWhom = null) {
+export function voteLine(vote, username, comment, progress = null, forWhom = null, via = null) {
   const said = oneLine(comment);
-  const behalf = forWhom ? `, for ${forWhom}` : '';
+  const behalf = `${forWhom ? `, for ${forWhom}` : ''}${via ? `, in ${via}` : ''}`;
   const place = progress?.place ? `, ${progress.place}` : '';
   const count = progress && progress.required > 1 ? `, ${progress.count} of ${progress.required}` : '';
   return `changed: [${vote === 'approve' ? 'approved' : 'rejected'} by ${username}${behalf}${place}${count}]${said ? ` ${said}` : ''}`;

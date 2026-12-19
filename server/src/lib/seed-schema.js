@@ -653,6 +653,10 @@ const notificationChannelItem = {
     chat_id: strOrInt,
     api_url: str,
     token_credential: str,
+    // slack : an incoming webhook (the default) or a Slack app (chat_id, token_credential and
+    // app_token_credential : Approve and Reject vote from Slack)
+    delivery: { type: "string", enum: ["webhook", "app"] },
+    app_token_credential: str,
     url: str,
     method: { type: "string", enum: ["POST", "PUT"] },
     headers: str,

@@ -25,6 +25,11 @@ CREATE TABLE `notification_channels` (
   `api_url` varchar(500) DEFAULT NULL,
   -- telegram : the bot token ; webhook : the bearer token - the password of an api credential
   `token_credential` varchar(250) DEFAULT NULL,
+  -- slack : how it posts : webhook (an incoming webhook, webhook_url) or app (a Slack app : its bot
+  -- token in token_credential, the channel's ID in chat_id, and the app-level token of its Socket
+  -- Mode connection in app_token_credential, so Approve and Reject vote from Slack)
+  `delivery` varchar(20) DEFAULT 'webhook',
+  `app_token_credential` varchar(250) DEFAULT NULL,
   -- webhook : the address, method, extra headers (a JSON object), TLS check and the body (a
   -- JSON template)
   `url` varchar(1000) DEFAULT NULL,

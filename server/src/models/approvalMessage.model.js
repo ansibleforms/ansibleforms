@@ -8,9 +8,11 @@
 /*    telegram  its message edited on every vote (who, when, the  */
 /*              count), and once more when the stage ends, its    */
 /*              Approve and Reject links gone                     */
+/*    slack app its message edited as Telegram's (chat.update),   */
+/*              its Approve and Reject buttons gone at the end    */
 /*    teams     a card cannot be changed once posted : one short  */
 /*    slack     follow-up when the stage ends ("Job 42: approved  */
-/*              by maria at 10:42"), never one per vote           */
+/*    (webhook) by maria at 10:42"), never one per vote           */
 /*                                                                */
 /*  changed(jobId) runs after every vote and every end of a       */
 /*  stage (a vote, a timeout, an abort, a delete). It reads the   */
@@ -27,9 +29,9 @@ import { safeParse } from "../lib/safejson.js";
 import { currentOf } from "../lib/approvalStages.js";
 import { decideLinks } from "../lib/approvalLinks.js";
 import { stripTrailingSlashes } from "../lib/url.js";
-import NotificationChannel from "./notificationChannel.model.js";
+import NotificationChannel, { isSlackApp } from "./notificationChannel.model.js";
 import Settings from "./settings.model.js";
-import { sendToChannels, editTelegram, escapeHtml, escapeTruncated, telegramLinks } from "../lib/notifiers.js";
+import { sendToChannels, editTelegram, editSlack, slackAppBody, escapeHtml, escapeTruncated, telegramLinks } from "../lib/notifiers.js";
 
 export const TABLE = "AnsibleForms.`approval_messages`";
 // the channel types whose message is kept : edited (telegram) or followed up (teams, slack)
@@ -41,6 +43,20 @@ const TELEGRAM_ROOM = 1200;
 
 // the run of each job on this node : changed() chains on it, one at a time per job
 const queues = new Map();
+
+/**
+ * Whether a kept message is edited as votes come (Telegram's, a Slack app's : both kept with
+ * where they are) rather than followed up once (Teams, a Slack incoming webhook).
+ *
+ * Args:
+ *   row (object): the kept message.
+ *
+ * Returns:
+ *   boolean: true when it is edited.
+ */
+export function isEditable(row) {
+  return !!row?.message_id && (row.channel_type === "telegram" || row.channel_type === "slack");
+}
 
 // ─── texts (pure : the tests read them) ───────────────────────────────────────
 
@@ -298,21 +314,22 @@ const ApprovalMessage = {
       const roundVotes = votes.filter((v) => String(v.round) === String(row.round));
       const ended = deleted || !job || row.round !== running;
       if (!ended) {
-        // the stage runs on : Telegram's message says the votes so far, its links kept
-        // a stage with no vote yet : its message is as it was posted, nothing to edit
-        if (row.channel_type !== "telegram" || !roundVotes.length) continue;
+        // the stage runs on : an editable message (Telegram's, a Slack app's) says the votes so
+        // far, its Approve and Reject kept ; a stage with no vote yet : as it was posted
+        if (!isEditable(row) || !roundVotes.length) continue;
         const lines = statusLines(jobId, roundVotes, stage?.required || 1, null, zone);
         const decide = decideLinks(url, jobId, row.round, { approve: i18n.t(null, "notifications.approve"), reject: i18n.t(null, "notifications.reject") });
-        await ApprovalMessage._edit(row, telegramText(row, lines, { decide, link: jobLink }, openLabel));
+        await ApprovalMessage._edit(row, lines, { decide, link: jobLink, approval: { jobId, round: row.round } }, openLabel);
         continue;
       }
       // the stage ended : claimed first, so another node's run never says it twice
       const claimed = await mysql.do(`UPDATE ${TABLE} SET ended = 1 WHERE id = ? AND ended = 0`, [row.id]);
       if (!claimed?.affectedRows) continue;
       const outcome = outcomeOf(row.round, roundVotes, job, { deleted, zone });
-      if (row.channel_type === "telegram") {
+      if (isEditable(row)) {
+        // edited once more : what became of it, its Approve and Reject gone
         const lines = statusLines(jobId, roundVotes, stage?.required || 1, outcome, zone);
-        await ApprovalMessage._edit(row, telegramText(row, lines, { link: jobLink }, openLabel));
+        await ApprovalMessage._edit(row, lines, { link: jobLink }, openLabel);
       } else {
         await sendToChannels(
           [row.channel],
@@ -333,25 +350,35 @@ const ApprovalMessage = {
   },
 
   /**
-   * Edits a kept Telegram message ; a failure (the message deleted in the chat, the channel
-   * gone) is only logged.
+   * Edits a kept message, Telegram's (editMessageText) or a Slack app's (chat.update) : its text
+   * again, the status lines under it, its buttons ; a failure (the message deleted in the chat,
+   * the channel gone or changed) is only logged.
    *
    * Args:
    *   row (object): the kept message.
-   *   html (string): its new text.
+   *   lines (string[]): the status lines (statusLines).
+   *   links (object): { decide (Telegram's Approve and Reject links), link (the job's),
+   *     approval ({ jobId, round } : a Slack app's Approve and Reject buttons) } ; neither
+   *     decide nor approval once the stage ended.
+   *   openLabel (string): the label of the button to the job.
    *
    * Returns:
    *   Promise<void>
    */
-  async _edit(row, html) {
+  async _edit(row, lines, links, openLabel) {
+    const ref = { chat_id: row.chat_id, message_id: row.message_id };
     try {
       const channel = await NotificationChannel.findByName(row.channel);
-      if (!channel || !channel.enabled || channel.type !== "telegram") return;
-      await editTelegram(channel, { chat_id: row.chat_id, message_id: row.message_id }, html);
+      if (!channel || !channel.enabled || channel.type !== row.channel_type) return;
+      if (row.channel_type === "telegram") {
+        await editTelegram(channel, ref, telegramText(row, lines, links, openLabel));
+      } else if (isSlackApp(channel)) {
+        await editSlack(channel, ref, slackAppBody({ title: row.title, text: row.text, link: links.link, approval: links.approval || null }, openLabel, lines));
+      }
     } catch (err) {
       // Telegram refuses an edit that changes nothing : not worth a warning
       if (/not modified/i.test(String(err?.cause?.response?.data?.description || ""))) return;
-      logger.warning(`Job ${row.job_id}: the Telegram message in '${row.channel}' could not be edited: ${err.message || err}`);
+      logger.warning(`Job ${row.job_id}: the ${row.channel_type === "telegram" ? "Telegram" : "Slack"} message in '${row.channel}' could not be edited: ${err.message || err}`);
     }
   },
 
