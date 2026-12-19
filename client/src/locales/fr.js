@@ -425,6 +425,12 @@ export default {
       yours: 'Vos jetons',
     },
     columnSetting: 'Paramètre',
+    // Profile > Account's tables : the user's details, its groups, its roles
+    columnField: 'Champ',
+    columnValue: 'Valeur',
+    columnGroup: 'Groupe',
+    columnType: 'Type',
+    columnRole: 'Rôle',
     columnDescription: 'Description',
     columnAccess: 'Votre accès',
     // what each role option lets the user do

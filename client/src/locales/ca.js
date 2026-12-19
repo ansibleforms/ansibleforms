@@ -423,6 +423,12 @@ export default {
       yours: 'Els teus tokens',
     },
     columnSetting: 'Opció',
+    // Profile > Account's tables : the user's details, its groups, its roles
+    columnField: 'Camp',
+    columnValue: 'Valor',
+    columnGroup: 'Grup',
+    columnType: 'Tipus',
+    columnRole: 'Rol',
     columnDescription: 'Descripció',
     columnAccess: 'El teu accés',
     // what each role option lets the user do

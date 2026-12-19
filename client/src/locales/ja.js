@@ -419,6 +419,12 @@ export default {
       yours: 'あなたのトークン',
     },
     columnSetting: '設定',
+    // Profile > Account's tables : the user's details, its groups, its roles
+    columnField: '項目',
+    columnValue: '値',
+    columnGroup: 'グループ',
+    columnType: '種類',
+    columnRole: 'ロール',
     columnDescription: '説明',
     columnAccess: 'あなたのアクセス権',
     // what each role option lets the user do

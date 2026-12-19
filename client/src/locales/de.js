@@ -426,6 +426,12 @@ export default {
       yours: 'Ihre Tokens',
     },
     columnSetting: 'Einstellung',
+    // Profile > Account's tables : the user's details, its groups, its roles
+    columnField: 'Feld',
+    columnValue: 'Wert',
+    columnGroup: 'Gruppe',
+    columnType: 'Typ',
+    columnRole: 'Rolle',
     columnDescription: 'Beschreibung',
     columnAccess: 'Ihr Zugriff',
     // what each role option lets the user do

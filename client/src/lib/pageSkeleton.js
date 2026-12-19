@@ -31,7 +31,6 @@ import {
   permissionTabs,
   PREFERENCE_FIELDS,
   PASSWORD_FIELDS,
-  ACCOUNT_ROWS,
   accountTabs,
 } from '@/lib/profileContent';
 import TokenStorage from '@/lib/TokenStorage';
@@ -90,12 +89,11 @@ function profileContent(view, tab, { t, te, locale }, options, local) {
     );
     return { tabs: items.length, tabItems: items, tabActive: at, open: items[at]?.key };
   };
-  // the account : its tabs, then the open one's rows - the user's labelled rows, or a few rows of
-  // groups or roles, a value each
+  // the account : its tabs, then the open one's table - the user's three details, a group, its roles
   if (view === 'account') {
     const { open, ...tabs } = withTabs(accountTabs(t));
-    const fields = open === 'user' ? ACCOUNT_ROWS.map(label) : ['7rem', '9rem', '6rem'].map((value) => ({ value }));
-    return { ...tabs, parts: [{ shape: 'detail', fields }] };
+    const count = { user: 3, groups: 1, roles: 2 }[open];
+    return { ...tabs, parts: [{ shape: 'table', count, tableColumns: listColumns(`account/${open}`) }] };
   }
   if (view === 'preferences') {
     const { open, ...tabs } = withTabs(preferenceTabs(t, lang, options));

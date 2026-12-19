@@ -41,7 +41,7 @@ describe('the title lines placeholders', () => {
   });
 
   it('draw each profile view as its page does', () => {
-    expect(profileButtons('account', true)).toEqual(['search']);
+    expect(profileButtons('account', true)).toEqual(['columns', 'export', 'search']);
     expect(profileButtons('preferences', true)).toEqual(['search', 'save']);
     expect(profileButtons('password', true)).toEqual(['changeOwnPassword']);
     expect(profileButtons('password', false)).toBeNull();

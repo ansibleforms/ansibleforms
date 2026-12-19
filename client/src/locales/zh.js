@@ -412,6 +412,12 @@ export default {
       yours: '您的令牌',
     },
     columnSetting: '设置',
+    // Profile > Account's tables : the user's details, its groups, its roles
+    columnField: '字段',
+    columnValue: '值',
+    columnGroup: '组',
+    columnType: '类型',
+    columnRole: '角色',
     columnDescription: '描述',
     columnAccess: '您的权限',
     // what each role option lets the user do

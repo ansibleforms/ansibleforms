@@ -24,6 +24,7 @@ import Theme from '@/lib/Theme';
 import Helpers from '@/lib/Helpers';
 import TokenStorage from '@/lib/TokenStorage';
 import Profile from '@/lib/Profile';
+import { listColumns } from '@/lib/listSkeleton';
 import { languages, fallbackLanguage } from '@/config/languages';
 import dayjs from 'dayjs';
 import Time, { DATE_FORMATS } from '@/lib/Time';
@@ -635,27 +636,53 @@ const hit = (...texts) => {
     )
   );
 };
-// the account's tabs, each with its rows narrowed by the search : the user's rows (each shown when
-// its label or its value has the word), the groups and the roles (all of them when the tab's name
-// has it, else those that have it) ; searching, the page lists the tabs with a match, each under
-// its name
-const accountSections = computed(() => {
-  const groups = groupsKnown.value ? profile.value.groups : [];
+// the account's tabs, a table each : the user's details (a field and its value), its groups (the
+// group and the sign-in it comes from : the prefix of its whole name, local/ or ldap/...), its roles
+const accountTables = computed(() => {
   const tabs = accountTabs(t, accountCounts.value);
-  const many = (tab, values) => (hit(tab.label) ? values : values.filter((v) => hit(v)));
-  const user = [
-    { key: 'displayName', label: t('profilePage.displayName'), value: profile.value.displayName || '–' },
-    { key: 'username', label: t('profilePage.username'), value: profile.value.username },
-    { key: 'loginType', label: t('profilePage.loginType'), value: loginType.value.label, icon: loginType.value.icon },
-  ];
+  const groups = groupsKnown.value ? profile.value.groups : [];
   return [
-    { ...tabs[0], rows: hit(tabs[0].label) ? user : user.filter((r) => hit(r.label, r.value)) },
-    { ...tabs[1], values: many(tabs[1], groups), valueIcon: 'users' },
-    { ...tabs[2], values: many(tabs[2], shownRoles.value), valueIcon: 'user-shield' },
+    {
+      ...tabs[0],
+      columns: [
+        { key: 'field', label: t('profilePage.columnField'), keep: true },
+        { key: 'value', label: t('profilePage.columnValue') },
+      ],
+      rows: [
+        { key: 'displayName', field: t('profilePage.displayName'), value: profile.value.displayName || '–' },
+        { key: 'username', field: t('profilePage.username'), value: profile.value.username },
+        {
+          key: 'loginType',
+          field: t('profilePage.loginType'),
+          value: loginType.value.label,
+          icon: loginType.value.icon,
+        },
+      ],
+    },
+    {
+      ...tabs[1],
+      columns: [
+        { key: 'key', label: t('profilePage.columnGroup') },
+        { key: 'type', label: t('profilePage.columnType'), keep: true },
+      ],
+      rows: groups.map((g) => {
+        const type = Profile.loginType(t, g.includes('/') ? g.split('/')[0] : '');
+        return { key: g, type: type.label, icon: type.icon };
+      }),
+      loading: !groupsKnown.value,
+    },
+    {
+      ...tabs[2],
+      columns: [{ key: 'key', label: t('profilePage.columnRole') }],
+      rows: shownRoles.value.map((r) => ({ key: r })),
+    },
   ];
 });
-// searching : the tabs with a match
-const accountFound = computed(() => accountSections.value.filter((x) => (x.rows || x.values).length));
+// searching : the tables with a row that matches, as their tables filter them (AppLinkedTable : a
+// row by its cells)
+const shownAccountTables = computed(() =>
+  accountTables.value.filter((x) => x.rows.some((r) => hit(...x.columns.map((c) => r[c.key])))),
+);
 // the permission groups with a row that matches, as their tables filter them (AppLinkedTable : a
 // row by its cells)
 const shownPermissionGroups = computed(() =>
@@ -708,47 +735,48 @@ async function changePassword() {
           </ul>
         </template>
         <!-- ===================== account ===================== -->
-        <!-- a tab each for the user, its groups and its roles, their rows the card's whole width ;
-             searching, the rows that match from every tab, each tab's under its name -->
+        <!-- a tab each for the user, its groups and its roles, a table each ; searching, the
+             matching rows of every table, each under its tab's name, as the permissions -->
         <template v-if="currentView === 'account'">
-          <template v-for="(sec, si) in viewSearching ? accountFound : accountSections" :key="sec.key">
-            <template v-if="viewSearching || sec.key === prefTab">
+          <template v-for="(tab, ti) in viewSearching ? shownAccountTables : accountTables" :key="tab.key">
+            <div v-if="viewSearching || tab.key === prefTab">
               <template v-if="viewSearching">
-                <hr v-if="si > 0" class="mt-4 mb-0 af-search-line" />
-                <h6 class="fw-bold text-body-secondary af-search-tab" :class="{ 'af-search-first': si === 0 }">
-                  <FaIcon :icon="sec.icon" class="me-1" />{{ sec.label }}
+                <hr v-if="ti > 0" class="mt-4 mb-0 af-search-line" />
+                <h6 class="fw-bold text-body-secondary af-search-tab" :class="{ 'af-search-first': ti === 0 }">
+                  <FaIcon :icon="tab.icon" class="me-1" />{{ tab.label }}
                 </h6>
               </template>
-              <ul class="list-group list-group-flush" :class="viewSearching ? 'af-account-found' : 'af-account-rows'">
-                <!-- the user : a label column and its value -->
-                <li v-for="r in sec.rows || []" :key="r.key" class="list-group-item af-detail">
-                  <span class="af-detail-label">{{ r.label }}</span>
-                  <span class="af-detail-value"
-                    ><FaIcon v-if="r.icon" :icon="r.icon" class="text-body-secondary" />{{ r.value }}</span
+              <!-- the groups are read from the server (the token does not carry them) : a grey
+                   table until then, rather than "none" -->
+              <AppSkeleton
+                v-if="tab.loading"
+                shape="table"
+                :count="1"
+                :tableColumns="listColumns(`account/${tab.key}`)"
+              />
+              <AppLinkedTable
+                v-else
+                :search="viewSearch"
+                :columns="tab.columns"
+                :rows="tab.rows"
+                rowKey="key"
+                :empty="t('profilePage.noneYet')"
+                :exportName="`account-${tab.key}`"
+              >
+                <template #cell-value="{ row }">
+                  <span class="d-inline-flex align-items-center gap-2"
+                    ><FaIcon v-if="row.icon" :icon="row.icon" class="text-body-secondary" />{{ row.value }}</span
                   >
-                </li>
-                <template v-if="sec.values">
-                  <!-- the groups are read from the server (the token does not carry them) : a grey
-                       bar until then, rather than "none" -->
-                  <li v-if="sec.key === 'groups' && !groupsKnown" class="list-group-item af-detail">
-                    <span class="af-detail-value"><AppSkeleton shape="inline" width="7rem" /></span>
-                  </li>
-                  <li v-for="v in sec.values" :key="v" class="list-group-item af-detail">
-                    <span class="af-detail-value"
-                      ><FaIcon :icon="sec.valueIcon" class="text-body-secondary" />{{ v }}</span
-                    >
-                  </li>
-                  <li
-                    v-if="!viewSearching && !sec.values.length && (sec.key !== 'groups' || groupsKnown)"
-                    class="list-group-item af-detail text-body-secondary"
-                  >
-                    {{ t('profilePage.noneYet') }}
-                  </li>
                 </template>
-              </ul>
-            </template>
+                <template #cell-type="{ row }">
+                  <span class="d-inline-flex align-items-center gap-2"
+                    ><FaIcon :icon="row.icon" class="text-body-secondary" />{{ row.type }}</span
+                  >
+                </template>
+              </AppLinkedTable>
+            </div>
           </template>
-          <div v-if="viewSearching && !accountFound.length" class="text-body-secondary fst-italic">
+          <div v-if="viewSearching && !shownAccountTables.length" class="text-body-secondary fst-italic">
             {{ t('settings.settingsPage.searchNone') }}
           </div>
         </template>
@@ -1238,40 +1266,6 @@ async function changePassword() {
   background: var(--bs-secondary-bg);
   color: var(--bs-secondary-color);
   font-weight: 600;
-}
-// the account's rows : a label in a fixed column and its value (the user), or a value alone (a
-// group, a role), every row 3.5rem high, as a table's. Searching, each tab's rows under its name,
-// the card's whole width, the last ones down to the card's bottom border
-.af-account-found {
-  margin: 0 calc(-1 * var(--bs-card-spacer-x));
-  border-top: 1px solid var(--bs-border-color);
-}
-.af-account-found:last-child {
-  margin-bottom: calc(-1 * var(--bs-card-spacer-y));
-}
-$af-detail-line: 1.8rem;
-.af-detail {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  min-height: 3.5rem;
-  // the padding leaves room for the row's 1px bottom border, so a one-line row is 3.5rem
-  padding: calc((3.5rem - #{$af-detail-line} - 1px) / 2) 1.25rem;
-}
-.af-detail-label {
-  flex: 0 0 11rem;
-  line-height: $af-detail-line;
-  color: var(--bs-secondary-color);
-  font-weight: 500;
-}
-.af-detail-value {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: $af-detail-line;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
 }
 // one width for the fields of every view (password, api token, preferences) ; in a form (and
 // the New token wizard's details) only its fields have that width, so their help text below can

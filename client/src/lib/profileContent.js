@@ -157,13 +157,6 @@ export const PASSWORD_FIELDS = [
   { label: 'profilePage.confirmPassword' },
 ];
 // the account's rows : each its label's key, its value's usual width, a count beside the label
-// the account's User tab : its rows, each a label and its value (the value's width while loading)
-export const ACCOUNT_ROWS = [
-  { label: 'profilePage.displayName', value: '8rem' },
-  { label: 'profilePage.username', value: '6rem' },
-  { label: 'profilePage.loginType', value: '5rem' },
-];
-
 /**
  * The account's tabs : the user (name, username, login type), then its groups and its roles, a
  * row each, how many beside their tab's name once known (the groups are read from the server :
@@ -192,6 +185,5 @@ export default {
   permissionTabs,
   PREFERENCE_FIELDS,
   PASSWORD_FIELDS,
-  ACCOUNT_ROWS,
   accountTabs,
 };

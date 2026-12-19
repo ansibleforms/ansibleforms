@@ -118,7 +118,8 @@ export function tableButtons(kind, { selectable = true, exported = true } = {}) 
  *   Array|null: the controls ; null for a view without any.
  */
 export function profileButtons(view, local) {
-  if (view === 'account') return ['search'];
+  // its tables' columns and export before the page's search, as the permissions'
+  if (view === 'account') return ['columns', 'export', 'search'];
   if (view === 'preferences') return ['search', 'save'];
   if (view === 'password') return local ? ['changeOwnPassword'] : null;
   // its tables' columns and export before the page's search (AppLinkedTable's, AppSettings)

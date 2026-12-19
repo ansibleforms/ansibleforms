@@ -6,6 +6,7 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { pageSkeleton } from '@/lib/pageSkeleton';
+import { listColumns } from '@/lib/listSkeleton';
 import { preferenceTabs, permissionGroups, PASSWORD_FIELDS, accountTabs } from '@/lib/profileContent';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -17,21 +18,19 @@ const options = { showJobs: true, showSettings: true, allowApiTokens: true };
 beforeEach(() => sessionStorage.clear());
 
 describe('the profile placeholders', () => {
-  it('draw the account with its tabs, the user rows by their labels, the groups by their values', () => {
+  it("draw the account with its tabs and the open tab's table, its header and rows", () => {
     const look = pageSkeleton('/profile/account', i18n, options);
     expect(look.bare).toBeFalsy();
     expect(look.tabItems.map((x) => x.key)).toEqual(['user', 'groups', 'roles']);
     expect(look.tabItems[look.tabActive].key).toBe('user');
-    expect(look.parts[0].shape).toBe('detail');
-    expect(look.parts[0].fields.map((f) => f.label)).toEqual([
-      'profilePage.displayName',
-      'profilePage.username',
-      'profilePage.loginType',
-    ]);
+    expect(look.parts[0].shape).toBe('table');
+    expect(look.parts[0].count).toBe(3);
+    expect(look.parts[0].tableColumns).toEqual(listColumns('account/user'));
     const groups = pageSkeleton('/profile/account/groups', i18n, options);
     expect(groups.tabItems[groups.tabActive].key).toBe('groups');
     expect(groups.crumbs.at(-1).title).toBe('profilePage.groups');
-    expect(groups.parts[0].fields.every((f) => !f.label && f.value)).toBe(true);
+    expect(groups.parts[0].tableColumns).toEqual(listColumns('account/groups'));
+    expect(listColumns('account/roles')).toBeTruthy();
   });
 
   it('count the groups only once read, the roles at once', () => {

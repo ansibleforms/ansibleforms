@@ -839,9 +839,3 @@ textarea:focus::placeholder {
 .modal-header .modal-title {
   margin-right: 1rem;
 }
-
-/* the account's rows (Profile > Account, its placeholder) : a list the card's whole width under
-   its tabs, so the card's own padding goes ; the last row's line is the card's border */
-.card > .card-body:has(.af-account-rows) {
-  padding: 0;
-}

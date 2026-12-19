@@ -522,13 +522,13 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
       </div>
     </div>
     <!-- label and value rows : the label in a column of its own, a line between the rows -->
-    <!-- the rows of a card by their labels (the account's tabs) : the card's whole width, each
-         row's label (unseen in a grey bar) in its column and its value ; a row without a label (a
-         group, a role) its value only (pages/profile.vue, .af-account-rows) -->
-    <div v-else-if="shape === 'detail' && fields">
-      <ul class="list-group list-group-flush af-account-rows">
+    <!-- a card of rows by their labels (the account) : its heading band, then each row's label
+         (unseen in a grey bar) in its column and its value -->
+    <div v-else-if="shape === 'detail' && fields" class="card">
+      <div class="af-sk-identity"><span class="af-sk af-sk-cell" style="width: 6rem"></span></div>
+      <ul class="list-group list-group-flush">
         <li v-for="(f, i) in fields" :key="i" class="list-group-item af-sk-detail">
-          <span v-if="f.label" class="af-sk-detail-label"
+          <span class="af-sk-detail-label"
             ><span class="af-sk-word" aria-hidden="true">{{ f.label }}<span class="af-sk af-sk-word-bar"></span></span
             >&#32;<span v-if="f.count" class="af-sk af-sk-count"></span
           ></span>
@@ -1098,7 +1098,19 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   gap: 0.9rem;
   height: 4.375rem;
 }
-/* the account's rows, as pages/profile.vue's */
+/* the account's card : its heading band as a table's header, its rows as pages/profile.vue's */
+.af-sk-identity {
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 1.25rem;
+  background-color: var(--bs-tertiary-bg);
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.af-sk-identity + .list-group {
+  border-top: 1px solid var(--bs-border-color);
+}
 .af-sk-detail {
   display: flex;
   align-items: center;
