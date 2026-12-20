@@ -31,6 +31,7 @@ import { useAppStore } from '@/stores/app';
 import Helpers from '@/lib/Helpers';
 import { buildVuelidateRules } from '@/lib/validationRules';
 import { invalidFields, nextBlockers, submitDisabled } from '@/lib/submitBlock';
+import { earlierReads, earlierValues } from '@/lib/earlierSteps';
 import { asShown, checksOf, heldErrors, isCheckError } from '@/lib/heldErrors';
 import HtmlSanitizer from '@/lib/HtmlSanitizer';
 import TokenStorage from '@/lib/TokenStorage';
@@ -120,6 +121,12 @@ const props = defineProps({
   parentData: {
     type: Object,
     default: () => null,
+  },
+  // The steps before this one, in wizard mode : { names, answered() }, their names and whether all their
+  // expressions and queries have their answers. Fields reading them are worked out again as they change.
+  earlierSteps: {
+    type: Object,
+    default: () => ({ names: [], answered: () => true }),
   },
   // Name of the ROOT form when `currentForm` is a subform (a wizard step or a
   // list row being edited). Empty when this component IS the root form.
@@ -1026,6 +1033,8 @@ function isReadyDependency(fieldname) {
   return status === 'fixed' || status === 'variable' || status === 'default' || status === 'error';
 }
 function depsReady(fieldname) {
+  // a value of an earlier step it reads is still being typed
+  if (fieldname in earlierPaths.value && Date.now() - earlierChangedAt < EARLIER_PAUSE) return false;
   return (dynamicFieldDependentOf.value[fieldname] || []).every(isReadyDependency);
 }
 
@@ -1698,6 +1707,41 @@ function evaluateDynamicFields(fieldname) {
   }
   calcContainerSize();
 }
+
+// the paths of the earlier steps' values each field reads (lib/earlierSteps.js), by its name
+const earlierPaths = computed(() =>
+  Object.fromEntries(
+    props.currentForm.fields
+      .map((field) => [field?.name, earlierReads(field, props.earlierSteps.names)])
+      .filter(([name, paths]) => name && paths.length > 0),
+  ),
+);
+// when one of those values last changed : a text changes with every key, and a query is to run once
+// it is typed (EARLIER_PAUSE, in ms), not for each letter
+const EARLIER_PAUSE = 300;
+let earlierChangedAt = 0;
+// An earlier step of the wizard changed : what reads it here is worked out again, as
+// evaluateDynamicFields does within one form. Without it, a job launched with the old values.
+watch(
+  () =>
+    Object.fromEntries(
+      Object.entries(earlierPaths.value).map(([name, paths]) => [name, earlierValues(paths, props.parentData)]),
+    ),
+  (now, before) => {
+    const changedFields = Object.keys(now).filter((name) => now[name] !== before[name] && fieldOptions.value[name]);
+    if (changedFields.length === 0) return;
+    earlierChangedAt = Date.now();
+    progressCounter.value++; // someone typing is not a form that is stuck
+    canSubmit.value = false;
+    changedFields
+      .filter((name) => !fieldOptions.value[name].editable)
+      .forEach((name) => {
+        resetField(name);
+        // a plain field has no status to pass its new default on with
+        if (!fieldOptions.value[name].isDynamic) evaluateDynamicFields(name);
+      });
+  },
+);
 
 /**
  * Validates the form, its hidden fields skipped, and says what is wrong.
@@ -2474,7 +2518,9 @@ async function startDynamicFieldsLoop() {
         });
       }
     } else {
-      if (isInitializing.value) {
+      // a wizard step's restored values stay armed until the steps before it have their answers : one
+      // coming later resets what reads it here, which then takes its stored value back
+      if (isInitializing.value && props.earlierSteps.answered()) {
         const unresolved = Object.keys(prefillValues.value).filter(
           (name) => !prefillApplied.value[name] && !prefillFlagged.value[name] && visibility.value[name] !== false,
         );
