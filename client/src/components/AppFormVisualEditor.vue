@@ -658,12 +658,17 @@ const noChoiceOf = (kind) =>
   ({ inventories: 'designer.visualNoInventory', images: 'designer.visualRunnerImage' })[kind] ||
   'designer.visualNoCredential';
 
-// the switches : true, or no key ; in the order of their columns (two to a column, the long
+// the switches : true, or no key ; in the order of their columns (three to a column, the long
 // labels together, the short ones together)
 const flagSettings = computed(() =>
   [
     { key: 'showHelp', label: 'designer.showHelpByDefault', show: true },
     { key: 'enableForChat', label: 'designer.formChat', show: allows('enableForChat') },
+    {
+      key: 'disableSubmitWhenInvalid',
+      label: 'designer.formDisableSubmit',
+      show: allows('disableSubmitWhenInvalid'),
+    },
     { key: 'allowRelaunch', label: 'designer.formAllowRelaunch', show: allows('allowRelaunch') },
     { key: 'keepExtravars', label: 'designer.formKeepExtravars', show: allows('keepExtravars') },
     { key: 'check', label: 'designer.formCheck', show: allows('check') },
@@ -2267,11 +2272,11 @@ defineExpose({
   max-height: calc(10 * 1.5em + 0.75rem + 2px);
   resize: vertical;
 }
-/* the form's switches : four columns of two, filled column by column, each column as wide as
+/* the form's switches : columns of three, filled column by column, each column as wide as
    its longer label */
 .af-form-flags {
   display: grid;
-  grid-template-rows: repeat(2, auto);
+  grid-template-rows: repeat(3, auto);
   grid-auto-flow: column;
   grid-auto-columns: max-content;
   gap: 0.5rem 2.5rem;

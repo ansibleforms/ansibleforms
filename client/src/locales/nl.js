@@ -3374,6 +3374,7 @@ export default {
     formOrder: 'Volgorde',
     formCheck: 'Controlemodus',
     formDiff: 'Diff-modus',
+    formDisableSubmit: 'Verzenden uit zolang ongeldig',
     formAllowRelaunch: 'Herstart toestaan',
     formAppVersion: 'AnsibleForms-versie',
     helpAppVersion:
@@ -3972,6 +3973,7 @@ export default {
     stabilizingForm: 'Formulier stabiliseren',
     submittingForm: 'Formulier verzenden',
     pending: 'In afwachting',
+    submitBlocked: 'Ongeldig of ontbreekt: {fields}',
     invalidData: 'Formulier bevat ongeldige gegevens.',
     tooLongToEvaluate:
       'Het duurde te lang om alle velden te evalueren. Laat het formulier stabiliseren en probeer opnieuw.',

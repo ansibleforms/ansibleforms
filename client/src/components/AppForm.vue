@@ -30,6 +30,8 @@ import { useTemplateRef, inject, toRaw } from 'vue';
 import { useAppStore } from '@/stores/app';
 import Helpers from '@/lib/Helpers';
 import { buildVuelidateRules } from '@/lib/validationRules';
+import { invalidFields, nextBlockers, submitDisabled } from '@/lib/submitBlock';
+import { asShown, checksOf, heldErrors, isCheckError } from '@/lib/heldErrors';
 import HtmlSanitizer from '@/lib/HtmlSanitizer';
 import TokenStorage from '@/lib/TokenStorage';
 import axios from 'axios';
@@ -49,7 +51,7 @@ const store = useAppStore();
 const canUploadFiles = computed(() => store.profile?.options?.allowFileUploads !== false);
 
 // define
-const emit = defineEmits(['update:status', 'change', 'submit-action', 'abort', 'save', 'cancel']);
+const emit = defineEmits(['update:status', 'change', 'submit-action', 'abort', 'save', 'cancel', 'blockers']);
 
 const form = defineModel();
 
@@ -181,6 +183,8 @@ const defaults = ref({}); // holds default info per field
 const dynamicFieldStatus = ref({}); // holds the status of dynamics fields (running=currently being evaluated, variable=depends on others, fixed=only need 1-time lookup, default=has defaulted, error=evaluation failed and fell back to its default (terminal until refresh or a dependency change), undefined=trigger eval/query)
 const queryresults = ref({}); // holds the results of dynamic dropdown boxes
 const queryerrors = ref({}); // holds errors of dynamic dropdown boxes
+// the expressions and queries that cannot be worked out for now : what they read is empty (by name)
+const noAnswer = ref({});
 const fieldOptions = ref({}); // holds a couple of fieldoptions for fast access (valueColumn,ignoreIncomplete, ...), only for expression, query and list
 
 const warnings = ref([]); // holds form warnings.
@@ -350,6 +354,54 @@ const fieldLabels = computed(() => {
   return labels;
 });
 
+// what keeps Submit disabled on a form that asks for it (disableSubmitWhenInvalid) : the labels of
+// the fields failing, null before the first answer. Read after the form's own watchers ran (post),
+// so a change that restarts an expression is already unsettled here, and the last answer stays
+const submitBlockers = ref(null);
+// a field others are shown by (their `dependencies`) has changed : which fields are shown is worked
+// out by the loop's next tick only, and until then a field about to show is not checked
+const visibilityDue = ref(true);
+const shownBy = computed(() => [
+  ...new Set(
+    props.currentForm.fields
+      .flatMap((field) => (Array.isArray(field.dependencies) ? field.dependencies : []))
+      .map((dependency) => String(dependency?.name ?? '').replace(/^!/, ''))
+      .map((name) => (name in form.value ? name : name.split('.')[0])),
+  ),
+]);
+watch(
+  () => shownBy.value.flatMap((name) => [form.value[name], v$.value.form[name]?.$invalid]),
+  () => (visibilityDue.value = true),
+);
+// every expression and query shown has its answer, or can have none : known at once, where canSubmit
+// only says so at the loop's next tick, so the button and the errors change together. Restoring a
+// job's values (isInitializing) does not end while one can have none : what it reads is empty
+const isAnswered = computed(() => {
+  const shown = props.currentForm.fields.filter((field) => visibility.value[field.name]);
+  return (
+    !visibilityDue.value &&
+    (!isInitializing.value || shown.some((field) => noAnswer.value[field.name])) &&
+    !shown.some((field) => isUnanswered(field.name))
+  );
+});
+watch(
+  () => [
+    isAnswered.value,
+    invalidFields(props.currentForm.fields, visibility.value, v$.value.form).map((f) =>
+      unref(fieldLabels.value[f.name]),
+    ),
+  ],
+  ([settled, labels]) => {
+    const next = nextBlockers(submitBlockers.value, settled, labels);
+    if (next === submitBlockers.value) return;
+    submitBlockers.value = next;
+    // a wizard's Submit is its page's, which follows every step (pages/form.vue)
+    emit('blockers', next);
+  },
+  { flush: 'post' },
+);
+const isSubmitDisabled = computed(() => submitDisabled(props.currentForm, submitBlockers.value));
+
 // computed field help text with placeholder support
 const fieldHelp = computed(() => {
   const help = {};
@@ -440,26 +492,96 @@ function handleBlur(fieldName) {
   }
 }
 
-// get errors to display - validIf/validIfNot errors show immediately, others only when touched
-function getErrorsToDisplay(fieldName) {
-  const field = v$.value.form[fieldName];
-  if (!field) return [];
+// the check errors (validIf, validIfNot) of each field at its check's last answer, by field name
+const heldCheckErrors = ref({});
+watch(
+  () =>
+    props.currentForm.fields
+      .filter((field) => checksOf(field).length > 0 && !isCheckPending(field))
+      .map((field) => [field.name, (v$.value.form[field.name]?.$silentErrors || []).filter(isCheckError).map(asShown)]),
+  (answered) => answered.forEach(([name, errors]) => (heldCheckErrors.value[name] = errors)),
+  { immediate: true },
+);
 
-  // Start with normal errors (for touched fields)
-  let errorsToShow = [...field.$errors];
+/**
+ * Whether a check a field's validation reads (validIf, validIfNot) is being worked out again.
+ *
+ * Args:
+ *   field (object): the field's definition.
+ *
+ * Returns:
+ *   boolean: true until the check has its new value ; a check that is not shown gets none.
+ */
+function isCheckPending(field) {
+  return checksOf(field).some((name) => visibility.value[name] !== false && isUnanswered(name));
+}
 
-  // Add validIf/validIfNot errors even if field isn't touched (external validation)
-  const silentErrors = field.$silentErrors || [];
-  silentErrors.forEach((error) => {
-    if (error.$params?.type === 'validIf' || error.$params?.type === 'validIfNot') {
-      // Check if not already in errorsToShow
-      if (!errorsToShow.find((e) => e.$uid === error.$uid)) {
-        errorsToShow.push(error);
-      }
-    }
-  });
+/**
+ * Whether a field's expression or query is being worked out.
+ *
+ * Args:
+ *   name (string): the field's name.
+ *
+ * Returns:
+ *   boolean: true until it has its answer ; false for a field without one to wait for, as one that
+ *       reads a field the user left empty (noAnswer).
+ */
+function isUnanswered(name) {
+  return (
+    !!fieldOptions.value[name]?.isDynamic &&
+    !noAnswer.value[name] &&
+    [undefined, 'running'].includes(dynamicFieldStatus.value[name])
+  );
+}
 
-  return errorsToShow;
+/**
+ * Whether a field fails for certain : not only because a check it reads is being worked out again.
+ *
+ * Args:
+ *   field (object): the field's definition.
+ *
+ * Returns:
+ *   boolean: true when a rule fails that waits for nothing.
+ */
+function isFailing(field) {
+  const validation = v$.value.form[field.name];
+  if (!isCheckPending(field)) return !!validation?.$invalid;
+  return (validation?.$silentErrors || []).some((error) => !isCheckError(error));
+}
+
+/**
+ * The errors to show under a field : a check's (validIf, validIfNot) at once, the others once the
+ * field is touched. While its check is worked out again, the last answer's stay (lib/heldErrors.js).
+ *
+ * Args:
+ *   field (object): the field's definition.
+ *
+ * Returns:
+ *   Array<object>: the errors.
+ */
+function getErrorsToDisplay(field) {
+  const validation = v$.value.form[field.name];
+  if (!validation) return [];
+  const touched = [...validation.$errors];
+  const checks = (validation.$silentErrors || []).filter(
+    (error) => isCheckError(error) && !touched.some((shown) => shown.$uid === error.$uid),
+  );
+  return heldErrors([...touched, ...checks], heldCheckErrors.value[field.name], isCheckPending(field));
+}
+
+/**
+ * Whether a field is drawn as invalid (its red border), without blinking as its errors.
+ *
+ * Args:
+ *   field (object): the field's definition.
+ *
+ * Returns:
+ *   boolean: true when it fails a rule.
+ */
+function isShownInvalid(field) {
+  const validation = v$.value.form[field.name];
+  if (!isCheckPending(field)) return !!validation?.$invalid;
+  return heldErrors(validation?.$silentErrors || [], heldCheckErrors.value[field.name], true).length > 0;
 }
 
 // calculate the size of the container
@@ -920,6 +1042,7 @@ function resetField(fieldname) {
   initiateDefaults(fieldname);
   // any response still in flight for this field is now stale
   bumpFieldGeneration(fieldname);
+  delete noAnswer.value[fieldname];
   setFieldStatus(fieldname, undefined);
   form.value[fieldname] = defaults.value[fieldname];
   // A plain field (no query, no expression) waits on nothing, and the loop only restores the
@@ -1576,23 +1699,21 @@ function evaluateDynamicFields(fieldname) {
   calcContainerSize();
 }
 
-// validate form before submit
+/**
+ * Validates the form, its hidden fields skipped, and says what is wrong.
+ *
+ * Returns:
+ *   boolean: true when valid. A check still being worked out is not : it has no answer to go by,
+ *       and the message says it is not evaluated yet rather than that the data is wrong.
+ */
 function validateForm() {
-  var isValid = true;
   // final touch to force validation
   v$.value.form.$touch();
-  // loop all fields and check if it valid, skip hidden fields
-  props.currentForm.fields.forEach((item) => {
-    if (visibility.value[item.name] && v$.value.form[item.name]?.$invalid) {
-      isValid = false;
-    }
-  });
-  if (!isValid) {
-    toast.warning(t('form.invalidData'));
-    return false; // do not start if form is invalid
-  } else {
-    return true;
-  }
+  const failing = invalidFields(props.currentForm.fields, visibility.value, v$.value.form);
+  if (failing.length === 0) return true;
+  const waiting = !failing.some(isFailing) && unevaluatedFieldsWarning.value;
+  toast.warning(waiting || t('form.invalidData'));
+  return false; // do not start if form is invalid
 }
 
 // handle submit dropdown actions - just emit to parent
@@ -1600,8 +1721,12 @@ function handleSubmitAction(actionKey) {
   // Refuse while a submit is already under way : the button only hides once the parent's
   // new status has rendered, so a fast double click reached here twice
   if (status.value) return;
-  // Validate form before allowing actions
-  if (!validateForm()) {
+  // Validate form before allowing actions. A field that fails only because its check is being worked
+  // out again does not stop the click : the page waits for the answer, then validates (pages/form.vue)
+  v$.value.form.$touch();
+  const failing = invalidFields(props.currentForm.fields, visibility.value, v$.value.form);
+  if (failing.some(isFailing)) {
+    toast.warning(t('form.invalidData'));
     return;
   }
 
@@ -2041,6 +2166,8 @@ async function startDynamicFieldsLoop() {
 
         if (gated) {
           waitingFields.value[item.name] = true;
+          // what it waits for has no answer to come : neither has this one
+          noAnswer.value[item.name] = (dynamicFieldDependentOf.value[item.name] || []).some((d) => noAnswer.value[d]);
           hasUnevaluatedFields = true;
           unevaluatedFields.value.push(item.name);
         } else if (item.expression && flag == undefined) {
@@ -2050,6 +2177,7 @@ async function startDynamicFieldsLoop() {
           placeholderCheck = replacePlaceholders(item);
           fieldOptions.value[item.name].expressionEval = placeholderCheck.value || 'undefined';
 
+          noAnswer.value[item.name] = placeholderCheck.value == undefined;
           if (placeholderCheck.value != undefined) {
             if (item.runLocal) {
               try {
@@ -2176,6 +2304,7 @@ async function startDynamicFieldsLoop() {
           setFieldStatus(item.name, 'running', false);
           placeholderCheck = replacePlaceholders(item);
 
+          noAnswer.value[item.name] = placeholderCheck.value == undefined;
           if (placeholderCheck.value != undefined) {
             // taken BEFORE the request, so the catch below can tell a stale
             // failure apart from a current one just like the success path does
@@ -2301,6 +2430,18 @@ async function startDynamicFieldsLoop() {
       }
     });
 
+    // which fields are shown is up to date ; one this changed is followed by another tick
+    visibilityDue.value = false;
+
+    // A field this tick had already passed may have been reset after it : by a refresh timer, by a
+    // field shown or hidden, by a number emptied. Its value is gone, so the form is not settled
+    props.currentForm.fields.forEach((item) => {
+      if (!visibility.value[item.name] || !isUnanswered(item.name) || unevaluatedFields.value.includes(item.name))
+        return;
+      hasUnevaluatedFields = true;
+      unevaluatedFields.value.push(item.name);
+    });
+
     // Settled means nothing is still waiting for a dependency and nothing is still in
     // flight. Initialisation is finished on top of that only when every restored value
     // has been put back, been flagged as impossible to put back, or belongs to a field
@@ -2384,6 +2525,8 @@ async function startDynamicFieldsLoop() {
 //----------------------------------------------------------------
 
 onMounted(async () => {
+  // not checked yet : a wizard's page forgets what the form shown before under this step's name said
+  emit('blockers', null);
   validationsLoaded.value = true;
   pretasksFinished.value = true;
   initForm();
@@ -2430,6 +2573,8 @@ defineExpose({
   validateForm,
   visibility,
   awaitStable,
+  // every expression and query has its answer, or can have none (what they read is empty)
+  isAnswered,
   // which fields are still unsettled, for the parent's "took too long" toast
   unevaluatedFieldsWarning,
   // a subform's row saved from its dialog's footer (pages/form.vue) : checked, then emitted
@@ -2716,8 +2861,8 @@ defineExpose({
                     :name="field.name"
                     :showLoadButton="field.showLoadButton === true"
                     :showDownloadButton="field.showDownloadButton === true"
-                    :hasError="v$.form[field.name].$invalid"
-                    :errors="getErrorsToDisplay(field.name)"
+                    :hasError="isShownInvalid(field)"
+                    :errors="getErrorsToDisplay(field)"
                     :help="helpOf(field.name)"
                     @update:modelValue="evaluateDynamicFields(field.name)"
                   />
@@ -2739,7 +2884,7 @@ defineExpose({
                         : fieldPlaceholders[field.name]) || t('form.selectPlaceholder')
                     "
                     :values="field.values || queryresults[field.name] || []"
-                    :hasError="v$.form[field.name].$invalid"
+                    :hasError="isShownInvalid(field)"
                     :isLoading="
                       !field.values &&
                       !['fixed', 'variable', 'default', 'error'].includes(dynamicFieldStatus[field.name])
@@ -2763,7 +2908,7 @@ defineExpose({
                     @blur="handleBlur(field.name)"
                     :sticky="field.sticky || false"
                     :horizontal="field.horizontal || false"
-                    :errors="getErrorsToDisplay(field.name)"
+                    :errors="getErrorsToDisplay(field)"
                     :help="helpOf(field.name)"
                   />
                   <!-- raw query data -->
@@ -2783,7 +2928,7 @@ defineExpose({
                     :icon="field.icon"
                     v-model="v$.form[field.name].$model"
                     :name="field.name"
-                    :hasError="v$.form[field.name].$invalid"
+                    :hasError="isShownInvalid(field)"
                     :dateType="field.dateType"
                     :convertToUtc="field.convertToUtc"
                     @update:modelValue="evaluateDynamicFields(field.name)"
@@ -2793,7 +2938,7 @@ defineExpose({
                         ? fieldPlaceholders[field.name].value
                         : fieldPlaceholders[field.name]
                     "
-                    :errors="getErrorsToDisplay(field.name)"
+                    :errors="getErrorsToDisplay(field)"
                     :values="field.values"
                     :help="helpOf(field.name)"
                   />
@@ -2815,12 +2960,12 @@ defineExpose({
                       type="text"
                       @focus="preventFocus"
                       @blur="handleBlur(field.name)"
-                      :hasError="v$.form[field.name].$invalid"
+                      :hasError="isShownInvalid(field)"
                       v-model="v$.form[field.name].$model"
                       :name="field.name"
                       :required="field.required"
                       @change="evaluateDynamicFields(field.name)"
-                      :errors="getErrorsToDisplay(field.name)"
+                      :errors="getErrorsToDisplay(field)"
                       :help="helpOf(field.name)"
                     />
                     <BsInputForForm
@@ -2828,12 +2973,12 @@ defineExpose({
                       @dblclick="setExpressionFieldViewable(field.name, true)"
                       type="expression"
                       :icon="field.icon"
-                      :hasError="v$.form[field.name].$invalid"
+                      :hasError="isShownInvalid(field)"
                       cssClass="text-info"
                       v-model="v$.form[field.name].$model"
                       :name="field.name"
                       :isHtml="field.isHtml"
-                      :errors="getErrorsToDisplay(field.name)"
+                      :errors="getErrorsToDisplay(field)"
                       :help="helpOf(field.name)"
                     />
                   </div>
@@ -2902,7 +3047,7 @@ defineExpose({
                         style="display: none"
                       />
                     </div>
-                    <div class="card p-3 limit-height" :class="{ 'border-danger': v$.form[field.name].$invalid }">
+                    <div class="card p-3 limit-height" :class="{ 'border-danger': isShownInvalid(field) }">
                       <pre
                         v-if="v$.form[field.name].$model && typeof v$.form[field.name].$model === 'object'"
                         v-highlightjs
@@ -2910,13 +3055,10 @@ defineExpose({
                       <span v-else class="text-muted fst-italic">{{ field.placeholder || '(empty)' }}</span>
                     </div>
                     <div
-                      v-if="v$.form[field.name].$invalid && getErrorsToDisplay(field.name).length > 0"
+                      v-if="isShownInvalid(field) && getErrorsToDisplay(field).length > 0"
                       class="invalid-feedback d-block"
                     >
-                      {{
-                        getErrorsToDisplay(field.name)[0].$message ||
-                        getErrorsToDisplay(field.name)[0].$params?.description
-                      }}
+                      {{ getErrorsToDisplay(field)[0].$message || getErrorsToDisplay(field)[0].$params?.description }}
                     </div>
                     <div class="form-text" v-if="helpOf(field.name)">
                       <AppLinkedText :text="helpOf(field.name)" />
@@ -2927,13 +3069,13 @@ defineExpose({
                     <!-- YAML field: shows data from expression/query or allows manual editing -->
                     <BsYamlEditor
                       v-model="v$.form[field.name].$model"
-                      :hasError="v$.form[field.name].$invalid"
+                      :hasError="isShownInvalid(field)"
                       :icon="field.icon"
                       :readonly="field.readonly === true"
                       :showLoadButton="field.showLoadButton === true"
                       :showDownloadButton="field.showDownloadButton === true"
                       :name="field.name"
-                      :errors="getErrorsToDisplay(field.name)"
+                      :errors="getErrorsToDisplay(field)"
                       :help="helpOf(field.name)"
                       @update:modelValue="evaluateDynamicFields(field.name)"
                       @blur="handleBlur(field.name)"
@@ -2952,7 +3094,7 @@ defineExpose({
                   @blur="handleBlur(field.name)"
                   @keydown="field.keydown ? evaluateDynamicFields(field.name) : null"
                   @change="evaluateDynamicFields(field.name)"
-                  :hasError="v$.form[field.name].$invalid"
+                  :hasError="isShownInvalid(field)"
                   v-model="v$.form[field.name].$model"
                   :name="field.name"
                   v-bind="field.attrs"
@@ -2966,7 +3108,7 @@ defineExpose({
                       : fieldPlaceholders[field.name]
                   "
                   :isSwitch="field.switch"
-                  :errors="getErrorsToDisplay(field.name)"
+                  :errors="getErrorsToDisplay(field)"
                   :values="field.values"
                   :disabledColumn="field.disabledColumn || ''"
                   :orientation="field.orientation || 'horizontal'"
@@ -2979,11 +3121,11 @@ defineExpose({
                   :accept="(field.accept || []).join(',')"
                   :type="field.type"
                   @change="handleFiles"
-                  :hasError="v$.form[field.name].$invalid"
+                  :hasError="isShownInvalid(field)"
                   :name="field.name"
                   :required="field.required"
                   :icon="field.icon"
-                  :errors="getErrorsToDisplay(field.name)"
+                  :errors="getErrorsToDisplay(field)"
                   :progress="fileProgress[field.name]"
                   :readonly="!canUploadFiles"
                   :help="!canUploadFiles ? t('form.fileUploadsNotAllowed') : helpOf(field.name)"
@@ -3000,6 +3142,12 @@ defineExpose({
         :label="submitLabel || t('form.submit')"
         colorClass="primary"
         :actions="submitActions"
+        :disabled="isSubmitDisabled"
+        :title="
+          isSubmitDisabled && submitBlockers
+            ? t('form.submitBlocked', { fields: submitBlockers.join(', ') })
+            : undefined
+        "
         @click="handleSubmitAction('submit')"
         @action="handleSubmitAction"
       />

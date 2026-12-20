@@ -3238,6 +3238,7 @@ export default {
     formOrder: '顺序',
     formCheck: '检查模式',
     formDiff: '差异模式',
+    formDisableSubmit: '无效时禁用提交',
     formAllowRelaunch: '允许重新运行',
     formAppVersion: 'AnsibleForms 版本',
     helpAppVersion:
@@ -3782,6 +3783,7 @@ export default {
     stabilizingForm: '正在稳定表单',
     submittingForm: '正在提交表单',
     pending: '待处理',
+    submitBlocked: '无效或缺失：{fields}',
     invalidData: '表单包含无效数据。',
     tooLongToEvaluate: '运行前计算所有字段耗时过长。请等待表单稳定后重试。',
     createSchedule: '创建调度',

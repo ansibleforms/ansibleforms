@@ -564,7 +564,7 @@ describe('the wizard cannot launch the same job twice', () => {
   });
 
   it('and the button stays disabled for the whole run', () => {
-    expect(src).toMatch(/:disabled="status !== ''"/);
+    expect(src).toMatch(/:disabled="status !== '' \|\| wizardSubmitDisabled"/);
     expect(src).not.toMatch(/:disabled="status === 'initializing' \|\| status === 'submitting'"/);
   });
 });
@@ -698,7 +698,8 @@ describe('a form is not submitted while its fields are still resolving', () => {
 
   it('and tells the user when it gave up, instead of submitting anyway', () => {
     const fn = mainSubmitCase();
-    expect(fn).toMatch(/t\('form\.tooLongToEvaluate'\)/);
+    expect(fn).toMatch(/if \(!settled && action !== 'store'\) \{\s+warnTooLong\(mainForm\.value\);/);
+    expect(formPage).toMatch(/function warnTooLong\(form\) \{\s+toast\.warning\(t\('form\.tooLongToEvaluate'\)\);/);
     expect(fn).toMatch(/return;/);
   });
 

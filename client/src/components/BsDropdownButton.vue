@@ -27,7 +27,8 @@
 /*                                                    */
 /******************************************************/
 
-import { computed } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
+import { Dropdown } from 'bootstrap';
 import { useAppStore } from '@/stores/app';
 import { useI18n } from 'vue-i18n';
 
@@ -81,8 +82,10 @@ const props = defineProps({
 
 // COMPUTED
 
+// disabled, it is grey with an outline, whatever its colour : the look of every disabled button
+// (BsButton.vue), a faded blue still read as clickable
 const classes = computed(() => {
-  return `btn-${props.colorClass} ${props.cssClass}`;
+  return `btn-${props.disabled ? 'outline-secondary' : props.colorClass} ${props.cssClass}`;
 });
 
 // Filter actions based on role options
@@ -96,6 +99,16 @@ const visibleActions = computed(() => {
 });
 
 const hasVisibleActions = computed(() => visibleActions.value.length > 0);
+
+// its menu open as it gets disabled : closed, Bootstrap leaves a disabled button's menu open. Run
+// before the page is drawn, while the button can still close it
+const caret = useTemplateRef('caret');
+watch(
+  () => props.disabled,
+  (disabled) => {
+    if (disabled && caret.value) Dropdown.getInstance(caret.value)?.hide();
+  },
+);
 
 // METHODS
 
@@ -122,6 +135,7 @@ function handleActionClick(actionKey) {
     <!-- Dropdown toggle (only show if there are visible actions) -->
     <button
       v-if="hasVisibleActions"
+      ref="caret"
       type="button"
       class="btn dropdown-toggle dropdown-toggle-split"
       :class="classes"
@@ -163,6 +177,11 @@ function handleActionClick(actionKey) {
   </div>
 </template>
 <style scoped>
+/* disabled : filled light grey, a bit lighter than a disabled field, so a wide button (a form's
+   Submit) does not look like an empty box */
+.btn:disabled {
+  background-color: color-mix(in srgb, var(--bs-secondary-bg) 75%, var(--bs-body-bg));
+}
 /* the caret while its menu is open : filled with the button's colour (Bootstrap's .show), its
    caret white on it. The theme writes an outline button's colour with !important
    (textColors.scss), which left a blue caret on blue */

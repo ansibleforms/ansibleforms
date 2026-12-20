@@ -3315,6 +3315,7 @@ export default {
     formOrder: '並び順',
     formCheck: 'チェックモード',
     formDiff: '差分モード',
+    formDisableSubmit: '無効な間は送信を無効化',
     formAllowRelaunch: '再起動を許可',
     formAppVersion: 'AnsibleForms のバージョン',
     helpAppVersion:
@@ -3902,6 +3903,7 @@ export default {
     stabilizingForm: 'フォームを安定化中',
     submittingForm: 'フォームを送信中',
     pending: '保留中',
+    submitBlocked: '無効または未入力: {fields}',
     invalidData: 'フォームに無効なデータが含まれています。',
     tooLongToEvaluate:
       '実行前にすべてのフィールドを評価するのに時間がかかりすぎました。フォームが安定してから再度お試しください。',

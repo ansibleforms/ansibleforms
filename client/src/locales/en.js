@@ -3317,6 +3317,7 @@ export default {
     formOrder: 'Order',
     formCheck: 'Check mode',
     formDiff: 'Diff mode',
+    formDisableSubmit: 'Disable Submit while invalid',
     formAllowRelaunch: 'Allow relaunch',
     formAppVersion: 'AnsibleForms version',
     helpAppVersion:
@@ -3912,6 +3913,7 @@ export default {
     stabilizingForm: 'Stabilizing form',
     submittingForm: 'Submitting form',
     pending: 'Pending',
+    submitBlocked: 'Invalid or missing: {fields}',
     invalidData: 'Form contains invalid data.',
     tooLongToEvaluate: 'It took too long to evaluate all fields before run. Let the form stabilize and try again.',
     createSchedule: 'Create schedule',

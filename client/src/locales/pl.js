@@ -3428,6 +3428,7 @@ export default {
     formOrder: 'Kolejność',
     formCheck: 'Tryb sprawdzania (check)',
     formDiff: 'Tryb różnic (diff)',
+    formDisableSubmit: 'Blokuj wysyłanie, gdy są błędy',
     formAllowRelaunch: 'Zezwalaj na ponowne uruchomienie',
     formAppVersion: 'Wersja AnsibleForms',
     helpAppVersion:
@@ -4030,6 +4031,7 @@ export default {
     stabilizingForm: 'Stabilizowanie formularza',
     submittingForm: 'Wysyłanie formularza',
     pending: 'Oczekujące',
+    submitBlocked: 'Nieprawidłowe lub brak: {fields}',
     invalidData: 'Formularz zawiera nieprawidłowe dane.',
     tooLongToEvaluate:
       'Obliczenie wszystkich pól przed uruchomieniem trwało zbyt długo. Poczekaj, aż formularz się ustabilizuje, i spróbuj ponownie.',

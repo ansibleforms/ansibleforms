@@ -948,6 +948,7 @@ export const forbiddenFormKeys = {
     'credentials',
     'abortable',
     'allowRelaunch',
+    'disableSubmitWhenInvalid',
     'launchValidation',
     'enableForChat',
     'verbose',
