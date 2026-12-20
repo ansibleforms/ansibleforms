@@ -456,6 +456,9 @@
             "allowRelaunch": {
               "not": {}
             },
+            "disableSubmitWhenInvalid": {
+              "not": {}
+            },
             "launchValidation": {
               "not": {}
             },
@@ -2138,6 +2141,10 @@
         },
         "allowRelaunch": {
           "type": "boolean"
+        },
+        "disableSubmitWhenInvalid": {
+          "type": "boolean",
+          "description": "Show Submit disabled while a visible field fails its validation, its tooltip naming the fields."
         },
         "allowStoredJobSharing": {
           "type": "boolean"
@@ -5619,6 +5626,9 @@
               "allowRelaunch": {
                 "not": {}
               },
+              "disableSubmitWhenInvalid": {
+                "not": {}
+              },
               "launchValidation": {
                 "not": {}
               },
@@ -7301,6 +7311,10 @@
           },
           "allowRelaunch": {
             "type": "boolean"
+          },
+          "disableSubmitWhenInvalid": {
+            "type": "boolean",
+            "description": "Show Submit disabled while a visible field fails its validation, its tooltip naming the fields."
           },
           "allowStoredJobSharing": {
             "type": "boolean"

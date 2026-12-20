@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive, computed, provide, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { jobTypeName, hasArtifacts } from '@/lib/jobTypes';
+import { submitDisabled, wizardBlockers } from '@/lib/submitBlock';
 import { decidesCheck, withCheck, noCheckText } from '@/lib/checkMode';
 import { useNodeOutput } from '@/composables/useNodeOutput';
 import { useJobEvents } from '@/composables/useJobEvents';
@@ -167,6 +168,9 @@ function setWizardRef(stepName, el) {
   if (el) wizardRefs.value[stepName] = el;
   else delete wizardRefs.value[stepName];
 }
+
+// the labels of each step's failing fields, by its name, as its AppForm says (lib/submitBlock.js)
+const wizardStepBlockers = reactive({});
 
 const wizardActive = computed(() => Array.isArray(currentForm.value?.wizard) && currentForm.value.wizard.length > 0);
 
@@ -369,6 +373,16 @@ const wizardLastInputIndex = computed(() => {
   return last;
 });
 
+// what keeps the wizard's Submit disabled on a form that asks for it (disableSubmitWhenInvalid) :
+// the failing fields of every step that counts, the same steps wizardStepsComplete looks at
+const wizardSubmitBlockers = computed(() =>
+  wizardBlockers(
+    wizardSteps.value.filter((s) => !s.isSummary && isWizardStepVisible(s) && !wizardSkipped[s.name]),
+    wizardStepBlockers,
+  ),
+);
+const wizardSubmitDisabled = computed(() => submitDisabled(currentForm.value, wizardSubmitBlockers.value));
+
 const wizardHasSummary = computed(() => wizardSteps.value.some((s) => s.isSummary));
 
 // Rows shown in the summary step body: one entry per non-summary step
@@ -422,6 +436,65 @@ function wizardStepsComplete() {
     }
   }
   return true;
+}
+
+/**
+ * Waits until every expression and query of the forms has its answer. One that can have none, as it
+ * reads a field left empty, is not waited for.
+ *
+ * Args:
+ *   forms (Array<object>): the AppForms.
+ *   timeoutMs (number): how long to wait at most.
+ *
+ * Returns:
+ *   Promise<object|undefined>: an AppForm still without its answers, none once all have them.
+ */
+async function awaitAnswers(forms, timeoutMs = 10000) {
+  const end = Date.now() + timeoutMs;
+  const late = () => forms.find((form) => !form.isAnswered);
+  while (late() && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 100));
+  return late();
+}
+
+/**
+ * Says that a form takes too long to evaluate, and which of its fields.
+ *
+ * Args:
+ *   form (object): its AppForm.
+ */
+function warnTooLong(form) {
+  toast.warning(t('form.tooLongToEvaluate'));
+  // exposed refs are unwrapped on the instance
+  if (form?.unevaluatedFieldsWarning) toast.warning(form.unevaluatedFieldsWarning);
+}
+
+/**
+ * Validates every step that counts once its checks have their answers : a step was validated when it
+ * was left, and a check may have changed since. The first one that fails is shown.
+ *
+ * Returns:
+ *   Promise<boolean>: true when every step is valid.
+ */
+async function wizardStepsValid() {
+  const steps = wizardSteps.value.filter((s) => !s.isSummary && isWizardStepVisible(s) && !wizardSkipped[s.name]);
+  const missing = steps.find((s) => typeof wizardRefs.value[s.name]?.validateForm !== 'function');
+  if (missing) {
+    toast.warning(t('form.invalidData'));
+    wizardIndex.value = missing.index;
+    return false;
+  }
+  const seq = loadSeq;
+  const late = await awaitAnswers(steps.map((s) => wizardRefs.value[s.name]));
+  // another form was opened meanwhile
+  if (seq !== loadSeq) return false;
+  if (late) warnTooLong(late);
+  const failed = steps.find((s) => {
+    const form = wizardRefs.value[s.name];
+    // gone : the page was left meanwhile
+    return late ? form === late : !form?.validateForm();
+  });
+  if (failed) wizardIndex.value = failed.index;
+  return !failed;
 }
 
 function wizardSubmit() {
@@ -492,7 +565,7 @@ const wizardSubmitActions = computed(() => [
 // Route the wizard's final-step submit dropdown actions. Validates the
 // active step (if not the summary) and ensures formdata mirrors the merged
 // wizard output before opening schedule/store offcanvases.
-function handleWizardSubmitAction(action) {
+async function handleWizardSubmitAction(action) {
   // Refuse while a run is already under way. The button is only disabled for
   // 'initializing'/'submitting', but launchForm sets status to 'running' within
   // milliseconds - so it re-enabled itself immediately and stayed enabled for the whole
@@ -501,15 +574,16 @@ function handleWizardSubmitAction(action) {
   // and writing job/status every 2s after the user had navigated away, with the output
   // pane alternating between the two jobs.
   if (status.value !== '') return;
-  const step = activeWizardStep.value;
-  if (step && !step.isSummary) {
-    const ref = wizardRefs.value[step.name];
-    if (ref && typeof ref.validateForm === 'function') {
-      if (!ref.validateForm()) return;
-    }
-  }
   // Every action, not just 'submit' : schedule/run-later/store used to skip this
   if (!wizardStepsComplete()) return;
+  // set synchronously, so a second call returns at the guard above
+  status.value = 'stabilizing';
+  const seq = loadSeq;
+  const valid = await wizardStepsValid();
+  // another form was opened meanwhile : its status is not this one's to change
+  if (seq !== loadSeq) return;
+  status.value = '';
+  if (!valid) return;
   // Make sure formdata reflects merged wizard output for downstream consumers.
   generateJsonOutput();
   // a preview (the designer's) runs nothing
@@ -1014,6 +1088,9 @@ const formStatus = computed(() => {
 async function reloadForm(reset = true) {
   if (reset) {
     resetResult();
+  } else if (status.value === 'stabilizing') {
+    // a click still waiting for the form's answers : that form goes, and the click with it
+    status.value = '';
   }
   // Close every subform being edited : the form is drawn anew below (key++), and an entry
   // left on the stack hid the fresh form behind a subform editor whose onSave wrote into
@@ -1422,7 +1499,6 @@ async function actOnEndedRun(action) {
     handleWizardSubmitAction(action);
     return;
   }
-  if (mainForm.value?.validateForm && !mainForm.value.validateForm()) return;
   await handleSubmitAction({ action, visibility: mainForm.value?.visibility ?? visibility.value });
 }
 
@@ -1441,23 +1517,37 @@ async function handleSubmitAction({ action, visibility: formVisibility }) {
   // storing the values runs nothing
   if (action !== 'store' && checkRefused()) return;
 
+  // set synchronously, so a second call returns at the guard above
+  status.value = 'stabilizing';
+  // Wait for every dynamic field to settle first : submitForm used to run the instant the button was
+  // pressed, and a slow query/expression field was read while still undefined, sending the job a
+  // missing or stale extravar with no sign anything was wrong. Schedule, Run later and Store keep the
+  // same values, so they wait for the answers too ; a field that can have none does not stop them.
+  const seq = loadSeq;
+  const settled =
+    action === 'submit'
+      ? !mainForm.value?.awaitStable || (await mainForm.value.awaitStable())
+      : !mainForm.value || !(await awaitAnswers([mainForm.value]));
+  // another form was opened meanwhile : its status is not this one's to change
+  if (seq !== loadSeq) return;
+  // storing runs nothing : a form that never settles is stored as it is
+  if (!settled && action !== 'store') {
+    warnTooLong(mainForm.value);
+    status.value = '';
+    return;
+  }
+  // a check that depends on a value just changed may only have its answer now : a form that
+  // was valid on the click and no longer is does not run
+  // (gone : the page was left meanwhile, and nothing runs)
+  if (!mainForm.value || ((settled || action !== 'store') && !mainForm.value.validateForm())) {
+    status.value = '';
+    return;
+  }
+  // only a submit goes on to run
+  if (action !== 'submit') status.value = '';
+
   switch (action) {
     case 'submit':
-      // Main submit action - trigger form submission
-      // set synchronously, so a second call returns at the guard above
-      status.value = 'stabilizing';
-      // Wait for every dynamic field to settle first. This is the ONLY submit gate. AppForm computes this (canSubmit)
-      // and even emits a "submit" event when it flips, but that event is not declared and
-      // nothing listens to it - so submitForm used to run the instant the button was
-      // pressed and a slow query/expression field was read while still undefined, sending
-      // the job a missing or stale extravar with no sign anything was wrong.
-      if (mainForm.value?.awaitStable && !(await mainForm.value.awaitStable())) {
-        toast.warning(t('form.tooLongToEvaluate'));
-        // and which fields held it up (exposed refs are unwrapped on the instance)
-        if (mainForm.value.unevaluatedFieldsWarning) toast.warning(mainForm.value.unevaluatedFieldsWarning);
-        status.value = '';
-        return;
-      }
       submitForm({ visibility: formVisibility });
       break;
     case 'schedule':
@@ -2295,6 +2385,7 @@ onBeforeUnmount(() => {
                       :initialData="wizardDrafts[step.name] || {}"
                       v-model="wizardDrafts[step.name]"
                       @change="(d) => wizardStepChanged(step.name, d)"
+                      @blockers="(labels) => (wizardStepBlockers[step.name] = labels)"
                     >
                       <template #toolbarbuttons>
                         <ol class="ansibleforms-wizard-stepper d-flex flex-wrap align-items-center list-unstyled mb-0">
@@ -2449,7 +2540,12 @@ onBeforeUnmount(() => {
                       :label="t('form.submit')"
                       colorClass="primary"
                       :actions="wizardSubmitActions"
-                      :disabled="status !== ''"
+                      :disabled="status !== '' || wizardSubmitDisabled"
+                      :title="
+                        wizardSubmitDisabled && wizardSubmitBlockers
+                          ? t('form.submitBlocked', { fields: wizardSubmitBlockers.join(', ') })
+                          : undefined
+                      "
                       @click="handleWizardSubmitAction('submit')"
                       @action="handleWizardSubmitAction"
                     />

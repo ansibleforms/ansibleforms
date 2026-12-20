@@ -3378,6 +3378,7 @@ export default {
     formOrder: 'Ordem',
     formCheck: 'Modo check',
     formDiff: 'Modo diff',
+    formDisableSubmit: 'Desativar o envio se inválido',
     formAllowRelaunch: 'Permitir relançar',
     formAppVersion: 'Versão do AnsibleForms',
     helpAppVersion:
@@ -3976,6 +3977,7 @@ export default {
     stabilizingForm: 'A estabilizar o formulário',
     submittingForm: 'A submeter o formulário',
     pending: 'Pendente',
+    submitBlocked: 'Inválido ou em falta: {fields}',
     invalidData: 'O formulário contém dados inválidos.',
     tooLongToEvaluate:
       'A avaliação de todos os campos antes da execução demorou demasiado. Deixe o formulário estabilizar e tente novamente.',

@@ -178,6 +178,7 @@
         "diff": {"not":{}},
         "abortable": {"not":{}},
         "allowRelaunch": {"not":{}},
+        "disableSubmitWhenInvalid": {"not":{}},
         "launchValidation": {"not":{}},
         "enableForChat": {"not":{}},
         "verbose": {"not":{}},
@@ -679,6 +680,10 @@
     "appVersion": {"type": "string", "minLength": 1},
     "showHelp": {"type": "boolean"},
     "allowRelaunch": {"type": "boolean"},
+    "disableSubmitWhenInvalid": {
+      "type": "boolean",
+      "description": "Show Submit disabled while a visible field fails its validation, its tooltip naming the fields."
+    },
     "allowStoredJobSharing": {"type": "boolean"},
     "launchValidation": {
       "type": "string",

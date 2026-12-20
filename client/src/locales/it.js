@@ -3371,6 +3371,7 @@ export default {
     formOrder: 'Ordine',
     formCheck: 'Modalità verifica',
     formDiff: 'Modalità diff',
+    formDisableSubmit: "Disattiva l'invio se non valido",
     formAllowRelaunch: 'Consenti rilancio',
     formAppVersion: 'Versione di AnsibleForms',
     helpAppVersion:
@@ -3971,6 +3972,7 @@ export default {
     stabilizingForm: 'Stabilizzazione modulo',
     submittingForm: 'Invio modulo',
     pending: 'In attesa',
+    submitBlocked: 'Non valido o mancante: {fields}',
     invalidData: 'Il modulo contiene dati non validi.',
     tooLongToEvaluate:
       "La valutazione di tutti i campi prima dell'esecuzione ha richiesto troppo tempo. Lascia stabilizzare il modulo e riprova.",

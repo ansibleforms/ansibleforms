@@ -3401,6 +3401,7 @@ export default {
     formOrder: 'Reihenfolge',
     formCheck: 'Check-Modus',
     formDiff: 'Diff-Modus',
+    formDisableSubmit: 'Senden sperren, solange ungültig',
     formAllowRelaunch: 'Neustart erlauben',
     formAppVersion: 'AnsibleForms-Version',
     helpAppVersion:
@@ -4004,6 +4005,7 @@ export default {
     stabilizingForm: 'Formular wird stabilisiert',
     submittingForm: 'Formular wird gesendet',
     pending: 'Ausstehend',
+    submitBlocked: 'Ungültig oder fehlend: {fields}',
     invalidData: 'Formular enthält ungültige Daten.',
     tooLongToEvaluate:
       'Die Auswertung aller Felder vor dem Lauf hat zu lange gedauert. Lassen Sie das Formular stabilisieren und versuchen Sie es erneut.',

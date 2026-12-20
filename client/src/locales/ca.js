@@ -3452,6 +3452,7 @@ export default {
     formOrder: 'Ordre',
     formCheck: 'Mode de comprovació',
     formDiff: 'Mode diff',
+    formDisableSubmit: "Desactiva l'enviament si no és vàlid",
     formAllowRelaunch: 'Permet rellançar',
     formAppVersion: "Versió d'AnsibleForms",
     helpAppVersion:
@@ -4050,6 +4051,7 @@ export default {
     stabilizingForm: "S'està estabilitzant el formulari",
     submittingForm: "S'està enviant el formulari",
     pending: 'Pendent',
+    submitBlocked: 'No vàlid o sense omplir: {fields}',
     invalidData: 'El formulari conté dades no vàlides.',
     tooLongToEvaluate:
       "S'ha trigat massa a avaluar tots els camps abans de l'execució. Deixa que el formulari s'estabilitzi i torna-ho a provar.",

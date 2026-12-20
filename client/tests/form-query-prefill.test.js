@@ -177,6 +177,7 @@ function afterReset(isDynamic) {
     fieldOptions: ref({ node_count: { isDynamic } }),
     form: ref({ node_count: 3 }),
     defaults: ref({}),
+    noAnswer: ref({}),
   };
   const fns = new Function(
     ...Object.keys(state),

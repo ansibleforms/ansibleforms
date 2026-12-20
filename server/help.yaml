@@ -3924,6 +3924,39 @@
             code: |
               - name: Production Deployment
                 allowRelaunch: false
+      - name: disableSubmitWhenInvalid
+        type: boolean
+        with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
+        short: Disable Submit while a field is invalid
+        group: workflow
+        version: 7.13.0
+        default: false
+        description: |
+          By default, a field that fails its validation (`required`, `regex`, `validIf`...) stops the launch once Submit is clicked.  
+          Set this to `true` to show **Submit** disabled for as long as a visible field fails, its menu (Schedule, Run later, Store) too.  
+          The tooltip of the disabled button names the fields.
+
+          The button follows the form as it changes, in both directions. While an expression or a query is being evaluated, it stays as it was.  
+          In a wizard, the Submit of the last step looks at every step that is shown and not skipped.
+        examples:
+          - name: Block a run while a conflicting process is running
+            code: |
+              - name: Node maintenance
+                disableSubmitWhenInvalid: true
+                fields:
+                  - name: no_conflict
+                    type: expression
+                    runLocal: true
+                    hide: true
+                    output: false
+                    expression: "!$(conflict_running) || $(node) !== 'node-a'"
+                  - name: node
+                    type: enum
+                    values: [node-a, node-b]
+                    required: true
+                    validIf:
+                      field: no_conflict
+                      description: A conflicting process is running on node-a.
       - name: allowStoredJobSharing
         type: boolean
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow, subform
