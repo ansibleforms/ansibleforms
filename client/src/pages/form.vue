@@ -268,6 +268,18 @@ const wizardParentData = computed(() => {
   return out;
 });
 
+// what each step's AppForm knows of the steps before it : their names, and whether every expression
+// and query of theirs has its answer (its earlierSteps prop), by step name
+const wizardEarlierSteps = computed(() => {
+  const names = wizardSteps.value.filter((step) => !step.isSummary).map((step) => step.name);
+  return Object.fromEntries(
+    names.map((name, i) => {
+      const before = names.slice(0, i);
+      return [name, { names: before, answered: () => before.every((step) => wizardRefs.value[step]?.isAnswered) }];
+    }),
+  );
+});
+
 // Per-step output: fields shaped by buildFormOutput, then wrapped under
 // the step's `defaultModel` prefix. Honours per-field `model`/`output`.
 function buildWizardStepOutput(step) {
@@ -2381,6 +2393,7 @@ onBeforeUnmount(() => {
                       :subforms="currentForm?.subforms || []"
                       :rootFormName="currentForm?.name || ''"
                       :parentData="wizardParentData"
+                      :earlierSteps="wizardEarlierSteps[step.name]"
                       :showExtraVars="showExtraVars"
                       :initialData="wizardDrafts[step.name] || {}"
                       v-model="wizardDrafts[step.name]"
