@@ -275,58 +275,73 @@ function stripRowPasswords(field, rows, subforms) {
 }
 
 /**
+ * Where a field's value lands in the modelled output, exactly as buildFormOutput writes it : each
+ * of its models split on its dots (spaces around them allowed), `list[2]` a key and an index ; a
+ * field without a model under its name as it is, a dot in it included.
+ *
+ * Args:
+ *   field (object): the field.
+ *
+ * Returns:
+ *   string[][]: the keys to follow, one list per model.
+ */
+function modelPaths(field) {
+  const models = [].concat(field.model || []);
+  if (!models.length) return [[field.name]];
+  return models.map((model) => String(model).split(/\s*\.\s*/).flatMap((part) => {
+    const m = part.match(/^(.*)\[([0-9]+)\]$/);
+    return m ? [m[1], m[2]] : [part];
+  }));
+}
+
+/**
+ * A copy of modelled output with the value of every password-typed field replaced, at its model
+ * path, list rows and yaml subforms included. An empty value stays empty.
+ *
+ * Args:
+ *   data (any): the modelled output (extravars).
+ *   fields (object[]): the form's fields.
+ *   subforms (object[]): the form's subforms, by name.
+ *   fn (function): (value, path) => the new value ; path the keys followed to it.
+ *
+ * Returns:
+ *   any: the copy ; undefined when the data cannot be copied.
+ */
+export function mapPasswords(data, fields, subforms, fn) {
+  const cloned = deepClone(data);
+  const subformByName = Object.fromEntries((subforms || []).map((s) => [s.name, s]));
+  const own = (target, key) => (target && typeof target === 'object' && Object.hasOwn(target, key) ? target[key] : undefined);
+  const walk = (target, fieldDefs, at) => {
+    if (!target || typeof target !== 'object' || !Array.isArray(fieldDefs)) return;
+    for (const f of fieldDefs) {
+      if (!f || !f.name || f.output === false) continue;
+      const sub = (typeof f.subform === 'string') ? subformByName[f.subform] : f.subform;
+      for (const path of modelPaths(f)) {
+        const last = path[path.length - 1];
+        const parent = path.slice(0, -1).reduce(own, target);
+        const value = own(parent, last);
+        const here = [...at, ...path];
+        if (f.type === 'password') {
+          if (value != null && value !== '') parent[last] = fn(value, here);
+        } else if (f.type === 'list' && Array.isArray(value)) {
+          value.forEach((row, i) => walk(row, sub?.fields, [...here, String(i)]));
+        } else if (f.type === 'yaml' && !Array.isArray(value)) {
+          walk(value, sub?.fields, here);
+        }
+      }
+    }
+  };
+  walk(cloned, fields, []);
+  return cloned;
+}
+
+/**
  * A copy of `data` with the values of password-typed fields replaced by a mask, for display
  * only. MIRROR of client/src/lib/Helpers.js maskPasswordsForDisplay.
  */
 export function maskPasswords(data, fields, subforms = []) {
   if (data == null || !Array.isArray(fields)) return data;
-  const cloned = deepClone(data);
-  if (cloned == null) return data;
-  const subformByName = Object.fromEntries((subforms || []).map((s) => [s.name, s]));
-  const MASK = '********';
-  const setAtPath = (target, p, value) => {
-    const parts = String(p).split('.');
-    let cur = target;
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (cur == null || typeof cur !== 'object') return;
-      cur = cur[parts[i]];
-    }
-    if (cur && typeof cur === 'object') {
-      const last = parts[parts.length - 1];
-      if (last in cur && cur[last] != null && cur[last] !== '') cur[last] = value;
-    }
-  };
-  const getAtPath = (target, p) => {
-    let cur = target;
-    for (const part of String(p).split('.')) {
-      if (cur == null || typeof cur !== 'object') return undefined;
-      cur = cur[part];
-    }
-    return cur;
-  };
-  const walk = (target, fieldDefs) => {
-    if (!target || typeof target !== 'object' || !Array.isArray(fieldDefs)) return;
-    for (const f of fieldDefs) {
-      if (!f || !f.name || f.output === false) continue;
-      const paths = [].concat(f.model || f.name);
-      const sub = (typeof f.subform === 'string') ? subformByName[f.subform] : f.subform;
-      if (f.type === 'password') {
-        for (const p of paths) setAtPath(target, p, MASK);
-      } else if (f.type === 'list' && sub && Array.isArray(sub.fields)) {
-        for (const p of paths) {
-          const arr = getAtPath(target, p);
-          if (Array.isArray(arr)) arr.forEach((row) => walk(row, sub.fields));
-        }
-      } else if (f.type === 'yaml' && sub && Array.isArray(sub.fields)) {
-        for (const p of paths) {
-          const obj = getAtPath(target, p);
-          if (obj && typeof obj === 'object' && !Array.isArray(obj)) walk(obj, sub.fields);
-        }
-      }
-    }
-  };
-  walk(cloned, fields);
-  return cloned;
+  return mapPasswords(data, fields, subforms, () => '********') ?? data;
 }
 
 /** JSON with object keys sorted at every level, so equal data always hashes the same. */
@@ -338,4 +353,4 @@ export function canonicalJson(value) {
   return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalJson(value[k])).join(',') + '}';
 }
 
-export default { listMarkers, deepClone, buildFormOutput, buildLaunchPayload, readModelPath, collectCredentials, filterRawFormData, filterWizardRawFormData, maskPasswords, canonicalJson };
+export default { listMarkers, deepClone, buildFormOutput, buildLaunchPayload, readModelPath, collectCredentials, filterRawFormData, filterWizardRawFormData, mapPasswords, maskPasswords, canonicalJson };

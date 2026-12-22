@@ -23,6 +23,7 @@ import { createFormServices } from "../lib/formServices.js";
 import { validateLaunch, describeLaunchErrors, compareExtravars, stepModel } from "../lib/launchValidation.js";
 import { filterRawFormData, readModelPath, maskPasswords } from "../lib/formEngine/output.js";
 import { collectSecrets, registerJobSecrets, maskOutput } from "../lib/outputMask.js";
+import { sealPasswords, openPasswords, maskSealed, maskSealedText } from "../lib/jobPasswords.js";
 import { sha256 } from "../lib/formEngine/node/hash.js";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -51,41 +52,45 @@ import { takeCheckToggle, assertCheckAllowed, markCheckRun, carriedCheck, checkF
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// the form's own options that reach the job as reserved extravars (`__limit__`, `__tags__` ...)
+const LAUNCH_OPTIONS = [
+  "template",
+  "awx",
+  "runner",
+  "playbook",
+  "tags",
+  "limit",
+  "executionEnvironment",
+  "check",
+  "diff",
+  "verbose",
+  "keepExtravars",
+  "allowJinjaInExtravars",
+  "credentials",
+  "inventory",
+  "awxCredentials",
+  "ansibleCredentials",
+  "vaultCredentials",
+  "instanceGroups",
+  "scmBranch",
+  "playbookSubPath",
+  // the repository the playbook runs from (its root : its ansible.cfg, roles and collections
+  // apply) ; none : the first repository used for playbooks, from its playbooks folder
+  "playbookRepository",
+  // a workflow node's run (models/workflowRun.js) : AWX's skip_tags and verbosity level
+  "skipTags",
+  "verbosity",
+  // a playbook that resumes from its checkpoints when its RTE restarted (7.10.0)
+  "resumable"
+];
+// read by the launch and by the runner themselves : never encrypted, even set by a password field
+const READABLE_EXTRAVARS = new Set(LAUNCH_OPTIONS.map((name) => `__${name}__`));
+
 function pushForminfoToExtravars(formObj, extravars, creds = {}) {
   // push top form fields to extravars
   // change in 4.0.16 => easier to process & available in playbook, might be handy
   // no credentials added here, because then can also come from asCredential property and these would get lost.
-  const topFields = [
-    "template",
-    "awx",
-    "runner",
-    "playbook",
-    "tags",
-    "limit",
-    "executionEnvironment",
-    "check",
-    "diff",
-    "verbose",
-    "keepExtravars",
-    "allowJinjaInExtravars",
-    "credentials",
-    "inventory",
-    "awxCredentials",
-    "ansibleCredentials",
-    "vaultCredentials",
-    "instanceGroups",
-    "scmBranch",
-    "playbookSubPath",
-    // the repository the playbook runs from (its root : its ansible.cfg, roles and collections
-    // apply) ; none : the first repository used for playbooks, from its playbooks folder
-    "playbookRepository",
-    // a workflow node's run (models/workflowRun.js) : AWX's skip_tags and verbosity level
-    "skipTags",
-    "verbosity",
-    // a playbook that resumes from its checkpoints when its RTE restarted (7.10.0)
-    "resumable"
-  ];
-  for (const fieldName of topFields) {
+  for (const fieldName of LAUNCH_OPTIONS) {
     // Check if the field exists in formObj and if the property is not present in extravars
     if (
       Object.prototype.hasOwnProperty.call(formObj, fieldName) &&
@@ -1876,6 +1881,43 @@ function maskableFields(formObj) {
   return fields;
 }
 
+/**
+ * A job's extravars with the form's password fields encrypted, as the job stores them and carries
+ * them until its runner gets them (lib/jobPasswords.js).
+ *
+ * Args:
+ *   formObj (object): the form, its subforms inlined.
+ *   extravars (object): the extravars.
+ *   trusted (boolean): they come from a stored job or from the parent job, encrypted already.
+ *
+ * Returns:
+ *   object: the encrypted copy.
+ *
+ * Raises:
+ *   Error: they cannot be encrypted ; the job is not launched then.
+ */
+function sealFormPasswords(formObj, extravars, trusted) {
+  return sealPasswords(extravars, maskableFields(formObj), formObj?.subforms || [], { trusted, readable: READABLE_EXTRAVARS });
+}
+
+/**
+ * Refuses to relaunch a job whose stored password fields can no longer be decrypted.
+ *
+ * Args:
+ *   id (number|string): the job.
+ *   extravars (object): its stored extravars.
+ *
+ * Raises:
+ *   ConflictError: they were encrypted with an ENCRYPTION_SECRET that is not given any more.
+ */
+function assertPasswordsReadable(id, extravars) {
+  try {
+    openPasswords(extravars);
+  } catch (err) {
+    throw new Errors.ConflictError(`Job ${id} cannot be relaunched: ${err.message}. Launch the form again and enter it`);
+  }
+}
+
 async function formFieldsFor(formName) {
   const hit = passwordFieldsCache.get(formName);
   if (hit && Date.now() - hit.at < PASSWORD_FIELDS_TTL_MS) return hit;
@@ -1891,9 +1933,11 @@ async function formFieldsFor(formName) {
 /**
  * Stored extravars (JSON text) with the value of every password field of the form masked,
  * at its model path, list rows and yaml subforms included. Anything that goes wrong leaves
- * the text as it was - it has been through the key-name regex already.
+ * the text as it was - it has been through the key-name regex already. The encrypted values are
+ * masked first, whatever the form says now.
  */
-async function maskPasswordFields(formName, extravarsText) {
+async function maskPasswordFields(formName, storedText) {
+  const extravarsText = maskSealedText(storedText);
   if (!formName || !extravarsText) return extravarsText;
   try {
     const { fields, subforms } = await formFieldsFor(formName);
@@ -2335,6 +2379,9 @@ Job.launch = async function ({
   // create a new job in the database
   // if reuseId is passed, we don't create a new job and continue the existing one (for approve)
   logger.notice(`Launching form ${form}`);
+  // the password fields encrypted from here on : the job stores and carries them so, and only its
+  // runner gets them opened. A step's come encrypted from its parent, a replay's from its job
+  extravars = sealFormPasswords(formObj, extravars, isStep || replay);
   var jobid;
   try {
     jobid = await Job.create(
@@ -2502,6 +2549,7 @@ Job.continue = async function ({ form, user, credentials = {}, extravars = {}, j
 
   pushForminfoToExtravars(formObj, extravars, creds);
   withJobId(extravars, jobid);
+  extravars = sealFormPasswords(formObj, extravars, true);
 
   // console.log(formObj)
   // we have form and we have access
@@ -2548,7 +2596,8 @@ Job.continue = async function ({ form, user, credentials = {}, extravars = {}, j
     return;
   }
 
-  // A runner reads the job row, so the row holds the extravars this run continues with :
+  // A runner reads the job row, so the row holds the extravars this run continues with, their
+  // password fields encrypted (a job that waited since before they were is encrypted now) :
   // pushForminfoToExtravars above may have added what the form gained since the launch.
   await mysql.do("UPDATE AnsibleForms.`jobs` SET extravars=? WHERE id=?", [JSON.stringify(extravars), jobid]);
 
@@ -2719,6 +2768,7 @@ Job.relaunchWithValues = async function ({ user, id, values = {}, verbose = fals
   // on the server, never a client's, and it has no form values to validate (#1063)
   if (!changed && (launchValidationMode(formObj) !== 'enforce' || replaysSchedule(job, user))) {
     const storedExtravars = safeParse(job.extravars, {}, `job.extravars id=${id}`) || {};
+    assertPasswordsReadable(id, storedExtravars);
     delete storedExtravars.__verbose__;
     const credentials = safeParse(job.credentials, {}, `job.credentials id=${id}`) || {};
     const payloadHash = sha256({ form: job.form, extravars: storedExtravars, credentials });
@@ -2728,7 +2778,7 @@ Job.relaunchWithValues = async function ({ user, id, values = {}, verbose = fals
     }
     if (preview) {
       // masked with the form just loaded - by definition - and then by key name
-      const byDefinition = maskPasswords(storedExtravars, maskableFields(formObj), formObj.subforms || []);
+      const byDefinition = maskPasswords(maskSealed(storedExtravars), maskableFields(formObj), formObj.subforms || []);
       const masked = safeParse(Helpers.logSafe(JSON.stringify(byDefinition)), {}, `masked extravars id=${id}`);
       return { form: job.form, replayed: true, checkMode, extravars: masked, credentials, payloadHash, warnings: [] };
     }
@@ -2901,6 +2951,7 @@ async function replayJob(user, job, verbose, serverExtravars = {}) {
     logger.debug(`Retrieved raw form data for relaunch with ${Object.keys(rawFormData).length} fields`);
   }
   if (job.status != "running" && job.status != "paused" && !job.abort_requested) {
+    assertPasswordsReadable(id, extravars);
     logger.notice(`Relaunching job ${id} with form ${job.form}`);
     const result = await Job.launch({
       form: job.form,
@@ -3574,6 +3625,8 @@ Job.sendApprovalNotification = async function (approval, extravars, jobid) {
   const hasMail = approval?.notifications?.length > 0;
   const hasChannels = Array.isArray(approval?.channels) && approval.channels.length > 0;
   if (!hasMail && !hasChannels) return false;
+  // a title or a message naming a password field shows its mask
+  extravars = maskSealed(extravars);
   
   var subject =
     Helpers.replacePlaceholders(approval.title, extravars) ||

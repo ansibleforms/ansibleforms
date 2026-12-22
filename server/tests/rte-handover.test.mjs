@@ -103,6 +103,22 @@ describe("the hand-over", () => {
     assert.equal(ended.length, 0, "the RTE ends the job, not the app");
   });
 
+  test("the password fields go opened with the secrets, and where an RTE of any 7.x release masks and reads them", async () => {
+    const { sealValue } = await import("../src/lib/jobPasswords.js");
+    const { collectSecrets } = await import("../src/lib/outputMask.js");
+    (await import("./__mocks__/app.config.js")).default.encryptionSecret = "a".repeat(32);
+    row.extravars = { __credentials__: { db: "cmdb" }, conn: { pw: sealValue("FAKE-1234"), host: "web1" }, db: { pin: sealValue("mine") } };
+    postAnswer = async () => { row.host = "rte-1-8000"; row.status = "success"; return { status: 202 }; };
+    await rte.launch({ jobId: 7, runner });
+    const { credentials } = openJobSecrets(posted[0].body.sealed, runner.token, 7);
+    // the RTE merges the credentials over the extravars ; a credential of the same name wins
+    assert.deepEqual({ ...row.extravars, ...credentials }.conn, { pw: "FAKE-1234", host: "web1" });
+    assert.deepEqual(credentials.db, { user: "cmdb-user", password: "cmdb-pw" });
+    // and masks what stands under a secret's name : the password, whatever its field is called
+    assert.ok(collectSecrets(credentials).includes("FAKE-1234"));
+    assert.ok(!collectSecrets(credentials).includes("web1"));
+  });
+
   test("secrets that cannot be resolved fail the job before anything is handed over", async () => {
     credentialError = new Error("secret store unreachable");
     const ok = await rte.launch({ jobId: 7, runner });

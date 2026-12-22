@@ -9,6 +9,7 @@ import Awx, { check } from "./api.js";
 import { awxCheckRefusal } from "../../lib/checkMode.js";
 import { forgetJobSecrets } from "../../lib/outputMask.js";
 import { safeParse } from "../../lib/safejson.js";
+import { openPasswords } from "../../lib/jobPasswords.js";
 
 export default {
   type: "awx",
@@ -39,10 +40,11 @@ export default {
     const rows = await mysql.do("SELECT form, extravars, credentials, awx_id, awx_workflow FROM AnsibleForms.`jobs` WHERE id=?", [jobId]);
     const row = rows?.[0];
     if (!row?.awx_id) return null;
-    const extravars = safeParse(row.extravars, {}, `job.extravars id=${jobId}`) || {};
+    // only to mask them in the output : one that no longer opens does not stop the follow-up
+    const { extravars, secrets } = openPasswords(safeParse(row.extravars, {}, `job.extravars id=${jobId}`) || {}, { lenient: true });
     const credentialMap = safeParse(row.credentials, {}, `job.credentials id=${jobId}`) || {};
     const credentials = await Credential.resolveCredentialMap(extravars.__credentials__ || credentialMap).catch(() => ({}));
-    await Job.registerOutputSecrets(jobId, { form: row.form, extravars, credentials });
+    await Job.registerOutputSecrets(jobId, { form: row.form, extravars, credentials, extra: secrets });
     try {
       return await Awx.resume(runner, { id: jobId, awx_id: row.awx_id, awx_workflow: row.awx_workflow });
     } finally {

@@ -21,9 +21,13 @@ import { getHttpsAgent, jobStatus, failRteJob, abortWhileWaiting, sayWaitingForS
 // the hub (rteHub.js imports the runner model, which imports this : loaded when used)
 const isSocket = (runner) => SOCKET_MODES.includes(runner?.rte_mode);
 const hub = () => import("./rteHub.js");
-import { resolveJobSecrets } from "../lib/jobSecrets.js";
+import { resolveJobSecrets, withPasswords } from "../lib/jobSecrets.js";
+import { openPasswords } from "../lib/jobPasswords.js";
 import { sealJobSecrets } from "../lib/sealedSecrets.js";
 
+// the extra variable a database-mode RTE gets a job's form passwords under, for its output's mask
+// (outputMask.js collectSecrets : "password" in its name)
+const PASSWORDS_TO_MASK = "__form_passwords__";
 const POLL_MS = 1000;
 // how often the RTE itself is asked about the job, in polls
 const ASK_RTE_EVERY = 30;
@@ -271,7 +275,12 @@ export default {
       const rows = await mysql.do("SELECT extravars, credentials FROM AnsibleForms.`jobs` WHERE id=?", [jobId]);
       const extravars = safeParse(rows?.[0]?.extravars, {}, `job.extravars id=${jobId}`);
       const creds = safeParse(rows?.[0]?.credentials, {}, `job.credentials id=${jobId}`);
-      sealed = sealJobSecrets(await resolveJobSecrets(extravars, creds), runner.token, jobId);
+      // with the job's password fields, encrypted in its extravars. A database-mode RTE masks its
+      // output itself, whatever its release : it hides every credential value whose name says it
+      // is a secret, so the passwords go under such a name too, and it needs no update for them
+      const { passwords, secrets } = openPasswords(extravars);
+      const toMask = secrets.length ? { [PASSWORDS_TO_MASK]: secrets } : {};
+      sealed = sealJobSecrets(withPasswords(await resolveJobSecrets(extravars, creds), { ...passwords, ...toMask }), runner.token, jobId);
     } catch (err) {
       return failJob(jobId, `could not prepare the job's credentials for the runner: ${err.message}`);
     }
