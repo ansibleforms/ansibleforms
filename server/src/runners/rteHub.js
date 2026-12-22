@@ -25,7 +25,8 @@ import { appVersion } from "../lib/version.js";
 import { safeParse } from "../lib/safejson.js";
 import { safeEqual } from "../lib/safeEqual.js";
 import { compileTrustProxy } from "../lib/trustProxy.js";
-import { resolveJobSecrets } from "../lib/jobSecrets.js";
+import { resolveJobSecrets, withPasswords } from "../lib/jobSecrets.js";
+import { openPasswords } from "../lib/jobPasswords.js";
 import { sealJobSecrets, openJobSecrets } from "../lib/sealedSecrets.js";
 import { storeCheckpoints, loadCheckpoints, resumeRefusal } from "../lib/jobCheckpoints.js";
 import { forgetJobSecrets } from "../lib/outputMask.js";
@@ -1234,19 +1235,21 @@ function settleClaim(jobId, result, entry = null) {
  * Returns:
  *   Promise<object>: the message.
  */
-async function runMessage(jobId, entry) {
+export async function runMessage(jobId, entry) {
   const rows = await mysql.do("SELECT form, extravars, credentials, resumable FROM AnsibleForms.`jobs` WHERE id=?", [jobId]);
   if (!rows?.length) throw new Error(`job ${jobId} does not exist`);
   const extravars = safeParse(rows[0].extravars, {}, `job.extravars id=${jobId}`);
   const creds = safeParse(rows[0].credentials, {}, `job.credentials id=${jobId}`);
   const secrets = await resolveJobSecrets(extravars, creds);
+  // the job's password fields, encrypted in its extravars : opened here, sent with the secrets
+  const opened = openPasswords(extravars);
   // the image it runs in, for a runner that runs each job in a container of its own, with the
   // registry login it is pulled with (sealed with the rest)
   const image = await jobImageOf(jobId, extravars, entry);
   if (image?.registry) secrets.registry = image.registry;
   // the output is masked here, where it is stored : the credentials, the ansible and vault
   // passwords, and the form's password fields
-  await registerMask(jobId, rows[0].form, extravars, secrets);
+  await registerMask(jobId, rows[0].form, opened, secrets);
   // the playbooks of the repository the controller takes them from (the one added first), the inventories
   // of each by name
   const { default: Repository } = await import("../models/repository.model.js");
@@ -1263,7 +1266,7 @@ async function runMessage(jobId, entry) {
     t: "run",
     jobId,
     contract: SOCKET_CONTRACT,
-    sealed: sealJobSecrets(secrets, entry.runner.token, jobId),
+    sealed: sealJobSecrets(withPasswords(secrets, opened.passwords), entry.runner.token, jobId),
     job: { form: rows[0].form, extravars, lastOrder: await Job.lastOrder(jobId) },
     paths: { playbookRepo, inventoryRepos, ...(Object.keys(folders).length ? { folders } : {}), ...(playbookRepository ? { playbookRoot: true } : {}) },
     ...(image ? { image: image.ref } : {}),
@@ -1480,16 +1483,16 @@ async function jobFileHashes(inventoryRepos, playbookRepository = "") {
  * Args:
  *   jobId (number): the job.
  *   form (string): its form.
- *   extravars (object): its extravars.
+ *   opened (object): its extravars, their password fields opened (openPasswords).
  *   secrets (object): its resolved secrets ({ credentials, ansible, vault }).
  *
  * Returns:
  *   Promise<void>
  */
-async function registerMask(jobId, form, extravars, secrets) {
+async function registerMask(jobId, form, opened, secrets) {
   // and an SSH login's private key and its passphrase (each line of the key masked too)
   const extra = [secrets?.ansible?.password, secrets?.ansible?.privateKey, secrets?.ansible?.passphrase, secrets?.vault?.password, secrets?.registry?.password].filter((v) => typeof v === "string" && v);
-  await Job.registerOutputSecrets(jobId, { form, extravars, credentials: secrets?.credentials || {}, extra });
+  await Job.registerOutputSecrets(jobId, { form, extravars: opened.extravars, credentials: secrets?.credentials || {}, extra: [...extra, ...opened.secrets] });
   masked.add(jobId);
 }
 
@@ -1514,7 +1517,8 @@ async function ensureMask(jobId) {
     return;
   }
   const secrets = await resolveJobSecrets(extravars, safeParse(rows[0].credentials, {}, `job.credentials id=${jobId}`)).catch(() => ({}));
-  await registerMask(jobId, rows[0].form, extravars, secrets);
+  // lenient : an error here would close the runner's socket, which sends the item again, for ever
+  await registerMask(jobId, rows[0].form, openPasswords(extravars, { lenient: true }), secrets);
 }
 
 /**

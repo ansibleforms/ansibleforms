@@ -10,6 +10,8 @@ import { startApproval, currentOf, stageLine, stageNotice } from "../lib/approva
 import Runner from "../models/runner.model.js";
 import { getRunner } from "./index.js";
 import { runnerKind, RUNNER_TYPE_OF } from "../lib/jobTypes.js";
+import { openPasswords } from "../lib/jobPasswords.js";
+import { registerJobSecrets, forgetJobSecrets } from "../lib/outputMask.js";
 import { isCheckRun, productWithoutCheck, noCheckMode } from "../lib/checkMode.js";
 
 function getTimestamp() {
@@ -134,8 +136,12 @@ export async function dispatch({ jobId, jobType, formType, extravars, credential
   }
   if (approval) logger.notice(`Continuing ${jobType} job ${jobId}, it has been approved`);
   let runner;
+  // a template's runner sends the extravars itself : the job's password fields opened for it. An
+  // RTE gets them sealed with the job's secrets (runners/rte.js, runners/rteHub.js)
+  let opened = null;
   try {
     runner = await resolveRunner({ jobType, formType, extravars });
+    if (runner.impl.capabilities.template) opened = openPasswords(extravars);
     // a dry run on a product without one would be a real run (lib/checkMode.js)
     const product = isCheckRun(extravars) && productWithoutCheck({ type: runner.row.type });
     if (product) throw noCheckMode("runner", product);
@@ -147,5 +153,12 @@ export async function dispatch({ jobId, jobType, formType, extravars, credential
   // and what it is (jenkins, aap ...) : the jobs list says where the job ran, whatever becomes
   // of the runner later
   await mysql.do("UPDATE AnsibleForms.`jobs` SET runner=?, runner_kind=? WHERE id=?", [runner.row?.name || null, runnerKind(runner.row), jobId]);
-  return runner.impl.launch({ jobId, jobType, extravars, credentialMap, runner: runner.row });
+  if (!opened) return runner.impl.launch({ jobId, jobType, extravars, credentialMap, runner: runner.row });
+  // the runner adds its own to these ; a step's extravars do not follow the form's model paths
+  registerJobSecrets(jobId, opened.secrets);
+  try {
+    return await runner.impl.launch({ jobId, jobType, extravars: opened.extravars, credentialMap, runner: runner.row });
+  } finally {
+    forgetJobSecrets(jobId);
+  }
 }

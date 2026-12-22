@@ -55,4 +55,20 @@ export async function resolveJobSecrets(extravars = {}, creds = {}) {
   return { credentials, ansible, vault };
 }
 
-export default { resolveJobSecrets };
+/**
+ * A job's secrets with its opened password fields among the credentials, for the runner that gets
+ * them sealed : it merges the credentials over the extravars, so what it reads there replaces the
+ * value the extravars hold encrypted. A credential of the same name wins, as it always did.
+ *
+ * Args:
+ *   secrets (object): what resolveJobSecrets returned.
+ *   passwords (object): top-level key -> its opened value (lib/jobPasswords.js openPasswords).
+ *
+ * Returns:
+ *   object: the secrets to seal.
+ */
+export function withPasswords(secrets, passwords) {
+  return { ...secrets, credentials: { ...passwords, ...secrets.credentials } };
+}
+
+export default { resolveJobSecrets, withPasswords };
