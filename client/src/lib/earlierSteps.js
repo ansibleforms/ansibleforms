@@ -26,6 +26,20 @@ export function earlierReads(field, steps) {
 }
 
 /**
+ * Where a path leads.
+ *
+ * Args:
+ *   path (string): the path, from earlierReads ("__parent__.basics.hosts[0].name").
+ *
+ * Returns:
+ *   object: { step, field }, the step's name and the field's ("basics" and "hosts").
+ */
+export function targetOf(path) {
+  const [, step, field] = path.split('.');
+  return { step, field: field.replace(/\[.*$/, '') };
+}
+
+/**
  * What some paths hold now, as one text to compare with what they held before.
  *
  * Args:
