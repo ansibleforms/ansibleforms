@@ -55,17 +55,19 @@ describe("the mail template renderer inserts values verbatim", () => {
 
 describe("the client's placeholder substitution inserts values verbatim", () => {
   const vue = readFileSync(path.join(here, "../../client/src/components/AppForm.vue"), "utf8");
-  const fn = vue.slice(vue.indexOf("if (mode === 'expression'"), vue.indexOf("hasPlaceholders = true"));
+  const fn = vue.slice(vue.indexOf("parts.push({"), vue.indexOf("hasPlaceholders = true"));
 
   test("the block was found, so these assertions are not vacuous", () => {
     assert.ok(fn.includes("stringifyValue"), "should be the substitution branch");
   });
 
-  test("the expression branch delegates to the helper", () => {
+  test("the expression branch leaves the value to splicePlaceholders", () => {
     // what it does with the value depends on where the placeholder sits (inside a string
-    // literal, wrapped in quotes, or bare) - client/tests/expression-placeholders.test.js
-    // covers that; here we only pin that this branch does not paste the value in itself
-    assert.match(fn, /value\s*=\s*Helpers\.substituteExpressionPlaceholder\(/);
+    // literal, wrapped in quotes, or bare) - tests/expression-splice.test.mjs covers that;
+    // here we only pin that this branch does not paste the value in itself, and that the
+    // values are spliced together, into the text the form's author wrote
+    assert.match(fn, /^parts\.push\(\{ at: match\.index/);
+    assert.match(vue, /value\s*=\s*splicePlaceholders\(value, parts/);
     assert.doesNotMatch(fn.slice(0, fn.indexOf("} else {")), /\.replace\(/,
       "the expression branch must not paste a value in through String.replace");
   });

@@ -29,6 +29,7 @@ import { useVuelidate } from '@vuelidate/core';
 import { useTemplateRef, inject, toRaw } from 'vue';
 import { useAppStore } from '@/stores/app';
 import Helpers from '@/lib/Helpers';
+import { authorSentinels, splicePlaceholders } from '@engine/placeholders.js';
 import { buildVuelidateRules } from '@/lib/validationRules';
 import { invalidFields, nextBlockers, submitDisabled } from '@/lib/submitBlock';
 import { earlierReads, earlierValues } from '@/lib/earlierSteps';
@@ -1603,6 +1604,11 @@ function replacePlaceholderInString(value, ignoreIncomplete = false, mode = 'raw
     return { hasPlaceholders: false, value: value, resolved: resolved, literals: literals };
   }
   value = value?.replace(/\n+/g, ''); // put everything in 1 line.
+  // An expression's values are spliced in together, after the loop : where each one lands is
+  // read from the text the form's author wrote, never from a text that already holds values
+  // (see splicePlaceholders, shared with the server).
+  if (mode === 'expression') value = authorSentinels(value);
+  const parts = [];
   matches = [...value.matchAll(testRegex)]; // force match array
   for (match of matches) {
     foundmatch = match[0]; // found $(xxx)
@@ -1671,6 +1677,9 @@ function replacePlaceholderInString(value, ignoreIncomplete = false, mode = 'raw
       if (fieldvalue === null) {
         fieldvalue = '__null__'; // catch null values
       }
+      if (mode === 'expression') {
+        parts.push({ at: match.index, placeholder: foundmatch, value: fieldvalue, isSource: isObjectLiteral });
+      }
       if (mode === 'expression' && fieldvalue !== '__undefined__' && fieldvalue !== '__null__') {
         // An expression is JS source, so the substitution depends on where the
         // placeholder sits : quotes that wrap it are replaced along with it by a JS
@@ -1678,11 +1687,8 @@ function replacePlaceholderInString(value, ignoreIncomplete = false, mode = 'raw
         // a longer string is escaped and spliced in as text (a JS literal there
         // injected its own quotes into the middle of the string), and outside a
         // string a literal keeps a number a number so `$(count) + 1` still adds.
-        // The __undefined__/__null__ sentinels stay on the raw path because the
-        // post-processing below strips their quotes by string match.
         // isObjectLiteral : fieldvalue is already valid JS/JSON source (array/object) -
         // stringifying it again would wrap it as a quoted string instead of splicing it in
-        value = Helpers.substituteExpressionPlaceholder(value, foundmatch, fieldvalue, isObjectLiteral);
         // the server evaluates the form's own expression text and splices these values
         // in itself (see expressionPolicy.js) : the data, never the finished source
         resolved[match[1]] = isObjectLiteral ? JSON.parse(fieldvalue) : fieldvalue;
@@ -1693,12 +1699,16 @@ function replacePlaceholderInString(value, ignoreIncomplete = false, mode = 'raw
         // template into the same text produces the same string
         resolved[match[1]] = fieldvalue;
         // same reason as above - a value carrying $& must not be re-interpreted
-        value = value?.replace(foundmatch, () => fieldvalue); // replace the placeholder with the value
+        if (mode !== 'expression') value = value?.replace(foundmatch, () => fieldvalue); // replace the placeholder with the value
       }
     } else {
       value = undefined; // cannot evaluate yet
     }
     hasPlaceholders = true;
+  }
+  if (mode === 'expression') {
+    if (value !== undefined) value = splicePlaceholders(value, parts, false);
+    return { hasPlaceholders: hasPlaceholders, value: value, resolved: resolved, literals: literals };
   }
   if (retestRegex.test(value)) {
     // still placeholders found ?
