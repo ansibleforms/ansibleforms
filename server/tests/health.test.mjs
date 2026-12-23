@@ -430,6 +430,24 @@ describe("health reports problems, not just ok", () => {
     assert.equal(checkOf(r, "secretStores").value, "none configured");
   });
 
+  // turned off, it is not used : nothing about it is a problem, it is only named
+  test("a disabled store, runner or repository is no problem", async () => {
+    const off = { name: "old", enabled: 0 };
+    storeState = { stores: [{ ...off, type: "vault" }], info: null, error: "unreachable" };
+    runnerState.runners = [...runnerState.runners, { ...off, type: "awx" }];
+    dbHandler = async (sql) => (/`repositories`/.test(sql) ? [{ ...off, status: "failed" }] : []);
+    const r = await Health.check();
+    for (const key of ["secretStores", "runners", "repositories"]) {
+      assert.equal(checkOf(r, key).status, "ok", key);
+      assert.deepEqual(checkOf(r, key).detail.disabled, ["old"], key);
+    }
+    assert.equal(checkOf(r, "runners").value, "1 runner(s) reachable");
+    // none turned on : no form can run a job
+    runnerState.runners = [{ ...off, type: "rte" }];
+    const none = checkOf(await Health.check(), "runners");
+    assert.deepEqual([none.status, none.value], ["warning", "none enabled"]);
+  });
+
   test("a vault token near the end of its ttl is a warning", async () => {
     storeState = { stores: [{ name: "vault", type: "vault", url: "https://v:8200" }], error: null, info: { addr: "https://v:8200", namespace: null, kvVersion: 2, defaultMount: "secret", renewable: true, ttl: 2 * 24 * 3600, policies: ["default"] } };
     const r = await Health.check();
