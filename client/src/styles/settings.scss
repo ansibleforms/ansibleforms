@@ -130,6 +130,8 @@
   > .card-body {
     // (none at the right : a system with a wider font needs it for the longest labels)
     padding-inline: 1rem 0;
+    // as much under the number as over the label
+    padding-bottom: 0.875rem;
   }
   color: inherit;
   text-decoration: none;
