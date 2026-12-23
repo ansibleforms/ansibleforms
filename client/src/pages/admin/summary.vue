@@ -4,11 +4,12 @@
 /*  Settings > Overview > Summary : the instance at a glance.     */
 /*  What needs attention (only when something does), four numbers */
 /*  of today, then in tabs the forms run most, the runs           */
-/*  scheduled for the rest of today, the forms that fail most,    */
-/*  the slowest ones and the users who ran the most, as many as   */
-/*  the window holds. Each leads to its own page. Read again      */
-/*  when a job, a runner or a repository changes, and every half  */
-/*  a minute while the page is seen.                              */
+/*  scheduled for the rest of today (first while there are        */
+/*  some), the forms that fail most, the slowest ones and the     */
+/*  users who ran the most, as many as the window holds. Each     */
+/*  leads to its own page. Read again when a job, a runner or a   */
+/*  repository changes, and every half a minute while the page    */
+/*  is seen.                                                      */
 /*                                                                */
 /******************************************************************/
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -20,7 +21,7 @@ import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
 import Time from '@/lib/Time';
 import { formatDuration } from '@/lib/jobTime';
-import { SUMMARY_TABS } from '@/config/settingsTabs';
+import { SUMMARY_TABS, summaryTabs } from '@/config/settingsTabs';
 import { jobsPath } from '@/lib/jobsPath';
 import { rememberListRows, rememberListTotal } from '@/lib/listSkeleton';
 import { cellText, textsMatch } from '@/lib/recordSearch';
@@ -352,13 +353,16 @@ const tabs = computed(() => {
     },
   };
   // each tab counts its rows ; while the page searches, those that have the text
-  return SUMMARY_TABS.filter((x) => tables[x.key]).map((x) => {
-    const table = tables[x.key];
-    const rows = matching(table.rows || [], table.columns);
-    return { ...x, ...table, label: t(x.label), rows, count: rows.length };
-  });
+  return summaryTabs(scheduledToday.value.length)
+    .filter((x) => tables[x.key])
+    .map((x) => {
+      const table = tables[x.key];
+      const rows = matching(table.rows || [], table.columns);
+      return { ...x, ...table, label: t(x.label), rows, count: rows.length };
+    });
 });
-const { activeTab } = useRouteTab(SUMMARY_TABS[0].key, (key) => SUMMARY_TABS.some((x) => x.key === key));
+// none in the address : the first one, whichever it is now
+const { activeTab } = useRouteTab('', (key) => SUMMARY_TABS.some((x) => x.key === key));
 const tab = computed(() => tabs.value.find((x) => x.key === activeTab.value) || tabs.value[0]);
 const shown = computed(() => ({
   attention: attention.value.filter((item) => textsMatch(query.value, [item.text, item.detail])),
@@ -461,8 +465,13 @@ watch(
         </div>
         <div ref="tables" class="af-summary-tables">
           <ul class="nav nav-tabs mb-0">
-            <li v-for="x in tabs" :key="x.key" class="nav-item">
-              <a class="nav-link" :class="{ active: x.key === tab.key }" href="#" @click.prevent="activeTab = x.key">
+            <li v-for="(x, i) in tabs" :key="x.key" class="nav-item">
+              <a
+                class="nav-link"
+                :class="{ active: x.key === tab.key }"
+                href="#"
+                @click.prevent="activeTab = i ? x.key : ''"
+              >
                 <FaIcon :icon="x.icon" class="me-1" />
                 {{ x.label }}
                 <span class="badge af-tab-count ms-1">{{ number(x.count) }}</span>

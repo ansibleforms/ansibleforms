@@ -75,15 +75,19 @@ test('its tabs : the forms run most, the runs of today, the forms failing most a
   await serveRuns(page, [run(2, ago(1)), run(1, tonight(58)), run(1, tonight(59))]);
   await page.goto('/settings/summary');
   await expect(page.locator('.af-summary-tables .nav-link')).toHaveText([
-    /Most used forms\s*1/,
     /Scheduled runs for today\s*2/,
+    /Most used forms\s*1/,
     /Most failing forms\s*2/,
     /Slowest forms\s*1/,
     /Most active users\s*3/,
   ]);
+  // the first one open, at the page's plain address
+  await expect(rowsOf(page)).toHaveText([/^\s*Cleanup\s*Schedule 1/, /^\s*Cleanup\s*Schedule 1/]);
+  await tab(page, 'Most used forms').click();
+  await expect(page).toHaveURL(/\/settings\/summary\/forms$/);
   await expect(rowsOf(page)).toHaveText([/Deploy\s*21\s*3\s*#9/]);
   await tab(page, 'Scheduled runs for today').click();
-  await expect(rowsOf(page)).toHaveText([/^\s*Cleanup\s*Schedule 1/, /^\s*Cleanup\s*Schedule 1/]);
+  await expect(page).toHaveURL(/\/settings\/summary$/);
   await tab(page, 'Slowest forms').click();
   await expect(rowsOf(page)).toHaveText([/Patch\s*4\s*2m 30s\s*6m 40s/]);
   await tab(page, 'Most failing forms').click();
@@ -97,7 +101,7 @@ test('its tabs : the forms run most, the runs of today, the forms failing most a
 test('a line leads to its job, a schedule to its page', async ({ page }) => {
   await serve(page, summary());
   for (const [path, url] of [
-    ['', /\/jobs\/9$/],
+    ['/forms', /\/jobs\/9$/],
     ['/scheduled', /\/jobs\/scheduled\/1$/],
     ['/failing', /\/jobs\/11$/],
     ['/slowest', /\/jobs\/5$/],
@@ -110,7 +114,7 @@ test('a line leads to its job, a schedule to its page', async ({ page }) => {
 
 test("a form's last job is a link of its own", async ({ page }) => {
   await serve(page, summary());
-  await page.goto('/settings/summary');
+  await page.goto('/settings/summary/forms');
   const link = rowsOf(page).first().getByRole('link', { name: '#9' });
   await expect(link).toHaveAttribute('href', /\/jobs\/9$/);
   await link.click();
@@ -139,7 +143,7 @@ test('opened, it reads the summary once', async ({ page }) => {
     setTimeout(() => route.fulfill({ json: summary() }), 1500);
   });
   const live = page.waitForResponse((res) => res.url().endsWith('/api/v2/events'));
-  await page.goto('/settings/summary');
+  await page.goto('/settings/summary/forms');
   await live;
   await expect(rowsOf(page)).toHaveCount(1);
   await page.waitForTimeout(1500);
@@ -162,7 +166,7 @@ test('a number opens its jobs, a line its page', async ({ page }) => {
 
 test('the search keeps what has the text typed', async ({ page }) => {
   await serve(page, summary());
-  await page.goto('/settings/summary');
+  await page.goto('/settings/summary/forms');
   const search = page.locator('.af-title-controls input').first();
   await expect(rowsOf(page)).toHaveCount(1);
   // each tab says how many of its rows have it
@@ -187,7 +191,7 @@ test('the open table ends at the window, full of rows, whatever the menu beside 
   }));
   await serve(page, summary({ topForms }));
   await page.setViewportSize({ width: 1888, height: 941 });
-  await page.goto('/settings/summary');
+  await page.goto('/settings/summary/forms');
   const card = page.locator('.af-summary-tables > .card:has(table)');
   await expect(card).toBeVisible();
   // every section of the menu open : taller than the window, it scrolls by itself
@@ -241,6 +245,8 @@ test('nothing to look at, nothing run', async ({ page }) => {
   await serve(page, summary({ today, ...none, runners: null, repositories: { pull: [], push: [] }, disk: null }));
   await page.goto('/settings/summary');
   const tables = page.locator('.af-summary-tables');
+  // no run ahead : the forms first
+  await expect(page.locator('.af-summary-tables .nav-link').first()).toHaveText(/Most used forms/);
   await expect(tables).toContainText('No form ran yet');
   for (const [name, says] of [
     ['Scheduled runs for today', 'Nothing more is scheduled for today'],
@@ -254,36 +260,40 @@ test('nothing to look at, nothing run', async ({ page }) => {
   await expect(page.locator('.af-summary > .af-notice')).toHaveCount(0);
 });
 
-test('its grey copy while it loads : the tabs, the table and its rows where they come', async ({ page }) => {
-  let held = null;
-  await page.route('**/api/v2/system/summary*', async (route) => {
-    await held;
-    await route.fulfill({ json: summary() }).catch(() => {});
+for (const [path, open] of [
+  ['', 'Scheduled runs for today'],
+  ['/failing', 'Most failing forms'],
+])
+  test(`its grey copy while it loads : the tabs, the table and its rows where they come, ${open}`, async ({ page }) => {
+    let held = null;
+    await page.route('**/api/v2/system/summary*', async (route) => {
+      await held;
+      await route.fulfill({ json: summary() }).catch(() => {});
+    });
+    await page.goto(`/settings/summary${path}`);
+    await expect(rowsOf(page)).toHaveCount(2);
+    let release;
+    held = new Promise((resolve) => (release = resolve));
+    await page.reload();
+    // each tab, the card, the columns and the first cell of each row : where they are
+    const places = (heads, rows) =>
+      page.evaluate(
+        ([h, r]) =>
+          ['.nav-link', '.card', h, r].flatMap((selector) =>
+            [...document.querySelectorAll(`.af-summary-tables ${selector}`)].map((el) => {
+              const { left, top } = el.getBoundingClientRect();
+              return [Math.round(left), Math.round(top)];
+            }),
+          ),
+        [heads, rows],
+      );
+    await expect(page.locator('.af-skeleton .af-summary-tables .nav-link.active')).toContainText(open);
+    const grey = await places('.af-sk-grid-head > *', '.af-sk-grid-row:not(.af-sk-grid-head) > :first-child');
+    release();
+    await expect(rowsOf(page)).toHaveCount(2);
+    const real = await places('thead th', 'tbody td:first-child');
+    expect(grey).toHaveLength(real.length);
+    // (a pixel or two : a border shared by two rows)
+    const moved = grey.map(([x, y], i) => Math.max(Math.abs(x - real[i][0]), Math.abs(y - real[i][1])));
+    expect(Math.max(...moved)).toBeLessThanOrEqual(2);
   });
-  await page.goto('/settings/summary/failing');
-  await expect(rowsOf(page)).toHaveCount(2);
-  let release;
-  held = new Promise((resolve) => (release = resolve));
-  await page.reload();
-  // each tab, the card, the columns and the first cell of each row : where they are
-  const places = (heads, rows) =>
-    page.evaluate(
-      ([h, r]) =>
-        ['.nav-link', '.card', h, r].flatMap((selector) =>
-          [...document.querySelectorAll(`.af-summary-tables ${selector}`)].map((el) => {
-            const { left, top } = el.getBoundingClientRect();
-            return [Math.round(left), Math.round(top)];
-          }),
-        ),
-      [heads, rows],
-    );
-  await expect(page.locator('.af-skeleton .af-summary-tables .nav-link.active')).toContainText('Most failing forms');
-  const grey = await places('.af-sk-grid-head > *', '.af-sk-grid-row:not(.af-sk-grid-head) > :first-child');
-  release();
-  await expect(rowsOf(page)).toHaveCount(2);
-  const real = await places('thead th', 'tbody td:first-child');
-  expect(grey).toHaveLength(real.length);
-  // (a pixel or two : a border shared by two rows)
-  const moved = grey.map(([x, y], i) => Math.max(Math.abs(x - real[i][0]), Math.abs(y - real[i][1])));
-  expect(Math.max(...moved)).toBeLessThanOrEqual(2);
-});

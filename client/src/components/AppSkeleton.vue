@@ -155,7 +155,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EXPLORER_WIDTH, explorerColumns, explorerFolded } from '@/config/fileExplorer';
 import { pageShape } from '@/lib/pageShape';
-import { SUMMARY_TABS } from '@/config/settingsTabs';
+import { summaryTabs } from '@/config/settingsTabs';
 import { resolveButton } from '@/lib/titleButtons';
 import { fitListColumns, listColumns, listIsEmpty, listSkeletonRows, listTotal } from '@/lib/listSkeleton';
 import { openingView } from '@/lib/topologyGraph';
@@ -193,7 +193,8 @@ const props = defineProps({
 const summaryLook = computed(() => {
   if (props.shape !== 'summary') return null;
   const known = listTotal('summary/forms') !== null;
-  const tabs = SUMMARY_TABS.map((tab) => ({ ...tab, label: t(tab.label), count: listTotal(`summary/${tab.key}`) }))
+  const tabs = summaryTabs(listTotal('summary/scheduled'))
+    .map((tab) => ({ ...tab, label: t(tab.label), count: listTotal(`summary/${tab.key}`) }))
     .filter((tab) => tab.key !== 'scheduled' || tab.count !== null || !known)
     .map((tab) => ({ ...tab, count: tab.count ?? undefined }));
   const word = window.location.pathname.split('/summary/')[1];
@@ -206,8 +207,10 @@ const summaryLook = computed(() => {
   const empty = tabs[open].count === 0;
   // its columns as wide as it was left with (with rows, or empty as now), else as usual ; an empty
   // table's are as wide as their labels
-  const left = pageShape(window.location.pathname)?.table?.columns;
+  // (the page's plain address opens the first tab, which may have been another one)
   const usual = listColumns(`summary/${tabs[open].key}`);
+  const kept = pageShape(window.location.pathname)?.table?.columns;
+  const left = kept?.length === usual.length ? kept : null;
   const asHead = (c) => (c.head ? { ...c, width: Math.max(101, c.head + 55) } : c);
   return {
     attention: listTotal('summary/attention') || 0,

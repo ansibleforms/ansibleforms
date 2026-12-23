@@ -75,6 +75,22 @@ export const SUMMARY_TABS = [
   { key: 'users', label: 'summaryPage.topUsers', icon: 'users' },
 ];
 
+/**
+ * The Summary's tabs in the order it shows them : the runs scheduled for today first while there
+ * are some.
+ *
+ * Args:
+ *   scheduled (number|null): how many runs are still ahead today.
+ *
+ * Returns:
+ *   Array: SUMMARY_TABS, in that order.
+ */
+export function summaryTabs(scheduled) {
+  if (!scheduled) return SUMMARY_TABS;
+  const isFirst = (tab) => tab.key === 'scheduled';
+  return [...SUMMARY_TABS.filter(isFirst), ...SUMMARY_TABS.filter((tab) => !isFirst(tab))];
+}
+
 // the pages whose tabs after the first are in alphabetical order of their label, in the user's
 // language
 const SORTED_AFTER_FIRST = ['defaults'];
