@@ -53,6 +53,7 @@
 /* the review's orange, framed (components/AppNotice.vue) */
 .af-notice {
   --af-notice-dark: #c24e05;
+  position: relative;
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
   /* a dark orange border all around */
@@ -80,6 +81,20 @@
 /* its title in a darker orange, readable on the light one */
 .af-notice-title {
   color: var(--af-notice-dark);
+}
+/* its × : in the corner, level with the title and in its orange ; no line moved by it */
+.btn.af-notice-close {
+  position: absolute;
+  top: 0.6875rem;
+  right: 0.3125rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  color: var(--af-notice-dark);
+  font-size: 1.0625rem;
+  line-height: 1;
+  &:hover {
+    opacity: 0.7;
+  }
 }
 /* the lines, their bullets and their links in the title's orange */
 .af-notice-list {

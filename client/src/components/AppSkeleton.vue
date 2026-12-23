@@ -658,7 +658,7 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
       </div>
       <div class="af-summary-tables">
         <AppSkeleton shape="tabs" :tabs="summaryLook.tabs" :activeTab="summaryLook.open" :delay="delay" />
-        <div class="card tab-card-flush-card">
+        <div class="card tab-card-flush-card" :class="{ 'af-summary-rows': summaryLook.rows }">
           <div class="card-body">
             <AppSkeleton
               shape="table"

@@ -351,14 +351,16 @@ const ready = computed(() => !!summary.value && (!seesSchedules.value || !!runsA
 const opened = ref('');
 watch(ready, (is) => is && (opened.value = firstSummaryTab(tabs.value)), { flush: 'sync' });
 const tab = computed(() => tabs.value.find((x) => x.key === (activeTab.value || opened.value)) || tabs.value[0]);
+// what needs attention, closed with its × : until the page is entered or loaded again
+const noticeClosed = ref(false);
 const shown = computed(() => ({
   attention: attention.value.filter((item) => textsMatch(query.value, [item.text, item.detail])),
 }));
 
-// ─── the open table's rows : as many as fit its card, which ends at the window's bottom ────────
+// ─── the open table's rows : as many as fit down to the window's bottom ─────────────────────
 const fit = ref(10);
 const tables = ref(null);
-/** Measures how many rows fit : from the first one's top to the card's bottom, one at least. */
+/** Measures how many rows fit : from the first one's top to the page's bottom, one at least. */
 function measure() {
   const card = tables.value?.querySelector('.card');
   const frame = card?.querySelector('.af-table-frame');
@@ -369,10 +371,10 @@ function measure() {
   if (!height) return;
   // a table wider than its card : its scrollbar's height is not the rows'
   const under = card.clientTop + frame.offsetHeight - frame.clientHeight;
-  const room = card.getBoundingClientRect().bottom - under - body.getBoundingClientRect().top;
+  const room = tables.value.getBoundingClientRect().bottom - under - body.getBoundingClientRect().top;
   fit.value = Math.max(1, Math.floor((room + 0.5) / height));
 }
-// the window, the notice or the search changes the card's height ; a table just drawn has rows of
+// the window, the notice or the search changes the room there is ; a table just drawn has rows of
 // several lines until its columns have their width
 let observer = null;
 watch(
@@ -428,12 +430,14 @@ watch(
       <div v-else class="af-summary">
         <!-- only when something does -->
         <AppNotice
-          v-if="shown.attention.length"
+          v-if="shown.attention.length && !noticeClosed"
           icon="triangle-exclamation"
           :title="t('summaryPage.attention')"
           :items="shown.attention"
           :clickable="shown.attention.some((item) => item.to)"
+          closable
           @open="openAttention"
+          @close="noticeClosed = true"
         >
           <template #item="{ item }">
             <span class="fw-semibold">{{ item.text }}</span>
@@ -468,7 +472,7 @@ watch(
               </a>
             </li>
           </ul>
-          <div class="card tab-card-flush-card">
+          <div class="card tab-card-flush-card" :class="{ 'af-summary-rows': tab.rows.length }">
             <div class="card-body">
               <AppLinkedTable
                 :key="tab.key"

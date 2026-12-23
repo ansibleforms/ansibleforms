@@ -12,22 +12,29 @@
 /*      hint: String - what a click does, beside the title        */
 /*      items: Array - its lines, each { key }                    */
 /*      clickable: Boolean - the whole notice opens something     */
+/*      closable: Boolean - a × at its top right ; its page hides */
+/*             it                                                 */
 /*  @emits:                                                       */
 /*      open: the notice clicked (clickable), with the line under */
 /*             the pointer, null beside them                      */
+/*      close: its × clicked (closable)                           */
 /*  @slots:                                                       */
 /*      item({ item }): a line, its link                          */
 /*      detail({ item }): what is said after it, smaller          */
 /*                                                                */
 /******************************************************************/
+import { useI18n } from 'vue-i18n';
+
 const props = defineProps({
   title: { type: String, required: true },
   icon: { type: String, default: 'hourglass-half' },
   hint: { type: String, default: '' },
   items: { type: Array, required: true },
   clickable: { type: Boolean, default: false },
+  closable: { type: Boolean, default: false },
 });
-const emit = defineEmits(['open']);
+const emit = defineEmits(['open', 'close']);
+const { t } = useI18n();
 
 /**
  * The notice clicked : opens what it is about, when it does.
@@ -51,6 +58,18 @@ function open(item = null) {
     <div class="af-notice-head">
       <span class="fw-bold af-notice-title"><FaIcon :icon="icon" class="me-2" />{{ title }}</span>
       <span v-if="hint" class="text-body-tertiary small">{{ hint }}</span>
+      <!-- (its click and its Enter are not the notice's) -->
+      <button
+        v-if="closable"
+        type="button"
+        class="btn af-notice-close"
+        :title="t('common.close')"
+        :aria-label="t('common.close')"
+        @click.stop="emit('close')"
+        @keydown.enter.stop
+      >
+        <FaIcon icon="xmark" />
+      </button>
     </div>
     <ul class="af-notice-list">
       <li v-for="item in items" :key="item.key" @click.stop="open(item)">

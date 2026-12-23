@@ -70,7 +70,7 @@ const TABS = {
 export const SUMMARY_TABS = [
   { key: 'scheduled', label: 'summaryPage.scheduled', icon: 'clock' },
   { key: 'running', label: 'summaryPage.running', icon: 'play' },
-  { key: 'paused', label: 'jobs.menu.paused', icon: 'pause' },
+  { key: 'paused', label: 'summaryPage.paused', icon: 'pause' },
   { key: 'approve', label: 'summaryPage.approve', icon: 'hourglass-half' },
   { key: 'success', label: 'summaryPage.succeeded', icon: 'check' },
   { key: 'failed', label: 'summaryPage.failed', icon: 'xmark' },
