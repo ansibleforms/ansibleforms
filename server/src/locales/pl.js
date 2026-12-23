@@ -75,6 +75,7 @@ export default {
     failedCheck: "Nie udało się sprawdzić stanu systemu",
     failedResources: "Nie udało się odczytać zasobów serwera",
     failedTopology: "Nie udało się odczytać topologii",
+    failedSummary: "Nie udało się odczytać podsumowania",
   },
   config: {
     failedGetFormsList: "Nie udało się pobrać listy formularzy",

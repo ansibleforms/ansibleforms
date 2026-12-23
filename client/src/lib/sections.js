@@ -3,6 +3,8 @@
 // Settings › Users › admin, Forms › All forms, Profile › Preferences (the user menu's). A page
 // outside them (login, an error) has none.
 
+import { SETTINGS_HOME } from '@/lib/settingsMenu';
+
 /**
  * The section a page belongs to.
  *
@@ -16,7 +18,7 @@
 export function sectionOf(path, t) {
   if (path === '/jobs' || path.startsWith('/jobs/')) return { title: t('nav.jobs'), icon: 'history', to: '/jobs/all' };
   if (path === '/settings' || path.startsWith('/settings/')) {
-    return { title: t('nav.settings'), icon: 'gear', to: '/settings/general' };
+    return { title: t('nav.settings'), icon: 'gear', to: SETTINGS_HOME };
   }
   if (path === '/designer' || path.startsWith('/designer/')) {
     return { title: t('nav.designer'), icon: 'pen-to-square', to: '/designer' };

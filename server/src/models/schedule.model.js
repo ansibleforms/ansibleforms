@@ -15,6 +15,7 @@ import Form from './form.model.js';
 import Errors from '../lib/errors.js';
 import ScheduleRepo from './scheduleRepo.model.js';
 import { nextRun as rruleNextRun, nextRunAsync as rruleNextRunAsync, validateRruleAsync, normalizeRrule } from '../lib/scheduleRrule.js';
+import { runsUntil } from '../lib/scheduleUpcoming.js';
 import { oneTimeRunOf, tableMoment } from '../lib/oneTimeRun.js';
 // how a schedule ends : never, on a date or after a number of runs, then turned off or removed
 import { checkEnd, endReached, runsBeforeEnd, endActionOf, onceActionOf } from '../lib/scheduleEnd.js';
@@ -407,6 +408,22 @@ class Schedule extends CrudModel {
     logger.info("Finding all schedules");
     const rows = await super.findAll(this.modelName);
     return Array.isArray(rows) ? Promise.all(rows.map(withNextRunAsync)) : rows;
+  }
+  /**
+   * Every run the schedules have ahead up to a moment, one entry per run.
+   *
+   * Args:
+   *   until (Date): the moment they come before.
+   *
+   * Returns:
+   *   Promise<object[]>: { id, name, form, next_run } of each run, the next one first.
+   */
+  static async upcoming(until) {
+    const rows = await Schedule.findAll();
+    const runs = await Promise.all((Array.isArray(rows) ? rows : []).map(async (row) =>
+      (await runsUntil(row, until, cronService.timezone)).map((at) => ({ id: row.id, name: row.name, form: row.form, next_run: at.toISOString() }))
+    ));
+    return runs.flat().sort((a, b) => a.next_run.localeCompare(b.next_run));
   }
   static async findById(id) {
     logger.info(`Finding schedule ${id}`);

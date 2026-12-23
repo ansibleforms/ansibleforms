@@ -68,6 +68,7 @@ export default {
     failedCheck: "检查系统健康状况失败",
     failedResources: "读取服务器资源失败",
     failedTopology: "读取拓扑失败",
+    failedSummary: "读取摘要失败",
   },
   config: {
     failedGetFormsList: "获取表单列表失败",

@@ -41,6 +41,9 @@
 /*  rowActions: [{ title, icon, danger?, enabledWhen?(row),       */
 /*    run(row) }] - each row's menu (⋮), the same actions one row */
 /*    at a time (Remove from role, Delete)                        */
+/*  max: a short list in a card of its own (the Summary page) :   */
+/*    its first rows, this many, as its headers sort them all,    */
+/*    without controls or pager                                   */
 /*                                                                */
 /******************************************************************/
 import { ref, computed, inject, watch } from 'vue';
@@ -65,6 +68,7 @@ const props = defineProps({
   selectable: { type: Boolean, default: false },
   rowActions: { type: Array, default: () => [] },
   search: { type: String, default: null },
+  max: { type: Number, default: null },
 });
 const { t } = useI18n();
 
@@ -197,7 +201,7 @@ const pageRows = ref(null);
 // the page in the address)
 const inline = computed(() => !!(props.search && props.search.trim()));
 const shownRows = computed(() =>
-  inline.value ? filteredRows.value : (pageRows.value ?? filteredRows.value.slice(0, 25)),
+  inline.value ? filteredRows.value : (pageRows.value ?? filteredRows.value.slice(0, props.max ?? 25)),
 );
 // the rows unfolded (their key) ; the rows drawn : each row of the page, its children under it
 // when unfolded
@@ -285,7 +289,7 @@ function text(col, row) {
 <template>
   <!-- the controls, on the title line : the filter at its left, the columns and the export ; while
        the page searches, over the table in its own frame (inline) -->
-  <Teleport v-if="toolbarTo" defer :to="toolbarTo" :disabled="inline">
+  <Teleport v-if="toolbarTo && max === null" defer :to="toolbarTo" :disabled="inline">
     <div
       class="d-flex align-items-center gap-2 flex-wrap"
       :class="inline ? 'af-linked-inline mb-2' : 'bs-dt-toolbar-moved'"
@@ -456,7 +460,7 @@ function text(col, row) {
     </table>
   </div>
   <!-- the rows shown, the page size and the pages, under the table as a list's -->
-  <AppTablePager v-if="!inline" :items="filteredRows" @change="(r) => (pageRows = r)" />
+  <AppTablePager v-if="!inline && max === null" :items="filteredRows" @change="(r) => (pageRows = r)" />
 </template>
 <style scoped>
 /* a row that opens nothing (no address, no box, no steps) : no hover, a grey hover says a click

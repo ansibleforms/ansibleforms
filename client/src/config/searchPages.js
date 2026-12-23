@@ -54,6 +54,7 @@ export function searchPages(t, options) {
     // ---------------------------------------------------------------
     // the settings menu
     // ---------------------------------------------------------------
+    { title: t('sidebar.summary'), section: settings, icon: 'clipboard-list', link: '/settings/summary' },
     { title: t('sidebar.topology'), section: settings, icon: 'sitemap', link: '/settings/topology' },
     { title: t('sidebar.resources'), section: settings, icon: 'gauge-high', link: '/settings/resources' },
     {

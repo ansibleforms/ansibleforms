@@ -8,11 +8,12 @@ import { listen } from '@/lib/liveEvents';
  * Args:
  *   name (string): what to hear - 'jobs'.
  *   fn (function): what to re-read, at most once a second.
+ *   onOpen (function): what to do instead when the stream only (re)opened ; none : fn.
  */
-export function useLiveEvent(name, fn) {
+export function useLiveEvent(name, fn, onOpen) {
   let stop = null;
   onMounted(() => {
-    stop = listen(name, fn);
+    stop = listen(name, fn, onOpen);
   });
   onBeforeUnmount(() => stop?.());
 }

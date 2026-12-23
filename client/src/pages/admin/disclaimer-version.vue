@@ -400,12 +400,6 @@ onMounted(async () => {
 .af-disclaimer-tab {
   padding-bottom: 0.5rem;
 }
-/* the count of a tab : small and grey, as the menus' badges */
-.af-tab-count {
-  background: var(--bs-secondary-bg);
-  color: var(--bs-secondary-color);
-  font-weight: 600;
-}
 </style>
 <route lang="yaml">
 meta:

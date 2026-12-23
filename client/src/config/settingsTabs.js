@@ -63,6 +63,18 @@ const TABS = {
   ],
 };
 
+// ------------------------------------------------------------------
+// the Summary's tabs (pages/admin/summary.vue), over its tables and not under its title : no page
+// in tabs. Its grey copy (AppSkeleton 'summary') draws them too
+// ------------------------------------------------------------------
+export const SUMMARY_TABS = [
+  { key: 'forms', label: 'summaryPage.topForms', icon: 'rectangle-list' },
+  { key: 'scheduled', label: 'summaryPage.scheduled', icon: 'clock' },
+  { key: 'failing', label: 'summaryPage.failingForms', icon: 'triangle-exclamation' },
+  { key: 'slowest', label: 'summaryPage.slowForms', icon: 'hourglass-half' },
+  { key: 'users', label: 'summaryPage.topUsers', icon: 'users' },
+];
+
 // the pages whose tabs after the first are in alphabetical order of their label, in the user's
 // language
 const SORTED_AFTER_FIRST = ['defaults'];

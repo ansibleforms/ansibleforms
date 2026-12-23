@@ -965,12 +965,6 @@ onMounted(async () => {
   </AppSettingsPage>
 </template>
 <style scoped>
-/* the count of a tab : small and grey, as the menus' badges */
-.af-tab-count {
-  background: var(--bs-secondary-bg);
-  color: var(--bs-secondary-color);
-  font-weight: 600;
-}
 /* the wide fields' width of the settings pages, as a user's and a repository's */
 .af-runner-field :deep(.input-group) {
   max-width: 40rem;

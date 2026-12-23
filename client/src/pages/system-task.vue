@@ -655,12 +655,6 @@ onMounted(async () => {
 .af-system-seconds.mb-3 {
   margin-bottom: 0 !important;
 }
-/* the count of a tab : small and grey, as the menus' badges */
-.af-tab-count {
-  background: var(--bs-secondary-bg);
-  color: var(--bs-secondary-color);
-  font-weight: 600;
-}
 /* the tab ends a little above the card's edge, as every record's page (24px in all) */
 .af-system-tab {
   padding-bottom: 0.5rem;

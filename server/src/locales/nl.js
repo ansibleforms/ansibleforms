@@ -74,6 +74,7 @@ export default {
     failedCheck: "Kan de systeemstatus niet controleren",
     failedResources: "Kan de resources van de server niet lezen",
     failedTopology: "Kan de topologie niet lezen",
+    failedSummary: "Kan de samenvatting niet lezen",
   },
   config: {
     failedGetFormsList: "Kan formulierlijst niet ophalen",

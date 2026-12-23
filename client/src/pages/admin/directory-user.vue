@@ -699,12 +699,6 @@ onMounted(async () => {
 .af-user-details {
   padding-bottom: 0.5rem;
 }
-/* the count of a tab : small and grey, as the menus' badges */
-.af-tab-count {
-  background: var(--bs-secondary-bg);
-  color: var(--bs-secondary-color);
-  font-weight: 600;
-}
 /* a help of several lines (Allow sign-in's On, then Off) : its line breaks kept */
 .af-help-lines {
   white-space: pre-line;

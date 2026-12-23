@@ -59,6 +59,7 @@ const systemTasks = () => import('@/pages/admin/system-tasks.vue');
 const systemTask = () => import('@/pages/system-task.vue');
 const settings = () => import('@/pages/admin/settings.vue');
 const status = () => import('@/pages/admin/status.vue');
+const summary = () => import('@/pages/admin/summary.vue');
 const resources = () => import('@/pages/admin/resources.vue');
 const topology = () => import('@/pages/admin/topology.vue');
 const secretStores = () => import('@/pages/admin/secretStores.vue');
@@ -397,6 +398,12 @@ const routes = [
     meta: { permission: 'allowBackupOps' },
   },
   // the overview : GET /api/v2/system is behind checkSettingsMiddleware, so the guard matches
+  {
+    path: '/settings/summary/:tab?',
+    name: '/settings/summary',
+    component: summary,
+    meta: { permission: 'showSettings' },
+  },
   {
     path: '/settings/resources',
     name: '/settings/resources',

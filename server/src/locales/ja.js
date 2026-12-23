@@ -72,6 +72,7 @@ export default {
     failedCheck: "システムの状態確認に失敗しました",
     failedResources: "サーバーのリソースを読み取れませんでした",
     failedTopology: "トポロジーを読み取れませんでした",
+    failedSummary: "概要を読み取れませんでした",
   },
   config: {
     failedGetFormsList: "フォーム一覧の取得に失敗しました",

@@ -8,6 +8,9 @@
 /*                                                                */
 /******************************************************************/
 
+// where Settings leads (the header's link, a title's first step) : the menu's first page
+export const SETTINGS_HOME = '/settings/summary';
+
 /**
  * The settings menu, every entry (not filtered on the user's role options).
  *
@@ -23,6 +26,7 @@ export function settingsMenu(t) {
       // How the instance does, seen at a glance : what it uses, its health. Read, never set
       title: t('sidebar.sections.overview'),
       items: [
+        { title: t('sidebar.summary'), icon: 'clipboard-list', link: '/settings/summary' },
         { title: t('sidebar.topology'), icon: 'sitemap', link: '/settings/topology' },
         { title: t('sidebar.resources'), icon: 'gauge-high', link: '/settings/resources' },
         { title: t('sidebar.status'), icon: 'heart-pulse', link: '/settings/status' },

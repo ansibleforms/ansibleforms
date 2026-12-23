@@ -339,6 +339,12 @@ textarea:focus::placeholder {
     inset 0 2px 0 var(--bs-primary),
     inset 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
 }
+// the count of a tab : small and grey, as the menus' badges
+.af-tab-count {
+  background: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+  font-weight: 600;
+}
 // The card AppSettings renders right under a tab strip (it stamps
 // `tab-card-flush-card` on it as soon as the #tabs slot is filled) : pull it up
 // by one pixel so its top border lands on the nav baseline, which the active tab

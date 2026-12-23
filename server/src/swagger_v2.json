@@ -4371,6 +4371,259 @@
         ]
       }
     },
+    "/system/summary": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The instance at a glance (Summary page)",
+        "description": "The jobs of today, the last ones run, the forms run most, and the runners and the disk when they need attention. The jobs are those the caller may see. Requires settings access.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "When the day of the user started ; the last 24 hours without it, or when it is not within the last day"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "since": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When today starts"
+                    },
+                    "today": {
+                      "type": "object",
+                      "properties": {
+                        "running": {
+                          "type": "integer"
+                        },
+                        "approve": {
+                          "type": "integer"
+                        },
+                        "success": {
+                          "type": "integer"
+                        },
+                        "warning": {
+                          "type": "integer"
+                        },
+                        "failed": {
+                          "type": "integer"
+                        }
+                      },
+                      "description": "running and approve as they are now ; the others as they ended today"
+                    },
+                    "failingForms": {
+                      "type": "array",
+                      "description": "The forms that failed the most, 100 at most, of the jobs kept",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "form": {
+                            "type": "string"
+                          },
+                          "runs": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "lastFailedJob": {
+                            "type": "integer",
+                            "description": "The id of the last job that failed"
+                          },
+                          "lastFailed": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "slowForms": {
+                      "type": "array",
+                      "description": "The forms whose successful runs take the longest on average, 100 at most, of the jobs kept",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "form": {
+                            "type": "string"
+                          },
+                          "runs": {
+                            "type": "integer",
+                            "description": "Its runs that succeeded, or ended with a warning"
+                          },
+                          "average": {
+                            "type": "integer",
+                            "description": "Seconds, pauses aside"
+                          },
+                          "longest": {
+                            "type": "integer",
+                            "description": "Seconds, pauses aside"
+                          },
+                          "longestJob": {
+                            "type": "integer",
+                            "description": "The id of the job that took the longest"
+                          },
+                          "lastEnd": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "topUsers": {
+                      "type": "array",
+                      "description": "The users who ran the most, 100 at most, of the jobs kept",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "user": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "local, or the directory they sign in with"
+                          },
+                          "id": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "A local user's id"
+                          },
+                          "known": {
+                            "type": "boolean",
+                            "description": "Whether they have an account here"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "runs": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "lastEnd": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "topForms": {
+                      "type": "array",
+                      "description": "The forms run, the most first, 100 at most, of the jobs kept",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "form": {
+                            "type": "string"
+                          },
+                          "runs": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "lastJob": {
+                            "type": "integer",
+                            "description": "The id of its last job"
+                          },
+                          "lastEnd": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "runners": {
+                      "type": "object",
+                      "properties": {
+                        "checking": {
+                          "type": "boolean",
+                          "description": "Some runner has not answered yet"
+                        },
+                        "down": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "description": "The kind of runner (rte, awx, builder ...)"
+                              }
+                            }
+                          }
+                        },
+                        "pending": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "description": "The kind of runner (rte, awx, builder ...)"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "nullable": true,
+                      "description": "The runners and builders not connected, and those waiting for approval ; null when they cannot be read"
+                    },
+                    "disk": {
+                      "type": "object",
+                      "properties": {
+                        "usedPercent": {
+                          "type": "number"
+                        },
+                        "high": {
+                          "type": "boolean",
+                          "description": "85 % or more is used"
+                        }
+                      },
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "The resources could not be read"
+          }
+        }
+      }
+    },
     "/system/resources": {
       "get": {
         "tags": [
@@ -9442,6 +9695,77 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/schedule/upcoming": {
+      "get": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "List the coming runs of the schedules",
+        "description": "Every run the schedules have ahead up to a moment, one entry per run (an hourly schedule has one per hour), the next one first. None of a schedule that is turned off, nor after a schedule's end. Needs the allowScheduledJobs role option (403 otherwise).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The moment the runs come before, within the next 25 hours"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The coming runs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer"
+                    },
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "description": "The schedule's id"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "form": {
+                            "type": "string"
+                          },
+                          "next_run": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "until is missing, or is no moment within the next 25 hours"
+          },
+          "403": {
+            "description": "No allowScheduledJobs"
           }
         }
       }

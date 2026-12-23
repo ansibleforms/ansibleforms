@@ -93,6 +93,92 @@
   margin-bottom: 0.25rem;
 }
 
+// the Summary (pages/admin/summary.vue) and its grey copy while it loads (AppSkeleton 'summary')
+// its tables go down to the window's bottom, as the topology's graph (af-fill-page)
+.af-summary,
+.af-skeleton:has(> .af-summary) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+.af-summary {
+  gap: 1rem;
+  // the room under it its own (AppSettings' .af-bare-content gives it) : kept at the end of a page longer
+  // than a low window too
+  margin-bottom: -1rem;
+  padding-bottom: 1rem;
+}
+// the notice : the grid's gap is its margin
+.af-summary > .af-notice {
+  margin-bottom: 0;
+}
+.af-summary-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  @media (max-width: 1199.98px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.af-summary-tile {
+  color: inherit;
+  text-decoration: none;
+}
+a.af-summary-tile:hover {
+  background: color-mix(in srgb, var(--af-tile) 18%, var(--bs-body-bg));
+}
+.af-summary-number {
+  display: flex;
+  align-items: center;
+  height: 3rem;
+  font-size: 2.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+// each in its status's colour : its border, its icon and its number, and a light tint behind
+.af-summary-tile {
+  // four in a row on a smaller window : their labels smaller, whole
+  @media (max-width: 1699.98px) {
+    font-size: 0.875rem;
+  }
+  border-color: var(--af-tile, var(--bs-border-color));
+  background: color-mix(in srgb, var(--af-tile, transparent) 10%, var(--bs-body-bg));
+}
+.af-summary-icon,
+.af-summary-number {
+  color: var(--af-tile);
+}
+.af-summary-running {
+  --af-tile: #0078d4;
+}
+[data-bs-theme='dark'] .af-summary-running {
+  --af-tile: #338ced;
+}
+.af-summary-approve {
+  --af-tile: var(--af-approve);
+}
+.af-summary-success {
+  --af-tile: var(--bs-success);
+}
+.af-summary-failed {
+  --af-tile: var(--bs-danger);
+}
+// the tabs and their card : down to the window's bottom, with the rows that fit (admin/summary.vue) ;
+// in a very low window they keep a few rows, and the page scrolls
+.af-summary-tables {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 16rem;
+  > .card {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}
+
 /* a dashboard's cards (Settings > Resources, and their placeholders in AppSkeleton) : three side by
    side, each its own column also when the search leaves fewer ; too narrow for three beside the
    menu, one under the other */
