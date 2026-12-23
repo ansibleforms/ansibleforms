@@ -489,6 +489,7 @@ export default {
       showLogs: 'Voir le journal du serveur.',
       showAuditLog: "Voir le journal d'audit, sans les autres paramètres.",
       showAppearanceSettings: "Modifier les paramètres d'apparence, sans les autres paramètres.",
+      showAccessSettings: 'Gérer utilisateurs, groupes et délégations, dans la limite de ses droits.',
       showConnectionsSettings:
         'Gérer les paramètres de connexions (identifiants, runners…), sans les autres paramètres.',
       showJobs: 'Voir la page des jobs.',
@@ -1290,6 +1291,7 @@ export default {
       presetMonthly: 'Mensuel',
     },
     common: {
+      lockedNote: 'Cet élément a plus de droits que vous : lecture seule.',
       // a connection's Enabled : its list's column and its page's switch
       enabled: 'Activé',
       enable: 'Activer',
@@ -2846,6 +2848,7 @@ export default {
       roleOptionNeeds: 'Nécessite {option}',
       roleOptionShowSettings: 'Afficher tous les paramètres',
       roleOptionShowAppearanceSettings: "Afficher les paramètres d'Apparence",
+      roleOptionShowAccessSettings: "Afficher les paramètres d'Accès",
       roleOptionShowConnectionsSettings: 'Afficher les paramètres de Connexions',
       roleOptionShowExtravars: 'Afficher les extravars',
       roleOptionShowAllJobLogs: 'Afficher les jobs de tous les utilisateurs',

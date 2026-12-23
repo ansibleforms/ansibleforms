@@ -487,6 +487,7 @@ export default {
       showLogs: 'Vedere il log del server.',
       showAuditLog: 'Vedere il registro di audit, senza le altre impostazioni.',
       showAppearanceSettings: 'Modificare le impostazioni di aspetto, senza le altre impostazioni.',
+      showAccessSettings: 'Gestire utenti, gruppi e deleghe, nei limiti dei propri diritti.',
       showConnectionsSettings:
         'Gestire le impostazioni di connessioni (credenziali, runner…), senza le altre impostazioni.',
       showJobs: 'Vedere la pagina dei job.',
@@ -1286,6 +1287,7 @@ export default {
       presetMonthly: 'Mensile',
     },
     common: {
+      lockedNote: 'Ha più diritti di te, quindi puoi solo visualizzarlo.',
       // a connection's Enabled : its list's column and its page's switch
       enabled: 'Abilitato',
       enable: 'Attiva',
@@ -2766,6 +2768,7 @@ export default {
       roleOptionNeeds: 'Richiede {option}',
       roleOptionShowSettings: 'Mostra tutte le impostazioni',
       roleOptionShowAppearanceSettings: 'Mostra le impostazioni di Aspetto',
+      roleOptionShowAccessSettings: 'Mostra le impostazioni di Accesso',
       roleOptionShowConnectionsSettings: 'Mostra le impostazioni di Connessioni',
       roleOptionShowExtravars: 'Mostra extravars',
       roleOptionShowAllJobLogs: 'Mostra i job di tutti gli utenti',

@@ -58,6 +58,8 @@ const groups = ref([]); // every local group : { id, name, description }
 
 // the admin user : the way back in, never deleted or renamed (the server refuses both)
 const isAdminUser = computed(() => user.value?.username === 'admin');
+// it has more rights than the user signed in, who has only Settings > Access : read only
+const locked = computed(() => !!user.value?.locked);
 
 const detailsDirty = computed(
   () =>
@@ -96,7 +98,12 @@ async function load() {
           signIn: !record.blocked,
         }
       : null;
-    groups.value = (g.data.records || g.data).map((x) => ({ id: x.id, name: x.name, description: x.description }));
+    groups.value = (g.data.records || g.data).map((x) => ({
+      id: x.id,
+      name: x.name,
+      description: x.description,
+      locked: x.locked,
+    }));
   } catch {
     user.value = null;
   }
@@ -372,7 +379,9 @@ const groupColumns = computed(() => [
   { key: 'name', label: t('settings.fields.name') },
   { key: 'description', label: t('settings.fields.description') },
 ]);
-const freeGroups = computed(() => groups.value.filter((g) => !userGroups.value.some((u) => u.id === g.id)));
+const freeGroups = computed(() =>
+  groups.value.filter((g) => !g.locked && !userGroups.value.some((u) => u.id === g.id)),
+);
 
 /**
  * Adds the user to the group picked.
@@ -580,6 +589,10 @@ onMounted(async () => {
           <!-- Details : the username, its description and email, its latest sign-in (read only), then
                whether it may sign in -->
           <div v-if="tab.key === 'details'" class="af-user-details">
+            <!-- with only Settings > Access : one with more rights than theirs is read only -->
+            <div v-if="locked && !searching" class="alert alert-secondary py-2">
+              <FaIcon icon="lock" class="me-2" />{{ t('settings.common.lockedNote') }}
+            </div>
             <!-- where it comes from : the users repository's entry ; nothing for one it does not hold -->
             <BsInput
               class="af-user-field"
@@ -588,7 +601,7 @@ onMounted(async () => {
               icon="user"
               :isFloating="false"
               :required="true"
-              :disabled="isAdminUser"
+              :disabled="isAdminUser || locked"
               :label="t('settings.fields.username')"
             />
             <BsInput
@@ -597,6 +610,7 @@ onMounted(async () => {
               v-show="fieldShown('description')"
               icon="info-circle"
               :isFloating="false"
+              :disabled="locked"
               :label="t('settings.fields.description')"
             />
             <BsInput
@@ -606,6 +620,7 @@ onMounted(async () => {
               icon="envelope"
               :isFloating="false"
               :hasError="!emailValid"
+              :disabled="locked"
               :label="t('settings.fields.email')"
             />
             <!-- its latest sign-in, in the user's zone ; none recorded yet, an en dash -->
@@ -623,7 +638,12 @@ onMounted(async () => {
               <label class="form-label fw-bold d-block" for="af-sign-in">{{
                 t('settings.directory.allowSignIn')
               }}</label>
-              <BsSwitch id="af-sign-in" v-model="edit.signIn" :disabled="isAdminUser && !user.blocked" class="mb-0" />
+              <BsSwitch
+                id="af-sign-in"
+                v-model="edit.signIn"
+                :disabled="locked || (isAdminUser && !user.blocked)"
+                class="mb-0"
+              />
               <!-- On, then Off on its own line -->
               <div class="form-text af-help-lines">
                 {{ !edit.signIn ? t('settings.directory.blockedNote') : t('settings.users.signInHelp') }}
@@ -640,7 +660,7 @@ onMounted(async () => {
                 title: t('settings.users.removeFromUser'),
                 icon: 'trash',
                 danger: true,
-                enabledWhen: () => userGroups.length > 1,
+                enabledWhen: () => !locked && userGroups.length > 1,
                 run: (g) => removeGroups([g.id]),
               },
             ]"
@@ -654,7 +674,7 @@ onMounted(async () => {
               <BsButton
                 v-if="count"
                 icon="trash"
-                :disabled="count >= userGroups.length"
+                :disabled="locked || count >= userGroups.length"
                 :title="count >= userGroups.length ? t('settings.users.keepOneGroup') : null"
                 @click="removeGroups(selected.map((g) => g.id))"
                 >{{ t('settings.users.removeFromUser') }} ({{ count }})</BsButton
@@ -671,7 +691,7 @@ onMounted(async () => {
                 title: t('settings.settingsPage.removeFromRole'),
                 icon: 'trash',
                 danger: true,
-                enabledWhen: (r) => !!r.direct,
+                enabledWhen: (r) => !rolesReadOnly && !!r.direct,
                 run: (r) => removeRoles([r]),
               },
             ]"
@@ -801,12 +821,16 @@ onMounted(async () => {
         <BsButton
           v-if="activeTab === 'groups'"
           icon="plus"
-          :disabled="!freeGroups.length"
+          :disabled="locked || !freeGroups.length"
           @click="addingGroup = freeGroups[0]?.id ?? null"
           >{{ t('settings.settingsPage.addGroup') }}</BsButton
         >
-        <BsButton icon="lock" @click="changingPassword = true">{{ t('settings.common.changePassword') }}</BsButton>
-        <BsButton icon="trash" :disabled="isAdminUser" @click="confirmDelete = true">{{ t('common.delete') }}</BsButton>
+        <BsButton icon="lock" :disabled="locked" @click="changingPassword = true">{{
+          t('settings.common.changePassword')
+        }}</BsButton>
+        <BsButton icon="trash" :disabled="isAdminUser || locked" @click="confirmDelete = true">{{
+          t('common.delete')
+        }}</BsButton>
         <!-- Save : the details, on their tab or while a search shows them -->
         <BsButton v-if="tabShown('details')" icon="save" :disabled="!dirty" @click="saveDetails()">{{
           t('settings.common.save')

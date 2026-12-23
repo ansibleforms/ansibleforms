@@ -42,7 +42,8 @@ describe('the routes declare who may see a page', () => {
   });
 
   it('each page has the role option its api needs', () => {
-    expect(routePermission('/settings/users')).toBe('showSettings');
+    expect(routePermission('/settings/ldap')).toBe('showSettings');
+    expect(routePermission('/settings/users')).toEqual(['showSettings', 'showAccessSettings']);
     expect(routePermission('/settings/backups')).toBe('allowBackupOps');
     expect(routePermission('/observability/server-log')).toBe('showLogs');
     expect(routePermission('/jobs/scheduled')).toBe('allowScheduledJobs');
@@ -55,6 +56,14 @@ describe('the routes declare who may see a page', () => {
   it('a link shows to a user with its option only', () => {
     expect(mayOpen('/settings/users', { showSettings: true })).toBe(true);
     expect(mayOpen('/settings/users', { showJobs: true })).toBe(false);
+    // Settings > Access on its own : all of it but LDAP and SSO, whose settings say who signs in
+    const access = settingsMenu((k) => k).find((x) => x.items.some((i) => i.link === '/settings/users'));
+    const opened = settingsMenu((k) => k)
+      .flatMap((x) => x.items.map((i) => i.link))
+      .filter((link) => mayOpen(link, { showAccessSettings: true }));
+    expect(opened).toEqual(
+      access.items.map((i) => i.link).filter((l) => !['/settings/ldap', '/settings/sso'].includes(l)),
+    );
     expect(mayOpen('/settings/backups', { showSettings: true })).toBe(false);
     expect(mayOpen('/profile', {})).toBe(true);
   });

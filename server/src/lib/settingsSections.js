@@ -4,6 +4,8 @@
 /*  rest (Show settings menu, showSettings, gives them all) :     */
 /*    appearance   showAppearanceSettings                         */
 /*    connections  showConnectionsSettings                        */
+/*    access       showAccessSettings (lib/accessRights.js : what */
+/*                 it may change)                                 */
 /*  Each has its own api (mounted behind sectionGuard) and its    */
 /*  share of the two endpoints every part writes through : the    */
 /*  settings row (/api/v2/settings) and the environment           */
@@ -35,6 +37,15 @@ export const SETTINGS_SECTIONS = {
     readFields: ['url', 'seed_managed_fields', 'source_mcp', 'source_chat_assistant'],
     envVars: ['ENABLE_CHAT', 'ENABLE_MCP', 'MCP_READ_ONLY', 'MCP_CHAT_FORMS_ONLY'],
   },
+  access: {
+    option: 'showAccessSettings',
+    // Settings > Access : the disclaimer, the users, the groups, the delegations, the roles read
+    // only ; LDAP and SSO stay the admin settings' (whoever sets the directory says who signs in).
+    // Its pages have their own api : nothing of the settings row, no variable
+    settingsFields: [],
+    readFields: [],
+    envVars: [],
+  },
 };
 
 /** The user's role options, from a request. */
@@ -47,7 +58,7 @@ function optionsOf(req) {
  *
  * Args:
  *   req (object): the request.
- *   section (string): 'appearance' or 'connections'.
+ *   section (string): 'appearance', 'connections' or 'access'.
  *
  * Returns:
  *   boolean: true when it may.

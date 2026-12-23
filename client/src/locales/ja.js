@@ -481,6 +481,7 @@ export default {
       showLogs: 'サーバーログを表示します。',
       showAuditLog: '他の設定なしで監査ログを表示します。',
       showAppearanceSettings: '他の設定なしで外観の設定を変更します。',
+      showAccessSettings: '自分の権限の範囲で、ユーザー、グループ、委任を管理します。',
       showConnectionsSettings: '他の設定なしで接続の設定（認証情報、ランナーなど）を管理します。',
       showJobs: 'ジョブページを表示します。',
       showDebugButtons: 'フォームのデバッグボタンを表示します。',
@@ -1280,6 +1281,7 @@ export default {
       presetMonthly: '毎月',
     },
     common: {
+      lockedNote: 'あなたより多くの権限があるため、表示のみ可能です。',
       // a connection's Enabled : its list's column and its page's switch
       enabled: '有効',
       enable: '有効にする',
@@ -2712,6 +2714,7 @@ export default {
       roleOptionNeeds: '{option} が必要です',
       roleOptionShowSettings: 'すべての設定を表示',
       roleOptionShowAppearanceSettings: '外観の設定を表示',
+      roleOptionShowAccessSettings: 'アクセスの設定を表示',
       roleOptionShowConnectionsSettings: '接続の設定を表示',
       roleOptionShowExtravars: 'Extravars を表示',
       roleOptionShowAllJobLogs: '全ユーザーのジョブを表示',

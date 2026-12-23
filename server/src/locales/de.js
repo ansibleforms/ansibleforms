@@ -110,6 +110,7 @@ export default {
   resources: {
     storedJobNameInUse:
       "Du hast bereits einen gespeicherten Job namens '{name}': waehle einen anderen Namen",
+    moreRightsThanYours: "Du kannst keinen Benutzer und keine Gruppe mit mehr Rechten als deinen ändern",
     cantTouchDirectoryAdmin:
       "Nur ein Admin kann einen Benutzer mit der Admin-Rolle sperren, abmelden, vergessen oder seine Tokens widerrufen",
     adminOptionAdminOnly:

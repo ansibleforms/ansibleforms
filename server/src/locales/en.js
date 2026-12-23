@@ -103,6 +103,7 @@ export default {
   resources: {
     storedJobNameInUse:
       "You already have a stored job named '{name}': choose another name",
+    moreRightsThanYours: "You cannot change a user or a group with more rights than your own",
     cantTouchDirectoryAdmin:
       "Only an admin can block, sign out, forget or revoke the tokens of a user who has the admin role",
     adminOptionAdminOnly:

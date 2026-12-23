@@ -6,6 +6,7 @@ import Errors from '../../lib/errors.js';
 import i18n from '../../lib/i18n.js';
 import { SECRET_MASK } from '../../lib/secretMask.js';
 import { assertMayTouchAdmin } from '../../lib/adminGrants.js';
+import { lockedUsers, lockedDirectoryUsers } from '../../lib/accessRights.js';
 import { unlockAccount, loginBlocked, loginFailed, loginSucceeded } from '../../lib/loginThrottle.js';
 import Group from '../../models/group.model.js';
 import { withUserRoleCounts } from '../../lib/roleCounts.js';
@@ -79,12 +80,15 @@ const findAllOr1 = async function(req, res) {
       });
       // and how many roles each has, for the list's Roles column (lib/roleCounts.js), and how
       // many stored jobs and planned jobs it keeps, for its optional columns (lib/jobCounts.js)
-      const counted = (await withUserRoleCounts(users, await Group.findAll())).map((u) => ({ ...u, source: 'local' }));
+      const groups = await Group.findAll();
+      // those with more rights than a user with only Settings > Access : locked (lib/accessRights.js)
+      const counted = (await lockedUsers(req, await withUserRoleCounts(users, groups), groups)).map((u) => ({ ...u, source: 'local' }));
       // ?directory=1 (the Users list) : the LDAP and SSO users beside them, those seen at
       // sign-in and those the roles name (lib/directoryViews.js) ; every other caller keeps
       // the local users only
+      const seen = req.query.directory ? await DirectoryUser.findAll() : [];
       const directory = req.query.directory
-        ? directoryUserRows(await DirectoryUser.findAll(), await configRoles())
+        ? await lockedDirectoryUsers(req, directoryUserRows(seen, await configRoles()), seen)
         : [];
       res.json(RestResult.list(await withUserJobCounts([...counted, ...directory])));
     }
@@ -127,7 +131,8 @@ const findById = async function(req, res) {
       if (user && user.password) {
         user.password = SECRET_MASK;
       }
-      res.json(RestResult.single(user));
+      const [row] = user ? await lockedUsers(req, [user], await Group.findAll()) : [user];
+      res.json(RestResult.single(row));
     } catch(err) {
       if (err instanceof Errors.NotFoundError) {
         res.status(404).json(RestResult.error(i18n.t(req, 'resources.userNotFound')));
@@ -153,6 +158,8 @@ const findByToken = async function(req, res) {
 const update = async function(req, res) {
     // don't tamper with username
     delete req.body.username
+    // nor with which row this writes to : the one of the address, the one checked
+    delete req.body.id
     if(req.body.constructor === Object && Object.keys(req.body).length === 0){
         res.status(400).json(RestResult.error(i18n.t(req, 'errors.requiredFields')));
     }else{

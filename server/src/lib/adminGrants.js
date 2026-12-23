@@ -15,6 +15,7 @@ import yaml from "yaml";
 import { memberRef, memberRefs } from "./directoryTypes.js";
 import { adminRoles, grantsAdmin } from "./adminRole.js";
 import i18n from "./i18n.js";
+import { assertWithinRights } from "./accessRights.js";
 
 // the options an admin saving the roles always keeps for themselves : without them they could
 // not sign in, or not reach Settings > Roles to undo the save
@@ -158,6 +159,8 @@ export async function assertMayTouchAdmin(req, { userId, username, groupIds, gro
   if (groupIds && (await groupNames(groupIds)).some((n) => grants.groups.has(n))) refuse("put a user in a group that grants admin");
   if (groupId !== undefined && groupId !== null && (await groupNames([groupId])).some((n) => grants.groups.has(n))) refuse("change or delete a group that grants admin");
   if (groupName && namesAtSignIn(groupName).some((n) => grants.groups.has(n))) refuse("create a group that grants admin");
+  // and with only Settings > Access : nothing with more rights than their own
+  await assertWithinRights(req, { userId, username, groupIds, groupId, groupName });
 }
 
 /**

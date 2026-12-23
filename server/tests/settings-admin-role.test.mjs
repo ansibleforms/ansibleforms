@@ -118,9 +118,17 @@ describe("saving the configuration (Settings > Roles)", () => {
   });
 
   test("the config is read back as config_yaml, and as forms_yaml for the clients of before", async () => {
-    const r = await call(controller.getConfig, admin);
+    const r = await call(controller.getConfig, { ...admin, options: { showSettings: true } });
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ config_yaml: active, forms_yaml: active, baseHash: "h" });
+  });
+
+  test("with only Settings > Access, its roles alone, without what a save needs", async () => {
+    const r = await call(controller.getConfig, { username: "help", type: "local", roles: ["help"], options: { showAccessSettings: true } });
+    expect(r.status).toBe(200);
+    expect(r.data.config_yaml).toContain("local/admins");
+    expect(r.data.config_yaml).not.toContain("categories");
+    expect(r.data.baseHash).toBe(null);
   });
 });
 

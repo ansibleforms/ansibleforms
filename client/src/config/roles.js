@@ -28,7 +28,7 @@ export const roleOptionGroups = [
   {
     name: 'settings',
     title: 'nav.settings',
-    keys: ['showSettings', 'showAppearanceSettings', 'showConnectionsSettings', 'allowBackupOps'],
+    keys: ['showSettings', 'showAppearanceSettings', 'showAccessSettings', 'showConnectionsSettings', 'allowBackupOps'],
   },
   {
     name: 'observability',
@@ -118,6 +118,7 @@ export function roleOptionDescription(t, te, key) {
 // server's guards accept either), so the role editor shows them on and greyed out
 export const roleOptionIncludedIn = {
   showAppearanceSettings: 'showSettings',
+  showAccessSettings: 'showSettings',
   showConnectionsSettings: 'showSettings',
   showObservability: 'showSettings',
   showAuditLog: 'showSettings',
@@ -171,6 +172,7 @@ export function effectiveRoleOption(options, key) {
 export const roleOptionKeys = [
   'showSettings',
   'showAppearanceSettings',
+  'showAccessSettings',
   'showConnectionsSettings',
   'allowBackupOps',
   'showObservability',

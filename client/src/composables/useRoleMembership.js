@@ -19,11 +19,9 @@ import { EVERYONE_ROLES } from '@/composables/useRoleSupport';
  *   object: { roleNames, readOnly, ready, addTo, addToAll, removeFrom }.
  */
 export function useRoleMembership() {
-  const { roles, load, save, nextUid, parseError, isTemplated, loadError } = useFormsConfig();
+  const { roles, load, save, nextUid, readOnly } = useFormsConfig();
   const { saveRoles, stampRoleFlags } = useRoleSupport(roles, save);
   const loaded = ref(false);
-  // read only when the config cannot be read, parsed or is a ytt template
-  const readOnly = computed(() => parseError.value || isTemplated.value || !!loadError.value);
   // the roles one can be named in : every role but everyone's (default)
   const roleNames = computed(() =>
     roles.value

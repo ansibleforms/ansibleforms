@@ -422,7 +422,7 @@ describe("the schema, the seed and the repositories", () => {
   });
 
   test("the API : Settings > Access, and the profile's own", () => {
-    expect(read("src/app.js")).toMatch(/app\.use\(`\/api\/v2\/approvaldelegation`, cors\(\), authobj, Middleware\.checkSettingsMiddleware/);
+    expect(read("src/app.js")).toMatch(/app\.use\(`\/api\/v2\/approvaldelegation`, cors\(\), authobj, Middleware\.checkAccessMiddleware/);
     const profile = read("src/routes/v2/profile.routes.js");
     expect(profile).toMatch(/router\.get\('\/delegations'/);
     expect(profile).toMatch(/router\.post\('\/delegations'/);

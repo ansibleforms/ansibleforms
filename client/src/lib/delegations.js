@@ -174,7 +174,7 @@ export function delegateRoleChoices(t, names) {
 
 /**
  * The names offered while typing a delegation's user or group, where the user may list them :
- * their own groups, and with the settings (showSettings) the app's users or groups. What cannot
+ * their own groups, and with the settings (all, or Access) the app's users or groups. What cannot
  * be read is left out ; anything may still be typed. A role is picked from a dropdown instead
  * (delegateRoleNames) : none are offered for it here.
  *
@@ -187,7 +187,7 @@ export function delegateRoleChoices(t, names) {
  */
 export async function delegateSuggestions(type, profile) {
   const kind = delegateTypeOf(type);
-  const settings = hasPermission(profile?.options, 'showSettings');
+  const settings = hasPermission(profile?.options, ['showSettings', 'showAccessSettings']);
   const read = async (url, pick) => {
     if (!settings) return [];
     try {

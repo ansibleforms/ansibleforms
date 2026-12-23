@@ -93,6 +93,8 @@ const { loadRoles, rolesOfUser } = useRoleAssignments();
 // Add role names it in a role of the forms config ; the roles ticked are taken out of those
 // named in by its own name (not those through a group, nor default : everyone's) ; both saved at once, as the roles' pages save
 const { roleNames, readOnly: rolesReadOnly, addTo, removeFrom } = useRoleMembership();
+// it has more rights than the user signed in, who has only Settings > Access : read only
+const locked = computed(() => !!user.value?.locked);
 const addingRole = ref(false);
 // the roles it can be added to : those it is not named in yet
 const roleChoices = computed(() => {
@@ -493,6 +495,10 @@ onMounted(async () => {
           <!-- Details : what was recorded at its last sign-in, read only ; its note set aside while
                searching -->
           <div v-if="tab.key === 'details'" class="af-user-details">
+            <!-- with only Settings > Access : one with more rights than theirs is read only -->
+            <div v-if="locked && !searching" class="alert alert-secondary py-2">
+              <FaIcon icon="lock" class="me-2" />{{ t('settings.common.lockedNote') }}
+            </div>
             <template v-if="!searching">
               <div v-if="!user.seen" class="alert alert-secondary py-2">
                 <!-- never signed in : declared by its repository entry, else named by a role -->
@@ -523,7 +529,7 @@ onMounted(async () => {
               <label class="form-label fw-bold d-block" for="af-sign-in">{{
                 t('settings.directory.allowSignIn')
               }}</label>
-              <BsSwitch id="af-sign-in" v-model="signIn" class="mb-0" />
+              <BsSwitch id="af-sign-in" v-model="signIn" :disabled="locked" class="mb-0" />
               <!-- On, then Off on its own line -->
               <div class="form-text af-help-lines">
                 {{
@@ -554,7 +560,7 @@ onMounted(async () => {
                 title: t('settings.settingsPage.removeFromRole'),
                 icon: 'trash',
                 danger: true,
-                enabledWhen: (r) => !!r.direct,
+                enabledWhen: (r) => !rolesReadOnly && !!r.direct,
                 run: (r) => removeRoles([r]),
               },
             ]"
@@ -676,11 +682,11 @@ onMounted(async () => {
         <BsButton v-if="activeTab === 'roles'" icon="plus" :disabled="rolesReadOnly" @click="addingRole = true">{{
           t('settings.settingsPage.addRole')
         }}</BsButton>
-        <BsButton icon="right-from-bracket" :disabled="!user.seen" @click="endSessions()">{{
+        <BsButton icon="right-from-bracket" :disabled="locked || !user.seen" @click="endSessions()">{{
           t('settings.directory.endSessions')
         }}</BsButton>
         <!-- a blocked user is kept : forgetting it would let it in ; one never seen has nothing -->
-        <BsButton icon="eraser" :disabled="user.blocked || !user.seen" @click="confirming = 'forget'">{{
+        <BsButton icon="eraser" :disabled="locked || user.blocked || !user.seen" @click="confirming = 'forget'">{{
           t('settings.directory.forget')
         }}</BsButton>
         <BsButton icon="save" :disabled="!dirty" @click="save()">{{ t('settings.common.save') }}</BsButton>

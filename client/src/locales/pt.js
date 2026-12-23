@@ -487,6 +487,7 @@ export default {
       showLogs: 'Ver o registo do servidor.',
       showAuditLog: 'Ver o registo de auditoria, sem as restantes definições.',
       showAppearanceSettings: 'Alterar as definições de aparência, sem as restantes definições.',
+      showAccessSettings: 'Gerir utilizadores, grupos e delegações, até às suas próprias permissões.',
       showConnectionsSettings: 'Gerir as definições de ligações (credenciais, runners…), sem as restantes definições.',
       showJobs: 'Ver a página de tarefas.',
       showDebugButtons: 'Ver os botões de depuração num formulário.',
@@ -1288,6 +1289,7 @@ export default {
       presetMonthly: 'Mensal',
     },
     common: {
+      lockedNote: 'Tem mais permissões do que você, por isso só o pode ver.',
       // a connection's Enabled : its list's column and its page's switch
       enabled: 'Ativado',
       enable: 'Ativar',
@@ -2772,6 +2774,7 @@ export default {
       roleOptionNeeds: 'Precisa de {option}',
       roleOptionShowSettings: 'Mostrar todas as definições',
       roleOptionShowAppearanceSettings: 'Mostrar as definições de Aparência',
+      roleOptionShowAccessSettings: 'Mostrar as definições de Acesso',
       roleOptionShowConnectionsSettings: 'Mostrar as definições de Ligações',
       roleOptionShowExtravars: 'Mostrar extravars',
       roleOptionShowAllJobLogs: 'Mostrar as tarefas de todos os utilizadores',

@@ -104,6 +104,7 @@ export default {
   resources: {
     storedJobNameInUse:
       "Hai già un job salvato chiamato '{name}': scegli un altro nome",
+    moreRightsThanYours: "Non puoi modificare un utente o un gruppo con più diritti dei tuoi",
     cantTouchDirectoryAdmin:
       "Solo un admin può bloccare, disconnettere, dimenticare o revocare i token di un utente con il ruolo admin",
     adminOptionAdminOnly:
