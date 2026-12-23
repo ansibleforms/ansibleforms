@@ -831,7 +831,7 @@ const buildMismatch = computed(() => {
     // a label of two words (My jobs) stays on one line
     white-space: nowrap;
     padding: 0.45rem 0.85rem !important;
-    margin: 0 0.9rem;
+    margin: 0 0.25rem;
     border-radius: 6px;
     color: var(--af-navbar-link-color) !important;
     transition:
