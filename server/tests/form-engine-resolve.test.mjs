@@ -212,8 +212,26 @@ describe("resolveForm", () => {
       expect(byName(res).size.value).toEqual({ id: "m", gb: 50 });
     });
   });
-});
 
+  test("a fixed value is kept as it is, false, 0 and an empty string included", async () => {
+    const fields = [
+      { name: "enabled", type: "expression", value: false },
+      { name: "count", type: "expression", value: 0 },
+      { name: "suffix", type: "expression", value: "" },
+      { name: "settings", type: "yaml", value: false },
+      { name: "region", type: "expression", value: "eu" },
+      { name: "copy", type: "expression", runLocal: true, expression: "[$(enabled), $(count)]" },
+    ];
+    const res = await resolveForm({ form: { name: "x", fields }, services: services() });
+    const f = byName(res);
+    expect(f.enabled.value).toBe(false);
+    expect(f.count.value).toBe(0);
+    expect(f.suffix.value).toBe("");
+    expect(f.settings.value).toBe(false);
+    expect(f.region.value).toBe("eu");
+    expect(f.copy.value).toEqual([false, 0]);
+  });
+});
 
 describe("list rows", () => {
   const rowForm = {
