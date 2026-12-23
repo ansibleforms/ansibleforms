@@ -128,7 +128,8 @@ const JobEvent = {
         cut(e.host, 250),
         num(e.duration),
         num(e.time),
-        data === null ? null : maskOutput(jobId, data),
+        // a recap holds its hosts and their counts only : a host is named as in the host column
+        data === null ? null : e.type === "stats" ? data : maskOutput(jobId, data),
         result === null ? null : maskOutput(jobId, result),
       ]);
     }

@@ -210,6 +210,13 @@ describe("the tasks", () => {
     expect(hider([])("as it is")).toBe("as it is");
   });
 
+  test("asked for known names, it hides the same", () => {
+    const job = { raw_form_data: '{"vm":"web-01"}', hosts: ["db", "other"] };
+    const names = ["Create web-01 on db", "Feedback"];
+    expect(names.map(hider([job], names))).toEqual(names.map(hider([job])));
+    expect(names.map(hider([job], names))).toEqual(["Create *** on ***", "Feedback"]);
+  });
+
   test("a value of any length or in any number breaks nothing, and shows nothing", () => {
     const long = "secret line ".repeat(8000);
     const hide = hider([{ raw_form_data: JSON.stringify({ cert: long, name: "(jdoe" }), hosts: ["h1"] }]);

@@ -91,11 +91,13 @@ export function phasesOf(marks, jobType) {
  *
  * Args:
  *   jobs (object[]): [{ raw_form_data, extravars, hosts }], the jobs whose values count.
+ *   names (string[]|null): the only names it is asked for, when known : a job may have thousands of
+ *     hosts, and few of them are in a name.
  *
  * Returns:
  *   function: (name) => the name, each of them replaced with ***.
  */
-export function hider(jobs) {
+export function hider(jobs, names = null) {
   const texts = new Set();
   const walk = (value) => {
     if (value === null || value === undefined || typeof value === "boolean") return;
@@ -118,7 +120,8 @@ export function hider(jobs) {
   if (texts.size + hosts.size > MAX_VALUES) return () => "***";
   // the longest first : never a part of one left behind. No single pattern of them all : a long
   // value makes one that JavaScript refuses
-  const all = [...texts, ...hosts].sort((a, b) => b.length - a.length)
+  const lines = names ? [...new Set(names)].join("\n") : null;
+  const all = [...texts, ...hosts].filter((text) => lines === null || lines.includes(text)).sort((a, b) => b.length - a.length)
     // a host is a word of its own : one called db leaves "feedback" as it is
     .map((text) => (hosts.has(text) ? new RegExp(`(?<![\\w-])${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, "g") : text));
   return (name) => {
@@ -193,7 +196,7 @@ export function buildTrace({ api, sdk, resource }, jobs) {
   });
   const tracer = provider.getTracer("ansibleforms");
   // the values of the whole trace : a step gets its parent's
-  const hide = hider(jobs);
+  const hide = hider(jobs, jobs.flatMap((j) => (j.tasks || []).map((e) => String(e.task || ""))));
   const error = { code: SpanStatusCode.ERROR };
 
   /**
