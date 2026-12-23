@@ -177,6 +177,8 @@ export default {
     passwordIsUsername: "La contrasenya no pot ser el nom d'usuari",
     runnerConnectionOk: "La connexió amb el runner és correcta",
     runnerConnectionOkDetails: "La connexió amb el runner és correcta: {details}",
+    builderConnectionOk: "La connexió amb el builder és correcta",
+    builderConnectionOkDetails: "La connexió amb el builder és correcta: {details}",
     runnerRteRelease: "AnsibleForms {version}",
     runnerAnsibleCore: "Ansible core {version}",
     runnerAnsible: "Ansible {version}",

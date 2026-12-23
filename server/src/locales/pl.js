@@ -179,6 +179,8 @@ export default {
     passwordIsUsername: "Hasło nie może być nazwą użytkownika",
     runnerConnectionOk: "Połączenie z runnerem działa poprawnie",
     runnerConnectionOkDetails: "Połączenie z runnerem działa poprawnie: {details}",
+    builderConnectionOk: "Połączenie z builderem działa poprawnie",
+    builderConnectionOkDetails: "Połączenie z builderem działa poprawnie: {details}",
     runnerRteRelease: "AnsibleForms {version}",
     runnerAnsibleCore: "Ansible core {version}",
     runnerAnsible: "Ansible {version}",

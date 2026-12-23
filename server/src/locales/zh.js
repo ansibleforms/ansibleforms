@@ -167,6 +167,8 @@ export default {
     passwordIsUsername: "密码不能是用户名",
     runnerConnectionOk: "运行器连接正常",
     runnerConnectionOkDetails: "运行器连接正常：{details}",
+    builderConnectionOk: "构建器连接正常",
+    builderConnectionOkDetails: "构建器连接正常：{details}",
     runnerRteRelease: "AnsibleForms {version}",
     runnerAnsibleCore: "Ansible core {version}",
     runnerAnsible: "Ansible {version}",

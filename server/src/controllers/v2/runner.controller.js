@@ -222,6 +222,7 @@ const reject = async (req, res) => {
  */
 export function checkMessage(req, runner, details) {
   if (runner?.type !== "rte" && runner?.type !== "builder") return i18n.t(req, "resources.runnerConnectionOk");
+  const ok = runner.type === "builder" ? "resources.builderConnectionOk" : "resources.runnerConnectionOk";
   const parts = [];
   if (details?.version) parts.push(i18n.t(req, "resources.runnerRteRelease", { version: details.version }));
   // the RTE says "2.18.1" from "ansible-playbook [core 2.18.1]", or the whole first line of an
@@ -229,8 +230,8 @@ export function checkMessage(req, runner, details) {
   const ansible = details?.ansible ? String(details.ansible).trim() : "";
   if (ansible) parts.push(i18n.t(req, /^\d/.test(ansible) ? "resources.runnerAnsibleCore" : "resources.runnerAnsible", { version: ansible }));
   if (details?.socketNode) parts.push(i18n.t(req, "resources.runnerOnNode", { node: details.socketNode }));
-  if (!parts.length) return i18n.t(req, "resources.runnerConnectionOk");
-  return i18n.t(req, "resources.runnerConnectionOkDetails", { details: parts.join(i18n.t(req, "resources.runnerDetailsSeparator")) });
+  if (!parts.length) return i18n.t(req, ok);
+  return i18n.t(req, `${ok}Details`, { details: parts.join(i18n.t(req, "resources.runnerDetailsSeparator")) });
 }
 
 // read only : the runner's health, never a job

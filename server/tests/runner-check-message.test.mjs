@@ -60,6 +60,11 @@ describe("the message of Test connection", () => {
     assert.equal(checkMessage(inLanguage("en"), { type: "rte" }, undefined), "Runner connection is OK");
   });
 
+  test("a builder: said as one", () => {
+    assert.equal(checkMessage(inLanguage("en"), { type: "builder" }, { version: "7.3.0", socketNode: "app-1" }), "Builder connection is OK: AnsibleForms 7.3.0, on node app-1");
+    assert.equal(checkMessage(inLanguage("en"), { type: "builder" }, {}), "Builder connection is OK");
+  });
+
   test("another type of runner: the plain message, whatever its details", () => {
     const msg = checkMessage(inLanguage("en"), { type: "semaphore" }, { user: "admin", version: "2.10" });
     assert.equal(msg, "Runner connection is OK");

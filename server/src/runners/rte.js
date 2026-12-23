@@ -167,16 +167,18 @@ async function check(runner) {
  *   BadRequestError: no controller node holds its socket.
  */
 async function checkSocket(runner) {
+  const kind = runner.type === "builder" ? "builder" : "runner";
   const state = await (await hub()).socketState(runner.name);
-  if (!state?.alive) {
+  // a lease without its RTE's id is a node still dialing a runner that has not answered
+  if (!state?.alive || !state.rte_id) {
     const how = runner.rte_mode === "outbound"
-      ? "it has not dialed the controller: check its CONTROLLER_URL, its token and the network from the runner to the controller"
-      : `no controller node could dial it at ${runner.uri}: check its RTE_URL, its token and the network from the controller to the runner`;
-    throw new Errors.BadRequestError(`the runner '${runner.name}' (${runner.rte_mode}) is not connected: ${how}`);
+      ? `it has not dialed the controller: check its CONTROLLER_URL, its token and the network from the ${kind} to the controller`
+      : `no controller node could dial it at ${runner.uri}: check its RTE_URL, its token and the network from the controller to the ${kind}`;
+    throw new Errors.BadRequestError(`the ${kind} '${runner.name}' (${runner.rte_mode}) is not connected: ${how}`);
   }
   const info = state.info || {};
   if (info.contract !== undefined && info.contract !== SOCKET_CONTRACT) {
-    throw new Errors.BadRequestError(`the runner '${runner.name}' (${info.version}) speaks contract ${info.contract}, this app (${appVersion}) needs contract ${SOCKET_CONTRACT}`);
+    throw new Errors.BadRequestError(`the ${kind} '${runner.name}' (${info.version}) speaks contract ${info.contract}, this app (${appVersion}) needs contract ${SOCKET_CONTRACT}`);
   }
   return {
     id: state.rte_id, version: info.version, contract: info.contract, ansible: info.ansible,
