@@ -57,7 +57,7 @@
     "globals": "^17.15.0",
     "happy-dom": "^21.0.4",
     "nodemon": "^3.1.14",
-    "pinia": "^4.1.0",
+    "pinia": "^4.1.1",
     "prettier": "^3.10.3",
     "sass": "^1.109.0",
     "unplugin-auto-import": "^21.1.0",
