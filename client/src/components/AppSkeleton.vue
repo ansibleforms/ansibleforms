@@ -906,6 +906,15 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   background-size: 300% 100%;
   animation: af-sk-shimmer 1.4s ease-in-out infinite;
 }
+/* on a notice (the Summary's Needs attention) : its bars in the notice's own orange */
+.af-notice .af-sk {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--af-notice-dark) 32%, transparent) 0%,
+    color-mix(in srgb, var(--af-notice-dark) 16%, transparent) 40%,
+    color-mix(in srgb, var(--af-notice-dark) 32%, transparent) 80%
+  );
+}
 @keyframes af-sk-shimmer {
   0% {
     background-position: 100% 0;
