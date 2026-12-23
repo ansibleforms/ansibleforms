@@ -55,6 +55,17 @@ describe("on and off", () => {
     expect(queries).toEqual([]);
   });
 
+  test("an address that is no url turns it off, and says so", () => {
+    for (const bad of ["http//collector:4318", "collector:4318", "nonsense", "http://"]) {
+      process.env.OTEL_EXPORTER_OTLP_ENDPOINT = bad;
+      expect(tracingOn(), bad).toBe(false);
+      startTracing();
+    }
+    expect(warnings).toHaveLength(4);
+    process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "https://collector.example.com/otlp";
+    expect(tracingOn()).toBe(true);
+  });
+
   test("a database that fails never fails the launch", async () => {
     answer = () => { throw new Error("gone"); };
     expect(await startJobTrace(1)).toBe(null);

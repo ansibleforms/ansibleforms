@@ -80,13 +80,27 @@ async function shortly(work) {
 }
 
 /**
- * Whether tracing is on : an OTLP endpoint is set and the SDK is not disabled.
+ * Whether the collector's address is one : the exporter takes localhost for one it cannot read,
+ * without a word.
+ *
+ * Args:
+ *   endpoint (string): OTEL_EXPORTER_OTLP_ENDPOINT.
+ *
+ * Returns:
+ *   boolean: true for an http or https url.
+ */
+function isCollectorUrl(endpoint) {
+  return /^https?:\/\//i.test(endpoint) && URL.canParse(endpoint);
+}
+
+/**
+ * Whether tracing is on : a valid OTLP endpoint is set and the SDK is not disabled.
  *
  * Returns:
  *   boolean: true when jobs are traced.
  */
 export function tracingOn() {
-  return !!String(process.env.OTEL_EXPORTER_OTLP_ENDPOINT || "").trim() &&
+  return isCollectorUrl(String(process.env.OTEL_EXPORTER_OTLP_ENDPOINT || "").trim()) &&
     String(process.env.OTEL_SDK_DISABLED || "").trim().toLowerCase() !== "true";
 }
 
@@ -456,6 +470,10 @@ export async function sendEnded() {
  * it on does : a job is still sent once.
  */
 export function startTracing() {
+  const endpoint = String(process.env.OTEL_EXPORTER_OTLP_ENDPOINT || "").trim();
+  if (endpoint && !isCollectorUrl(endpoint)) {
+    logger.warning("OpenTelemetry: OTEL_EXPORTER_OTLP_ENDPOINT is no http or https url, no job is traced");
+  }
   if (!tracingOn() || timer) return;
   const protocol = String(process.env.OTEL_EXPORTER_OTLP_PROTOCOL || "").trim();
   if (protocol && protocol !== "http/protobuf") {
