@@ -579,6 +579,7 @@ export default {
   },
   sidebar: {
     sections: {
+      overview: 'Übersicht',
       forms: 'Formulare',
       access: 'Zugriff',
       connections: 'Verbindungen',
@@ -587,6 +588,7 @@ export default {
       appearance: 'Erscheinungsbild',
       logs: 'Protokolle',
     },
+    resources: 'Ressourcen',
     ansibleForms: 'Allgemein',
     categories: 'Kategorien',
     roles: 'Rollen',
@@ -855,6 +857,27 @@ export default {
     emptyHint: 'Das Protokoll beginnt mit der Installation dieser Version und enthält nichts von davor.',
     refresh: 'Aktualisieren',
     failedLoad: 'Audit-Protokoll konnte nicht geladen werden',
+  },
+  // Settings > Overview > Resources (pages/admin/resources.vue)
+  resourcesPage: {
+    title: 'Ressourcen',
+    description: 'CPU, Arbeitsspeicher und Festplatte des Servers, alle 5 Sekunden gemessen.',
+    cpu: 'CPU',
+    memory: 'Arbeitsspeicher',
+    disk: 'Festplatte',
+    cores: 'Kerne: {n}',
+    usedOf: '{used} von {total} belegt',
+    free: 'Frei',
+    used: 'Belegt',
+    folder: 'Datenordner',
+    high: 'Hoch',
+    veryHigh: 'Sehr hoch',
+    unknown: 'Unbekannt',
+    history: 'Verlauf',
+    now: 'jetzt',
+    highest: 'höchster Wert {value}',
+    collecting: 'Messung läuft…',
+    failedLoad: 'Ressourcen konnten nicht geladen werden',
   },
   health: {
     title: 'Status',

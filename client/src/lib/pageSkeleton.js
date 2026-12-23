@@ -221,6 +221,7 @@ function logFilters(locale) {
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   status: ['search', 'refreshStatus'],
+  resources: ['search', 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],
   links: ['search', SAVE],
@@ -235,6 +236,8 @@ export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
 // the pages whose content is not fields : the checks' rows, the server log's lines
 const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },
+  // its cards are its own, no card around them
+  resources: { shape: 'gauges', count: 3, bare: true },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
   'server-log': { shape: 'log', count: 60 },
 };
@@ -332,6 +335,7 @@ function settingsPage(words, path, section, t, locale) {
     // the server log's day and search, at the row's left
     filters: !tabList && page === 'server-log' ? logFilters(typeof locale === 'string' ? locale : locale?.value) : null,
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],
+    bare: !!SETTINGS_SHAPES[page]?.bare,
     // the server log fills the window, its card the scrolling pane
     fill: page === 'server-log',
   };

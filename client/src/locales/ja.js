@@ -569,6 +569,7 @@ export default {
   },
   sidebar: {
     sections: {
+      overview: '概要',
       forms: 'フォーム',
       access: 'アクセス',
       connections: '接続',
@@ -577,6 +578,7 @@ export default {
       appearance: '外観',
       logs: 'ログ',
     },
+    resources: 'リソース',
     ansibleForms: '全般',
     categories: 'カテゴリ',
     roles: 'ロール',
@@ -845,6 +847,27 @@ export default {
     emptyHint: '記録はこのバージョンのインストール時から始まるため、それ以前の内容は含まれません。',
     refresh: '更新',
     failedLoad: '監査ログの読み込みに失敗しました',
+  },
+  // Settings > Overview > Resources (pages/admin/resources.vue)
+  resourcesPage: {
+    title: 'リソース',
+    description: 'サーバーが使用する CPU、メモリ、ディスクを 5 秒ごとに測定します。',
+    cpu: 'CPU',
+    memory: 'メモリ',
+    disk: 'ディスク',
+    cores: 'コア数: {n}',
+    usedOf: '{total} 中 {used} 使用',
+    free: '空き',
+    used: '使用済み',
+    folder: 'データフォルダー',
+    high: '高い',
+    veryHigh: '非常に高い',
+    unknown: '不明',
+    history: '履歴',
+    now: '現在',
+    highest: '最大 {value}',
+    collecting: '測定中…',
+    failedLoad: 'リソースの読み込みに失敗しました',
   },
   health: {
     title: 'ステータス',

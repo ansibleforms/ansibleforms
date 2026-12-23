@@ -69,6 +69,7 @@ export default {
   },
   health: {
     failedCheck: "Controllo dello stato del sistema non riuscito",
+    failedResources: "Lettura delle risorse del server non riuscita",
   },
   config: {
     failedGetFormsList: "Impossibile ottenere l'elenco dei moduli",

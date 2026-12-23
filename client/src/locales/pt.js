@@ -577,6 +577,7 @@ export default {
   },
   sidebar: {
     sections: {
+      overview: 'Visão geral',
       forms: 'Formulários',
       access: 'Acesso',
       connections: 'Ligações',
@@ -585,6 +586,7 @@ export default {
       appearance: 'Aparência',
       logs: 'Registos',
     },
+    resources: 'Recursos',
     ansibleForms: 'Geral',
     categories: 'Categorias',
     roles: 'Funções',
@@ -853,6 +855,27 @@ export default {
     emptyHint: 'O registo começa quando esta versão é instalada, por isso não contém nada anterior a isso.',
     refresh: 'Atualizar',
     failedLoad: 'Falha ao carregar o registo de auditoria',
+  },
+  // Settings > Overview > Resources (pages/admin/resources.vue)
+  resourcesPage: {
+    title: 'Recursos',
+    description: 'A CPU, a memória e o disco usados pelo servidor, medidos a cada 5 segundos.',
+    cpu: 'CPU',
+    memory: 'Memória',
+    disk: 'Disco',
+    cores: 'Núcleos: {n}',
+    usedOf: '{used} de {total} em uso',
+    free: 'Livre',
+    used: 'Em uso',
+    folder: 'Pasta de dados',
+    high: 'Alto',
+    veryHigh: 'Muito alto',
+    unknown: 'Desconhecido',
+    history: 'Histórico',
+    now: 'agora',
+    highest: 'máximo {value}',
+    collecting: 'A medir…',
+    failedLoad: 'Falha ao carregar os recursos',
   },
   health: {
     title: 'Estado',

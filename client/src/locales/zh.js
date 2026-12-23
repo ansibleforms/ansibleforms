@@ -560,6 +560,7 @@ export default {
   },
   sidebar: {
     sections: {
+      overview: '概览',
       forms: '表单',
       access: '访问',
       connections: '连接',
@@ -568,6 +569,7 @@ export default {
       appearance: '外观',
       logs: '日志',
     },
+    resources: '资源',
     ansibleForms: '常规',
     categories: '类别',
     roles: '角色',
@@ -835,6 +837,27 @@ export default {
     emptyHint: '审计记录从安装此版本时开始，因此不包含之前的任何内容。',
     refresh: '刷新',
     failedLoad: '加载审计日志失败',
+  },
+  // Settings > Overview > Resources (pages/admin/resources.vue)
+  resourcesPage: {
+    title: '资源',
+    description: '服务器使用的 CPU、内存和磁盘，每 5 秒测量一次。',
+    cpu: 'CPU',
+    memory: '内存',
+    disk: '磁盘',
+    cores: '核心数：{n}',
+    usedOf: '已用 {used}，共 {total}',
+    free: '可用',
+    used: '已用',
+    folder: '数据文件夹',
+    high: '高',
+    veryHigh: '非常高',
+    unknown: '未知',
+    history: '历史',
+    now: '现在',
+    highest: '最高 {value}',
+    collecting: '正在测量…',
+    failedLoad: '加载资源失败',
   },
   health: {
     title: '状态',

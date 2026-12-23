@@ -69,6 +69,7 @@ export default {
   },
   health: {
     failedCheck: "Failed to check the system health",
+    failedResources: "Failed to read the server's resources",
   },
   config: {
     failedGetFormsList: "Failed to get forms list",

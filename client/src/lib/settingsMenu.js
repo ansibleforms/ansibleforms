@@ -20,13 +20,19 @@
 export function settingsMenu(t) {
   return [
     {
-      // The instance itself : configure it, check its health, back it up. First,
-      // because "where do I set the url / what version is this / is anything
-      // broken" is what an admin opens this menu for most often.
+      // How the instance does, seen at a glance : what it uses, its health. Read, never set
+      title: t('sidebar.sections.overview'),
+      items: [
+        { title: t('sidebar.resources'), icon: 'gauge-high', link: '/settings/resources' },
+        { title: t('sidebar.status'), icon: 'heart-pulse', link: '/settings/status' },
+      ],
+    },
+    {
+      // The instance itself : configure it, back it up. The first of the settings themselves,
+      // because "where do I set the url" is what an admin opens this menu for most often.
       title: t('sidebar.sections.system'),
       items: [
         { title: t('sidebar.ansibleForms'), icon: 'toolbox', link: '/settings/general' },
-        { title: t('sidebar.status'), icon: 'heart-pulse', link: '/settings/status' },
         // the database backups : the instance's own data, so with the instance
         { title: t('sidebar.backups'), icon: 'box-archive', link: '/settings/backups' },
       ],

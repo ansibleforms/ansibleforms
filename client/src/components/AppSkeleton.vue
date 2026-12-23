@@ -49,6 +49,9 @@ function followsShown(path) {
 /*             'form'   fields : a label over each field (a form, */
 /*                      a record's tab, a settings page)          */
 /*             'detail' label and value rows (a profile, checks)  */
+/*             'gauges' a dashboard's cards (Resources) : each a */
+/*                      title, a number, a bar, then a chart ;   */
+/*                      the last one facts                       */
 /*             'facts'  a job's heading and its framed facts      */
 /*             'output' a job's output panel : its toolbar, then  */
 /*                      numbered lines                            */
@@ -553,6 +556,25 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         <div class="af-sk af-sk-cell af-sk-pair-value" :style="{ width: `calc(${share(i + 1)} * 0.6)` }"></div>
       </div>
     </div>
+    <!-- a dashboard's cards, as the Resources page's (pages/admin/resources.vue) : the same rows at
+         the same heights, so nothing moves when they come -->
+    <div v-else-if="shape === 'gauges'" class="af-gauge-cards">
+      <div v-for="i in count" :key="i" class="card">
+        <div class="card-body">
+          <div class="af-sk af-sk-cell af-sk-gauge-title"></div>
+          <div class="af-sk af-sk-gauge-value"></div>
+          <div class="af-sk af-sk-gauge-bar"></div>
+          <div class="af-sk af-sk-cell af-sk-gauge-detail"></div>
+          <div v-if="i < count" class="af-sk af-sk-gauge-chart"></div>
+          <template v-else>
+            <div v-for="n in 3" :key="n" class="af-sk-gauge-fact">
+              <div class="af-sk af-sk-cell" style="width: 5rem"></div>
+              <div class="af-sk af-sk-cell" :style="{ width: share(n + 1) }"></div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
     <!-- a job at a glance : its name and two pills, then its facts in a framed grid -->
     <div v-else-if="shape === 'facts'" class="af-sk-facts-wrap">
       <div class="af-sk-heading">
@@ -818,6 +840,43 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
 }
 .af-sk-tile-text .af-sk-line:last-child {
   margin-bottom: 1.375rem;
+}
+/* ------------------------------------------------------------------ */
+/* a dashboard's cards (Resources) : its title's line, 24px, then 8 ; */
+/* the number's, 48 ; the bar ; the detail's line ; the chart         */
+/* ------------------------------------------------------------------ */
+.af-sk-gauge-title {
+  width: 7rem;
+  margin: 0.25rem 0 0.75rem;
+}
+.af-sk-gauge-value {
+  width: 6rem;
+  height: 2rem;
+  margin: 0.5rem 0;
+}
+.af-sk-gauge-bar {
+  height: 0.625rem;
+  margin-top: 1rem;
+}
+.af-sk-gauge-detail {
+  width: 12rem;
+  max-width: 100%;
+  margin-top: 0.75rem;
+}
+.af-sk-gauge-chart {
+  height: 8.75rem;
+  margin-top: 5rem;
+}
+.af-sk-gauge-fact {
+  /* two lines, 24px each */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  height: 3rem;
+  margin-top: 1rem;
+}
+.af-sk-gauge-detail + .af-sk-gauge-fact {
+  margin-top: 2.75rem;
 }
 /* ------------------------------------------------------------------ */
 /* a list's frame, as the tables' (af-list-frame)                     */

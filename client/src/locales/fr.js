@@ -579,6 +579,7 @@ export default {
   },
   sidebar: {
     sections: {
+      overview: "Vue d'ensemble",
       forms: 'Formulaires',
       access: 'Accès',
       connections: 'Connexions',
@@ -587,6 +588,7 @@ export default {
       appearance: 'Apparence',
       logs: 'Journaux',
     },
+    resources: 'Ressources',
     ansibleForms: 'Général',
     categories: 'Catégories',
     roles: 'Rôles',
@@ -855,6 +857,27 @@ export default {
     emptyHint: "Le journal démarre à l'installation de cette version, il ne contient rien d'antérieur.",
     refresh: 'Actualiser',
     failedLoad: "Échec du chargement du journal d'audit",
+  },
+  // Settings > Overview > Resources (pages/admin/resources.vue)
+  resourcesPage: {
+    title: 'Ressources',
+    description: 'Le processeur, la mémoire et le disque du serveur, mesurés toutes les 5 secondes.',
+    cpu: 'Processeur',
+    memory: 'Mémoire',
+    disk: 'Disque',
+    cores: 'Cœurs : {n}',
+    usedOf: '{used} sur {total} utilisés',
+    free: 'Libre',
+    used: 'Utilisé',
+    folder: 'Dossier de données',
+    high: 'Élevé',
+    veryHigh: 'Très élevé',
+    unknown: 'Inconnu',
+    history: 'Historique',
+    now: 'maintenant',
+    highest: 'maximum {value}',
+    collecting: 'Mesure en cours…',
+    failedLoad: 'Échec du chargement des ressources',
   },
   health: {
     title: 'Statut',

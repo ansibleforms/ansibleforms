@@ -84,8 +84,10 @@ describe('engine mirrors of client/src/lib/Helpers.js', () => {
   });
 
   it('humanFileSize formats the same', () => {
-    for (const n of [undefined, 0, 1, 1023, 1024, 1536, 5 * 1024 * 1024, 3 * 1024 ** 3]) {
+    for (const n of [undefined, 0, 1, 1023, 1024, 1536, 5 * 1024 * 1024, 3 * 1024 ** 3, 1024 ** 5, 8 * 1024 ** 6]) {
       expect(engine.humanFileSize(n)).toBe(Helpers.humanFileSize(n));
     }
+    // a network drive's size
+    expect(Helpers.humanFileSize(8 * 1024 ** 6)).toBe('8 EB');
   });
 });

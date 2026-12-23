@@ -576,6 +576,7 @@ export default {
   },
   sidebar: {
     sections: {
+      overview: 'Panoramica',
       forms: 'Moduli',
       access: 'Accesso',
       connections: 'Connessioni',
@@ -584,6 +585,7 @@ export default {
       appearance: 'Aspetto',
       logs: 'Log',
     },
+    resources: 'Risorse',
     ansibleForms: 'Generale',
     categories: 'Categorie',
     roles: 'Ruoli',
@@ -852,6 +854,27 @@ export default {
     emptyHint: 'Il registro inizia con l’installazione di questa versione, quindi non contiene nulla di precedente.',
     refresh: 'Aggiorna',
     failedLoad: 'Impossibile caricare il registro di audit',
+  },
+  // Settings > Overview > Resources (pages/admin/resources.vue)
+  resourcesPage: {
+    title: 'Risorse',
+    description: 'CPU, memoria e disco usati dal server, misurati ogni 5 secondi.',
+    cpu: 'CPU',
+    memory: 'Memoria',
+    disk: 'Disco',
+    cores: 'Core: {n}',
+    usedOf: '{used} di {total} usati',
+    free: 'Libero',
+    used: 'Usato',
+    folder: 'Cartella dei dati',
+    high: 'Alto',
+    veryHigh: 'Molto alto',
+    unknown: 'Sconosciuto',
+    history: 'Cronologia',
+    now: 'adesso',
+    highest: 'massimo {value}',
+    collecting: 'Misurazione…',
+    failedLoad: 'Impossibile caricare le risorse',
   },
   health: {
     title: 'Stato',

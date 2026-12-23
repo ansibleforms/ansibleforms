@@ -577,6 +577,7 @@ export default {
   },
   sidebar: {
     sections: {
+      overview: 'Przegląd',
       forms: 'Formularze',
       access: 'Dostęp',
       connections: 'Połączenia',
@@ -585,6 +586,7 @@ export default {
       appearance: 'Wygląd',
       logs: 'Dzienniki',
     },
+    resources: 'Zasoby',
     ansibleForms: 'Ogólne',
     categories: 'Kategorie',
     roles: 'Role',
@@ -853,6 +855,27 @@ export default {
     emptyHint: 'Dziennik zaczyna się od instalacji tej wersji, więc nie zawiera niczego sprzed tego momentu.',
     refresh: 'Odśwież',
     failedLoad: 'Nie udało się wczytać dziennika audytu',
+  },
+  // Settings > Overview > Resources (pages/admin/resources.vue)
+  resourcesPage: {
+    title: 'Zasoby',
+    description: 'Procesor, pamięć i dysk używane przez serwer, mierzone co 5 sekund.',
+    cpu: 'Procesor',
+    memory: 'Pamięć',
+    disk: 'Dysk',
+    cores: 'Rdzenie: {n}',
+    usedOf: 'Użyto {used} z {total}',
+    free: 'Wolne',
+    used: 'Użyte',
+    folder: 'Folder danych',
+    high: 'Wysokie',
+    veryHigh: 'Bardzo wysokie',
+    unknown: 'Nieznane',
+    history: 'Historia',
+    now: 'teraz',
+    highest: 'najwyżej {value}',
+    collecting: 'Pomiar…',
+    failedLoad: 'Nie udało się wczytać zasobów',
   },
   health: {
     title: 'Stan',

@@ -577,6 +577,7 @@ export default {
   },
   sidebar: {
     sections: {
+      overview: 'Visió general',
       forms: 'Formularis',
       access: 'Accés',
       connections: 'Connexions',
@@ -585,6 +586,7 @@ export default {
       appearance: 'Aparença',
       logs: 'Registres',
     },
+    resources: 'Recursos',
     ansibleForms: 'General',
     categories: 'Categories',
     roles: 'Rols',
@@ -853,6 +855,27 @@ export default {
     emptyHint: "El registre comença quan s'instal·la aquesta versió, així que no conté res d'abans.",
     refresh: 'Actualitza',
     failedLoad: "No s'ha pogut carregar el registre d'auditoria",
+  },
+  // Settings > Overview > Resources (pages/admin/resources.vue)
+  resourcesPage: {
+    title: 'Recursos',
+    description: 'La CPU, la memòria i el disc que fa servir el servidor, mesurats cada 5 segons.',
+    cpu: 'CPU',
+    memory: 'Memòria',
+    disk: 'Disc',
+    cores: 'Nuclis: {n}',
+    usedOf: '{used} de {total} en ús',
+    free: 'Lliure',
+    used: 'En ús',
+    folder: 'Carpeta de dades',
+    high: 'Alt',
+    veryHigh: 'Molt alt',
+    unknown: 'Desconegut',
+    history: 'Historial',
+    now: 'ara',
+    highest: 'màxim {value}',
+    collecting: 'Mesurant…',
+    failedLoad: "No s'han pogut carregar els recursos",
   },
   health: {
     title: 'Estat',

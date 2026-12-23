@@ -70,6 +70,7 @@ export default {
   },
   health: {
     failedCheck: "No s'ha pogut comprovar l'estat del sistema",
+    failedResources: "No s'han pogut llegir els recursos del servidor",
   },
   config: {
     failedGetFormsList: "No s'ha pogut obtenir la llista de formularis",

@@ -577,6 +577,7 @@ export default {
   },
   sidebar: {
     sections: {
+      overview: 'Overzicht',
       forms: 'Formulieren',
       access: 'Toegang',
       connections: 'Verbindingen',
@@ -585,6 +586,7 @@ export default {
       appearance: 'Uiterlijk',
       logs: 'Logboeken',
     },
+    resources: 'Resources',
     ansibleForms: 'Algemeen',
     categories: 'Categorieën',
     roles: 'Rollen',
@@ -853,6 +855,27 @@ export default {
     emptyHint: 'Het logboek begint bij de installatie van deze versie en bevat dus niets van daarvoor.',
     refresh: 'Vernieuwen',
     failedLoad: 'Kan het auditlogboek niet laden',
+  },
+  // Settings > Overview > Resources (pages/admin/resources.vue)
+  resourcesPage: {
+    title: 'Resources',
+    description: 'De CPU, het geheugen en de schijf van de server, elke 5 seconden gemeten.',
+    cpu: 'CPU',
+    memory: 'Geheugen',
+    disk: 'Schijf',
+    cores: 'Cores: {n}',
+    usedOf: '{used} van {total} gebruikt',
+    free: 'Vrij',
+    used: 'Gebruikt',
+    folder: 'Gegevensmap',
+    high: 'Hoog',
+    veryHigh: 'Zeer hoog',
+    unknown: 'Onbekend',
+    history: 'Verloop',
+    now: 'nu',
+    highest: 'hoogste {value}',
+    collecting: 'Meten…',
+    failedLoad: 'Kan de resources niet laden',
   },
   health: {
     title: 'Status',

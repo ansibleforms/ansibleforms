@@ -4119,6 +4119,139 @@
         }
       }
     },
+    "/system/resources": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The server's resources (Resources page)",
+        "description": "The processor, memory and disk used on the server that answers, and its last ten minutes, a sample every 5 seconds. In a container with limits of its own, its use of those. Requires settings access.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fresh",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: the processor is measured again first, instead of the last sample"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What is used now, and the last samples",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "everySeconds": {
+                      "type": "integer",
+                      "description": "Seconds between two samples"
+                    },
+                    "cpu": {
+                      "type": "object",
+                      "properties": {
+                        "usedPercent": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Null until measured, some seconds after a start"
+                        },
+                        "cores": {
+                          "type": "number",
+                          "description": "The processors it may use"
+                        },
+                        "limited": {
+                          "type": "boolean",
+                          "description": "The container has a limit of its own"
+                        }
+                      }
+                    },
+                    "memory": {
+                      "type": "object",
+                      "properties": {
+                        "usedBytes": {
+                          "type": "integer",
+                          "description": "Used, without what is kept of files"
+                        },
+                        "totalBytes": {
+                          "type": "integer",
+                          "description": "The machine's, or the container's limit"
+                        },
+                        "usedPercent": {
+                          "type": "number",
+                          "description": "The share used"
+                        },
+                        "limited": {
+                          "type": "boolean",
+                          "description": "The container has a limit of its own"
+                        }
+                      }
+                    },
+                    "disk": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "description": "A folder of the disk the app writes to"
+                        },
+                        "totalBytes": {
+                          "type": "integer",
+                          "description": "Its size"
+                        },
+                        "usedBytes": {
+                          "type": "integer",
+                          "description": "Used"
+                        },
+                        "freeBytes": {
+                          "type": "integer",
+                          "description": "Free for the app"
+                        },
+                        "usedPercent": {
+                          "type": "number",
+                          "description": "The share used"
+                        }
+                      }
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "cpu": {
+                            "type": "number",
+                            "description": "Percent"
+                          },
+                          "memory": {
+                            "type": "number",
+                            "description": "Percent"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "The resources could not be read"
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
