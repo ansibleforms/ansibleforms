@@ -52,6 +52,8 @@ describe("a user with settings access, without the admin role", () => {
     ["move a user into the admins group", { userId: 2, groupIds: [1] }],
     ["rename or delete the admins group", { groupId: 1 }],
     ["create a group that grants admin", { groupName: "superusers" }],
+    // the sign-in splits a user's groups at the commas : this one is x and admins
+    ["create a group whose name holds one that grants admin", { groupName: "x,admins" }],
   ])("cannot %s", async (_what, change) => {
     await expect(assertMayTouchAdmin(settingsUser, change)).rejects.toThrow(/Only an admin/);
   });
@@ -60,6 +62,19 @@ describe("a user with settings access, without the admin role", () => {
     await expect(assertMayTouchAdmin(settingsUser, { userId: 2, groupIds: [2] })).resolves.toBeUndefined();
     await expect(assertMayTouchAdmin(settingsUser, { username: "new", groupIds: [2] })).resolves.toBeUndefined();
     await expect(assertMayTouchAdmin(settingsUser, { groupId: 2, groupName: "ops2" })).resolves.toBeUndefined();
+  });
+});
+
+// MySQL and parseInt read all of these as the group 1, admins
+describe("a group id that is no plain number", () => {
+  test.each(["1abc", "1.5", " 1", "01", "+1", [1], { id: 1 }])("%j is refused, wherever it is given", async (id) => {
+    await expect(assertMayTouchAdmin(settingsUser, { userId: 2, groupIds: [id] })).rejects.toThrow(/positive number/);
+    await expect(assertMayTouchAdmin(settingsUser, { groupId: id, groupName: "ops2" })).rejects.toThrow(/positive number/);
+  });
+
+  test("none given, or a number as text, passes", async () => {
+    await expect(assertMayTouchAdmin(settingsUser, { username: "new", groupIds: [undefined] })).resolves.toBeUndefined();
+    await expect(assertMayTouchAdmin(settingsUser, { userId: 2, groupIds: ["2"] })).resolves.toBeUndefined();
   });
 });
 
