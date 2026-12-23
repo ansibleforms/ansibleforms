@@ -1,6 +1,6 @@
 // Names the contributors in the changelog of the open release pull request (release.yml, after
 // release-please) : a line whose commit came with a pull request of someone who is not an owner
-// of the project ends with ", thanks to @them", after the link of the commit.
+// of the project ends with ", **thanks to @them**", in bold, after the link of the commit.
 //
 //   GH_TOKEN=... REPO=owner/name BRANCH=main node .github/scripts/credit-contributors.mjs
 //
@@ -65,7 +65,7 @@ export function credit(text, contributors) {
     .split('\n')
     .map((line) => {
       const login = contributors.get(line.trimEnd().match(COMMIT_LINE)?.[1]);
-      return login ? `${line.trimEnd()}, thanks to [@${login}](https://github.com/${login})` : line;
+      return login ? `${line.trimEnd()}, **thanks to [@${login}](https://github.com/${login})**` : line;
     })
     .join('\n');
 }
