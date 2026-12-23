@@ -299,10 +299,14 @@ watch(
 // against the (now cleared) memory and re-emit, re-syncing the parent's preview text.
 // Firing right after our OWN emit is harmless: by then props.modelValue matches
 // lastEmittedJson exactly, so this is a no-op in that case.
+//
+// The values are watched, not the object holding them : the parent resets the values IN that same
+// object, so watching the object never fired. The select showed its default as picked, and the job
+// was launched without it.
 watch(
-  () => props.modelValue,
-  (val) => {
-    const incomingJson = JSON.stringify(toRaw(val?.values));
+  () => props.modelValue?.values,
+  (values) => {
+    const incomingJson = JSON.stringify(toRaw(values));
     if (incomingJson !== lastEmittedJson) {
       lastEmittedJson = undefined;
     }
