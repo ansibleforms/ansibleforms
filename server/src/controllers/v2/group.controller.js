@@ -17,6 +17,11 @@ function refused(res, err) {
     res.status(409).json(RestResult.error(err.message));
     return true;
   }
+  // an id that is no number
+  if (err instanceof Errors.BadRequestError) {
+    res.status(400).json(RestResult.error(err.message));
+    return true;
+  }
   if (!(err instanceof Errors.AccessDeniedError)) return false;
   res.status(403).json(RestResult.error(err.message));
   return true;
