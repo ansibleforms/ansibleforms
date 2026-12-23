@@ -9,7 +9,7 @@ import { currentRequest } from './requestContext.js';
 const color = {
 'info': process.env.LOG_COLOR_INFO || "\x1b[32m",
 'error': process.env.LOG_COLOR_ERROR || "\x1b[31m",
-'warn': process.env.LOG_COLOR_WARN || "\x1b[33m",
+'warning': process.env.LOG_COLOR_WARN || "\x1b[33m",
 'notice': process.env.LOG_COLOR_NOTICE || "\x1b[37m",
 'debug' : process.env.LOG_COLOR_DEBUG || "\x1b[36m"
 };
