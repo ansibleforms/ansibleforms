@@ -429,9 +429,11 @@ export function roleToEditable(r) {
   }
   // allowMcp absent : the server gives it the role's allowChat (user.model.js), so it shows that
   if (!r.options || r.options.allowMcp === undefined) options.allowMcp = options.allowChat;
-  // allowApiTokens absent : a role from before it, whose extendedTokenExpiration gave the tokens -
-  // the server gives it that value (user.model.js), so it shows that
-  if (!r.options || r.options.allowApiTokens === undefined) options.allowApiTokens = !!options.extendedTokenExpiration;
+  // allowApiTokens absent : admins get it by default, as do roles whose extendedTokenExpiration
+  // gave the tokens (user.model.js) - the server gives it that value, so it shows that
+  if (!r.options || r.options.allowApiTokens === undefined) {
+    options.allowApiTokens = options.allowApiTokens || !!options.extendedTokenExpiration;
+  }
   return {
     name: r.name || '',
     // what the role is for, in a few words (the roles list shows it)
