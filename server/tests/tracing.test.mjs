@@ -1,6 +1,7 @@
 // OpenTelemetry tracing (lib/tracing.js, lib/traceSpans.js) : off it does nothing ; on, a launched
 // job leaves its phases in the database and its whole trace is sent once, after it ended.
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
+import { AsyncResource } from "async_hooks";
 import * as api from "@opentelemetry/api";
 import * as sdk from "@opentelemetry/sdk-trace";
 import { resourceFromAttributes } from "@opentelemetry/resources";
@@ -67,6 +68,11 @@ describe("on and off", () => {
       const work = Promise.all([startJobTrace(1), startJobTrace(2, 1), markJob(1, "queued")]);
       await vi.advanceTimersByTimeAsync(2000);
       expect(await work).toEqual([null, null, undefined]);
+      // 2 seconds in all, whichever query is the slow one
+      answer = (sql) => (/^SELECT/.test(sql) ? new Promise((resolve) => setTimeout(() => resolve([{ id: 1, trace_id: ID }]), 1900)) : new Promise(() => {}));
+      const step = Promise.all([startJobTrace(2, 1), markJob(1, "queued")]);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await step).toEqual([null, undefined]);
     } finally {
       vi.useRealTimers();
     }
@@ -107,13 +113,18 @@ describe("the launch", () => {
     }
   });
 
+  let timer;
   test("in a request : the caller's trace, the request, and its answer once it is sent", async () => {
     let finish;
-    const res = { statusCode: 200, setHeader() {}, on: (e, fn) => { finish = fn; } };
+    let close;
+    const res = { statusCode: 200, setHeader() {}, on: (e, fn) => { if (e === "finish") finish = fn; else close = fn; } };
     const req = { headers: { traceparent: `00-${ID}-${SPAN}-01` }, method: "POST", originalUrl: "/api/v2/job?x=secret" };
     await new Promise((resolve) => requestContext(req, res, async () => {
       expect(await startJobTrace(7)).toBe(ID);
       resolve();
+      // a timer this request started, once it is over : its jobs are their own
+      timer = async () => startJobTrace(9);
+      timer = AsyncResource.bind(timer);
     }));
     expect(queries[0].sql).toMatch(/INSERT INTO .*job_trace_marks/);
     const detail = JSON.parse(queries[0].params[1]);
@@ -123,6 +134,11 @@ describe("the launch", () => {
     finish();
     await new Promise((r) => setTimeout(r, 5));
     expect(queries.at(-1).params).toEqual([7, "response", null, JSON.stringify({ status: 200 })]);
+    close();
+    const later = await timer();
+    expect(later).toMatch(/^[0-9a-f]{32}$/);
+    expect(later).not.toBe(ID);
+    expect(queries.at(-2).params).toEqual([9, "{}"]);
   });
 
   test("a step is part of its parent's trace, and has none when the parent has none", async () => {
@@ -156,6 +172,11 @@ describe("the phases", () => {
     expect(phasesOf([mark("launch", 0), mark("started", 1), mark("abandoned", 5), mark("running", 6), mark("success", 9)], "awx").end).toBe(9);
   });
 
+  test("resumed from its checkpoints, it waits for its runner again", () => {
+    const r = phasesOf([mark("launch", 0), mark("queued", 1), mark("started", 2), mark("paused", 5), mark("running", 20), mark("queued", 21), mark("started", 90), mark("success", 99)], "ansible");
+    expect(names(r)).toEqual([["wait for runner", 1, 2], ["run", 2, 5], ["paused", 5, 20], ["wait for runner", 21, 90], ["run", 90, 99]]);
+  });
+
   test("a mark written after the end never makes a phase end before it starts", () => {
     const r = phasesOf([mark("launch", 0), mark("queued", 1), mark("success", 5), mark("started", 6)], "ansible");
     expect(r.phases.every((p) => p.end >= p.start)).toBe(true);
@@ -182,6 +203,15 @@ describe("the tasks", () => {
     expect(hide("Send feedback to db, axb and a.b")).toBe("Send feedback to ***, axb and ***");
     expect(hide("Run site.yml for New user")).toBe("Run site.yml for New user");
     expect(hider([])("as it is")).toBe("as it is");
+  });
+
+  test("a value of any length or in any number breaks nothing, and shows nothing", () => {
+    const long = "secret line ".repeat(8000);
+    const hide = hider([{ raw_form_data: JSON.stringify({ cert: long, name: "(jdoe" }), hosts: ["h1"] }]);
+    expect(hide("Add (jdoe to h1")).toBe("Add *** to ***");
+    expect(hide(`Write ${long}`.slice(0, 500))).toBe("***");
+    const many = hider([{ extravars: JSON.stringify({ rows: Array.from({ length: 6000 }, (v, i) => `value ${i}`) }) }]);
+    expect(many("Add value 1")).toBe("***");
   });
 });
 
@@ -278,6 +308,19 @@ describe("sending", () => {
     answer = (sql) => (/p.id IS NULL/.test(sql) ? [{ id: 5 }, { id: 6 }] : []);
     expect(await cleanMarks()).toBe(2);
     expect(queries.at(-1).params).toEqual([[5, 6]]);
+  });
+
+  test("a trace that cannot be built : said without what it holds, the other jobs sent", async () => {
+    const serving = serve({ ended: [{ id: 1 }, { id: 2 }] });
+    let broken = true;
+    answer = (sql) => {
+      const rows = serving(sql);
+      if (!broken || !/WHERE id=\?$/.test(sql)) return rows;
+      broken = false;
+      return rows.map((r) => ({ ...r, get form() { throw new TypeError("db-secret"); } }));
+    };
+    expect(await sendEnded()).toBe(1);
+    expect(warnings).toEqual(["OpenTelemetry: the trace of job 1 could not be built (TypeError)"]);
   });
 
   test("a collector that does not answer : one warning, the other jobs kept for the next pass", async () => {

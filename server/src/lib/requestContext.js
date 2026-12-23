@@ -21,7 +21,7 @@ const SAFE_ID = /^[A-Za-z0-9._:-]{1,64}$/;
  *
  * Returns:
  *   object|null: { requestId, traceId, http }, or null outside a request : traceId once it launched
- *     a traced job, http ({ method, route, traceparent, startedAt, onEnd }) only with tracing on.
+ *     a traced job, http ({ method, route, traceparent, startedAt, onEnd, over }) only with tracing on.
  */
 export function currentRequest() {
   return storage.getStore() || null;
@@ -51,11 +51,13 @@ export function requestContext(req, res, next) {
  *   res (object): the response.
  *
  * Returns:
- *   object: { method, route, traceparent, startedAt, onEnd }, onEnd set by the launch.
+ *   object: { method, route, traceparent, startedAt, onEnd, over }, onEnd set by the launch.
  */
 function httpOf(req, res) {
   const http = { method: req.method, route: routeLabel(req.originalUrl || req.url), traceparent: req.headers?.traceparent, startedAt: Date.now(), onEnd: null };
   res.on("finish", () => http.onEnd?.(res.statusCode));
+  // over : what runs on in its context (a timer it started) launches jobs of its own
+  res.on("close", () => { http.over = true; });
   return http;
 }
 

@@ -19,6 +19,10 @@ const ERRORS = new Set(["failed", "abandoned"]);
 const COMPOSITE = new Set(["multistep", "workflow"]);
 // a value shorter than this is not looked for in a task's name : it would hide half the words
 const MIN_VALUE = 3;
+// a task's name is stored up to here (job_events.task)
+const MAX_NAME = 500;
+// the values looked for in the names at most
+const MAX_VALUES = 5000;
 
 /**
  * A stored JSON text, parsed.
@@ -63,7 +67,11 @@ export function phasesOf(marks, jobType) {
   for (const { phase, at } of steps) {
     if (phase === "launch") enter(COMPOSITE.has(jobType) ? "run" : null, at);
     else if (phase === "approve") enter("approval", at);
-    else if (phase === "queued") enter("wait for runner", at);
+    else if (phase === "queued") {
+      // resumed from its checkpoints : its runner has to take it first
+      if (before === "running" && open?.name === "run") open = null;
+      enter("wait for runner", at);
+    }
     else if (phase === "started") enter("run", at);
     else if (phase === "paused") enter("paused", at);
     // an approved job goes to its runner next (queued) ; any other goes on where it was
@@ -90,24 +98,32 @@ export function hider(jobs) {
   const walk = (value) => {
     if (value === null || value === undefined || typeof value === "boolean") return;
     if (typeof value === "object") Object.values(value).forEach(walk);
-    else if (String(value).trim().length >= MIN_VALUE) texts.add(String(value).trim());
+    else {
+      // one longer than a name is in none
+      const text = String(value).trim();
+      if (text.length >= MIN_VALUE && text.length < MAX_NAME) texts.add(text);
+    }
   };
-  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const patterns = new Map();
+  const hosts = new Set();
   for (const job of jobs) {
     for (const stored of [job.raw_form_data, job.extravars]) {
       // __form__, __playbook__ and the like are the form's own, and no values
       for (const [key, value] of Object.entries(parse(stored))) if (!/^__.*__$/.test(key)) walk(value);
     }
-    // a host is a word of its own : one called db leaves "feedback" as it is
-    for (const host of job.hosts || []) patterns.set(host, `(?<![\\w-])${escape(host)}(?![\\w-])`);
+    for (const host of job.hosts || []) if (!texts.has(host)) hosts.add(host);
   }
-  for (const text of texts) patterns.set(text, escape(text));
-  if (!patterns.size) return (name) => name;
-  // the longest first : never a part of one left behind
-  const all = [...patterns].sort((a, b) => b[0].length - a[0].length).map(([, pattern]) => pattern);
-  const hidden = new RegExp(all.join("|"), "g");
-  return (name) => name.replace(hidden, "***");
+  // so many that looking for each would take long : no name is shown
+  if (texts.size + hosts.size > MAX_VALUES) return () => "***";
+  // the longest first : never a part of one left behind. No single pattern of them all : a long
+  // value makes one that JavaScript refuses
+  const all = [...texts, ...hosts].sort((a, b) => b.length - a.length)
+    // a host is a word of its own : one called db leaves "feedback" as it is
+    .map((text) => (hosts.has(text) ? new RegExp(`(?<![\\w-])${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, "g") : text));
+  return (name) => {
+    // cut where it was stored (job_events.task) : it may end with a part of a value
+    if (name.length >= MAX_NAME) return "***";
+    return all.reduce((shown, text) => shown.replaceAll(text, "***"), name);
+  };
 }
 
 /**

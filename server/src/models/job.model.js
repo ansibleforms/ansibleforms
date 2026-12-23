@@ -1175,6 +1175,7 @@ async function resumeFromCheckpoints(user, job) {
     id,
     (await Job.lastOrder(id)) + 1
   );
+  await markJob(id, "queued");
   // its runner takes it again : this node at once when it holds the runner's socket, another
   // within seconds (runners/rteHub.js dispatch)
   const rows = await mysql.do("SELECT runner FROM AnsibleForms.`jobs` WHERE id=?", [id]);

@@ -13,8 +13,8 @@
 /*  its rows, builds the whole trace with its real times          */
 /*  (lib/traceSpans.js), sends it and removes them.               */
 /*                                                                */
-/*  Nothing here may delay or fail a job : every function that a  */
-/*  job calls catches its own errors.                             */
+/*  Nothing here may hold or fail a job : every function that a   */
+/*  job calls catches its own errors, and waits 2 seconds at most.*/
 /*                                                                */
 /******************************************************************/
 import { randomBytes } from "crypto";
@@ -154,17 +154,19 @@ export async function startJobTrace(jobId, parentId = null) {
   try {
     if (parentId) {
       // only while the parent's own first mark is there : a trace sent already takes no more
-      const rows = await shortly(mysql.tryDo(
-        "SELECT j.trace_id FROM AnsibleForms.`jobs` j JOIN AnsibleForms.`job_trace_marks` m ON m.job_id=j.id AND m.phase='launch' WHERE j.id=?",
-        [parentId]
-      ));
-      const traceId = rows?.[0]?.trace_id;
-      if (!traceId) return null;
-      await shortly(firstMark(jobId, traceId, {}));
-      return traceId;
+      return await shortly((async () => {
+        const rows = await mysql.tryDo(
+          "SELECT j.trace_id FROM AnsibleForms.`jobs` j JOIN AnsibleForms.`job_trace_marks` m ON m.job_id=j.id AND m.phase='launch' WHERE j.id=?",
+          [parentId]
+        );
+        const traceId = rows?.[0]?.trace_id || null;
+        if (traceId) await firstMark(jobId, traceId, {});
+        return traceId;
+      })());
     }
-    const ctx = currentRequest();
-    const http = ctx?.http || null;
+    // a request answered long ago launches nothing : a timer it started does
+    const context = currentRequest()?.http;
+    const http = context && !context.over ? context : null;
     const parent = parseTraceparent(http?.traceparent);
     const traceId = parent?.traceId || randomBytes(16).toString("hex");
     if (!sampled(traceId, parent)) return null;
@@ -428,8 +430,16 @@ export async function sendEnded() {
       return true;
     });
     if (!claimed) continue;
+    let spans;
     try {
-      await send(buildTrace(await load(), jobs));
+      spans = buildTrace(await load(), jobs);
+    } catch (err) {
+      // its name only : a message may quote what the job ran with
+      logger.warning(`OpenTelemetry: the trace of job ${id} could not be built (${err?.name || "Error"})`);
+      continue;
+    }
+    try {
+      await send(spans);
       sent += 1;
     } catch (err) {
       warnNotSent(err);
