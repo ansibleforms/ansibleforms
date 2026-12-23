@@ -23,7 +23,7 @@
     "lint:check": "eslint ."
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "~1.32.2",
+    "@modelcontextprotocol/sdk": "~1.32.3",
     "@prometheus-io/client": "~0.16.1",
     "acorn": "~8.18.0",
     "ajv": "~8.20.0",
