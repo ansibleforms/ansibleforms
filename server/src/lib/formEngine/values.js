@@ -40,6 +40,11 @@ export function isEmptyValue(value, type) {
   return false;
 }
 
+/** Whether an expression or yaml field has a fixed `value:` ; `false`, `0` and '' are values too. */
+export function hasFixedValue(field) {
+  return ['expression', 'yaml'].includes(field.type) && field.value !== undefined && field.value !== null;
+}
+
 /** MIRROR of client/src/lib/Helpers.js humanFileSize. */
 export function humanFileSize(size) {
   if (size == undefined) return "Not a number";
@@ -47,4 +52,4 @@ export function humanFileSize(size) {
   return (size / Math.pow(1024, i)).toFixed(2) * 1 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB', 'PB', 'EB'][i];
 }
 
-export default { SENTINELS, req, requiredReq, isEmptyValue, humanFileSize };
+export default { SENTINELS, req, requiredReq, isEmptyValue, hasFixedValue, humanFileSize };

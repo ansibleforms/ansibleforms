@@ -5,7 +5,7 @@ import {
   checkDependencies,
   rootFieldName,
 } from './placeholders.js';
-import { SENTINELS, isEmptyValue } from './values.js';
+import { SENTINELS, hasFixedValue, isEmptyValue } from './values.js';
 import { validateField } from './validate.js';
 import { buildFormOutput, listMarkers, canonicalJson } from './output.js';
 
@@ -70,7 +70,7 @@ export function normalizeFields(fields) {
 }
 
 export function isDynamicField(f) {
-  return DYNAMIC_TYPES.includes(f.type) && !!(f.expression ?? f.query ?? f.value ?? false);
+  return DYNAMIC_TYPES.includes(f.type) && (!!(f.expression ?? f.query ?? f.value) || hasFixedValue(f));
 }
 
 function optionMatches(option, value, valueColumn) {

@@ -33,6 +33,7 @@ import { buildVuelidateRules } from '@/lib/validationRules';
 import { invalidFields, nextBlockers, submitDisabled } from '@/lib/submitBlock';
 import { earlierReads, earlierValues } from '@/lib/earlierSteps';
 import { asShown, checksOf, heldErrors, isCheckError } from '@/lib/heldErrors';
+import { hasFixedValue } from '@engine/values.js';
 import HtmlSanitizer from '@/lib/HtmlSanitizer';
 import TokenStorage from '@/lib/TokenStorage';
 import axios from 'axios';
@@ -2132,7 +2133,8 @@ function initForm() {
     fieldOptions.value[item.name]['hasDependencies'] = 'dependencies' in item;
     fieldOptions.value[item.name]['dependencyOk'] = false;
     if (['expression', 'enum', 'html', 'yaml', 'list'].includes(item.type)) {
-      fieldOptions.value[item.name]['isDynamic'] = !!(item.expression ?? item.query ?? item.value ?? false);
+      fieldOptions.value[item.name]['isDynamic'] =
+        !!(item.expression ?? item.query ?? item.value) || hasFixedValue(item);
       fieldOptions.value[item.name]['valueColumn'] = item.valueColumn || '';
       fieldOptions.value[item.name]['placeholderColumn'] = item.placeholderColumn || '';
       fieldOptions.value[item.name]['type'] = item.type;
@@ -2500,7 +2502,7 @@ async function startDynamicFieldsLoop() {
               stopLoop('Defaulting ' + item.name);
             }
           }
-        } else if (item.value && flag == undefined) {
+        } else if ((item.value || hasFixedValue(item)) && flag == undefined) {
           setFieldStatus(item.name, 'running', false);
           if (item.type == 'expression' || item.type == 'yaml') form.value[item.name] = item.value;
           setFieldStatus(item.name, 'fixed');
