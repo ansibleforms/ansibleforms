@@ -82,6 +82,21 @@ jobs:
           manifest-file: .release-please-manifest.json
           target-branch: ${{ github.ref_name }}
 
+      # release-please names nobody : the contributors are thanked in the changelog of the release
+      # pull request, the project's owners left out
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push' && steps.rp.outputs.release_created != 'true'
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Name the contributors in the changelog
+        if: github.event_name == 'push' && steps.rp.outputs.release_created != 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: node .github/scripts/credit-contributors.mjs
+
       # release-please titles the release v<version> while its tag is <version> : the title is the
       # tag, as in every AnsibleForms repository
       - name: Title the release as its tag

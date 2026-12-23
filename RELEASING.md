@@ -26,6 +26,8 @@ feature PR ──squash──▶ main ──▶ release-please updates the open 
    - bumps `server/package.json` and `server/package-lock.json` to the next version
    - adds the section for that version at the top of `CHANGELOG.md`
    - updates `.release-please-manifest.json`
+   The workflow then thanks the contributors: a line whose pull request came from someone who is
+   not an owner of the project ends with `thanks to @name` (`.github/scripts/credit-contributors.mjs`).
 3. That open pull request is the "unreleased" list: its diff shows exactly what the next
    release contains.
 4. **Merging it is the release.** The same workflow then creates the tag `x.y.z` (no `v`, like
