@@ -280,18 +280,36 @@ class Repository extends CrudModel {
 
   /**
    * Counts the repositories whose last pull failed and those whose last push failed, for the
-   * header's bell.
+   * header's bell. One turned off is none, as on the Summary page (findFailed).
    *
    * Returns:
    *   Promise<{pull: number, push: number}>: how many of each.
    */
   static async countFailed() {
     const res = await mysql.do(
-      "SELECT COALESCE(SUM(pull_status = 'failed'), 0) AS pull, COALESCE(SUM(push_status = 'failed'), 0) AS push FROM AnsibleForms.`repositories`",
+      "SELECT COALESCE(SUM(pull_status = 'failed'), 0) AS pull, COALESCE(SUM(push_status = 'failed'), 0) AS push FROM AnsibleForms.`repositories` WHERE " + ENABLED,
       [],
       true
     );
     return { pull: Number(res?.[0]?.pull) || 0, push: Number(res?.[0]?.push) || 0 };
+  }
+
+  /**
+   * The repositories whose last pull (or clone, reset) failed and those whose last push failed, by
+   * name, for the Summary page. One turned off is none : nothing pulls nor pushes it until it is
+   * turned on.
+   *
+   * Returns:
+   *   Promise<{pull: object[], push: object[]}>: them, each { id, name }.
+   */
+  static async findFailed() {
+    const rows = await mysql.do(
+      `SELECT id, name, pull_status, push_status FROM AnsibleForms.\`repositories\` WHERE (pull_status = 'failed' OR push_status = 'failed') AND ${ENABLED} ORDER BY name`,
+      [],
+      true
+    );
+    const failed = (column) => rows.filter((r) => r[column] === 'failed').map(({ id, name }) => ({ id, name }));
+    return { pull: failed('pull_status'), push: failed('push_status') };
   }
 
   // Override create to trigger clone after creation

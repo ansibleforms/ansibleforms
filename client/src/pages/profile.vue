@@ -1118,12 +1118,6 @@ async function changePassword() {
 </template>
 
 <style scoped lang="scss">
-/* a tab's count (a permission group's allowed of all), as a user's page's tabs */
-.af-tab-count {
-  background: var(--bs-secondary-bg);
-  color: var(--bs-secondary-color);
-  font-weight: 600;
-}
 // one width for the fields of every view (password, api token, preferences) ; in a form (and
 // the New token wizard's details) only its fields have that width, so their help text below can
 // use the whole width, as in the preferences cards

@@ -68,6 +68,63 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
     { width: 56, kind: 'menu' },
   ],
+  // the Summary's tabs (pages/admin/summary.vue) : a number, a date never give way
+  // Form, Schedule, Next Run, -
+  'summary/scheduled': [
+    { width: 248, head: 40, cell: 213 },
+    { width: 155, head: 77, cell: 125 },
+    { width: 236, head: 74, cell: 207, keep: true },
+    { kind: 'spacer' },
+  ],
+  // ID, Form, Job Type, Start Time, Duration, Launched By, -
+  'summary/running': [
+    { width: 77, head: 18, cell: 26, align: 'end', keep: true },
+    { width: 349, head: 40, cell: 268 },
+    { width: 128, head: 62, cell: 64, keep: true },
+    { width: 246, head: 76, cell: 207, keep: true },
+    { width: 135, head: 60, cell: 50, align: 'end', keep: true },
+    { width: 170, head: 90, cell: 94 },
+    { kind: 'spacer' },
+  ],
+  'summary/paused': [
+    { width: 77, head: 18, cell: 26, align: 'end', keep: true },
+    { width: 349, head: 40, cell: 268 },
+    { width: 128, head: 62, cell: 64, keep: true },
+    { width: 246, head: 76, cell: 207, keep: true },
+    { width: 135, head: 60, cell: 50, align: 'end', keep: true },
+    { width: 170, head: 90, cell: 94 },
+    { kind: 'spacer' },
+  ],
+  // ID, Form, Job Type, Start Time, Launched By, -
+  'summary/approve': [
+    { width: 77, head: 18, cell: 26, align: 'end', keep: true },
+    { width: 349, head: 40, cell: 268 },
+    { width: 128, head: 62, cell: 64, keep: true },
+    { width: 246, head: 76, cell: 207, keep: true },
+    { width: 170, head: 90, cell: 94 },
+    { kind: 'spacer' },
+  ],
+  // ID, Form, Job Type, Start Time, End Time, Duration, Launched By, -
+  'summary/success': [
+    { width: 77, head: 18, cell: 26, align: 'end', keep: true },
+    { width: 349, head: 40, cell: 268 },
+    { width: 128, head: 62, cell: 64, keep: true },
+    { width: 246, head: 76, cell: 207, keep: true },
+    { width: 246, head: 70, cell: 207, keep: true },
+    { width: 135, head: 60, cell: 50, align: 'end', keep: true },
+    { width: 170, head: 90, cell: 94 },
+    { kind: 'spacer' },
+  ],
+  'summary/failed': [
+    { width: 77, head: 18, cell: 26, align: 'end', keep: true },
+    { width: 349, head: 40, cell: 268 },
+    { width: 128, head: 62, cell: 64, keep: true },
+    { width: 246, head: 76, cell: 207, keep: true },
+    { width: 246, head: 70, cell: 207, keep: true },
+    { width: 135, head: 60, cell: 50, align: 'end', keep: true },
+    { width: 170, head: 90, cell: 94 },
+    { kind: 'spacer' },
+  ],
   // -, Username, Source, Description, Email, Last Sign-In, Groups, Roles, -, -
   users: [
     { width: 44, kind: 'check' },
@@ -336,6 +393,7 @@ const FIRST_TIME = {
   'topology/builders': 1,
   'topology/controllers': 1,
   'topology/runners': 3,
+  // the Summary : nothing to look at, its lists full
   tokens: 1,
   'ssh/known-hosts': Infinity,
   'audit-log': Infinity,

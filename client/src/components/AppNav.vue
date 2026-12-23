@@ -8,7 +8,7 @@
 
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useAppStore } from '@/stores/app';
-import { settingsMenu } from '@/lib/settingsMenu';
+import { settingsMenu, SETTINGS_HOME } from '@/lib/settingsMenu';
 import { mayOpen } from '@/lib/routePermission';
 import { useI18n } from 'vue-i18n';
 import Theme from '@/lib/Theme';
@@ -323,7 +323,7 @@ const menuOptions = computed(() => [
   // every job ; a status, a job, the scheduled and stored jobs are the jobs too : the link stays active on them
   { title: t('nav.jobs'), link: '/jobs/all', also: ['/jobs'], icon: 'history' },
   // every settings page (all under /settings) keeps Settings active, not its General page alone
-  { title: t('nav.settings'), link: '/settings/general', also: ['/settings'], icon: 'gear' },
+  { title: t('nav.settings'), link: SETTINGS_HOME, also: ['/settings'], icon: 'gear' },
   { title: t('nav.designer'), link: '/designer', icon: 'pen-to-square' },
 ]);
 const helpMenuOptions = computed(() => [
@@ -369,15 +369,14 @@ const menu = computed(() => {
   });
 
   // Settings : for a user who may open any settings page (the server log, the audit log, without
-  // the settings themselves) : to General, else to the first of them
-  const settingsPages = settingsMenu(t)
+  // the settings themselves) : to the first of them, the Summary for who may open it
+  const settingsPage = settingsMenu(t)
     .flatMap((s) => s.items)
-    .filter((i) => mayOpen(i.link, store?.profile?.options));
-  const settingsPage = settingsPages.find((i) => i.link === '/settings/general') || settingsPages[0];
+    .find((i) => mayOpen(i.link, store?.profile?.options));
   if (!settingsPage) {
-    m = m.filter((m) => m.link != '/settings/general');
+    m = m.filter((m) => m.link != SETTINGS_HOME);
   } else {
-    const settings = m.find((x) => x.link == '/settings/general');
+    const settings = m.find((x) => x.link == SETTINGS_HOME);
     if (settings) settings.link = settingsPage.link;
   }
   // the designer : switched on for the instance (Settings > Appearance > Links) and for the user

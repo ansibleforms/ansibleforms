@@ -586,6 +586,7 @@ export default {
       appearance: 'Aparença',
       logs: 'Registres',
     },
+    summary: 'Resum',
     topology: 'Topologia',
     resources: 'Recursos',
     ansibleForms: 'General',
@@ -858,6 +859,34 @@ export default {
     failedLoad: "No s'ha pogut carregar el registre d'auditoria",
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  summaryPage: {
+    title: 'Resum',
+    description: "Què s'està executant, com ha anat el dia i què requereix atenció.",
+    attention: 'Cal atenció',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: 'Tasques per avui',
+    running: 'Tasques en execució',
+    paused: 'Tasques en pausa',
+    approve: 'Tasques per aprovar',
+    succeeded: 'Tasques correctes avui',
+    failed: 'Tasques fallides avui',
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: 'No hi ha tasques programades per avui.',
+      running: 'No hi ha tasques en execució en aquest moment.',
+      paused: 'No hi ha tasques en pausa en aquest moment.',
+      approve: 'No hi ha tasques esperant aprovació.',
+      success: 'Avui no ha acabat bé cap tasca.',
+      failed: 'Avui no ha fallat cap tasca.',
+    },
+    form: 'Formulari',
+    warnings: 'Tasques acabades avui que requereixen atenció',
+    runnersPending: 'Runners esperant aprovació',
+    notConnected: 'No connectats',
+    diskFull: 'Disc gairebé ple',
+    checksWarning: 'Comprovacions amb avís',
+    failedLoad: "No s'ha pogut carregar el resum",
+  },
   topologyPage: {
     title: 'Topologia',
     description: 'El controlador, els seus runners i builders, i com està connectat cadascun.',

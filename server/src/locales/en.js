@@ -71,6 +71,7 @@ export default {
     failedCheck: "Failed to check the system health",
     failedResources: "Failed to read the server's resources",
     failedTopology: "Failed to read the topology",
+    failedSummary: "Failed to read the summary",
   },
   config: {
     failedGetFormsList: "Failed to get forms list",

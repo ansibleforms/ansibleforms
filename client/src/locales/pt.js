@@ -586,6 +586,7 @@ export default {
       appearance: 'Aparência',
       logs: 'Registos',
     },
+    summary: 'Resumo',
     topology: 'Topologia',
     resources: 'Recursos',
     ansibleForms: 'Geral',
@@ -858,6 +859,34 @@ export default {
     failedLoad: 'Falha ao carregar o registo de auditoria',
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  summaryPage: {
+    title: 'Resumo',
+    description: 'O que está em execução, como correu o dia e o que requer atenção.',
+    attention: 'Requer atenção',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: 'Tarefas previstas hoje',
+    running: 'Tarefas em execução',
+    paused: 'Tarefas em pausa',
+    approve: 'Tarefas por aprovar',
+    succeeded: 'Tarefas concluídas hoje',
+    failed: 'Tarefas falhadas hoje',
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: 'Não há tarefas agendadas para hoje.',
+      running: 'Não há tarefas em execução neste momento.',
+      paused: 'Não há tarefas em pausa neste momento.',
+      approve: 'Não há tarefas à espera de aprovação.',
+      success: 'Nenhuma tarefa foi bem-sucedida hoje.',
+      failed: 'Nenhuma tarefa falhou hoje.',
+    },
+    form: 'Formulário',
+    warnings: 'Tarefas terminadas hoje que requerem atenção',
+    runnersPending: 'Runners à espera de aprovação',
+    notConnected: 'Não ligados',
+    diskFull: 'Disco quase cheio',
+    checksWarning: 'Verificações com aviso',
+    failedLoad: 'Falha ao carregar o resumo',
+  },
   topologyPage: {
     title: 'Topologia',
     description: 'O controlador, os seus runners e builders, e como cada um está ligado.',

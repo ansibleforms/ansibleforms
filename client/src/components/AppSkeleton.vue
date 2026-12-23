@@ -52,6 +52,9 @@ function followsShown(path) {
 /*             'gauges' a dashboard's cards (Resources) : each a */
 /*                      title, a number, a bar, then a chart ;   */
 /*                      the last one facts                       */
+/*             'summary' the Summary : its lines that need        */
+/*                      attention, its numbers, its open table,   */
+/*                      as many rows as the last time             */
 /*             'topology' the Topology's graph : the controller,  */
 /*                      then the runners and builders, as many    */
 /*                      cards as the last time                    */
@@ -151,8 +154,10 @@ function followsShown(path) {
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EXPLORER_WIDTH, explorerColumns, explorerFolded } from '@/config/fileExplorer';
+import { pageShape } from '@/lib/pageShape';
+import { SUMMARY_TABS, firstSummaryTab } from '@/config/settingsTabs';
 import { resolveButton } from '@/lib/titleButtons';
-import { fitListColumns, listIsEmpty, listSkeletonRows } from '@/lib/listSkeleton';
+import { fitListColumns, listColumns, listIsEmpty, listSkeletonRows, listTotal } from '@/lib/listSkeleton';
 import { openingView } from '@/lib/topologyGraph';
 
 // INIT
@@ -181,6 +186,38 @@ const props = defineProps({
   fields: { type: Array, default: null },
   form: { type: Object, default: null },
   pager: { type: Object, default: null },
+});
+
+// the Summary as the last time : its notice's lines, its tabs with their counts (the schedules' not
+// theirs to see : no tab), the open one's table with the rows that fit ; an empty one says so
+const summaryLook = computed(() => {
+  if (props.shape !== 'summary') return null;
+  const known = listTotal('summary/running') !== null;
+  const tabs = SUMMARY_TABS.map((tab) => ({ ...tab, label: t(tab.label), count: listTotal(`summary/${tab.key}`) }))
+    .filter((tab) => tab.key !== 'scheduled' || tab.count !== null || !known)
+    .map((tab) => ({ ...tab, count: tab.count ?? undefined }));
+  const word = window.location.pathname.split('/summary/')[1] || firstSummaryTab(tabs);
+  const open = Math.max(
+    0,
+    tabs.findIndex((tab) => tab.key === word),
+  );
+  // the first time : those a window this tall holds under the tabs (measured : 546px, rows of 37px)
+  const fit = known ? listSkeletonRows('summary/fit') : Math.max(1, Math.floor((window.innerHeight - 546) / 37));
+  const empty = tabs[open].count === 0;
+  // its columns as wide as it was left with (with rows, or empty as now), else as usual ; an empty
+  // table's are as wide as their labels
+  // (the page's plain address opens the first tab with something, which may have been another one)
+  const usual = listColumns(`summary/${tabs[open].key}`);
+  const kept = pageShape(window.location.pathname)?.table?.columns;
+  const left = kept?.length === usual.length ? kept : null;
+  const asHead = (c) => (c.head ? { ...c, width: Math.max(101, c.head + 55) } : c);
+  return {
+    attention: listTotal('summary/attention') || 0,
+    tabs,
+    open,
+    columns: left && left.some((c) => c.cell) !== empty ? left : empty ? usual.map(asHead) : usual,
+    rows: Math.min(fit, tabs[open].count ?? fit),
+  };
 });
 
 // the topology's cards, for each column a number for each group : as many as the last time ; the
@@ -601,6 +638,39 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         </div>
       </div>
     </div>
+    <!-- the Summary (pages/admin/summary.vue) : its cards, at the same heights -->
+    <div v-else-if="shape === 'summary'" class="af-summary">
+      <div v-if="summaryLook.attention" class="af-notice">
+        <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 9rem"></div></div>
+        <ul class="af-notice-list list-unstyled">
+          <li v-for="i in summaryLook.attention" :key="i" class="af-sk-summary-label">
+            <div class="af-sk af-sk-cell" :style="{ width: `calc(${share(i)} * 0.4)` }"></div>
+          </li>
+        </ul>
+      </div>
+      <div class="af-summary-tiles">
+        <div v-for="tab in summaryLook.tabs" :key="tab.key" class="card af-summary-tile">
+          <div class="card-body">
+            <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 60%"></div></div>
+            <div class="af-summary-number"><div class="af-sk" style="width: 3rem; height: 2rem"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="af-summary-tables">
+        <AppSkeleton shape="tabs" :tabs="summaryLook.tabs" :activeTab="summaryLook.open" :delay="delay" />
+        <div class="card tab-card-flush-card" :class="{ 'af-summary-rows': summaryLook.rows }">
+          <div class="card-body">
+            <AppSkeleton
+              shape="table"
+              :count="summaryLook.rows"
+              :tableColumns="summaryLook.columns"
+              :empty="!summaryLook.rows"
+              :delay="delay"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
     <!-- the topology's graph (AppTopology), at the same size and place -->
     <div v-else-if="shape === 'topology'" class="af-sk-panel af-sk-graph af-topology-panel mb-0">
       <div class="af-sk-toolbar af-sk-graph-toolbar">
@@ -836,6 +906,15 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   background-size: 300% 100%;
   animation: af-sk-shimmer 1.4s ease-in-out infinite;
 }
+/* on a notice (the Summary's Needs attention) : its bars in the notice's own orange */
+.af-notice .af-sk {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--af-notice-dark) 32%, transparent) 0%,
+    color-mix(in srgb, var(--af-notice-dark) 16%, transparent) 40%,
+    color-mix(in srgb, var(--af-notice-dark) 32%, transparent) 80%
+  );
+}
 @keyframes af-sk-shimmer {
   0% {
     background-position: 100% 0;
@@ -929,6 +1008,15 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
 }
 .af-sk-gauge-detail + .af-sk-gauge-fact {
   margin-top: 2.75rem;
+}
+/* ------------------------------------------------------------------ */
+/* the Summary : a number's label                                     */
+/* ------------------------------------------------------------------ */
+.af-sk-summary-label {
+  display: flex;
+  align-items: center;
+  /* a line of text : a number's label is smaller in a smaller window */
+  height: 1.5em;
 }
 /* ------------------------------------------------------------------ */
 /* the topology : a column's title, a card's three lines              */

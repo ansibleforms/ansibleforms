@@ -221,6 +221,7 @@ function logFilters(locale) {
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   status: ['search', 'refreshStatus'],
+  summary: ['search', 'refreshStatus'],
   resources: ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
   defaults: ['search', SAVE],
@@ -238,6 +239,7 @@ export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
 const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },
   // its cards are its own, no card around them
+  summary: { shape: 'summary', bare: true, fill: true },
   resources: { shape: 'gauges', count: 3, bare: true },
   topology: { shape: 'topology', bare: true, fill: true },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
@@ -338,7 +340,8 @@ function settingsPage(words, path, section, t, locale) {
     filters: !tabList && page === 'server-log' ? logFilters(typeof locale === 'string' ? locale : locale?.value) : null,
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],
     bare: !!SETTINGS_SHAPES[page]?.bare,
-    // the server log fills the window, its card the scrolling pane ; the topology, its graph
+    // the server log fills the window, its card the scrolling pane ; the topology, its graph,
+    // the summary, its tables
     fill: page === 'server-log' || !!SETTINGS_SHAPES[page]?.fill,
   };
 }

@@ -578,6 +578,7 @@ export default {
       appearance: '外観',
       logs: 'ログ',
     },
+    summary: '概要',
     topology: 'トポロジー',
     resources: 'リソース',
     ansibleForms: '全般',
@@ -850,6 +851,34 @@ export default {
     failedLoad: '監査ログの読み込みに失敗しました',
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  summaryPage: {
+    title: '概要',
+    description: '実行中のジョブ、今日の結果、対応が必要な項目です。',
+    attention: '要対応',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: '今日の予定ジョブ',
+    running: '実行中のジョブ',
+    paused: '一時停止中のジョブ',
+    approve: '承認待ちのジョブ',
+    succeeded: '今日成功したジョブ',
+    failed: '今日失敗したジョブ',
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: '今日の予定ジョブはありません。',
+      running: '現在実行中のジョブはありません。',
+      paused: '現在一時停止中のジョブはありません。',
+      approve: '承認待ちのジョブはありません。',
+      success: '今日成功したジョブはありません。',
+      failed: '今日失敗したジョブはありません。',
+    },
+    form: 'フォーム',
+    warnings: '今日終了した要対応のジョブ',
+    runnersPending: '承認待ちのランナー',
+    notConnected: '未接続',
+    diskFull: 'ディスクの空きがわずかです',
+    checksWarning: '警告のあるチェック',
+    failedLoad: '概要を読み込めませんでした',
+  },
   topologyPage: {
     title: 'トポロジー',
     description: 'コントローラーとそのランナー、ビルダー、それぞれの接続状態です。',

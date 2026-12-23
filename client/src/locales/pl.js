@@ -586,6 +586,7 @@ export default {
       appearance: 'Wygląd',
       logs: 'Dzienniki',
     },
+    summary: 'Podsumowanie',
     topology: 'Topologia',
     resources: 'Zasoby',
     ansibleForms: 'Ogólne',
@@ -858,6 +859,34 @@ export default {
     failedLoad: 'Nie udało się wczytać dziennika audytu',
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  summaryPage: {
+    title: 'Podsumowanie',
+    description: 'Co teraz działa, jak minął dzień i co wymaga uwagi.',
+    attention: 'Wymaga uwagi',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: 'Zadania na dziś',
+    running: 'Uruchomione zadania',
+    paused: 'Wstrzymane zadania',
+    approve: 'Zadania do akceptacji',
+    succeeded: 'Udane zadania dziś',
+    failed: 'Nieudane zadania dziś',
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: 'Na dziś nie zaplanowano żadnych zadań.',
+      running: 'Obecnie nie są uruchomione żadne zadania.',
+      paused: 'Obecnie nie ma wstrzymanych zadań.',
+      approve: 'Żadne zadania nie oczekują na zatwierdzenie.',
+      success: 'Dzisiaj żadne zadanie nie zakończyło się pomyślnie.',
+      failed: 'Dzisiaj żadne zadanie nie zakończyło się błędem.',
+    },
+    form: 'Formularz',
+    warnings: 'Zadania zakończone dziś, które wymagają uwagi',
+    runnersPending: 'Runnery oczekujące na zatwierdzenie',
+    notConnected: 'Niepołączone',
+    diskFull: 'Dysk prawie pełny',
+    checksWarning: 'Kontrole z ostrzeżeniem',
+    failedLoad: 'Nie udało się wczytać podsumowania',
+  },
   topologyPage: {
     title: 'Topologia',
     description: 'Kontroler, jego runnery i buildery oraz stan połączenia każdego z nich.',

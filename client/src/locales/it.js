@@ -585,6 +585,7 @@ export default {
       appearance: 'Aspetto',
       logs: 'Log',
     },
+    summary: 'Riepilogo',
     topology: 'Topologia',
     resources: 'Risorse',
     ansibleForms: 'Generale',
@@ -857,6 +858,34 @@ export default {
     failedLoad: 'Impossibile caricare il registro di audit',
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  summaryPage: {
+    title: 'Riepilogo',
+    description: "Cosa è in esecuzione, com'è andata oggi e cosa richiede attenzione.",
+    attention: 'Richiede attenzione',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: 'Job pianificati per oggi',
+    running: 'Job in esecuzione',
+    paused: 'Job in pausa',
+    approve: 'Job da approvare',
+    succeeded: 'Job riusciti oggi',
+    failed: 'Job falliti oggi',
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: 'Non ci sono job pianificati per oggi.',
+      running: 'Non ci sono job in esecuzione al momento.',
+      paused: 'Non ci sono job in pausa al momento.',
+      approve: 'Non ci sono job in attesa di approvazione.',
+      success: 'Nessun job è riuscito oggi.',
+      failed: 'Nessun job è fallito oggi.',
+    },
+    form: 'Modulo',
+    warnings: 'Job terminati oggi che richiedono attenzione',
+    runnersPending: 'Runner in attesa di approvazione',
+    notConnected: 'Non connessi',
+    diskFull: 'Disco quasi pieno',
+    checksWarning: 'Controlli con avviso',
+    failedLoad: 'Impossibile caricare il riepilogo',
+  },
   topologyPage: {
     title: 'Topologia',
     description: 'Il controller, i suoi runner e builder, e come ognuno è connesso.',

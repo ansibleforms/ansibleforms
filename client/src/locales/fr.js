@@ -588,6 +588,7 @@ export default {
       appearance: 'Apparence',
       logs: 'Journaux',
     },
+    summary: 'Résumé',
     topology: 'Topologie',
     resources: 'Ressources',
     ansibleForms: 'Général',
@@ -860,6 +861,34 @@ export default {
     failedLoad: "Échec du chargement du journal d'audit",
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  summaryPage: {
+    title: 'Résumé',
+    description: "Ce qui s'exécute, le bilan du jour et ce qui requiert votre attention.",
+    attention: 'Requiert une attention',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: "Jobs prévus aujourd'hui",
+    running: 'Jobs en cours',
+    paused: 'Jobs en pause',
+    approve: 'Jobs à approuver',
+    succeeded: "Jobs réussis aujourd'hui",
+    failed: "Jobs échoués aujourd'hui",
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: "Aucun job n'est prévu pour aujourd'hui.",
+      running: "Aucun job n'est en cours pour le moment.",
+      paused: "Aucun job n'est en pause pour le moment.",
+      approve: "Aucun job n'est en attente d'approbation.",
+      success: "Aucun job n'a réussi aujourd'hui.",
+      failed: "Aucun job n'a échoué aujourd'hui.",
+    },
+    form: 'Formulaire',
+    warnings: "Jobs terminés aujourd'hui qui requièrent une attention",
+    runnersPending: "Runners en attente d'approbation",
+    notConnected: 'Non connectés',
+    diskFull: 'Disque presque plein',
+    checksWarning: 'Vérifications avec avertissement',
+    failedLoad: 'Impossible de charger le résumé',
+  },
   topologyPage: {
     title: 'Topologie',
     description: 'Le contrôleur, ses runners et builders, et comment chacun est connecté.',

@@ -1824,6 +1824,51 @@ Job.countPaused = async function (user) {
   );
   return Number(res?.[0]?.count) || 0;
 };
+/**
+ * The jobs a user sees, at a glance (Settings > Overview > Summary) : the main jobs, not a
+ * multistep job's steps.
+ *
+ * Args:
+ *   user (object): the caller ; without seeing every job, their own and those they may approve.
+ *   since (Date): when today started.
+ *
+ * Returns:
+ *   Promise<object>: { today, jobs } :
+ *     today, the count per status : running, paused and approve as they are now, success, warning
+ *     and failed as they ended today ;
+ *     jobs, those counted, by status (warning aside), the last ones first : 100 of each at most,
+ *     more than any window shows.
+ */
+Job.summary = async function (user, since) {
+  let mine = "";
+  let vars = [];
+  if (!seesAllJobs(user)) {
+    const approver = await approverCondition(user);
+    mine = " AND ((user=? AND user_type=?) OR " + approver.sql + ")";
+    vars = [user.username || "", user.type || "", ...approver.params];
+  }
+  const from = "FROM AnsibleForms.`jobs` WHERE parent_id IS NULL";
+  const counts = await mysql.do(
+    `SELECT status, COUNT(*) AS count ${from} AND (status IN ('running','paused','approve') OR (status IN ('success','warning','failed') AND end >= ?))${mine} GROUP BY status`,
+    [since, ...vars],
+    true
+  );
+  const today = { running: 0, paused: 0, approve: 0, success: 0, warning: 0, failed: 0 };
+  for (const row of counts || []) today[row.status] = Number(row.count) || 0;
+  // the jobs of each status that has some
+  const list = async (status, ended) => {
+    if (!today[status]) return [];
+    return await mysql.do(
+      `SELECT id, form, status, start, end, user, user_type, job_type, runner_kind, check_mode, paused_seconds, TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause ${from} AND status=?${ended ? " AND end >= ?" : ""}${mine} ORDER BY ${ended ? "end DESC, " : ""}id DESC LIMIT 100`,
+      [status, ...(ended ? [since] : []), ...vars],
+      true
+    ) || [];
+  };
+  const [running, paused, approve, success, failed] = await Promise.all([
+    list("running"), list("paused"), list("approve"), list("success", true), list("failed", true),
+  ]);
+  return { today, jobs: { running, paused, approve, success, failed } };
+};
 Job.findApprovals = async function (user) {
   logger.debug("Finding all approval jobs");
   var count = 0;

@@ -49,6 +49,71 @@
   }
 }
 
+/* ─── a notice above a page's content : what waits for someone ──────────────── */
+/* the review's orange, framed (components/AppNotice.vue) */
+.af-notice {
+  --af-notice-dark: #c24e05;
+  position: relative;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  /* a dark orange border all around */
+  border: 1px solid var(--af-notice-dark);
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--af-approve) 8%, transparent);
+  /* one that opens something as a whole */
+  &[role='button'] {
+    cursor: pointer;
+    &:hover {
+      background: color-mix(in srgb, var(--af-approve) 14%, transparent);
+    }
+  }
+}
+[data-bs-theme='dark'] .af-notice {
+  --af-notice-dark: #ff8a3d;
+}
+/* the title, then the hint beside it (under it when there is no room) */
+.af-notice-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+}
+/* its title in a darker orange, readable on the light one */
+.af-notice-title {
+  color: var(--af-notice-dark);
+}
+/* its × : in the corner, level with the title and in its orange ; no line moved by it */
+.btn.af-notice-close {
+  position: absolute;
+  top: 0.6875rem;
+  right: 0.3125rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  color: var(--af-notice-dark);
+  font-size: 1.0625rem;
+  line-height: 1;
+  &:hover {
+    opacity: 0.7;
+  }
+}
+/* the lines, their bullets and their links in the title's orange */
+.af-notice-list {
+  color: var(--af-notice-dark);
+  margin: 0.375rem 0 0;
+  padding-left: 1.25rem;
+  li + li {
+    margin-top: 0.125rem;
+  }
+  /* a name that opens its own : underlined under the pointer only */
+  a {
+    color: inherit;
+    text-decoration: none;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
 /* ─── a host's result's details (AppTaskResult) ─────────────────────────────── */
 .af-result-facts {
   gap: 0.4rem 1.5rem;

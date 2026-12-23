@@ -19,7 +19,7 @@ import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
 import getSettings from '@/config/settings';
 import { useAppStore } from '@/stores/app';
-import { useLiveEvent } from '@/composables/useLiveEvent';
+import { useApprovalReviews } from '@/composables/useApprovalReviews';
 
 const { t } = useI18n();
 const store = useAppStore();
@@ -30,14 +30,10 @@ const list = ref(null);
 const canManage = computed(() => !!store.profile?.options?.manageBuilders);
 
 // ─── the builders waiting for approval : the notice above the list ───────────
-const pending = ref([]);
-const reviewing = ref(null);
-
-/** Reads the builders that asked to join and wait for approval. */
-async function loadPending() {
-  const res = await axios.get('/api/v2/runner/?type=builder').catch(() => null);
-  pending.value = (res?.data?.records || []).filter((r) => Number(r.pending));
-}
+const { pending, reviewing, loadPending, reviewAll, reviewOne, closeReview, decided } = useApprovalReviews(
+  '/api/v2/runner/?type=builder',
+  list,
+);
 
 /**
  * What a builder waiting for approval said of itself : its host or address, its fingerprint.
@@ -57,19 +53,6 @@ function detailsOf(r) {
   }
   return t('designer.rte.askedFrom', { host: i.host || i.ip || '?', fingerprint: i.fingerprint || '?' });
 }
-
-/** After an approval or a rejection : the notice and the list read again. */
-async function decided() {
-  reviewing.value = null;
-  await loadPending();
-  list.value?.loadItems();
-}
-
-// a builder changed elsewhere (asked to join, approved, its socket up or down)
-useLiveEvent('runners', async () => {
-  await loadPending();
-  list.value?.loadItems(false);
-});
 
 // ─── Test connection : its socket ─────────────────────────────────────────────
 const tests = ref({});
@@ -111,26 +94,25 @@ onMounted(async () => {
     >
       <!-- the builders waiting for approval : a notice above the list, each one reviewed -->
       <template v-if="pending.length" #aboveCard>
-        <div class="alert alert-warning">
-          <div class="fw-bold mb-1">
-            <FaIcon icon="hourglass-half" class="me-2" />{{
-              t('settings.builders.waitingNotice', { count: pending.length }, pending.length)
-            }}
-          </div>
-          <ul class="mb-0">
-            <li v-for="r in pending" :key="r.id">
-              <a href="#" class="fw-semibold" @click.prevent="reviewing = r">{{ r.name }}</a>
-              <span class="text-body-secondary small ms-2">{{ detailsOf(r) }}</span>
-            </li>
-          </ul>
-        </div>
+        <AppNotice
+          :title="t('settings.builders.waitingNotice', { count: pending.length }, pending.length)"
+          :hint="t('settings.runners.waitingHint', pending.length)"
+          :items="pending.map((r) => ({ key: r.id, r }))"
+          clickable
+          @open="reviewAll()"
+        >
+          <template #item="{ item: { r } }">
+            <a href="#" class="fw-semibold" @click.prevent.stop="reviewOne(r)" @keydown.enter.stop>{{ r.name }}</a>
+          </template>
+          <template #detail="{ item: { r } }">{{ detailsOf(r) }}</template>
+        </AppNotice>
       </template>
     </AppAdminMulti>
     <AppRunnerApproval
       v-if="reviewing"
       :key="reviewing.id"
       :runner="reviewing"
-      @close="reviewing = null"
+      @close="closeReview()"
       @decided="decided"
     />
   </AppSettingsPage>

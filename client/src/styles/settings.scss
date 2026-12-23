@@ -93,6 +93,132 @@
   margin-bottom: 0.25rem;
 }
 
+// the Summary (pages/admin/summary.vue) and its grey copy while it loads (AppSkeleton 'summary')
+// its tables go down to the window's bottom, as the topology's graph (af-fill-page)
+.af-summary,
+.af-skeleton:has(> .af-summary) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+.af-summary {
+  gap: 1rem;
+  // the room under it its own (AppSettings' .af-bare-content gives it) : kept at the end of a page longer
+  // than a low window too
+  margin-bottom: -1rem;
+  padding-bottom: 1rem;
+}
+// the notice : the grid's gap is its margin
+.af-summary > .af-notice {
+  margin-bottom: 0;
+}
+.af-summary-tiles {
+  // side by side, however many (the schedules only for who may see them) ; three in a row in a smaller
+  // window, their labels whole
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  @media (max-width: 1879.98px) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.af-summary-tile {
+  // six in a row : their labels smaller, whole
+  font-size: 0.9125rem;
+  > .card-body {
+    // (none at the right : a system with a wider font needs it for the longest labels)
+    padding-inline: 1rem 0;
+    // as much under the number as over the label
+    padding-bottom: 0.875rem;
+  }
+  color: inherit;
+  text-decoration: none;
+}
+.af-summary-number {
+  display: flex;
+  align-items: center;
+  margin-top: 0.1875rem;
+  height: 3rem;
+  font-size: 2.5rem;
+  // two rows of cards : lower
+  @media (max-width: 1879.98px) {
+    height: 2.25rem;
+    font-size: 2rem;
+  }
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+// each in its status's colour : its border, its icon and its number, and a light tint behind
+.af-summary-tile {
+  border-color: var(--af-tile, var(--bs-border-color));
+  background: color-mix(in srgb, var(--af-tile, transparent) 10%, var(--bs-body-bg));
+}
+a.af-summary-tile:hover {
+  background: color-mix(in srgb, var(--af-tile) 18%, var(--bs-body-bg));
+}
+// the one whose tab is open : a thicker border, inwards
+.af-summary-tile.active {
+  background: color-mix(in srgb, var(--af-tile) 18%, var(--bs-body-bg));
+  box-shadow: inset 0 0 0 3px var(--af-tile);
+}
+.af-summary-icon,
+.af-summary-number {
+  color: var(--af-tile);
+}
+.af-summary-scheduled {
+  --af-tile: #0e8a9c;
+}
+[data-bs-theme='dark'] .af-summary-scheduled {
+  --af-tile: #2bb3c7;
+}
+.af-summary-running {
+  --af-tile: #0078d4;
+}
+[data-bs-theme='dark'] .af-summary-running {
+  --af-tile: #338ced;
+}
+// yellow, not the approvals' orange beside it
+.af-summary-paused {
+  --af-tile: #a67c00;
+}
+[data-bs-theme='dark'] .af-summary-paused {
+  --af-tile: #e6b422;
+}
+.af-summary-approve {
+  --af-tile: var(--af-approve);
+}
+.af-summary-success {
+  --af-tile: var(--bs-success);
+}
+.af-summary-failed {
+  --af-tile: var(--bs-danger);
+}
+// the tabs and their card : down to the window's bottom, with the rows that fit (admin/summary.vue) ;
+// in a very low window they keep a few rows, and the page scrolls
+.af-summary-tables {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 13.25rem;
+  // six on one line, with counts of a few digits
+  .nav-link {
+    padding-inline: 0.75rem;
+  }
+  > .card {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  // with rows it ends after the last one ; an empty one goes down to the window's bottom
+  > .card.af-summary-rows {
+    flex: 0 1 auto;
+  }
+}
+
 /* a dashboard's cards (Settings > Resources, and their placeholders in AppSkeleton) : three side by
    side, each its own column also when the search leaves fewer ; too narrow for three beside the
    menu, one under the other */

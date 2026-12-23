@@ -95,6 +95,9 @@ export const MENUS = {
   // not a menu : the shapes of the pages last left, by address (lib/pageShape.js), the newest 30
   pageShapes: (shapes) =>
     shapes && typeof shapes === 'object' ? Object.fromEntries(Object.entries(shapes).slice(-30)) : null,
+  // not a menu : the checks the Summary said last (pages/admin/summary.vue), there at once while they
+  // are read again
+  healthChecks: (checks) => (Array.isArray(checks) ? checks : null),
   // not a menu : the page size each named pager last fitted to the screen (components/BsPagination),
   // so a list read page by page (the audit log) asks the server for that many at once
   pageSizes: (sizes) =>

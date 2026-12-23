@@ -35,6 +35,8 @@ describe("Repository.countFailed", () => {
     expect(await Repository.countFailed()).toEqual({ pull: 2, push: 1 });
     expect(queries[0].sql).toContain("pull_status = 'failed'");
     expect(queries[0].sql).toContain("push_status = 'failed'");
+    // one turned off is none
+    expect(queries[0].sql).toContain("COALESCE(enabled, 1) = 1");
   });
 
   test("no repository : zero of each", async () => {

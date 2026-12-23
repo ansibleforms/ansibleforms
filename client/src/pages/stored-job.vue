@@ -543,12 +543,6 @@ onMounted(async () => {
 .af-stored-field {
   max-width: 40rem;
 }
-/* the count of a tab : small and grey, as the menus' badges */
-.af-tab-count {
-  background: var(--bs-secondary-bg);
-  color: var(--bs-secondary-color);
-  font-weight: 600;
-}
 /* the tab ends a little above the card's edge, as every record's page (24px in all) */
 .af-stored-tab {
   padding-bottom: 0.5rem;

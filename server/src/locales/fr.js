@@ -76,6 +76,7 @@ export default {
     failedCheck: "Échec de la vérification de l'état du système",
     failedResources: "Échec de la lecture des ressources du serveur",
     failedTopology: "Échec de la lecture de la topologie",
+    failedSummary: "Échec de la lecture du résumé",
   },
   config: {
     failedGetFormsList: "Echec de la recuperation de la liste des formulaires",

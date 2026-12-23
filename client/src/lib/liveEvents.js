@@ -42,7 +42,7 @@ let started = false;
 function deliver(name) {
   const targets =
     name === RESYNC ? [...listeners.values()].flatMap((set) => [...set]) : [...(listeners.get(name) || [])];
-  for (const listener of targets) listener.hear();
+  for (const listener of targets) listener.hear(name === RESYNC);
 }
 
 /**
@@ -51,22 +51,28 @@ function deliver(name) {
  *
  * Args:
  *   fn (function): what to do when it changed.
+ *   onOpen (function): what to do when the stream only (re)opened ; none : fn too.
  *
  * Returns:
- *   object: { hear, stop }.
+ *   object: { hear (true for a stream that only (re)opened), stop }.
  */
-function throttled(fn) {
+function throttled(fn, onOpen = fn) {
   let last = 0;
   let timer = null;
+  // whether it changed, in what was heard since the last run
+  let changed = false;
   const run = () => {
     last = Date.now();
     timer = null;
+    const act = changed ? fn : onOpen;
+    changed = false;
     Promise.resolve()
-      .then(fn)
+      .then(() => act())
       .catch(() => {});
   };
   return {
-    hear() {
+    hear(opened = false) {
+      if (!opened) changed = true;
       if (timer) return;
       const wait = last + 1000 - Date.now();
       if (wait <= 0) run();
@@ -202,12 +208,14 @@ function stop() {
  * Args:
  *   name (string): what to hear - 'jobs'.
  *   fn (function): what to do, at most once a second.
+ *   onOpen (function): what to do instead when the stream only (re)opened, for one who has just
+ *     read what it shows ; none : fn.
  *
  * Returns:
  *   function: stops listening.
  */
-export function listen(name, fn) {
-  const listener = throttled(fn);
+export function listen(name, fn, onOpen) {
+  const listener = throttled(fn, onOpen);
   if (!listeners.has(name)) listeners.set(name, new Set());
   listeners.get(name).add(listener);
   start();

@@ -576,6 +576,7 @@ export default {
       appearance: 'Appearance',
       logs: 'Logs',
     },
+    summary: 'Summary',
     topology: 'Topology',
     resources: 'Resources',
     ansibleForms: 'General',
@@ -846,6 +847,35 @@ export default {
     emptyHint: 'The trail starts when this version is installed, so it holds nothing from before that.',
     refresh: 'Refresh',
     failedLoad: 'Failed to load the audit log',
+  },
+  // Settings > Overview > Summary (pages/admin/summary.vue)
+  summaryPage: {
+    title: 'Summary',
+    description: 'What runs now, how today went, and what needs attention.',
+    attention: 'Needs attention',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: 'Jobs scheduled for today',
+    running: 'Running jobs',
+    paused: 'Paused jobs',
+    approve: 'Jobs waiting for approval',
+    succeeded: 'Successful jobs today',
+    failed: 'Failed jobs today',
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: 'There are no jobs scheduled for today.',
+      running: 'There are no jobs running at the moment.',
+      paused: 'There are no paused jobs at the moment.',
+      approve: 'There are no jobs waiting for approval.',
+      success: 'No jobs have succeeded today.',
+      failed: 'No jobs have failed today.',
+    },
+    form: 'Form',
+    warnings: 'Jobs ended today that need attention',
+    runnersPending: 'Runners waiting for approval',
+    notConnected: 'Not connected',
+    diskFull: 'Disk almost full',
+    checksWarning: 'Checks with a warning',
+    failedLoad: 'Failed to load the summary',
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
   topologyPage: {

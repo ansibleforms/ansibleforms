@@ -569,6 +569,7 @@ export default {
       appearance: '外观',
       logs: '日志',
     },
+    summary: '摘要',
     topology: '拓扑',
     resources: '资源',
     ansibleForms: '常规',
@@ -840,6 +841,34 @@ export default {
     failedLoad: '加载审计日志失败',
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  summaryPage: {
+    title: '摘要',
+    description: '当前运行的内容、今天的结果以及需要关注的事项。',
+    attention: '需要关注',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: '今日计划的作业',
+    running: '正在运行的作业',
+    paused: '已暂停的作业',
+    approve: '等待审批的作业',
+    succeeded: '今日成功的作业',
+    failed: '今日失败的作业',
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: '今天没有计划的作业。',
+      running: '目前没有正在运行的作业。',
+      paused: '目前没有已暂停的作业。',
+      approve: '目前没有等待审批的作业。',
+      success: '今天没有成功的作业。',
+      failed: '今天没有失败的作业。',
+    },
+    form: '表单',
+    warnings: '今天结束且需要关注的作业',
+    runnersPending: '等待审批的运行器',
+    notConnected: '未连接',
+    diskFull: '磁盘即将用满',
+    checksWarning: '有警告的检查',
+    failedLoad: '加载摘要失败',
+  },
   topologyPage: {
     title: '拓扑',
     description: '控制器及其运行器和构建器，以及各自的连接状态。',

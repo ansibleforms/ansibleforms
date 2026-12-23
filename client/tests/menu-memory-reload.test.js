@@ -102,6 +102,7 @@ describe('every left menu has its copy', () => {
     expect(Object.keys(MENUS).sort()).toEqual([
       'designerCounts',
       'forms',
+      'healthChecks',
       'jobs',
       'jobsFuture',
       'pageShapes',

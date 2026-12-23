@@ -71,6 +71,7 @@ export default {
     failedCheck: "Controllo dello stato del sistema non riuscito",
     failedResources: "Lettura delle risorse del server non riuscita",
     failedTopology: "Lettura della topologia non riuscita",
+    failedSummary: "Lettura del riepilogo non riuscita",
   },
   config: {
     failedGetFormsList: "Impossibile ottenere l'elenco dei moduli",

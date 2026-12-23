@@ -586,6 +586,7 @@ export default {
       appearance: 'Uiterlijk',
       logs: 'Logboeken',
     },
+    summary: 'Samenvatting',
     topology: 'Topologie',
     resources: 'Resources',
     ansibleForms: 'Algemeen',
@@ -858,6 +859,34 @@ export default {
     failedLoad: 'Kan het auditlogboek niet laden',
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  summaryPage: {
+    title: 'Samenvatting',
+    description: 'Wat er nu loopt, hoe vandaag ging en wat aandacht vraagt.',
+    attention: 'Vraagt aandacht',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: 'Geplande jobs vandaag',
+    running: 'Lopende jobs',
+    paused: 'Gepauzeerde jobs',
+    approve: 'Jobs ter goedkeuring',
+    succeeded: 'Geslaagde jobs vandaag',
+    failed: 'Mislukte jobs vandaag',
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: 'Er zijn geen jobs gepland voor vandaag.',
+      running: 'Er zijn op dit moment geen lopende jobs.',
+      paused: 'Er zijn op dit moment geen gepauzeerde jobs.',
+      approve: 'Er wachten geen jobs op goedkeuring.',
+      success: 'Er zijn vandaag geen jobs geslaagd.',
+      failed: 'Er zijn vandaag geen jobs mislukt.',
+    },
+    form: 'Formulier',
+    warnings: 'Vandaag beëindigde jobs die aandacht vragen',
+    runnersPending: 'Runners die op goedkeuring wachten',
+    notConnected: 'Niet verbonden',
+    diskFull: 'Schijf bijna vol',
+    checksWarning: 'Controles met waarschuwing',
+    failedLoad: 'Kan de samenvatting niet laden',
+  },
   topologyPage: {
     title: 'Topologie',
     description: 'De controller, zijn runners en builders, en hoe elk verbonden is.',

@@ -12,6 +12,8 @@ import { runsBeforeEnd, endMoment } from "../../lib/scheduleEnd.js";
 
 // how many runs a rrule's preview shows : three, on one line in a dialog, as a cron's (BsCron)
 const PREVIEW_RUNS = 3;
+// how far ahead the coming runs are listed : a day, the longest one (the clock goes back)
+const UPCOMING_MAX_MS = 25 * 3600 * 1000;
 
 const scheduleController = {
   async find(req, res) {
@@ -145,6 +147,27 @@ const scheduleController = {
         }
       }
       return res.json(RestResult.single({ valid: !errors.length, errors, timezone: errors.length ? null : zoneOf(rrule), next, ended }));
+    } catch (err) {
+      Errors.ReturnError(res, err);
+    }
+  },
+
+  /**
+   * GET /schedule/upcoming : every run the schedules have ahead up to a moment, one entry per run
+   * (an hourly schedule : one per hour), the next one first.
+   *
+   * Args:
+   *   req (object): the request, ?until=<a moment, within the next 25 hours>.
+   *   res (object): the response, the list of { id, name, form, next_run }.
+   */
+  async upcoming(req, res) {
+    try {
+      const until = Date.parse(req.query?.until);
+      // (a comparison with no moment is false too)
+      if (!(until > Date.now() && until <= Date.now() + UPCOMING_MAX_MS)) {
+        throw new Errors.BadRequestError("until must be a moment within the next 25 hours.");
+      }
+      return res.json(RestResult.list(await Schedule.upcoming(new Date(until))));
     } catch (err) {
       Errors.ReturnError(res, err);
     }

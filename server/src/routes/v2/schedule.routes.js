@@ -9,6 +9,8 @@ router.post('/', scheduleController.create);
 router.get('/repositories', scheduleController.repositories);
 // a rrule checked, and its next runs (read only : a GET, never audited)
 router.get('/rrule', scheduleController.previewRrule);
+// every run ahead up to a moment, one entry per run
+router.get('/upcoming', scheduleController.upcoming);
 // Retrieve a single schedule with id
 router.get('/:id', scheduleController.findById);
 // Update a schedule with id

@@ -639,12 +639,6 @@ defineExpose({
   </AppSettings>
 </template>
 <style scoped>
-/* the count of a tab : small and grey, as the record pages' */
-.af-tab-count {
-  background: var(--bs-secondary-bg);
-  color: var(--bs-secondary-color);
-  font-weight: 600;
-}
 /* every field one width, as on the other settings pages : across the whole card, its value sat
    far from its label, and two or three to a row they were each another width. 20rem fits the
    narrowest column (three to a row), so the fields of a tab line up */

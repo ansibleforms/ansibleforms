@@ -588,6 +588,7 @@ export default {
       appearance: 'Erscheinungsbild',
       logs: 'Protokolle',
     },
+    summary: 'Zusammenfassung',
     topology: 'Topologie',
     resources: 'Ressourcen',
     ansibleForms: 'Allgemein',
@@ -860,6 +861,34 @@ export default {
     failedLoad: 'Audit-Protokoll konnte nicht geladen werden',
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  summaryPage: {
+    title: 'Zusammenfassung',
+    description: 'Was gerade läuft, wie der Tag verlief und was Aufmerksamkeit erfordert.',
+    attention: 'Erfordert Aufmerksamkeit',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: 'Für heute geplante Jobs',
+    running: 'Laufende Jobs',
+    paused: 'Pausierte Jobs',
+    approve: 'Zu genehmigende Jobs',
+    succeeded: 'Erfolgreiche Jobs heute',
+    failed: 'Fehlerhafte Jobs heute',
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: 'Für heute sind keine Jobs geplant.',
+      running: 'Zurzeit laufen keine Jobs.',
+      paused: 'Zurzeit sind keine Jobs pausiert.',
+      approve: 'Zurzeit warten keine Jobs auf Genehmigung.',
+      success: 'Heute war kein Job erfolgreich.',
+      failed: 'Heute ist kein Job fehlgeschlagen.',
+    },
+    form: 'Formular',
+    warnings: 'Heute beendete Jobs, die Aufmerksamkeit erfordern',
+    runnersPending: 'Runner, die auf Genehmigung warten',
+    notConnected: 'Nicht verbunden',
+    diskFull: 'Festplatte fast voll',
+    checksWarning: 'Prüfungen mit Warnung',
+    failedLoad: 'Die Zusammenfassung konnte nicht geladen werden',
+  },
   topologyPage: {
     title: 'Topologie',
     description: 'Der Controller, seine Runner und Builder und wie jeder verbunden ist.',

@@ -586,6 +586,7 @@ export default {
       appearance: 'Apariencia',
       logs: 'Registros',
     },
+    summary: 'Resumen',
     topology: 'Topología',
     resources: 'Recursos',
     ansibleForms: 'General',
@@ -858,6 +859,34 @@ export default {
     failedLoad: 'No se pudo cargar el registro de auditoría',
   },
   // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  summaryPage: {
+    title: 'Resumen',
+    description: 'Qué se está ejecutando, cómo ha ido el día y qué requiere atención.',
+    attention: 'Requiere atención',
+    // the cards and their tabs : each whole on a card, six in a row
+    scheduled: 'Jobs previstos para hoy',
+    running: 'Jobs en ejecución',
+    paused: 'Jobs en pausa',
+    approve: 'Jobs por aprobar',
+    succeeded: 'Jobs correctos hoy',
+    failed: 'Jobs fallidos hoy',
+    // the line of a tab with nothing in it, by tab
+    empty: {
+      scheduled: 'No hay jobs programados para hoy.',
+      running: 'No hay jobs en ejecución en este momento.',
+      paused: 'No hay jobs en pausa en este momento.',
+      approve: 'No hay jobs esperando aprobación.',
+      success: 'Hoy no ha terminado bien ningún job.',
+      failed: 'Hoy no ha fallado ningún job.',
+    },
+    form: 'Formulario',
+    warnings: 'Jobs terminados hoy que requieren atención',
+    runnersPending: 'Runners esperando aprobación',
+    notConnected: 'No conectados',
+    diskFull: 'Disco casi lleno',
+    checksWarning: 'Comprobaciones con aviso',
+    failedLoad: 'No se pudo cargar el resumen',
+  },
   topologyPage: {
     title: 'Topología',
     description: 'El controlador, sus runners y builders, y cómo está conectado cada uno.',

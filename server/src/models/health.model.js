@@ -30,6 +30,7 @@ import { fileURLToPath } from 'url';
 import { databaseUserPrivileges } from "../lib/dbPrivileges.js";
 import { repoFolder } from "./repo.model.js";
 import { readDisk } from "../lib/resources.js";
+import { isEnabled } from "../lib/enabledRecords.js";
 
 // System health.
 //
@@ -53,6 +54,21 @@ const SEVERITY = { [OK]: 0, [WARNING]: 1, [ERROR]: 2 };
 
 function check(key, status, value, detail) {
   return { key, status, value: value ?? null, detail: detail ?? null };
+}
+
+/**
+ * The records a check looks at : one turned off is not used, so nothing about it is a problem. It
+ * is only named in the check's detail.
+ *
+ * Args:
+ *   rows (object[]): the records, each with its name and its enabled flag.
+ *
+ * Returns:
+ *   object: { used, off } : those turned on, and { disabled: names } (nothing when none is off).
+ */
+function inUse(rows) {
+  const disabled = rows.filter((r) => !isEnabled(r)).map((r) => r.name);
+  return { used: rows.filter(isEnabled), off: disabled.length ? { disabled } : {} };
 }
 
 // A check must never take the whole page down with it : an unexpected throw
@@ -412,11 +428,13 @@ async function designerLockCheck() {
 }
 
 async function repositoriesCheck() {
-  const rows = await mysql.do('SELECT name, status, head, managed FROM AnsibleForms.`repositories`').catch((e) => {
+  const all = await mysql.do('SELECT name, status, head, managed, enabled FROM AnsibleForms.`repositories`').catch((e) => {
     if (['ER_NO_SUCH_TABLE'].includes(e.code)) return [];
     throw e;
   });
-  if (rows.length === 0) return check('repositories', OK, 'none configured');
+  if (all.length === 0) return check('repositories', OK, 'none configured');
+  const { used: rows, off } = inUse(all);
+  if (rows.length === 0) return check('repositories', OK, 'none enabled', off);
   const failed = rows.filter(r => r.status === 'failed');
   // A row with no working tree on disk. `status` alone misses this: a repository whose very
   // first clone failed keeps whatever status that attempt wrote, and for a SEEDED one the
@@ -438,6 +456,7 @@ async function repositoriesCheck() {
   return check('repositories', status, value, {
     repositories: rows.map(r => ({ name: r.name, status: r.status || 'unknown', head: r.head || null })),
     notCloned: missing.map(r => r.name),
+    ...off,
     note: missing.length > 0
       ? 'No working tree on disk. A seeded repository is re-cloned on every start ; otherwise use Reset on the Repositories page'
       : null,
@@ -468,9 +487,11 @@ function describeVaultToken(info) {
 }
 
 async function secretStoresCheck() {
-  const stores = await SecretStore.findAll() || [];
+  const all = await SecretStore.findAll() || [];
   // no network at all when none is in use
-  if (!stores.length) return check('secretStores', OK, 'none configured');
+  if (!all.length) return check('secretStores', OK, 'none configured');
+  const { used: stores, off } = inUse(all);
+  if (!stores.length) return check('secretStores', OK, 'none enabled', off);
   // 5s, not the 10s default : these checks run in parallel and a hanging store would hold
   // the whole page
   const results = await Promise.all(stores.map(async (store) => {
@@ -494,7 +515,7 @@ async function secretStoresCheck() {
       : `${failing.length} of ${results.length} store(s) need attention: ${failing.map((r) => r.name).join(', ')}`;
   // one store failing : its reason is the check's reason, as it was for the single Vault
   const reason = failing.length === 1 ? failing[0].reason : undefined;
-  return check('secretStores', worst, value, { ...(reason ? { reason } : {}), stores: results });
+  return check('secretStores', worst, value, { ...(reason ? { reason } : {}), stores: results, ...off });
 }
 
 // Runners : where jobs run (RTEs for playbooks, AWX/AAP for templates). Since 7 the app
@@ -502,9 +523,10 @@ async function secretStoresCheck() {
 // a fresh instance has none yet. Each runner is asked for its health (an RTE also proves it
 // runs this release), in parallel, like the secret stores.
 async function runnersCheck() {
-  const runners = await Runner.findAll() || [];
+  const all = await Runner.findAll() || [];
+  const { used: runners, off } = inUse(all);
   if (!runners.length) {
-    return check('runners', WARNING, 'none configured', { reason: 'Since 7 jobs run on runners: add one under Connections > Runners (an AnsibleForms runner for playbooks ; AWX/AAP, Semaphore, Rundeck or Jenkins for templates)' });
+    return check('runners', WARNING, all.length ? 'none enabled' : 'none configured', { ...off, reason: 'Since 7 jobs run on runners: add one under Connections > Runners (an AnsibleForms runner for playbooks ; AWX/AAP, Semaphore, Rundeck or Jenkins for templates)' });
   }
   const results = await Promise.all(runners.map(async (runner) => {
     const base = { name: runner.name, type: runner.type, uri: runner.uri, isDefault: !!runner.is_default };
@@ -530,9 +552,10 @@ async function runnersCheck() {
     return check('runners', WARNING, 'no default AnsibleForms runner', {
       reason: 'Playbook forms that name no runner fail: mark an AnsibleForms runner as default under Connections > Runners',
       runners: results,
+      ...off,
     });
   }
-  return check('runners', worst, value, { ...(reason ? { reason } : {}), runners: results });
+  return check('runners', worst, value, { ...(reason ? { reason } : {}), runners: results, ...off });
 }
 
 // LDAP, WITHOUT binding.
