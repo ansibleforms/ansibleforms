@@ -1,7 +1,7 @@
 // A wizard step whose field reads an earlier step kept the value worked out when the form opened :
 // going back and changing the earlier step launched the job with the old one.
 import { describe, it, expect } from 'vitest';
-import { earlierReads, earlierValues } from '../src/lib/earlierSteps.js';
+import { earlierReads, earlierValues, targetOf } from '../src/lib/earlierSteps.js';
 
 describe('what a field reads of the earlier steps', () => {
   const steps = ['basics', 'net-work'];
@@ -25,6 +25,12 @@ describe('what a field reads of the earlier steps', () => {
     expect(earlierReads({ name: 'a', default: 3 }, steps)).toEqual([]);
     expect(earlierReads({ expression: '$(__parent__.basics.a)' }, [])).toEqual([]);
   });
+});
+
+it('the step and field a path leads to', () => {
+  expect(targetOf('__parent__.basics.a')).toEqual({ step: 'basics', field: 'a' });
+  expect(targetOf('__parent__.net-work.vlan.id')).toEqual({ step: 'net-work', field: 'vlan' });
+  expect(targetOf('__parent__.basics.rows[0].id')).toEqual({ step: 'basics', field: 'rows' });
 });
 
 describe('what those paths hold', () => {

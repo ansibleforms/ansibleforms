@@ -22,6 +22,7 @@ import { renderMarkdown } from '@/lib/markdown';
 import YAML from 'yaml';
 import { useFollowOutput } from '@/composables/useFollowOutput';
 import Time from '@/lib/Time';
+import { targetOf } from '@/lib/earlierSteps';
 import { storedJobOfLoad, withStoredJob, withPlannedStoredJob } from '@/lib/storedJobLaunch';
 import { unusedDaysWarning, removalOf, removalError, removalPayload } from '@/lib/storedJobUnused';
 import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
@@ -268,14 +269,23 @@ const wizardParentData = computed(() => {
   return out;
 });
 
-// what each step's AppForm knows of the steps before it : their names, and whether every expression
-// and query of theirs has its answer (its earlierSteps prop), by step name
+// what each step's AppForm knows of the steps before it (its earlierSteps prop), by step name : their
+// names, and whether what it reads there, or every expression and query of theirs, has its answer
 const wizardEarlierSteps = computed(() => {
   const names = wizardSteps.value.filter((step) => !step.isSummary).map((step) => step.name);
   return Object.fromEntries(
     names.map((name, i) => {
       const before = names.slice(0, i);
-      return [name, { names: before, answered: () => before.every((step) => wizardRefs.value[step]?.isAnswered) }];
+      return [
+        name,
+        {
+          names: before,
+          answered: (paths) =>
+            paths
+              ? paths.map(targetOf).every(({ step, field }) => wizardRefs.value[step]?.isFieldAnswered(field))
+              : before.every((step) => wizardRefs.value[step]?.isAnswered),
+        },
+      ];
     }),
   );
 });

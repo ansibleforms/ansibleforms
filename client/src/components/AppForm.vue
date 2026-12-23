@@ -122,8 +122,9 @@ const props = defineProps({
     type: Object,
     default: () => null,
   },
-  // The steps before this one, in wizard mode : { names, answered() }, their names and whether all their
-  // expressions and queries have their answers. Fields reading them are worked out again as they change.
+  // The steps before this one, in wizard mode : { names, answered(paths) }, their names and whether what
+  // some paths read there (everything by default) has its answer. Fields reading them are worked out
+  // again as they change.
   earlierSteps: {
     type: Object,
     default: () => ({ names: [], answered: () => true }),
@@ -380,6 +381,31 @@ watch(
   () => shownBy.value.flatMap((name) => [form.value[name], v$.value.form[name]?.$invalid]),
   () => (visibilityDue.value = true),
 );
+// the paths of the earlier steps' values each field reads (lib/earlierSteps.js), by its name
+const earlierPaths = computed(() =>
+  Object.fromEntries(
+    props.currentForm.fields
+      .map((field) => [field?.name, earlierReads(field, props.earlierSteps.names)])
+      .filter(([name, paths]) => name && paths.length > 0),
+  ),
+);
+// what those values are now, and what they were when the field was last worked out (null when they
+// changed on the way), by its name
+const earlierNow = computed(() =>
+  Object.fromEntries(
+    Object.entries(earlierPaths.value).map(([name, paths]) => [name, earlierValues(paths, props.parentData)]),
+  ),
+);
+const earlierUsed = ref({});
+// the fields worked out from other values than the ones of now
+const earlierDue = computed(() =>
+  Object.keys(earlierNow.value).filter(
+    (name) => fieldOptions.value[name] && earlierUsed.value[name] !== earlierNow.value[name],
+  ),
+);
+// one of them that is worked out again : an editable field is left as it is
+const isEarlierDueOf = (name) => earlierDue.value.includes(name) && !fieldOptions.value[name].editable;
+const isEarlierDue = computed(() => earlierDue.value.some((name) => visibility.value[name] && isEarlierDueOf(name)));
 // every expression and query shown has its answer, or can have none : known at once, where canSubmit
 // only says so at the loop's next tick, so the button and the errors change together. Restoring a
 // job's values (isInitializing) does not end while one can have none : what it reads is empty
@@ -387,6 +413,7 @@ const isAnswered = computed(() => {
   const shown = props.currentForm.fields.filter((field) => visibility.value[field.name]);
   return (
     !visibilityDue.value &&
+    !isEarlierDue.value &&
     (!isInitializing.value || shown.some((field) => noAnswer.value[field.name])) &&
     !shown.some((field) => isUnanswered(field.name))
   );
@@ -539,6 +566,21 @@ function isUnanswered(name) {
     !noAnswer.value[name] &&
     [undefined, 'running'].includes(dynamicFieldStatus.value[name])
   );
+}
+
+/**
+ * Whether a field's value is final, for a later step of the wizard reading it : a hidden one has none
+ * to wait for.
+ *
+ * Args:
+ *   name (string): the field's name.
+ *
+ * Returns:
+ *   boolean: false while it is being worked out, or is about to be.
+ */
+function isFieldAnswered(name) {
+  if (visibilityDue.value) return false;
+  return !visibility.value[name] || (!isUnanswered(name) && !isEarlierDueOf(name));
 }
 
 /**
@@ -1015,6 +1057,18 @@ function applyPrefill(fieldname, { validateOptions = false } = {}) {
   return true;
 }
 
+/**
+ * Gives a list its restored rows back once it has been worked out again while the form restores its
+ * values. Without it, the form waited for them until its watchdog gave up, and followed no change
+ * meanwhile.
+ *
+ * Args:
+ *   item (object): the field.
+ */
+function restoreList(item) {
+  if (item.type === 'list' && isInitializing.value && isPrefillPending(item.name)) applyPrefill(item.name);
+}
+
 //----------------------------------------------------------------
 // dependency readiness - a field may only evaluate once every field it
 // references has actually been evaluated
@@ -1247,6 +1301,7 @@ function initiateDefaults(fieldname = undefined) {
       } else {
         defaults.value[item.name] = getDefaultValue(item.name, item.default);
       }
+      if (item.name in earlierNow.value) earlierUsed.value[item.name] = earlierNow.value[item.name];
     });
 }
 
@@ -1708,40 +1763,44 @@ function evaluateDynamicFields(fieldname) {
   calcContainerSize();
 }
 
-// the paths of the earlier steps' values each field reads (lib/earlierSteps.js), by its name
-const earlierPaths = computed(() =>
-  Object.fromEntries(
-    props.currentForm.fields
-      .map((field) => [field?.name, earlierReads(field, props.earlierSteps.names)])
-      .filter(([name, paths]) => name && paths.length > 0),
-  ),
-);
 // when one of those values last changed : a text changes with every key, and a query is to run once
 // it is typed (EARLIER_PAUSE, in ms), not for each letter
 const EARLIER_PAUSE = 300;
 let earlierChangedAt = 0;
-// An earlier step of the wizard changed : what reads it here is worked out again, as
-// evaluateDynamicFields does within one form. Without it, a job launched with the old values.
-watch(
-  () =>
-    Object.fromEntries(
-      Object.entries(earlierPaths.value).map(([name, paths]) => [name, earlierValues(paths, props.parentData)]),
-    ),
-  (now, before) => {
-    const changedFields = Object.keys(now).filter((name) => now[name] !== before[name] && fieldOptions.value[name]);
-    if (changedFields.length === 0) return;
-    earlierChangedAt = Date.now();
-    progressCounter.value++; // someone typing is not a form that is stuck
-    canSubmit.value = false;
-    changedFields
-      .filter((name) => !fieldOptions.value[name].editable)
-      .forEach((name) => {
-        resetField(name);
-        // a plain field has no status to pass its new default on with
-        if (!fieldOptions.value[name].isDynamic) evaluateDynamicFields(name);
-      });
-  },
-);
+
+/**
+ * Works out again what reads an earlier step of the wizard that changed, as evaluateDynamicFields does
+ * within one form. Without it, a job launched with the old values.
+ *
+ * Only once the values it reads have their answers : a list being worked out again is empty for a moment,
+ * and one that comes back the same leaves the rows the user edited here as they are. Asked at each tick
+ * of the loop, as the page's references to the steps are not reactive ; isAnswered waits for it.
+ */
+function followEarlierSteps() {
+  const due = earlierDue.value.filter((name) => props.earlierSteps.answered(earlierPaths.value[name]));
+  if (due.length === 0) return;
+  earlierChangedAt = Date.now();
+  progressCounter.value++; // someone typing is not a form that is stuck
+  canSubmit.value = false;
+  due.forEach((name) => {
+    earlierUsed.value[name] = earlierNow.value[name];
+    if (fieldOptions.value[name].editable) return;
+    resetField(name);
+    // a plain field has no status to pass its new default on with
+    if (!fieldOptions.value[name].isDynamic) evaluateDynamicFields(name);
+  });
+}
+
+/**
+ * Notes that a field is being worked out from other earlier values than its default was : they were
+ * changing meanwhile, so it is worked out once more when they are final.
+ *
+ * Args:
+ *   name (string): the field's name.
+ */
+function noteEarlierUsed(name) {
+  if (name in earlierNow.value && earlierUsed.value[name] !== earlierNow.value[name]) earlierUsed.value[name] = null;
+}
 
 /**
  * Validates the form, its hidden fields skipped, and says what is wrong.
@@ -1971,6 +2030,7 @@ function initForm() {
   prefillFlagged.value = {};
   prefillApplyCount.value = {};
   waitingFields.value = {};
+  earlierUsed.value = {};
   cycleFields.value = {};
   warnedOnce.value = {};
 
@@ -2179,6 +2239,7 @@ async function startDynamicFieldsLoop() {
   interval.value = setInterval(async () => {
     hasUnevaluatedFields = false;
     unevaluatedFields.value = [];
+    followEarlierSteps();
 
     props.currentForm.fields.forEach(async (item) => {
       checkDependencies(item);
@@ -2218,6 +2279,7 @@ async function startDynamicFieldsLoop() {
           hasUnevaluatedFields = true;
           unevaluatedFields.value.push(item.name);
           setFieldStatus(item.name, 'running', false);
+          noteEarlierUsed(item.name);
           placeholderCheck = replacePlaceholders(item);
           fieldOptions.value[item.name].expressionEval = placeholderCheck.value || 'undefined';
 
@@ -2246,6 +2308,7 @@ async function startDynamicFieldsLoop() {
                 if (item.type == 'list' && !defaults.value[item.name]) form.value[item.name] = [].concat(result);
                 if (item.type == 'list' && defaults.value[item.name])
                   form.value[item.name] = [].concat(defaults.value[item.name]);
+                restoreList(item);
 
                 // Mark as fixed after successful evaluation - will re-evaluate when dependencies change via resetField
                 setFieldStatus(item.name, 'fixed');
@@ -2302,6 +2365,7 @@ async function startDynamicFieldsLoop() {
                   form.value[item.name] = [].concat(restresult ?? []);
                 if (item.type == 'list' && defaults.value[item.name])
                   form.value[item.name] = [].concat(defaults.value[item.name] ?? []);
+                restoreList(item);
 
                 if (restresult == undefined && defaults.value[item.name] != undefined) {
                   if (item.type == 'expression') {
@@ -2346,6 +2410,7 @@ async function startDynamicFieldsLoop() {
           hasUnevaluatedFields = true;
           unevaluatedFields.value.push(item.name);
           setFieldStatus(item.name, 'running', false);
+          noteEarlierUsed(item.name);
           placeholderCheck = replacePlaceholders(item);
 
           noAnswer.value[item.name] = placeholderCheck.value == undefined;
@@ -2388,6 +2453,7 @@ async function startDynamicFieldsLoop() {
               else if (item.type == 'yaml') form.value[item.name] = restresult;
               else if (item.type == 'list') form.value[item.name] = [].concat(restresult ?? []);
               else form.value[item.name] = restresult;
+              restoreList(item);
 
               // A query-backed enum/query field is restored the same way an
               // expression-backed one is - its options have just arrived, so the
@@ -2621,6 +2687,7 @@ defineExpose({
   awaitStable,
   // every expression and query has its answer, or can have none (what they read is empty)
   isAnswered,
+  isFieldAnswered,
   // which fields are still unsettled, for the parent's "took too long" toast
   unevaluatedFieldsWarning,
   // a subform's row saved from its dialog's footer (pages/form.vue) : checked, then emitted
