@@ -54,8 +54,11 @@ function open(item = null) {
     </div>
     <ul class="af-notice-list">
       <li v-for="item in items" :key="item.key" @click.stop="open(item)">
-        <slot name="item" :item="item" />
-        <span class="small ms-2"><slot name="detail" :item="item" /></span>
+        <!-- one line, cut when it is too long -->
+        <div class="text-truncate">
+          <slot name="item" :item="item" />
+          <span class="small ms-2"><slot name="detail" :item="item" /></span>
+        </div>
       </li>
     </ul>
   </div>

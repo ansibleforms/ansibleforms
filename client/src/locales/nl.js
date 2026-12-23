@@ -880,6 +880,7 @@ export default {
     runnersPending: 'Runners die op goedkeuring wachten',
     notConnected: 'Niet verbonden',
     diskFull: 'Schijf bijna vol',
+    checksWarning: 'Controles met waarschuwing',
     failedLoad: 'Kan de samenvatting niet laden',
     failingForms: 'Meest mislukte formulieren',
     slowForms: 'Traagste formulieren',

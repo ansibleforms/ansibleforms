@@ -7,6 +7,7 @@ import axios from 'axios';
 import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers.js';
 import Time from '@/lib/Time';
+import { checkLabel, checkValue } from '@/lib/healthChecks';
 import { settingsTabs } from '@/config/settingsTabs';
 
 const { t } = useI18n();
@@ -29,13 +30,6 @@ const titleCrumbs = computed(() => [
     ? { title: t('health.sectionInfo'), icon: 'circle-info', to: tabLink('information') }
     : { title: t('health.sectionChecks'), icon: 'list-check', to: tabLink('checks') },
 ]);
-
-// the check keys come from the server (see health.model.js) and are turned into
-// locale keys by concatenation, so 'health.checkDatabase' and friends look
-// unreferenced to a plain grep
-function checkLabel(key) {
-  return t('health.check' + key.charAt(0).toUpperCase() + key.slice(1));
-}
 
 // Text badges (the header verdict, the summary strip) keep the app's subtle text-bg-*
 // style - dark text on a pale background is legible and deliberate.
@@ -64,13 +58,13 @@ const filter = ref('');
 function rowMatches(label, row) {
   const q = filter.value.trim().toLowerCase();
   if (!q) return true;
-  return [label, displayValue(row.value), detailText(row.detail)].some((x) =>
+  return [label, checkValue(row.value), detailText(row.detail)].some((x) =>
     String(x ?? '')
       .toLowerCase()
       .includes(q),
   );
 }
-const shownChecks = computed(() => (result.value?.checks || []).filter((c) => rowMatches(checkLabel(c.key), c)));
+const shownChecks = computed(() => (result.value?.checks || []).filter((c) => rowMatches(checkLabel(t, c.key), c)));
 const shownInfo = computed(() => info.value.filter((i) => rowMatches(infoLabel(i.key), i)));
 
 // info labels are built by concatenation the same way check labels are, so
@@ -99,17 +93,6 @@ function barClass(status) {
 
 function toggle(key) {
   expanded.value[key] = !expanded.value[key];
-}
-
-// some values are timestamps (the last backup) : show them the way the rest of the
-// app does rather than as a raw iso string, but leave anything else untouched
-const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
-function displayValue(value) {
-  // formatServerDate, not dayjs : these timestamps were already converted to the
-  // application timezone server-side, so converting again in the browser would make
-  // the last-backup date disagree with the backup's own folder name
-  if (typeof value === 'string' && ISO.test(value)) return Helpers.formatServerDate(value);
-  return value;
 }
 
 // a check's detail is either a plain string or a small structured object
@@ -181,9 +164,9 @@ onMounted(async () => {
                 >
                   <FaIcon v-if="c.detail" :icon="expanded[c.key] ? 'angle-down' : 'angle-right'" :fixedwidth="true" />
                 </td>
-                <td class="fw-bold" style="width: 16rem">{{ checkLabel(c.key) }}</td>
+                <td class="fw-bold" style="width: 16rem">{{ checkLabel(t, c.key) }}</td>
                 <td>
-                  {{ displayValue(c.value) }}
+                  {{ checkValue(c.value) }}
                   <!-- a percentage reads instantly as a bar and needs interpreting as text -->
                   <div
                     v-if="typeof c.detail?.usedPercent === 'number'"
@@ -238,7 +221,7 @@ onMounted(async () => {
                     />
                   </td>
                   <td class="fw-bold" style="width: 18.5rem">{{ infoLabel(i.key) }}</td>
-                  <td>{{ displayValue(i.value) }}</td>
+                  <td>{{ checkValue(i.value) }}</td>
                 </tr>
                 <tr v-if="expanded['i-' + i.key] && i.detail">
                   <td colspan="3" class="bg-body-tertiary">

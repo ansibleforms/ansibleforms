@@ -880,6 +880,7 @@ export default {
     runnersPending: 'Runners esperant aprovació',
     notConnected: 'No connectats',
     diskFull: 'Disc gairebé ple',
+    checksWarning: 'Comprovacions amb avís',
     failedLoad: "No s'ha pogut carregar el resum",
     failingForms: 'Formularis amb més errors',
     slowForms: 'Formularis més lents',

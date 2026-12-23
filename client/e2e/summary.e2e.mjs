@@ -34,6 +34,7 @@ const tonight = (second) => new Date(new Date().setHours(23, 59, second, 0)).toI
 const run = (id, next_run) => ({ id, name: `Schedule ${id}`, form: 'Cleanup', next_run });
 const serveRuns = (page, records) =>
   page.route('**/api/v2/schedule/upcoming*', (route) => route.fulfill({ json: { count: records.length, records } }));
+const serveChecks = (page, checks) => page.route('**/api/v2/health', (route) => route.fulfill({ json: { checks } }));
 // (a link : the grey copy's tabs, with the same words unseen, are none)
 const tab = (page, name) => page.locator('.af-summary-tables a.nav-link', { hasText: name });
 const rowsOf = (page) => page.locator('.af-summary-tables tbody tr');
@@ -41,6 +42,7 @@ const tile = (page, status) => page.locator('.af-summary-tile', { hasText: statu
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
+  await serveChecks(page, []);
   await serveRuns(page, [run(1, tonight(58)), run(1, tonight(59))]);
 });
 
@@ -67,6 +69,31 @@ test('what needs attention, and the numbers of today', async ({ page }) => {
     /^Disk almost full\s*91 %$/,
   ]);
   await expect(tile(page, 'Failed today')).toContainText('4');
+});
+
+test("the Status page's checks that are not fine : each problem, the warnings together", async ({ page }) => {
+  await serve(page, summary({ runners: null }));
+  await serveChecks(page, [
+    { key: 'schema', status: 'ok', value: 'complete' },
+    { key: 'disk', status: 'warning', value: '91 %' },
+    { key: 'secrets', status: 'warning', value: 'one unsafe' },
+    { key: 'databaseUser', status: 'warning', value: 'rights on every database' },
+    { key: 'secretStores', status: 'error', value: `2 of 9 store(s) need attention: ${'vault, '.repeat(60)}` },
+  ]);
+  await page.goto('/settings/summary');
+  const lines = page.locator('.af-notice li');
+  await expect(lines).toHaveText([
+    /^Repositories with a failed pull/,
+    /^Repository with a failed push/,
+    /^Disk almost full/,
+    /^\s*Secret stores\s*2 of 9 store\(s\) need attention: vault/,
+    /^\s*Checks with a warning\s*Secrets, Database user\s*$/,
+  ]);
+  // each on one line, however long
+  const heights = await lines.evaluateAll((all) => all.map((li) => Math.round(li.getBoundingClientRect().height)));
+  expect(new Set(heights).size).toBe(1);
+  await lines.nth(3).click();
+  await expect(page).toHaveURL(/\/settings\/status$/);
 });
 
 test('its tabs : the forms run most, the runs of today, the forms failing most and slowest', async ({ page }) => {

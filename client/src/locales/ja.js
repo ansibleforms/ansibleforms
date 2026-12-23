@@ -872,6 +872,7 @@ export default {
     runnersPending: '承認待ちのランナー',
     notConnected: '未接続',
     diskFull: 'ディスクの空きがわずかです',
+    checksWarning: '警告のあるチェック',
     failedLoad: '概要を読み込めませんでした',
     failingForms: '失敗の多いフォーム',
     slowForms: '最も遅いフォーム',

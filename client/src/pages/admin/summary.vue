@@ -26,6 +26,8 @@ import { jobsPath } from '@/lib/jobsPath';
 import { rememberListRows, rememberListTotal } from '@/lib/listSkeleton';
 import { cellText, textsMatch } from '@/lib/recordSearch';
 import { typicalHeight } from '@/lib/tableFit';
+import { checkLabel, checksToSay, checkValue } from '@/lib/healthChecks';
+import { remembered } from '@/lib/menuMemory';
 import { mayOpen } from '@/lib/routePermission';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useLiveEvent } from '@/composables/useLiveEvent';
@@ -64,8 +66,9 @@ async function load(refresh = false) {
   const mine = ++asked;
   if (!document.hidden) {
     readAt = Date.now();
-    // the schedules beside it : not waited for
+    // the schedules and the checks beside it : not waited for
     loadSchedules(refresh);
+    loadChecks(refresh);
     try {
       // today as the user's clock has it
       const since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
@@ -111,6 +114,30 @@ async function loadSchedules(now = false) {
 // one started since the last reading is no longer ahead
 const scheduledToday = computed(() => (runsAhead.value || []).filter((run) => Date.parse(run.next_run) > now.value));
 
+// ─── the Status page's checks ─────────────────────────────────────────────────
+// they ask other systems (the secret stores, the directories) : read as the page opens, with Refresh,
+// and this long after ; those of the last time meanwhile
+const CHECKS_MS = 5 * 60000;
+const checks = remembered('healthChecks');
+let checksAt = 0;
+/**
+ * Reads the checks, when it is time to.
+ *
+ * Args:
+ *   now (boolean): now, however recent the last reading.
+ */
+async function loadChecks(now = false) {
+  if (!now && Date.now() - checksAt < CHECKS_MS) return;
+  checksAt = Date.now();
+  try {
+    const { data } = await axios.get('/api/v2/health');
+    const read = (data.result ?? data).checks || [];
+    checks.value = read.filter((c) => c.status !== 'ok').map(({ key, status, value }) => ({ key, status, value }));
+  } catch {
+    // the last ones stay ; the Status page says why
+  }
+}
+
 onMounted(async () => {
   authenticated.value = !!(await Profile.load());
   if (!authenticated.value || gone) return;
@@ -149,6 +176,7 @@ const linkTo = (path) => (mayOpen(path, store.profile?.options) ? path : null);
 const attention = computed(() => {
   const { today, runners, repositories, disk } = summary.value;
   const names = (list) => list.map((r) => r.name).join(', ');
+  const { errors, warnings } = checksToSay(checks.value, summary.value);
   return [
     today.warning && {
       key: 'warnings',
@@ -186,6 +214,19 @@ const attention = computed(() => {
       text: t('summaryPage.diskFull'),
       detail: `${number(Math.round(disk.usedPercent))} %`,
       to: '/settings/resources',
+    },
+    // the other checks of the Status page : a line for each problem, one for all the warnings
+    ...errors.map((c) => ({
+      key: `check-${c.key}`,
+      text: checkLabel(t, c.key),
+      detail: checkValue(c.value),
+      to: '/settings/status',
+    })),
+    warnings.length && {
+      key: 'checks',
+      text: t('summaryPage.checksWarning'),
+      detail: warnings.map((c) => checkLabel(t, c.key)).join(', '),
+      to: '/settings/status',
     },
   ]
     .filter(Boolean)

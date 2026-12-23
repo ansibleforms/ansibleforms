@@ -870,6 +870,7 @@ export default {
     runnersPending: 'Runners waiting for approval',
     notConnected: 'Not connected',
     diskFull: 'Disk almost full',
+    checksWarning: 'Checks with a warning',
     failedLoad: 'Failed to load the summary',
     failingForms: 'Most failing forms',
     slowForms: 'Slowest forms',

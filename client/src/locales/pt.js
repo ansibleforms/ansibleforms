@@ -880,6 +880,7 @@ export default {
     runnersPending: 'Runners à espera de aprovação',
     notConnected: 'Não ligados',
     diskFull: 'Disco quase cheio',
+    checksWarning: 'Verificações com aviso',
     failedLoad: 'Falha ao carregar o resumo',
     failingForms: 'Formulários com mais falhas',
     slowForms: 'Formulários mais lentos',

@@ -879,6 +879,7 @@ export default {
     runnersPending: 'Runner in attesa di approvazione',
     notConnected: 'Non connessi',
     diskFull: 'Disco quasi pieno',
+    checksWarning: 'Controlli con avviso',
     failedLoad: 'Impossibile caricare il riepilogo',
     failingForms: 'Moduli con più errori',
     slowForms: 'Moduli più lenti',

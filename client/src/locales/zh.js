@@ -862,6 +862,7 @@ export default {
     runnersPending: '等待审批的运行器',
     notConnected: '未连接',
     diskFull: '磁盘即将用满',
+    checksWarning: '有警告的检查',
     failedLoad: '加载摘要失败',
     failingForms: '失败最多的表单',
     slowForms: '最慢的表单',
