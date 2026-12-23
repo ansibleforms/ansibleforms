@@ -292,6 +292,7 @@ export default {
     designerLockedBy: 'Le designer est verrouillé par {user}.',
     forms: 'Formulaires',
     jobs: 'Jobs',
+    observability: 'Observabilité',
     settings: 'Paramètres',
     designer: 'Designer',
     documentation: 'Documentation',
@@ -484,6 +485,7 @@ export default {
       allowRteDesign: "Modifier les environnements d'exécution dans le designer (sinon : en lecture seule).",
       allowRteBuild: "Construire les environnements d'exécution sur un builder.",
       manageBuilders: 'Ajouter, approuver, refuser et supprimer les builders des images EE.',
+      showObservability: "Voir les pages d'observabilité, sans les paramètres.",
       showLogs: 'Voir le journal du serveur.',
       showAuditLog: "Voir le journal d'audit, sans les autres paramètres.",
       showAppearanceSettings: "Modifier les paramètres d'apparence, sans les autres paramètres.",
@@ -860,7 +862,7 @@ export default {
     refresh: 'Actualiser',
     failedLoad: "Échec du chargement du journal d'audit",
   },
-  // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Résumé',
     description: "Ce qui s'exécute, le bilan du jour et ce qui requiert votre attention.",
@@ -914,7 +916,7 @@ export default {
     openStatus: "Ouvrir l'état",
     failedLoad: 'Échec du chargement de la topologie',
   },
-  // Settings > Overview > Resources (pages/admin/resources.vue)
+  // Observability > Overview > Resources (pages/admin/resources.vue)
   resourcesPage: {
     title: 'Ressources',
     description: 'Le processeur, la mémoire et le disque du serveur, mesurés toutes les 5 secondes.',
@@ -2836,6 +2838,7 @@ export default {
       roleOptionAllowRteDesign: "Modifier les environnements d'exécution",
       roleOptionAllowRteBuild: "Construire les environnements d'exécution",
       roleOptionManageBuilders: 'Gérer les builders',
+      roleOptionShowObservability: "Afficher l'Observabilité",
       roleOptionShowLogs: 'Afficher le Journal du serveur',
       roleOptionShowAuditLog: "Afficher le Journal d'audit",
       roleOptionShowDebugButtons: 'Afficher les boutons de debug',

@@ -39,7 +39,7 @@ export function dayToRead(asked) {
 }
 
 /**
- * The last lines of a day's log (Settings > Logs reads today's every 2 seconds, another day once).
+ * The last lines of a day's log (Observability > Logs reads today's every 2 seconds, another day once).
  *
  * A day without a file is an empty log, not a failure : today's is only made by the first line
  * logged today (just after midnight, or on a quiet server, it is not there yet), and a day past

@@ -49,3 +49,37 @@ export async function signIn(page) {
   await page.keyboard.press('Enter');
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 }
+
+/**
+ * Signs in, the browser then taking the user for one with these role options only (of those that
+ * open a page), not an admin : what it shows is what such a user sees. Nothing changes on the
+ * server, whose answers stay the account's own.
+ *
+ * Args:
+ *   page (Page): the page.
+ *   options (object): the options on, as { showObservability: true }.
+ */
+export async function signInWith(page, options) {
+  const opens = /^(show(?!Jobs)|allowBackupOps|allowScheduledJobs|manage|admin$)/;
+  let token = '';
+  await page.route('**/api/v2/**', async (route) => {
+    if (route.request().url().includes('/auth/login')) {
+      const response = await route.fetch();
+      const json = await response.json();
+      token = json.token;
+      const parts = (token || '').split('.');
+      if (parts.length !== 3) return route.fulfill({ response });
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64url'));
+      const own = Object.entries(payload.user.options).map(([k, v]) => [k, opens.test(k) ? false : v]);
+      payload.user.roles = ['e2e'];
+      payload.user.options = { ...Object.fromEntries(own), ...options };
+      parts[1] = Buffer.from(JSON.stringify(payload)).toString('base64url');
+      return route.fulfill({ response, json: { ...json, token: parts.join('.') } });
+    }
+    // the api gets the account's real token
+    const headers = route.request().headers();
+    if (token && headers.authorization) headers.authorization = `Bearer ${token}`;
+    return route.fallback({ headers });
+  });
+  await signIn(page);
+}

@@ -3,7 +3,7 @@ import i18n from '../../lib/i18n.js';
 import helpers from '../../lib/common.js';
 import { describeSummary } from '../../lib/summary.js';
 
-// GET /api/v2/system/summary : the instance at a glance (Settings > Overview > Summary) ; ?since is
+// GET /api/v2/system/summary : the instance at a glance (Observability > Overview > Summary) ; ?since is
 // when the user's day started, for the jobs of today.
 const get = async function (req, res) {
   try {

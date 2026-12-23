@@ -11,6 +11,8 @@
 /*        kind can show a count ({ badge, badgeAlert }) ; a count */
 /*        not known yet ({ badgeLoading }) a grey pill            */
 /*      storageKey: String - localStorage key for collapse state  */
+/*      startOpen: Boolean - every section open on a first visit, */
+/*        not the current page's alone (a menu of a few pages)    */
 /*      title: String - optional heading above the sections       */
 /*      icon: String - icon shown next to the heading             */
 /*                                                                */
@@ -31,6 +33,7 @@ const props = defineProps({
   // persisted (same as the theme in Theme.js) or following any link remounts
   // with an empty state and re-expands every section.
   storageKey: { type: String, default: 'af_sidebar_collapsed' },
+  startOpen: { type: Boolean, default: false },
   // a heading above the sections, styled like the forms page's "Categories" heading
   title: { type: String, default: '' },
   icon: { type: String, default: '' },
@@ -78,7 +81,7 @@ function openActiveSection() {
   const firstVisit = Object.keys(collapsed.value).length === 0;
   if (firstVisit) {
     props.sections.forEach((_, j) => {
-      collapsed.value[j] = j !== idx;
+      collapsed.value[j] = !props.startOpen && j !== idx;
     });
     save();
   } else if (collapsed.value[idx]) {

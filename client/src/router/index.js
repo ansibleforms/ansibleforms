@@ -171,10 +171,10 @@ const routes = [
     meta: { permission: 'showJobs' },
   },
   { path: '/jobs/:id(\\d+)', name: '/jobs/:id', component: jobs, meta: { permission: 'showJobs' } },
-  // the server log : a settings page, under /settings as the others
+  // the server log : a observability page, under /observability as the others
   {
-    path: '/settings/server-log/:tab?',
-    name: '/settings/server-log',
+    path: '/observability/server-log/:tab?',
+    name: '/observability/server-log',
     component: logs,
     meta: { permission: 'showLogs' },
   },
@@ -397,30 +397,36 @@ const routes = [
     component: backupPage,
     meta: { permission: 'allowBackupOps' },
   },
-  // the overview : GET /api/v2/system is behind checkSettingsMiddleware, so the guard matches
+  // the observability's overview : its api is behind checkObservabilityMiddleware
+  // (showSettings or showObservability), so the guard matches : any of the two
   {
-    path: '/settings/summary/:tab?',
-    name: '/settings/summary',
+    path: '/observability/summary/:tab?',
+    name: '/observability/summary',
     component: summary,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showObservability'] },
   },
   {
-    path: '/settings/resources',
-    name: '/settings/resources',
+    path: '/observability/resources',
+    name: '/observability/resources',
     component: resources,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showObservability'] },
   },
   {
-    path: '/settings/topology',
-    name: '/settings/topology',
+    path: '/observability/topology',
+    name: '/observability/topology',
     component: topology,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showObservability'] },
   },
-  // GET /api/v2/health is mounted behind checkSettingsMiddleware, so the guard
+  // GET /api/v2/health is mounted behind checkObservabilityMiddleware, so the guard
   // matches the permission the endpoint actually requires. The endpoint keeps the
   // 'health' name (it is the conventional one for a monitor to poll); the PAGE is
   // called Status because it states facts as well as verdicts.
-  { path: '/settings/status/:tab?', name: '/settings/status', component: status, meta: { permission: 'showSettings' } },
+  {
+    path: '/observability/status/:tab?',
+    name: '/observability/status',
+    component: status,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
   // /api/v2/secretstore is behind checkSettingsMiddleware, so the guard matches
   {
     path: '/settings/secret-stores',
@@ -491,8 +497,8 @@ const routes = [
   // GET /api/v2/audit is mounted behind checkAuditMiddleware (showSettings or showAuditLog), so the
   // guard matches : any of the two
   {
-    path: '/settings/audit-log/:tab?',
-    name: '/settings/audit-log',
+    path: '/observability/audit-log/:tab?',
+    name: '/observability/audit-log',
     component: audit,
     meta: { permission: ['showSettings', 'showAuditLog'] },
   },

@@ -60,9 +60,9 @@ describe('the lists placeholders', () => {
 
   it("draw a page's own table as it was when the page was last left", () => {
     remembered('pageShapes').value = {
-      [shapeKey('/settings/audit-log')]: { table: { columns: [{ width: 120, head: 30, cell: 60 }], rows: 3 } },
+      [shapeKey('/observability/audit-log')]: { table: { columns: [{ width: 120, head: 30, cell: 60 }], rows: 3 } },
     };
-    expect(tableSkeleton('/settings/audit-log', 'audit-log')).toEqual({
+    expect(tableSkeleton('/observability/audit-log', 'audit-log')).toEqual({
       count: 3,
       tableColumns: [{ width: 120, head: 30, cell: 60 }],
       headless: false,
@@ -70,7 +70,7 @@ describe('the lists placeholders', () => {
       empty: false,
     });
     remembered('pageShapes').value = {};
-    expect(tableSkeleton('/settings/audit-log', 'audit-log').tableColumns).toBe(LIST_COLUMNS['audit-log']);
+    expect(tableSkeleton('/observability/audit-log', 'audit-log').tableColumns).toBe(LIST_COLUMNS['audit-log']);
   });
 });
 

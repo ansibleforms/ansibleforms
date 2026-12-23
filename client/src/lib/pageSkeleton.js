@@ -267,9 +267,9 @@ function recordTab(tab, t) {
  * The look of a settings page.
  *
  * Args:
- *   words (Array): the address's words after /settings.
+ *   words (Array): the address's words after /settings (or /observability).
  *   path (string): the address.
- *   section (Object): the Settings crumb.
+ *   section (Object): the Settings (or Observability) crumb.
  *   t (Function): vue-i18n's translate function.
  *   locale (Ref|string): the user's language (the order of a page's sorted tabs).
  *
@@ -588,7 +588,7 @@ export function pageSkeleton(path, i18n, options) {
  */
 export function filtersSkeleton(path) {
   return (
-    (path && pageShape(path)?.filters) || (shapeKey(path) === shapeKey('/settings/audit-log') ? AUDIT_FILTERS : [])
+    (path && pageShape(path)?.filters) || (shapeKey(path) === shapeKey('/observability/audit-log') ? AUDIT_FILTERS : [])
   );
 }
 
@@ -809,7 +809,8 @@ function addressLook(path, { t, te, locale }, options) {
   const clean = path.replace(/\/+$/, '') || '/';
   const words = clean.split('/').filter(Boolean);
   const section = sectionOf(clean, t);
-  if (words[0] === 'settings' && words.length > 1) return settingsPage(words.slice(1), clean, section, t, locale);
+  if (['settings', 'observability'].includes(words[0]) && words.length > 1)
+    return settingsPage(words.slice(1), clean, section, t, locale);
   if (words[0] === 'jobs') return jobsPage(words.slice(1), section, t, options);
   // a form : its name is known once it is read (the address carries its slug)
   if (words[0] === 'form' && words[1]) {

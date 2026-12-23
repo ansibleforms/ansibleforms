@@ -2276,8 +2276,9 @@
       - showSettings: The user can see the settings page
       - showDebugButtons: The user can see the debug buttons on a form
       - showExtravars: The user can see the extravars on a form
-      - showLogs: The user can see the server log (Settings > Logs > Server log)
-      - showAuditLog: The user can see the audit log (Settings > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
+      - showObservability: The user can see the observability pages (Observability > Overview: Summary, Topology, Resources, Status) without the settings. Default: admins. (Added in 7.13.0)
+      - showLogs: The user can see the server log (Observability > Logs > Server log)
+      - showAuditLog: The user can see the audit log (Observability > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
       - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
       - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, runners, SSH, notifications, chat assistant, MCP, syslog) without the other settings. Default false. (Added in 7.3.0)
       - showJobs: The user can see the jobs page. Default true.
@@ -2510,8 +2511,9 @@
           - showSettings: The user can see the settings page
           - showDebugButtons: The user can see the debug buttons on a form
           - showExtravars: The user can see the extravars on a form
-          - showLogs: The user can see the server log (Settings > Logs > Server log)
-          - showAuditLog: The user can see the audit log (Settings > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
+          - showObservability: The user can see the observability pages (Observability > Overview: Summary, Topology, Resources, Status) without the settings. Default: admins. (Added in 7.13.0)
+          - showLogs: The user can see the server log (Observability > Logs > Server log)
+          - showAuditLog: The user can see the audit log (Observability > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
           - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
           - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, runners, SSH, notifications, chat assistant, MCP, syslog) without the other settings. Default false. (Added in 7.3.0)
           - showJobs: The user can see the jobs page. Default true.

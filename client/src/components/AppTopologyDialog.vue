@@ -32,6 +32,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import Helpers from '@/lib/Helpers';
 import { timeAgo } from '@/lib/timeAgo';
+import { mayOpen } from '@/lib/routePermission';
 import { useAppStore } from '@/stores/app';
 
 const props = defineProps({
@@ -58,9 +59,11 @@ const waiting = computed(() => {
   return { id: r.id, name: r.name, pending_info: r.pendingInfo, pending_since: r.pendingSince };
 });
 const router = useRouter();
+// who sees the observability only : no test, nor a page they may not open
+const may = (path) => mayOpen(path, store.profile?.options);
 
 const look = computed(() => {
-  if (props.node) return { icon: 'server', open: 'topologyPage.openStatus', to: '/settings/status' };
+  if (props.node) return { icon: 'server', open: 'topologyPage.openStatus', to: '/observability/status' };
   const builder = props.list === 'builders';
   return {
     icon: builder ? 'hammer' : 'rocket',
@@ -189,10 +192,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
           </dl>
         </template>
         <template #footer>
-          <BsButton v-if="runner && runner.state !== 'pending'" icon="plug" :disabled="testing" @click="test()">{{
-            t('settings.common.testConnection')
-          }}</BsButton>
-          <BsButton icon="arrow-right" @click="open()">{{ t(look.open) }}</BsButton>
+          <BsButton
+            v-if="runner && runner.state !== 'pending' && may(look.to)"
+            icon="plug"
+            :disabled="testing"
+            @click="test()"
+            >{{ t('settings.common.testConnection') }}</BsButton
+          >
+          <BsButton v-if="may(look.to)" icon="arrow-right" @click="open()">{{ t(look.open) }}</BsButton>
         </template>
       </BsModal>
     </div>

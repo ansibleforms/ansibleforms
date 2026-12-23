@@ -1,9 +1,9 @@
 // The sections of the header (AppNav) a page belongs to, by its address : every page's
 // title starts with its section, as the header names it (AppSettings) - Jobs › Running,
-// Settings › Users › admin, Forms › All forms, Profile › Preferences (the user menu's). A page
+// Settings › Users › admin, Observability › Overview › Summary, Forms › All forms, Profile › Preferences (the user menu's). A page
 // outside them (login, an error) has none.
 
-import { SETTINGS_HOME } from '@/lib/settingsMenu';
+import { SETTINGS_HOME, OBSERVABILITY_HOME, isObservability } from '@/lib/settingsMenu';
 
 /**
  * The section a page belongs to.
@@ -17,6 +17,7 @@ import { SETTINGS_HOME } from '@/lib/settingsMenu';
  */
 export function sectionOf(path, t) {
   if (path === '/jobs' || path.startsWith('/jobs/')) return { title: t('nav.jobs'), icon: 'history', to: '/jobs/all' };
+  if (isObservability(path)) return { title: t('nav.observability'), icon: 'chart-line', to: OBSERVABILITY_HOME };
   if (path === '/settings' || path.startsWith('/settings/')) {
     return { title: t('nav.settings'), icon: 'gear', to: SETTINGS_HOME };
   }

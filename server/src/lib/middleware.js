@@ -75,6 +75,9 @@ Middleware.checkConnectionsMiddleware = permissionGuard(u => u.options.showSetti
 // the endpoints every part writes through (the settings row, the environment variables) : any
 // part ; their handlers then check each field (lib/settingsSections.js)
 Middleware.checkAnySettingsMiddleware = permissionGuard(u => u.options.showSettings || u.options.showAppearanceSettings || u.options.showConnectionsSettings, 'errors.noSettingsAccess')
+// the observability pages (Summary, Topology, Resources, Status) : with the settings, or on their own
+// (showObservability : an operator sees how the instance does without the rights to change anything)
+Middleware.checkObservabilityMiddleware = permissionGuard(u => u.options.showSettings || u.options.showObservability, 'errors.noObservabilityAccess')
 // the audit log : with the settings, or on its own (showAuditLog : a compliance role reads it
 // without the rights to change anything)
 Middleware.checkAuditMiddleware = permissionGuard(u => u.options.showSettings || u.options.showAuditLog, 'errors.noAuditAccess')

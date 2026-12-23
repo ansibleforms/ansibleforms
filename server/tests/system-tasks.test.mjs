@@ -382,7 +382,7 @@ describe("the API is the admin settings'", () => {
   }
 
   test("app.js mounts it behind the settings guard", () => {
-    const mount = read("src/app.js").split("\n").find((l) => l.includes("`/api/v2/system`"));
+    const mount = read("src/app.js").split("\n").find((l) => l.includes("`/api/v2/system`") && l.includes("systemRoutesv2"));
     assert.ok(mount);
     assert.match(mount, /authobj, Middleware\.checkSettingsMiddleware, systemRoutesv2/);
   });

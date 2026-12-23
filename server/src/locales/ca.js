@@ -17,6 +17,7 @@ export default {
     noVarsFileDesignAccess: "No podeu editar els fitxers de variables al dissenyador",
     noLogsAccess: "No tens accés als registres",
     noFileUploadAccess: "El vostre rol no permet pujar fitxers",
+    noObservabilityAccess: "No tens accés a les pàgines d'observabilitat",
     noAuditAccess: "No tens accés al registre d'auditoria",
     noDatabaseAccess: "No tens accés a les operacions de base de dades",
     noScheduleAccess: "No tens permís per gestionar les tasques programades",

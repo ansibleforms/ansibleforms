@@ -292,6 +292,7 @@ export default {
     designerLockedBy: '{user} té bloquejat el dissenyador.',
     forms: 'Formularis',
     jobs: 'Tasques',
+    observability: 'Observabilitat',
     settings: 'Configuració',
     designer: 'Dissenyador',
     documentation: 'Documentació',
@@ -482,6 +483,7 @@ export default {
       allowRteDesign: "Editar els entorns d'execució al dissenyador (sense: només lectura).",
       allowRteBuild: "Compilar els entorns d'execució en un builder.",
       manageBuilders: 'Afegir, aprovar, rebutjar i eliminar els builders de les imatges EE.',
+      showObservability: "Veure les pàgines d'observabilitat, sense la configuració.",
       showLogs: 'Veure el registre del servidor.',
       showAuditLog: "Veure el registre d'auditoria, sense la resta de la configuració.",
       showAppearanceSettings: "Canviar la configuració d'aparença, sense la resta de la configuració.",
@@ -858,7 +860,7 @@ export default {
     refresh: 'Actualitza',
     failedLoad: "No s'ha pogut carregar el registre d'auditoria",
   },
-  // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resum',
     description: "Què s'està executant, com ha anat el dia i què requereix atenció.",
@@ -912,7 +914,7 @@ export default {
     openStatus: "Obre l'estat",
     failedLoad: "No s'ha pogut carregar la topologia",
   },
-  // Settings > Overview > Resources (pages/admin/resources.vue)
+  // Observability > Overview > Resources (pages/admin/resources.vue)
   resourcesPage: {
     title: 'Recursos',
     description: 'La CPU, la memòria i el disc que fa servir el servidor, mesurats cada 5 segons.',
@@ -2835,6 +2837,7 @@ export default {
       roleOptionAllowRteDesign: "Editar entorns d'execució",
       roleOptionAllowRteBuild: "Compilar entorns d'execució",
       roleOptionManageBuilders: 'Gestionar builders',
+      roleOptionShowObservability: "Mostra l'Observabilitat",
       roleOptionShowLogs: 'Mostra el Registre del servidor',
       roleOptionShowAuditLog: "Mostra el Registre d'auditoria",
       roleOptionShowDebugButtons: 'Mostra els botons de depuració',

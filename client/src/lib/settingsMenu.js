@@ -1,15 +1,18 @@
 /******************************************************************/
 /*                                                                */
-/*  The settings menu's entries : its sections, and in each the   */
-/*  pages with their title, icon and link. The settings sidebar   */
+/*  The entries of the two menus of the instance's pages : the    */
+/*  settings' (what is set) and the observability's (how it does and */
+/*  what happened, read and never set). Their sections, and in    */
+/*  each the pages with their title, icon and link. Their sidebar */
 /*  (AppSidebar) shows those the user may open ; the start-up     */
-/*  screen names a settings page by them (lib/pageSkeleton.js)    */
-/*  before the page runs.                                         */
+/*  screen names a page by them (lib/pageSkeleton.js) before the  */
+/*  page runs.                                                    */
 /*                                                                */
 /******************************************************************/
 
-// where Settings leads (the header's link, a title's first step) : the menu's first page
-export const SETTINGS_HOME = '/settings/summary';
+// where each leads (the header's link, a title's first step) : its menu's first page
+export const SETTINGS_HOME = '/settings/general';
+export const OBSERVABILITY_HOME = '/observability/summary';
 
 /**
  * The settings menu, every entry (not filtered on the user's role options).
@@ -23,17 +26,7 @@ export const SETTINGS_HOME = '/settings/summary';
 export function settingsMenu(t) {
   return [
     {
-      // How the instance does, seen at a glance : what it uses, its health. Read, never set
-      title: t('sidebar.sections.overview'),
-      items: [
-        { title: t('sidebar.summary'), icon: 'clipboard-list', link: '/settings/summary' },
-        { title: t('sidebar.topology'), icon: 'sitemap', link: '/settings/topology' },
-        { title: t('sidebar.resources'), icon: 'gauge-high', link: '/settings/resources' },
-        { title: t('sidebar.status'), icon: 'heart-pulse', link: '/settings/status' },
-      ],
-    },
-    {
-      // The instance itself : configure it, back it up. The first of the settings themselves,
+      // The instance itself : configure it, back it up. The first,
       // because "where do I set the url" is what an admin opens this menu for most often.
       title: t('sidebar.sections.system'),
       items: [
@@ -103,21 +96,71 @@ export function settingsMenu(t) {
         { title: t('sidebar.syslog'), icon: 'tower-broadcast', link: '/settings/syslog' },
       ],
     },
+  ];
+}
+
+/**
+ * The observability menu, every entry (not filtered on the user's role options).
+ *
+ * Args:
+ *   t (Function): vue-i18n's translate function.
+ *
+ * Returns:
+ *   Array: [{ title, items: [{ title, icon, link }] }], in the menu's order.
+ */
+export function observabilityMenu(t) {
+  return [
     {
-      // What happened on the instance : who changed what (the audit log), and what
-      // the server itself reported (the server log, for troubleshooting). Last : the
-      // sections above are what you set up, these are read afterwards.
+      // How the instance does, seen at a glance : its jobs, its machines, what it uses, its health
+      title: t('sidebar.sections.overview'),
+      items: [
+        { title: t('sidebar.summary'), icon: 'clipboard-list', link: '/observability/summary' },
+        { title: t('sidebar.topology'), icon: 'sitemap', link: '/observability/topology' },
+        { title: t('sidebar.resources'), icon: 'gauge-high', link: '/observability/resources' },
+        { title: t('sidebar.status'), icon: 'heart-pulse', link: '/observability/status' },
+      ],
+    },
+    {
+      // What happened on the instance : who changed what (the audit log), and what the server
+      // itself reported (the server log, for troubleshooting)
       title: t('sidebar.sections.logs'),
       items: [
-        { title: t('sidebar.audit'), icon: 'clipboard-list', link: '/settings/audit-log' },
-        { title: t('sidebar.logs'), icon: 'file-lines', link: '/settings/server-log' },
+        { title: t('sidebar.audit'), icon: 'clipboard-list', link: '/observability/audit-log' },
+        { title: t('sidebar.logs'), icon: 'file-lines', link: '/observability/server-log' },
       ],
     },
   ];
 }
 
 /**
- * The settings menu's entry of a page : the one whose link starts its address.
+ * Whether an address is one of the observability pages.
+ *
+ * Args:
+ *   path (string): the page's address.
+ *
+ * Returns:
+ *   boolean: true under /observability.
+ */
+export function isObservability(path) {
+  return path === '/observability' || path.startsWith('/observability/');
+}
+
+/**
+ * The menu a page is in : the observability's for its pages, else the settings'.
+ *
+ * Args:
+ *   path (string): the page's address.
+ *   t (Function): vue-i18n's translate function.
+ *
+ * Returns:
+ *   Array: the menu's sections (settingsMenu, observabilityMenu).
+ */
+export function menuOf(path, t) {
+  return isObservability(path) ? observabilityMenu(t) : settingsMenu(t);
+}
+
+/**
+ * The menu's entry of a settings or observability page : the one whose link starts its address.
  *
  * Args:
  *   path (string): the page's address (/settings/credentials/3).
@@ -127,13 +170,13 @@ export function settingsMenu(t) {
  *   Object|null: { title, icon, link }, or null for an address outside the menu.
  */
 export function settingsEntry(path, t) {
-  const items = settingsMenu(t).flatMap((s) => s.items);
+  const items = menuOf(path, t).flatMap((s) => s.items);
   return items.find((i) => path === i.link || path.startsWith(i.link + '/')) || null;
 }
 
 /**
- * The settings menu's section of a page (System, Appearance, Access, ...) : the one holding its
- * entry.
+ * The menu's section of a settings or observability page (System, Access, Logs, ...) : the one holding
+ * its entry.
  *
  * Args:
  *   path (string): the page's address (/settings/defaults).
@@ -143,8 +186,8 @@ export function settingsEntry(path, t) {
  *   Object|null: { title }, or null for an address outside the menu.
  */
 export function settingsSection(path, t) {
-  const section = settingsMenu(t).find((s) => s.items.some((i) => path === i.link || path.startsWith(i.link + '/')));
+  const section = menuOf(path, t).find((s) => s.items.some((i) => path === i.link || path.startsWith(i.link + '/')));
   return section ? { title: section.title } : null;
 }
 
-export default { settingsMenu, settingsEntry, settingsSection };
+export default { settingsMenu, observabilityMenu, isObservability, menuOf, settingsEntry, settingsSection };

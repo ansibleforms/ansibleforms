@@ -1,4 +1,4 @@
-// The instance at a glance (Settings > Overview > Summary, GET /api/v2/system/summary) : its jobs of
+// The instance at a glance (Observability > Overview > Summary, GET /api/v2/system/summary) : its jobs of
 // today and what someone should look at. Each part is read where its own page reads it, and one that cannot be read is left out, the others still said.
 import Job from "../models/job.model.js";
 import Repository from "../models/repository.model.js";

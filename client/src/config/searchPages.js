@@ -18,6 +18,7 @@ import { mayOpen } from '@/lib/routePermission';
  */
 export function searchPages(t, options) {
   const settings = t('nav.settings');
+  const observability = t('nav.observability');
   const pages = [
     // ---------------------------------------------------------------
     // the header menu
@@ -52,11 +53,18 @@ export function searchPages(t, options) {
     },
 
     // ---------------------------------------------------------------
+    // the observability menu
+    // ---------------------------------------------------------------
+    { title: t('sidebar.summary'), section: observability, icon: 'clipboard-list', link: '/observability/summary' },
+    { title: t('sidebar.topology'), section: observability, icon: 'sitemap', link: '/observability/topology' },
+    { title: t('sidebar.resources'), section: observability, icon: 'gauge-high', link: '/observability/resources' },
+    { title: t('sidebar.status'), section: observability, icon: 'heart-pulse', link: '/observability/status' },
+    { title: t('sidebar.audit'), section: observability, icon: 'clipboard-list', link: '/observability/audit-log' },
+    { title: t('sidebar.logs'), section: observability, icon: 'file-lines', link: '/observability/server-log' },
+
+    // ---------------------------------------------------------------
     // the settings menu
     // ---------------------------------------------------------------
-    { title: t('sidebar.summary'), section: settings, icon: 'clipboard-list', link: '/settings/summary' },
-    { title: t('sidebar.topology'), section: settings, icon: 'sitemap', link: '/settings/topology' },
-    { title: t('sidebar.resources'), section: settings, icon: 'gauge-high', link: '/settings/resources' },
     {
       title: t('sidebar.ansibleForms'),
       section: settings,
@@ -73,12 +81,6 @@ export function searchPages(t, options) {
     { title: t('sidebar.links'), section: settings, icon: 'link', link: '/settings/links' },
     { title: t('sidebar.labels'), section: settings, icon: 'tag', link: '/settings/labels' },
     { title: t('sidebar.announcement'), section: settings, icon: 'bullhorn', link: '/settings/announcements' },
-    {
-      title: t('sidebar.status'),
-      section: settings,
-      icon: 'heart-pulse',
-      link: '/settings/status',
-    },
     {
       title: t('sidebar.backups'),
       section: settings,
@@ -194,13 +196,6 @@ export function searchPages(t, options) {
     },
     { title: t('sidebar.mcp'), section: settings, icon: 'robot', link: '/settings/mcp' },
     { title: t('sidebar.syslog'), section: settings, icon: 'tower-broadcast', link: '/settings/syslog' },
-    {
-      title: t('sidebar.audit'),
-      section: settings,
-      icon: 'clipboard-list',
-      link: '/settings/audit-log',
-    },
-    { title: t('sidebar.logs'), section: settings, icon: 'file-lines', link: '/settings/server-log' },
   ];
   return pages.filter((p) => mayOpen(p.link, options));
 }

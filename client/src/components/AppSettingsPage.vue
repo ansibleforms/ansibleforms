@@ -3,7 +3,8 @@
 /*                                                                */
 /*  The frame of a settings page : the header, then the settings  */
 /*  sidebar beside the page's own content (the default slot).     */
-/*  Every page under Settings used to repeat it.                  */
+/*  Every page under Settings used to repeat it ; the observability  */
+/*  pages have it too, with their own menu (AppSidebar).          */
 /*                                                                */
 /*  While the page shows nothing yet (it checks the user first,   */
 /*  `v-if="authenticated"`), its title and its content's grey     */

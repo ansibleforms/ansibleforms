@@ -1,4 +1,4 @@
-// The controller nodes, the runners and the builders, and how each one is connected (Settings >
+// The controller nodes, the runners and the builders, and how each one is connected (Observability >
 // Overview > Topology). What is in the database is read each time : the nodes, and the socket of an
 // AnsibleForms runner or a builder. The others (AWX, Jenkins ..., a runner in database mode) are
 // asked over the network, once a minute at most and never waited for : until one answered it is

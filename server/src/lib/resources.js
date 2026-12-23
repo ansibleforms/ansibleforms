@@ -1,4 +1,4 @@
-// What the server uses of its machine : processor, memory and disk, for the Resources page (Settings >
+// What the server uses of its machine : processor, memory and disk, for the Resources page (Observability >
 // Dashboards, GET /api/v2/system/resources) and the Status page's disk check.
 //
 // The processor's use is what it did between two moments, so it is measured all the time : every

@@ -289,6 +289,7 @@ export default {
     designerLockedBy: 'デザイナーは {user} がロックしています。',
     forms: 'フォーム',
     jobs: 'ジョブ',
+    observability: '可観測性',
     settings: '設定',
     designer: 'デザイナー',
     documentation: 'ドキュメント',
@@ -476,6 +477,7 @@ export default {
       allowRteDesign: 'デザイナーで実行環境を編集する（なしの場合：読み取り専用）。',
       allowRteBuild: 'ビルダーで実行環境をビルドする。',
       manageBuilders: 'EE イメージのビルダーを追加、承認、拒否、削除する。',
+      showObservability: '設定なしで可観測性のページを表示します。',
       showLogs: 'サーバーログを表示します。',
       showAuditLog: '他の設定なしで監査ログを表示します。',
       showAppearanceSettings: '他の設定なしで外観の設定を変更します。',
@@ -850,7 +852,7 @@ export default {
     refresh: '更新',
     failedLoad: '監査ログの読み込みに失敗しました',
   },
-  // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: '概要',
     description: '実行中のジョブ、今日の結果、対応が必要な項目です。',
@@ -904,7 +906,7 @@ export default {
     openStatus: 'ステータスを開く',
     failedLoad: 'トポロジーを読み込めませんでした',
   },
-  // Settings > Overview > Resources (pages/admin/resources.vue)
+  // Observability > Overview > Resources (pages/admin/resources.vue)
   resourcesPage: {
     title: 'リソース',
     description: 'サーバーが使用する CPU、メモリ、ディスクを 5 秒ごとに測定します。',
@@ -2702,6 +2704,7 @@ export default {
       roleOptionAllowRteDesign: '実行環境を編集',
       roleOptionAllowRteBuild: '実行環境をビルド',
       roleOptionManageBuilders: 'ビルダーを管理',
+      roleOptionShowObservability: '可観測性を表示',
       roleOptionShowLogs: 'サーバーログを表示',
       roleOptionShowAuditLog: '監査ログを表示',
       roleOptionShowDebugButtons: 'デバッグボタンを表示',

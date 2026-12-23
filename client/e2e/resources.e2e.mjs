@@ -1,4 +1,4 @@
-// Settings > Overview > Resources : what the server uses, as its cards show it. The numbers are this
+// Observability > Overview > Resources : what the server uses, as its cards show it. The numbers are this
 // file's own, served to the page in place of the server's, except in the first test.
 import { test, expect, signIn } from './fixtures.mjs';
 
@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the server measures its own, and Refresh measures again', async ({ page }) => {
-  await page.goto('/settings/resources');
+  await page.goto('/observability/resources');
   await expect(cards(page)).toHaveCount(3);
   await expect(cards(page).nth(1)).toContainText(/[1-9]\d* %/);
   const fresh = page.waitForResponse((r) => r.url().includes('/system/resources?fresh=true'));
@@ -35,7 +35,7 @@ test('the server measures its own, and Refresh measures again', async ({ page })
 
 test('each card says how much is used, and when it is too much', async ({ page }) => {
   await page.route('**/api/v2/system/resources*', (route) => route.fulfill({ json: resources() }));
-  await page.goto('/settings/resources');
+  await page.goto('/observability/resources');
   await expect(cards(page).nth(0)).toContainText('12 %');
   await expect(cards(page).nth(1)).toContainText('1 GB of 2 GB used');
   await expect(cards(page).nth(2)).toContainText('Very high');
@@ -51,7 +51,7 @@ test('each card says how much is used, and when it is too much', async ({ page }
 test('a server just started, its disk not read', async ({ page }) => {
   const json = resources({ cpu: { usedPercent: null, cores: 2, limited: false }, disk: null, history: [] });
   await page.route('**/api/v2/system/resources*', (route) => route.fulfill({ json }));
-  await page.goto('/settings/resources');
+  await page.goto('/observability/resources');
   await expect(cards(page).nth(0)).toContainText('Measuring…');
   await expect(cards(page).nth(2)).toContainText('Unknown');
 });
