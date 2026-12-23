@@ -174,6 +174,8 @@ export default {
     passwordIsUsername: "パスワードにユーザー名は使えません",
     runnerConnectionOk: "ランナーの接続は正常です",
     runnerConnectionOkDetails: "ランナーの接続は正常です: {details}",
+    builderConnectionOk: "ビルダーの接続は正常です",
+    builderConnectionOkDetails: "ビルダーの接続は正常です: {details}",
     runnerRteRelease: "AnsibleForms {version}",
     runnerAnsibleCore: "Ansible core {version}",
     runnerAnsible: "Ansible {version}",

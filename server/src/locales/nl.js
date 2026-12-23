@@ -178,6 +178,8 @@ export default {
     passwordIsUsername: "Het wachtwoord mag niet de gebruikersnaam zijn",
     runnerConnectionOk: "Runner verbinding is OK",
     runnerConnectionOkDetails: "Runner verbinding is OK: {details}",
+    builderConnectionOk: "Builder verbinding is OK",
+    builderConnectionOkDetails: "Builder verbinding is OK: {details}",
     runnerRteRelease: "AnsibleForms {version}",
     runnerAnsibleCore: "Ansible core {version}",
     runnerAnsible: "Ansible {version}",
