@@ -2,6 +2,7 @@
 // today, the last ones run, the forms run most, and what someone should look at. Each part is read
 // where its own page reads it, and one that cannot be read is left out, the others still said.
 import Job from "../models/job.model.js";
+import Repository from "../models/repository.model.js";
 import { describeTopology } from "./topology.js";
 import { readDisk } from "./resources.js";
 import helpers from "./common.js";
@@ -55,16 +56,19 @@ async function part(name, read) {
  *   since (string|undefined): when their day started.
  *
  * Returns:
- *   Promise<object>: { since, today, topForms, failingForms, slowForms, topUsers, runners, disk } :
+ *   Promise<object>: { since, today, topForms, failingForms, slowForms, topUsers, runners, repositories,
+ *     disk } :
  *     the jobs as Job.summary ; runners { checking, down, pending }, down and pending the runners
- *     and builders ({ id, name, kind }) ; disk { usedPercent, high } ; runners and disk null when
- *     they cannot be read.
+ *     and builders ({ id, name, kind }) ; repositories { pull, push }, those whose last
+ *     pull, and last push, failed ({ id, name }) ; disk { usedPercent, high } ; runners,
+ *     repositories and disk null when they cannot be read.
  */
 export async function describeSummary(user, since) {
   const start = dayStart(since);
-  const [jobs, topology, disk] = await Promise.all([
+  const [jobs, topology, repositories, disk] = await Promise.all([
     Job.summary(user, start),
     part("the runners", describeTopology()),
+    part("the repositories", Repository.findFailed()),
     part("the disk", readDisk()),
   ]);
   const all = topology && [...topology.runners, ...topology.builders];
@@ -73,6 +77,7 @@ export async function describeSummary(user, since) {
     since: start.toISOString(),
     ...jobs,
     runners: all && { checking: all.some((r) => r.connection === "checking"), down: inState("down"), pending: inState("pending") },
+    repositories,
     disk: disk && { usedPercent: disk.usedPercent, high: disk.usedPercent >= DISK_HIGH },
   };
 }

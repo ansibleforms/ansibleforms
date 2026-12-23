@@ -18,6 +18,13 @@ const summary = (more = {}) => ({
     { user: 'gone', type: 'local', id: null, known: false, description: '', runs: 1, failed: 0, lastEnd: ago(80) },
   ],
   runners: { checking: false, down: [{ id: 2, name: 'awx-prod', kind: 'awx' }], pending: [] },
+  repositories: {
+    pull: [
+      { id: 1, name: 'forms' },
+      { id: 4, name: 'playbooks' },
+    ],
+    push: [{ id: 1, name: 'forms' }],
+  },
   disk: { usedPercent: 91.4, high: true },
   ...more,
 });
@@ -53,7 +60,12 @@ test('what needs attention, and the numbers of today', async ({ page }) => {
   await serve(page, summary());
   await page.goto('/settings/summary');
   const attention = page.locator('.af-summary > .af-notice');
-  await expect(attention.locator('li')).toHaveText([/^Not connected\s*awx-prod$/, /^Disk almost full\s*91 %$/]);
+  await expect(attention.locator('li')).toHaveText([
+    /^Not connected\s*awx-prod$/,
+    /^Repositories with a failed pull\s*forms, playbooks$/,
+    /^Repository with a failed push\s*forms$/,
+    /^Disk almost full\s*91 %$/,
+  ]);
   await expect(tile(page, 'Failed today')).toContainText('4');
 });
 
@@ -226,7 +238,7 @@ test('nothing to look at, nothing run', async ({ page }) => {
   const today = { running: 0, approve: 0, success: 0, warning: 0, failed: 0 };
   const none = { topForms: [], failingForms: [], slowForms: [], topUsers: [] };
   await serveRuns(page, []);
-  await serve(page, summary({ today, ...none, runners: null, disk: null }));
+  await serve(page, summary({ today, ...none, runners: null, repositories: { pull: [], push: [] }, disk: null }));
   await page.goto('/settings/summary');
   const tables = page.locator('.af-summary-tables');
   await expect(tables).toContainText('No form ran yet');

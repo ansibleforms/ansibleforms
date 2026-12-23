@@ -4377,7 +4377,7 @@
           "system"
         ],
         "summary": "The instance at a glance (Summary page)",
-        "description": "The jobs of today, the last ones run, the forms run most, and the runners and the disk when they need attention. The jobs are those the caller may see. Requires settings access.",
+        "description": "The jobs of today, the last ones run, the forms run most, and the runners, the repositories and the disk when they need attention. The jobs are those the caller may see. Requires settings access.",
         "security": [
           {
             "bearerAuth": []
@@ -4596,6 +4596,43 @@
                       },
                       "nullable": true,
                       "description": "The runners and builders not connected, and those waiting for approval ; null when they cannot be read"
+                    },
+                    "repositories": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "The enabled repositories to look at",
+                      "properties": {
+                        "pull": {
+                          "type": "array",
+                          "description": "Those whose last pull failed",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "push": {
+                          "type": "array",
+                          "description": "Those whose last push failed",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
                     },
                     "disk": {
                       "type": "object",

@@ -7,8 +7,8 @@
 /*  scheduled for the rest of today, the forms that fail most,    */
 /*  the slowest ones and the users who ran the most, as many as   */
 /*  the window holds. Each leads to its own page. Read again      */
-/*  when a job or a runner changes, and every half a minute       */
-/*  while the page is seen.                                       */
+/*  when a job, a runner or a repository changes, and every half  */
+/*  a minute while the page is seen.                              */
 /*                                                                */
 /******************************************************************/
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -136,6 +136,7 @@ const JUST_READ_MS = 5000;
 const reopened = () => Date.now() - readAt > JUST_READ_MS && changed();
 useLiveEvent('jobs', changed, reopened);
 useLiveEvent('runners', changed, reopened);
+useLiveEvent('repositories', changed, reopened);
 
 // ─── what it shows ────────────────────────────────────────────────────────────
 
@@ -145,7 +146,7 @@ const linkTo = (path) => (mayOpen(path, store.profile?.options) ? path : null);
 
 // (the jobs waiting for approval have their own number, under it)
 const attention = computed(() => {
-  const { today, runners, disk } = summary.value;
+  const { today, runners, repositories, disk } = summary.value;
   const names = (list) => list.map((r) => r.name).join(', ');
   return [
     today.warning && {
@@ -165,6 +166,19 @@ const attention = computed(() => {
       text: t('summaryPage.notConnected'),
       detail: names(runners.down),
       to: '/settings/topology',
+    },
+    repositories?.pull.length && {
+      key: 'pull',
+      // the header's bell says these two as well
+      text: t('nav.reposPullFailed', repositories.pull.length),
+      detail: names(repositories.pull),
+      to: '/settings/repositories',
+    },
+    repositories?.push.length && {
+      key: 'push',
+      text: t('nav.reposPushFailed', repositories.push.length),
+      detail: names(repositories.push),
+      to: '/settings/repositories',
     },
     disk?.high && {
       key: 'disk',

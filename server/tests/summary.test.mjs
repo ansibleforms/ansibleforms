@@ -15,9 +15,11 @@ const form = (name, runs, failed, more) => ({
 });
 let topology;
 let disk;
+let repositories;
 vi.mock("../src/models/db.model.js", () => ({
   default: {
     do: async (sql, params) => {
+      if (/`repositories`/.test(sql)) return repositories(sql);
       queries.push({ sql, params });
       if (/GROUP BY status/.test(sql)) return [{ status: "running", count: 2 }, { status: "failed", count: "1" }];
       if (/GROUP BY user/.test(sql)) return [
@@ -50,6 +52,7 @@ beforeEach(() => {
     builders: [runner(4, "d", "pending", "builder")],
   });
   disk = async () => ({ usedPercent: 90 });
+  repositories = () => [];
 });
 
 describe("the summary's jobs", () => {
@@ -100,11 +103,26 @@ describe("the summary", () => {
     expect(out.disk).toEqual({ usedPercent: 90, high: true });
   });
 
+  test("the repositories whose last pull or push failed, one turned off is none", async () => {
+    let read;
+    repositories = (sql) => { read = sql; return [
+      { id: 3, name: "forms", pull_status: "failed", push_status: "failed" },
+      { id: 5, name: "vars", pull_status: "success", push_status: "failed" },
+    ]; };
+    expect((await describeSummary(admin)).repositories).toEqual({
+      pull: [{ id: 3, name: "forms" }],
+      push: [{ id: 3, name: "forms" }, { id: 5, name: "vars" }],
+    });
+    expect(read).toContain("(pull_status = 'failed' OR push_status = 'failed') AND");
+    expect(read).toContain("COALESCE(enabled, 1) = 1");
+  });
+
   test("a part that cannot be read is left out", async () => {
     topology = async () => { throw new Error("no nodes"); };
     disk = async () => null;
+    repositories = () => { throw new Error("no table"); };
     const out = await describeSummary(admin);
-    expect(out).toMatchObject({ runners: null, disk: null, today: { running: 2 } });
+    expect(out).toMatchObject({ runners: null, repositories: null, disk: null, today: { running: 2 } });
   });
 
   test("the day starts when the page says, within the last day", () => {
