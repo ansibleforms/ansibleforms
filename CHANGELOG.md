@@ -1004,7 +1004,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   approval message placeholder
 -   small visual job issue
--   OIDC login (kudos to theymademedothat)
+-   OIDC login, thanks to [@theymademedothat](https://github.com/theymademedothat)
 -   Password decrypt issue with mail settings
 -   fixed credential cache issue
 
@@ -1062,7 +1062,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   verbose was not working well
 -   textarea field in table field
 -   placeholder (issue 320)
--   scrollbar (issue 318)
+-   scrollbar (issue 318), thanks to [@jahovi](https://github.com/jahovi)
 -   EntraId groups (issue 316)
 -   Add icon not allowed to radio
 -   Fixed encryption key length check
@@ -1135,7 +1135,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 -   Regex in repo's
--   Jwt token issuer added (use env variable ACCESS_TOKEN_ISSUER) - credits to le-martre for the fix
+-   Jwt token issuer added (use env variable ACCESS_TOKEN_ISSUER), thanks to [@le-martre](https://github.com/le-martre)
 -   maxBuffer causing abort by operator, adding PROCESS_MAX_BUFFER variable. // <https://github.com/ansibleguy76/ansibleforms/issues/247>
 
 ### Changed
@@ -1222,9 +1222,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   Now allowing string (credential name) or array (of names) as dbConfig (dbtype is fetched from the database, with mysql fallback)
     When using array, the resultsets are merged.
--   Added ytt implementation to template yaml files (credits mdaugs)
+-   Added ytt implementation to template yaml files, thanks to [@mdaugs](https://github.com/mdaugs)
 -   Vault credentials, pass a vault password to ansible playbook.
--   OIDC authentication (credits mdaugs)
+-   OIDC authentication, thanks to [@mdaugs](https://github.com/mdaugs)
 -   Ansibleforms will now wait for mysql to be ready before initializing
 
 ### Changed
@@ -1236,7 +1236,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   radio button errors
 -   some issue with the designer when a field without name was added
--   multistep was always successfull (tx to mdaugs)
+-   multistep was always successfull, thanks to [@mdaugs](https://github.com/mdaugs)
 -   using cookie session instead express session
 
 ## [5.0.1] - 2024-04-10
