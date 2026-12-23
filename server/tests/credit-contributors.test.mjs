@@ -5,12 +5,12 @@ import { commitsOf, credit, newestSection } from "../../.github/scripts/credit-c
 const [A, B, C] = ["a", "b", "c"].map((x) => x.repeat(40));
 const URL = "https://github.com/ansibleforms/ansibleforms";
 const line = (text, sha) => `* ${text} ([${sha.slice(0, 7)}](${URL}/commit/${sha}))`;
-const thanks = (login) => `, thanks to [@${login}](https://github.com/${login})`;
+const thanks = (login) => `, **thanks to [@${login}](https://github.com/${login})**`;
 
 describe("the contributors named in the changelog", () => {
   const text = ["### Fixed", "", line("one", A), line(`two ([#7](${URL}/issues/7))`, B), line("three", A), "* no commit"].join("\n");
 
-  it("are named after the link of the commit, on every line of theirs", () => {
+  it("are named in bold after the link of the commit, on every line of theirs", () => {
     expect(credit(text, new Map([[A, "someone"]])).split("\n")).toEqual([
       "### Fixed",
       "",
