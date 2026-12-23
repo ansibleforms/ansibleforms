@@ -248,7 +248,7 @@
     short: Backups folder
     default: "%PERSISTENT_FOLDER%/backups"
     description: |
-      AnsibleForms can backup the database and forms.  This is the path where the backups are stored.
+      AnsibleForms can backup the database and the forms with their configuration (NIGHTLY_BACKUP_RETENTION says what a backup holds).  This is the path where the backups are stored.
       The backup folder is created at first start if not present and a timestamp folder is created for each backup.
   - name: CONFIG_PATH
     version: 6.1.0
@@ -275,7 +275,7 @@
       startup and the admin objects it declares become read-only in the interface, so a whole
       instance can be rebuilt from git on an empty database. Secrets are referenced as
       ${ENV_VAR} and resolved from the environment, so the file itself holds none.
-      Unrelated to CONFIG_PATH, which holds the forms configuration. An invalid seed makes the
+      Unrelated to CONFIG_PATH, the deprecated config.yaml. An invalid seed makes the
       server refuse to start, and so does a path whose file is missing (a mounted file may only
       be late). Leaving it empty turns the seed off: the next start releases every object an
       earlier seed made read-only, keeping its values, so it can be changed in the interface
@@ -318,7 +318,8 @@
       **Deprecated: use `CONFIG_SEED_RELOAD_CRON` ; removed in 8.0.** Still read when
       `CONFIG_SEED_RELOAD_CRON` is not set, as a cron, with a warning in the log at start ; when
       both are set, `CONFIG_SEED_RELOAD_CRON` wins. 60 reads as `* * * * *`, a multiple of 60 up to
-      3600 as `*/N * * * *` in minutes (3600 as `0 * * * *`), a number under 60 that divides 60 as
+      3600 as `*/N * * * *` in minutes (3600 as `0 * * * *`), whole hours that divide a day as
+      `0 */N * * *` (86400 as `0 0 * * *`), a number under 60 that divides 60 as
       `*/N * * * * *` in seconds, and 0 still turns the reload off. Any other number reads as the
       nearest of these, which the log says. The task's page shows the cron it reads as, read only
       until a cron is saved there, which writes `CONFIG_SEED_RELOAD_CRON`.
@@ -389,7 +390,9 @@
     default: "30"
     description: | 
       Number of automated nightly backups to retain.
-      AnsibleForms automatically creates a full backup (database + config + forms) every night at midnight (NIGHTLY_BACKUP_CRON).
+      AnsibleForms automatically creates a full backup every night at midnight (NIGHTLY_BACKUP_CRON):
+      the database, the forms and the staged forms, the roles, categories and constants, the
+      workflows, the vars files and the inventories, not the playbooks.
       Older nightly backups beyond this count are automatically deleted.
       Set to 0 to disable automatic cleanup (not recommended).
       Only backups that actually contain a usable database dump count towards this number,
@@ -467,7 +470,8 @@
 
       `database` (deprecated, removed in 8.0.0): the runner reads and writes the controller's database
       itself, with `DB_*` and the same `ENCRYPTION_SECRET` - the only mode before 7.3, and the one
-      of a runner without `RTE_MODE` throughout 7.x. It logs a deprecation warning at its start.
+      of a Node runner without `RTE_MODE` throughout 7.x. It logs a deprecation warning at its start.
+      The AnsibleForms runner has no database mode: without `RTE_MODE` it is `outbound`.
   - name: CONTROLLER_URL
     version: 7.8.0
     type: string
@@ -617,8 +621,8 @@
     default: "1"
     description: |
       **Deprecated since 7.3.0, removed in 8.0.0 with database mode.** Read only by a runner in
-      database mode (no `RTE_MODE`, or `RTE_MODE=database`). A runner in a socket mode (`outbound`
-      or `inbound`) ignores it: it joins with `RTE_JOIN_TOKEN`, or asks to join and waits for an
+      database mode, a Node runner (no `RTE_MODE`, or `RTE_MODE=database`). A runner in a socket
+      mode (`outbound` or `inbound`) ignores it: it joins with `RTE_JOIN_TOKEN`, or asks to join and waits for an
       admin's approval under Connections > Runners.
 
       On a database-mode runner: 1 (the default) and the runner adds itself under Connections >
@@ -652,13 +656,16 @@
     allowed: 0 or a positive integer
     default: 25
     short: How long a stopping runner waits for its running playbooks
-    hint: "Read by a runner; keep it below the container's stop timeout."
+    hint: "Read by a Node runner; keep it below the container's stop timeout."
     description: |
-      Read by a runner. On a stop (SIGTERM: a rolling update, a scale down) it takes no new job and
+      Read by a Node runner. On a stop (SIGTERM: a rolling update, a scale down) it takes no new job and
       waits this long for the running playbooks to end ; those still running then end as
       abandoned. Keep it below what the platform waits before it kills the container:
       Kubernetes' terminationGracePeriodSeconds (30 by default), docker stop's --time (10). On a
       socket-mode runner it can be set on its runner page ; a value there wins over this one.
+
+      The AnsibleForms runner does not wait: its jobs go on in containers of their own, and it
+      finds them again when it restarts.
   - name: RTE_QUEUE_MINUTES
     version: 7.0.0
     type: number
@@ -1031,7 +1038,7 @@
     version: 4.0.3
     type: string
     allowed: a valid base URI without slash on the end
-    short: Azure Graph API base URI (deprecated)
+    short: Microsoft Graph API base URI (deprecated)
     default: https://graph.microsoft.com
     description: |
       **Deprecated: use `ENTRA_GRAPH_URI` ; removed in 8.0.** Still read when `ENTRA_GRAPH_URI` is
@@ -1139,13 +1146,13 @@
       When unset, no allow-list is applied (default behaviour, all hosts allowed).
 
       Hostnames are matched case-insensitively against the URL host; CIDRs are matched
-      against the IPs that the host resolves to (so an entry like `10.0.0.0/8` blocks all
-      private targets in that range regardless of which DNS name was used).
+      against the IPs that the host resolves to (so an entry like `10.0.0.0/8` allows all
+      targets in that range regardless of which DNS name was used).
 
       Example: `REST_ALLOWED_HOSTS=api.example.com,partner.api.com,10.20.0.0/16`
 
       **Caveat:** this only protects the AnsibleForms Node.js process. Ansible playbooks run
-      on the host directly and bypass this guard.
+      on a runner and bypass this guard.
     version: 6.0.0
   - name: REST_DENIED_HOSTS
     type: string
@@ -1164,7 +1171,7 @@
       against the IPs that the host resolves to.
 
       **Caveat:** this only protects the AnsibleForms Node.js process. Ansible playbooks run
-      on the host directly and bypass this guard.
+      on a runner and bypass this guard.
     version: 6.0.0
   - name: REST_TIMEOUT_SECONDS
     type: number
@@ -1224,8 +1231,10 @@
     hint: How strictly server expressions (without runLocal) are checked before they run.
     description: |
       Server expressions (fields of type `expression` without `runLocal`) are evaluated on
-      the server by any authenticated user. The sanitizer refuses anything that is not a
-      call to an `fn.` or `fnc.` function.
+      the server. Since 7.0.0 it runs the expression as the form defines it ; only a user with
+      settings access, or a designer who sees every form, playbook and workflow, may send the
+      text of an expression. The sanitizer refuses anything that is not a call to an `fn.` or
+      `fnc.` function.
 
       - `off`: every server expression is refused, use `runLocal` instead.
       - `paranoid`: only direct `fn.`/`fnc.` calls. `fn.fnTime().format('YYYY')` is refused.
@@ -1262,7 +1271,8 @@
       With `allowStoredJobs` a client gets the stored jobs: `list_stored_jobs`,
       `get_stored_job`, `store_job` (values saved under a name, as the Store dialog does,
       password fields left out) and `delete_stored_job`, for the user's own (everyone's for a
-      settings user). `resolve_field`, `launch_job` and `plan_job` take a `storedJob` to start
+      settings user). With `allowStoredJobsViewAll` it also reads, and starts from, the ones other
+      users shared. `resolve_field`, `launch_job` and `plan_job` take a `storedJob` to start
       from its values, as Load does, with the values given laid over them. A `launch_job` from a
       stored job records when it was last used (`lastUsedAt`), as a launch from the form does,
       and so does a `plan_job` from one when its run fires (not when it is planned), and a
@@ -1525,7 +1535,7 @@
     short: Git pull command
     default: "git pull"
     description: |
-      The command used to pull git repositories.  Note that branch and repository will be auto added.
+      The command used to pull git repositories.  It runs in the clone's folder.  Note that `--verbose` will be auto added.
   - name: GIT_PUSH_COMMAND
     type: string
     allowed: a valid git push command
@@ -1543,23 +1553,24 @@
       description: Shows the designer
     default: 1    
     short: Enable the internal designer
-    hint: Shows the built-in config.yaml designer in the menu.
+    hint: Shows the built-in designer in the menu.
     description: | 
-      Although we encourage you to use an editor such as **Visual Studio Code** to edit the config.yaml file, preferably with some form of source control.  AnsibleForms comes with an internal yaml designer.  
-      And although only admins can see the designer, you might want to disable it completely by setting this variable to 0.
+      Although we encourage you to use an editor such as **Visual Studio Code** to edit the forms and their configuration, preferably with some form of source control.  AnsibleForms comes with an internal yaml designer.  
+      And although by default only admins can see the designer (the role option `showDesigner`), you might want to disable it completely by setting this variable to 0.
     version: 4.0.0
   - name: USE_YTT
     type: number
     allowed: 0, 1
     choices:
       - name: 0
-        description: Does not execute ytt on the config.yaml
+        description: Does not execute ytt on the configuration and form files
       - name: 1
-        description: Executes ytt on the config.yaml
+        description: Executes ytt on the configuration and form files
     default: 0
     short: Enable the ytt interpreter
     description: |
-      https://github.com/carvel-dev/ytt is a tool for yaml templating. It can be activated by this variable.
+      https://github.com/carvel-dev/ytt is a tool for yaml templating. It can be activated by this variable.  
+      It then renders the form files, the roles, categories and constants files, and config.yaml.
     version: 5.0.2
   - name: YTT_ALLOW_SYMLINK_DESTINATIONS
     type: string
@@ -1622,15 +1633,15 @@
     hint: Unset, /api/v2/metrics answers 404; applied without a restart.
     description: |
       Set, a controller node (`AF_ROLE` `all` or `controller`) serves Prometheus metrics at `/api/v2/metrics`
-      and a runner at `/metrics`, to a scraper that sends `Authorization: Bearer <METRICS_TOKEN>`.
+      and a Node runner at `/metrics`, to a scraper that sends `Authorization: Bearer <METRICS_TOKEN>`.
       Unset, they answer 404. A worker (`AF_ROLE=worker`) serves no metrics: it answers only
-      `/api/v2/version` and `/health`, for its container healthcheck.
+      `/api/v2/version` and `/health`, for its container healthcheck. The AnsibleForms runner serves no metrics.
 
       - the process: cpu, memory, event loop lag, garbage collection (`af_process_*`, `af_nodejs_*`) ;
       - `af_http_requests_total{route,method,status}`, `af_http_request_duration_seconds{route}` ;
       - `af_jobs{status}` running and awaiting approval now, `af_jobs_ended_24h{status}` ;
       - `af_nodes{role,alive}` ; `af_login_failures_total`, `af_login_lockouts_total` ;
-      - a runner: `af_rte_running_jobs`, `af_rte_max_jobs` ; a socket-mode runner also `af_rte_socket_connected` (1 open, 0 not).
+      - a Node runner: `af_rte_running_jobs`, `af_rte_max_jobs` ; a socket-mode runner also `af_rte_socket_connected` (1 open, 0 not).
   - name: LOG_FORMAT
     version: 7.0.0
     type: string
@@ -1664,7 +1675,7 @@
     default: notice    
     short: Log level
     description: | 
-      AnsibleForms logs to a log file called ansibleforms.log.  
+      AnsibleForms logs to a log file a day, called `ansibleforms.<date>.log`.  
       It does so in multiple levels.  
       `warn` is read as `warning`, in any case. A value that names no level falls back to the default, with one warning in the log naming it.
   - name: LOG_RETENTION_DAYS
@@ -1696,13 +1707,13 @@
     allowed: a valid folder path
     default: "%PERSISTENT_FOLDER%/logs"
     short: Logs folder
-    hint: The folder of the log files, ansibleforms.log and ansibleforms.errors.log.
+    hint: The folder of the daily log files, the main log and the errors log.
     description: | 
-      AnsibleForms maintains 2 logfiles.  `ansibleforms.log` and `ansibleforms.errors.log`   
+      AnsibleForms maintains 2 logfiles a day, `ansibleforms.<date>.log` and `ansibleforms.errors.<date>.log`.   
     changelog:
       - version: 4.0.0
         type: added
-        description: Make the logfiles rotating with daily timestamp.  30days of logs are kept.
+        description: Make the logfiles rotating with daily timestamp.  30 days of logs were kept, LOG_RETENTION_DAYS says how many since 7.0.0.
   - name: LOG_CONSOLE_LEVEL
     type: string
     allowed: emerg, alert, crit, error, warning, notice, info, debug
@@ -1722,7 +1733,7 @@
     description: | 
       When you run ansibleforms, by default the application also logs to the console.  
       For example with docker you can use the command docker logs to access this console log.  
-      This console log has a seperate loglevel.  
+      This console log has a separate loglevel.  
       `warn` is read as `warning`, in any case. A value that names no level falls back to the default, with one warning in the log naming it.
   - name: LOG_TZ
     type: string
@@ -1731,7 +1742,7 @@
     default: UTC
     version: 5.0.10
     description: |
-      Sets the timezone for log timestamps. Use a valid IANA timezone string (e.g., UTC, Europe/Amsterdam, America/New_York). Job times are stored in UTC and shown in each user's own time zone (Profile > Preferences), whatever LOG_TZ is.
+      Sets the timezone for log timestamps. Use a valid IANA timezone string (e.g., UTC, Europe/Amsterdam, America/New_York). Job times are stored in UTC and shown in each user's own time zone (Profile > Preferences), whatever LOG_TZ is. It is also the time zone of the schedules and of the system tasks' crons.
   - name: LOG_SYSLOG_HOST
     type: string
     allowed: a valid IP or FQDN
@@ -1814,7 +1825,7 @@
     allowed: BSD, 5424
     choices:
     - name: BSD
-      description: Syslog type BCD
+      description: Syslog type BSD
     - name: "3164"
       description: Syslog type 3164
     - name: "5424"
@@ -1879,9 +1890,9 @@
     short: Access token secret
     default: "*** NOT REVEALED ***"
     description: |
-      AnsibleForm uses Basic Authentication as authentication mechanism.  
+      A local or LDAP user signs in with Basic Authentication, an SSO user at the identity provider.  
       Once authenticated, the client uses a JWT (Json Web Token) for authorization (Bearer authorization header).
-      This token is stored on the client side (i.e. browser cookie) and is signed with a secret key.  
+      This token is stored on the client side (the browser's local storage) and is signed with a secret key.  
       To keep the communication between client and server safe, we strongly recommend you to set this secret.
 
       Not set: each start generates a random secret, so a restart ends every session and everyone logs in again.
@@ -1902,9 +1913,9 @@
     hint: How long a refresh token stays valid before a new sign-in is needed.
     default: 24h
     description: |
-      Once the access token is expired, and the client tries to connect to the server, the client hits a 401 error (unauthorized). The client application captures this error, and calls the refresh API with its refresh token.  If the refresh token is valid, the client gets a new set of access and refresh tokens and retries the last unauthorized api call with the renew access token.  
+      Once the access token is expired, and the client tries to connect to the server, the client hits a 401 error (unauthorized). The client application captures this error, and calls the refresh API with its refresh token.  If the refresh token is valid, the client gets a new set of access and refresh tokens and retries the last unauthorized api call with the renewed access token.  
       With this mechanism, the client can keep the user-connection open for a long time and avoid a sudden logout during a save action.  
-      If the client has not connected back to the server during the expiration time of the refresh token, the client is logged of and authentication is required again.
+      If the client has not connected back to the server during the expiration time of the refresh token, the client is logged off and authentication is required again.
   - name: ACCESS_TOKEN_ISSUER
     type: string
     allowed: a valid issuer string
@@ -1923,7 +1934,7 @@
     default: OS Homedir path
     version: 3.0.0
     description: |
-      AnsibleForms generates an sshkey at first start, is one is not present, so you can have a git connection or other password-less connection.  
+      AnsibleForms generates an sshkey at first start, if one is not present, so you can have a git connection or other password-less connection.  
       Typically this key is stored in the users home-directory under `/.ssh/id_rsa`.  You can set this homedirectory path manually with this property.
   - name: REPO_PATH
     type: string
@@ -1943,7 +1954,8 @@
     description: |
       Base directory for resolving relative paths in form varsFiles property.
       Absolute paths in varsFiles are used as-is.
-      Relative paths are resolved against this directory.
+      Relative paths are resolved against this directory, or against the `vars` folder of a
+      forms repository when there is one.
       Allows centralized management of shared variable files across forms.
   - name: INVENTORY_PATH
     type: string
@@ -1957,8 +1969,8 @@
       group_vars and host_vars), edited in the designer's Inventories section, next to the
       repositories used for inventories (each of them an inventory). A playbook form names one
       with `inventory: <name>`.
-      Read by the runner as well, where the playbook runs: set it there too (or mount the same
-      folder) when the runner runs elsewhere.
+      The controller sends this folder to the runner with the job. A runner with `RTE_FILES=local`,
+      or in database mode, reads its own instead: set it there too (or mount the same folder).
   - name: WORKFLOWS_PATH
     type: string
     allowed: a valid directory path
@@ -2042,12 +2054,14 @@
   - name: ANSIBLE_PATH
     type: string
     allowed: a valid path
-    short: Where a runner finds the playbooks
+    short: Playbooks folder
     default: "%PERSISTENT_FOLDER%/playbooks"
     description: |
-      Read by a runner (`AF_ROLE=rte`): the folder its playbooks run from when no repository is
-      marked for playbooks. Since 7 the controller runs no playbook itself, so set this in the runner
-      container's environment ; it is not editable on the Settings page.
+      The local playbooks folder, used when no repository is marked for playbooks. The controller
+      reads it: the designer's Playbooks section edits it, and it is sent to the runner with the
+      job. A runner with `RTE_FILES=local`, or in database mode, runs the playbooks from its own
+      folder instead: set this in the runner container's environment too. It is not editable on the
+      Settings page.
   - name: REGEX_FILTER_JOB_OUTPUT
     type: string
     allowed: an escaped regular expression
@@ -2055,7 +2069,7 @@
     hint: Job output lines matching this regex are hidden.
     default: "\\[low\\]"
     description: |
-      Sometime, the job output is flooded with meaningless output, such as 'Gathering Facts', or 'Includes'.  You filter out these by add a piece of string in the taskname, i.e. `[low]` and then used regex `\\[low\\]` to hide this information.  
+      Sometime, the job output is flooded with meaningless output, such as 'Gathering Facts', or 'Includes'.  You filter out these by add a piece of string in the taskname, i.e. `[low]` and then used regex `\[low\]` to hide this information.  
       The output has a button `Apply filter` for the filtering to take effect.
   - name: JOBS_LIST_SIZE
     version: 7.0.0
@@ -2065,9 +2079,9 @@
     hint: How many of the newest jobs the jobs list loads; its pages and search cover these.
     default: "1000"
     description: |
-      The jobs list loads this many of the newest jobs (every job for an admin, a user's own
-      and those waiting for approval for the others): its pages, its search and its status
-      menu cover these, an older job is not listed. A larger number reaches further back, at
+      The jobs list loads this many of the newest jobs (every job for an admin or a role with
+      `showAllJobLogs` or `manageAllJobs`, a user's own and those waiting for approval for the
+      others): its pages, its search and its status menu cover these, an older job is not listed. A larger number reaches further back, at
       the cost of a larger list to read each time the jobs change. Applied without a restart.
   - name: MASK_EXTRAVARS_REGEX
     type: string
@@ -2077,7 +2091,7 @@
     default: "password|secret|token"
     description: |
       When you have sensitive extravars, such as passwords, tokens, keys, credentials, you do not want these to be shown in clear text in the extravars section of a job.  
-      By setting this regex, any extravar key matching this regex will have its value masked with `********`.   Note the regex will be case insensitive.   
+      By setting this regex, any extravar key matching this regex will have its value masked with `**NOLOG**` (text values only).   Note the regex will be case insensitive.   
 
       **Since 6.4.1** the value of every `password` field of the form is masked as well, whatever
       its key or model path - in list rows and yaml subforms too. The regex is for the other
@@ -2116,6 +2130,7 @@
       does not answer (a network blip, a restart, a busy controller) it tries again with a
       backoff - 1, 2, 4 seconds up to 30 - and ends the job as "lost contact" only after this many
       minutes of failures in a row. The job may still be running in AWX ; the job's output says so.
+      The jobs of Semaphore, Rundeck and Jenkins are given up after the same time.
   - name: AWX_API_PREFIX
     type: string
     version: 5.0.9
@@ -2215,7 +2230,7 @@
     docsObjectLink: "#category-object"
     short: Categories
     description: | 
-      The categories group the forms together in a tree-like view.  The Default category is mandatory and holds all forms without a category.  They live in files of their own under `controller_categories` (`CATEGORIES_PATH/categories.yaml` for instance), edited in the designer's Categories section.
+      The categories group the forms together in a tree-like view.  The Default category is mandatory, with the icon `bars`, and holds all forms without a category.  They live in files of their own under `controller_categories` (`CATEGORIES_PATH/categories.yaml` for instance), edited in the designer's Categories section.
     changelog:
     - version: 3.1.0
       type: added
@@ -2242,15 +2257,15 @@
     docsObjectLink: "#role-object"
     short: Roles
     description: | 
-      The roles provide RBAC.  Each role has a name and 1 or more groups (local, ldap or entraid).  The `admin` and `default` roles are mandatory (`public` is the old name of `default`, and still works).  
-      Since version 4.0.11 you can also add users (local, ldap or entraid).  
+      The roles provide RBAC.  Each role has a name, and groups or users (local, ldap, entraid or oidc).  The `admin` and `default` roles are mandatory (`public` is the old name of `default`, and still works).  
+      Since version 4.0.11 you can also add users (local, ldap, entraid or oidc).  
       Since version 5.0.8 options are introduced to add specific role-options.  
 
       - showDesigner: The user can see the designer
       - allowFormDesign: The user can edit the forms config in the designer (categories, constants, forms: save, restore, pull and push the forms repositories). Without it the designer shows them read-only. Default true. (Added in 7.3.0)
       - designAllForms: The designer shows and edits every form. Without it, only the forms whose `roles` hold one of the user's roles: the others are left out (never named, a name taken by one is only said to be taken, a form of theirs naming one as a subform shows nothing of it). The subforms no hidden form uses (new ones included) are theirs to edit, a subform a hidden form uses as well as one of theirs is shown read only, and a form saved (a subform aside) must keep one of their roles. A file holding several forms keeps the hidden ones as they are, restoring a backup needs this option, and the form files are left out of the designer's other explorers (a repository's whole tree, as the workflows show it). The forms list leaves out the warning of a form name defined twice unless both copies are theirs, and the settings pages' Forms tabs and a credential's Used by tab, reached with a part of the settings only (not showSettings), list only the forms their designer shows. Limits the forms only (playbooks and workflows have designAllPlaybooks and designAllWorkflows); inventories, vars files, categories and constants stay visible to every designer. Off, the user may not run a raw expression either (POST /api/v2/expression with an `expression` of its own, as the designer previews a form not saved yet): it could read the files hidden from them. The expressions of the saved forms still run, and showSettings still allows a raw one. A form saved may not gain an expression or a query the server runs that it does not have already (403). Default true, always true for admins. (Added in 7.5.0)
       - allowPlaybookDesign: The user can edit the playbooks in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.0.0)
-      - designAllPlaybooks: Show and edit every playbook in the designer; without it, only the playbooks used by the forms the user can see, and the ones no form uses yet. A form uses a playbook by its `playbook` (with `playbookSubPath`), its ansible steps and the job template nodes of the workflows it runs (on the controller or an rte runner); the forms it can see follow designAllForms. A hidden playbook is never listed nor read: it answers as a missing file, or as a file there already, and a form of theirs naming one, or a workflow file whose nodes run one, is refused. Edit Playbooks still decides whether the shown ones can be changed. Off, the user may not run a raw expression either (POST /api/v2/expression with an `expression` of its own, as the designer previews a form not saved yet): it could read the files hidden from them. The expressions of the saved forms still run, and showSettings still allows a raw one. A form saved may not gain an expression or a query the server runs that it does not have already (403). Default true, always true for admins. (Added in 7.5.0)
+      - designAllPlaybooks: Show and edit every playbook in the designer; without it, only the playbooks used by the forms the user can see, and the ones no form uses yet. A form uses a playbook by its `playbook` (with `playbookSubPath`), its ansible steps and the job template nodes of the workflows it runs (on an AnsibleForms runner); the forms it can see follow designAllForms. A hidden playbook is never listed nor read: it answers as a missing file, or as a file there already, and a form of theirs naming one, or a workflow file whose nodes run one, is refused. Edit Playbooks still decides whether the shown ones can be changed. Off, the user may not run a raw expression either (POST /api/v2/expression with an `expression` of its own, as the designer previews a form not saved yet): it could read the files hidden from them. The expressions of the saved forms still run, and showSettings still allows a raw one. A form saved may not gain an expression or a query the server runs that it does not have already (403). Default true, always true for admins. (Added in 7.5.0)
       - allowWorkflowDesign: The user can edit the workflows in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
       - designAllWorkflows: Show and edit every workflow in the designer; without it, only the workflows used by the forms the user can see, and the ones no form uses yet. A form uses the workflow file it runs (`workflow`) and the nested workflows that one runs (every workflow a reference may mean, when several have its name); the forms it can see follow designAllForms. A hidden workflow file is never listed nor read (nor named in a credential's Used by tab, without showSettings): it answers as a missing file, or as a file there already, and a form of theirs naming one, or a workflow file whose nodes run one, is refused. Edit Workflows still decides whether the shown ones can be changed. Off, the user may not run a raw expression either (POST /api/v2/expression with an `expression` of its own, as the designer previews a form not saved yet): it could read the files hidden from them. The expressions of the saved forms still run, and showSettings still allows a raw one. A form saved may not gain an expression or a query the server runs that it does not have already (403). Default true, always true for admins. (Added in 7.5.0)
       - allowInventoryDesign: The user can edit the inventories in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
@@ -2261,12 +2276,12 @@
       - showSettings: The user can see the settings page
       - showDebugButtons: The user can see the debug buttons on a form
       - showExtravars: The user can see the extravars on a form
-      - showLogs: The user can see the server log (Settings > Server log)
-      - showAuditLog: The user can see the audit log (Settings > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
+      - showLogs: The user can see the server log (Settings > Logs > Server log)
+      - showAuditLog: The user can see the audit log (Settings > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
       - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
       - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, runners, SSH, notifications, chat assistant, MCP, syslog) without the other settings. Default false. (Added in 7.3.0)
       - showJobs: The user can see the jobs page. Default true.
-      - showArtifacts: The user can see the artifacts an AWX job returns. Default true.
+      - showArtifacts: The user can see the artifacts a job returns. Default true.
       - allowFileUploads: The user can upload files through a form's file fields. Without it the field is read-only and the upload is refused. Default true. (Added in 7.3.0)
       - allowApprovalDelegation: The user can hand their approvals to another user, a group or a role for a while (Profile > Approvals): the delegate approves or rejects for them. Default true. (Added in 7.12.0)
       - allowApiTokens: The user can make API tokens (Profile > API token), living up to API_TOKEN_MAX_DAYS. Default true for an admin, else false (true for a role that only sets extendedTokenExpiration, as before this option). (Added in 7.3.0)
@@ -2288,7 +2303,7 @@
       - allowChat: The user can use the chat assistant (when it is enabled). Default true. (Added in 6.5.0)
       - allowMcp: The user can use the MCP server from an AI agent (when it is enabled). Defaults to the role's allowChat. (Added in 7.0.0)
         
-      When options are not set, the admin role will have all options.  
+      When options are not set, the admin role will have all options, except `extendedTokenExpiration`.  
       When options are set on the default role, they are everyone's defaults: they have the lowest precedence and only fill the options none of the user's own roles set.  
       You can add options on role level, which override the default role's options. Between a user's own roles the most restrictive wins (an option false on one of them is false).  
       The `default` role is every signed-in user's ; there is no anonymous access. `public` is its name before 7 and keeps working (forms listing `public` still match), but new configs say `default`.  
@@ -2325,7 +2340,7 @@
           groups: []  
           options:
             showDebugButtons: true  # everyone can see the debug buttons
-            showExtraVars: true     # everyone can see the extravars
+            showExtravars: true     # everyone can see the extravars
   - name: constants
     type: object
     allowed: Free object structure
@@ -2352,12 +2367,13 @@
         type: string
         required: true
         unique: true
-        allowed: alphanumeric + dash + underscore + space
+        allowed: 2 to 50 characters, without a slash
         short: The name of the category
         description: | 
-          The name of a category has to be unique.  The Default category is mandatory and holds all non-category forms.
+          The name of a category has to be unique.  The Default category is mandatory, with the icon `bars`, and holds all non-category forms.
       - name: icon
         type: string
+        required: true
         allowed: Free fontawesome 6 icon
         short: Category icon
         description: |
@@ -2392,7 +2408,7 @@
       link: forms/role
       itemName: attribute
       description: |
-        A role allows RBAC.  Each role has 1 or more groups (local or ldap).  Except the `default` role (`public` its old name), which has no groups.  
+        A role allows RBAC.  Each role has groups or users (local, ldap, entraid or oidc).  Except the `default` role (`public` its old name), which has no groups.  
         The `default` and `admin` roles are mandatory.
       items:
       - name: name
@@ -2405,11 +2421,12 @@
           The name of a role has to be unique.  The `default` and `admin` roles are mandatory.
       - name: groups
         type: array
-        required: true
-        allowed: A group (local, ldap or entraid)
+        required: false
+        allowed: A group (local, ldap, entraid or oidc)
         short: Groups
         description: |
-          A list of groups.  They must be in the format of `local/groupname` or `ldap/groupname` or `entraid/groupname`
+          A list of groups.  They must be in the format of `local/groupname` or `ldap/groupname` or `entraid/groupname` or `oidc/groupname`.
+          `groups` or `users`, or both, is needed.
 
           A Microsoft Entra ID group can be named by its object id, `entraid/<object id>`: unique, where
           two groups can share a display name. Both work ; the object id is the one to prefer.
@@ -2418,12 +2435,12 @@
           (deprecated, removed in 8.0) ; the roles editor writes `entraid/`.
       - name: users
         type: array
-        required: true
-        allowed: A user (local, ldap or entraid)
+        required: false
+        allowed: A user (local, ldap, entraid or oidc)
         short: User
-        version: 4.0.10
+        version: 4.0.11
         description: |
-          A list of local or ldap users.  They must be in the format of `local/username` or `ldap/username` or `entraid/username` (`azuread/username` before 7.3, still accepted)     
+          A list of local, ldap, entraid or oidc users.  They must be in the format of `local/username` or `ldap/username` or `oidc/username` or `entraid/username` (`azuread/username` before 7.3, still accepted)     
       - name: credentials
         type: array
         allowed: regular expressions, matching a whole credential name
@@ -2482,7 +2499,7 @@
           - allowFormDesign: The user can edit the forms config in the designer (categories, constants, forms: save, restore, pull and push the forms repositories). Without it the designer shows them read-only. Default true. (Added in 7.3.0)
           - designAllForms: The designer shows and edits every form. Without it, only the forms whose `roles` hold one of the user's roles: the others are left out (never named, a name taken by one is only said to be taken, a form of theirs naming one as a subform shows nothing of it). The subforms no hidden form uses (new ones included) are theirs to edit, a subform a hidden form uses as well as one of theirs is shown read only, and a form saved (a subform aside) must keep one of their roles. A file holding several forms keeps the hidden ones as they are, restoring a backup needs this option, and the form files are left out of the designer's other explorers (a repository's whole tree, as the workflows show it). The forms list leaves out the warning of a form name defined twice unless both copies are theirs, and the settings pages' Forms tabs and a credential's Used by tab, reached with a part of the settings only (not showSettings), list only the forms their designer shows. Limits the forms only (playbooks and workflows have designAllPlaybooks and designAllWorkflows); inventories, vars files, categories and constants stay visible to every designer. Off, the user may not run a raw expression either (POST /api/v2/expression with an `expression` of its own, as the designer previews a form not saved yet): it could read the files hidden from them. The expressions of the saved forms still run, and showSettings still allows a raw one. A form saved may not gain an expression or a query the server runs that it does not have already (403). Default true, always true for admins. (Added in 7.5.0)
           - allowPlaybookDesign: The user can edit the playbooks in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.0.0)
-          - designAllPlaybooks: Show and edit every playbook in the designer; without it, only the playbooks used by the forms the user can see, and the ones no form uses yet. A form uses a playbook by its `playbook` (with `playbookSubPath`), its ansible steps and the job template nodes of the workflows it runs (on the controller or an rte runner); the forms it can see follow designAllForms. A hidden playbook is never listed nor read: it answers as a missing file, or as a file there already, and a form of theirs naming one, or a workflow file whose nodes run one, is refused. Edit Playbooks still decides whether the shown ones can be changed. Off, the user may not run a raw expression either (POST /api/v2/expression with an `expression` of its own, as the designer previews a form not saved yet): it could read the files hidden from them. The expressions of the saved forms still run, and showSettings still allows a raw one. A form saved may not gain an expression or a query the server runs that it does not have already (403). Default true, always true for admins. (Added in 7.5.0)
+          - designAllPlaybooks: Show and edit every playbook in the designer; without it, only the playbooks used by the forms the user can see, and the ones no form uses yet. A form uses a playbook by its `playbook` (with `playbookSubPath`), its ansible steps and the job template nodes of the workflows it runs (on an AnsibleForms runner); the forms it can see follow designAllForms. A hidden playbook is never listed nor read: it answers as a missing file, or as a file there already, and a form of theirs naming one, or a workflow file whose nodes run one, is refused. Edit Playbooks still decides whether the shown ones can be changed. Off, the user may not run a raw expression either (POST /api/v2/expression with an `expression` of its own, as the designer previews a form not saved yet): it could read the files hidden from them. The expressions of the saved forms still run, and showSettings still allows a raw one. A form saved may not gain an expression or a query the server runs that it does not have already (403). Default true, always true for admins. (Added in 7.5.0)
           - allowWorkflowDesign: The user can edit the workflows in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
           - designAllWorkflows: Show and edit every workflow in the designer; without it, only the workflows used by the forms the user can see, and the ones no form uses yet. A form uses the workflow file it runs (`workflow`) and the nested workflows that one runs (every workflow a reference may mean, when several have its name); the forms it can see follow designAllForms. A hidden workflow file is never listed nor read (nor named in a credential's Used by tab, without showSettings): it answers as a missing file, or as a file there already, and a form of theirs naming one, or a workflow file whose nodes run one, is refused. Edit Workflows still decides whether the shown ones can be changed. Off, the user may not run a raw expression either (POST /api/v2/expression with an `expression` of its own, as the designer previews a form not saved yet): it could read the files hidden from them. The expressions of the saved forms still run, and showSettings still allows a raw one. A form saved may not gain an expression or a query the server runs that it does not have already (403). Default true, always true for admins. (Added in 7.5.0)
           - allowInventoryDesign: The user can edit the inventories in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
@@ -2493,12 +2510,12 @@
           - showSettings: The user can see the settings page
           - showDebugButtons: The user can see the debug buttons on a form
           - showExtravars: The user can see the extravars on a form
-          - showLogs: The user can see the server log (Settings > Server log)
-          - showAuditLog: The user can see the audit log (Settings > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
+          - showLogs: The user can see the server log (Settings > Logs > Server log)
+          - showAuditLog: The user can see the audit log (Settings > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
           - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
           - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, runners, SSH, notifications, chat assistant, MCP, syslog) without the other settings. Default false. (Added in 7.3.0)
           - showJobs: The user can see the jobs page. Default true.
-          - showArtifacts: The user can see the artifacts an AWX job returns. Default true.
+          - showArtifacts: The user can see the artifacts a job returns. Default true.
           - allowFileUploads: The user can upload files through a form's file fields. Without it the field is read-only and the upload is refused. Default true. (Added in 7.3.0)
           - allowApprovalDelegation: The user can hand their approvals to another user, a group or a role for a while (Profile > Approvals): the delegate approves or rejects for them. Default true. (Added in 7.12.0)
           - allowApiTokens: The user can make API tokens (Profile > API token), living up to API_TOKEN_MAX_DAYS. Default true for an admin, else false (true for a role that only sets extendedTokenExpiration, as before this option). (Added in 7.3.0)
@@ -2520,7 +2537,7 @@
           - allowChat: The user can use the chat assistant (when it is enabled). Default true. (Added in 6.5.0)
           - allowMcp: The user can use the MCP server from an AI agent (when it is enabled). Defaults to the role's allowChat. (Added in 7.0.0)
 
-          When options are not set, the admin role will have all options.  
+          When options are not set, the admin role will have all options, except `extendedTokenExpiration`.  
           When options are set on the default role, they will have the lowest precedence and can be used as default options for all roles.  
           You can add options on role level, which will override the default role options.    
       examples:
@@ -2550,7 +2567,7 @@
             groups: []  
             options:
               showDebugButtons: true  # everyone can see the debug buttons
-              showExtraVars: true     # everyone can see the extravars              
+              showExtravars: true     # everyone can see the extravars              
     - name: Form
       icon: fas,rectangle-list
       link: forms/form
@@ -2645,12 +2662,16 @@
               # first : the versions before 7.9 load this copy (and skip the other)
               - name: Create VM
                 type: ansible
+                roles:
+                - default
                 playbook: create_vm.yaml
                 fields: []
               # 7.9 and later : this copy
               - name: Create VM
                 type: ansible
                 appVersion: ">=7.9"
+                roles:
+                - default
                 playbook: create_vm.yaml
                 fields: []
           - name: A form being retired, a form only for newer versions
@@ -2658,11 +2679,17 @@
               - name: Old cleanup
                 type: ansible
                 appVersion: "<8"
+                roles:
+                - default
                 playbook: cleanup.yaml
+                fields: []
               - name: New report
                 type: ansible
                 appVersion: ">=7.10"
+                roles:
+                - default
                 playbook: report.yaml
+                fields: []
       - name: help
         type: string
         allowed: valid markdown
@@ -2706,6 +2733,7 @@
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         allowed: valid color name
         group: visualization
+        version: 6.1.1
         short: Icon color
         description: |
           Specifies the color of the icon. Use any valid CSS color class name (e.g., primary, success, danger, warning, info, dark, white, ...).
@@ -2720,6 +2748,7 @@
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         allowed: xs, sm, lg, 2x, 3x, 5x, 7x, 10x
         group: visualization
+        version: 6.1.1
         short: Icon size
         default: 3x
         description: |
@@ -2735,6 +2764,7 @@
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         allowed: valid fontawesome icon name
         group: visualization
+        version: 6.1.1
         short: Overlay icon on main icon
         description: |
           Adds a icon on top of the main icon for layering effects. Useful for status indicators or badges.
@@ -2751,6 +2781,7 @@
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         allowed: valid fontawesome transform
         group: visualization
+        version: 6.1.1
         short: Transform for overlay icon
         default: shrink-6 up-7 right-7
         description: |
@@ -2768,6 +2799,7 @@
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         allowed: valid color name
         group: visualization
+        version: 6.1.1
         short: Color for overlay icon
         default: success
         description: |
@@ -2783,6 +2815,7 @@
         type: boolean
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         group: visualization
+        version: 6.1.1
         short: Show circle background behind overlay icon
         default: true
         description: |
@@ -2802,6 +2835,7 @@
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         allowed: any text
         group: visualization
+        version: 6.1.1
         short: Text overlay on icon
         description: |
           Adds text as an overlay on the icon. Can be used for badges, counters, or labels.
@@ -2818,6 +2852,7 @@
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         allowed: top-left, top-right, bottom-left, bottom-right
         group: visualization
+        version: 6.1.1
         short: Position for text overlay
         default: bottom-left
         description: |
@@ -2834,6 +2869,7 @@
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         allowed: valid color name
         group: visualization
+        version: 6.1.1
         short: Color for text overlay
         default: success
         description: |
@@ -2886,7 +2922,6 @@
           Bootstrap has a few color helper classes you can use to give your formtile a background color.  
           You can find them here [background color](https://getbootstrap.com/docs/5.0/utilities/colors/#background-color) and [foreground color](https://getbootstrap.com/docs/5.0/utilities/colors/#text-color).  
           **Hint**: Try to add a matching foreground color.
-        default: bg-info-subtle
         examples:
         - name: warning color
           code: |
@@ -2920,7 +2955,7 @@
         choices:
         - name: ansible
           description: | 
-            Targets an Ansible playbook, run on a runner of type rte (Connections > Runners),
+            Targets an Ansible playbook, run on an AnsibleForms runner (Connections > Runners),
             named with `runner:` or the default one. Since 7 AnsibleForms runs no playbook itself.
           examples:
           - name: Ansible Core Form
@@ -2946,7 +2981,7 @@
                 keepExtravars: false                           # keep extravars json file                  
                 allowJinjaInExtravars: false                   # let ansible template jinja in values
                 tags: vm,create                                # optional ansible tags (comma separated)
-                type: ansible                                  # type is awx or ansible
+                type: ansible                                  # the form type
                 onSubmit:                                      # event handler on form submit
                   - clear: 0                                   # clear form after 0 seconds
                   - hide: 1                                    # hide form after 1 second
@@ -3167,7 +3202,7 @@
                 check: false                                   # run in checkmode or not
                 diff: false                                    # show differences
                 tags: vm,delete                                # optional ansible tags (comma separated)
-                type: awx                                      # type is awx or ansible
+                type: awx                                      # the form type
                 onSubmit:                                      # event handler on form submit
                   - clear: 0                                   # clear form after 0 seconds
                   - hide: 1                                   # hide form after 1 second
@@ -3175,7 +3210,7 @@
                   - load: 1,Another Form                       # load another form after 1 second
                 onFailure:                                     # event handler on job failure
                   - show: 2                                    # show the form after 2 seconds
-                onAbort:                                       # event handler on job failure
+                onAbort:                                       # event handler on job abort
                   - reload: 3                                  # reload the form after 3 seconds
                 fieldGroupClasses:                             # give fieldgroups a custom background
                   groupname1: bg-info-subtle
@@ -3340,6 +3375,7 @@
         with_types: awx, aap, ascender, semaphore, rundeck, jenkins
         group: basic
         allowed: the name of a template or job on the runner
+        version: 7.0.0
         short: Job (or template)
         description: |
           The same as `template`, under the word Rundeck and Jenkins use: a Rundeck job
@@ -3431,19 +3467,19 @@
                 default: helloworld.yaml # this will overwrite the playbook name
       - name: credentials
         type: object
-        with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, workflow
+        with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         group: basic
         version: 4.0.16
         allowed: key-value pairs
         short: Send credentials to your playbook/template
         description: |
-          From the earlier versions, you could send credentials, stored in AnsibleForms, by using the field-property `asCredentials`.  
+          From the earlier versions, you could send credentials, stored in AnsibleForms, by using the field-property `asCredential`.  
           From now on, you can also define them statically in the form.  
-          Additionally, you can also set these dynamically by using the a field name __credentials__.  
+          Additionally, you can also set these dynamically by using a field called `__credentials__`.  
           **Note**: that this also works in steps, so each step can have its own set of credentials.  
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              
           **Note**: The credential is found by its exact name, else by a regex that must match its whole name (`veeam_server[0-9]`), the oldest first when several do.  
-          **Note**: A second, fallback, credential kan be passed using a comma  
+          **Note**: A second, fallback, credential can be passed using a comma  
           **Note**: The value `__self__` sends the connection of AnsibleForms' own database (host, port, user and password).  
           **Note**: Each credential reaches the playbook as an object with its `user` and `password`, and its `host` and `port` when it has them: an SSH, database, mail or LDAP credential, or a user and password or API credential given an optional host and port (`cred_vm.host`, `cred_vm.port`).  
           **Note**: A value can also read a secret store directly, without a stored credential: `vault:<path>` reads the store named `vault`, `secret:<store>:<ref>` any store. The role property `secretStores` limits the stores a user may read this way.  
@@ -3452,9 +3488,9 @@
         - name: Send vmware and microsoft credentials
           code: |
             credentials:
-              cred_vm: vcenter_creds # will take the credentials calld vcenter_creds and send them in the object `cred_vm`
+              cred_vm: vcenter_creds # will take the credentials called vcenter_creds and send them in the object `cred_vm`
               cred_ms: ad_creds # will take the credentials called ad_creds and send them in the object `cred_ms`
-              cred_netapp: cluster1,clusters2 # will first search for cluster1 and as fallback to cluster2
+              cred_netapp: cluster1,cluster2 # will first search for cluster1 and as fallback to cluster2
               cred_veeam: veeam_server[0-9],veeam # will first search for a credential whose whole name matches the regex, and as fallback search for veeam
               cred_af: __self__ # the connection of the AnsibleForms database
               cred_dns: vault:infra/dns # read straight from the secret store `vault`
@@ -3467,7 +3503,7 @@
                 values:
                   - vcenter_prod
                   - vcenter_dev
-                default: ad_prod            
+                default: vcenter_prod            
               - name: __credentials__
                 type: expression
                 runLocal: true
@@ -3481,7 +3517,7 @@
                 values:
                   - vcenter_prod
                   - vcenter_dev
-                default: ad_prod                     
+                default: vcenter_prod                     
                 asCredential: true
       - name: ansibleCredentials
         type: string
@@ -3527,14 +3563,20 @@
             - name: Deploy the web servers
               type: ansible
               playbookRepository: infra
+              roles:
+              - default
               playbook: playbooks/site.yml
               inventory: inventories/production/hosts.yaml
+              fields: []
         - name: The repository the form is in
           code: |
             - name: Deploy the web servers
               type: ansible
               playbookRepository: __self__
+              roles:
+              - default
               playbook: playbooks/site.yml
+              fields: []
       - name: vaultCredentials
         type: string
         with_types: ansible
@@ -3559,7 +3601,7 @@
         type: array
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         group: basic
-        version: 6.4.0
+        version: 6.2.1
         allowed: a wizard step object
         objectLink: forms/form/wizard
         docsObjectLink: "wizard"
@@ -3611,7 +3653,7 @@
                 key: network                # receives only the network payload
       - name: inventory
         type: string
-        with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins
+        with_types: ansible, awx, aap, ascender, semaphore
         short: Inventory
         group: workflow
         description: |
@@ -3624,7 +3666,7 @@
           relative to the playbooks folder.
             
           **Note**: You can also dynamically set the inventory by using a field called `__inventory__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static inventory.  
-          **Note**: Ansible core allows multiple inventories (so you can use an array), however awx does not support multiple inventories.
+          **Note**: Ansible core allows multiple inventories (an `__inventory__` field may hold an array, this property is a string), however awx does not support multiple inventories.
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              
         examples:
         - name: Run against an inventory of the designer
@@ -3635,14 +3677,15 @@
               inventory: production
               roles:
               - admin
+              fields: []
       - name: executionEnvironment
         type: string
         with_types: ansible, awx, aap, ascender
         short: Execution Environment
-        version: 5.0.0
+        version: 4.0.16
         group: workflow
         description: |
-          **An ansible form** : the image its jobs run in, by its name: `rte-full`, `rte-core`, or an execution environment of the Designer with a successful build (Designer > Execution environments).  It needs a runner that runs each job in a container of its own, the AnsibleForms runner written in Go: a job for a runner that runs every job in its own image fails, saying so.  Without it, the job runs in the runner's default image (its runner page), else in the runner's own `RTE_IMAGE`.  An ansible step of a multistep form may name its own.
+          **An ansible form** : the image its jobs run in, by its name: `rte-full`, `rte-core`, or an execution environment of the Designer with a successful build (Designer > Execution environments).  It needs a runner that runs each job in a container of its own, the AnsibleForms runner written in Go: a job for a runner that runs every job in its own image fails, saying so.  Without it, the job runs in the runner's default image (its runner page), else in the runner's own `RTE_IMAGE`.  A step of a multistep form does not accept this property.
 
           **An AWX, AAP or Ascender form** : in newer versions of AWX you can choose an execution environment.  Use this property to pass it to your template.
             
@@ -3662,6 +3705,7 @@
               executionEnvironment: rte-netapp
               roles:
               - admin
+              fields: []
       - name: instanceGroups
         type: array or string
         with_types: awx, aap, ascender
@@ -3678,7 +3722,7 @@
         type: string
         with_types: awx, aap, ascender
         short: SCM Branch
-        version: 5.0.0
+        version: 5.0.7
         group: workflow
         description: |
           Awx allows to pass the scm branch.  Use this property to pass it to your template.
@@ -3743,30 +3787,45 @@
               type: ansible
               playbook: create_vm.yaml
               runner: rte-vmware
+              roles:
+              - default
+              fields: []
         - name: Run a template on a named AAP
           code: |
             - name: Deploy
               type: awx
               template: deploy
               runner: aap-prod
+              roles:
+              - default
+              fields: []
         - name: Run a Semaphore template
           code: |
             - name: Deploy
               type: semaphore
               template: deploy
               runner: semaphore-ops
+              roles:
+              - default
+              fields: []
         - name: Run a Rundeck job
           code: |
             - name: Restart service
               type: rundeck
               job: ops/restart-service
               runner: rundeck-ops
+              roles:
+              - default
+              fields: []
         - name: Build a Jenkins job
           code: |
             - name: Deploy
               type: jenkins
               job: ops/deploy-pipeline
               runner: jenkins-ci
+              roles:
+              - default
+              fields: []
       - name: awx
         type: string
         with_types: awx, aap, ascender, semaphore, rundeck, jenkins
@@ -3823,7 +3882,7 @@
                 expression: "['vmware_prod','$(my_ad_creds)']"
       - name: check
         type: boolean
-        with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins
+        with_types: ansible, awx, aap, ascender, semaphore
         group: workflow
         short: Run in check mode
         description: |
@@ -3835,7 +3894,7 @@
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              
       - name: limit
         type: string
-        with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins
+        with_types: ansible, awx, aap, ascender, semaphore, rundeck
         allowed: a valid host pattern
         group: workflow
         short: Run against a limited number of hosts
@@ -3846,42 +3905,42 @@
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              
       - name: diff
         type: boolean
-        with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins
+        with_types: ansible, awx, aap, ascender, semaphore
         short: Run in diff mode
         group: workflow
         description: |
           In both awx and ansible core you run a playbook in diff mode.  Enable this attribute to do so.
 
-          **Note**: You can also dynamically set the check mode by using a field called `__diff__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static diff field.  The field must result in a boolean (expression or checkbox)          
+          **Note**: You can also dynamically set the diff mode by using a field called `__diff__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static diff field.  The field must result in a boolean (expression or checkbox)          
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              
       - name: verbose
         type: boolean
-        with_types: ansible, workflow
+        with_types: ansible, awx, aap, ascender, semaphore, rundeck, multistep, workflow
         version: 4.0.0
         group: workflow
         short: Run in verbose mode
         description: |
-          In ansible core you run a playbook in verbose mode.  Enable this attribute to do so.
+          In both awx and ansible core you run a playbook in verbose mode.  Enable this attribute to do so.
 
-          **Note**: You can also dynamically set the verbose mode by using a field called `__verbose__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static diff field.  The field must result in a boolean (expression or checkbox)          
+          **Note**: You can also dynamically set the verbose mode by using a field called `__verbose__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static verbose field.  The field must result in a boolean (expression or checkbox)          
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              
       - name: keepExtravars
         type: boolean
-        with_types: ansible, workflow
-        short: Do not remove the extarvars json file
+        with_types: ansible, multistep, workflow
+        short: Do not remove the extravars json file
         group: workflow
         version: 4.0.0
         description: |
           The runner writes the extravars to a json file in the job's own private folder, removed when the job ends.  Use this property to keep that file: it is moved to the `ansibleforms-kept` folder of the runner's temporary folder (`/tmp/ansibleforms-kept/extravars_<job id>.json`), readable by the runner's user only.  The file of the credentials is never kept.
 
-          **Note**: You can also dynamically set this property by using a field called `__keepExtravars__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static diff field.  The field must result in a boolean (expression or checkbox)          
+          **Note**: You can also dynamically set this property by using a field called `__keepExtravars__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static keepExtravars field.  The field must result in a boolean (expression or checkbox)          
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.              
       - name: allowJinjaInExtravars
         type: boolean
-        with_types: ansible, workflow
+        with_types: ansible, multistep, workflow
         short: Let ansible template Jinja in the form's values
         group: workflow
-        version: 7.0.1
+        version: 7.0.0
         description: |
           A value that contains Jinja (`{{ }}`, `{% %}` or `{# #}`) is passed to the playbook as plain text - ansible receives it marked unsafe and never templates it. Without this, a user could type `{{ lookup('pipe', '...') }}` into a field and run commands on the runner. AWX applies the same rule to launch-time extra vars by default.
 
@@ -3891,6 +3950,7 @@
       - name: userExtravars
         type: string
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
+        version: 6.3.0
         short: Which keys of the user go into the extravars
         group: workflow
         description: |
@@ -3916,7 +3976,7 @@
         version: 6.2.0
         default: true
         description: |
-          By default, users with the `allowJobRelaunch` role option can relaunch any job.  
+          By default, users with the `allowJobRelaunch` role option can relaunch their own jobs (the jobs of every user with `manageAllJobs`).  
           Set this to `false` to prevent relaunching this specific form, regardless of user permissions.
         examples:
           - name: Prevent relaunching a form
@@ -3942,6 +4002,10 @@
             code: |
               - name: Node maintenance
                 disableSubmitWhenInvalid: true
+                type: ansible
+                roles:
+                  - default
+                playbook: maintenance.yaml
                 fields:
                   - name: no_conflict
                     type: expression
@@ -4040,19 +4104,19 @@
         type: integer
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         group: visualization
-        version: 5.1.0
+        version: 6.0.0
         short: Order of the form in the list
         description: |
           The order of the form in the list of forms.  Forms are sorted by this order, so you can have a specific order in the list.
           **Note**: If you do not set this property, it will be ordered alphabetically by name.
       - name: tags
         type: string
-        with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins
+        with_types: ansible, awx, aap, ascender
         allowed: comma separated tag-list
         group: workflow
         short: Set tags
         description: |
-          In both awx and ansible core you can pass tags.  Use this attribute to pass a comma separted list of tags.
+          In both awx and ansible core you can pass tags.  Use this attribute to pass a comma separated list of tags.
             
           **Note**: You can also dynamically set the tags by using a field called `__tags__`.  It must be sent as extravar.  If this extravar is found it will overwrite the static tags.  
           **Note**: If you use multistep and you want to dynamically set every step, use the `key` property and `model` property to create separate extravars per step.            
@@ -4103,12 +4167,12 @@
         short: Events on submit
         objectLink: forms/form/job-status-action
         docsObjectLink: "job-status-action"
-        version: 3.1.0
+        version: 3.1.1
         description: |
           Once a job is launched, AnsibleForms has a few status events you can act on.  
-          * **onSubmit**: Triggered the moment the submit button is pressed  
-          * **onSuccess**: Triggered when the job is finished succesfully  
-          * **onFailure**: Triggered when the job was not succesful  
+          * **onSubmit**: Triggered once the server accepted the launch  
+          * **onSuccess**: Triggered when the job is finished successfully  
+          * **onFailure**: Triggered when the job failed (not on the status warning or rejected)  
           * **onAbort**: Triggered when the job was aborted  
           * **onFinish**: Triggered when the job is finished, regardless the status  
             
@@ -4128,12 +4192,12 @@
         short: Events on success
         objectLink: forms/form/job-status-action
         docsObjectLink: "job-status-action"
-        version: 3.1.0
+        version: 3.1.1
         description: |
           Once a job is launched, AnsibleForms has a few status events you can act on.  
-          * **onSubmit**: Triggered the moment the submit button is pressed  
-          * **onSuccess**: Triggered when the job is finished succesfully  
-          * **onFailure**: Triggered when the job was not succesful  
+          * **onSubmit**: Triggered once the server accepted the launch  
+          * **onSuccess**: Triggered when the job is finished successfully  
+          * **onFailure**: Triggered when the job failed (not on the status warning or rejected)  
           * **onAbort**: Triggered when the job was aborted  
           * **onFinish**: Triggered when the job is finished, regardless the status  
             
@@ -4152,12 +4216,12 @@
         short: Events on failure
         objectLink: forms/form/job-status-action
         docsObjectLink: "job-status-action"
-        version: 3.1.0
+        version: 3.1.1
         description: |
           Once a job is launched, AnsibleForms has a few status events you can act on.  
-          * **onSubmit**: Triggered the moment the submit button is pressed  
-          * **onSuccess**: Triggered when the job is finished succesfully  
-          * **onFailure**: Triggered when the job was not succesful  
+          * **onSubmit**: Triggered once the server accepted the launch  
+          * **onSuccess**: Triggered when the job is finished successfully  
+          * **onFailure**: Triggered when the job failed (not on the status warning or rejected)  
           * **onAbort**: Triggered when the job was aborted  
           * **onFinish**: Triggered when the job is finished, regardless the status  
             
@@ -4166,7 +4230,7 @@
         - name: Examples
           code: |
             onFailure:
-              - load: 3   # reload form after failure after 3 seconds
+              - reload: 3   # reload form after failure after 3 seconds
             # more examples on the job-status-event page  
       - name: onAbort
         type: array
@@ -4176,12 +4240,12 @@
         short: Events on abort
         objectLink: forms/form/job-status-action
         docsObjectLink: "job-status-action"
-        version: 3.1.0
+        version: 3.1.1
         description: |
           Once a job is launched, AnsibleForms has a few status events you can act on.  
-          * **onSubmit**: Triggered the moment the submit button is pressed  
-          * **onSuccess**: Triggered when the job is finished succesfully  
-          * **onFailure**: Triggered when the job was not succesful  
+          * **onSubmit**: Triggered once the server accepted the launch  
+          * **onSuccess**: Triggered when the job is finished successfully  
+          * **onFailure**: Triggered when the job failed (not on the status warning or rejected)  
           * **onAbort**: Triggered when the job was aborted  
           * **onFinish**: Triggered when the job is finished, regardless the status  
             
@@ -4200,12 +4264,12 @@
         short: Events on finished
         objectLink: forms/form/job-status-action
         docsObjectLink: "job-status-action"
-        version: 3.1.0
+        version: 3.1.1
         description: |
           Once a job is launched, AnsibleForms has a few status events you can act on.  
-          * **onSubmit**: Triggered the moment the submit button is pressed  
-          * **onSuccess**: Triggered when the job is finished succesfully  
-          * **onFailure**: Triggered when the job was not succesful  
+          * **onSubmit**: Triggered once the server accepted the launch  
+          * **onSuccess**: Triggered when the job is finished successfully  
+          * **onFailure**: Triggered when the job failed (not on the status warning or rejected)  
           * **onAbort**: Triggered when the job was aborted  
           * **onFinish**: Triggered when the job is finished, regardless the status  
             
@@ -4221,7 +4285,7 @@
             # more examples on the job-status-event page                                                  
       - name: varsFiles
         type: array
-        with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, workflow
+        with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
         group: basic
         allowed: list of file paths (absolute or relative)
         short: Load YAML files as constants
@@ -4232,7 +4296,7 @@
           
           **Path Resolution:**
           - Absolute paths: used as-is (e.g., `/opt/shared/vars/database.yaml`)
-          - Relative paths: resolved against VARS_FILES_PATH environment variable (default: `persistent/vars/`)
+          - Relative paths: resolved against the `vars` folder of a forms repository when there is one, else the VARS_FILES_PATH environment variable (default: `persistent/vars/`)
           
           **Use Cases:**
           - Share common variables across multiple forms
@@ -4277,7 +4341,7 @@
                 label: Your email
                 type: text
                 regex:
-                  expression: '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$'
+                  expression: '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
                   description: Please enter a valid email address
                 required: true
       help:
@@ -4290,7 +4354,7 @@
             Each step is a new form destination.  And steps are executed sequentially.  
             Use specific properties like `continue`, `always` and `ifExtraVar` to control the flow of a multistep form.  
             
-            When a step has `type: ansible`, all [ansible-specific form properties](/forms/ansible.html) apply to that step (e.g. `playbook`, `playbookSubPath`, `ansibleCredentials`, `vaultCredentials`, `inventory`, `check`, `diff`, `tags`, `varsFiles`, `approval`, `notifications`, ...).  
+            When a step has `type: ansible`, all [ansible-specific form properties](/forms/ansible.html) apply to that step (e.g. `playbook`, `playbookSubPath`, `ansibleCredentials`, `vaultCredentials`, `inventory`, `check`, `diff`, `tags`, `varsFiles`, `approval`, `notifications`, ...), except `executionEnvironment`, `keepExtravars`, `allowJinjaInExtravars` and `userExtravars`: a step does not accept them.  
             When a step has `type: awx`, the [awx-specific form properties](/forms/awx.html) apply to that step (e.g. `template`, `job`, `awx`, `awxCredentials`, `inventory`, `check`, `diff`, `tags`, `approval`, `notifications`, ...), except `executionEnvironment`, `instanceGroups` and `scm_branch`: a step does not accept them.
           items:
           - name: name
@@ -4298,7 +4362,7 @@
             required: true
             group: basic
             allowed: alphanumeric + dash + underscore + space
-            short: The name of the form
+            short: The name of the step
             description: | 
               The name of the step.  Used for logging and visualization.
           - name: type
@@ -4307,7 +4371,7 @@
             choices:
             - name: ansible
               description: | 
-                Targets an Ansible playbook, run on a runner of type rte (Connections > Runners).
+                Targets an Ansible playbook, run on an AnsibleForms runner (Connections > Runners).
             - name: awx
               description: |
                 Targets a job or workflow template on a runner of type awx (Connections > Runners).
@@ -4394,8 +4458,8 @@
             group: workflow
             short: Run step if ...
             description: |
-              In a mulitstep form, by default, AnsibleForms will try to run every step sequentially one after the other.  
-              Using this property you choose if a step should be run or not by setting the property to a part of the extravars that resolves into a boolean (expression or checkbox).  This way you can dynamically skip steps.
+              In a multistep form, by default, AnsibleForms will try to run every step sequentially one after the other.  
+              Using this property you choose if a step should be run or not by setting the property to the name of a top level extravar (an expression or a checkbox).  The step runs only when its value is the boolean `true`.  This way you can dynamically skip steps.
             examples: 
             - name: Run step based on checkbox
               code: |
@@ -4424,7 +4488,7 @@
             default: false
             short: Continue on fail
             description: |
-              In a mulitstep form, by default, if 1 step fails, the multistep is stopped.  However, if you want to continue to the next step, even if the current step failed, use this attribute and set it to true and the multistep will goto the next step.  If this happens the status becomes 'partially success'.
+              In a multistep form, by default, if 1 step fails, the multistep is stopped.  However, if you want to continue to the next step, even if the current step failed, use this attribute and set it to true and the multistep will goto the next step.  If this happens the multistep ends with the status `warning`.
             examples: 
             - name: 
               code: |
@@ -4447,7 +4511,7 @@
             default: false
             short: Always run
             description: |
-              In a mulitstep form, by default, if 1 step fails, the multistep is stopped.  However, if you always want to run a certain step, even if a step failed somewhere, use this attribute and set it to true and the specific step will always run.  
+              In a multistep form, by default, if 1 step fails, the multistep is stopped.  However, if you always want to run a certain step, even if a step failed somewhere, use this attribute and set it to true and the specific step will run after a failure too.  It is still skipped when the multistep is aborted, or when its `ifExtraVar` is not true.  
             examples: 
             - name: 
               code: |
@@ -4529,15 +4593,15 @@
             allowed: free text (markdown supported)
             short: Help text shown on this page
             description: |
-              Help text rendered on the wizard page. Defaults to the subform's own `help` when omitted.
+              Help text rendered on the wizard page when `showHelp` is `true`. Defaults to the subform's own `help` when omitted.
           - name: showHelp
             type: boolean
             group: basic
             allowed: "true, false"
             default: false
-            short: Show help on load
+            short: Show the help
             description: |
-              When `true`, the help block is expanded by default when the user lands on this page. Falls back to the subform's `showHelp` when omitted.
+              When `true`, the help is shown at the top of this page, else it is not shown at all. The subform's own `showHelp: true` shows it too, whatever the step says.
           - name: defaultModel
             type: string
             group: basic
@@ -4581,7 +4645,7 @@
             default: false
             short: Allow skipping this step
             description: |
-              When `true`, the user can press **Next** even if the step's fields are not (yet) valid, and **Submit** is allowed without ever visiting this step.  
+              When `true`, the step has a **Skip** button, which leaves it without checking its fields. **Next** still checks them, and **Submit** needs every step shown to be completed or skipped.  
               The step is still shown in the stepper — use [`when`](#wizard_when) if you want to hide it altogether.
             examples:
             - name: Optional advanced page
@@ -4638,7 +4702,7 @@
             required: true
             group: basic
             unique: true
-            allowed: Alfanumeric + underscore + dash
+            allowed: Alphanumeric + underscore + dash
             short: Field name
             description: This attribute represents the name of the form field.
           - name: type
@@ -4661,7 +4725,7 @@
                       maxLength: 10
                       regex:
                         expression: "^[a-zA-Z]*$"
-                        description: Must be alpha numeric
+                        description: Must be letters only
                       icon: user
                       help: A help message     
               - name: textarea
@@ -4700,7 +4764,7 @@
                       required: true                      
                     - type: datetime
                       dateType: datetime
-                      name: mydateandtime
+                      name: mydateandtime2
                       label: DateTime
                       default: "2023-12-01 13:01:00"
                       required: true
@@ -4811,7 +4875,6 @@
                       label: Confirmation
                       default: false
                       switch: true
-                      placeholder: are you sure?
               - name: radio
                 description: A radio field (multi options)
                 examples:
@@ -4847,7 +4910,7 @@
               - name: enum
                 description: A multi-column filterable dropdown box
                 extra: |
-                  The enum field will create a powerfull dropdown box with multi-column, multiselect and filter capabilities. The enum field can be used in 3 ways.
+                  The enum field will create a powerful dropdown box with multi-column, multiselect and filter capabilities. The enum field can be used in 3 ways.
 
                   * **fixed list**: simply use the `values` property to set a fixed list
                   * **database query**: you can use the query and dbConfig property to query a mysql, mssql, postgres, oracle or mongodb.
@@ -4872,9 +4935,9 @@
                   code: |
                     since queries are so diverse, there is a separate section on queries with examples.
               - name: expression
-                description: A powerfull javascript driven expression field
+                description: A powerful javascript driven expression field
                 help: |
-                  The expression field is the most powerfull field. It can calculate, manipulate, get, post, ... The expression can hold any type of information, array, objects, ... And the extravars-output will takeover the information. The expression field can be used in 2 ways.  
+                  The expression field is the most powerful field. It can calculate, manipulate, get, post, ... The expression can hold any type of information, array, objects, ... And the extravars-output will takeover the information. The expression field can be used in 2 ways.  
                     
                   * **database query**: you can use the query and dbConfig property to query a mysql, mssql server, postgres, oracle or mongodb.
                   * **expression**: you can use the expression property to create or retrieve data. in this case the output of the expression can be any type.  
@@ -4951,10 +5014,9 @@
                       type: list
                       label: People
                       subform: Person
-                      allowDelete: false          # preloaded rows are locked
-                      insertMarker: added         # session-added rows stay removable
-                      updateMarker: updated
-                      deleteMarker: removed
+                      insertMarker: added         # set on a row added in the form
+                      updateMarker: updated       # set on a row changed in the form
+                      deleteMarker: removed       # set on a preloaded row deleted in the form
                       columns:
                         - name
                         - email
@@ -5093,7 +5155,7 @@
                   maxLength: 10
                   regex:
                     expression: "^[a-zA-Z]*$"
-                    description: Must be alpha numeric
+                    description: Must be letters only
                   icon: user
                   help: A help message    
 
@@ -5132,7 +5194,7 @@
               
               **Important:** Only works when `dateType` is set to `datetime`. Has no effect for other dateTypes (date, year, month, week, time).
               
-              **Use case:** If a user in GMT+2 timezone picks 14:00 with convertToUtc enabled, the field will show 14:00 but the output will be 12:00 UTC (timezone-aware conversion). Without conversion, the output would be 14:00 (server's local time).
+              **Use case:** If a user in GMT+2 timezone picks 14:00 with convertToUtc enabled, the field will show 14:00 but the output will be 12:00 UTC (timezone-aware conversion). Without conversion, the output would be 14:00, without a time zone. With `convertToUtc`, the time is picked in the time zone the app shows (Profile > Preferences), and a switch in the calendar changes to the browser's.
             with_types: datetime
           - name: label
             type: string
@@ -5143,17 +5205,17 @@
             description: |
               A friendly name/label for the field.  Note: if not set, the field name is used as label, but not when type is html.
               
-              **Since 6.0.3:** Supports placeholders for dynamic labels (e.g., `Label: $(fieldname)`).
+              **Since 6.1.0:** Supports placeholders for dynamic labels (e.g., `Label: $(fieldname)`).
           - name: placeholder
             type: string
             group: basic
             allowed: Free text
-            with_types: text, textarea, datetime, number, password, checkbox, radio, enum, expression, file
+            with_types: text, textarea, datetime, number, password, enum, yaml
             short: In-field help value
             description: |
-              Some form fields allow an in-field hint value.
+              Some form fields allow an in-field hint value.  A `yaml` field shows it only with a `subform`.
               
-              **Since 6.0.3:** Supports placeholders for dynamic hints (e.g., `Enter password (min $(minLength) chars)`).
+              **Since 6.1.0:** Supports placeholders for dynamic hints (e.g., `Enter password (min $(minLength) chars)`).
           - name: help
             type: string
             group: basic
@@ -5164,7 +5226,7 @@
               Some fields require additional help information.
               This help message will be shown below the field.
               
-              **Since 6.0.3:** Supports placeholders for dynamic help text (e.g., `This field depends on $(fieldname)`).
+              **Since 6.1.0:** Supports placeholders for dynamic help text (e.g., `This field depends on $(fieldname)`).
           - name: icon
             type: string
             group: visualization
@@ -5173,7 +5235,7 @@
             description: |
               Some formfields can hold a nice looking icon.  The icon name is a free fontawesome 6 icon.
               You can find more information at [www.fontawesome.com](https://www.fontawesome.com)
-            with_types: text, number, expression, password, enum, file
+            with_types: text, number, expression, password, enum, file, datetime, yaml
           - name: group
             type: string
             group: visualization
@@ -5199,7 +5261,7 @@
             short: The field width
             description: | 
               With this attribute you can set the width of a field.  
-              Use together wit the `line` parameter to put fields on 1 line.  see [https://getbootstrap.com/](https://getbootstrap.com/)
+              Use together with the `line` parameter to put fields on 1 line.  see [https://getbootstrap.com/](https://getbootstrap.com/)
             choices:
               - name: col-1
               - name: col-2
@@ -5260,7 +5322,7 @@
             changelog:
               - version: 4.0.0
                 type: added
-                description: Add an exlamation mark `!` before the referencing field's name, to invert the match.  Wrap it in quotes because the `!` mark has special meaning in YAML.
+                description: Add an exclamation mark `!` before the referencing field's name, to invert the match.  Wrap it in quotes because the `!` mark has special meaning in YAML.
               - version: 4.0.13
                 type: added
                 description: Add a new way of dependency.  Use `isValid` property to show/hide a field.
@@ -5338,7 +5400,7 @@
             description: |
               Enable instant responsiveness whilst typing.  
               Can be important to re-evaluate expressions at every keystroke.
-            with_types: text, password
+            with_types: text, password, number
           - name: noLog
             type: boolean
             group: security
@@ -5346,21 +5408,22 @@
             short: Disable backend logging
             version: 2.2.3
             description: |
-              Disables logging in the backend, to hide passwords for example.
+              Keeps the field's `expression` or `query`, and its result, out of the server log, to hide passwords for example.  
+              It has no effect on a field without one.
             examples:
             - name: hide password in log
               code: |
-                - name: password
-                  type: password
-                  label: Enter password
+                - name: token
+                  type: expression
+                  expression: fn.fnRestBasic('get','https://api.example.com/token','','my_api_cred','')
                   noLog: true
           - name: values
             type: array
             group: data
             short: A list of values
             description: |
-              To manually populate an enum field
-            with_types: enum
+              To manually populate an enum or radio field.  Each value is a text or an object: put a number between quotes.
+            with_types: enum, radio
             examples:
             - name: list of cities
               code: |
@@ -5384,9 +5447,9 @@
             group: data
             short: A fixed value (any type) for the expression
             description: |
-              To manually populate an expression field (dictionary, array, number, boolean, string).  
+              To manually populate an expression or yaml field (dictionary, array, number, boolean, string).  
               runLocal will be ignored.  
-            with_types: expression
+            with_types: expression, yaml
             version: 4.0.17
             examples:
             - name: list of cities
@@ -5435,7 +5498,7 @@
             default: false
             short: Evaluates default value
             description: A default can be treated as javascript and can thus hold expressions like `'$(other_field)'.toUpperCase()` or `Math.PI` or `new Date().toISOString()`
-            version: 4.0.5
+            version: 4.0.7
             with_types: text, textarea, number, expression, password, enum, radio, checkbox, datetime
           - name: switch
             type: boolean
@@ -5443,7 +5506,7 @@
             default: false
             short: Show checkbox as switch
             description: A checkbox can be shown as a switch, enabling a more modern look.
-            version: 4.0.5
+            version: 6.0.0
             with_types: checkbox
           - name: required
             type: boolean
@@ -5461,7 +5524,7 @@
             description: |
               Forces a string-field to be at least x long.
               
-              **Since 6.0.3:** Supports placeholders for dynamic validation (e.g., `minLength: "$(minPasswordLength)"`).
+              **Since 6.1.0:** Supports placeholders for dynamic validation (e.g., `minLength: "$(minPasswordLength)"`).
             with_types: text, expression, password
           - name: maxLength
             allowed: Integer > 0
@@ -5471,7 +5534,7 @@
             description: |
               Forces a string-field to be maximum x long.
               
-              **Since 6.0.3:** Supports placeholders for dynamic validation (e.g., `maxLength: "$(maxPasswordLength)"`).
+              **Since 6.1.0:** Supports placeholders for dynamic validation (e.g., `maxLength: "$(maxPasswordLength)"`).
             with_types: text, expression, password
           - name: minValue
             allowed: Integer
@@ -5481,7 +5544,7 @@
             description: |
               Forces a number-field to not be lower than...
               
-              **Since 6.0.3:** Supports placeholders for dynamic validation (e.g., `minValue: "$(minThreshold)"`).
+              **Since 6.1.0:** Supports placeholders for dynamic validation (e.g., `minValue: "$(minThreshold)"`).
             with_types: number
           - name: maxValue
             allowed: Integer
@@ -5491,33 +5554,36 @@
             description: |
               Forces a number-field to not be higher than...
               
-              **Since 6.0.3:** Supports placeholders for dynamic validation (e.g., `maxValue: "$(maxThreshold)"`).
+              **Since 6.1.0:** Supports placeholders for dynamic validation (e.g., `maxValue: "$(maxThreshold)"`).
             with_types: number
           - name: minSize
             allowed: Integer
             group: validation
             type: number
+            version: 4.0.16
             short: File minimum size
             description: |
               Forces a file-fields size to not be lower than...
               
-              **Since 6.0.3:** Supports placeholders for dynamic validation (e.g., `minSize: "$(minFileSize)"`).
+              **Since 6.1.0:** Supports placeholders for dynamic validation (e.g., `minSize: "$(minFileSize)"`).
             with_types: file
           - name: maxSize
             allowed: Integer
             group: validation
             type: number
+            version: 4.0.16
             short: File maximum size
             description: |
               Forces a file-fields size to not be higher than...
               
-              **Since 6.0.3:** Supports placeholders for dynamic validation (e.g., `maxSize: "$(maxUploadSize)"`).
+              **Since 6.1.0:** Supports placeholders for dynamic validation (e.g., `maxSize: "$(maxUploadSize)"`).
             with_types: file            
           - name: accept
             type: array
             group: validation
             allowed: File extensions or MIME types
             with_types: file
+            version: 6.0.0
             short: File types the picker offers
             description: |
               The file types the file picker offers, as extensions (`.pdf`) or MIME types (`image/*`).  
@@ -5540,7 +5606,7 @@
               Enforces a validation where the current field must match a regular expression.
               This field requires an object with 2 attributes:
               * `expression`: The regular expression
-              * `description`: A validation message to show when the regex is not matched. (**Since 6.0.3:** Supports placeholders for dynamic messages)
+              * `description`: A validation message to show when the regex is not matched. (**Since 6.1.0:** Supports placeholders for dynamic messages)
             with_types: text, expression, password, datetime, file
             examples:
             - name: Validate email address
@@ -5563,7 +5629,7 @@
             type: object
             group: validation
             short: A list validation (can not be in list)
-            version: 2.2.4
+            version: 2.0.0
             description: |
               Enforces a validation where the current field can not be one of the values in a list (referencing another field).
               This field requires an object with 2 attributes:
@@ -5579,7 +5645,7 @@
           - name: in
             type: object
             group: validation
-            version: 2.2.4
+            version: 2.0.0
             short: A list validation (must be in list)
             description: |
               Enforces a validation where the current field must be one of the values in a list (referencing another field).
@@ -5598,7 +5664,7 @@
             group: validation
             with_types: text, textarea, datetime, number, password, checkbox, radio, enum, expression, list, yaml
             version: 2.2.4
-            short: An field based validation (field must be true)
+            short: A field based validation (field must be true)
             description: |
               Enforces a validation where a referencing (expression) field must be true.
               This field requires an object with 2 attributes:
@@ -5615,7 +5681,7 @@
             group: validation
             with_types: text, textarea, datetime, number, password, checkbox, radio, enum, expression, list, yaml
             version: 2.2.4
-            short: An field based validation (field must be false)
+            short: A field based validation (field must be false)
             description: |
               Enforces a validation where a referencing (expression) field must be false.
               This field requires an object with 2 attributes:
@@ -5630,7 +5696,7 @@
           - name: sameAs
             type: string
             group: validation
-            short: An field based validation (field must be same as other field)
+            short: A field based validation (field must be same as other field)
             allowed: The name of another existing field
             description: |
               Enables a validation where the value of this field must match the value of another field.
@@ -5739,7 +5805,7 @@
               the column defined in `valueColumn` is sent as an extravar.  
               If you want the full selected record, use the property.  
   
-              **New in v4.0.20**: valueColumn: "*" has the same behavior, and will output all columns
+              **New in v5.0.0**: valueColumn: "*" has the same behavior, and will output all columns
             with_types: enum
           - name: expression
             type: string
@@ -5772,7 +5838,7 @@
                       fnArray.from($(mylist))
                       .filterBy({has_ability:true})
                       .selectAttr('name','ability')
-                      .sortBy('name')"
+                      .sortBy('name')
                     runLocal: true
               - name: Make a numbered list
                 code: |
@@ -5949,7 +6015,7 @@
                   type: enum
                   dbConfig: CMDB_CONN
                   query: select id, name, email from users
-                  jq: .[0].name   # return the first item's name
+                  jq: '[.[].name]'   # return only the names
           - name: multiple
             type: boolean
             group: data
@@ -5982,6 +6048,7 @@
             type: string
             group: visualization
             with_types: list
+            version: 6.2.0
             short: Title shown in the subform pane when adding a new row
             description: |
               When you add a row through a `list` field, the subform pane shows `Add <label>` as subtitle.  
@@ -5990,6 +6057,7 @@
             type: string
             group: visualization
             with_types: list
+            version: 6.2.0
             short: Title shown in the subform pane when editing an existing row
             description: |
               When you edit a row through a `list` field, the subform pane shows `Edit <label>` as subtitle.  
@@ -5999,10 +6067,11 @@
             required: true
             group: basic
             with_types: list, yaml
+            version: 6.2.0
             short: Name of the subform that defines one row
             description: |
               For a `list` field: delegates the per-row editor to a **subform**.  
-              For a `yaml` field: the value is a single object edited via a **subform** drilldown instead of a raw YAML editor.  
+              For a `yaml` field, where it is optional: the value is a single object edited via a **subform** drilldown instead of a raw YAML editor.  
               Set this property to the `name` of a top-level form of type `subform` declared in the same forms file (or in any loaded forms file).  
               The same subform can be referenced by multiple fields, enabling reuse (e.g. a single `Address` subform shared across several forms).
           - name: columns
@@ -6012,7 +6081,7 @@
             short: The list of columns visible in the dropdown/table
             description: |
               For an `enum` field: all properties are shown by default. Use this property to choose which columns are visible in the dropdown.  
-              For a `list` field: all scalar subform fields are shown by default. Use this property to pick which subform fields render as columns in the list table (missing names soft-fail and render as empty columns).
+              For a `list` field: every subform field that is not hidden or `local` is shown by default. Use this property to pick which subform fields render as columns in the list table (missing names soft-fail and render as empty columns).
             examples:
             - name: Show only wanted columns
               code: |
@@ -6261,7 +6330,7 @@
               By setting this property, you can change it to another field.  
               This setting is ignored when `outputObject` is true.  
 
-              **new in v4.0.20**: setting valueColumn to "*" will export all columns
+              **new in v5.0.0**: setting valueColumn to "*" will export all columns
             examples:
             - name: Export name
               code: |
@@ -6285,7 +6354,7 @@
               **NOTE**: this property is somewhat out-of-date since the introduction of the dot-notation.  
               See examples below.  
                 
-              **New in v4.0.20**: setting placeholderColumn to "*" will output the entire record, instead of a single column.
+              **New in v5.0.0**: setting placeholderColumn to "*" will output the entire record, instead of a single column.
             examples:
             - name: Export name
               code: |
@@ -6496,8 +6565,8 @@
               **Since 6.4.1** the markers of a `list` field reach the playbook as well: a
               removed row is sent with its delete marker instead of looking like a live row.
               Before, a list row only carried a marker when its subform declared it as a
-              (hidden) field. When rows can be deleted or updated but no
-              `insertMarker` is set, new rows are marked `__inserted__`.
+              (hidden) field. When no `insertMarker` is set, new rows are marked `__inserted__`
+              as soon as there is a `deleteMarker`, an `updateMarker` or `allowDelete: false`.
             examples:
             - name: Mark delete record
               code: |
@@ -6529,7 +6598,7 @@
             group: output
             with_types: list
             short: Adds an additional updatemarker field
-            version: 5.1.0
+            version: 6.0.0
             description: |
               In addition to the insert and delete markers, you can also add an update marker.
             examples:
@@ -6777,7 +6846,7 @@
               How many distinct users must approve before the job runs, as Ascender's quorum. Until then the job keeps waiting, and each approval shows in its output (`approved by alice, 1 of 2`) and its votes.
               A delegate's vote counts for the user they stand in for (Profile > Approvals): a user counts once, whoever voted for them (`approved by john, for ldap/maria`). A delegation may go to a group or a role (`delegate_type: group` or `role`): any member of the group, or holder of the role, may then vote for that user, and the output says which (`approved by john (ldap/DBAs), for ldap/maria`).
               A single reject ends it, however many approved before. Each user votes once on an approval: who approved does not reject afterwards. An admin counts as one approver.
-              A workflow's approval node may say its own (`required_approvals`, Ascender's), else it takes this one. (Added in 7.12.0)
+              A workflow's approval node may say its own (`required_approvals`, Ascender's), else it takes this one ; with `stages` its own is not used. (Added in 7.12.0)
           - name: timeout
             type: number
             required: false
@@ -6787,7 +6856,7 @@
             description: |
               How long the job waits for its approval, in seconds, as AWX's and Ascender's approval timeout. 0 (the default) waits until someone decides.
               When it runs out, the End expired approvals system task (every minute, APPROVAL_TIMEOUTS_CRON) decides as `onTimeout` says: the output says so (`expired after 7200 seconds`), and the `timeout` event's notification goes out. A timeout is no vote.
-              A workflow's approval node takes its own `timeout`, else this one. (Added in 7.12.0)
+              A workflow's approval node takes its own `timeout`, else this one ; with `stages` its own is not used. (Added in 7.12.0)
           - name: onTimeout
             type: string
             required: false
@@ -6800,7 +6869,7 @@
             short: What a timeout decides
             description: |
               What the approval becomes when its `timeout` runs out, as Ascender's `on_timeout`: `reject` (the default) or `approve`, for an approval that should carry on unless someone objects.
-              With `required` above 1, it decides however many approved by then. A workflow's approval node takes its own `on_timeout` (`approve` or `deny`), else this one. (Added in 7.12.0)
+              With `required` above 1, it decides however many approved by then. A workflow's approval node takes its own `on_timeout` (`approve` or `deny`), else this one ; with `stages` its own is not used. (Added in 7.12.0)
           examples:
           - name: Remove host
             language: YAML
@@ -6839,7 +6908,7 @@
             Notification emails use HTML templates located in `server/templates/email/`:<br>
             - `approval.html` - Approval request notifications<br>
             - `jobstatus.html` - Job outcome notifications (success, failed, aborted, warning)<br>
-            - `jobevent.html` - Job lifecycle event notifications (launch, relaunch, delete, approve, reject)<br>
+            - `jobevent.html` - Job lifecycle event notifications (launch, relaunch, delete, approve, reject, timeout)<br>
             <br>
             These templates can be customized by replacing them with your own versions.<br>
             In Docker or Kubernetes deployments, mount your custom templates to `/app/dist/templates/email/` to override the defaults.<br>
@@ -6883,7 +6952,7 @@
             description: | 
               A list of jobstatus events you want to send a notification on.  Use `any`, if you always want a notification.<br>
               `changed` sends one when the job ended in success, warning or failed and changed something on a host (its recap's `changed` count, a check mode run included), as Ascender's changed trigger; a workflow or a multistep counts when one of its jobs did. The message names the changed hosts (20 at most, the rest counted). With a status that matches too, one message is sent, not two. (Added in 7.12.0)<br>
-              At least one of `onStatus` or `onEvent` must be specified for notifications to be sent.
+              Without `onStatus` it is `any`: a form with only `onEvent` sends a notification at every end of the job too.
           - name: onEvent
             type: array
             required: false
@@ -6986,7 +7055,7 @@
             description: | 
               This action allows you to load another form.  
 
-              **new in v4.0.20**: the previous jobid is sent as `__previous_jobid__`.  
+              **new in v5.0.0**: the previous jobid is sent as `__previous_jobid__`.  
               You must make sure you have this field in your form, it will be populated with the previous jobid.  
 
               This is particularly interesting to grab information from the previous job (for example, load output, ...)                                          
@@ -7020,7 +7089,7 @@
   icon: fas,code
   link: expressions
   description: |
-    The `expression` formfield-attribute is so powerfull, more examples are important. 
+    The `expression` formfield-attribute is so powerful, more examples are important. 
     The expression attribute can be used on an:  
     - `enum` field, to fill the dropdown
     - `expression` field, to grab or maka any for of data
@@ -7451,7 +7520,7 @@
         // to sort the result, pass it to fn.fnSort
     - name: builtin jq functions
       description: |
-        In all the data-fetching functions you have the option to add a json-query.  A powerfull language to manipulate a data object or array.  
+        In all the data-fetching functions you have the option to add a json-query.  A powerful language to manipulate a data object or array.  
         Whilst manipulating data, you might bump into the need to convert bytes to KB, MB, ...  as well as the need to round numbers.  
         That's why AnsibleForms comes with a few custom handy JQ-functions.  
         * **fn2KB**: Bytes to KB
@@ -8310,7 +8379,7 @@
       list it. They are made or changed, never managed nor deleted.
   - name: Job Relaunch with Pre-filled Data
     short: Relaunch jobs with form data
-    version: v6.0.3
+    version: v6.1.0
     description: |
       AnsibleForms supports relaunching jobs with pre-filled form data. When you click the relaunch button in the jobs page, the form will open with all field values from the previous job submission.
       
@@ -8348,7 +8417,7 @@
     description: |
       AnsibleForms can display a **job-specific log file** alongside the Ansible output, making it easy to track the progress of long-running custom modules that would otherwise produce no visible feedback during execution.
 
-      > **Note:** This feature works for playbooks run on a runner of type rte. AWX / AAP templates are not supported.
+      > **Note:** This feature works for playbooks run on an AnsibleForms runner. AWX / AAP templates are not supported.
 
       **How it works:**
       - During a job run, the runner watches for a log file at a well-known path inside the playbook folder
@@ -8383,11 +8452,11 @@
       A playbook can finish as designed and still leave work for an operator: an approval elsewhere, a manual step, a partial apply. Ending it as **failed** looks like broken automation, and **success** hides that something is left. The playbook can then end the job as **Needs attention** (status `warning`), with a short message and, optionally, a detail to follow up.
 
       **How a playbook says so**, in one of two ways:
-      - a **status file** next to the playbook, read once the playbook ends and then removed: works on a runner of type rte
+      - a **status file** next to the playbook, read once the playbook ends and then removed: works on an AnsibleForms runner
         ```
         <playbook_dir>/.joblogs/job_status_<jobid>.yml   (or .yaml)
         ```
-      - **`set_stats`** with the key `af_job_status`: works on a runner of type rte and on AWX / AAP
+      - **`set_stats`** with the key `af_job_status`: works on an AnsibleForms runner and on AWX / AAP
         ```yaml
         - ansible.builtin.set_stats:
             data:
@@ -8434,7 +8503,7 @@
       The power of this concept lies in the client web-application that is re-evaluating fields every 100ms.  With current processors and the chromium engine, this should be a very seamless experience.  
         
       **Note**: When you reference another enum field, you reference the selected values, NOT the full dropdown list.  Use the `placeholderColumn`-property or a dot-notation like `$(city.name)` 
-      **New in v4.0.20**: setting placeholderColumn to "*" will output the entire record, instead of a single column.
+      **New in v5.0.0**: setting placeholderColumn to "*" will output the entire record, instead of a single column.
     language: yaml
     code: |
       - type: enum
@@ -8510,7 +8579,7 @@
       If the placeholder is pointing to an expression field, then either the full object is returned or you can have an advanced placeholder reference like `$(myarray[0].name)` where you can create javascript-like references.  
         
       **Note**: Important to know is that the placeholder is replaced BEFORE the evaluation of the expression.  If you expect the result to be a string, then you must wrap it with quotes!.
-      **New in v4.0.20**: setting placeholderColumn to "*" will output the entire record, instead of a single column.
+      **New in v5.0.0**: setting placeholderColumn to "*" will output the entire record, instead of a single column.
     language: yaml
     code: |
       - name: field1
