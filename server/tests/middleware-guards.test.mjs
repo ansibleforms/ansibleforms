@@ -317,13 +317,14 @@ describe("a part of the settings on its own", () => {
   });
 });
 
-// a syslog server receives the whole server log and every audit entry : more than a user with only
-// connections access may read, so the mount takes the admin settings
-describe("the syslog servers are the admin settings' only", () => {
+// a syslog server receives the whole server log and every audit entry, a trace collector what every
+// job did : more than a user with only connections access may read, so their mounts take the admin
+// settings
+describe.each(["syslogserver", "tracecollector"])("the %s records are the admin settings' only", (type) => {
   const src = readFileSync(path.join(here, "../src/app.js"), "utf8");
   test("the mount guards with checkSettingsMiddleware, not the connections guard", () => {
-    const mount = src.split("\n").find((l) => l.includes("/api/v2/syslogserver"));
-    assert.ok(mount, "the syslog server mount is found");
+    const mount = src.split("\n").find((l) => l.includes(`/api/v2/${type}`));
+    assert.ok(mount, "the mount is found");
     assert.match(mount, /Middleware\.checkSettingsMiddleware/);
     assert.doesNotMatch(mount, /checkConnectionsMiddleware/);
   });

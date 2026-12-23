@@ -309,6 +309,17 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
     { width: 56, kind: 'empty' },
   ],
+  // -, Enabled, Name, Collector URL, Description, Jobs traced, -, -
+  tracing: [
+    { width: 44, kind: 'check' },
+    { width: 130, head: 67, kind: 'icon' },
+    { width: 103, head: 40, cell: 60 },
+    { width: 242, head: 112, cell: 200 },
+    { width: 164, head: 100, cell: 8 },
+    { width: 209, head: 136, cell: 28, align: 'end', hideBelow: 900 },
+    { kind: 'spacer' },
+    { width: 56, kind: 'menu' },
+  ],
   // -, Enabled, Label, -, -
   labels: [
     { width: 44, kind: 'check' },

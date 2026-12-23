@@ -64,6 +64,8 @@ const crudConfigs = {
       // an oidc credential's issuer ; an entraid or oidc one's redirect URL
       { name: 'issuer' },
       { name: 'redirect_uri' },
+      // the header a tracing one's token is sent in, Authorization when empty
+      { name: 'token_header' },
       // the address of the one server a runner's or a secret store's credential logs in to : that
       // record's address and TLS are the credential's
       { name: 'url' },
@@ -286,6 +288,28 @@ const crudConfigs = {
     allowCache: true,
     cacheTTL: 3600
   },
+  // the collectors each job's OpenTelemetry trace is sent to (Connections > Tracing, lib/tracing.js)
+  tracecollector: {
+    table: 'AnsibleForms.trace_collectors',
+    fields: [
+      { name: 'id', isKey: true },
+      { name: 'name', isNaturalKey: true, required: true },
+      { name: 'description' },
+      { name: 'url', required: true },
+      // a credential of type tracing : its token, and the header that carries it
+      { name: 'credential' },
+      { name: 'service_name' },
+      { name: 'sample_percent' },
+      { name: 'enabled', isBoolean: true },
+      { name: 'managed', isBoolean: true },
+      // the repository and the file it comes from : written by lib/repoObjects alone (isRepoLink :
+      // never from a request body), NULL for one kept in the app only
+      { name: 'repository', isRepoLink: true },
+      { name: 'repo_file', isRepoLink: true }
+    ],
+    allowCache: true,
+    cacheTTL: 3600
+  },
   // HashiCorp Vault, CyberArk, ... : where credentials read their user and password from.
   // Which fields a type uses is up to its provider in src/secrets/providers.
   secretstore: {
@@ -410,6 +434,7 @@ const crudConfigs = {
       { name: 'use_for_sso', isBoolean: true },
       { name: 'use_for_ldap', isBoolean: true },
       { name: 'use_for_syslog', isBoolean: true },
+      { name: 'use_for_tracing', isBoolean: true },
       { name: 'use_for_chat_assistant', isBoolean: true },
       { name: 'use_for_mcp', isBoolean: true },
       { name: 'use_for_ssh', isBoolean: true },

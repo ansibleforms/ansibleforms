@@ -252,6 +252,10 @@ export default {
       "There is no active mail channel: add one under Connections > Notifications and send a test mail with its Test button",
     syslogSent: "Syslog message sent to {where}",
     syslogCheckFailed: "Syslog message failed",
+    traceCollectorNotFound: "Trace collector not found",
+    traceCollectorEnvironment: "This collector is set by the environment and is read only here",
+    traceCollectorOk: "The collector '{name}' took a test trace",
+    traceCollectorFailed: "The collector '{name}' did not take the test trace: {error}",
     failedUpdateSettings: "Failed to update settings",
     configLockedByDesigner:
       "Configuration is locked by an active designer session{username}",

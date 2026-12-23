@@ -285,6 +285,14 @@ export const USAGE_TYPES = [
     objects: true,
     oneOnly: true,
   },
+  {
+    key: 'tracing',
+    flag: 'use_for_tracing',
+    category: 'connections',
+
+    objects: true,
+    oneOnly: true,
+  },
 ];
 
 // every usage flag : what a repository's dialog and page edit and save
@@ -309,6 +317,7 @@ export const APPLY_ORDER = [
   'users',
   'notifications',
   'syslog',
+  'tracing',
   'chat_assistant',
   'schedules',
   'disclaimer',

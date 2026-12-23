@@ -159,7 +159,9 @@ function planTypedSecret(req, before) {
   const user = text(body.user !== undefined ? body.user : before?.user);
   const name = text(body.name !== undefined ? body.name : before?.name);
   // step 2 : the credential keeps the reference only, as it is checked and then saved
-  Object.assign(body, { secret_store: store, secret_ref: ref, user: '', password: '' });
+  // a tracing one its user too : with one its token goes as a Basic login (lib/tracing.js headersOf)
+  const type = body.credential_type ?? before?.credential_type;
+  Object.assign(body, { secret_store: store, secret_ref: ref, user: type === 'tracing' ? user : '', password: '' });
   return { store, ref, user, password: String(password), overwrite, name };
 }
 

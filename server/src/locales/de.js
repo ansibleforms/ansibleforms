@@ -265,6 +265,10 @@ export default {
       "Es gibt keinen aktiven Mail-Kanal: Legen Sie unter Verbindungen > Benachrichtigungen einen an und senden Sie mit seiner Schaltfläche Testen eine Test-E-Mail",
     syslogSent: "Syslog-Nachricht an {where} gesendet",
     syslogCheckFailed: "Syslog-Nachricht fehlgeschlagen",
+    traceCollectorNotFound: "Trace-Collector nicht gefunden",
+    traceCollectorEnvironment: "Dieser Collector ist durch die Umgebung gesetzt und hier nur lesbar",
+    traceCollectorOk: "Der Collector '{name}' hat einen Test-Trace angenommen",
+    traceCollectorFailed: "Der Collector '{name}' hat den Test-Trace nicht angenommen: {error}",
     failedUpdateSettings: "Einstellungen konnten nicht aktualisiert werden",
     configLockedByDesigner:
       "Die Konfiguration ist durch eine aktive Designer-Sitzung gesperrt{username}",

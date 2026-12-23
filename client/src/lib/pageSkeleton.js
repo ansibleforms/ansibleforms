@@ -61,6 +61,7 @@ const SETTINGS_LISTS = [
   'announcements',
   'notifications',
   'syslog',
+  'tracing',
   'audit-log',
   'backups',
   'labels',

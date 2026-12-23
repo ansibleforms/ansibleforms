@@ -1646,13 +1646,21 @@
     version: 7.13.0
     type: string
     allowed: "a url, http://collector:4318"
-    default: none (tracing off)
+    default: none
     short: OpenTelemetry collector
-    hint: Unset, no job is traced; set in the environment, applied at a restart.
+    hint: A collector set in the environment; more under Settings > Connections > Tracing.
     description: |
       Set, the app sends an OpenTelemetry trace of each launched job to this collector (Jaeger, Grafana Tempo, an
       OpenTelemetry collector...), over OTLP `http/protobuf`. Set it on every controller node, on the worker,
       and on a runner in database mode (without it there, a pause is not shown and the end may be some seconds late).
+      Applied at a restart. It shows under Settings > Connections > Tracing, read only.
+
+      Collectors added there need no variable: each has its own address, token, service name and share of the jobs, a
+      change applies at once on every node, and the trace of a job goes to all of them under the same id. The `OTEL_*`
+      variables are about the collector of the environment only. Without any collector on, no job is traced.
+
+      A collector's token is in a credential of type Trace collector: sent as `Authorization: Bearer`, as `Basic` when the
+      credential has a user, as it is when it holds its own scheme (`Api-Token <token>`), or alone in its token header.
 
       - The trace shows the request that launched the job, the job, and its phases: `approval`, `wait for runner`, `run`
         and `paused`. The steps of a multistep and the nodes of a workflow are inside their parent job, the tasks of a
@@ -1724,8 +1732,8 @@
     type: string
     allowed: "true, false"
     default: "false"
-    short: Turn OpenTelemetry off
-    hint: true turns tracing off while the endpoint stays set.
+    short: Turn the environment's collector off
+    hint: true turns the environment's collector off while the endpoint stays set.
     description: |
       For an environment that sets `OTEL_EXPORTER_OTLP_ENDPOINT` for every program.
   - name: LOG_FORMAT
@@ -7840,7 +7848,7 @@
       | --- | --- |
       | Designer | Categories (`use_for_categories`), Constants (`use_for_constants`), Forms (`use_for_forms`), Inventories (`use_for_inventories`), Playbooks (`use_for_playbooks`), Workflows (`use_for_workflows`), Schedules (`use_for_schedules`) |
       | Access | Disclaimer (`use_for_disclaimer`), Users (`use_for_users`), Groups (`use_for_groups`), Roles (`use_for_roles`), Delegations (`use_for_delegations`), LDAP (`use_for_ldap`), SSO (`use_for_sso`) |
-      | Connections | Repositories (`use_for_repositories`), Credentials (`use_for_credentials`), Secret stores (`use_for_secret_stores`), Registries (`use_for_registries`), Databases (`use_for_databases`), Runners (`use_for_runners`), Notifications (`use_for_notifications`), Chat assistant (`use_for_chat_assistant`), MCP (`use_for_mcp`), Syslog (`use_for_syslog`) |
+      | Connections | Repositories (`use_for_repositories`), Credentials (`use_for_credentials`), Secret stores (`use_for_secret_stores`), Registries (`use_for_registries`), Databases (`use_for_databases`), Runners (`use_for_runners`), Notifications (`use_for_notifications`), Chat assistant (`use_for_chat_assistant`), MCP (`use_for_mcp`), Syslog (`use_for_syslog`), Tracing (`use_for_tracing`) |
       | Appearance | Defaults (`use_for_defaults`), Logo (`use_for_logo`), Icon (`use_for_icon`), Name (`use_for_name`), Links (`use_for_links`), Labels (`use_for_labels`), Announcements (`use_for_announcements`) |
       | System | General (`use_for_general`) |
 
@@ -7909,7 +7917,7 @@
       | Key | Holds | Example entry |
       | --- | --- | --- |
       | `controller_schedules:` | a list of schedules | `- name: Nightly` |
-      | `controller_credentials:`, `controller_secret_stores:`, `controller_registries:`, `controller_databases:`, `controller_runners:`, `controller_notifications:`, `controller_sso:`, `controller_ldap:`, `controller_syslog:`, `controller_labels:`, `controller_announcements:`, `controller_repositories:` | a list of objects, each found by its `name` | `- name: git-bot` |
+      | `controller_credentials:`, `controller_secret_stores:`, `controller_registries:`, `controller_databases:`, `controller_runners:`, `controller_notifications:`, `controller_sso:`, `controller_ldap:`, `controller_syslog:`, `controller_tracing:`, `controller_labels:`, `controller_announcements:`, `controller_repositories:` | a list of objects, each found by its `name` | `- name: git-bot` |
       | `controller_groups:` | a list of local groups, each found by its `name`, listing its members | `- name: ops` |
       | `controller_users:` | a list of users, each found by its `type` (local when not said) and `username` | `- username: alice` |
       | `controller_disclaimer:` | a list of versions, each found by its `version` | `- version: 2` |
@@ -8099,6 +8107,7 @@
       | SSO | `controller_sso:` | an item of `sso:` (by its name) | `credential` | `client_secret` |
       | LDAP | `controller_ldap:` | the seed's `ldap:` section with `name`, `position` and `domains` | `credential` | `bind_user_pw` |
       | Syslog | `controller_syslog:` | an item of `syslog:` | | |
+      | Tracing | `controller_tracing:` | an item of `tracing:` | `credential` (of type tracing) | |
 
       Every seed section is named as the repository's key without `controller_` (`sso:` for `controller_sso:`). The
       seed's names before 7.8.0 are still read, deprecated and removed in 8.0, said in the server log: `oauth2:` for

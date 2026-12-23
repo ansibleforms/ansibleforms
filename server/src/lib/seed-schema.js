@@ -60,7 +60,7 @@ const credentialItem = {
     is_database: bool,
     // what it is for (is_database follows it) ; without it, is_database decides
     credential_type: { type: "string", enum: ["userpass", "ssh", "git", "api", "database", "cyberark", "smtp", "ldap", "entraid", "oidc",
-      "rte", "awx", "aap", "ascender", "semaphore", "rundeck", "jenkins", "vault", "registry", "signing_key"] },
+      "rte", "awx", "aap", "ascender", "semaphore", "rundeck", "jenkins", "vault", "registry", "signing_key", "tracing"] },
     // a cyberark one's client certificate and key ; an entraid one's, signing in with them
     // instead of its secret when it sends mail through Microsoft 365 ; an ssh one's private key is
     // its client_key too (PEM or OpenSSH text, usually an env-var reference), and key_passphrase
@@ -72,6 +72,8 @@ const credentialItem = {
     tenant_id: str,
     issuer: str,
     redirect_uri: str,
+    // the header a tracing credential's token is sent in
+    token_header: str,
     // the address of the one server a runner's or a secret store's credential logs in to
     url: str,
     // an ldap credential's TLS, or a runner's or a secret store's for its url : certificates not
@@ -629,6 +631,23 @@ const syslogServerItem = {
   },
 };
 
+// a trace collector of Connections > Tracing : where each job's OpenTelemetry trace is sent, the
+// credential of type tracing its token comes from, and the share of the jobs it gets
+const traceCollectorItem = {
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "url"],
+  properties: {
+    name: str,
+    description: str,
+    url: { type: "string", minLength: 1 },
+    credential: str,
+    service_name: str,
+    sample_percent: { type: "integer", minimum: 1, maximum: 100 },
+    enabled: bool,
+  },
+};
+
 // a notification channel of Connections > Notifications : an SMTP server, Slack, Teams, Telegram or
 // a webhook ; which fields apply is up to its type (models/notificationChannel)
 const notificationChannelItem = {
@@ -1037,6 +1056,7 @@ export const seedSchema = {
     sso: listSection(oauth2Item),
     repositories: listSection(repositoryItem),
     syslog: listSection(syslogServerItem),
+    tracing: listSection(traceCollectorItem),
     notifications: listSection(notificationChannelItem),
     labels: listSection(labelItem),
     ldap: ldapSection,
@@ -1062,7 +1082,7 @@ const validator = ajv.compile(seedSchema);
 // typo here : the second entry silently wins the upsert while the first is counted
 // as declared, so a prune would spare a record nobody can see in the file.
 function assertUniqueNames(doc) {
-  for (const key of ["runners", "secret_stores", "credentials", "registries", "databases", "sso", "repositories", "syslog", "notifications", "labels", "announcements"]) {
+  for (const key of ["runners", "secret_stores", "credentials", "registries", "databases", "sso", "repositories", "syslog", "tracing", "notifications", "labels", "announcements"]) {
     const items = doc[key]?.items;
     if (!Array.isArray(items)) continue;
     const seen = new Set();

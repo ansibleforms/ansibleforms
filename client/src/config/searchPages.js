@@ -196,6 +196,7 @@ export function searchPages(t, options) {
     },
     { title: t('sidebar.mcp'), section: settings, icon: 'robot', link: '/settings/mcp' },
     { title: t('sidebar.syslog'), section: settings, icon: 'tower-broadcast', link: '/settings/syslog' },
+    { title: t('sidebar.tracing'), section: settings, icon: 'bars-staggered', link: '/settings/tracing' },
   ];
   return pages.filter((p) => mayOpen(p.link, options));
 }

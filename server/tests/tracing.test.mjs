@@ -26,7 +26,8 @@ vi.mock("../src/lib/logger.js", () => ({
 let stop;
 vi.mock("../src/lib/shutdown.js", () => ({ onShutdown: (name, fn) => { stop = fn; } }));
 
-const { startTracing, tracingOn, parseTraceparent, sampled, startJobTrace, markJob, withTrace, sendEnded, cleanMarks } = await import("../src/lib/tracing.js");
+const { startTracing, parseTraceparent, sampled, startJobTrace, markJob, withTrace, sendEnded, cleanMarks } = await import("../src/lib/tracing.js");
+const { tracingOn } = await import("../src/lib/traceCollectors.js");
 const { phasesOf, tasksOf, hider, buildTrace } = await import("../src/lib/traceSpans.js");
 const { requestContext, currentRequest } = await import("../src/lib/requestContext.js");
 
@@ -149,7 +150,7 @@ describe("the launch", () => {
     const later = await timer();
     expect(later).toMatch(/^[0-9a-f]{32}$/);
     expect(later).not.toBe(ID);
-    expect(queries.at(-2).params).toEqual([9, "{}"]);
+    expect(queries.at(-2).params).toEqual([9, '{"environment":true}']);
   });
 
   test("a step is part of its parent's trace, and has none when the parent has none", async () => {
@@ -181,6 +182,8 @@ describe("the phases", () => {
 
   test("a job given up on that ended after all ends there", () => {
     expect(phasesOf([mark("launch", 0), mark("started", 1), mark("abandoned", 5), mark("running", 6), mark("success", 9)], "awx").end).toBe(9);
+    // its runner went on all the while : one run
+    expect(phasesOf([mark("launch", 0), mark("started", 1), mark("abandoned", 5), mark("success", 9)], "ansible").phases).toEqual([{ name: "run", start: 1, end: 9 }]);
   });
 
   test("resumed from its checkpoints, it waits for its runner again", () => {
@@ -276,7 +279,7 @@ describe("the trace", () => {
 describe("sending", () => {
   const NOW = 10000000;
   const serve = ({ claimed = 1, ended = [{ id: 1 }], last = [], children = [] } = {}) => (sql) => {
-    if (/NOT EXISTS/.test(sql)) return ended.map((e) => ({ status: "failed", job_type: "multistep", now_ms: NOW, end_ms: null, ...e }));
+    if (/NOT EXISTS/.test(sql)) return ended.map((e) => ({ status: "failed", job_type: "multistep", now_ms: NOW, end_ms: null, trace_id: ID, ...e }));
     if (/phase<>'response'/.test(sql)) return ended.map((e) => ({ job_id: e.id, phase: e.status || "failed", at: 9000 })).concat(last);
     if (/WHERE id=\?$/.test(sql)) return [{ ...jobs()[0], marks: undefined, tasks: undefined }];
     if (/WHERE parent_id IN/.test(sql)) return children.splice(0);
@@ -296,7 +299,7 @@ describe("sending", () => {
   });
 
   test("ended by something that writes no marks : its end is noted, sent at the next pass", async () => {
-    answer = serve({ ended: [{ id: 1, status: "abandoned" }], last: [{ job_id: 1, phase: "running", at: 9500 }] });
+    answer = serve({ ended: [{ id: 1, status: "failed" }], last: [{ job_id: 1, phase: "running", at: 9500 }] });
     const noted = async (end) => {
       const serving = answer;
       answer = (sql) => (/^SELECT id/.test(sql) ? [{ id: 1 }] : /NOT EXISTS/.test(sql) ? serving(sql).map((r) => ({ ...r, end_ms: end })) : serving(sql));
@@ -304,10 +307,10 @@ describe("sending", () => {
       answer = serving;
       return queries.at(-1).params;
     };
-    // now ; the job's own end ; never before its last phase
-    expect(await noted(null)).toEqual([1, "abandoned", NOW, null]);
-    expect(await noted(20000)).toEqual([1, "abandoned", 20000, null]);
-    expect(await noted(1000)).toEqual([1, "abandoned", 9500, null]);
+    // now ; the job's own end ; one from before its last phase is no end of it
+    expect(await noted(null)).toEqual([1, "failed", NOW, null]);
+    expect(await noted(20000)).toEqual([1, "failed", 20000, null]);
+    expect(await noted(1000)).toEqual([1, "failed", NOW, null]);
     expect(exported).toEqual([]);
   });
 
@@ -372,6 +375,9 @@ describe("sending", () => {
   });
 
   test("a stop waits 3 seconds at most for a collector that hangs", async () => {
+    // a process of its own : another test started this one's
+    vi.resetModules();
+    const { startTracing } = await import("../src/lib/tracing.js");
     vi.useFakeTimers();
     try {
       // a pass that never ends

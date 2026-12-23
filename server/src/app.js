@@ -63,6 +63,7 @@ import runnerRoutesv2 from "./routes/v2/runner.routes.js";
 import { registerHandler } from "./runners/rteHub.js";
 import notificationChannelRoutesv2 from "./routes/v2/notificationChannel.routes.js";
 import syslogServerRoutesv2 from "./routes/v2/syslogServer.routes.js";
+import traceCollectorRoutesv2 from "./routes/v2/traceCollector.routes.js";
 import announcementRoutesv2 from "./routes/v2/announcement.routes.js";
 import favouriteRoutesv2 from "./routes/v2/favourite.routes.js";
 import labelRoutesv2 from "./routes/v2/label.routes.js";
@@ -301,6 +302,9 @@ const load = async (app) => {
   // admin settings only. A server added receives the whole server log and every audit entry, more
   // than a connections-only user may read (the logs and the audit log have their own options).
   app.use(`/api/v2/syslogserver`, cors(), authobj, Middleware.checkSettingsMiddleware, syslogServerRoutesv2);
+  // the collectors each job's trace is sent to (Connections > Tracing) : the admin settings only
+  // too. A collector added receives what every job did, of any user.
+  app.use(`/api/v2/tracecollector`, cors(), authobj, Middleware.checkSettingsMiddleware, traceCollectorRoutesv2);
   // Settings > Appearance > Announcements
   app.use(`/api/v2/announcement`, cors(), authobj, Middleware.checkAppearanceMiddleware, announcementRoutesv2);
   // the labels beside the header's logo (Appearance > Labels)

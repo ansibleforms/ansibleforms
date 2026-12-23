@@ -64,7 +64,9 @@ export function phasesOf(marks, jobType) {
     open = name ? { name, start: Math.min(at, end) } : null;
   };
   let before = null;
-  for (const { phase, at } of steps) {
+  for (const [i, { phase, at }] of steps.entries()) {
+    // given up on, then ended by the runner that had gone on : it ran all the while
+    if (phase === "abandoned" && ENDED.includes(steps[i + 1]?.phase)) continue;
     if (phase === "launch") enter(COMPOSITE.has(jobType) ? "run" : null, at);
     else if (phase === "approve") enter("approval", at);
     else if (phase === "queued") {

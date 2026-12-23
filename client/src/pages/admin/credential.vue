@@ -90,6 +90,7 @@ const EDITED = [
   'tenant_id',
   'issuer',
   'redirect_uri',
+  'token_header',
   'secret_source',
   'secret_action',
   'secret_store',
@@ -151,6 +152,7 @@ function editable(record) {
     tenant_id: record.tenant_id ?? '',
     issuer: record.issuer ?? '',
     redirect_uri: record.redirect_uri ?? '',
+    token_header: record.token_header ?? '',
     secret_source: record.secret_store ? 'store' : 'local',
     // in a secret store : point to what is there (as saved), or write a new secret on Save
     secret_action: 'point',
@@ -180,6 +182,7 @@ const managed = computed(() => !!credential.value?.managed);
 // of the one server they log in to, the sign-in kinds, and any credential a runner names.
 const ADMIN_ONLY_TYPES = [
   'registry',
+  'tracing',
   'signing_key',
   'rte',
   'awx',
@@ -290,6 +293,15 @@ const hasUser = computed(
     !(type.value === 'smtp' && edit.value?.smtp_auth === 'none') &&
     !(type.value === 'git' && edit.value?.git_auth !== 'password'),
 );
+// what is read from its secret store : a tracing one's user is typed all the same
+const fromStoreNote = computed(() =>
+  t(type.value === 'tracing' ? 'settings.credentials.tokenFromStore' : 'settings.credentials.loginFromStore'),
+);
+// what the user is, for the types where its label doesn't say
+const userHelp = computed(() => {
+  if (isCyberark.value) return t('settings.secretStores.appIdHelp');
+  return type.value === 'tracing' ? t('settings.credentials.tracingUserHelp') : '';
+});
 // the types in the order of their names, in the language shown, as the dialog's
 const sortedTypes = computed(() =>
   [...CREDENTIAL_TYPES].sort((a, b) =>
@@ -356,20 +368,33 @@ async function load() {
   } catch {
     credential.value = null;
   }
-  const [stores, mails, repos, directories, providers, chat, runners, databases, registries, forms, workflows] =
-    await Promise.all([
-      axios.get('/api/v2/secretstore/', auth).catch(() => null),
-      axios.get('/api/v2/notificationchannel/', auth).catch(() => null),
-      axios.get('/api/v2/repository/', auth).catch(() => null),
-      axios.get('/api/v2/ldapdirectory/', auth).catch(() => null),
-      axios.get('/api/v2/oauth2/', auth).catch(() => null),
-      axios.get('/api/v2/chatsettings/', auth).catch(() => null),
-      axios.get('/api/v2/runner/', auth).catch(() => null),
-      axios.get('/api/v2/database/', auth).catch(() => null),
-      axios.get('/api/v2/registry/', auth).catch(() => null),
-      axios.get('/api/v2/config/formscredentials', auth).catch(() => null),
-      axios.get('/api/v2/config/workflowscredentials', auth).catch(() => null),
-    ]);
+  const [
+    stores,
+    mails,
+    repos,
+    directories,
+    providers,
+    chat,
+    runners,
+    databases,
+    registries,
+    collectors,
+    forms,
+    workflows,
+  ] = await Promise.all([
+    axios.get('/api/v2/secretstore/', auth).catch(() => null),
+    axios.get('/api/v2/notificationchannel/', auth).catch(() => null),
+    axios.get('/api/v2/repository/', auth).catch(() => null),
+    axios.get('/api/v2/ldapdirectory/', auth).catch(() => null),
+    axios.get('/api/v2/oauth2/', auth).catch(() => null),
+    axios.get('/api/v2/chatsettings/', auth).catch(() => null),
+    axios.get('/api/v2/runner/', auth).catch(() => null),
+    axios.get('/api/v2/database/', auth).catch(() => null),
+    axios.get('/api/v2/registry/', auth).catch(() => null),
+    axios.get('/api/v2/tracecollector/', auth).catch(() => null),
+    axios.get('/api/v2/config/formscredentials', auth).catch(() => null),
+    axios.get('/api/v2/config/workflowscredentials', auth).catch(() => null),
+  ]);
   // with their type : the reference's example and help follow the store chosen (a Vault path, a
   // CyberArk account)
   // and whether each allows writing : Write to a key lists only those
@@ -385,7 +410,7 @@ async function load() {
   // mail server's smtp login, a bot's or a webhook's token), a repository (its git login), an LDAP
   // directory (its bind account), an SSO provider (its client), a runner (its token or login), a
   // database of Connections > Databases (its connection), a registry of Connections > Registries
-  // (its login), the chat assistant (its key), a form (in
+  // (its login), a trace collector (its token), the chat assistant (its key), a form (in
   // its yaml) and a workflow of the designer (its nodes) : one row per credential a form or a
   // workflow names, where it names it ; the Used by tab keeps those naming this one
   users.value = [
@@ -401,6 +426,11 @@ async function load() {
     ...(runners?.data?.records || []).map((r) => ({ ...r, kind: 'runner', to: `/settings/runners/${r.id}` })),
     ...(databases?.data?.records || []).map((r) => ({ ...r, kind: 'database', to: `/settings/databases/${r.id}` })),
     ...(registries?.data?.records || []).map((r) => ({ ...r, kind: 'registry', to: `/settings/registries/${r.id}` })),
+    ...(collectors?.data?.records || []).map((r) => ({
+      ...r,
+      kind: 'traceCollector',
+      to: `/settings/tracing/${r.id}`,
+    })),
     ...(chat?.data?.credential
       ? [{ name: t('sidebar.chat'), credential: chat.data.credential, kind: 'chat', to: '/settings/chat' }]
       : []),
@@ -534,7 +564,7 @@ const crumbs = computed(() => {
  */
 async function save() {
   const e = edit.value;
-  if (!e.name.trim() || !e.description.trim()) {
+  if (!e.name.trim()) {
     toast.warning(t('settings.credentials.fieldsRequired'));
     return;
   }
@@ -564,6 +594,8 @@ async function save() {
   data.tenant_id = e.credential_type === 'entraid' ? e.tenant_id.trim() : '';
   data.issuer = e.credential_type === 'oidc' ? e.issuer.trim() : '';
   data.redirect_uri = isSso.value ? e.redirect_uri.trim() : '';
+  // the header a tracing one's token is sent in (empty : Authorization)
+  data.token_header = e.credential_type === 'tracing' ? e.token_header.trim() : '';
   // its sign-in changed (Private key to Password, No login to Login, Certificate to Secret, a token
   // to a password) : nothing stored is its new secret, so it is typed, never kept from before
   if (passwordRequired.value && !newPassword.value) {
@@ -577,6 +609,8 @@ async function save() {
   }
   if (fromStore.value) {
     Object.assign(data, { secret_store: e.secret_store, secret_ref: e.secret_ref.trim() });
+    // a tracing one's user stays on the credential, wherever its token is
+    if (type.value === 'tracing') data.user = e.user.trim();
   } else if (writesToStore.value) {
     // written to the store by the server, which then keeps the reference only
     Object.assign(data, {
@@ -685,7 +719,11 @@ const passwordHelp = computed(() => {
   // an Entra ID one with a certificate : the secret only for the SSO sign-in
   const own = entraCert.value ? t('settings.credentials.entraCertSecretHelp') : labels.value.passwordHelp || '';
   if (passwordRequired.value) return own;
-  return own ? `${own} ${t('settings.common.passwordKeep')}` : t('settings.common.passwordKeep');
+  // called what its label calls it
+  const secret = ['entraid', 'oidc'].includes(type.value);
+  const token = [t('settings.fields.token'), t('settings.credentials.apiToken')].includes(passwordLabel.value);
+  const keep = t(`settings.common.${secret ? 'secretKeep' : token ? 'tokenKeep' : 'passwordKeep'}`);
+  return own ? `${own} ${keep}` : keep;
 });
 // what a client key says : left empty, the stored one is kept ; an Entra ID one changed to
 // Certificate has none stored, so what it is
@@ -762,10 +800,15 @@ const tabFields = computed(() => {
       serverTls.value && ['skip_verify', t('settings.runners.skipVerify')],
       serverTls.value &&
         !e.ignore_certs && ['ca_bundle', t('settings.fields.caBundle'), t('settings.secretStores.caBundleHelp')],
-      !typed && ['from_store', t('settings.credentials.loginFromStore')],
+      !typed && ['from_store', fromStoreNote.value],
       e.credential_type === 'entraid' && ['tenant_id', t('settings.oauth2.tenantId')],
       e.credential_type === 'oidc' && ['issuer', t('settings.oauth2.issuer')],
       isSso.value && ['redirect_uri', t('settings.oauth2.redirectUrl'), t('settings.oauth2.redirectHelp')],
+      e.credential_type === 'tracing' && [
+        'token_header',
+        t('settings.credentials.tokenHeader'),
+        t('settings.credentials.tokenHeaderHelp'),
+      ],
       ...(typed && type.value === 'smtp'
         ? smtpAuthOptions.value.map((opt) => [`smtp_auth-${opt.value}`, opt.label, opt.hint])
         : []),
@@ -775,7 +818,7 @@ const tabFields = computed(() => {
       ...(typed && isAwx.value
         ? awxAuthOptions.value.map((opt) => [`awx_auth-${opt.value}`, opt.label, opt.hint])
         : []),
-      typed && hasUser.value && ['user', userLabel.value, isCyberark.value ? t('settings.secretStores.appIdHelp') : ''],
+      (typed || type.value === 'tracing') && hasUser.value && ['user', userLabel.value, userHelp.value],
       ...(isEntra.value ? entraAuthOptions.value.map((opt) => [`entra_auth-${opt.value}`, opt.label, opt.hint]) : []),
       hasClientKey.value && [
         'client_cert',
@@ -1167,7 +1210,7 @@ onMounted(async () => {
                 </template>
               </template>
               <p v-if="fromStore" v-show="fieldShown('from_store')" class="form-text">
-                {{ t('settings.credentials.loginFromStore') }}
+                {{ fromStoreNote }}
               </p>
               <!-- typed here, written to the store on Save -->
               <p v-else-if="writesToStore" class="form-text">
@@ -1215,6 +1258,29 @@ onMounted(async () => {
                 :help="t('settings.oauth2.redirectHelp')"
                 :label="t('settings.oauth2.redirectUrl')"
               />
+              <!-- the header a tracing one's token is sent in -->
+              <BsInput
+                v-if="type === 'tracing'"
+                class="af-credential-field"
+                v-model="edit.token_header"
+                v-show="fieldShown('token_header')"
+                icon="tag"
+                placeholder="Authorization"
+                :isFloating="false"
+                :help="t('settings.credentials.tokenHeaderHelp')"
+                :label="t('settings.credentials.tokenHeader')"
+              />
+              <!-- its user, on the credential even when its token is read from a store -->
+              <BsInput
+                v-if="type === 'tracing' && fromStore"
+                class="af-credential-field"
+                v-model="edit.user"
+                v-show="fieldShown('user')"
+                icon="user"
+                :isFloating="false"
+                :help="userHelp"
+                :label="userLabel"
+              />
               <!-- its user and how it signs in : typed here, not read from a store -->
               <template v-if="!fromStore">
                 <!-- an smtp one : a relay without a login, or a user and its password ; written to
@@ -1258,7 +1324,7 @@ onMounted(async () => {
                   v-show="fieldShown('user')"
                   icon="user"
                   :isFloating="false"
-                  :help="isCyberark ? t('settings.secretStores.appIdHelp') : ''"
+                  :help="userHelp"
                   :label="userLabel"
                 />
               </template>

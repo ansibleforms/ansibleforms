@@ -139,6 +139,15 @@ const TYPES = [
     edit: ["level", "warning"],
   },
   {
+    key: "tracing",
+    folder: "tracing",
+    table: "trace_collectors",
+    file: { name: "tempo", url: "https://tempo.example.com", credential: "tempo-token", sample_percent: 10, enabled: false },
+    check: (r) => assert.deepEqual([r.credential, r.sample_percent, r.enabled], ["tempo-token", 10, 0]),
+    app: { id: 30, name: "jaeger", url: "http://jaeger:4318", sample_percent: 100, enabled: 1, description: "" },
+    edit: ["sample_percent", 50],
+  },
+  {
     key: "labels",
     folder: "labels",
     table: "labels",
@@ -157,6 +166,7 @@ const CREDENTIALS = [
   { id: 4, name: "corp-bind", credential_type: "ldap", host: "ldap.corp", port: 636, user: "cn=bind", password: "enc:b" },
   { id: 5, name: "cmdb-login", credential_type: "database", db_type: "mysql", host: "db.corp", port: 3306, user: "af", password: "enc:d" },
   { id: 6, name: "ghcr-login", credential_type: "registry", user: "pusher", password: "enc:r" },
+  { id: 7, name: "tempo-token", credential_type: "tracing", password: "enc:k" },
 ];
 
 // the main directory there always is
@@ -180,6 +190,7 @@ beforeEach(() => {
     { name: "type", value: "NULL", nullable: "YES" },
     { name: "receives", value: "'both'", nullable: "NO" },
   ];
+  fx.state.columns.trace_collectors = [{ name: "sample_percent", value: "100", nullable: "NO" }];
   fx.state.columns.ldap = [{ name: "position", value: "1", nullable: "NO" }];
   fx.state.columns.labels = [{ name: "position", value: "0", nullable: "NO" }, { name: "color", value: "'grey'", nullable: "NO" }];
   CrudModel.flushAllLocal();

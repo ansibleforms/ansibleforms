@@ -72,7 +72,7 @@ export async function startWorker() {
   });
   onShutdown("worker lock", () => releaseWorkerLock());
   onShutdown("scheduler", () => cronService.stopAll());
-  // the traces of the ended jobs, sent from here too (lib/tracing.js) ; nothing with tracing off
+  // the traces of the ended jobs, sent from here too (lib/tracing.js) ; nothing while tracing is off
   startTracing();
 
   // SIGHUP re-applies the config seed (see app-start.js) - when this is the worker at work

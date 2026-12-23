@@ -94,6 +94,8 @@ export function settingsMenu(t) {
         { title: t('sidebar.mcp'), icon: 'robot', link: '/settings/mcp' },
         // where the server log and the audit entries are sent
         { title: t('sidebar.syslog'), icon: 'tower-broadcast', link: '/settings/syslog' },
+        // where each job's trace is sent
+        { title: t('sidebar.tracing'), icon: 'bars-staggered', link: '/settings/tracing' },
       ],
     },
   ];

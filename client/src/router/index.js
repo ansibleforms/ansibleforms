@@ -39,6 +39,8 @@ const notificationChannels = () => import('@/pages/admin/notificationChannels.vu
 const notificationChannel = () => import('@/pages/admin/notification-channel.vue');
 const syslogServers = () => import('@/pages/admin/syslogServers.vue');
 const syslogServer = () => import('@/pages/admin/syslog-server.vue');
+const tracing = () => import('@/pages/admin/tracing.vue');
+const traceCollector = () => import('@/pages/admin/trace-collector.vue');
 const brandingPage = () => import('@/pages/admin/branding.vue');
 const defaultsPage = () => import('@/pages/admin/defaults.vue');
 const linksPage = () => import('@/pages/admin/links.vue');
@@ -276,6 +278,21 @@ const routes = [
     path: '/settings/syslog/:id(\\d+)/:tab?',
     name: '/settings/syslog/:id',
     component: syslogServer,
+    meta: { permission: 'showSettings' },
+  },
+  // Settings > Connections > Tracing : the collectors each job's trace is sent to, and a collector's
+  // own page (environment : the one of the OTEL_* variables). The admin settings only : a collector
+  // receives what every job did
+  {
+    path: '/settings/tracing',
+    name: '/settings/tracing',
+    component: tracing,
+    meta: { permission: 'showSettings' },
+  },
+  {
+    path: '/settings/tracing/:id(\\d+|environment)/:tab?',
+    name: '/settings/tracing/:id',
+    component: traceCollector,
     meta: { permission: 'showSettings' },
   },
   // Settings > Connections > Notifications : the channels notifications go to (SMTP servers,

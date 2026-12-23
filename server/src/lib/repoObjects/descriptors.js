@@ -17,6 +17,7 @@ const LOADERS = {
   sso: () => import("./sso.js"),
   ldap: () => import("./ldap.js"),
   syslog: () => import("./syslog.js"),
+  tracing: () => import("./tracing.js"),
   labels: () => import("./labels.js"),
   delegations: () => import("./delegations.js"),
   chat_assistant: () => import("./chatAssistant.js"),

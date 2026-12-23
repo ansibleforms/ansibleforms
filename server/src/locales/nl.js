@@ -259,6 +259,10 @@ export default {
       "Er is geen actief mailkanaal: voeg er een toe onder Verbindingen > Meldingen en verstuur een testmail met de knop Testen ervan",
     syslogSent: "Syslog-bericht verzonden naar {where}",
     syslogCheckFailed: "Syslog-bericht mislukt",
+    traceCollectorNotFound: "Trace-collector niet gevonden",
+    traceCollectorEnvironment: "Deze collector is door de omgeving ingesteld en is hier alleen-lezen",
+    traceCollectorOk: "De collector '{name}' heeft een testtrace aangenomen",
+    traceCollectorFailed: "De collector '{name}' heeft de testtrace niet aangenomen: {error}",
     failedUpdateSettings: "Kan instellingen niet bijwerken",
     configLockedByDesigner:
       "De configuratie is vergrendeld door een actieve designersessie{username}",

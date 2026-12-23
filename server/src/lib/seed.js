@@ -38,6 +38,7 @@ import Database from "../models/database.model.js";
 import Registry from "../models/registry.model.js";
 import Repository from "../models/repository.model.js";
 import SyslogServer from "../models/syslogServer.model.js";
+import TraceCollector from "../models/traceCollector.model.js";
 import Label from "../models/label.model.js";
 import NotificationChannel from "../models/notificationChannel.model.js";
 import Ldap from "../models/ldap.model.js";
@@ -172,6 +173,16 @@ const listSections = [
     create: (d) => SyslogServer.create(d, seedOpts),
     update: (d, row) => SyslogServer.update(d, row.id, seedOpts),
     remove: (row) => SyslogServer.delete(row.id, seedOpts),
+  },
+  {
+    // where each job's trace goes (Connections > Tracing) : after the credentials it names
+    key: "tracing",
+    modelName: "tracecollector",
+    label: "trace collector",
+    defaults: { description: "" },
+    create: (d) => TraceCollector.create(d, seedOpts),
+    update: (d, row) => TraceCollector.update(d, row.id, seedOpts),
+    remove: (row) => TraceCollector.delete(row.id, seedOpts),
   },
   {
     // where notifications go (Connections > Notifications) : SMTP servers, Slack, Teams,
