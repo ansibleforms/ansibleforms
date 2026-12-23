@@ -6,6 +6,7 @@ import fnc from './../functions/custom.js';
 
 import logger from "../lib/logger.js";
 import { getExpressionMode } from "../lib/expressionMode.js";
+import { assertDocumentedSyntax } from "../lib/expressionSyntax.js";
 //expression object create - not used, but you could create an instance with it
 var Expression=function(){
 
@@ -154,7 +155,18 @@ function sanitizeExpression(expr, mode = 'strict', log = logger){
   return expr
 }
 async function doAsync (expr) {
-    var sanitized = sanitizeExpression(expr, getExpressionMode())
+    const mode = getExpressionMode()
+    var sanitized = sanitizeExpression(expr, mode)
+    // the text rules only know words ; this reads what the expression does. The legacy mode
+    // keeps the 6.2.1 rules and nothing else, which is what it is for.
+    if (mode === 'strict' || mode === 'paranoid') {
+      try {
+        assertDocumentedSyntax(sanitized)
+      } catch (e) {
+        logger.error(e.message)
+        throw e
+      }
+    }
     // fn and fnc are resolved by name inside eval(), they must stay named as-is
     // eslint-disable-next-line no-unused-vars
     return await (function(fn, fnc) {
