@@ -387,7 +387,7 @@ const LIVE_CUSTOM = {
   LOG_SYSLOG_LEVEL: (v) => { const level = logLevelOf('LOG_SYSLOG_LEVEL', v); setLogLevel('syslog', level); logConfig.sysloglevel = level; importSyslogSoon(); },
   // the colour map is built at import but looked up per log line, so mutating it is enough
   LOG_COLOR_ERROR: (v) => setLogColor('error', v),
-  LOG_COLOR_WARN: (v) => setLogColor('warn', v),
+  LOG_COLOR_WARN: (v) => setLogColor('warning', v),
   LOG_COLOR_NOTICE: (v) => setLogColor('notice', v),
   LOG_COLOR_INFO: (v) => setLogColor('info', v),
   LOG_COLOR_DEBUG: (v) => setLogColor('debug', v),
