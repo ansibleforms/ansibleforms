@@ -53,6 +53,8 @@ export function applyOptionDefaults(options, isAdmin) {
   if (options.allowRteBuild === undefined) options.allowRteBuild = isAdmin;
   if (options.manageBuilders === undefined) options.manageBuilders = isAdmin;
   if (options.showLogs === undefined) options.showLogs = isAdmin;
+  // the observability pages on their own (the settings give them too) : the admins'
+  if (options.showObservability === undefined) options.showObservability = isAdmin;
   // the audit log on its own (the settings give it too) : as the server log, the admins'
   if (options.showAuditLog === undefined) options.showAuditLog = isAdmin;
   // a part of the settings on its own (lib/settingsSections.js) : off unless a role turns it on

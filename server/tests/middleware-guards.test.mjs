@@ -273,6 +273,28 @@ describe("the audit log: with the settings, or with showAuditLog on its own", ()
   });
 });
 
+describe("the observability: with the settings, or with showObservability on its own", () => {
+  const src = readFileSync(path.join(here, "../src/app.js"), "utf8");
+  test("showSettings or showObservability lets through, neither (nor a log's own option) refuses with 403", () => {
+    assert.equal(run(Middleware.checkObservabilityMiddleware, withOption("showSettings", true)).nexted, true);
+    assert.equal(run(Middleware.checkObservabilityMiddleware, withOption("showObservability", true)).nexted, true);
+    for (const opt of ["showLogs", "showAuditLog"]) {
+      const { res, nexted } = run(Middleware.checkObservabilityMiddleware, withOption(opt, true));
+      assert.equal(nexted, false, opt);
+      assert.equal(res.statusCode, 403, opt);
+    }
+  });
+
+  test("it guards the observability's reads only : the maintenance tasks keep the settings' guard", () => {
+    assert.match(src, /`\/api\/v2\/health`, cors\(\), authobj, Middleware\.checkObservabilityMiddleware, healthRoutesv2/);
+    assert.match(src, /`\/api\/v2\/system`, cors\(\), authobj, Middleware\.checkObservabilityMiddleware, observabilityRoutesv2/);
+    assert.match(src, /`\/api\/v2\/system`, cors\(\), authobj, Middleware\.checkSettingsMiddleware, systemRoutesv2/);
+    const routes = readFileSync(path.join(here, "../src/routes/v2/observability.routes.js"), "utf8");
+    assert.deepEqual([...routes.matchAll(/router\.(\w+)\('([^']+)'/g)].map((m) => `${m[1]} ${m[2]}`), ["get /summary", "get /resources", "get /topology"]);
+    assert.equal(run(Middleware.checkSettingsMiddleware, withOption("showObservability", true)).nexted, false);
+  });
+});
+
 describe("a part of the settings on its own", () => {
   const cases = [
     ["checkAppearanceMiddleware", "showAppearanceSettings", "showConnectionsSettings"],

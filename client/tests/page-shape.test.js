@@ -105,17 +105,20 @@ describe('a job as it was left', () => {
 
 describe('a settings page in tabs as it was left', () => {
   it('keeps the counts its tabs showed and its own buttons', () => {
-    const look = pageSkeleton('/settings/status', i18n, options);
+    const look = pageSkeleton('/observability/status', i18n, options);
     const items = look.tabItems.map((x, i) => ({ icon: x.icon, label: x.label, ...(i === 0 ? { count: '5' } : {}) }));
-    leave('/settings/status', { crumbs: ['Settings'], tabs: { items, active: 0 }, buttons: ['search', 99] });
-    const left = pageSkeleton('/settings/status', i18n, options);
+    leave('/observability/status', { crumbs: ['Settings'], tabs: { items, active: 0 }, buttons: ['search', 99] });
+    const left = pageSkeleton('/observability/status', i18n, options);
     expect(left.tabItems[0].count).toBe('5');
     expect(left.buttons).toEqual(look.buttons);
   });
 
   it('ignores the counts of tabs that are not the same any more', () => {
-    leave('/settings/status', { crumbs: ['Settings'], tabs: { items: [{ label: 'Other', count: '5' }], active: 0 } });
-    expect(pageSkeleton('/settings/status', i18n, options).tabItems.some((x) => x.count === '5')).toBe(false);
+    leave('/observability/status', {
+      crumbs: ['Settings'],
+      tabs: { items: [{ label: 'Other', count: '5' }], active: 0 },
+    });
+    expect(pageSkeleton('/observability/status', i18n, options).tabItems.some((x) => x.count === '5')).toBe(false);
   });
 });
 

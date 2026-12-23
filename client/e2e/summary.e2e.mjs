@@ -1,4 +1,4 @@
-// Settings > Overview > Summary : the instance at a glance. What it says is this file's own, served
+// Observability > Overview > Summary : the instance at a glance. What it says is this file's own, served
 // in place of the server's, except in the first test.
 import { test, expect, signIn } from './fixtures.mjs';
 
@@ -58,8 +58,8 @@ test('the header leads to it, and Refresh reads it again', async ({ page }) => {
   await page.goto('/jobs/all');
   // the jobs read : a click while the page still opens is lost, whatever the link
   await expect(page.locator('table tbody tr').first()).toBeVisible();
-  await page.locator('nav').getByRole('link', { name: 'Settings', exact: true }).first().click();
-  await expect(page).toHaveURL(/\/settings\/summary$/);
+  await page.locator('nav').getByRole('link', { name: 'Observability', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/observability\/summary$/);
   await expect(page.locator('a.af-summary-tile')).toHaveCount(6);
   const read = page.waitForResponse((r) => r.url().includes('/system/summary?since='));
   await page.getByRole('button', { name: 'Refresh' }).click();
@@ -68,7 +68,7 @@ test('the header leads to it, and Refresh reads it again', async ({ page }) => {
 
 test('what needs attention, and the numbers of today', async ({ page }) => {
   await serve(page, summary());
-  await page.goto('/settings/summary');
+  await page.goto('/observability/summary');
   const attention = page.locator('.af-summary > .af-notice');
   await expect(attention.locator('li')).toHaveText([
     /^Not connected\s*awx-prod$/,
@@ -88,7 +88,7 @@ test("the Status page's checks that are not fine : each problem, the warnings to
     { key: 'databaseUser', status: 'warning', value: 'rights on every database' },
     { key: 'secretStores', status: 'error', value: `2 of 9 store(s) need attention: ${'vault, '.repeat(60)}` },
   ]);
-  await page.goto('/settings/summary');
+  await page.goto('/observability/summary');
   const lines = page.locator('.af-notice li');
   await expect(lines).toHaveText([
     /^Repositories with a failed pull/,
@@ -101,14 +101,14 @@ test("the Status page's checks that are not fine : each problem, the warnings to
   const heights = await lines.evaluateAll((all) => all.map((li) => Math.round(li.getBoundingClientRect().height)));
   expect(new Set(heights).size).toBe(1);
   await lines.nth(3).click();
-  await expect(page).toHaveURL(/\/settings\/status$/);
+  await expect(page).toHaveURL(/\/observability\/status$/);
 });
 
 test('a card and a tab for each thing followed, the runs of today first', async ({ page }) => {
   await serve(page, summary());
   // the same schedule twice : a line for each run ; one that started meanwhile has none
   await serveRuns(page, [run(2, ago(1)), run(1, tonight(58)), run(1, tonight(59))]);
-  await page.goto('/settings/summary');
+  await page.goto('/observability/summary');
   const says = [
     /^\s*Jobs scheduled for today\s*2\s*$/,
     /^\s*Running jobs\s*1\s*$/,
@@ -122,7 +122,7 @@ test('a card and a tab for each thing followed, the runs of today first', async 
   await expect(rowsOf(page)).toHaveText([/^\s*Cleanup\s*Schedule 1/, /^\s*Cleanup\s*Schedule 1/]);
   // a card opens its tab, and is marked
   await tile(page, 'Failed jobs today').click();
-  await expect(page).toHaveURL(/\/settings\/summary\/failed$/);
+  await expect(page).toHaveURL(/\/observability\/summary\/failed$/);
   await expect(page.locator('.af-summary-tile.active')).toContainText('Failed jobs today');
   await expect(rowsOf(page)).toHaveText([
     /11\s*Cleanup\s*playbook \(check\).*2m 00s\s*admin \(local\)/,
@@ -140,7 +140,7 @@ test('a card and a tab for each thing followed, the runs of today first', async 
 test('the first tab with something opens, and stays while it is read again', async ({ page }) => {
   await serveRuns(page, []);
   await serve(page, summary());
-  await page.goto('/settings/summary');
+  await page.goto('/observability/summary');
   await expect(page.locator('.af-summary-tile.active')).toContainText('Running jobs');
   // it ended meanwhile
   const { today, jobs } = summary();
@@ -157,7 +157,7 @@ test('a line leads to its job or its schedule', async ({ page }) => {
     ['running', /\/jobs\/21$/],
     ['failed', /\/jobs\/11$/],
   ]) {
-    await page.goto(`/settings/summary/${key}`);
+    await page.goto(`/observability/summary/${key}`);
     await rowsOf(page).first().click();
     await expect(page).toHaveURL(one);
   }
@@ -171,7 +171,7 @@ test('opened, it reads the summary once', async ({ page }) => {
     setTimeout(() => route.fulfill({ json: summary() }), 1500);
   });
   const live = page.waitForResponse((res) => res.url().endsWith('/api/v2/events'));
-  await page.goto('/settings/summary/success');
+  await page.goto('/observability/summary/success');
   await live;
   await expect(rowsOf(page)).toHaveCount(1);
   await page.waitForTimeout(1500);
@@ -180,24 +180,24 @@ test('opened, it reads the summary once', async ({ page }) => {
 
 test('what needs attention opens its page', async ({ page }) => {
   await serve(page, summary());
-  await page.goto('/settings/summary');
+  await page.goto('/observability/summary');
   await page.locator('.af-notice li', { hasText: 'Not connected' }).click();
-  await expect(page).toHaveURL(/\/settings\/topology$/);
+  await expect(page).toHaveURL(/\/observability\/topology$/);
   // beside the lines, the first one's page
-  await page.goto('/settings/summary');
+  await page.goto('/observability/summary');
   await page.locator('.af-notice-head').click();
-  await expect(page).toHaveURL(/\/settings\/topology$/);
+  await expect(page).toHaveURL(/\/observability\/topology$/);
 });
 
 test('what needs attention closes, until the page is entered or loaded again', async ({ page }) => {
   await serve(page, summary());
-  await page.goto('/settings/summary');
+  await page.goto('/observability/summary');
   const notice = page.locator('.af-summary > .af-notice');
   const close = notice.getByRole('button', { name: 'Close', exact: true });
   // not a click on the notice, which opens a page
   await close.click();
   await expect(notice).toHaveCount(0);
-  await expect(page).toHaveURL(/\/settings\/summary$/);
+  await expect(page).toHaveURL(/\/observability\/summary$/);
   // closed on the other tabs too, and when it is read again
   await tile(page, 'Failed jobs today').click();
   await expect(rowsOf(page)).toHaveCount(2);
@@ -208,7 +208,7 @@ test('what needs attention closes, until the page is entered or loaded again', a
   // by the keyboard, then another page and back
   await close.press('Enter');
   await expect(notice).toHaveCount(0);
-  await expect(page).toHaveURL(/\/settings\/summary\/failed$/);
+  await expect(page).toHaveURL(/\/observability\/summary\/failed$/);
   await rowsOf(page).first().click();
   await expect(page).toHaveURL(/\/jobs\/11$/);
   await page.goBack();
@@ -217,7 +217,7 @@ test('what needs attention closes, until the page is entered or loaded again', a
 
 test('the search keeps what has the text typed', async ({ page }) => {
   await serve(page, summary());
-  await page.goto('/settings/summary/failed');
+  await page.goto('/observability/summary/failed');
   const search = page.locator('.af-title-controls input').first();
   await expect(rowsOf(page)).toHaveCount(2);
   // each tab says how many of its rows have it, the cards what they count
@@ -238,7 +238,7 @@ test('the open table has the rows that fit in the window, and ends after the las
   const success = Array.from({ length: 100 }, (_, i) => job(200 - i, `Form ${i}`));
   await serve(page, summary({ jobs: { ...summary().jobs, success } }));
   await page.setViewportSize({ width: 1888, height: 941 });
-  await page.goto('/settings/summary/success');
+  await page.goto('/observability/summary/success');
   const card = page.locator('.af-summary-tables > .card:has(table)');
   await expect(card).toBeVisible();
   // every section of the menu open : taller than the window, it scrolls by itself
@@ -291,7 +291,7 @@ test('a header sorts all the rows read, not only those shown', async ({ page }) 
     job(100 - i, `Form ${i}`, { start: ago(200 + i), end: ago(140 + 2 * i) }),
   );
   await serve(page, summary({ jobs: { ...summary().jobs, success } }));
-  await page.goto('/settings/summary/success');
+  await page.goto('/observability/summary/success');
   const header = (name) => page.locator('.af-summary-tables th', { hasText: name });
   await expect(page.locator('.af-summary-tables th .af-sort-icon')).toHaveCount(7);
   const first = rowsOf(page).first().locator('td').nth(1);
@@ -309,7 +309,7 @@ test('nothing to look at, nothing run', async ({ page }) => {
   const jobs = { running: [], paused: [], approve: [], success: [], failed: [] };
   await serveRuns(page, []);
   await serve(page, summary({ today, jobs, runners: null, repositories: { pull: [], push: [] }, disk: null }));
-  await page.goto('/settings/summary');
+  await page.goto('/observability/summary');
   const tables = page.locator('.af-summary-tables');
   await expect(tables).toContainText('There are no jobs scheduled for today.');
   for (const [name, says] of [
@@ -336,7 +336,7 @@ for (const [path, open] of [
       await held;
       await route.fulfill({ json: summary() }).catch(() => {});
     });
-    await page.goto(`/settings/summary${path}`);
+    await page.goto(`/observability/summary${path}`);
     await expect(rowsOf(page)).toHaveCount(2);
     let release;
     held = new Promise((resolve) => (release = resolve));

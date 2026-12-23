@@ -294,6 +294,7 @@ export default {
     designerLockedBy: 'De ontwerper is vergrendeld door {user}.',
     forms: 'Formulieren',
     jobs: 'Jobs',
+    observability: 'Observability',
     settings: 'Instellingen',
     designer: 'Ontwerper',
     documentation: 'Documentatie',
@@ -483,6 +484,7 @@ export default {
       allowRteDesign: 'De uitvoeringsomgevingen in de designer bewerken (zonder: alleen lezen).',
       allowRteBuild: 'De uitvoeringsomgevingen op een builder bouwen.',
       manageBuilders: 'De builders van de EE-images toevoegen, goedkeuren, afwijzen en verwijderen.',
+      showObservability: "De observability-pagina's zien, zonder de instellingen.",
       showLogs: 'Het serverlog zien.',
       showAuditLog: 'Het auditlogboek zien, zonder de overige instellingen.',
       showAppearanceSettings: 'De uiterlijk-instellingen wijzigen, zonder de overige instellingen.',
@@ -858,7 +860,7 @@ export default {
     refresh: 'Vernieuwen',
     failedLoad: 'Kan het auditlogboek niet laden',
   },
-  // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Samenvatting',
     description: 'Wat er nu loopt, hoe vandaag ging en wat aandacht vraagt.',
@@ -912,7 +914,7 @@ export default {
     openStatus: 'Status openen',
     failedLoad: 'Kan de topologie niet laden',
   },
-  // Settings > Overview > Resources (pages/admin/resources.vue)
+  // Observability > Overview > Resources (pages/admin/resources.vue)
   resourcesPage: {
     title: 'Resources',
     description: 'De CPU, het geheugen en de schijf van de server, elke 5 seconden gemeten.',
@@ -2756,6 +2758,7 @@ export default {
       roleOptionAllowRteDesign: 'Uitvoeringsomgevingen bewerken',
       roleOptionAllowRteBuild: 'Uitvoeringsomgevingen bouwen',
       roleOptionManageBuilders: 'Builders beheren',
+      roleOptionShowObservability: 'Observability tonen',
       roleOptionShowLogs: 'Serverlog tonen',
       roleOptionShowAuditLog: 'Auditlogboek tonen',
       roleOptionShowDebugButtons: 'Debug-knoppen tonen',

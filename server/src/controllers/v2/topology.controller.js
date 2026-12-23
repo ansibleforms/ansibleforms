@@ -4,7 +4,7 @@ import helpers from '../../lib/common.js';
 import { describeTopology } from '../../lib/topology.js';
 
 // GET /api/v2/system/topology : the controller nodes, the runners and the builders, and how each is
-// connected (Settings > Overview > Topology) ; with ?fresh=true, every runner is asked again first
+// connected (Observability > Overview > Topology) ; with ?fresh=true, every runner is asked again first
 // (the page's Refresh), with ?fresh=<id> that one only (a dialog's Test connection).
 const get = async function (req, res) {
   try {

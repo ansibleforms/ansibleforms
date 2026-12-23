@@ -1,7 +1,7 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  Settings > Overview > Topology : the controller nodes, the    */
+/*  Observability > Overview > Topology : the controller nodes, the    */
 /*  runners and the builders as a graph (AppTopology), and how    */
 /*  each one is connected. Read again every few seconds while the */
 /*  page is seen, and at once when a runner changes. Add builder  */

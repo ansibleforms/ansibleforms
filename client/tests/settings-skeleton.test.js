@@ -25,7 +25,7 @@ describe('the settings pages placeholders', () => {
 
   it('draw the search and Save, Refresh on the Status page, Save alone on Branding', () => {
     expect(look('/settings/general').buttons).toEqual(['search', 'save']);
-    expect(look('/settings/status').buttons).toEqual(['search', 'refreshStatus']);
+    expect(look('/observability/status').buttons).toEqual(['search', 'refreshStatus']);
     expect(look('/settings/branding').buttons).toEqual(['save']);
   });
 

@@ -287,6 +287,7 @@ export default {
     designerLockedBy: '设计器已由 {user} 锁定。',
     forms: '表单',
     jobs: '作业',
+    observability: '可观测性',
     settings: '设置',
     designer: '设计器',
     documentation: '文档',
@@ -470,6 +471,7 @@ export default {
       allowRteDesign: '在设计器中编辑执行环境（否则：只读）。',
       allowRteBuild: '在构建器上构建执行环境。',
       manageBuilders: '添加、批准、拒绝和移除 EE 镜像的构建器。',
+      showObservability: '查看可观测性页面，无需设置。',
       showLogs: '查看服务器日志。',
       showAuditLog: '查看审计日志，无需其他设置。',
       showAppearanceSettings: '更改外观设置，无需其他设置。',
@@ -840,7 +842,7 @@ export default {
     refresh: '刷新',
     failedLoad: '加载审计日志失败',
   },
-  // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: '摘要',
     description: '当前运行的内容、今天的结果以及需要关注的事项。',
@@ -894,7 +896,7 @@ export default {
     openStatus: '打开状态',
     failedLoad: '加载拓扑失败',
   },
-  // Settings > Overview > Resources (pages/admin/resources.vue)
+  // Observability > Overview > Resources (pages/admin/resources.vue)
   resourcesPage: {
     title: '资源',
     description: '服务器使用的 CPU、内存和磁盘，每 5 秒测量一次。',
@@ -2638,6 +2640,7 @@ export default {
       roleOptionAllowRteDesign: '编辑执行环境',
       roleOptionAllowRteBuild: '构建执行环境',
       roleOptionManageBuilders: '管理构建器',
+      roleOptionShowObservability: '显示可观测性',
       roleOptionShowLogs: '显示服务器日志',
       roleOptionShowAuditLog: '显示审计日志',
       roleOptionShowDebugButtons: '显示调试按钮',

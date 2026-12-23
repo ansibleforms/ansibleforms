@@ -6,7 +6,7 @@ test('scrolled up, Jump to latest takes the log back down', async ({ page }) => 
   // a short window : the log scrolls even on a fresh install's few lines
   await page.setViewportSize({ width: 1400, height: 500 });
   await signIn(page);
-  await page.goto('/settings/server-log');
+  await page.goto('/observability/server-log');
   const log = page.locator('#scroller');
   await expect(log.locator('.af-line-no').first()).toBeVisible();
   const follow = page.locator('.af-follow');

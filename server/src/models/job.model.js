@@ -1825,7 +1825,7 @@ Job.countPaused = async function (user) {
   return Number(res?.[0]?.count) || 0;
 };
 /**
- * The jobs a user sees, at a glance (Settings > Overview > Summary) : the main jobs, not a
+ * The jobs a user sees, at a glance (Observability > Overview > Summary) : the main jobs, not a
  * multistep job's steps.
  *
  * Args:

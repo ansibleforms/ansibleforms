@@ -36,7 +36,7 @@ const errorMessageText = computed(() => String(store.errorMessage || '').replace
               </li>
               <li>
                 {{ t('errors.stepLogs') }}
-                <router-link class="btn btn-sm btn-secondary ms-2" to="/settings/server-log">{{
+                <router-link class="btn btn-sm btn-secondary ms-2" to="/observability/server-log">{{
                   t('errors.logs')
                 }}</router-link>
               </li>

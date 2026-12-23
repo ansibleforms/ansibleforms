@@ -1,7 +1,7 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  Settings > Overview > Resources : what the server uses of   */
+/*  Observability > Overview > Resources : what the server uses of   */
 /*  its processor, memory and disk, each a card - how much, as a  */
 /*  number and a bar, and the last minutes of the two that move.  */
 /*  Read again as often as the server measures, while the page    */

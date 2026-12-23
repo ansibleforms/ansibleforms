@@ -1,4 +1,4 @@
-// Settings > Overview > Topology : the controller, its runners and builders, and the lines between
+// Observability > Overview > Topology : the controller, its runners and builders, and the lines between
 // them. What they are is this file's own, served in place of the server's, except in the first test.
 import { test, expect, signIn } from './fixtures.mjs';
 
@@ -52,7 +52,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the instance itself, and Refresh asks every runner again', async ({ page }) => {
-  await page.goto('/settings/topology');
+  await page.goto('/observability/topology');
   await expect(page.locator('.af-topology-controller')).not.toHaveCount(0);
   const fresh = page.waitForResponse((r) => r.url().includes('/system/topology?fresh=true'));
   await page.getByRole('button', { name: 'Refresh' }).click();
@@ -68,7 +68,7 @@ test('the instance itself, and Refresh asks every runner again', async ({ page }
 
 test('each one says how it is connected, with a line to it', async ({ page }) => {
   await serve(page, TOPOLOGY);
-  await page.goto('/settings/topology');
+  await page.goto('/observability/topology');
   await expect(page.locator('.af-topology-controller')).toHaveCount(2);
   await expect(card(page, 'dmz')).toContainText('Running: 1 of 4');
   await expect(card(page, 'awx-prod')).toContainText('Not connected');
@@ -108,7 +108,7 @@ test('each one says how it is connected, with a line to it', async ({ page }) =>
   await page.mouse.up();
   const after = await card(page, 'awx-prod').boundingBox();
   expect([Math.round(after.x - before.x), Math.round(after.y - before.y)]).toEqual([-60, 30]);
-  await expect(page).toHaveURL(/\/settings\/topology/);
+  await expect(page).toHaveURL(/\/observability\/topology/);
   await expect(page.locator('.modal:visible')).toHaveCount(0);
   await card(page, 'awx-prod').click();
   await expect(page.locator('.modal:visible')).toContainText('AWX at https://awx is unreachable');
@@ -130,7 +130,7 @@ test('each one says how it is connected, with a line to it', async ({ page }) =>
 
 test('one turned off : its card and its dialog say so', async ({ page }) => {
   await serve(page, TOPOLOGY);
-  await page.goto('/settings/topology');
+  await page.goto('/observability/topology');
   await expect(card(page, 'spare')).toContainText('Disabled');
   await card(page, 'spare').click();
   await expect(page.locator('.modal:visible .af-pill')).toHaveText('Disabled');
@@ -142,7 +142,7 @@ test('one turned off : its card and its dialog say so', async ({ page }) => {
 test('one waiting for approval is reviewed at once', async ({ page }) => {
   await serve(page, TOPOLOGY);
   await page.route('**/api/v2/runner/3/approve', (route) => route.fulfill({ json: {} }));
-  await page.goto('/settings/topology');
+  await page.goto('/observability/topology');
   await page.getByRole('button', { name: 'Full screen' }).click();
   await card(page, 'new-one').click();
   const review = page.locator('.modal:visible');
@@ -158,7 +158,7 @@ test('one waiting for approval is reviewed at once', async ({ page }) => {
 
 test('full screen : Esc closes the dialog over it first', async ({ page }) => {
   await serve(page, TOPOLOGY);
-  await page.goto('/settings/topology');
+  await page.goto('/observability/topology');
   await page.getByRole('button', { name: 'Full screen' }).click();
   await page.locator('.af-topology-controller').first().click();
   await expect(page.locator('.modal:visible')).toContainText('controller-a-8000');
@@ -171,7 +171,7 @@ test('full screen : Esc closes the dialog over it first', async ({ page }) => {
 
 test('no runner yet', async ({ page }) => {
   await serve(page, { controllers: [node('one', { role: 'all', self: true })], runners: [], builders: [] });
-  await page.goto('/settings/topology');
+  await page.goto('/observability/topology');
   await expect(page.locator('.af-topology')).toContainText('No runner yet');
   await expect(page.locator('.af-topology-controller')).toContainText('Controller');
   await expect(page.locator('.af-topology')).not.toContainText('Builders');

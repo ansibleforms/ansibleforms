@@ -4125,7 +4125,7 @@
           "system"
         ],
         "summary": "The controller nodes, runners and builders (Topology page)",
-        "description": "The controller nodes alive now, and every runner and builder with how it is connected. A runner without a socket (AWX, Jenkins ...) is asked once a minute at most ; until its first answer its state is checking. Requires settings access.",
+        "description": "The controller nodes alive now, and every runner and builder with how it is connected. A runner without a socket (AWX, Jenkins ...) is asked once a minute at most ; until its first answer its state is checking. Requires settings access or showObservability.",
         "parameters": [
           {
             "name": "fresh",
@@ -4377,7 +4377,7 @@
           "system"
         ],
         "summary": "The instance at a glance (Summary page)",
-        "description": "The jobs of today, and the runners, the repositories and the disk when they need attention. The jobs are those the caller may see. Requires settings access.",
+        "description": "The jobs of today, and the runners, the repositories and the disk when they need attention. The jobs are those the caller may see. Requires settings access or showObservability.",
         "security": [
           {
             "bearerAuth": []
@@ -4839,7 +4839,7 @@
           "system"
         ],
         "summary": "The server's resources (Resources page)",
-        "description": "The processor, memory and disk used on the server that answers, and its last ten minutes, a sample every 5 seconds. In a container with limits of its own, its use of those. Requires settings access.",
+        "description": "The processor, memory and disk used on the server that answers, and its last ten minutes, a sample every 5 seconds. In a container with limits of its own, its use of those. Requires settings access or showObservability.",
         "security": [
           {
             "bearerAuth": []
@@ -4972,7 +4972,7 @@
           "system"
         ],
         "summary": "System health (Status page)",
-        "description": "Runs every health check in parallel - database, schema, disk, jobs, scheduler, backups, designer lock, repositories, config seed, Vault, expression sanitizer, LDAP, storage and writable folders - and lists facts about this instance. Side-effect free. Requires settings access.",
+        "description": "Runs every health check in parallel - database, schema, disk, jobs, scheduler, backups, designer lock, repositories, config seed, Vault, expression sanitizer, LDAP, storage and writable folders - and lists facts about this instance. Side-effect free. Requires settings access or showObservability.",
         "security": [
           {
             "bearerAuth": []
@@ -5062,7 +5062,7 @@
             }
           },
           "403": {
-            "description": "Forbidden - no settings access"
+            "description": "Forbidden - no settings or observability access"
           },
           "500": {
             "description": "Failed to run the health check"

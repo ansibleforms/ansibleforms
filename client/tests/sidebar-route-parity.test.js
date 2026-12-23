@@ -10,10 +10,19 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import router, { permissionGuard } from '@/router';
 import { routePermission, mayOpen } from '@/lib/routePermission';
+import {
+  settingsMenu,
+  observabilityMenu,
+  settingsSection,
+  SETTINGS_HOME,
+  OBSERVABILITY_HOME,
+} from '@/lib/settingsMenu';
+import { sectionOf } from '@/lib/sections';
+import { searchPages } from '@/config/searchPages';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(path.join(here, '..', p), 'utf8');
-// the settings menu's entries are in lib/settingsMenu.js, which AppSidebar filters
+// the settings' and the observability's entries are in lib/settingsMenu.js, which AppSidebar filters
 const menus = read('src/lib/settingsMenu.js') + read('src/components/AppJobsSidebar.vue');
 const links = [...menus.matchAll(/link:\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
 
@@ -35,7 +44,7 @@ describe('the routes declare who may see a page', () => {
   it('each page has the role option its api needs', () => {
     expect(routePermission('/settings/users')).toBe('showSettings');
     expect(routePermission('/settings/backups')).toBe('allowBackupOps');
-    expect(routePermission('/settings/server-log')).toBe('showLogs');
+    expect(routePermission('/observability/server-log')).toBe('showLogs');
     expect(routePermission('/jobs/scheduled')).toBe('allowScheduledJobs');
     expect(routePermission('/jobs/stored')).toBe('allowStoredJobs');
     expect(routePermission('/designer')).toBe('showDesigner');
@@ -48,6 +57,38 @@ describe('the routes declare who may see a page', () => {
     expect(mayOpen('/settings/users', { showJobs: true })).toBe(false);
     expect(mayOpen('/settings/backups', { showSettings: true })).toBe(false);
     expect(mayOpen('/profile', {})).toBe(true);
+  });
+});
+
+describe('the observability and the settings', () => {
+  const t = (k) => k;
+  const linksOf = (menu) => menu.flatMap((x) => x.items.map((i) => i.link));
+
+  it('each menu holds its own pages only, its first one where the header leads', () => {
+    expect(linksOf(observabilityMenu(t)).every((l) => l.startsWith('/observability/'))).toBe(true);
+    expect(linksOf(settingsMenu(t)).every((l) => l.startsWith('/settings/'))).toBe(true);
+    expect(linksOf(observabilityMenu(t))[0]).toBe(OBSERVABILITY_HOME);
+    expect(linksOf(settingsMenu(t))[0]).toBe(SETTINGS_HOME);
+  });
+
+  it('a page has its own menu, its section and its part of the menu in its title', () => {
+    expect(sectionOf('/observability/summary/failed', t)).toMatchObject({
+      title: 'nav.observability',
+      to: OBSERVABILITY_HOME,
+    });
+    expect(settingsSection('/observability/summary/failed', t)).toEqual({ title: 'sidebar.sections.overview' });
+    expect(settingsSection('/observability/server-log', t)).toEqual({ title: 'sidebar.sections.logs' });
+    expect(sectionOf('/settings/general', t)).toMatchObject({ title: 'nav.settings', to: SETTINGS_HOME });
+    expect(settingsSection('/settings/general', t)).toEqual({ title: 'sidebar.sections.system' });
+  });
+
+  it('the header search finds each page under its own section, for who may open it', () => {
+    const found = (options) => searchPages(t, options).filter((p) => p.section === 'nav.observability');
+    expect(found({ showSettings: true, showLogs: true }).map((p) => p.link)).toEqual(linksOf(observabilityMenu(t)));
+    expect(found({ showLogs: true }).map((p) => p.link)).toEqual(['/observability/server-log']);
+    // the observability on its own : its overview, no log
+    expect(found({ showObservability: true }).map((p) => p.link)).toEqual(linksOf([observabilityMenu(t)[0]]));
+    expect(searchPages(t, { showLogs: true }).some((p) => p.link.startsWith('/settings/'))).toBe(false);
   });
 });
 

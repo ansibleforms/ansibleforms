@@ -17,6 +17,7 @@ export default {
     noVarsFileDesignAccess: "Non puoi modificare i file di variabili nel designer",
     noLogsAccess: "Non hai accesso ai log",
     noFileUploadAccess: "Il tuo ruolo non consente il caricamento di file",
+    noObservabilityAccess: "Non hai accesso alle pagine di osservabilità",
     noAuditAccess: "Non hai accesso al registro di audit",
     noDatabaseAccess: "Non hai accesso alle operazioni sul database",
     noScheduleAccess: "Non hai il permesso di gestire i job pianificati",

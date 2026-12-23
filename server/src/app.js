@@ -77,6 +77,7 @@ import groupRoutesv2 from "./routes/v2/group.routes.js";
 import settingsRoutesv2 from "./routes/v2/settings.routes.js";
 import healthRoutesv2 from "./routes/v2/health.routes.js";
 import systemRoutesv2 from "./routes/v2/system.routes.js";
+import observabilityRoutesv2 from "./routes/v2/observability.routes.js";
 import auditRoutesv2 from "./routes/v2/audit.routes.js";
 import approvalVoteRoutesv2 from "./routes/v2/approvalVote.routes.js";
 import directoryRoutesv2 from "./routes/v2/directory.routes.js";
@@ -264,7 +265,9 @@ const load = async (app) => {
   // Settings > Access > Delegations : every approval delegation
   app.use(`/api/v2/approvaldelegation`, cors(), authobj, Middleware.checkSettingsMiddleware, approvalDelegationRoutesv2);
   app.use(`/api/v2/settings`, cors(), authobj, Middleware.checkAnySettingsMiddleware, settingsRoutesv2);
-  app.use(`/api/v2/health`, cors(), authobj, Middleware.checkSettingsMiddleware, healthRoutesv2);
+  // Observability > Overview : read with the settings, or with showObservability on its own
+  app.use(`/api/v2/health`, cors(), authobj, Middleware.checkObservabilityMiddleware, healthRoutesv2);
+  app.use(`/api/v2/system`, cors(), authobj, Middleware.checkObservabilityMiddleware, observabilityRoutesv2);
   // the app's own maintenance tasks and their runs (Jobs > System) : the admin settings, read only
   app.use(`/api/v2/system`, cors(), authobj, Middleware.checkSettingsMiddleware, systemRoutesv2);
   app.use(`/api/v2/audit`, cors(), authobj, Middleware.checkAuditMiddleware, auditRoutesv2);

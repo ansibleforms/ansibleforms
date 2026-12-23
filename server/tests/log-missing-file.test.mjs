@@ -1,5 +1,5 @@
 // GET /api/v2/log before today's log file exists (just after midnight, a quiet server) :
-// an empty log (200), not a 500. Settings > Logs stopped following on the 500 and never
+// an empty log (200), not a 500. Observability > Logs stopped following on the 500 and never
 // showed the lines that came once the file was made.
 import { describe, test, expect, vi, beforeEach } from "vitest";
 

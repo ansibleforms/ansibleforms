@@ -292,6 +292,7 @@ export default {
     designerLockedBy: 'El diseñador está bloqueado por {user}.',
     forms: 'Formularios',
     jobs: 'Trabajos',
+    observability: 'Observabilidad',
     settings: 'Configuración',
     designer: 'Diseñador',
     documentation: 'Documentación',
@@ -482,6 +483,7 @@ export default {
       allowRteDesign: 'Editar los entornos de ejecución en el diseñador (sin ello: solo lectura).',
       allowRteBuild: 'Compilar los entornos de ejecución en un builder.',
       manageBuilders: 'Añadir, aprobar, rechazar y quitar los builders de las imágenes EE.',
+      showObservability: 'Ver las páginas de observabilidad, sin la configuración.',
       showLogs: 'Ver el registro del servidor.',
       showAuditLog: 'Ver el registro de auditoría, sin el resto de la configuración.',
       showAppearanceSettings: 'Cambiar la configuración de apariencia, sin el resto de la configuración.',
@@ -858,7 +860,7 @@ export default {
     refresh: 'Actualizar',
     failedLoad: 'No se pudo cargar el registro de auditoría',
   },
-  // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resumen',
     description: 'Qué se está ejecutando, cómo ha ido el día y qué requiere atención.',
@@ -912,7 +914,7 @@ export default {
     openStatus: 'Abrir estado',
     failedLoad: 'No se pudo cargar la topología',
   },
-  // Settings > Overview > Resources (pages/admin/resources.vue)
+  // Observability > Overview > Resources (pages/admin/resources.vue)
   resourcesPage: {
     title: 'Recursos',
     description: 'La CPU, la memoria y el disco que usa el servidor, medidos cada 5 segundos.',
@@ -2766,6 +2768,7 @@ export default {
       roleOptionAllowRteDesign: 'Editar entornos de ejecución',
       roleOptionAllowRteBuild: 'Compilar entornos de ejecución',
       roleOptionManageBuilders: 'Gestionar builders',
+      roleOptionShowObservability: 'Mostrar la Observabilidad',
       roleOptionShowLogs: 'Mostrar el Registro del servidor',
       roleOptionShowAuditLog: 'Mostrar el Registro de auditoría',
       roleOptionShowDebugButtons: 'Mostrar botones de depuración',

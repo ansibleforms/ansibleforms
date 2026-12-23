@@ -1,7 +1,7 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  Settings > Overview > Summary : the instance at a glance.     */
+/*  Observability > Overview > Summary : the instance at a glance.     */
 /*  What needs attention (only when something does), then a card  */
 /*  for each thing followed today : the runs scheduled for the    */
 /*  rest of it, the jobs running, paused or waiting for approval  */
@@ -188,13 +188,13 @@ const attention = computed(() => {
       key: 'pending',
       text: t('summaryPage.runnersPending'),
       detail: names(runners.pending),
-      to: '/settings/topology',
+      to: '/observability/topology',
     },
     runners?.down.length && {
       key: 'down',
       text: t('summaryPage.notConnected'),
       detail: names(runners.down),
-      to: '/settings/topology',
+      to: '/observability/topology',
     },
     repositories?.pull.length && {
       key: 'pull',
@@ -213,20 +213,20 @@ const attention = computed(() => {
       key: 'disk',
       text: t('summaryPage.diskFull'),
       detail: `${number(Math.round(disk.usedPercent))} %`,
-      to: '/settings/resources',
+      to: '/observability/resources',
     },
     // the other checks of the Status page : a line for each problem, one for all the warnings
     ...errors.map((c) => ({
       key: `check-${c.key}`,
       text: checkLabel(t, c.key),
       detail: checkValue(c.value),
-      to: '/settings/status',
+      to: '/observability/status',
     })),
     warnings.length && {
       key: 'checks',
       text: t('summaryPage.checksWarning'),
       detail: warnings.map((c) => checkLabel(t, c.key)).join(', '),
-      to: '/settings/status',
+      to: '/observability/status',
     },
   ]
     .filter(Boolean)
@@ -449,7 +449,7 @@ watch(
           <router-link
             v-for="x in tabs"
             :key="x.key"
-            :to="`/settings/summary/${x.key}`"
+            :to="`/observability/summary/${x.key}`"
             replace
             class="card af-summary-tile"
             :class="[`af-summary-${x.key}`, { active: x.key === tab.key }]"

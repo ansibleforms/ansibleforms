@@ -28,14 +28,12 @@ export const roleOptionGroups = [
   {
     name: 'settings',
     title: 'nav.settings',
-    keys: [
-      'showSettings',
-      'showAppearanceSettings',
-      'showConnectionsSettings',
-      'showLogs',
-      'showAuditLog',
-      'allowBackupOps',
-    ],
+    keys: ['showSettings', 'showAppearanceSettings', 'showConnectionsSettings', 'allowBackupOps'],
+  },
+  {
+    name: 'observability',
+    title: 'nav.observability',
+    keys: ['showObservability', 'showLogs', 'showAuditLog'],
   },
   {
     name: 'designer',
@@ -121,6 +119,7 @@ export function roleOptionDescription(t, te, key) {
 export const roleOptionIncludedIn = {
   showAppearanceSettings: 'showSettings',
   showConnectionsSettings: 'showSettings',
+  showObservability: 'showSettings',
   showAuditLog: 'showSettings',
   // acting on every user's jobs means seeing them (job.model.js seesAllJobs)
   showAllJobLogs: 'manageAllJobs',
@@ -173,9 +172,10 @@ export const roleOptionKeys = [
   'showSettings',
   'showAppearanceSettings',
   'showConnectionsSettings',
+  'allowBackupOps',
+  'showObservability',
   'showLogs',
   'showAuditLog',
-  'allowBackupOps',
   'showDesigner',
   'allowFormDesign',
   'designAllForms',
@@ -250,6 +250,7 @@ const trueByDefaultOptions = [
 export const adminByDefaultOptions = [
   'showSettings',
   'showDesigner',
+  'showObservability',
   'showLogs',
   'allowBackupOps',
   'allowJobRelaunch',

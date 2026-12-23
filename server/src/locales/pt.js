@@ -17,6 +17,7 @@ export default {
     noVarsFileDesignAccess: "Não pode editar os ficheiros de variáveis no designer",
     noLogsAccess: "Não tem acesso aos registos",
     noFileUploadAccess: "A sua função não permite carregar ficheiros",
+    noObservabilityAccess: "Não tem acesso às páginas de observabilidade",
     noAuditAccess: "Não tem acesso ao registo de auditoria",
     noDatabaseAccess: "Não tem acesso às operações da base de dados",
     noScheduleAccess: "Não tem permissão para gerir tarefas agendadas",

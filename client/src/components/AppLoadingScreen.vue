@@ -156,7 +156,7 @@ const designerMenu = computed(() => [
   <!-- a page known by its address : its frame, its title, its placeholders -->
   <div v-else-if="look" :class="look.fill ? 'af-fill-page' : 'flex-shrink-0'">
     <main class="d-flex flex-nowrap af-settings-layout" :class="{ 'af-with-sidebar': look.fill }">
-      <AppSidebar v-if="look.frame === 'settings'" />
+      <AppSidebar v-if="look.frame === 'settings'" :path="path" />
       <AppJobsSidebar v-else-if="look.frame === 'jobs'" :jobs="[]" :loaded="false" :status="jobsStatus" />
       <AppFormsMenu v-else-if="look.frame === 'form'" class="d-none d-md-block" :currentCategory="browsedCategory()" />
       <BsSidebar

@@ -419,7 +419,8 @@ const STORED = 'af_list_rows';
 export function listKindAt(path) {
   const clean = (path.startsWith(BaseUrl) ? path.slice(BaseUrl.length) : path).replace(/\/+$/, '');
   const m =
-    clean.match(/^\/settings\/([a-z-]+(?:\/known-hosts)?)$/) || clean.match(/^\/jobs\/(scheduled|stored|system)$/);
+    clean.match(/^\/(?:settings|observability)\/([a-z-]+(?:\/known-hosts)?)$/) ||
+    clean.match(/^\/jobs\/(scheduled|stored|system)$/);
   return m && LIST_COLUMNS[m[1]] ? m[1] : null;
 }
 

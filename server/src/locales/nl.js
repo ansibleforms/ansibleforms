@@ -17,6 +17,7 @@ export default {
     noVarsFileDesignAccess: "Je mag de variabelenbestanden in de designer niet bewerken",
     noLogsAccess: "U heeft geen toegang tot logs",
     noFileUploadAccess: "Je rol staat geen bestandsuploads toe",
+    noObservabilityAccess: "Je hebt geen toegang tot de observability-pagina's",
     noAuditAccess: "Je hebt geen toegang tot het auditlogboek",
     noDatabaseAccess: "U heeft geen toegang tot database bewerkingen",
     noScheduleAccess: "U heeft geen toestemming om schedules te beheren",

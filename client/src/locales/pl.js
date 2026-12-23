@@ -295,6 +295,7 @@ export default {
     designerLockedBy: 'Projektant jest zablokowany przez użytkownika {user}.',
     forms: 'Formularze',
     jobs: 'Zadania',
+    observability: 'Obserwowalność',
     settings: 'Ustawienia',
     designer: 'Projektant',
     documentation: 'Dokumentacja',
@@ -484,6 +485,7 @@ export default {
       allowRteDesign: 'Edytować środowiska wykonawcze w designerze (bez tego: tylko odczyt).',
       allowRteBuild: 'Budować środowiska wykonawcze na builderze.',
       manageBuilders: 'Dodawać, zatwierdzać, odrzucać i usuwać buildery obrazów EE.',
+      showObservability: 'Wyświetlanie stron obserwowalności, bez ustawień.',
       showLogs: 'Wyświetlanie dziennika serwera.',
       showAuditLog: 'Wyświetlanie dziennika audytu, bez pozostałych ustawień.',
       showAppearanceSettings: 'Zmieniać ustawienia wyglądu, bez pozostałych ustawień.',
@@ -858,7 +860,7 @@ export default {
     refresh: 'Odśwież',
     failedLoad: 'Nie udało się wczytać dziennika audytu',
   },
-  // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Podsumowanie',
     description: 'Co teraz działa, jak minął dzień i co wymaga uwagi.',
@@ -912,7 +914,7 @@ export default {
     openStatus: 'Otwórz status',
     failedLoad: 'Nie udało się wczytać topologii',
   },
-  // Settings > Overview > Resources (pages/admin/resources.vue)
+  // Observability > Overview > Resources (pages/admin/resources.vue)
   resourcesPage: {
     title: 'Zasoby',
     description: 'Procesor, pamięć i dysk używane przez serwer, mierzone co 5 sekund.',
@@ -2813,6 +2815,7 @@ export default {
       roleOptionAllowRteDesign: 'Edytować środowiska wykonawcze',
       roleOptionAllowRteBuild: 'Budować środowiska wykonawcze',
       roleOptionManageBuilders: 'Zarządzać builderami',
+      roleOptionShowObservability: 'Pokaż Obserwowalność',
       roleOptionShowLogs: 'Pokaż Dziennik serwera',
       roleOptionShowAuditLog: 'Pokaż Dziennik audytu',
       roleOptionShowDebugButtons: 'Pokaż przyciski debugowania',

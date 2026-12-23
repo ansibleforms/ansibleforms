@@ -288,6 +288,7 @@ export default {
     designerLockedBy: 'The designer is locked by {user}.',
     forms: 'Forms',
     jobs: 'Jobs',
+    observability: 'Observability',
     settings: 'Settings',
     designer: 'Designer',
     documentation: 'Documentation',
@@ -475,6 +476,7 @@ export default {
       allowRteDesign: 'Edit the execution environments in the designer (without it: read-only).',
       allowRteBuild: 'Build the execution environments on a builder.',
       manageBuilders: 'Add, approve, reject and remove the builders of the EE images.',
+      showObservability: 'See the observability pages, without the settings.',
       showLogs: 'See the server log.',
       showAuditLog: 'See the audit log, without the other settings.',
       showAppearanceSettings: 'Change the appearance settings, without the other settings.',
@@ -848,7 +850,7 @@ export default {
     refresh: 'Refresh',
     failedLoad: 'Failed to load the audit log',
   },
-  // Settings > Overview > Summary (pages/admin/summary.vue)
+  // Observability > Overview > Summary (pages/admin/summary.vue)
   summaryPage: {
     title: 'Summary',
     description: 'What runs now, how today went, and what needs attention.',
@@ -877,7 +879,7 @@ export default {
     checksWarning: 'Checks with a warning',
     failedLoad: 'Failed to load the summary',
   },
-  // Settings > Overview > Topology (pages/admin/topology.vue, AppTopology)
+  // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   topologyPage: {
     title: 'Topology',
     description: 'The controller, its runners and builders, and how each one is connected.',
@@ -903,7 +905,7 @@ export default {
     openStatus: 'Open status',
     failedLoad: 'Failed to load the topology',
   },
-  // Settings > Overview > Resources (pages/admin/resources.vue)
+  // Observability > Overview > Resources (pages/admin/resources.vue)
   resourcesPage: {
     title: 'Resources',
     description: 'The CPU, memory and disk the server uses, measured every 5 seconds.',
@@ -2708,6 +2710,7 @@ export default {
       roleOptionAllowRteDesign: 'Edit execution environments',
       roleOptionAllowRteBuild: 'Build execution environments',
       roleOptionManageBuilders: 'Manage builders',
+      roleOptionShowObservability: 'Show Observability',
       roleOptionShowLogs: 'Show Server log',
       roleOptionShowAuditLog: 'Show Audit log',
       roleOptionShowDebugButtons: 'Show debug buttons',
