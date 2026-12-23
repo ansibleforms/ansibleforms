@@ -28,6 +28,7 @@ import { compileTrustProxy } from "../lib/trustProxy.js";
 import { resolveJobSecrets, withPasswords } from "../lib/jobSecrets.js";
 import { openPasswords } from "../lib/jobPasswords.js";
 import { sealJobSecrets, openJobSecrets } from "../lib/sealedSecrets.js";
+import JobEvent from "../models/jobEvent.model.js";
 import { storeCheckpoints, loadCheckpoints, resumeRefusal } from "../lib/jobCheckpoints.js";
 import { forgetJobSecrets } from "../lib/outputMask.js";
 import { publish } from "../lib/liveEvents.js";
@@ -1283,7 +1284,7 @@ export async function runMessage(jobId, entry) {
     const kept = await loadCheckpoints(jobId);
     if (kept.progress && !resumeRefusal(kept.progress)) {
       msg.resume = sealJobSecrets(
-        { startAt: kept.progress.restart ? "" : kept.progress.next || "", failed: kept.progress.failed || [], facts: kept.facts, vars: kept.vars },
+        { startAt: kept.progress.restart ? "" : kept.progress.next || "", failed: kept.progress.failed || [], facts: kept.facts, vars: kept.vars, eventOrder: await JobEvent.lastOrder(jobId) },
         entry.runner.token,
         jobId
       );
@@ -1840,13 +1841,15 @@ export function pause(jobId, runner, paused, by = "") {
  * flag reaches the holder at its next round of runnerDispatch).
  *
  * Args:
- *   jobId (number): the job.
+ *   id (number|string): the job.
  *   runner (object): its runner.
  *
  * Returns:
  *   boolean: true when the cancel was sent from here.
  */
-export function cancel(jobId, runner) {
+export function cancel(id, runner) {
+  // a request's path gives it as a text (as kick)
+  const jobId = Number(id);
   const entry = sessions.get(runner.name);
   if (!entry?.session.send({ t: "cancel", jobId })) return false;
   // marked only once the RTE claimed the job : sent while it is handed over, the RTE keeps it a

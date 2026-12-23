@@ -98,6 +98,15 @@ describe("the structured events", () => {
     assert.equal(got[2].host, "h1");
     assert.equal(fs.existsSync(file), false, "the file goes once read");
   });
+
+  test("a playbook that starts again goes on from its last stored event", async () => {
+    const file = path.join(dir, "events-again.jsonl");
+    const got = [];
+    fs.writeFileSync(file, JSON.stringify({ type: "play" }) + "\n" + JSON.stringify({ type: "task" }) + "\n");
+    const tail = createEventTail({ file, first: 27, write: async (batch) => got.push(...batch) });
+    await tail.stop();
+    assert.deepEqual(got.map((e) => e.order), [28, 29]);
+  });
 });
 
 describe("the job files", () => {

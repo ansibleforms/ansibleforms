@@ -7,8 +7,10 @@ import { resourceFromAttributes } from "@opentelemetry/resources";
 
 const queries = [];
 let answer = () => [];
+const run = vi.hoisted(() => (...args) => globalThis.runQuery(...args));
+globalThis.runQuery = async (sql, params) => { queries.push({ sql, params }); return answer(sql, params) ?? []; };
 vi.mock("../src/models/db.model.js", () => ({
-  default: { do: async (sql, params) => { queries.push({ sql, params }); return answer(sql, params) ?? []; } },
+  default: { do: run, tryDo: run, transaction: (fn) => fn(run) },
 }));
 const exported = [];
 let exportResult = { code: 0 };
@@ -23,8 +25,8 @@ vi.mock("../src/lib/logger.js", () => ({
 let stop;
 vi.mock("../src/lib/shutdown.js", () => ({ onShutdown: (name, fn) => { stop = fn; } }));
 
-const { startTracing, tracingOn, parseTraceparent, sampled, startJobTrace, markJob, withTrace, sendEnded } = await import("../src/lib/tracing.js");
-const { phasesOf, tasksOf, fieldValues, buildTrace } = await import("../src/lib/traceSpans.js");
+const { startTracing, tracingOn, parseTraceparent, sampled, startJobTrace, markJob, withTrace, sendEnded, cleanMarks } = await import("../src/lib/tracing.js");
+const { phasesOf, tasksOf, hider, buildTrace } = await import("../src/lib/traceSpans.js");
 const { requestContext, currentRequest } = await import("../src/lib/requestContext.js");
 
 const ID = "0af7651916cd43dd8448eb211c80319c";
@@ -56,6 +58,18 @@ describe("on and off", () => {
     answer = () => { throw new Error("gone"); };
     expect(await startJobTrace(1)).toBe(null);
     await expect(markJob(1, "queued")).resolves.toBeUndefined();
+  });
+
+  test("a database that does not answer holds a job 2 seconds at most", async () => {
+    vi.useFakeTimers();
+    try {
+      answer = () => new Promise(() => {});
+      const work = Promise.all([startJobTrace(1), startJobTrace(2, 1), markJob(1, "queued")]);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await work).toEqual([null, null, undefined]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -105,15 +119,16 @@ describe("the launch", () => {
     const detail = JSON.parse(queries[0].params[1]);
     expect(detail).toMatchObject({ parentSpanId: SPAN, request: { method: "POST", route: "/api/v2/job" } });
     expect(queries[1].params).toEqual([ID, 7]);
+    answer = (sql) => (/^SELECT id/.test(sql) ? [{ id: 1 }] : []);
     finish();
-    await new Promise((r) => setImmediate(r));
-    expect(queries[2].params).toEqual(["response", JSON.stringify({ status: 200 }), 7]);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(queries.at(-1).params).toEqual([7, "response", null, JSON.stringify({ status: 200 })]);
   });
 
   test("a step is part of its parent's trace, and has none when the parent has none", async () => {
-    answer = (sql) => (/SELECT trace_id/.test(sql) ? [{ trace_id: ID }] : []);
+    answer = (sql) => (/JOIN .*phase='launch'/.test(sql) ? [{ trace_id: ID }] : []);
     expect(await startJobTrace(8, 7)).toBe(ID);
-    answer = (sql) => (/SELECT trace_id/.test(sql) ? [{ trace_id: null }] : []);
+    answer = (sql) => (/JOIN .*phase='launch'/.test(sql) ? [{ trace_id: null }] : []);
     expect(await startJobTrace(9, 7)).toBe(null);
   });
 
@@ -149,14 +164,24 @@ describe("the phases", () => {
 
 describe("the tasks", () => {
   test("inside the run, a failed one marked, a field value hidden in the name", () => {
-    const values = fieldValues(JSON.stringify({ __form__: "New VM", vm: "web-prod-01", size: 2, on: true, more: [{ ip: "10.0.0.5" }] }));
-    expect(values).toEqual(["web-prod-01", "10.0.0.5"]);
+    const values = hider([{ raw_form_data: JSON.stringify({ __form__: "Start", vm: "web-prod-01", size: 2, on: true, more: [{ ip: "10.0.0.5" }] }) }]);
     const tasks = tasksOf([{ type: "play", time: 0.5 }, { type: "task", task: "Create web-prod-01", time: 0.9 }, { type: "failed", time: 2 },
       { type: "task", task: "Start", time: 3 }, { type: "failed", time: 4 }, { type: "ignored", time: 4 }, { type: "stats", time: 99 }], 1000, 5000, values);
     expect(tasks).toEqual([
       { name: "Create ***", start: 1000, end: 3000, failed: true },
       { name: "Start", start: 3000, end: 5000, failed: false },
     ]);
+  });
+
+  test("hidden in a name : a schedule's extravars and the hosts, the longest first, a host as a word", () => {
+    const hide = hider([
+      { raw_form_data: '{"__form__":"New user"}', extravars: '{"username":"jdoe","__playbook__":"site.yml","team":{"name":"a.b"}}', hosts: ["db", "jdoe-laptop"] },
+      { raw_form_data: "broken", extravars: null },
+    ]);
+    expect(hide("Create jdoe on jdoe-laptop")).toBe("Create *** on ***");
+    expect(hide("Send feedback to db, axb and a.b")).toBe("Send feedback to ***, axb and ***");
+    expect(hide("Run site.yml for New user")).toBe("Run site.yml for New user");
+    expect(hider([])("as it is")).toBe("as it is");
   });
 });
 
@@ -196,10 +221,12 @@ describe("the trace", () => {
 });
 
 describe("sending", () => {
-  const serve = ({ claimed = 1, ended = [{ id: 1, status: "failed", endAt: 9000 }] } = {}) => (sql) => {
-    if (/NOT EXISTS/.test(sql)) return ended;
+  const NOW = 10000000;
+  const serve = ({ claimed = 1, ended = [{ id: 1 }], last = [], children = [] } = {}) => (sql) => {
+    if (/NOT EXISTS/.test(sql)) return ended.map((e) => ({ status: "failed", job_type: "multistep", now_ms: NOW, end_ms: null, ...e }));
+    if (/phase<>'response'/.test(sql)) return ended.map((e) => ({ job_id: e.id, phase: e.status || "failed", at: 9000 })).concat(last);
     if (/WHERE id=\?$/.test(sql)) return [{ ...jobs()[0], marks: undefined, tasks: undefined }];
-    if (/WHERE parent_id IN/.test(sql)) return [];
+    if (/WHERE parent_id IN/.test(sql)) return children.splice(0);
     if (/^SELECT job_id, phase/.test(sql)) return jobs()[0].marks.map((m) => ({ job_id: 1, ...m }));
     if (/^DELETE/.test(sql)) return { affectedRows: claimed };
     return [];
@@ -216,14 +243,46 @@ describe("sending", () => {
   });
 
   test("ended by something that writes no marks : its end is noted, sent at the next pass", async () => {
-    answer = serve({ ended: [{ id: 1, status: "abandoned", endAt: null }] });
+    answer = serve({ ended: [{ id: 1, status: "abandoned" }], last: [{ job_id: 1, phase: "running", at: 9500 }] });
+    const noted = async (end) => {
+      const serving = answer;
+      answer = (sql) => (/^SELECT id/.test(sql) ? [{ id: 1 }] : /NOT EXISTS/.test(sql) ? serving(sql).map((r) => ({ ...r, end_ms: end })) : serving(sql));
+      expect(await sendEnded()).toBe(0);
+      answer = serving;
+      return queries.at(-1).params;
+    };
+    // now ; the job's own end ; never before its last phase
+    expect(await noted(null)).toEqual([1, "abandoned", NOW, null]);
+    expect(await noted(20000)).toEqual([1, "abandoned", 20000, null]);
+    expect(await noted(1000)).toEqual([1, "abandoned", 9500, null]);
+    expect(exported).toEqual([]);
+  });
+
+  test("an abandoned job, and a workflow whose node was rejected, wait : they may go on", async () => {
+    for (const [status, wait] of [["abandoned", 600000], ["rejected", 60000]]) {
+      const at = (now) => serve({ ended: [{ id: 1, status, job_type: "workflow", now_ms: now }] });
+      answer = at(9000 + wait - 1);
+      expect(await sendEnded()).toBe(0);
+      answer = at(9000 + wait);
+      expect(await sendEnded()).toBe(1);
+    }
+  });
+
+  test("not while a step of a step still runs", async () => {
+    answer = serve({ children: [{ id: 2, parent_id: 1, status: "running" }] });
     expect(await sendEnded()).toBe(0);
-    expect(queries.at(-1).params[0]).toBe("abandoned");
+    expect(queries.some((q) => /^DELETE/.test(q.sql))).toBe(false);
+  });
+
+  test("marks nothing will send any more are removed", async () => {
+    answer = (sql) => (/p.id IS NULL/.test(sql) ? [{ id: 5 }, { id: 6 }] : []);
+    expect(await cleanMarks()).toBe(2);
+    expect(queries.at(-1).params).toEqual([[5, 6]]);
   });
 
   test("a collector that does not answer : one warning, the other jobs kept for the next pass", async () => {
     exportResult = { code: 1, error: new Error("ECONNREFUSED") };
-    answer = serve({ ended: [{ id: 1, status: "failed", endAt: 1 }, { id: 2, status: "failed", endAt: 1 }] });
+    answer = serve({ ended: [{ id: 1 }, { id: 2 }] });
     expect(await sendEnded()).toBe(0);
     expect(queries.filter((q) => /^DELETE.*phase='launch'/.test(q.sql))).toHaveLength(1);
     await sendEnded();

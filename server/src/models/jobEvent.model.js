@@ -122,8 +122,9 @@ const JobEvent = {
         jobId,
         Number(e.order),
         e.type,
-        cut(e.play, 500),
-        cut(e.task, 500),
+        // a name may be a template with a secret in it
+        cut(e.play && maskOutput(jobId, String(e.play)), 500),
+        cut(e.task && maskOutput(jobId, String(e.task)), 500),
         cut(e.host, 250),
         num(e.duration),
         num(e.time),

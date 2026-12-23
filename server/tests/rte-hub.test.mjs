@@ -350,7 +350,7 @@ describe("an RTE's settings from its runner page", async () => {
 
 describe("an approved job handed over", () => {
   test("its id is a number, whatever the request gave: the runner's answer is looked up by number", async () => {
-    const { kick, sessions, waiting } = await import("../src/runners/rteHub.js");
+    const { kick, cancel, sessions, waiting } = await import("../src/runners/rteHub.js");
     // a full runner : the job waits, kept by its id
     const runner = { name: "dmz-1", type: "rte" };
     sessions.set("dmz-1", { rteId: "rte-host-8000", runner, hello: {}, health: { capacity: { free: 0, running: 1 } }, session: { open: true } });
@@ -358,6 +358,11 @@ describe("an approved job handed over", () => {
       kick("776", runner);
       await new Promise((resolve) => setImmediate(resolve));
       assert.deepEqual([...waiting.keys()], [776]);
+      // so does an abort
+      const sent = [];
+      sessions.get("dmz-1").session.send = (m) => sent.push(m);
+      cancel("776", runner);
+      assert.deepEqual(sent, [{ t: "cancel", jobId: 776 }]);
     } finally {
       waiting.clear();
       sessions.delete("dmz-1");

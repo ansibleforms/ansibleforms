@@ -42,8 +42,42 @@ const WARN_EVERY_MS = 60000;
 // a playbook's tasks shown in its trace
 const MAX_TASKS = 1000;
 
-// the database's clock, in milliseconds
-const NOW_MS = "CAST(UNIX_TIMESTAMP(NOW(3)) * 1000 AS UNSIGNED)";
+// the longest a job waits for a mark to be written
+const MARK_MS = 2000;
+// ended jobs looked at in one pass, among them the ones that still wait
+const LOOK_LIMIT = 500;
+// every how many passes the marks nothing will send any more are removed (5 minutes)
+const CLEAN_EVERY = 30;
+
+// a moment of the database in unix milliseconds : from its UTC clock, so an hour that comes twice
+// (the end of the summer time) is no problem
+const msOf = (moment) => `(TIMESTAMPDIFF(MICROSECOND, '1970-01-01', ${moment}) DIV 1000)`;
+const NOW_MS = msOf("UTC_TIMESTAMP(3)");
+
+/**
+ * Waits for work of the tracing a job goes through, a short while at most : a database that does not
+ * answer never holds the job.
+ *
+ * Args:
+ *   work (Promise): the work.
+ *
+ * Returns:
+ *   Promise<any>: what it gives.
+ *
+ * Raises:
+ *   Error: it failed, or took too long.
+ */
+async function shortly(work) {
+  let timeout;
+  const late = new Promise((resolve, reject) => {
+    timeout = setTimeout(() => reject(new Error("the database did not answer in time")), MARK_MS);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 /**
  * Whether tracing is on : an OTLP endpoint is set and the SDK is not disabled.
@@ -119,10 +153,14 @@ export async function startJobTrace(jobId, parentId = null) {
   if (!tracingOn()) return null;
   try {
     if (parentId) {
-      const rows = await mysql.do("SELECT trace_id FROM AnsibleForms.`jobs` WHERE id=?", [parentId]);
+      // only while the parent's own first mark is there : a trace sent already takes no more
+      const rows = await shortly(mysql.tryDo(
+        "SELECT j.trace_id FROM AnsibleForms.`jobs` j JOIN AnsibleForms.`job_trace_marks` m ON m.job_id=j.id AND m.phase='launch' WHERE j.id=?",
+        [parentId]
+      ));
       const traceId = rows?.[0]?.trace_id;
       if (!traceId) return null;
-      await firstMark(jobId, traceId, {});
+      await shortly(firstMark(jobId, traceId, {}));
       return traceId;
     }
     const ctx = currentRequest();
@@ -130,11 +168,11 @@ export async function startJobTrace(jobId, parentId = null) {
     const parent = parseTraceparent(http?.traceparent);
     const traceId = parent?.traceId || randomBytes(16).toString("hex");
     if (!sampled(traceId, parent)) return null;
-    await firstMark(jobId, traceId, {
+    await shortly(firstMark(jobId, traceId, {
       ...(parent ? { parentSpanId: parent.spanId } : {}),
       // the request : how long before the launch it came in, as this node's clock measured it
       ...(http ? { request: { method: http.method, route: http.route, before: Date.now() - http.startedAt } } : {}),
-    });
+    }));
     // its answer comes after the launch : a mark of its own
     if (http) http.onEnd = (status) => markJob(jobId, "response", { status });
     return traceId;
@@ -156,11 +194,11 @@ export async function startJobTrace(jobId, parentId = null) {
  *   Promise<void>
  */
 async function firstMark(jobId, traceId, detail) {
-  await mysql.do(
+  await mysql.tryDo(
     `INSERT INTO AnsibleForms.\`job_trace_marks\` (job_id, phase, at, detail) VALUES (?, 'launch', ${NOW_MS}, ?)`,
     [jobId, JSON.stringify(detail)]
   );
-  await mysql.do("UPDATE AnsibleForms.`jobs` SET trace_id=? WHERE id=?", [traceId, jobId]);
+  await mysql.tryDo("UPDATE AnsibleForms.`jobs` SET trace_id=? WHERE id=?", [traceId, jobId]);
 }
 
 /**
@@ -170,18 +208,24 @@ async function firstMark(jobId, traceId, detail) {
  *   jobId (number): the job.
  *   phase (string): queued, started, or the status it moved to.
  *   detail (object|null): more about it.
+ *   at (number|null): when, in unix milliseconds ; none : now.
  *
  * Returns:
  *   Promise<void>: never throws.
  */
-export async function markJob(jobId, phase, detail = null) {
+export async function markJob(jobId, phase, detail = null, at = null) {
   if (!tracingOn()) return;
   try {
-    // only while its first mark is there : not traced, or sent already, writes nothing
-    await mysql.do(
-      `INSERT INTO AnsibleForms.\`job_trace_marks\` (job_id, phase, at, detail) SELECT m.job_id, ?, ${NOW_MS}, ? FROM AnsibleForms.\`job_trace_marks\` m WHERE m.job_id=? AND m.phase='launch' LIMIT 1`,
-      [phase, detail ? JSON.stringify(detail) : null, jobId]
-    );
+    await shortly((async () => {
+      // only while its first mark is there : not traced, or sent already, writes nothing. Two
+      // statements : an INSERT ... SELECT on the same table fails under load on MariaDB (1467)
+      const first = await mysql.tryDo("SELECT id FROM AnsibleForms.`job_trace_marks` WHERE job_id=? AND phase='launch' LIMIT 1", [jobId]);
+      if (!first?.length) return;
+      await mysql.tryDo(
+        `INSERT INTO AnsibleForms.\`job_trace_marks\` (job_id, phase, at, detail) VALUES (?, ?, COALESCE(?, ${NOW_MS}), ?)`,
+        [jobId, phase, at, detail ? JSON.stringify(detail) : null]
+      );
+    })());
   } catch (err) {
     logger.debug(`Job ${jobId}: its trace misses the phase ${phase}: ${err.message}`);
   }
@@ -210,6 +254,7 @@ let timer = null;
 let pass = null;
 let stopping = false;
 let warnedAt = 0;
+let passes = 0;
 
 /**
  * Loads the OpenTelemetry packages and builds the exporter, once.
@@ -264,25 +309,60 @@ async function send(spans) {
 }
 
 /**
- * The ended jobs whose trace can be sent : the whole tree ended, and long enough ago for one that
- * may go on (abandoned, or a workflow whose node was rejected).
+ * The ended jobs whose trace can be sent : their steps ended too, and long enough ago for one that may
+ * go on (abandoned, or a workflow whose node was rejected).
  *
  * Returns:
- *   Promise<object[]>: { id, status, endAt }, endAt null when no mark says when it ended.
+ *   Promise<object[]>: { id, status, endAt, endedAt } : endAt null when no mark says when it ended,
+ *     endedAt then the time to note.
  */
-function findEnded() {
-  return mysql.do(
-    `SELECT * FROM (SELECT j.id, j.status, ${NOW_MS} AS now_ms,
-       (SELECT MAX(e.at) FROM AnsibleForms.\`job_trace_marks\` e WHERE e.job_id=j.id AND e.phase=j.status) AS endAt, j.job_type
+async function findEnded() {
+  const rows = await mysql.do(
+    `SELECT j.id, j.status, j.job_type, ${NOW_MS} AS now_ms, ${msOf("j.`end`")} AS end_ms
      FROM AnsibleForms.\`job_trace_marks\` m JOIN AnsibleForms.\`jobs\` j ON j.id=m.job_id
      WHERE m.phase='launch' AND j.parent_id IS NULL AND j.status IN (?)
-       AND NOT EXISTS (SELECT 1 FROM AnsibleForms.\`jobs\` c WHERE c.parent_id=j.id AND c.status IN ('running','paused','approve'))) t
-     WHERE t.endAt IS NULL
-       OR (t.status<>'abandoned' AND NOT (t.status='rejected' AND t.job_type='workflow'))
-       OR t.now_ms - t.endAt > IF(t.status='abandoned', ?, ?)
-     ORDER BY t.id LIMIT ?`,
-    [ENDED, ABANDONED_WAIT_MS, REJECTED_WAIT_MS, PASS_LIMIT]
+       AND NOT EXISTS (SELECT 1 FROM AnsibleForms.\`jobs\` c WHERE c.parent_id=j.id AND c.status IN ('running','paused','approve'))
+     ORDER BY j.id LIMIT ?`,
+    [ENDED, LOOK_LIMIT]
   );
+  if (!rows.length) return [];
+  const marks = await mysql.do(
+    "SELECT job_id, phase, at FROM AnsibleForms.`job_trace_marks` WHERE job_id IN (?) AND phase<>'response' ORDER BY at, id",
+    [rows.map((r) => r.id)]
+  );
+  // the last phase of each : an earlier end of a job that went on since is not its end
+  const last = new Map(marks.map((m) => [m.job_id, { phase: m.phase, at: Number(m.at) }]));
+  const ended = [];
+  for (const { id, status, job_type: type, now_ms: now, end_ms: end } of rows) {
+    const mark = last.get(id);
+    if (mark?.phase !== status) {
+      // the job's own end when it has one, never before its last phase nor after now
+      const endedAt = Math.max(Math.min(end === null ? Number(now) : Number(end), Number(now)), mark?.at || 0);
+      ended.push({ id, status, endAt: null, endedAt });
+      continue;
+    }
+    const wait = status === "abandoned" ? ABANDONED_WAIT_MS : status === "rejected" && type === "workflow" ? REJECTED_WAIT_MS : 0;
+    if (Number(now) - mark.at >= wait) ended.push({ id, status, endAt: mark.at });
+  }
+  return ended.slice(0, PASS_LIMIT);
+}
+
+/**
+ * Removes the marks nothing will send any more : of a step launched just as its parent's trace was
+ * sent.
+ *
+ * Returns:
+ *   Promise<number>: the marks removed.
+ */
+export async function cleanMarks() {
+  const rows = await mysql.do(
+    `SELECT m.id FROM AnsibleForms.\`job_trace_marks\` m JOIN AnsibleForms.\`jobs\` j ON j.id=m.job_id
+     LEFT JOIN AnsibleForms.\`job_trace_marks\` p ON p.job_id=COALESCE(j.parent_id, j.id) AND p.phase='launch'
+     WHERE p.id IS NULL LIMIT 1000`
+  );
+  if (!rows.length) return 0;
+  await mysql.do("DELETE FROM AnsibleForms.`job_trace_marks` WHERE id IN (?)", [rows.map((r) => r.id)]);
+  return rows.length;
 }
 
 /**
@@ -292,13 +372,15 @@ function findEnded() {
  *   rootId (number): the job.
  *
  * Returns:
- *   Promise<object[]>: the jobs, the root first ({ ..., marks, tasks }).
+ *   Promise<object[]|null>: the jobs, the root first ({ ..., marks, tasks, hosts }) ; null when one of
+ *     them still runs.
  */
 async function readTree(rootId) {
-  const fields = "id, parent_id, form, target, job_type, status, runner, runner_kind, schedule_id, check_mode, trace_id, raw_form_data";
+  const fields = "id, parent_id, form, target, job_type, status, runner, runner_kind, schedule_id, check_mode, trace_id, raw_form_data, extravars";
   const jobs = await mysql.do(`SELECT ${fields} FROM AnsibleForms.\`jobs\` WHERE id=?`, [rootId]);
   for (let ids = [rootId]; ids.length; ) {
     const children = await mysql.do(`SELECT ${fields} FROM AnsibleForms.\`jobs\` WHERE parent_id IN (?) AND trace_id IS NOT NULL ORDER BY id`, [ids]);
+    if (children.some((c) => !ENDED.includes(c.status))) return null;
     jobs.push(...children);
     ids = children.map((c) => c.id);
   }
@@ -306,10 +388,15 @@ async function readTree(rootId) {
   const marks = await mysql.do("SELECT job_id, phase, at, detail FROM AnsibleForms.`job_trace_marks` WHERE job_id IN (?) ORDER BY at, id", [all]);
   for (const job of jobs) {
     job.marks = marks.filter((m) => m.job_id === job.id);
-    job.tasks = job.job_type !== "ansible" ? [] : await mysql.do(
+    job.tasks = [];
+    job.hosts = [];
+    if (job.job_type !== "ansible") continue;
+    job.tasks = await mysql.do(
       "SELECT type, task, `time` FROM AnsibleForms.`job_events` WHERE job_id=? AND type IN ('play','task','failed','unreachable','ignored','stats') AND `time` IS NOT NULL ORDER BY `order` LIMIT ?",
       [job.id, MAX_TASKS]
     );
+    const hosts = await mysql.do("SELECT DISTINCT host FROM AnsibleForms.`job_events` WHERE job_id=? AND host IS NOT NULL", [job.id]);
+    job.hosts = hosts.map((h) => h.host);
   }
   return jobs;
 }
@@ -323,17 +410,24 @@ async function readTree(rootId) {
  */
 export async function sendEnded() {
   let sent = 0;
-  for (const { id, status, endAt } of await findEnded()) {
+  for (const { id, status, endAt, endedAt } of await findEnded()) {
     if (stopping) break;
     if (endAt === null) {
-      // ended by a sweep or by a runner that writes no marks : its end is now, sent at the next pass
-      await markJob(id, status);
+      // ended by a sweep or by a runner that writes no marks : its end is noted, sent at the next pass
+      await markJob(id, status, null, endedAt);
       continue;
     }
     const jobs = await readTree(id);
-    const claim = await mysql.do("DELETE FROM AnsibleForms.`job_trace_marks` WHERE job_id=? AND phase='launch'", [id]);
-    if (!claim?.affectedRows) continue;
-    await mysql.do("DELETE FROM AnsibleForms.`job_trace_marks` WHERE job_id IN (?)", [jobs.map((j) => j.id)]);
+    // a step of a step may still run
+    if (!jobs) continue;
+    // all of its marks or none : what is left of a half removed trace would never be sent
+    const claimed = await mysql.transaction(async (query) => {
+      const claim = await query("DELETE FROM AnsibleForms.`job_trace_marks` WHERE job_id=? AND phase='launch'", [id]);
+      if (!claim?.affectedRows) return false;
+      await query("DELETE FROM AnsibleForms.`job_trace_marks` WHERE job_id IN (?)", [jobs.map((j) => j.id)]);
+      return true;
+    });
+    if (!claimed) continue;
     try {
       await send(buildTrace(await load(), jobs));
       sent += 1;
@@ -360,6 +454,7 @@ export function startTracing() {
     // a slow collector : never two passes at once
     if (pass) return;
     pass = sendEnded()
+      .then(() => (passes++ % CLEAN_EVERY === 0 ? cleanMarks() : 0))
       .catch((err) => logger.debug(`OpenTelemetry: ${err.message}`))
       .finally(() => { pass = null; });
   }, EXPORT_MS);

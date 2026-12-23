@@ -76,24 +76,38 @@ export function phasesOf(marks, jobType) {
 }
 
 /**
- * The field values a user gave, as texts : what a task's name must not show.
+ * What a task's name must not show, to hide it there : the values the job ran with (its form's
+ * fields, its extravars : a schedule or an API launch has only these), and its hosts.
  *
  * Args:
- *   rawFormData (string): the job's raw_form_data.
+ *   jobs (object[]): [{ raw_form_data, extravars, hosts }], the jobs whose values count.
  *
  * Returns:
- *   string[]: the values, the longest first.
+ *   function: (name) => the name, each of them replaced with ***.
  */
-export function fieldValues(rawFormData) {
-  const values = new Set();
+export function hider(jobs) {
+  const texts = new Set();
   const walk = (value) => {
     if (value === null || value === undefined || typeof value === "boolean") return;
     if (typeof value === "object") Object.values(value).forEach(walk);
-    else if (String(value).trim().length >= MIN_VALUE) values.add(String(value).trim());
+    else if (String(value).trim().length >= MIN_VALUE) texts.add(String(value).trim());
   };
-  // the form's own name is stored with them, and is no value
-  walk({ ...parse(rawFormData), __form__: null });
-  return [...values].sort((a, b) => b.length - a.length);
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patterns = new Map();
+  for (const job of jobs) {
+    for (const stored of [job.raw_form_data, job.extravars]) {
+      // __form__, __playbook__ and the like are the form's own, and no values
+      for (const [key, value] of Object.entries(parse(stored))) if (!/^__.*__$/.test(key)) walk(value);
+    }
+    // a host is a word of its own : one called db leaves "feedback" as it is
+    for (const host of job.hosts || []) patterns.set(host, `(?<![\\w-])${escape(host)}(?![\\w-])`);
+  }
+  for (const text of texts) patterns.set(text, escape(text));
+  if (!patterns.size) return (name) => name;
+  // the longest first : never a part of one left behind
+  const all = [...patterns].sort((a, b) => b[0].length - a[0].length).map(([, pattern]) => pattern);
+  const hidden = new RegExp(all.join("|"), "g");
+  return (name) => name.replace(hidden, "***");
 }
 
 /**
@@ -103,12 +117,12 @@ export function fieldValues(rawFormData) {
  *   events (object[]): [{ type, task, time }], in order, time in seconds.
  *   from (number): the run's start, in ms.
  *   to (number): the job's end, in ms.
- *   values (string[]): the field values hidden in the names.
+ *   hide (function): hides what a name must not show (hider).
  *
  * Returns:
  *   object[]: [{ name, start, end, failed }].
  */
-export function tasksOf(events, from, to, values = []) {
+export function tasksOf(events, from, to, hide = (name) => name) {
   const within = (ms) => Math.min(Math.max(ms, from), to);
   const tasks = [];
   let open = null;
@@ -125,9 +139,7 @@ export function tasksOf(events, from, to, values = []) {
     }
     close(at);
     if (event.type !== "task") continue;
-    let name = String(event.task || "task");
-    for (const value of values) name = name.split(value).join("***");
-    open = { name, start: at, failures: 0 };
+    open = { name: hide(String(event.task || "task")), start: at, failures: 0 };
   }
   close(to);
   return tasks;
@@ -139,7 +151,7 @@ export function tasksOf(events, from, to, values = []) {
  * Args:
  *   otel (object): { api, sdk, resource }, the loaded packages.
  *   jobs (object[]): the jobs, the root first ({ id, parent_id, form, target, job_type, status, runner,
- *     runner_kind, schedule_id, check_mode, trace_id, raw_form_data, marks, tasks }).
+ *     runner_kind, schedule_id, check_mode, trace_id, raw_form_data, extravars, hosts, marks, tasks }).
  *
  * Returns:
  *   object[]: the finished spans.
@@ -162,6 +174,8 @@ export function buildTrace({ api, sdk, resource }, jobs) {
     }],
   });
   const tracer = provider.getTracer("ansibleforms");
+  // the values of the whole trace : a step gets its parent's
+  const hide = hider(jobs);
   const error = { code: SpanStatusCode.ERROR };
 
   /**
@@ -188,9 +202,8 @@ export function buildTrace({ api, sdk, resource }, jobs) {
       },
     }, parent);
     const inJob = trace.setSpan(parent, span);
-    const values = fieldValues(jobs[0].raw_form_data).concat(job === jobs[0] ? [] : fieldValues(job.raw_form_data));
     const runs = phases.filter((p) => p.name === "run");
-    const tasks = runs.length ? tasksOf(job.tasks || [], runs[0].start, end, values) : [];
+    const tasks = runs.length ? tasksOf(job.tasks || [], runs[0].start, end, hide) : [];
     for (const phase of phases) {
       const phaseSpan = tracer.startSpan(phase.name, { startTime: phase.start }, inJob);
       if (phase.name === "run") {

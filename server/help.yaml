@@ -1651,7 +1651,8 @@
     hint: Unset, no job is traced; set in the environment, applied at a restart.
     description: |
       Set, the app sends an OpenTelemetry trace of each launched job to this collector (Jaeger, Grafana Tempo, an
-      OpenTelemetry collector...), over OTLP `http/protobuf`. Set it on every controller node, and on the worker.
+      OpenTelemetry collector...), over OTLP `http/protobuf`. Set it on every controller node, on the worker,
+      and on a runner in database mode (without it there, a pause is not shown and the end may be some seconds late).
 
       - The trace shows the request that launched the job, the job, and its phases: `approval`, `wait for runner`, `run`
         and `paused`. The steps of a multistep and the nodes of a workflow are inside their parent job, the tasks of a
@@ -1660,7 +1661,7 @@
       - A `traceparent` header on the launch request is honored: the job becomes part of the caller's trace.
       - The job's page and API show its trace id (`trace_id`), and so do the JSON log lines of its launch (`traceId`).
       - The job's id, form, type, status and runner are sent, never the user, the field values, the credentials, the hosts
-        or the output. A field value of 3 characters or more in a task's name is replaced with `***`.
+        or the output. In a task's name, the job's hosts and values (of 3 characters or more) are replaced with `***`.
       - A collector that does not answer never delays a job: that trace is lost, and the log says so.
   - name: OTEL_EXPORTER_OTLP_HEADERS
     version: 7.13.0
