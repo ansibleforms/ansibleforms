@@ -2,14 +2,13 @@
 /******************************************************************/
 /*                                                                */
 /*  Settings > Overview > Summary : the instance at a glance.     */
-/*  What needs attention (only when something does), four numbers */
-/*  of today, then in tabs the forms run most, the runs           */
-/*  scheduled for the rest of today (first while there are        */
-/*  some), the forms that fail most, the slowest ones and the     */
-/*  users who ran the most, as many as the window holds. Each     */
-/*  leads to its own page. Read again when a job, a runner or a   */
-/*  repository changes, and every half a minute while the page    */
-/*  is seen.                                                      */
+/*  What needs attention (only when something does), then a card  */
+/*  for each thing followed today : the runs scheduled for the    */
+/*  rest of it, the jobs running, paused or waiting for approval  */
+/*  now, those that succeeded and that failed. Each card opens    */
+/*  its tab under them, with as many of its rows as the window    */
+/*  holds. Read again when a job, a runner or a repository        */
+/*  changes, and every half a minute while the page is seen.      */
 /*                                                                */
 /******************************************************************/
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -20,8 +19,9 @@ import axios from 'axios';
 import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
 import Time from '@/lib/Time';
-import { formatDuration } from '@/lib/jobTime';
-import { SUMMARY_TABS, summaryTabs } from '@/config/settingsTabs';
+import { durationSeconds, formatDuration } from '@/lib/jobTime';
+import { jobTypeText, launchedByText } from '@/lib/jobTypes';
+import { SUMMARY_TABS, firstSummaryTab } from '@/config/settingsTabs';
 import { jobsPath } from '@/lib/jobsPath';
 import { rememberListRows, rememberListTotal } from '@/lib/listSkeleton';
 import { cellText, textsMatch } from '@/lib/recordSearch';
@@ -244,16 +244,6 @@ function openAttention(item) {
   if (to) router.push(to);
 }
 
-const tiles = computed(() => {
-  const { today } = summary.value;
-  return [
-    { status: 'running', icon: 'play', label: t('summaryPage.running'), n: today.running },
-    { status: 'approve', icon: 'hourglass-half', label: t('jobs.menu.approve'), n: today.approve },
-    { status: 'success', icon: 'check', label: t('summaryPage.succeeded'), n: today.success },
-    { status: 'failed', icon: 'xmark', label: t('summaryPage.failed'), n: today.failed },
-  ].map((tile) => ({ ...tile, to: linkTo(jobsPath(tile.status)) }));
-});
-
 /**
  * A column of dates, sorted by the moment and not by its text.
  *
@@ -271,77 +261,32 @@ const timeColumn = (key, label) => ({
   value: (row) => row[key] && Time.format(row[key]),
   sortValue: (row) => Date.parse(row[key]) || 0,
 });
-/**
- * A column of numbers, on the right.
- *
- * Args:
- *   key (string): the row's field.
- *   label (string): its header.
- *   format (Function): how a number is written (a count's way by default).
- *
- * Returns:
- *   object: the column.
- */
-const countColumn = (key, label, format = number) => ({
-  key,
-  label,
-  keep: true,
-  class: 'text-end',
-  value: (row) => format(row[key]),
-});
 const scheduleColumns = computed(() => [
   { key: 'form', label: t('summaryPage.form') },
   { key: 'name', label: t('settings.schedules.label') },
   timeColumn('next_run', t('settings.schedules.nextRunColumn')),
 ]);
-const formColumns = computed(() => [
-  { key: 'form', label: t('summaryPage.form') },
-  countColumn('runs', t('summaryPage.runs')),
-  countColumn('failed', t('summaryPage.failedRuns')),
-  { key: 'lastJob', label: t('summaryPage.lastJob'), keep: true, class: 'text-end', value: (f) => `#${f.lastJob}` },
-  timeColumn('lastEnd', t('jobs.endTime')),
-]);
-const failingColumns = computed(() => [
-  { key: 'form', label: t('summaryPage.form') },
-  countColumn('runs', t('summaryPage.runs')),
-  countColumn('failed', t('summaryPage.failedRuns')),
-  {
-    key: 'rate',
-    label: t('summaryPage.failureRate'),
-    keep: true,
-    class: 'text-end',
-    value: (f) => new Intl.NumberFormat(locale.value, { style: 'percent' }).format(f.failed / f.runs),
-    sortValue: (f) => f.failed / f.runs,
-  },
-  timeColumn('lastFailed', t('summaryPage.lastFailure')),
-]);
-const slowColumns = computed(() => [
-  { key: 'form', label: t('summaryPage.form') },
-  countColumn('runs', t('summaryPage.goodRuns')),
-  countColumn('average', t('summaryPage.average'), formatDuration),
-  countColumn('longest', t('summaryPage.longest'), formatDuration),
-  timeColumn('lastEnd', t('settings.fields.lastRunColumn')),
-]);
-const userColumns = computed(() => [
-  { key: 'user', label: t('settings.fields.username') },
-  { key: 'description', label: t('settings.fields.description') },
-  countColumn('runs', t('summaryPage.runs')),
-  countColumn('failed', t('summaryPage.failedRuns')),
-  timeColumn('lastEnd', t('settings.fields.lastRunColumn')),
-]);
-/**
- * A user's own page.
- *
- * Args:
- *   u (object): the user, { user, type, id, known }.
- *
- * Returns:
- *   string|null: its address, null for one without an account here (or not theirs to open).
- */
-const userPath = (u) =>
-  u.known ? linkTo(u.id ? `/settings/users/${u.id}` : `/settings/users/${u.type}/${encodeURIComponent(u.user)}`) : null;
+// the jobs, in the order of the Jobs page's columns, less the status : the tab says it ; an end only
+// for those that ended, a duration for those that ran
+const jobColumns = (status) =>
+  [
+    { key: 'id', label: t('jobs.id'), keep: true, class: 'text-end' },
+    { key: 'form', label: t('summaryPage.form') },
+    { key: 'job_type', label: t('jobs.jobType'), keep: true, value: (j) => jobTypeText(t, j) },
+    timeColumn('start', t('jobs.startTime')),
+    ['success', 'failed'].includes(status) && timeColumn('end', t('jobs.endTime')),
+    status !== 'approve' && {
+      key: 'duration',
+      label: t('jobs.duration'),
+      keep: true,
+      class: 'text-end',
+      value: (j) => formatDuration(durationSeconds(j, now.value)),
+      sortValue: (j) => durationSeconds(j, now.value) ?? -1,
+    },
+    { key: 'user', label: t('jobs.launchedBy'), value: launchedByText },
+  ].filter(Boolean);
 
-// ─── the search : the lines, the numbers and the tables' rows that have the text typed ─────────
+// ─── the search : the lines and the tables' rows that have the text typed ──────────────────────
 const filter = ref('');
 const query = computed(() => filter.value.trim());
 /**
@@ -363,51 +308,51 @@ const matching = (rows, columns) =>
         ),
       )
     : rows;
-// ─── the tabs : a table each ──────────────────────────────────────────────────
+// ─── the tabs : a card and a table each ───────────────────────────────────────
 const tabs = computed(() => {
-  const { topForms, failingForms, slowForms, topUsers } = summary.value || {};
-  // a table of forms : each line leads to one of the form's jobs
-  const forms = (job) => ({ rowKey: 'form', to: (f) => linkTo(`/jobs/${f[job]}`) });
-  const tables = {
-    forms: { ...forms('lastJob'), rows: topForms, columns: formColumns.value, empty: t('summaryPage.noForms') },
-    scheduled: runsAhead.value && {
-      rowKey: 'key',
-      rows: scheduledToday.value,
-      columns: scheduleColumns.value,
-      to: (s) => `/jobs/scheduled/${s.id}`,
-      empty: t('summaryPage.noScheduled'),
-    },
-    failing: {
-      ...forms('lastFailedJob'),
-      rows: failingForms,
-      columns: failingColumns.value,
-      empty: t('summaryPage.noFailing'),
-    },
-    slowest: { ...forms('longestJob'), rows: slowForms, columns: slowColumns.value, empty: t('summaryPage.noSlow') },
-    users: {
-      rowKey: 'key',
-      // the same name may sign in here and from a directory
-      rows: topUsers?.map((u) => ({ ...u, key: `${u.type}/${u.user}` })),
-      columns: userColumns.value,
-      to: userPath,
-      empty: t('summaryPage.noUsers'),
-    },
-  };
-  // each tab counts its rows ; while the page searches, those that have the text
-  return summaryTabs(scheduledToday.value.length)
-    .filter((x) => tables[x.key])
-    .map((x) => {
-      const table = tables[x.key];
-      const rows = matching(table.rows || [], table.columns);
-      return { ...x, ...table, label: t(x.label), rows, count: rows.length };
-    });
+  if (!summary.value) return [];
+  const { today, jobs } = summary.value;
+  // each counts all of its own, of which the last ones are read
+  const table = (key) =>
+    key === 'scheduled'
+      ? {
+          total: scheduledToday.value.length,
+          rowKey: 'key',
+          rows: scheduledToday.value,
+          columns: scheduleColumns.value,
+          to: (s) => `/jobs/scheduled/${s.id}`,
+        }
+      : {
+          total: today[key],
+          rowKey: 'id',
+          rows: jobs[key],
+          columns: jobColumns(key),
+          to: (j) => linkTo(`/jobs/${j.id}`),
+        };
+  // (the schedules only for who may see them)
+  return SUMMARY_TABS.filter((x) => x.key !== 'scheduled' || runsAhead.value).map((x) => {
+    const own = table(x.key);
+    const rows = matching(own.rows, own.columns);
+    // while the page searches, its tab counts those that have the text
+    return {
+      ...x,
+      ...own,
+      label: t(x.label),
+      empty: t(`summaryPage.empty.${x.key}`),
+      rows,
+      count: query.value ? rows.length : own.total,
+    };
+  });
 });
-// none in the address : the first one, whichever it is now
 const { activeTab } = useRouteTab('', (key) => SUMMARY_TABS.some((x) => x.key === key));
-const tab = computed(() => tabs.value.find((x) => x.key === activeTab.value) || tabs.value[0]);
+// drawn once the schedules are read too, so no card moves
+const ready = computed(() => !!summary.value && (!seesSchedules.value || !!runsAhead.value));
+// none in the address : the first that had something as the page opened, kept while it is read again
+const opened = ref('');
+watch(ready, (is) => is && (opened.value = firstSummaryTab(tabs.value)), { flush: 'sync' });
+const tab = computed(() => tabs.value.find((x) => x.key === (activeTab.value || opened.value)) || tabs.value[0]);
 const shown = computed(() => ({
   attention: attention.value.filter((item) => textsMatch(query.value, [item.text, item.detail])),
-  tiles: tiles.value.filter((tile) => textsMatch(query.value, [tile.label])),
 }));
 
 // ─── the open table's rows : as many as fit its card, which ends at the window's bottom ────────
@@ -427,24 +372,33 @@ function measure() {
   const room = card.getBoundingClientRect().bottom - under - body.getBoundingClientRect().top;
   fit.value = Math.max(1, Math.floor((room + 0.5) / height));
 }
-// the window, the notice or the search changes the cards' height
+// the window, the notice or the search changes the card's height ; a table just drawn has rows of
+// several lines until its columns have their width
 let observer = null;
 watch(
-  tables,
-  (el) => {
+  [tables, () => tab.value?.key],
+  ([el]) => {
     observer?.disconnect();
     if (!el || typeof ResizeObserver === 'undefined') return;
     observer = new ResizeObserver(measure);
     observer.observe(el);
+    const table = el.querySelector('table');
+    if (table) observer.observe(table);
   },
   { flush: 'post' },
 );
 onBeforeUnmount(() => observer?.disconnect());
-watch([summary, query, () => tab.value.key], measure, { flush: 'post' });
+watch([summary, query, () => tab.value?.key], measure, { flush: 'post' });
+// opened by its card : its tab in sight, in a window too small for all of them
+watch(
+  () => tab.value?.key,
+  () => tables.value?.querySelector('.nav-link.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
+  { flush: 'post' },
+);
 // its grey copy the next time (AppSkeleton 'summary') : the notice's lines, the rows that fit and each
 // tab's count as now, the search aside
 watch(
-  () => summary.value && !query.value && [attention.value.length, fit.value, ...tabs.value.map((x) => x.count)],
+  () => ready.value && !query.value && [attention.value.length, fit.value, ...tabs.value.map((x) => x.count)],
   (now) => {
     if (!now) return;
     rememberListRows('summary/attention', now[0], now[0]);
@@ -470,8 +424,7 @@ watch(
       <template #actions>
         <AppRefreshButton :action="() => load(true)" :label="t('health.refresh')" />
       </template>
-      <!-- the schedules' tab is among the first : drawn once they are read too, so none moves -->
-      <AppSkeleton v-if="!summary || (seesSchedules && !runsAhead)" shape="summary" />
+      <AppSkeleton v-if="!ready" shape="summary" />
       <div v-else class="af-summary">
         <!-- only when something does -->
         <AppNotice
@@ -487,32 +440,28 @@ watch(
           </template>
           <template #detail="{ item }">{{ item.detail }}</template>
         </AppNotice>
-        <div v-if="shown.tiles.length" class="af-summary-tiles">
-          <component
-            :is="tile.to ? 'router-link' : 'div'"
-            v-for="tile in shown.tiles"
-            :key="tile.status"
-            :to="tile.to || undefined"
+        <!-- each opens its tab, as a click on the tab does -->
+        <div class="af-summary-tiles">
+          <router-link
+            v-for="x in tabs"
+            :key="x.key"
+            :to="`/settings/summary/${x.key}`"
+            replace
             class="card af-summary-tile"
-            :class="`af-summary-${tile.status}`"
+            :class="[`af-summary-${x.key}`, { active: x.key === tab.key }]"
           >
             <span class="card-body">
-              <span class="fw-bold d-block text-truncate" :title="tile.label"
-                ><FaIcon :icon="tile.icon" :fixedwidth="true" class="af-summary-icon me-2" />{{ tile.label }}</span
+              <span class="fw-bold d-block text-truncate" :title="x.label"
+                ><FaIcon :icon="x.icon" class="af-summary-icon me-1" />{{ x.label }}</span
               >
-              <span class="af-summary-number">{{ number(tile.n) }}</span>
+              <span class="af-summary-number">{{ number(x.total) }}</span>
             </span>
-          </component>
+          </router-link>
         </div>
         <div ref="tables" class="af-summary-tables">
           <ul class="nav nav-tabs mb-0">
-            <li v-for="(x, i) in tabs" :key="x.key" class="nav-item">
-              <a
-                class="nav-link"
-                :class="{ active: x.key === tab.key }"
-                href="#"
-                @click.prevent="activeTab = i ? x.key : ''"
-              >
+            <li v-for="x in tabs" :key="x.key" class="nav-item">
+              <a class="nav-link" :class="{ active: x.key === tab.key }" href="#" @click.prevent="activeTab = x.key">
                 <FaIcon :icon="x.icon" class="me-1" />
                 {{ x.label }}
                 <span class="badge af-tab-count ms-1">{{ number(x.count) }}</span>
@@ -524,20 +473,12 @@ watch(
               <AppLinkedTable
                 :key="tab.key"
                 :max="fit"
-                :rowKey="tab.rowKey || 'id'"
+                :rowKey="tab.rowKey"
                 :columns="tab.columns"
                 :rows="tab.rows"
                 :to="tab.to"
                 :empty="query ? t('search.noResults', { query }) : tab.empty"
-              >
-                <!-- a link of its own : it opens in a new tab too -->
-                <template #cell-lastJob="{ row }">
-                  <router-link v-if="linkTo(`/jobs/${row.lastJob}`)" :to="`/jobs/${row.lastJob}`" @click.stop
-                    >#{{ row.lastJob }}</router-link
-                  >
-                  <template v-else>#{{ row.lastJob }}</template>
-                </template>
-              </AppLinkedTable>
+              />
             </div>
           </div>
         </div>

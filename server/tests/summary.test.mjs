@@ -8,11 +8,6 @@ process.env.DB_USER ||= "test";
 process.env.DB_PASSWORD ||= "test";
 
 const queries = [];
-// a form's line, as MySQL answers it : its sums and averages as text
-const form = (name, runs, failed, more) => ({
-  form: name, runs, failed: String(failed), last_job: 1, last_end: null, last_failed_job: null, last_failed: null,
-  timed: "0", average: null, longest: null, longest_job: null, last_timed: null, ...more,
-});
 let topology;
 let disk;
 let repositories;
@@ -22,15 +17,7 @@ vi.mock("../src/models/db.model.js", () => ({
       if (/`repositories`/.test(sql)) return repositories(sql);
       queries.push({ sql, params });
       if (/GROUP BY status/.test(sql)) return [{ status: "running", count: 2 }, { status: "failed", count: "1" }];
-      if (/GROUP BY user/.test(sql)) return [
-        { user: "ann", type: "local", id: 3, directory_id: null, description: "On call", runs: "5", failed: "2", last_end: "2026-12-23" },
-        { user: "bob", type: "ldap", id: null, directory_id: 8, description: null, runs: "1", failed: "0", last_end: null },
-      ];
-      if (/GROUP BY form/.test(sql)) return [
-        form("Often", 9, 1, { last_job: 7, last_end: "2026-12-23", last_failed_job: 5, last_failed: "2026-12-20" }),
-        form("Slow", 2, 0, { timed: "2", average: "90.5000", longest: "120", longest_job: "4", last_timed: "2026-12-21" }),
-        form("Broken", 4, 4, { last_failed_job: 6, last_failed: "2026-12-22" }),
-      ];
+      if (/ORDER BY/.test(sql)) return [{ id: 9, form: "Deploy", status: params[0] }];
       return [];
     },
   },
@@ -57,26 +44,19 @@ beforeEach(() => {
 
 describe("the summary's jobs", () => {
   test("the main jobs only, counted per status, a status without any 0", async () => {
-    const out = await Job.summary(admin, new Date());
-    expect(out.today).toEqual({ running: 2, approve: 0, success: 0, warning: 0, failed: 1 });
-    // run the most ; failed the most, one that never did none ; the slowest, one that never went well none
-    expect(out.topForms.map((f) => f.form)).toEqual(["Often", "Broken", "Slow"]);
-    expect(out.topForms[0]).toEqual({ form: "Often", runs: 9, failed: 1, lastJob: 7, lastEnd: "2026-12-23" });
-    expect(out.failingForms).toEqual([
-      { form: "Broken", runs: 4, failed: 4, lastFailedJob: 6, lastFailed: "2026-12-22" },
-      { form: "Often", runs: 9, failed: 1, lastFailedJob: 5, lastFailed: "2026-12-20" },
-    ]);
-    expect(out.slowForms).toEqual([{ form: "Slow", runs: 2, average: 91, longest: 120, longestJob: 4, lastEnd: "2026-12-21" }]);
-    expect(out.topUsers).toEqual([
-      { user: "ann", type: "local", id: 3, known: true, description: "On call", runs: 5, failed: 2, lastEnd: "2026-12-23" },
-      { user: "bob", type: "ldap", id: null, known: true, description: "", runs: 1, failed: 0, lastEnd: null },
-    ]);
-    // a schedule is no user
-    expect(queries.find((q) => /GROUP BY user/.test(q.sql)).sql).toContain("<>'schedule'");
+    const since = new Date();
+    const out = await Job.summary(admin, since);
+    expect(out.today).toEqual({ running: 2, paused: 0, approve: 0, success: 0, warning: 0, failed: 1 });
+    // the jobs behind each count ; a status without any is not read
+    const job = (status) => [{ id: 9, form: "Deploy", status }];
+    expect(out.jobs).toEqual({ running: job("running"), paused: [], approve: [], success: [], failed: job("failed") });
     expect(queries).toHaveLength(3);
-    // an image's build runs no form
-    for (const q of queries.slice(1)) expect(q.sql).toContain("<>'build'");
     for (const q of queries) expect(q.sql).toContain("parent_id IS NULL");
+    // those that ended : today's only, as counted
+    const list = (status) => queries.find((q) => q.params[0] === status);
+    expect(list("failed").params).toEqual(["failed", since]);
+    expect(list("failed").sql).toContain("end >= ?");
+    expect(list("running").params).toEqual(["running"]);
   });
 
   test("who does not see every job : their own, and those they may approve", async () => {

@@ -113,46 +113,74 @@
   margin-bottom: 0;
 }
 .af-summary-tiles {
+  // side by side, however many (the schedules only for who may see them) ; three in a row in a smaller
+  // window, their labels whole
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  @media (max-width: 1199.98px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  @media (max-width: 1879.98px) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .af-summary-tile {
+  // six in a row : their labels smaller, whole
+  font-size: 0.875rem;
+  > .card-body {
+    padding-inline: 0.625rem;
+  }
   color: inherit;
   text-decoration: none;
-}
-a.af-summary-tile:hover {
-  background: color-mix(in srgb, var(--af-tile) 18%, var(--bs-body-bg));
 }
 .af-summary-number {
   display: flex;
   align-items: center;
   height: 3rem;
   font-size: 2.5rem;
+  // two rows of cards : lower
+  @media (max-width: 1879.98px) {
+    height: 2.25rem;
+    font-size: 2rem;
+  }
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 // each in its status's colour : its border, its icon and its number, and a light tint behind
 .af-summary-tile {
-  // four in a row on a smaller window : their labels smaller, whole
-  @media (max-width: 1699.98px) {
-    font-size: 0.875rem;
-  }
   border-color: var(--af-tile, var(--bs-border-color));
   background: color-mix(in srgb, var(--af-tile, transparent) 10%, var(--bs-body-bg));
+}
+a.af-summary-tile:hover {
+  background: color-mix(in srgb, var(--af-tile) 18%, var(--bs-body-bg));
+}
+// the one whose tab is open : a thicker border, inwards
+.af-summary-tile.active {
+  background: color-mix(in srgb, var(--af-tile) 18%, var(--bs-body-bg));
+  box-shadow: inset 0 0 0 3px var(--af-tile);
 }
 .af-summary-icon,
 .af-summary-number {
   color: var(--af-tile);
+}
+.af-summary-scheduled {
+  --af-tile: #0e8a9c;
+}
+[data-bs-theme='dark'] .af-summary-scheduled {
+  --af-tile: #2bb3c7;
 }
 .af-summary-running {
   --af-tile: #0078d4;
 }
 [data-bs-theme='dark'] .af-summary-running {
   --af-tile: #338ced;
+}
+// yellow, not the approvals' orange beside it
+.af-summary-paused {
+  --af-tile: #a67c00;
+}
+[data-bs-theme='dark'] .af-summary-paused {
+  --af-tile: #e6b422;
 }
 .af-summary-approve {
   --af-tile: var(--af-approve);
@@ -169,7 +197,7 @@ a.af-summary-tile:hover {
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
-  min-height: 16rem;
+  min-height: 13.25rem;
   > .card {
     flex: 1 1 0;
     min-height: 0;

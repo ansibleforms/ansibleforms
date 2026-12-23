@@ -1833,17 +1833,11 @@ Job.countPaused = async function (user) {
  *   since (Date): when today started.
  *
  * Returns:
- *   Promise<object>: { today, topForms, failingForms, slowForms, topUsers } :
- *     today, the count per status : running and approve as they are now, success, warning and
- *     failed as they ended today ;
- *     topForms, the forms run the most ({ form, runs, failed, lastJob, lastEnd }) ;
- *     failingForms, those that failed the most ({ form, runs, failed, lastFailedJob, lastFailed }) ;
- *     slowForms, those whose runs that succeeded (or ended with a warning) take the longest on
- *     average, their pauses aside ({ form, runs, average, longest, longestJob, lastEnd }, in
- *     seconds, runs of those only) ;
- *     topUsers, who ran the most ({ user, type, id, known, description, runs, failed, lastEnd }).
- *     100 of each at most, more than any window shows ; of the jobs kept (JOB_RETENTION_DAYS), an
- *     image's build aside : it runs no form.
+ *   Promise<object>: { today, jobs } :
+ *     today, the count per status : running, paused and approve as they are now, success, warning
+ *     and failed as they ended today ;
+ *     jobs, those counted, by status (warning aside), the last ones first : 100 of each at most,
+ *     more than any window shows.
  */
 Job.summary = async function (user, since) {
   let mine = "";
@@ -1854,53 +1848,26 @@ Job.summary = async function (user, since) {
     vars = [user.username || "", user.type || "", ...approver.params];
   }
   const from = "FROM AnsibleForms.`jobs` WHERE parent_id IS NULL";
-  const runs = `${from} AND status IN ('success','warning','failed','aborted','abandoned') AND COALESCE(job_type,'')<>'build'${mine}`;
-  // how long a run that went well took, its pauses aside ; null for any other
-  const took = "CASE WHEN status IN ('success','warning') THEN GREATEST(TIMESTAMPDIFF(SECOND, start, end) - COALESCE(paused_seconds,0), 0) END";
-  const [counts, forms, topUsers] = await Promise.all([
-    mysql.do(
-      `SELECT status, COUNT(*) AS count ${from} AND (status IN ('running','approve') OR (status IN ('success','warning','failed') AND end >= ?))${mine} GROUP BY status`,
-      [since, ...vars],
-      true
-    ),
-    // every form once : the three lists of them are cut from it. The longest run's job, the first of
-    // its ids by length (GROUP_CONCAT may cut the end of a long list, never its start)
-    mysql.do(
-      `SELECT form, COUNT(*) AS runs, SUM(status='failed') AS failed, MAX(id) AS last_job, MAX(end) AS last_end, MAX(CASE WHEN status='failed' THEN id END) AS last_failed_job, MAX(CASE WHEN status='failed' THEN end END) AS last_failed, COUNT(${took}) AS timed, AVG(${took}) AS average, MAX(${took}) AS longest, SUBSTRING_INDEX(GROUP_CONCAT(CASE WHEN ${took} IS NOT NULL THEN id END ORDER BY ${took} DESC, id DESC), ',', 1) AS longest_job, MAX(CASE WHEN status IN ('success','warning') THEN end END) AS last_timed ${runs} GROUP BY form`,
-      vars,
-      true
-    ),
-    // the people, a schedule's own runs aside ; what each is, from their account (a local user's, or
-    // one a directory signed in)
-    mysql.do(
-      `SELECT r.user, r.type, r.runs, r.failed, r.last_end, l.id, d.id AS directory_id, COALESCE(NULLIF(l.description,''), NULLIF(d.description,''), d.display_name) AS description FROM (SELECT user, COALESCE(user_type,'local') AS type, COUNT(*) AS runs, SUM(status='failed') AS failed, MAX(end) AS last_end ${runs} AND user<>'' AND COALESCE(user_type,'local')<>'schedule' GROUP BY user, COALESCE(user_type,'local') ORDER BY runs DESC, user LIMIT 100) r LEFT JOIN AnsibleForms.\`users\` l ON r.type='local' AND l.username=r.user LEFT JOIN AnsibleForms.\`directory_users\` d ON d.type=r.type AND d.username=r.user ORDER BY r.runs DESC, r.user`,
-      vars,
-      true
-    ),
-  ]);
-  const today = { running: 0, approve: 0, success: 0, warning: 0, failed: 0 };
+  const counts = await mysql.do(
+    `SELECT status, COUNT(*) AS count ${from} AND (status IN ('running','paused','approve') OR (status IN ('success','warning','failed') AND end >= ?))${mine} GROUP BY status`,
+    [since, ...vars],
+    true
+  );
+  const today = { running: 0, paused: 0, approve: 0, success: 0, warning: 0, failed: 0 };
   for (const row of counts || []) today[row.status] = Number(row.count) || 0;
-  const all = (forms || []).map((f) => ({
-    ...f, runs: Number(f.runs) || 0, failed: Number(f.failed) || 0, timed: Number(f.timed) || 0, average: Math.round(Number(f.average) || 0), longest: Number(f.longest) || 0,
-  }));
-  // the most first ; as many of both : by name
-  const first = (list, ...keys) =>
-    list.sort((a, b) => keys.map((k) => b[k] - a[k]).find(Boolean) || String(a.form).localeCompare(String(b.form))).slice(0, 100);
-  return {
-    today,
-    topForms: first([...all], "runs").map((f) => ({ form: f.form, runs: f.runs, failed: f.failed, lastJob: f.last_job, lastEnd: f.last_end })),
-    failingForms: first(all.filter((f) => f.failed), "failed").map((f) => ({
-      form: f.form, runs: f.runs, failed: f.failed, lastFailedJob: f.last_failed_job, lastFailed: f.last_failed,
-    })),
-    slowForms: first(all.filter((f) => f.timed), "average", "longest").map((f) => ({
-      form: f.form, runs: f.timed, average: f.average, longest: f.longest, longestJob: Number(f.longest_job) || null, lastEnd: f.last_timed,
-    })),
-    // known : the user has an account, and so a page
-    topUsers: (topUsers || []).map((u) => ({
-      user: u.user, type: u.type, id: u.id || null, known: !!(u.id || u.directory_id), description: u.description || "",
-      runs: Number(u.runs) || 0, failed: Number(u.failed) || 0, lastEnd: u.last_end,
-    })),
+  // the jobs of each status that has some
+  const list = async (status, ended) => {
+    if (!today[status]) return [];
+    return await mysql.do(
+      `SELECT id, form, status, start, end, user, user_type, job_type, runner_kind, check_mode, paused_seconds, TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause ${from} AND status=?${ended ? " AND end >= ?" : ""}${mine} ORDER BY ${ended ? "end DESC, " : ""}id DESC LIMIT 100`,
+      [status, ...(ended ? [since] : []), ...vars],
+      true
+    ) || [];
   };
+  const [running, paused, approve, success, failed] = await Promise.all([
+    list("running"), list("paused"), list("approve"), list("success", true), list("failed", true),
+  ]);
+  return { today, jobs: { running, paused, approve, success, failed } };
 };
 Job.findApprovals = async function (user) {
   logger.debug("Finding all approval jobs");

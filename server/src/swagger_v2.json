@@ -4377,7 +4377,7 @@
           "system"
         ],
         "summary": "The instance at a glance (Summary page)",
-        "description": "The jobs of today, the last ones run, the forms run most, and the runners, the repositories and the disk when they need attention. The jobs are those the caller may see. Requires settings access.",
+        "description": "The jobs of today, and the runners, the repositories and the disk when they need attention. The jobs are those the caller may see. Requires settings access.",
         "security": [
           {
             "bearerAuth": []
@@ -4413,6 +4413,9 @@
                         "running": {
                           "type": "integer"
                         },
+                        "paused": {
+                          "type": "integer"
+                        },
                         "approve": {
                           "type": "integer"
                         },
@@ -4426,126 +4429,295 @@
                           "type": "integer"
                         }
                       },
-                      "description": "running and approve as they are now ; the others as they ended today"
+                      "description": "running, paused and approve as they are now ; the others as they ended today"
                     },
-                    "failingForms": {
-                      "type": "array",
-                      "description": "The forms that failed the most, 100 at most, of the jobs kept",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "form": {
-                            "type": "string"
-                          },
-                          "runs": {
-                            "type": "integer"
-                          },
-                          "failed": {
-                            "type": "integer"
-                          },
-                          "lastFailedJob": {
-                            "type": "integer",
-                            "description": "The id of the last job that failed"
-                          },
-                          "lastFailed": {
-                            "type": "string",
-                            "format": "date-time"
+                    "jobs": {
+                      "type": "object",
+                      "description": "The jobs counted in today, by status, the last ones first : 100 of each at most",
+                      "properties": {
+                        "running": {
+                          "type": "array",
+                          "description": "Those running now",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "form": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "start": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "user": {
+                                "type": "string"
+                              },
+                              "user_type": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "job_type": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "runner_kind": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "check_mode": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "paused_seconds": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "How long it was paused, left out of its duration"
+                              },
+                              "ran_before_pause": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "A paused job : the seconds it ran up to its pause"
+                              }
+                            }
                           }
-                        }
-                      }
-                    },
-                    "slowForms": {
-                      "type": "array",
-                      "description": "The forms whose successful runs take the longest on average, 100 at most, of the jobs kept",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "form": {
-                            "type": "string"
-                          },
-                          "runs": {
-                            "type": "integer",
-                            "description": "Its runs that succeeded, or ended with a warning"
-                          },
-                          "average": {
-                            "type": "integer",
-                            "description": "Seconds, pauses aside"
-                          },
-                          "longest": {
-                            "type": "integer",
-                            "description": "Seconds, pauses aside"
-                          },
-                          "longestJob": {
-                            "type": "integer",
-                            "description": "The id of the job that took the longest"
-                          },
-                          "lastEnd": {
-                            "type": "string",
-                            "format": "date-time"
+                        },
+                        "paused": {
+                          "type": "array",
+                          "description": "Those paused now",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "form": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "start": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "user": {
+                                "type": "string"
+                              },
+                              "user_type": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "job_type": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "runner_kind": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "check_mode": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "paused_seconds": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "How long it was paused, left out of its duration"
+                              },
+                              "ran_before_pause": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "A paused job : the seconds it ran up to its pause"
+                              }
+                            }
                           }
-                        }
-                      }
-                    },
-                    "topUsers": {
-                      "type": "array",
-                      "description": "The users who ran the most, 100 at most, of the jobs kept",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "user": {
-                            "type": "string"
-                          },
-                          "type": {
-                            "type": "string",
-                            "description": "local, or the directory they sign in with"
-                          },
-                          "id": {
-                            "type": "integer",
-                            "nullable": true,
-                            "description": "A local user's id"
-                          },
-                          "known": {
-                            "type": "boolean",
-                            "description": "Whether they have an account here"
-                          },
-                          "description": {
-                            "type": "string"
-                          },
-                          "runs": {
-                            "type": "integer"
-                          },
-                          "failed": {
-                            "type": "integer"
-                          },
-                          "lastEnd": {
-                            "type": "string",
-                            "format": "date-time"
+                        },
+                        "approve": {
+                          "type": "array",
+                          "description": "Those waiting for approval now",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "form": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "start": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "user": {
+                                "type": "string"
+                              },
+                              "user_type": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "job_type": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "runner_kind": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "check_mode": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "paused_seconds": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "How long it was paused, left out of its duration"
+                              },
+                              "ran_before_pause": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "A paused job : the seconds it ran up to its pause"
+                              }
+                            }
                           }
-                        }
-                      }
-                    },
-                    "topForms": {
-                      "type": "array",
-                      "description": "The forms run, the most first, 100 at most, of the jobs kept",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "form": {
-                            "type": "string"
-                          },
-                          "runs": {
-                            "type": "integer"
-                          },
-                          "failed": {
-                            "type": "integer"
-                          },
-                          "lastJob": {
-                            "type": "integer",
-                            "description": "The id of its last job"
-                          },
-                          "lastEnd": {
-                            "type": "string",
-                            "format": "date-time"
+                        },
+                        "success": {
+                          "type": "array",
+                          "description": "Those that succeeded today",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "form": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "start": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "user": {
+                                "type": "string"
+                              },
+                              "user_type": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "job_type": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "runner_kind": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "check_mode": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "paused_seconds": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "How long it was paused, left out of its duration"
+                              },
+                              "ran_before_pause": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "A paused job : the seconds it ran up to its pause"
+                              }
+                            }
+                          }
+                        },
+                        "failed": {
+                          "type": "array",
+                          "description": "Those that failed today",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "form": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "start": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "user": {
+                                "type": "string"
+                              },
+                              "user_type": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "job_type": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "runner_kind": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "check_mode": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "paused_seconds": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "How long it was paused, left out of its duration"
+                              },
+                              "ran_before_pause": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "A paused job : the seconds it ran up to its pause"
+                              }
+                            }
                           }
                         }
                       }

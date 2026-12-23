@@ -20,7 +20,7 @@ import BsColumnPicker from '@/components/BsColumnPicker.vue';
 import { headerWidth, pillWidth, pxOf } from '@/lib/tableCells';
 import { jobsPath, statusFromSlug } from '@/lib/jobsPath';
 import { formPath } from '@/lib/formsPath';
-import { jobTypeLabel, jobTypeName, hasArtifacts, playbookOf } from '@/lib/jobTypes';
+import { jobTypeText, launchedByText, jobTypeName, hasArtifacts, playbookOf } from '@/lib/jobTypes';
 import { answeredJobSummary, readJobSummary } from '@/lib/jobSummaryCache';
 import { hasGraph, workflowViewportHeight } from '@/lib/workflowLayout';
 import { useNodeOutput } from '@/composables/useNodeOutput';
@@ -198,7 +198,7 @@ const columnDefs = computed(() => [
     keep: true,
     // a template job : where it ran (jenkins, semaphore, aap ...), its runner's kind
     // ; a dry run says so
-    render: (j) => (j.check_mode ? `${jobTypeLabel(j)} (${t('jobs.checkModeShort')})` : jobTypeLabel(j)),
+    render: (j) => jobTypeText(t, j),
   },
   {
     key: 'start',
@@ -237,7 +237,7 @@ const columnDefs = computed(() => [
     label: t('jobs.launchedBy'),
     filterable: true,
     sortable: true,
-    render: (j) => `${j.user || ''}${j.user_type ? ' (' + j.user_type + ')' : ''}`,
+    render: launchedByText,
   },
 ]);
 const hiddenColumns = ref(new Set());

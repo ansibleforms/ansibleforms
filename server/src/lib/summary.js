@@ -1,6 +1,5 @@
 // The instance at a glance (Settings > Overview > Summary, GET /api/v2/system/summary) : its jobs of
-// today, the last ones run, the forms run most, and what someone should look at. Each part is read
-// where its own page reads it, and one that cannot be read is left out, the others still said.
+// today and what someone should look at. Each part is read where its own page reads it, and one that cannot be read is left out, the others still said.
 import Job from "../models/job.model.js";
 import Repository from "../models/repository.model.js";
 import { describeTopology } from "./topology.js";
@@ -56,9 +55,8 @@ async function part(name, read) {
  *   since (string|undefined): when their day started.
  *
  * Returns:
- *   Promise<object>: { since, today, topForms, failingForms, slowForms, topUsers, runners, repositories,
- *     disk } :
- *     the jobs as Job.summary ; runners { checking, down, pending }, down and pending the runners
+ *   Promise<object>: { since, today, jobs, runners, repositories, disk } :
+ *     today and jobs as Job.summary ; runners { checking, down, pending }, down and pending the runners
  *     and builders ({ id, name, kind }) ; repositories { pull, push }, those whose last
  *     pull, and last push, failed ({ id, name }) ; disk { usedPercent, high } ; runners,
  *     repositories and disk null when they cannot be read.

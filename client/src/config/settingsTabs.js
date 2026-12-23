@@ -65,30 +65,28 @@ const TABS = {
 
 // ------------------------------------------------------------------
 // the Summary's tabs (pages/admin/summary.vue), over its tables and not under its title : no page
-// in tabs. Its grey copy (AppSkeleton 'summary') draws them too
+// in tabs ; a card above for each, with its count. Its grey copy (AppSkeleton 'summary') draws them too
 // ------------------------------------------------------------------
 export const SUMMARY_TABS = [
-  { key: 'forms', label: 'summaryPage.topForms', icon: 'rectangle-list' },
   { key: 'scheduled', label: 'summaryPage.scheduled', icon: 'clock' },
-  { key: 'failing', label: 'summaryPage.failingForms', icon: 'triangle-exclamation' },
-  { key: 'slowest', label: 'summaryPage.slowForms', icon: 'hourglass-half' },
-  { key: 'users', label: 'summaryPage.topUsers', icon: 'users' },
+  { key: 'running', label: 'summaryPage.running', icon: 'play' },
+  { key: 'paused', label: 'jobs.menu.paused', icon: 'pause' },
+  { key: 'approve', label: 'summaryPage.approve', icon: 'hourglass-half' },
+  { key: 'success', label: 'summaryPage.succeeded', icon: 'check' },
+  { key: 'failed', label: 'summaryPage.failed', icon: 'xmark' },
 ];
 
 /**
- * The Summary's tabs in the order it shows them : the runs scheduled for today first while there
- * are some.
+ * The Summary's tab open at its plain address : the first that has something, else the first.
  *
  * Args:
- *   scheduled (number|null): how many runs are still ahead today.
+ *   tabs (Array): the tabs shown, each { key, count }.
  *
  * Returns:
- *   Array: SUMMARY_TABS, in that order.
+ *   string: its key.
  */
-export function summaryTabs(scheduled) {
-  if (!scheduled) return SUMMARY_TABS;
-  const isFirst = (tab) => tab.key === 'scheduled';
-  return [...SUMMARY_TABS.filter(isFirst), ...SUMMARY_TABS.filter((tab) => !isFirst(tab))];
+export function firstSummaryTab(tabs) {
+  return (tabs.find((tab) => tab.count) || tabs[0]).key;
 }
 
 // the pages whose tabs after the first are in alphabetical order of their label, in the user's

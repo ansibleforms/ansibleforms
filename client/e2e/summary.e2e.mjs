@@ -3,20 +3,28 @@
 import { test, expect, signIn } from './fixtures.mjs';
 
 const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
+// a job of two minutes
+const job = (id, form, more = {}) => ({
+  id,
+  form,
+  start: ago(62),
+  end: ago(60),
+  user: 'admin',
+  user_type: 'local',
+  job_type: 'ansible',
+  ...more,
+});
 const summary = (more = {}) => ({
   since: ago(600),
-  today: { running: 1, approve: 2, success: 30, warning: 0, failed: 4 },
-  topForms: [{ form: 'Deploy', runs: 21, failed: 3, lastJob: 9, lastEnd: ago(60) }],
-  failingForms: [
-    { form: 'Cleanup', runs: 8, failed: 6, lastFailedJob: 11, lastFailed: ago(90) },
-    { form: 'Deploy', runs: 21, failed: 3, lastFailedJob: 7, lastFailed: ago(60) },
-  ],
-  slowForms: [{ form: 'Patch', runs: 4, average: 150, longest: 400, longestJob: 5, lastEnd: ago(30) }],
-  topUsers: [
-    { user: 'jdoe', type: 'local', id: 5, known: true, description: 'On call', runs: 8, failed: 1, lastEnd: ago(60) },
-    { user: 'ann', type: 'ldap', id: null, known: true, description: '', runs: 6, failed: 0, lastEnd: ago(70) },
-    { user: 'gone', type: 'local', id: null, known: false, description: '', runs: 1, failed: 0, lastEnd: ago(80) },
-  ],
+  today: { running: 1, paused: 1, approve: 0, success: 30, warning: 0, failed: 2 },
+  jobs: {
+    running: [job(21, 'Deploy', { end: null })],
+    // it ran a minute and a half before its pause
+    paused: [job(20, 'Patch', { end: null, ran_before_pause: 90 })],
+    approve: [],
+    success: [job(9, 'Deploy')],
+    failed: [job(11, 'Cleanup', { check_mode: 1 }), job(7, 'Deploy', { user: 'ann', user_type: 'ldap' })],
+  },
   runners: { checking: false, down: [{ id: 2, name: 'awx-prod', kind: 'awx' }], pending: [] },
   repositories: {
     pull: [
@@ -52,7 +60,7 @@ test('the header leads to it, and Refresh reads it again', async ({ page }) => {
   await expect(page.locator('table tbody tr').first()).toBeVisible();
   await page.locator('nav').getByRole('link', { name: 'Settings', exact: true }).first().click();
   await expect(page).toHaveURL(/\/settings\/summary$/);
-  await expect(page.locator('a.af-summary-tile')).toHaveCount(4);
+  await expect(page.locator('a.af-summary-tile')).toHaveCount(6);
   const read = page.waitForResponse((r) => r.url().includes('/system/summary?since='));
   await page.getByRole('button', { name: 'Refresh' }).click();
   expect((await read).status()).toBe(200);
@@ -68,7 +76,7 @@ test('what needs attention, and the numbers of today', async ({ page }) => {
     /^Repository with a failed push\s*forms$/,
     /^Disk almost full\s*91 %$/,
   ]);
-  await expect(tile(page, 'Failed today')).toContainText('4');
+  await expect(tile(page, 'Failed today')).toContainText('2');
 });
 
 test("the Status page's checks that are not fine : each problem, the warnings together", async ({ page }) => {
@@ -96,70 +104,63 @@ test("the Status page's checks that are not fine : each problem, the warnings to
   await expect(page).toHaveURL(/\/settings\/status$/);
 });
 
-test('its tabs : the forms run most, the runs of today, the forms failing most and slowest', async ({ page }) => {
+test('a card and a tab for each thing followed, the runs of today first', async ({ page }) => {
   await serve(page, summary());
   // the same schedule twice : a line for each run ; one that started meanwhile has none
   await serveRuns(page, [run(2, ago(1)), run(1, tonight(58)), run(1, tonight(59))]);
   await page.goto('/settings/summary');
-  await expect(page.locator('.af-summary-tables .nav-link')).toHaveText([
-    /Scheduled runs for today\s*2/,
-    /Most used forms\s*1/,
-    /Most failing forms\s*2/,
-    /Slowest forms\s*1/,
-    /Most active users\s*3/,
-  ]);
-  // the first one open, at the page's plain address
+  const says = [
+    /^\s*Scheduled for today\s*2\s*$/,
+    /^\s*Running now\s*1\s*$/,
+    /^\s*Paused\s*1\s*$/,
+    /^\s*Waiting for approval\s*0\s*$/,
+    /^\s*Succeeded today\s*30\s*$/,
+    /^\s*Failed today\s*2\s*$/,
+  ];
+  await expect(page.locator('.af-summary-tile')).toHaveText(says);
+  await expect(page.locator('.af-summary-tables .nav-link:has(.badge)')).toHaveText(says);
   await expect(rowsOf(page)).toHaveText([/^\s*Cleanup\s*Schedule 1/, /^\s*Cleanup\s*Schedule 1/]);
-  await tab(page, 'Most used forms').click();
-  await expect(page).toHaveURL(/\/settings\/summary\/forms$/);
-  await expect(rowsOf(page)).toHaveText([/Deploy\s*21\s*3\s*#9/]);
-  await tab(page, 'Scheduled runs for today').click();
-  await expect(page).toHaveURL(/\/settings\/summary$/);
-  await tab(page, 'Slowest forms').click();
-  await expect(rowsOf(page)).toHaveText([/Patch\s*4\s*2m 30s\s*6m 40s/]);
-  await tab(page, 'Most failing forms').click();
-  await expect(page).toHaveURL(/\/settings\/summary\/failing$/);
-  await expect(rowsOf(page)).toHaveText([/Cleanup\s*8\s*6\s*75%/, /Deploy\s*21\s*3\s*14%/]);
+  // a card opens its tab, and is marked
+  await tile(page, 'Failed today').click();
+  await expect(page).toHaveURL(/\/settings\/summary\/failed$/);
+  await expect(page.locator('.af-summary-tile.active')).toContainText('Failed today');
+  await expect(rowsOf(page)).toHaveText([
+    /11\s*Cleanup\s*playbook \(check\).*2m 00s\s*admin \(local\)/,
+    /7\s*Deploy\s*playbook.*2m 00s\s*ann \(ldap\)/,
+  ]);
+  // so does the tab itself
+  await tab(page, 'Paused').click();
+  await expect(page.locator('.af-summary-tile.active')).toContainText('Paused');
+  await expect(rowsOf(page)).toHaveText([/20\s*Patch.*1m 30s\s*admin/]);
   // the tab is in the address : kept on a reload
   await page.reload();
-  await expect(rowsOf(page)).toHaveText([/Cleanup/, /Deploy/]);
+  await expect(rowsOf(page)).toHaveText([/Patch/]);
 });
 
-test('a line leads to its job, a schedule to its page', async ({ page }) => {
-  await serve(page, summary());
-  for (const [path, url] of [
-    ['/forms', /\/jobs\/9$/],
-    ['/scheduled', /\/jobs\/scheduled\/1$/],
-    ['/failing', /\/jobs\/11$/],
-    ['/slowest', /\/jobs\/5$/],
-  ]) {
-    await page.goto(`/settings/summary${path}`);
-    await rowsOf(page).first().click();
-    await expect(page).toHaveURL(url);
-  }
-});
-
-test("a form's last job is a link of its own", async ({ page }) => {
-  await serve(page, summary());
-  await page.goto('/settings/summary/forms');
-  const link = rowsOf(page).first().getByRole('link', { name: '#9' });
-  await expect(link).toHaveAttribute('href', /\/jobs\/9$/);
-  await link.click();
-  await expect(page).toHaveURL(/\/jobs\/9$/);
-});
-
-test('the most active users : each leads to its page, one without an account to none', async ({ page }) => {
+test('the first tab with something opens, and stays while it is read again', async ({ page }) => {
+  await serveRuns(page, []);
   await serve(page, summary());
   await page.goto('/settings/summary');
-  await tab(page, 'Most active users').click();
-  await expect(rowsOf(page)).toHaveText([/jdoe\s*On call\s*8\s*1/, /ann/, /gone/]);
-  await rowsOf(page).nth(2).click();
-  await expect(page).toHaveURL(/\/settings\/summary\/users$/);
-  await rowsOf(page).nth(1).click();
-  await expect(page).toHaveURL(/\/settings\/users\/ldap\/ann$/);
-  await page.goto('/settings/summary/users');
-  await rowsOf(page).first().click();
-  await expect(page).toHaveURL(/\/settings\/users\/5$/);
+  await expect(page.locator('.af-summary-tile.active')).toContainText('Running now');
+  // it ended meanwhile
+  const { today, jobs } = summary();
+  await serve(page, summary({ today: { ...today, running: 0 }, jobs: { ...jobs, running: [] } }));
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(tile(page, 'Running now')).toContainText('0');
+  await expect(page.locator('.af-summary-tile.active')).toContainText('Running now');
+});
+
+test('a line leads to its job or its schedule', async ({ page }) => {
+  await serve(page, summary());
+  for (const [key, one] of [
+    ['scheduled', /\/jobs\/scheduled\/1$/],
+    ['running', /\/jobs\/21$/],
+    ['failed', /\/jobs\/11$/],
+  ]) {
+    await page.goto(`/settings/summary/${key}`);
+    await rowsOf(page).first().click();
+    await expect(page).toHaveURL(one);
+  }
 });
 
 test('opened, it reads the summary once', async ({ page }) => {
@@ -170,18 +171,15 @@ test('opened, it reads the summary once', async ({ page }) => {
     setTimeout(() => route.fulfill({ json: summary() }), 1500);
   });
   const live = page.waitForResponse((res) => res.url().endsWith('/api/v2/events'));
-  await page.goto('/settings/summary/forms');
+  await page.goto('/settings/summary/success');
   await live;
   await expect(rowsOf(page)).toHaveCount(1);
   await page.waitForTimeout(1500);
   expect(read).toBe(1);
 });
 
-test('a number opens its jobs, a line its page', async ({ page }) => {
+test('what needs attention opens its page', async ({ page }) => {
   await serve(page, summary());
-  await page.goto('/settings/summary');
-  await tile(page, 'Failed today').click();
-  await expect(page).toHaveURL(/\/jobs\/failed$/);
   await page.goto('/settings/summary');
   await page.locator('.af-notice li', { hasText: 'Not connected' }).click();
   await expect(page).toHaveURL(/\/settings\/topology$/);
@@ -193,16 +191,15 @@ test('a number opens its jobs, a line its page', async ({ page }) => {
 
 test('the search keeps what has the text typed', async ({ page }) => {
   await serve(page, summary());
-  await page.goto('/settings/summary/forms');
+  await page.goto('/settings/summary/failed');
   const search = page.locator('.af-title-controls input').first();
-  await expect(rowsOf(page)).toHaveCount(1);
-  // each tab says how many of its rows have it
+  await expect(rowsOf(page)).toHaveCount(2);
+  // each tab says how many of its rows have it, the cards what they count
   await search.fill('deploy');
-  await expect(page.locator('.af-summary-tile')).toHaveCount(0);
-  await expect(tab(page, 'Scheduled runs for today').locator('.badge')).toHaveText('0');
-  await expect(tab(page, 'Most failing forms').locator('.badge')).toHaveText('1');
-  await tab(page, 'Most failing forms').click();
   await expect(rowsOf(page)).toHaveText([/Deploy/]);
+  await expect(tab(page, 'Scheduled for today').locator('.badge')).toHaveText('0');
+  await expect(tab(page, 'Failed today').locator('.badge')).toHaveText('1');
+  await expect(tile(page, 'Failed today')).toContainText('2');
   await expect(page.locator('.af-notice')).toHaveCount(0);
   await search.fill('awx');
   await expect(page.locator('.af-notice li')).toHaveCount(1);
@@ -210,22 +207,25 @@ test('the search keeps what has the text typed', async ({ page }) => {
 });
 
 test('the open table ends at the window, full of rows, whatever the menu beside them', async ({ page }) => {
-  const topForms = Array.from({ length: 100 }, (_, i) => ({
-    form: `Form ${i}`,
-    runs: 200 - i,
-    failed: 0,
-    lastJob: i + 1,
-  }));
-  await serve(page, summary({ topForms }));
+  const success = Array.from({ length: 100 }, (_, i) => job(200 - i, `Form ${i}`));
+  await serve(page, summary({ jobs: { ...summary().jobs, success } }));
   await page.setViewportSize({ width: 1888, height: 941 });
-  await page.goto('/settings/summary/forms');
+  await page.goto('/settings/summary/success');
   const card = page.locator('.af-summary-tables > .card:has(table)');
   await expect(card).toBeVisible();
   // every section of the menu open : taller than the window, it scrolls by itself
   const closed = page.locator('.sidebar-section-header:has(+ ul[style*="display: none"])');
   while (await closed.count()) await closed.first().click();
-  for (const height of [941, 1200]) {
-    await page.setViewportSize({ width: 1888, height });
+  // (1280 : a table whose columns give way)
+  for (const [width, height] of [
+    [1888, 941],
+    [1888, 1200],
+    [1280, 941],
+  ]) {
+    await page.setViewportSize({ width, height });
+    // another table drawn in that window
+    await tab(page, 'Paused').click();
+    await tab(page, 'Succeeded today').click();
     // no room left for one more row, and none cut
     await expect
       .poll(() =>
@@ -242,44 +242,38 @@ test('the open table ends at the window, full of rows, whatever the menu beside 
 });
 
 test('a header sorts all the rows read, not only those shown', async ({ page }) => {
-  // the slowest first : the quickest under the fold ; by their seconds, not their text
-  const slowForms = Array.from({ length: 60 }, (_, i) => ({
-    form: `Form ${i}`,
-    runs: 1,
-    average: 600 - i * 10,
-    longest: 600,
-    longestJob: i + 1,
-    lastEnd: ago(200 - i),
-  }));
-  await serve(page, summary({ slowForms }));
-  await page.goto('/settings/summary/slowest');
+  // the last ones first : the shortest under the fold ; by their seconds, not their text
+  const success = Array.from({ length: 60 }, (_, i) =>
+    job(100 - i, `Form ${i}`, { start: ago(200 + i), end: ago(140 + 2 * i) }),
+  );
+  await serve(page, summary({ jobs: { ...summary().jobs, success } }));
+  await page.goto('/settings/summary/success');
   const header = (name) => page.locator('.af-summary-tables th', { hasText: name });
-  await expect(page.locator('.af-summary-tables th .af-sort-icon')).toHaveCount(5);
-  const first = rowsOf(page).first().locator('td').first();
+  await expect(page.locator('.af-summary-tables th .af-sort-icon')).toHaveCount(7);
+  const first = rowsOf(page).first().locator('td').nth(1);
   await expect(first).toHaveText('Form 0');
-  await header('Average Duration').click();
+  await header('Duration').click();
   await expect(first).toHaveText('Form 59');
-  await header('Last Run').click();
+  await header('ID').click();
+  await expect(first).toHaveText('Form 59');
+  await header('ID').click();
   await expect(first).toHaveText('Form 0');
-  await header('Last Run').click();
-  await expect(first).toHaveText('Form 59');
 });
 
 test('nothing to look at, nothing run', async ({ page }) => {
-  const today = { running: 0, approve: 0, success: 0, warning: 0, failed: 0 };
-  const none = { topForms: [], failingForms: [], slowForms: [], topUsers: [] };
+  const today = { running: 0, paused: 0, approve: 0, success: 0, warning: 0, failed: 0 };
+  const jobs = { running: [], paused: [], approve: [], success: [], failed: [] };
   await serveRuns(page, []);
-  await serve(page, summary({ today, ...none, runners: null, repositories: { pull: [], push: [] }, disk: null }));
+  await serve(page, summary({ today, jobs, runners: null, repositories: { pull: [], push: [] }, disk: null }));
   await page.goto('/settings/summary');
   const tables = page.locator('.af-summary-tables');
-  // no run ahead : the forms first
-  await expect(page.locator('.af-summary-tables .nav-link').first()).toHaveText(/Most used forms/);
-  await expect(tables).toContainText('No form ran yet');
+  await expect(tables).toContainText('No runs scheduled for today');
   for (const [name, says] of [
-    ['Scheduled runs for today', 'Nothing more is scheduled for today'],
-    ['Most failing forms', 'No form failed yet'],
-    ['Slowest forms', 'No form succeeded yet'],
-    ['Most active users', 'No user ran a form yet'],
+    ['Running now', 'No running jobs'],
+    ['Paused', 'No paused jobs'],
+    ['Waiting for approval', 'No jobs waiting for approval'],
+    ['Succeeded today', 'No successful jobs today'],
+    ['Failed today', 'No failed jobs today'],
   ]) {
     await tab(page, name).click();
     await expect(tables).toContainText(says);
@@ -288,10 +282,11 @@ test('nothing to look at, nothing run', async ({ page }) => {
 });
 
 for (const [path, open] of [
-  ['', 'Scheduled runs for today'],
-  ['/failing', 'Most failing forms'],
+  ['', 'Scheduled for today'],
+  ['/failed', 'Failed today'],
 ])
   test(`its grey copy while it loads : the tabs, the table and its rows where they come, ${open}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1888, height: 941 });
     let held = null;
     await page.route('**/api/v2/system/summary*', async (route) => {
       await held;

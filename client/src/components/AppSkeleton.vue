@@ -155,7 +155,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EXPLORER_WIDTH, explorerColumns, explorerFolded } from '@/config/fileExplorer';
 import { pageShape } from '@/lib/pageShape';
-import { summaryTabs } from '@/config/settingsTabs';
+import { SUMMARY_TABS, firstSummaryTab } from '@/config/settingsTabs';
 import { resolveButton } from '@/lib/titleButtons';
 import { fitListColumns, listColumns, listIsEmpty, listSkeletonRows, listTotal } from '@/lib/listSkeleton';
 import { openingView } from '@/lib/topologyGraph';
@@ -192,12 +192,11 @@ const props = defineProps({
 // theirs to see : no tab), the open one's table with the rows that fit ; an empty one says so
 const summaryLook = computed(() => {
   if (props.shape !== 'summary') return null;
-  const known = listTotal('summary/forms') !== null;
-  const tabs = summaryTabs(listTotal('summary/scheduled'))
-    .map((tab) => ({ ...tab, label: t(tab.label), count: listTotal(`summary/${tab.key}`) }))
+  const known = listTotal('summary/running') !== null;
+  const tabs = SUMMARY_TABS.map((tab) => ({ ...tab, label: t(tab.label), count: listTotal(`summary/${tab.key}`) }))
     .filter((tab) => tab.key !== 'scheduled' || tab.count !== null || !known)
     .map((tab) => ({ ...tab, count: tab.count ?? undefined }));
-  const word = window.location.pathname.split('/summary/')[1];
+  const word = window.location.pathname.split('/summary/')[1] || firstSummaryTab(tabs);
   const open = Math.max(
     0,
     tabs.findIndex((tab) => tab.key === word),
@@ -207,7 +206,7 @@ const summaryLook = computed(() => {
   const empty = tabs[open].count === 0;
   // its columns as wide as it was left with (with rows, or empty as now), else as usual ; an empty
   // table's are as wide as their labels
-  // (the page's plain address opens the first tab, which may have been another one)
+  // (the page's plain address opens the first tab with something, which may have been another one)
   const usual = listColumns(`summary/${tabs[open].key}`);
   const kept = pageShape(window.location.pathname)?.table?.columns;
   const left = kept?.length === usual.length ? kept : null;
@@ -650,7 +649,7 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         </ul>
       </div>
       <div class="af-summary-tiles">
-        <div v-for="i in 4" :key="i" class="card af-summary-tile">
+        <div v-for="tab in summaryLook.tabs" :key="tab.key" class="card af-summary-tile">
           <div class="card-body">
             <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 60%"></div></div>
             <div class="af-summary-number"><div class="af-sk" style="width: 3rem; height: 2rem"></div></div>

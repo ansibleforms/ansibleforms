@@ -19,6 +19,33 @@ export function jobTypeLabel(j) {
 }
 
 /**
+ * A job's type as a list says it, a check mode run told apart.
+ *
+ * Args:
+ *   t (Function): vue-i18n's translate function.
+ *   j (object): the job (job_type, runner_kind, check_mode).
+ *
+ * Returns:
+ *   string: playbook, playbook (check).
+ */
+export function jobTypeText(t, j) {
+  return j?.check_mode ? `${jobTypeLabel(j)} (${t('jobs.checkModeShort')})` : jobTypeLabel(j);
+}
+
+/**
+ * Who launched a job, as a list says it : the name, and where they sign in.
+ *
+ * Args:
+ *   j (object): the job (user, user_type).
+ *
+ * Returns:
+ *   string: admin (local).
+ */
+export function launchedByText(j) {
+  return `${j?.user || ''}${j?.user_type ? ` (${j.user_type})` : ''}`;
+}
+
+/**
  * The playbook a job ran, when it ran one (its __playbook__) : a job's facts and its output's
  * title name it.
  *
@@ -75,4 +102,4 @@ export function hasArtifacts(j) {
   return !!j;
 }
 
-export default { jobTypeLabel, jobTypeName, hasArtifacts, playbookOf, JOB_TYPE_NAMES };
+export default { jobTypeLabel, jobTypeText, launchedByText, jobTypeName, hasArtifacts, playbookOf, JOB_TYPE_NAMES };

@@ -69,15 +69,6 @@ export const LIST_COLUMNS = {
     { width: 56, kind: 'menu' },
   ],
   // the Summary's tabs (pages/admin/summary.vue) : a number, a date never give way
-  // Form, Runs, Failed, Last Job, End Time, -
-  'summary/forms': [
-    { width: 349, head: 40, cell: 268 },
-    { width: 93, head: 38, cell: 20, align: 'end', keep: true },
-    { width: 114, head: 49, cell: 20, align: 'end', keep: true },
-    { width: 141, head: 67, cell: 44, align: 'end', keep: true },
-    { width: 246, head: 70, cell: 207, keep: true },
-    { kind: 'spacer' },
-  ],
   // Form, Schedule, Next Run, -
   'summary/scheduled': [
     { width: 248, head: 40, cell: 213 },
@@ -85,31 +76,53 @@ export const LIST_COLUMNS = {
     { width: 236, head: 74, cell: 207, keep: true },
     { kind: 'spacer' },
   ],
-  // Form, Runs, Failed, Failure Rate, Last Failure, -
-  'summary/failing': [
-    { width: 349, head: 40, cell: 314 },
-    { width: 93, head: 38, cell: 20, align: 'end', keep: true },
-    { width: 114, head: 49, cell: 20, align: 'end', keep: true },
-    { width: 178, head: 103, cell: 46, align: 'end', keep: true },
-    { width: 246, head: 103, cell: 207, keep: true },
+  // ID, Form, Job Type, Start Time, Duration, Launched By, -
+  'summary/running': [
+    { width: 77, head: 18, cell: 26, align: 'end', keep: true },
+    { width: 349, head: 40, cell: 268 },
+    { width: 128, head: 62, cell: 64, keep: true },
+    { width: 246, head: 76, cell: 207, keep: true },
+    { width: 135, head: 60, cell: 50, align: 'end', keep: true },
+    { width: 170, head: 90, cell: 94 },
     { kind: 'spacer' },
   ],
-  // Form, Successful Runs, Average Duration, Longest Run, Last Run, -
-  'summary/slowest': [
-    { width: 349, head: 40, cell: 314 },
-    { width: 199, head: 143, cell: 20, align: 'end', keep: true },
-    { width: 218, head: 153, cell: 60, align: 'end', keep: true },
-    { width: 180, head: 105, cell: 70, align: 'end', keep: true },
-    { width: 246, head: 72, cell: 207, keep: true },
+  'summary/paused': [
+    { width: 77, head: 18, cell: 26, align: 'end', keep: true },
+    { width: 349, head: 40, cell: 268 },
+    { width: 128, head: 62, cell: 64, keep: true },
+    { width: 246, head: 76, cell: 207, keep: true },
+    { width: 135, head: 60, cell: 50, align: 'end', keep: true },
+    { width: 170, head: 90, cell: 94 },
     { kind: 'spacer' },
   ],
-  // Username, Description, Runs, Failed, Last Run, -
-  'summary/users': [
-    { width: 142, head: 81, cell: 76 },
-    { width: 233, head: 100, cell: 204 },
-    { width: 93, head: 38, cell: 31, align: 'end', keep: true },
-    { width: 123, head: 49, cell: 20, align: 'end', keep: true },
-    { width: 246, head: 72, cell: 207, keep: true },
+  // ID, Form, Job Type, Start Time, Launched By, -
+  'summary/approve': [
+    { width: 77, head: 18, cell: 26, align: 'end', keep: true },
+    { width: 349, head: 40, cell: 268 },
+    { width: 128, head: 62, cell: 64, keep: true },
+    { width: 246, head: 76, cell: 207, keep: true },
+    { width: 170, head: 90, cell: 94 },
+    { kind: 'spacer' },
+  ],
+  // ID, Form, Job Type, Start Time, End Time, Duration, Launched By, -
+  'summary/success': [
+    { width: 77, head: 18, cell: 26, align: 'end', keep: true },
+    { width: 349, head: 40, cell: 268 },
+    { width: 128, head: 62, cell: 64, keep: true },
+    { width: 246, head: 76, cell: 207, keep: true },
+    { width: 246, head: 70, cell: 207, keep: true },
+    { width: 135, head: 60, cell: 50, align: 'end', keep: true },
+    { width: 170, head: 90, cell: 94 },
+    { kind: 'spacer' },
+  ],
+  'summary/failed': [
+    { width: 77, head: 18, cell: 26, align: 'end', keep: true },
+    { width: 349, head: 40, cell: 268 },
+    { width: 128, head: 62, cell: 64, keep: true },
+    { width: 246, head: 76, cell: 207, keep: true },
+    { width: 246, head: 70, cell: 207, keep: true },
+    { width: 135, head: 60, cell: 50, align: 'end', keep: true },
+    { width: 170, head: 90, cell: 94 },
     { kind: 'spacer' },
   ],
   // -, Username, Source, Description, Email, Last Sign-In, Groups, Roles, -, -
