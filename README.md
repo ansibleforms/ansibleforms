@@ -47,12 +47,8 @@ The [installation guide](https://ansibleforms.com/installation) covers every opt
 
 ## Release lines
 
-Two major versions are maintained, each on its own branch; coming from 6, read [Upgrading to 7](https://ansibleforms.com/upgrade-7) first.
-
-| Branch | Version | Status |
-|---|---|---|
-| `main` | 7.x | new features and fixes |
-| `release/6.x` | 6.x | fixes only |
+Only the newest release of 7, from the `main` branch, gets features and fixes. AnsibleForms 6 is no longer maintained: it gets no
+releases, no backports and no security fixes. Coming from 6, read [Upgrading to 7](https://ansibleforms.com/upgrade-7) first.
 
 ## Deployment topology
 

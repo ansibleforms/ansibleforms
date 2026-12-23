@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes go into the newest release of 7 and of 6.5. Older releases are not patched — the fixes for [GHSA-g27f-cjvv-42rf](https://github.com/ansibleforms/ansibleforms/security/advisories/GHSA-g27f-cjvv-42rf),
+Security fixes go into the newest release of 7 only. Older releases, 6.x included, are not patched — the fixes for [GHSA-g27f-cjvv-42rf](https://github.com/ansibleforms/ansibleforms/security/advisories/GHSA-g27f-cjvv-42rf),
 [GHSA-56pr-p4x6-mwm6](https://github.com/ansibleforms/ansibleforms/security/advisories/GHSA-56pr-p4x6-mwm6)
 and [GHSA-wcmj-wqvw-6c88](https://github.com/ansibleforms/ansibleforms/security/advisories/GHSA-wcmj-wqvw-6c88)
 all shipped in 6.2.1 and were not backported.
@@ -10,10 +10,10 @@ all shipped in 6.2.1 and were not backported.
 | Version | Supported |
 | ------- | --------- |
 | 7.x     | ✅        |
-| 6.5.x   | ✅        |
-| < 6.5   | ❌        |
+| < 7     | ❌        |
 
-If you are running an older version, upgrading is the fix.
+If you are running an older version, upgrading is the fix. From 6, read
+[Upgrading to 7](https://ansibleforms.com/upgrade-7) first.
 
 ## Reporting a vulnerability
 
