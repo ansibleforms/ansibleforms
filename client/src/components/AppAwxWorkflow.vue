@@ -17,16 +17,8 @@ import {
   START_H,
   VIEW_PAD,
 } from '@/lib/workflowLayout';
-import {
-  zoomAround,
-  wheelZoom,
-  pinchZoom,
-  isDrag,
-  fitViewOf,
-  initialViewOf,
-  nodeSide,
-  centerNodeX,
-} from '@/lib/workflowView';
+import { fitViewOf, initialViewOf, nodeSide, centerNodeX } from '@/lib/workflowView';
+import { usePanZoom } from '@/composables/usePanZoom';
 
 /******************************************************************/
 /*                                                                */
@@ -76,7 +68,24 @@ const { t } = useI18n();
 // in, back to actual size, or fits the whole graph (lib/workflowView.js). The reader's pan and
 // zoom stay across the page's refreshes ; a new layout (more nodes) opens at its start again.
 const stage = ref(null);
-const view = ref({ x: 0, y: 0, k: 1 });
+const {
+  view,
+  dragging,
+  stageBox,
+  userView,
+  zoomTo,
+  zoomBy,
+  onWheel,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  wasDragged,
+} = usePanZoom(stage, {
+  // the reader changed the view : a slide under way stops, and the graph follows the running node
+  // again only when it is still in sight
+  onStart: () => stopSlide(),
+  onMoved: () => checkFollow(),
+});
 // the room kept full screen around the graph (a dialog's) ; on the page lib/workflowLayout.js's
 const FULL_PAD = 24;
 // the panel's height on the page : the graph's and its room, a tall one at most 60% of the window
@@ -84,54 +93,6 @@ const FULL_PAD = 24;
 const viewportHeight = computed(() => viewportHeightOf(graph.value.height, window.innerHeight));
 // the view set for the graph shown (a panel hidden as the page loads gets it once it shows)
 let viewReady = false;
-
-/**
- * The viewport's size, as drawn now.
- *
- * Returns:
- *   DOMRect|null: its box, null when not drawn (collapsed, or a hidden tab).
- */
-function stageBox() {
-  const r = stage.value?.getBoundingClientRect();
-  return r && r.width > 0 && r.height > 0 ? r : null;
-}
-
-/**
- * The reader changed the view : a slide under way stops, and the graph follows the running node
- * again only when it is still in sight.
- *
- * Args:
- *   next (object): the new view ({ x, y, k }).
- */
-function userView(next) {
-  stopSlide();
-  view.value = next;
-  checkFollow();
-}
-
-/**
- * Zooms around a point of the viewport, which stays where it is (the pointer, or the middle).
- *
- * Args:
- *   k (number): the new zoom.
- *   px (number): the point's x in the viewport, by default its middle.
- *   py (number): the point's y in the viewport, by default its middle.
- */
-function zoomTo(k, px, py) {
-  const r = stageBox();
-  if (!r) return;
-  userView(zoomAround(view.value, k, px ?? r.width / 2, py ?? r.height / 2));
-}
-
-/**
- * Zooms in or out by a factor, around the middle.
- *
- * Args:
- *   factor (number): more than 1 zooms in.
- */
-function zoomBy(factor) {
-  zoomTo(view.value.k * factor);
-}
 
 /**
  * The whole graph in the viewport, in its middle : at actual size, or smaller when it is larger.
@@ -160,110 +121,6 @@ function initialView() {
   }
 }
 
-/**
- * The wheel zooms, around the pointer ; turned sideways (a touchpad's swipe, Shift and the
- * wheel), it pans the graph sideways instead.
- *
- * Args:
- *   e (WheelEvent): the wheel turned.
- */
-function onWheel(e) {
-  const r = stageBox();
-  if (!r) return;
-  // over the graph, the wheel is the graph's : the page does not scroll
-  e.preventDefault();
-  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-    userView({ ...view.value, x: view.value.x - e.deltaX });
-    return;
-  }
-  zoomTo(wheelZoom(view.value.k, e.deltaY), e.clientX - r.left, e.clientY - r.top);
-}
-
-// a drag moves the graph : where it started, and where the graph was then
-const dragging = ref(false);
-let dragStart = null;
-// the pointers down on the graph (two : a pinch), and the pinch's start
-const pointers = new Map();
-let pinch = null;
-
-/**
- * The two pointers of a pinch : their distance, and their middle in the viewport.
- *
- * Returns:
- *   object: { dist, mx, my }.
- */
-function pinchPoints() {
-  const [a, b] = [...pointers.values()];
-  const r = stage.value.getBoundingClientRect();
-  return { dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
-}
-
-/**
- * Starts a drag, or a pinch with a second finger.
- *
- * Args:
- *   e (PointerEvent): the button pressed (or the screen touched).
- */
-function onPointerDown(e) {
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
-  // the first finger (or the mouse) starts a new gesture : none left over from one lost outside
-  if (e.isPrimary) pointers.clear();
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2) {
-    // two fingers : a pinch zooms, no drag meanwhile
-    pinch = { k0: view.value.k, dist0: pinchPoints().dist };
-    dragStart = null;
-    dragging.value = true;
-    return;
-  }
-  if (pointers.size === 1) dragStart = { px: e.clientX, py: e.clientY, x: view.value.x, y: view.value.y };
-}
-
-/**
- * Moves the graph with the pointer : a drag once it went a few pixels (less is a click, on a
- * node it opens the node's output) ; two fingers zoom around their middle.
- *
- * Args:
- *   e (PointerEvent): the pointer moved.
- */
-function onPointerMove(e) {
-  if (!pointers.has(e.pointerId)) return;
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pinch && pointers.size === 2) {
-    const { dist, mx, my } = pinchPoints();
-    userView(zoomAround(view.value, pinchZoom(pinch.k0, pinch.dist0, dist), mx, my));
-    return;
-  }
-  if (!dragStart) return;
-  const dx = e.clientX - dragStart.px;
-  const dy = e.clientY - dragStart.py;
-  if (!dragging.value) {
-    if (!isDrag(dx, dy)) return;
-    dragging.value = true;
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }
-  userView({ ...view.value, x: dragStart.x + dx, y: dragStart.y + dy });
-}
-
-// the click a drag ends with : not a click on a node
-let justDragged = false;
-
-/**
- * Ends a drag, or a pinch (the finger left on the screen moves nothing until lifted).
- *
- * Args:
- *   e (PointerEvent): the button released (or the finger lifted, or the pointer lost).
- */
-function onPointerUp(e) {
-  pointers.delete(e?.pointerId);
-  if (pointers.size > 0) return;
-  pinch = null;
-  justDragged = dragging.value;
-  setTimeout(() => (justDragged = false));
-  dragging.value = false;
-  dragStart = null;
-}
-
 // ─── a node's output ──────────────────────────────────────────────────────────
 const emit = defineEmits(['node']);
 
@@ -287,7 +144,7 @@ function hasOutput(n) {
  *   n (object): the node clicked.
  */
 function openNode(n) {
-  if (justDragged || !hasOutput(n)) return;
+  if (wasDragged() || !hasOutput(n)) return;
   emit('node', n);
 }
 
@@ -684,43 +541,14 @@ onBeforeUnmount(() => {
             >{{ t('workflow.conditional') }}</span
           >
           <span class="awx-tool-sep" />
-          <!-- zoom out, the zoom (a click : actual size), zoom in, the whole graph : on the page and
-               full screen -->
-          <button
-            type="button"
-            class="awx-tool-btn af-frame-btn awx-tool-icon"
-            :aria-label="t('workflow.zoomOut')"
-            :title="t('workflow.zoomOut')"
-            @click="zoomBy(1 / 1.25)"
-          >
-            <FaIcon icon="minus" />
-          </button>
-          <button
-            type="button"
-            class="awx-tool-btn af-frame-btn awx-zoom"
-            :title="t('workflow.actualSize')"
-            @click="zoomTo(1)"
-          >
-            {{ Math.round(view.k * 100) }}%
-          </button>
-          <button
-            type="button"
-            class="awx-tool-btn af-frame-btn awx-tool-icon"
-            :aria-label="t('workflow.zoomIn')"
-            :title="t('workflow.zoomIn')"
-            @click="zoomBy(1.25)"
-          >
-            <FaIcon icon="plus" />
-          </button>
-          <button type="button" class="awx-tool-btn af-frame-btn awx-fit" @click="fitView()">
-            <FaIcon icon="arrows-left-right-to-line" />{{ t('workflow.fitScreen') }}
-          </button>
-          <!-- full screen : its icon and its words, as Fit to width -->
-          <button type="button" class="awx-tool-btn af-frame-btn" @click="fullscreen = !fullscreen">
-            <FaIcon :icon="fullscreen ? 'compress' : 'expand'" />{{
-              fullscreen ? t('workflow.exitFullscreen') : t('workflow.fullscreen')
-            }}
-          </button>
+          <AppZoomTools
+            :zoom="view.k"
+            :fullscreen="fullscreen"
+            @zoom="zoomBy"
+            @actual="zoomTo(1)"
+            @fit="fitView()"
+            @fullscreen="fullscreen = !fullscreen"
+          />
         </div>
       </div>
       <div v-show="!collapsed || fullscreen" class="awx-workflow-body">
@@ -980,67 +808,8 @@ onBeforeUnmount(() => {
   visibility: hidden;
   pointer-events: none;
 }
-/* full screen : the window's width and height but a margin, over a dimmed page */
-.awx-workflow-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1055;
-  background: rgba(0, 0, 0, 0.5);
-}
-.awx-workflow.awx-fullscreen {
-  position: fixed;
-  inset: 1.5rem;
-  z-index: 1056;
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.3);
-  .awx-workflow-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-  }
-  /* the graph : the whole of the panel's body */
-  .awx-workflow-viewport {
-    flex: 1 1 auto;
-  }
-  /* its header : a dialog's, larger than the panel's on the page */
-  .awx-workflow-toolbar {
-    padding: 0.625rem 0.75rem 0.625rem 1.25rem;
-  }
-  .awx-workflow-label {
-    font-size: 1.125rem;
-    gap: 0.625rem;
-  }
-  .awx-workflow-count {
-    font-size: 0.9375rem;
-  }
-  /* its buttons the size of the page's toolbars (the job output's) */
-  .awx-workflow-tools {
-    font-size: 0.8125rem;
-  }
-}
-.awx-workflow {
-  margin-bottom: 1.25rem;
-  border: 1px solid var(--af-field-border);
-  border-radius: 0.5rem;
-  overflow: hidden;
-  /* the page's own background, in every theme : no grey of its own */
-  background-color: var(--bs-body-bg);
 
-  /* the toolbar : as the job output's */
-  .awx-workflow-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.375rem 0.5rem 0.375rem 1rem;
-    /* every header of a job's page one height : the output toolbar's, with its buttons */
-    min-height: 2.875rem;
-    border-bottom: 1px solid var(--af-field-border);
-    background: var(--bs-tertiary-bg);
-  }
+.awx-workflow {
   /* the collapse : as far in as the output's, as wide */
   .awx-collapse {
     margin-left: calc(-0.5rem - 1px);
@@ -1051,39 +820,6 @@ onBeforeUnmount(() => {
   &.awx-collapsed .awx-workflow-toolbar {
     border-bottom: 0;
   }
-  .awx-workflow-label {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 600;
-    /* as the output's toolbar (styles/jobOutput.scss) : the job page's headers one size */
-    font-size: 1rem;
-  }
-  .awx-workflow-count {
-    font-weight: 400;
-    font-size: 0.8rem;
-    color: var(--bs-secondary-color);
-    svg {
-      margin-right: 0.3rem;
-    }
-  }
-  /* the bar between the title and its node count, as the output's (styles/jobOutput.scss) */
-  .awx-workflow-sep {
-    align-self: center;
-    width: 1px;
-    height: 1rem;
-    background: var(--af-field-border, var(--bs-border-color));
-  }
-  .awx-workflow-tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    /* as the output's toolbar : its framed buttons 0.375rem apart, the legend's colours a little
-       room of their own */
-    gap: 0.375rem;
-    font-size: 0.8125rem;
-    color: var(--bs-secondary-color);
-  }
   .awx-workflow-legend {
     margin-right: 0.5rem;
   }
@@ -1091,31 +827,6 @@ onBeforeUnmount(() => {
      around it, as far as the fit from the zoom (1.375rem) */
   .awx-tool-sep {
     width: 0.125rem;
-  }
-  .awx-tool-icon {
-    padding: 0.3rem 0.5rem;
-  }
-  /* the zoom's buttons a group, the fit apart from it */
-  .awx-fit {
-    margin-left: 1rem;
-  }
-  .awx-zoom {
-    min-width: 3.5rem;
-    justify-content: center;
-    font-variant-numeric: tabular-nums;
-  }
-  .awx-tool-btn {
-    display: inline-flex;
-    align-items: center;
-    /* the row's height each, an icon's only (zoom out, zoom in) as tall as a worded one's */
-    align-self: stretch;
-    justify-content: center;
-    /* the output toolbar's buttons' size (styles/jobOutput.scss), on the page and full screen */
-    font-size: 0.9rem;
-    gap: 0.375rem;
-    padding: 0.3rem 0.6rem;
-    /* its frame and colours : the framed toolbar button of styles/jobOutput.scss (af-frame-btn) */
-    color: var(--bs-body-color);
   }
 
   /* the panel's body : the follow button placed over the graph */

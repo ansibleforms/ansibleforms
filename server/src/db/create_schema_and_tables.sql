@@ -930,6 +930,23 @@ CREATE TABLE `runner_leases` (
   PRIMARY KEY (`runner`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
+-- the last answer of the runners asked over the network, shared by the controller nodes
+-- (keep in sync with src/db/create_runner_checks_table.sql)
+DROP TABLE IF EXISTS `runner_checks`;
+CREATE TABLE `runner_checks` (
+  -- the runner asked over the network whether it answers (lib/topology.js) : AWX, Jenkins ...
+  `runner_id` int(11) NOT NULL,
+  -- the SHA-256 of what it was asked with (its address, credential ...) : changed, it is asked again
+  `check_key` char(64) NOT NULL,
+  -- when it was last asked : the controller node that sets it asks, the others read its answer
+  `asked_at` datetime NOT NULL,
+  -- what it answered, or why it did not (JSON) ; NULL until its first answer
+  `result` text DEFAULT NULL,
+  -- when it last answered ; of a runner with a socket, when that was last up (runners/rteHub.js)
+  `seen_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`runner_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
 -- the join tokens an RTE adds itself as a runner with (Connections > Runners)
 -- (keep in sync with src/db/create_runner_join_tokens_table.sql)
 DROP TABLE IF EXISTS `runner_join_tokens`;

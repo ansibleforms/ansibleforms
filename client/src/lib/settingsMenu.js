@@ -23,6 +23,7 @@ export function settingsMenu(t) {
       // How the instance does, seen at a glance : what it uses, its health. Read, never set
       title: t('sidebar.sections.overview'),
       items: [
+        { title: t('sidebar.topology'), icon: 'sitemap', link: '/settings/topology' },
         { title: t('sidebar.resources'), icon: 'gauge-high', link: '/settings/resources' },
         { title: t('sidebar.status'), icon: 'heart-pulse', link: '/settings/status' },
       ],

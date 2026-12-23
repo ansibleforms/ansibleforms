@@ -4119,6 +4119,258 @@
         }
       }
     },
+    "/system/topology": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The controller nodes, runners and builders (Topology page)",
+        "description": "The controller nodes alive now, and every runner and builder with how it is connected. A runner without a socket (AWX, Jenkins ...) is asked once a minute at most ; until its first answer its state is checking. Requires settings access.",
+        "parameters": [
+          {
+            "name": "fresh",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "true"
+            },
+            "description": "true : ask every runner again first, and wait for the answers ; a runner's id : that one only"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The topology",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "controllers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "startedAt": { "type": "string", "format": "date-time", "nullable": true },
+                          "isWorker": {
+                            "type": "boolean",
+                            "description": "It runs the background work now"
+                          },
+                          "self": {
+                            "type": "boolean",
+                            "description": "It is the node that answered"
+                          }
+                        }
+                      }
+                    },
+                    "runners": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": { "type": "string", "nullable": true },
+                          "uri": { "type": "string", "nullable": true, "description": "Its address ; none for one that dials the controller" },
+                          "kind": {
+                            "type": "string",
+                            "description": "rte, awx, aap, ascender, semaphore, rundeck, jenkins or builder"
+                          },
+                          "isDefault": {
+                            "type": "boolean"
+                          },
+                          "mode": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "outbound, inbound or database, of an AnsibleForms runner or a builder"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "connected",
+                              "down",
+                              "checking",
+                              "pending",
+                              "off"
+                            ]
+                          },
+                          "connection": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": ["checking", "connected", "down", null],
+                            "description": "Whether it answers, also when it is turned off (state off) ; none while it waits for approval"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Why it is down"
+                          },
+                          "node": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The controller node that holds its socket"
+                          },
+                          "version": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "older": {
+                            "type": "boolean",
+                            "description": "Its release is older than the controller's"
+                          },
+                          "running": {
+                            "type": "integer"
+                          },
+                          "maxJobs": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "lastSeen": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "When it last answered, or its socket was last up"
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "It takes jobs"
+                          },
+                          "managed": {
+                            "type": "boolean",
+                            "description": "Kept by the config seed : changed there only"
+                          },
+                          "pendingInfo": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Waiting for approval : what it said of itself, as JSON"
+                          },
+                          "pendingSince": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Waiting for approval : since when"
+                          }
+                        }
+                      }
+                    },
+                    "builders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": { "type": "string", "nullable": true },
+                          "uri": { "type": "string", "nullable": true, "description": "Its address ; none for one that dials the controller" },
+                          "kind": {
+                            "type": "string",
+                            "description": "rte, awx, aap, ascender, semaphore, rundeck, jenkins or builder"
+                          },
+                          "isDefault": {
+                            "type": "boolean"
+                          },
+                          "mode": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "outbound, inbound or database, of an AnsibleForms runner or a builder"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "connected",
+                              "down",
+                              "checking",
+                              "pending",
+                              "off"
+                            ]
+                          },
+                          "connection": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": ["checking", "connected", "down", null],
+                            "description": "Whether it answers, also when it is turned off (state off) ; none while it waits for approval"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Why it is down"
+                          },
+                          "node": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The controller node that holds its socket"
+                          },
+                          "version": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "older": {
+                            "type": "boolean",
+                            "description": "Its release is older than the controller's"
+                          },
+                          "running": {
+                            "type": "integer"
+                          },
+                          "maxJobs": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "lastSeen": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "When it last answered, or its socket was last up"
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "It takes jobs"
+                          },
+                          "managed": {
+                            "type": "boolean",
+                            "description": "Kept by the config seed : changed there only"
+                          },
+                          "pendingInfo": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Waiting for approval : what it said of itself, as JSON"
+                          },
+                          "pendingSince": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Waiting for approval : since when"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The topology could not be read"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/system/resources": {
       "get": {
         "tags": [

@@ -52,6 +52,9 @@ function followsShown(path) {
 /*             'gauges' a dashboard's cards (Resources) : each a */
 /*                      title, a number, a bar, then a chart ;   */
 /*                      the last one facts                       */
+/*             'topology' the Topology's graph : the controller,  */
+/*                      then the runners and builders, as many    */
+/*                      cards as the last time                    */
 /*             'facts'  a job's heading and its framed facts      */
 /*             'output' a job's output panel : its toolbar, then  */
 /*                      numbered lines                            */
@@ -149,7 +152,8 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EXPLORER_WIDTH, explorerColumns, explorerFolded } from '@/config/fileExplorer';
 import { resolveButton } from '@/lib/titleButtons';
-import { fitListColumns } from '@/lib/listSkeleton';
+import { fitListColumns, listIsEmpty, listSkeletonRows } from '@/lib/listSkeleton';
+import { openingView } from '@/lib/topologyGraph';
 
 // INIT
 
@@ -177,6 +181,28 @@ const props = defineProps({
   fields: { type: Array, default: null },
   form: { type: Object, default: null },
   pager: { type: Object, default: null },
+});
+
+// the topology's cards, for each column a number for each group : as many as the last time ; the
+// graph placed as the real one opens (lib/topologyGraph.js)
+const topologyCards = computed(() => [
+  [listSkeletonRows('topology/controllers')],
+  [
+    listIsEmpty('topology/builders') ? 0 : listSkeletonRows('topology/builders'),
+    listSkeletonRows('topology/runners'),
+  ].filter(Boolean),
+]);
+const topologyStage = ref(null);
+const topologyGraph = ref(null);
+onMounted(() => {
+  const graph = topologyGraph.value;
+  if (!graph) return;
+  const { x, y, k } = openingView(
+    { width: graph.offsetWidth, height: graph.offsetHeight },
+    topologyStage.value.clientWidth,
+    topologyStage.value.clientHeight,
+  );
+  graph.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
 });
 
 // ------------------------------------------------------------------
@@ -575,6 +601,32 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         </div>
       </div>
     </div>
+    <!-- the topology's graph (AppTopology), at the same size and place -->
+    <div v-else-if="shape === 'topology'" class="af-sk-panel af-sk-graph af-topology-panel mb-0">
+      <div class="af-sk-toolbar af-sk-graph-toolbar">
+        <div class="af-sk af-sk-cell" style="width: 13rem"></div>
+        <div class="af-sk af-sk-cell ms-auto" style="width: 9rem"></div>
+        <div class="af-sk af-sk-cell" style="width: 14rem"></div>
+      </div>
+      <div ref="topologyStage" class="af-topology-viewport">
+        <div ref="topologyGraph" class="af-topology">
+          <div v-for="(groups, c) in topologyCards" :key="c" class="af-topology-column">
+            <template v-for="(cards, g) in groups" :key="g">
+              <div class="af-sk-topology-title" :class="{ 'af-topology-next': g }">
+                <div class="af-sk af-sk-cell" style="width: 7rem"></div>
+              </div>
+              <div :class="c === 0 && cards > 1 ? 'af-topology-group' : 'af-topology-cards'">
+                <div v-for="i in cards" :key="i" class="af-topology-node af-sk-topology-node">
+                  <div class="af-sk af-sk-cell" style="width: 60%"></div>
+                  <div class="af-sk af-sk-cell" style="width: 45%"></div>
+                  <div class="af-sk af-sk-cell" style="width: 75%"></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
     <!-- a job at a glance : its name and two pills, then its facts in a framed grid -->
     <div v-else-if="shape === 'facts'" class="af-sk-facts-wrap">
       <div class="af-sk-heading">
@@ -877,6 +929,19 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
 }
 .af-sk-gauge-detail + .af-sk-gauge-fact {
   margin-top: 2.75rem;
+}
+/* ------------------------------------------------------------------ */
+/* the topology : a column's title, a card's three lines              */
+/* ------------------------------------------------------------------ */
+.af-sk-topology-title {
+  display: flex;
+  align-items: center;
+  height: 1.5rem;
+}
+.af-sk-topology-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
 }
 /* ------------------------------------------------------------------ */
 /* a list's frame, as the tables' (af-list-frame)                     */

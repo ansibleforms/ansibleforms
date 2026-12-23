@@ -24,10 +24,10 @@ import { releasedOperationsSql } from '../lib/repositoryClaims.js';
 
 // The tables that describe the running processes, not the configuration : which nodes are up,
 // what changed between them (lib/epochs.js), who holds the designer, which RTE holds which
-// job slot (runner_leases). A restore must not bring back gone nodes, an old designer lock, old
-// change counters or leases of jobs long gone - so they are not dumped, and a restore leaves
+// job slot (runner_leases), what a runner last answered (runner_checks). A restore must not bring
+// back gone nodes, an old designer lock, old change counters or leases of jobs long gone - so they are not dumped, and a restore leaves
 // the live ones as they are.
-const RUNTIME_TABLES = ['nodes', 'cache_epochs', 'designer_lock', 'runner_leases']
+const RUNTIME_TABLES = ['nodes', 'cache_epochs', 'designer_lock', 'runner_leases', 'runner_checks']
   .map((t) => `--ignore-table=AnsibleForms.${t}`).join(' ')
   // tablespaces are the server's, not the schema's : dumping them needs the PROCESS right, which
   // a user limited to the AnsibleForms schema does not have (mysqldump and mariadb-dump)

@@ -13,12 +13,15 @@
 /*  @props:                                                       */
 /*      withSidebar: Boolean - af-with-sidebar on main (a page    */
 /*        that scrolls its own pane, the logs)                    */
+/*      fill: Boolean - the page is as tall as the window, its    */
+/*        content taking what the header leaves (af-fill-page)    */
 /*                                                                */
 /******************************************************************/
 import { Comment, Fragment, useSlots } from 'vue';
 
 defineProps({
   withSidebar: { type: Boolean, default: false },
+  fill: { type: Boolean, default: false },
 });
 
 const slots = useSlots();
@@ -42,8 +45,8 @@ const pageEmpty = () => nothingIn(slots.default?.());
 </script>
 <template>
   <AppNav />
-  <div class="flex-shrink-0">
-    <main class="d-flex flex-nowrap af-settings-layout" :class="{ 'af-with-sidebar': withSidebar }">
+  <div :class="fill ? 'af-fill-page' : 'flex-shrink-0'">
+    <main class="d-flex flex-nowrap af-settings-layout" :class="{ 'af-with-sidebar': withSidebar || fill }">
       <AppSidebar />
       <slot></slot>
       <!-- the page not drawn yet : its title and placeholders where it comes -->
