@@ -14,6 +14,7 @@ import { revocationHorizonSeconds } from '../../lib/tokenLifetime.js';
 import { configRoles } from '../../lib/roleCounts.js';
 import { directoryUserRows, directoryGroupRows, effectiveRolesOfDirectoryUser } from '../../lib/directoryViews.js';
 import { isAdminRequest } from '../../lib/adminGrants.js';
+import { assertUserWithinRights, lockedDirectoryUsers } from '../../lib/accessRights.js';
 import Errors from '../../lib/errors.js';
 import RepoObjects from '../../lib/repoObjects/index.js';
 import { userBefore, userSaved } from '../../lib/repoObjects/access.js';
@@ -45,6 +46,8 @@ export async function assertMayTouchDirectoryAdmin(req, id) {
   if (mapped.includes('admin') || (record?.roles || []).includes('admin')) {
     throw new Errors.AccessDeniedError(i18n.t(req, 'resources.cantTouchDirectoryAdmin'));
   }
+  // and with only Settings > Access : nobody with more rights than their own
+  await assertUserWithinRights(req, `${id.type}/${record?.username || id.name}`, record?.groups || [], record?.roles || []);
 }
 
 /**
@@ -105,7 +108,8 @@ const findUser = async function (req, res) {
     );
     if (!row) return res.status(404).json(RestResult.error(i18n.t(req, 'resources.userNotFound')));
     const record = seen.find((u) => u.type === id.type && u.username.toLowerCase() === id.name.toLowerCase());
-    res.json(RestResult.single({ ...row, groups: record?.groups || [], roles_at_login: record?.roles || [] }));
+    const [shown] = await lockedDirectoryUsers(req, [row], seen);
+    res.json(RestResult.single({ ...shown, groups: record?.groups || [], roles_at_login: record?.roles || [] }));
   } catch (err) {
     res.status(500).json(RestResult.error(i18n.t(req, 'resources.failedDirectoryUser'), helpers.getError(publicError(req, err))));
   }

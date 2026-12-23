@@ -1387,6 +1387,9 @@ const dataTableColumns = computed(() => {
 // turning a record on or off is a write too : the seed declares it (a runner's enabled)
 const MANAGED_BLOCKS = new Set(['edit', 'delete', 'change_password', 'enable', 'disable']);
 const isManaged = (item) => !!(item && item.managed);
+// one the user may see but not change (the server's locked : a user or a group with more rights than
+// theirs) : no action, but Edit where it opens the record's own page, read only there
+const isLocked = (item) => !!(item && item.locked);
 // The badge below is built as markup because BsDataTable passes render() output to
 // v-html. Only a locale string goes in, but it is escaped anyway : the rule in this
 // codebase is that nothing reaches v-html unescaped, whatever its provenance.
@@ -1430,6 +1433,7 @@ function actionsFor(item) {
 
 function isActionEnabled(action, item) {
   if (isManaged(item) && MANAGED_BLOCKS.has(action.name)) return false;
+  if (isLocked(item) && !(action.name === 'edit' && props.settings.openPage)) return false;
   // read only : nothing that ends in a write, the change_* actions (their page's forms) too
   if (props.readOnly && (MANAGED_BLOCKS.has(action.name) || String(action.name).startsWith('change'))) return false;
   // a record the action may never touch (the admin user's delete)
@@ -1651,7 +1655,7 @@ function onDataTableRowClick(item) {
     // normal way to edit on these pages (selectable:false + an edit action), and
     // it bypasses isActionEnabled entirely - so greying out the menu's Edit was
     // decorative: the click still opened a live form whose Save answered 403.
-    if (hasEditAction.value && !isManaged(item) && !props.readOnly) {
+    if (hasEditAction.value && !isManaged(item) && !isLocked(item) && !props.readOnly) {
       editItem(item);
     } else {
       // No edit action defined → open the read-only "show" offcanvas

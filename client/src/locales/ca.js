@@ -487,6 +487,7 @@ export default {
       showLogs: 'Veure el registre del servidor.',
       showAuditLog: "Veure el registre d'auditoria, sense la resta de la configuració.",
       showAppearanceSettings: "Canviar la configuració d'aparença, sense la resta de la configuració.",
+      showAccessSettings: 'Gestionar usuaris, grups i delegacions, fins als seus propis permisos.',
       showConnectionsSettings:
         'Gestionar la configuració de connexions (credencials, runners…), sense la resta de la configuració.',
       showJobs: 'Veure la pàgina de tasques.',
@@ -1287,6 +1288,7 @@ export default {
       presetMonthly: 'Mensualment',
     },
     common: {
+      lockedNote: 'Té més permisos que tu, així que només el pots veure.',
       // a connection's Enabled : its list's column and its page's switch
       enabled: 'Activat',
       enable: 'Activa',
@@ -2845,6 +2847,7 @@ export default {
       roleOptionNeeds: 'Necessita {option}',
       roleOptionShowSettings: 'Mostra tota la configuració',
       roleOptionShowAppearanceSettings: "Mostra la configuració d'Aparença",
+      roleOptionShowAccessSettings: "Mostra la configuració d'Accés",
       roleOptionShowConnectionsSettings: 'Mostra la configuració de Connexions',
       roleOptionShowExtravars: 'Mostra les extravars',
       roleOptionShowAllJobLogs: 'Mostra les tasques de tots els usuaris',

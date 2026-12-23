@@ -475,6 +475,7 @@ export default {
       showLogs: '查看服务器日志。',
       showAuditLog: '查看审计日志，无需其他设置。',
       showAppearanceSettings: '更改外观设置，无需其他设置。',
+      showAccessSettings: '在自身权限范围内管理用户、组和委派。',
       showConnectionsSettings: '管理连接设置（凭据、运行器等），无需其他设置。',
       showJobs: '查看作业页面。',
       showDebugButtons: '查看表单上的调试按钮。',
@@ -1266,6 +1267,7 @@ export default {
       presetMonthly: '每月',
     },
     common: {
+      lockedNote: '其权限比您更高，因此您只能查看。',
       // a connection's Enabled : its list's column and its page's switch
       enabled: '已启用',
       enable: '启用',
@@ -2648,6 +2650,7 @@ export default {
       roleOptionNeeds: '需要 {option}',
       roleOptionShowSettings: '显示所有设置',
       roleOptionShowAppearanceSettings: '显示外观设置',
+      roleOptionShowAccessSettings: '显示访问设置',
       roleOptionShowConnectionsSettings: '显示连接设置',
       roleOptionShowExtravars: '显示 Extravars',
       roleOptionShowAllJobLogs: '显示所有用户的作业',

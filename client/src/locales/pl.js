@@ -489,6 +489,7 @@ export default {
       showLogs: 'Wyświetlanie dziennika serwera.',
       showAuditLog: 'Wyświetlanie dziennika audytu, bez pozostałych ustawień.',
       showAppearanceSettings: 'Zmieniać ustawienia wyglądu, bez pozostałych ustawień.',
+      showAccessSettings: 'Zarządzać użytkownikami, grupami i delegacjami, w granicach swoich uprawnień.',
       showConnectionsSettings: 'Zarządzać ustawieniami połączeń (poświadczenia, runnery…), bez pozostałych ustawień.',
       showJobs: 'Wyświetlanie strony zadań.',
       showDebugButtons: 'Wyświetlanie przycisków debugowania w formularzu.',
@@ -1288,6 +1289,7 @@ export default {
       presetMonthly: 'Co miesiąc',
     },
     common: {
+      lockedNote: 'Ma większe uprawnienia niż Ty, więc możesz to tylko zobaczyć.',
       // a connection's Enabled : its list's column and its page's switch
       enabled: 'Włączone',
       enable: 'Włącz',
@@ -2823,6 +2825,7 @@ export default {
       roleOptionNeeds: 'Wymaga {option}',
       roleOptionShowSettings: 'Pokaż wszystkie ustawienia',
       roleOptionShowAppearanceSettings: 'Pokaż ustawienia sekcji Wygląd',
+      roleOptionShowAccessSettings: 'Pokaż ustawienia sekcji Dostęp',
       roleOptionShowConnectionsSettings: 'Pokaż ustawienia sekcji Połączenia',
       roleOptionShowExtravars: 'Pokaż extravars',
       roleOptionShowAllJobLogs: 'Pokaż zadania wszystkich użytkowników',

@@ -2281,6 +2281,7 @@
       - showAuditLog: The user can see the audit log (Observability > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
       - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
       - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, runners, SSH, notifications, chat assistant, MCP, syslog) without the other settings. Default false. (Added in 7.3.0)
+      - showAccessSettings: The user can manage Settings > Access (users, groups, delegations, disclaimer) and see its roles, without the other settings. Only what has no more rights than their own can be changed. LDAP and SSO stay with showSettings. Default false. (Added in 7.13.0)
       - showJobs: The user can see the jobs page. Default true.
       - showArtifacts: The user can see the artifacts a job returns. Default true.
       - allowFileUploads: The user can upload files through a form's file fields. Without it the field is read-only and the upload is refused. Default true. (Added in 7.3.0)
@@ -2516,6 +2517,7 @@
           - showAuditLog: The user can see the audit log (Observability > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
           - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
           - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, runners, SSH, notifications, chat assistant, MCP, syslog) without the other settings. Default false. (Added in 7.3.0)
+          - showAccessSettings: The user can manage Settings > Access (users, groups, delegations, disclaimer) and see its roles, without the other settings. Only what has no more rights than their own can be changed. LDAP and SSO stay with showSettings. Default false. (Added in 7.13.0)
           - showJobs: The user can see the jobs page. Default true.
           - showArtifacts: The user can see the artifacts a job returns. Default true.
           - allowFileUploads: The user can upload files through a form's file fields. Without it the field is read-only and the upload is refused. Default true. (Added in 7.3.0)

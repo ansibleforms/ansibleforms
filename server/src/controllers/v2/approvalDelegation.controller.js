@@ -7,12 +7,13 @@
 // written to its entry too (lib/repoObjects), as every repository-backed object ; on the profile
 // it is read only, changed in its repository.
 
-import ApprovalDelegation, { refOf, mayDelegate, DELEGATION_OPTION, configRoles, roleNamesOf } from "../../models/approvalDelegation.model.js";
+import ApprovalDelegation, { refOf, userRef, principalOf, mayDelegate, DELEGATION_OPTION, configRoles, roleNamesOf } from "../../models/approvalDelegation.model.js";
 import RestResult from "../../models/restResult.model.v2.js";
 import Errors from "../../lib/errors.js";
 import i18n from "../../lib/i18n.js";
 import { publicError } from "./publicError.js";
 import RepoObjects from "../../lib/repoObjects/index.js";
+import { assertMayDelegateFor, withLocked } from "../../lib/accessRights.js";
 
 // ===========================================================================
 // HELPERS
@@ -96,7 +97,12 @@ async function remove(req, before) {
 
 const find = async (req, res) => {
   try {
-    return res.json(RestResult.list(await ApprovalDelegation.findAll()));
+    // those of users with more rights than a user with only Settings > Access : locked
+    const rows = await withLocked(req, await ApprovalDelegation.findAll(), async (row, limits) => {
+      const user = await principalOf(row.user);
+      return user.known && limits.mayUser(row.user, user.groups);
+    });
+    return res.json(RestResult.list(rows));
   } catch (err) {
     Errors.ReturnError(res, publicError(req, err));
   }
@@ -112,6 +118,7 @@ const findById = async (req, res) => {
 
 const create = async (req, res) => {
   try {
+    await assertMayDelegateFor(req, [userRef(req.body?.user)]);
     const row = await make(req, fieldsOf(req.body));
     return res.status(201).json(RestResult.single({ message: i18n.t(req, "resources.delegationAdded"), id: row.id }));
   } catch (err) {
@@ -122,6 +129,7 @@ const create = async (req, res) => {
 const update = async (req, res) => {
   try {
     const before = await rowOf(req, req.params.id);
+    await assertMayDelegateFor(req, [before.user, req.body?.user !== undefined ? userRef(req.body.user) : null]);
     await RepoObjects.holding(
       [],
       async () => {
@@ -139,6 +147,7 @@ const update = async (req, res) => {
 const deleteOne = async (req, res) => {
   try {
     const before = await rowOf(req, req.params.id);
+    await assertMayDelegateFor(req, [before.user]);
     await remove(req, before);
     return res.json(RestResult.single({ message: i18n.t(req, "resources.delegationRemoved") }));
   } catch (err) {

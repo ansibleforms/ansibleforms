@@ -488,6 +488,7 @@ export default {
       showLogs: 'Het serverlog zien.',
       showAuditLog: 'Het auditlogboek zien, zonder de overige instellingen.',
       showAppearanceSettings: 'De uiterlijk-instellingen wijzigen, zonder de overige instellingen.',
+      showAccessSettings: 'Gebruikers, groepen en delegaties beheren, tot de eigen rechten.',
       showConnectionsSettings:
         'De verbindingsinstellingen beheren (referenties, runners…), zonder de overige instellingen.',
       showJobs: 'De jobspagina zien.',
@@ -1288,6 +1289,7 @@ export default {
       presetMonthly: 'Maandelijks',
     },
     common: {
+      lockedNote: 'Heeft meer rechten dan jij, dus je kunt het alleen bekijken.',
       // a connection's Enabled : its list's column and its page's switch
       enabled: 'Ingeschakeld',
       enable: 'Inschakelen',
@@ -2766,6 +2768,7 @@ export default {
       roleOptionNeeds: 'Vereist {option}',
       roleOptionShowSettings: 'Alle instellingen tonen',
       roleOptionShowAppearanceSettings: 'Uiterlijk-instellingen tonen',
+      roleOptionShowAccessSettings: 'Toegang-instellingen tonen',
       roleOptionShowConnectionsSettings: 'Verbindingen-instellingen tonen',
       roleOptionShowExtravars: 'Extravars tonen',
       roleOptionShowAllJobLogs: 'Jobs van alle gebruikers tonen',

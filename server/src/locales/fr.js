@@ -113,6 +113,7 @@ export default {
   resources: {
     storedJobNameInUse:
       "Vous avez déjà une tâche enregistrée nommée '{name}' : choisissez un autre nom",
+    moreRightsThanYours: "Vous ne pouvez pas modifier un utilisateur ou un groupe ayant plus de droits que vous",
     cantTouchDirectoryAdmin:
       "Seul un admin peut bloquer, déconnecter, oublier ou révoquer les jetons d'un utilisateur qui a le rôle admin",
     adminOptionAdminOnly:

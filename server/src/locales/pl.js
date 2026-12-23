@@ -111,6 +111,7 @@ export default {
   resources: {
     storedJobNameInUse:
       "Masz już zapisane zadanie o nazwie '{name}': wybierz inną nazwę",
+    moreRightsThanYours: "Nie możesz zmienić użytkownika ani grupy o większych uprawnieniach niż Twoje",
     cantTouchDirectoryAdmin:
       "Tylko admin może zablokować, wylogować, zapomnieć lub unieważnić tokeny użytkownika z rolą admin",
     adminOptionAdminOnly:

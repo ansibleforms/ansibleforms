@@ -108,6 +108,7 @@ export default {
   resources: {
     storedJobNameInUse:
       "Ya tienes un trabajo guardado llamado '{name}': elige otro nombre",
+    moreRightsThanYours: "No puedes cambiar un usuario o un grupo con más permisos que los tuyos",
     cantTouchDirectoryAdmin:
       "Solo un admin puede bloquear, cerrar la sesión, olvidar o revocar los tokens de un usuario con el rol admin",
     adminOptionAdminOnly:

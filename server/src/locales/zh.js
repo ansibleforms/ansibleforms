@@ -99,6 +99,7 @@ export default {
   resources: {
     storedJobNameInUse:
       "您已有名为 '{name}' 的已保存作业：请选择其他名称",
+    moreRightsThanYours: "您无法更改权限比您更高的用户或组",
     cantTouchDirectoryAdmin:
       "只有 admin 可以封禁、注销、遗忘拥有 admin 角色的用户或撤销其令牌",
     adminOptionAdminOnly:

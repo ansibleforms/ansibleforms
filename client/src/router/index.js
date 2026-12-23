@@ -204,27 +204,32 @@ const routes = [
     component: ssoProvider,
     meta: { permission: 'showSettings' },
   },
-  { path: '/settings/groups', name: '/settings/groups', component: groups, meta: { permission: 'showSettings' } },
+  {
+    path: '/settings/groups',
+    name: '/settings/groups',
+    component: groups,
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
+  },
   // the approval delegations : a list, each edited in its dialog (no page of its own)
   {
     path: '/settings/delegations',
     name: '/settings/delegations',
     component: delegationsPage,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
   },
   // a group's page : its Details and Users tabs
   {
     path: '/settings/groups/:id(\\d+)/:tab?',
     name: '/settings/groups/:id',
     component: group,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
   },
   // an LDAP or SSO group's page : its source and its name (url-encoded)
   {
     path: '/settings/groups/:type(ldap|azuread|oidc)/:name/:tab?',
     name: '/settings/groups/:type/:name',
     component: directoryGroup,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
   },
   // the LDAP directories, each with its page (its tabs in the address)
   { path: '/settings/ldap', name: '/settings/ldap', component: ldap, meta: { permission: 'showSettings' } },
@@ -239,13 +244,13 @@ const routes = [
     path: '/settings/disclaimer/:tab?',
     name: '/settings/disclaimer',
     component: disclaimerPage,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
   },
   {
     path: '/settings/disclaimer/:id(\\d+)/:tab?',
     name: '/settings/disclaimer/:id',
     component: disclaimerVersion,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
   },
   {
     path: '/settings/chat/:tab?',
@@ -354,13 +359,18 @@ const routes = [
     component: settings,
     meta: { permission: 'showSettings' },
   },
-  { path: '/settings/roles', name: '/settings/roles', component: roles, meta: { permission: 'showSettings' } },
+  {
+    path: '/settings/roles',
+    name: '/settings/roles',
+    component: roles,
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
+  },
   // a role's page : its Details, Users and Groups tabs
   {
     path: '/settings/roles/:name/:tab?',
     name: '/settings/roles/:name',
     component: role,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
   },
   {
     path: '/settings/ssh/:tab?',
@@ -368,20 +378,25 @@ const routes = [
     component: ssh,
     meta: { permission: ['showSettings', 'showConnectionsSettings'] },
   },
-  { path: '/settings/users', name: '/settings/users', component: users, meta: { permission: 'showSettings' } },
+  {
+    path: '/settings/users',
+    name: '/settings/users',
+    component: users,
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
+  },
   // a user's page : its Details and Groups tabs
   {
     path: '/settings/users/:id(\\d+)/:tab?',
     name: '/settings/users/:id',
     component: user,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
   },
   // an LDAP or SSO user's page : its source and its username (url-encoded)
   {
     path: '/settings/users/:type(ldap|azuread|oidc)/:name/:tab?',
     name: '/settings/users/:type/:name',
     component: directoryUser,
-    meta: { permission: 'showSettings' },
+    meta: { permission: ['showSettings', 'showAccessSettings'] },
   },
   // the backups ; and a backup's page, its folder the 14 digits of its timestamp
   // (20261019212310), so a tab of the list is never taken for a backup

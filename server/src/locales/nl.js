@@ -106,6 +106,7 @@ export default {
   resources: {
     storedJobNameInUse:
       "Je hebt al een opgeslagen job met de naam '{name}': kies een andere naam",
+    moreRightsThanYours: "Je kunt geen gebruiker of groep met meer rechten dan jijzelf wijzigen",
     cantTouchDirectoryAdmin:
       "Alleen een admin kan een gebruiker met de admin-rol blokkeren, afmelden, vergeten of zijn tokens intrekken",
     adminOptionAdminOnly:

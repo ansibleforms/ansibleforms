@@ -10,7 +10,8 @@ router.get('/', settingsController.find);
 // Set settings
 router.put('/', settingsController.update);
 // Active config (reads/writes from the source set in config_source)
-router.get('/config', Middleware.checkSettingsMiddleware, settingsController.getConfig);
+// with only Settings > Access : its roles, read only (the handler leaves the rest out)
+router.get('/config', Middleware.checkAccessMiddleware, settingsController.getConfig);
 router.put('/config', Middleware.checkSettingsMiddleware, settingsController.saveConfig);
 // Import config (from config.yaml)
 router.put('/importConfig', Middleware.checkSettingsMiddleware, settingsController.importConfig);

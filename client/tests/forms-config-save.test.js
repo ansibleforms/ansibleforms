@@ -41,6 +41,9 @@ vi.mock('vue-sonner', () => ({
 }));
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k) => k }) }));
+// the user signed in, with every setting unless a test says otherwise
+const store = vi.hoisted(() => ({ profile: { options: { showSettings: true } } }));
+vi.mock('@/stores/app', () => ({ useAppStore: () => store }));
 vi.mock('@/lib/TokenStorage', () => ({ default: { getAuthentication: () => ({}) } }));
 vi.mock('@/lib/Helpers', () => ({ default: { parseAxiosResponseError: (e) => e.message || 'error' } }));
 
@@ -70,6 +73,7 @@ const okGet =
     Promise.resolve({ data: { config_yaml: yamlStr, baseHash: hash } });
 
 beforeEach(() => {
+  store.profile = { options: { showSettings: true } };
   http.puts.length = 0;
   http.gets = 0;
   http.put = null;
@@ -79,6 +83,18 @@ beforeEach(() => {
 });
 
 describe('loading', () => {
+  it('read only with Settings > Access alone, which reads the roles and saves none', async () => {
+    http.get = okGet(YAML);
+    const all = useFormsConfig();
+    await all.load();
+    expect(all.readOnly.value).toBe(false);
+    store.profile = { options: { showAccessSettings: true } };
+    const access = useFormsConfig();
+    await access.load();
+    expect(access.roles.value).toHaveLength(1);
+    expect(access.readOnly.value).toBe(true);
+  });
+
   it('parses the sections and starts clean', async () => {
     http.get = okGet(YAML);
     const c = useFormsConfig();

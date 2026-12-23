@@ -72,9 +72,12 @@ Middleware.checkLogsMiddleware = permissionGuard(u => u.options.showLogs, 'error
 // a part of the settings on its own (lib/settingsSections.js) : with every setting, or that part
 Middleware.checkAppearanceMiddleware = permissionGuard(u => u.options.showSettings || u.options.showAppearanceSettings, 'errors.noSettingsAccess')
 Middleware.checkConnectionsMiddleware = permissionGuard(u => u.options.showSettings || u.options.showConnectionsSettings, 'errors.noSettingsAccess')
+// the users, the groups, the delegations, the disclaimer, and the roles read only ; what may be
+// changed of them is weighed by the handlers (lib/accessRights.js)
+Middleware.checkAccessMiddleware = permissionGuard(u => u.options.showSettings || u.options.showAccessSettings, 'errors.noSettingsAccess')
 // the endpoints every part writes through (the settings row, the environment variables) : any
 // part ; their handlers then check each field (lib/settingsSections.js)
-Middleware.checkAnySettingsMiddleware = permissionGuard(u => u.options.showSettings || u.options.showAppearanceSettings || u.options.showConnectionsSettings, 'errors.noSettingsAccess')
+Middleware.checkAnySettingsMiddleware = permissionGuard(u => u.options.showSettings || u.options.showAppearanceSettings || u.options.showConnectionsSettings || u.options.showAccessSettings, 'errors.noSettingsAccess')
 // the observability pages (Summary, Topology, Resources, Status) : with the settings, or on their own
 // (showObservability : an operator sees how the instance does without the rights to change anything)
 Middleware.checkObservabilityMiddleware = permissionGuard(u => u.options.showSettings || u.options.showObservability, 'errors.noObservabilityAccess')

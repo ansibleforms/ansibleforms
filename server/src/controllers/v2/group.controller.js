@@ -4,6 +4,7 @@ import RestResult from '../../models/restResult.model.v2.js';
 import i18n from '../../lib/i18n.js';
 import Errors from '../../lib/errors.js';
 import { assertMayTouchAdmin } from '../../lib/adminGrants.js';
+import { withLocked } from '../../lib/accessRights.js';
 import { withGroupRoleCounts, configRoles } from '../../lib/roleCounts.js';
 import DirectoryUser from '../../models/directoryUser.model.js';
 import { directoryGroupRows } from '../../lib/directoryViews.js';
@@ -27,6 +28,9 @@ function refused(res, err) {
   return true;
 }
 
+// the groups, those with more rights than a user with only Settings > Access locked
+const lockedGroups = (req, groups) => withLocked(req, groups, (g, limits) => limits.mayGroup(g.name));
+
 const find = async function(req, res) {
   try {
     if(req.query.name){
@@ -39,7 +43,7 @@ const find = async function(req, res) {
     }else{
       const groups = await Group.findAll();
       // and how many roles name each, for the list's Roles column (lib/roleCounts.js)
-      const local = (await withGroupRoleCounts(groups)).map((g) => ({ ...g, source: 'local' }));
+      const local = (await lockedGroups(req, await withGroupRoleCounts(groups))).map((g) => ({ ...g, source: 'local' }));
       // ?directory=1 (the Groups list) : the LDAP and SSO groups beside them, seen at a sign-in
       // or named by a role (lib/directoryViews.js)
       const directory = req.query.directory
@@ -76,7 +80,7 @@ const findById = async function(req, res) {
   try {
     const group = await Group.findById(req.params.id);
     if(group){
-      res.json(RestResult.single(group));
+      res.json(RestResult.single((await lockedGroups(req, [group]))[0]));
     }else{
       res.status(404).json(RestResult.error(i18n.t(req, 'resources.groupNotFound')));
     }
@@ -86,6 +90,8 @@ const findById = async function(req, res) {
 };
 
 const update = async function(req, res) {
+    // the row written is the one of the address, the one checked
+    delete req.body.id;
     if(req.body.constructor === Object && Object.keys(req.body).length === 0){
         res.status(400).json(RestResult.error(i18n.t(req, 'errors.requiredFields')));
     }else{

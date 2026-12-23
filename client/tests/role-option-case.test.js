@@ -12,6 +12,7 @@ import { roleOptionGroups } from '@/config/roles';
 // buttons as each language names them ; acronyms (API, MCP) are always allowed
 const NAMES = {
   en: [
+    'Access',
     'Appearance',
     'Audit',
     'Backups',
@@ -25,6 +26,7 @@ const NAMES = {
   ],
   fr: ['Connexions', 'Designer', 'Exécuter', 'Jobs', 'Journal', 'Planifications', 'Sauvegardes', 'Observabilité'],
   it: [
+    'Accesso',
     'Aspetto',
     'Backup',
     'Connessioni',
@@ -37,6 +39,7 @@ const NAMES = {
     'Registro',
   ],
   es: [
+    'Acceso',
     'Apariencia',
     'Conexiones',
     'Copias',
@@ -49,6 +52,7 @@ const NAMES = {
   ],
   ca: ['Connexions', 'Còpies', 'Dissenyador', 'Executar', 'Observabilitat', 'Programacions', 'Registre', 'Tasques'],
   pt: [
+    'Acesso',
     'Agendamentos',
     'Aparência',
     'Cópias',
@@ -60,6 +64,7 @@ const NAMES = {
     'Tarefas',
   ],
   pl: [
+    'Dostęp',
     'Dziennik',
     'Harmonogramy',
     'Kopie',

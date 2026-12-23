@@ -1,4 +1,6 @@
 import { ref, computed } from 'vue';
+import { useAppStore } from '@/stores/app';
+import { hasPermission } from '@/lib/permission';
 import axios from 'axios';
 import { toast } from 'vue-sonner';
 import Helpers from '@/lib/Helpers';
@@ -102,6 +104,16 @@ export function useFormsConfig() {
   // sha256 of the config we loaded, sent back on save so the server can refuse
   // (409) when someone else changed the config in the meantime.
   const baseHash = ref(null);
+  // read only : the config cannot be loaded, cannot be parsed or is a ytt template, or the user has
+  // Settings > Access alone (it reads the roles, and saves none)
+  const store = useAppStore();
+  const readOnly = computed(
+    () =>
+      parseError.value ||
+      isTemplated.value ||
+      !!loadError.value ||
+      !hasPermission(store.profile?.options, 'showSettings'),
+  );
 
   async function load() {
     try {
@@ -246,6 +258,7 @@ export function useFormsConfig() {
     roles,
     constants,
     parseError,
+    readOnly,
     isTemplated,
     loadError,
     load,

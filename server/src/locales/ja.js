@@ -105,6 +105,7 @@ export default {
   resources: {
     storedJobNameInUse:
       "'{name}' という名前の保存済みジョブはすでにあります: 別の名前を選んでください",
+    moreRightsThanYours: "自分より多くの権限を持つユーザーやグループは変更できません",
     cantTouchDirectoryAdmin:
       "admin ロールを持つユーザーのブロック、サインアウト、削除、トークンの取り消しができるのは admin だけです",
     adminOptionAdminOnly:

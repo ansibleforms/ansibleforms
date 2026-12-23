@@ -108,6 +108,7 @@ export default {
   resources: {
     storedJobNameInUse:
       "Ja tens una tasca desada anomenada '{name}': tria un altre nom",
+    moreRightsThanYours: "No pots canviar un usuari o un grup amb més permisos que els teus",
     cantTouchDirectoryAdmin:
       "Només un admin pot bloquejar, tancar la sessió, oblidar o revocar els tokens d'un usuari que té el rol admin",
     adminOptionAdminOnly:

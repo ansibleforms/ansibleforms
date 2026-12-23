@@ -260,10 +260,10 @@ const load = async (app) => {
   app.use(`/api/v2/job`, cors(), authobj, Middleware.resourceScope, jobRoutesv2);
   // what changes, as it changes (lib/liveEvents.js) : every signed-in user, names only
   app.use(`/api/v2/events`, cors(), authobj, eventsRoutesv2);
-  app.use(`/api/v2/user`, cors(), authobj, Middleware.checkSettingsMiddleware, userRoutesv2);
-  app.use(`/api/v2/group`, cors(), authobj, Middleware.checkSettingsMiddleware, groupRoutesv2);
+  app.use(`/api/v2/user`, cors(), authobj, Middleware.checkAccessMiddleware, userRoutesv2);
+  app.use(`/api/v2/group`, cors(), authobj, Middleware.checkAccessMiddleware, groupRoutesv2);
   // Settings > Access > Delegations : every approval delegation
-  app.use(`/api/v2/approvaldelegation`, cors(), authobj, Middleware.checkSettingsMiddleware, approvalDelegationRoutesv2);
+  app.use(`/api/v2/approvaldelegation`, cors(), authobj, Middleware.checkAccessMiddleware, approvalDelegationRoutesv2);
   app.use(`/api/v2/settings`, cors(), authobj, Middleware.checkAnySettingsMiddleware, settingsRoutesv2);
   // Observability > Overview : read with the settings, or with showObservability on its own
   app.use(`/api/v2/health`, cors(), authobj, Middleware.checkObservabilityMiddleware, healthRoutesv2);
@@ -274,7 +274,7 @@ const load = async (app) => {
   // the approval votes across jobs, kept after the jobs (models/approvalVote.model.js) : an audit trail
   app.use(`/api/v2/approval-votes`, cors(), authobj, Middleware.checkAuditMiddleware, approvalVoteRoutesv2);
   // the LDAP and SSO users and groups of Settings > Users and Groups (models/directoryUser.model.js)
-  app.use(`/api/v2/directory`, cors(), authobj, Middleware.checkSettingsMiddleware, directoryRoutesv2);
+  app.use(`/api/v2/directory`, cors(), authobj, Middleware.checkAccessMiddleware, directoryRoutesv2);
   // custom logo ; reading is public (header and login page), changing it is guarded in the routes
   app.use(`/api/v2/logo`, cors(), logoRoutesv2);
   // the website icon : the same rules as the logo (public to read, settings to change)
@@ -308,9 +308,9 @@ const load = async (app) => {
   // the disclaimer : read and accepted by every signed-in user, edited and its acceptances read
   // in Settings > Access > Disclaimer
   app.use(`/api/v2/disclaimer`, cors(), authobj, disclaimerRoutesv2);
-  app.use(`/api/v2/disclaimersettings`, cors(), authobj, Middleware.checkSettingsMiddleware, disclaimerSettingsRouter);
-  app.use(`/api/v2/disclaimerversion`, cors(), authobj, Middleware.checkSettingsMiddleware, disclaimerVersionRouter);
-  app.use(`/api/v2/disclaimeracceptance`, cors(), authobj, Middleware.checkSettingsMiddleware, disclaimerAcceptanceRouter);
+  app.use(`/api/v2/disclaimersettings`, cors(), authobj, Middleware.checkAccessMiddleware, disclaimerSettingsRouter);
+  app.use(`/api/v2/disclaimerversion`, cors(), authobj, Middleware.checkAccessMiddleware, disclaimerVersionRouter);
+  app.use(`/api/v2/disclaimeracceptance`, cors(), authobj, Middleware.checkAccessMiddleware, disclaimerAcceptanceRouter);
   app.use(`/api/v2/knownhosts`, cors(), authobj, Middleware.checkConnectionsMiddleware, knownhostsRoutes);
   // allowScheduledJobs for everything ; allowPlannedJobs only for creating a one-time run
   app.use(`/api/v2/schedule`, cors(), authobj, Middleware.checkScheduleOrPlannedJobsMiddleware, Middleware.resourceScope, scheduleRoutes);

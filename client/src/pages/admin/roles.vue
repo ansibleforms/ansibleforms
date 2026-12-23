@@ -28,8 +28,7 @@ const {
   load,
   save,
   isRolesDirty,
-  parseError,
-  isTemplated,
+  readOnly,
   loadError,
   nextUid,
   roleOptionKeys,
@@ -42,9 +41,6 @@ const { sortedLocalGroups, sortedLocalUsers, loadLocalNames, usersThroughGroups,
 
 // a role removed here is only gone once saved : leaving with it unsaved asks first
 useUnsavedGuard(isRolesDirty, () => saveRoles());
-
-// Read-only when the config can't be loaded, can't be parsed or is a ytt template.
-const readOnly = computed(() => parseError.value || isTemplated.value || !!loadError.value);
 
 /**
  * Opens a role's page (/settings/roles/<name>) : its General, Users and Groups tabs.

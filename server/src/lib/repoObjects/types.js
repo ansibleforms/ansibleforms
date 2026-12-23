@@ -82,8 +82,8 @@ export const USAGE_TYPES = [
   // who approves for whom while they are away (models/approvalDelegation.model.js), found by
   // their user and first day : controller_approval_delegations:
   { key: "delegations", fileKey: "controller_approval_delegations", flag: "use_for_delegations", category: "access", objects: true, oneOnly: true, label: "approval delegations" },
-  { key: "ldap", references: ["credentials"], flag: "use_for_ldap", category: "access", objects: true, oneOnly: true, label: "LDAP directories" },
-  { key: "sso", references: ["credentials"], flag: "use_for_sso", category: "access", objects: true, oneOnly: true, label: "SSO providers" },
+  { key: "ldap", references: ["credentials"], flag: "use_for_ldap", category: "access", objects: true, oneOnly: true, label: "LDAP directories", options: ["showSettings"] },
+  { key: "sso", references: ["credentials"], flag: "use_for_sso", category: "access", objects: true, oneOnly: true, label: "SSO providers", options: ["showSettings"] },
   { key: "repositories", references: ["credentials"], flag: "use_for_repositories", category: "connections", objects: true, oneOnly: true, label: "repositories" },
   { key: "credentials", flag: "use_for_credentials", category: "connections", objects: true, oneOnly: true, label: "credentials" },
   { key: "secret_stores", references: ["credentials"], flag: "use_for_secret_stores", category: "connections", objects: true, oneOnly: true, label: "secret stores" },
@@ -108,7 +108,7 @@ const CATEGORY_OPTIONS = {
   jobs: ["allowScheduledJobs"],
   system: ["showSettings"],
   appearance: ["showSettings", "showAppearanceSettings"],
-  access: ["showSettings"],
+  access: ["showSettings", "showAccessSettings"],
   connections: ["showSettings", "showConnectionsSettings"],
 };
 

@@ -44,6 +44,8 @@ const users = ref([]); // every local user : { id, username, description, email,
 
 // the admins group keeps its name and is never deleted (the server refuses both)
 const isAdmins = computed(() => group.value?.name === 'admins');
+// it gives more rights than the user signed in has, who has only Settings > Access : read only
+const locked = computed(() => !!group.value?.locked);
 const dirty = computed(
   () =>
     !!group.value &&
@@ -55,9 +57,13 @@ useUnsavedGuard(dirty, () => saveDetails());
 
 // the users in the group (as their first group or another one), and the others
 const members = computed(() => users.value.filter((u) => (u.group_ids || []).includes(groupIdNumber.value)));
-const others = computed(() => users.value.filter((u) => !(u.group_ids || []).includes(groupIdNumber.value)));
+const others = computed(() =>
+  users.value.filter((u) => !u.locked && !(u.group_ids || []).includes(groupIdNumber.value)),
+);
 // a user whose only group this is : not removed from it (a user keeps one group)
 const onlyGroup = (u) => (u.group_ids || []).length <= 1;
+// nor one with more rights than the user signed in
+const stays = (u) => onlyGroup(u) || locked.value || !!u.locked;
 
 /**
  * Loads the group and the local users.
@@ -366,6 +372,10 @@ onMounted(async () => {
           >
             <FaIcon :icon="searchHead('details').tab.icon" class="me-1" />{{ searchHead('details').tab.label }}
           </h6>
+          <!-- with only Settings > Access : one with more rights than theirs is read only -->
+          <div v-if="locked && !searching" class="alert alert-secondary py-2">
+            <FaIcon icon="lock" class="me-2" />{{ t('settings.common.lockedNote') }}
+          </div>
           <!-- where it comes from : the groups repository's entry ; nothing for one it does not hold -->
           <BsInput
             class="af-group-field"
@@ -374,7 +384,7 @@ onMounted(async () => {
             icon="heading"
             :isFloating="false"
             :required="true"
-            :disabled="isAdmins"
+            :disabled="isAdmins || locked"
             :label="t('settings.fields.name')"
           />
           <BsInput
@@ -383,6 +393,7 @@ onMounted(async () => {
             v-show="fieldShown('description')"
             icon="info-circle"
             :isFloating="false"
+            :disabled="locked"
             :label="t('settings.fields.description')"
           />
         </div>
@@ -409,7 +420,7 @@ onMounted(async () => {
             :columns="userColumns"
             idKey="id"
             :rowClickSelects="false"
-            :rowSelectable="(u) => !onlyGroup(u)"
+            :rowSelectable="(u) => !stays(u)"
             linkColumn="username"
             :selectedIds="selectedUsers"
             name="group-users"
@@ -438,7 +449,7 @@ onMounted(async () => {
                   <li>
                     <a
                       class="dropdown-item"
-                      :class="onlyGroup(item) ? 'disabled text-muted' : 'text-danger'"
+                      :class="stays(item) ? 'disabled text-muted' : 'text-danger'"
                       href="#"
                       @click.prevent="removeUsers([item.id])"
                     >
@@ -469,6 +480,7 @@ onMounted(async () => {
                 title: t('settings.settingsPage.removeFromRole'),
                 icon: 'trash',
                 danger: true,
+                enabledWhen: () => !rolesReadOnly,
                 run: (r) => removeRoles([r]),
               },
             ]"
@@ -523,14 +535,14 @@ onMounted(async () => {
         <BsButton
           v-if="tabShown('users')"
           icon="plus"
-          :disabled="!others.length"
+          :disabled="locked || !others.length"
           @click="addingUser = others[0]?.id ?? null"
           >{{ t('settings.settingsPage.addUser') }}</BsButton
         >
         <!-- admins is never deleted, nor a group that still has users (the server refuses both) -->
         <BsButton
           icon="trash"
-          :disabled="isAdmins || members.length > 0"
+          :disabled="isAdmins || locked || members.length > 0"
           :title="!isAdmins && members.length > 0 ? t('settings.groups.stillHasUsers') : null"
           @click="confirmDelete = true"
           >{{ t('common.delete') }}</BsButton

@@ -11,7 +11,7 @@ import { isMasked } from '../../lib/secretMask.js';
 import yaml from 'yaml';
 import appConfig from '../../../config/app.config.js';
 import { auditConfigChange, configHash as auditConfigHash } from '../../lib/configAudit.js';
-import { readableSettingsFields, writableSettingsFields } from '../../lib/settingsSections.js';
+import { hasAllSettings, readableSettingsFields, writableSettingsFields } from '../../lib/settingsSections.js';
 import { assertAdminRoleUnchanged, assertKeepsOwnAdmin } from '../../lib/adminGrants.js';
 import Errors from '../../lib/errors.js';
 import logger from '../../lib/logger.js';
@@ -294,9 +294,34 @@ const exportConfig = async function(req, res) {
     }
 };
 
+/**
+ * The roles of a config, alone.
+ *
+ * Args:
+ *   text (string): the config.
+ *
+ * Returns:
+ *   string: a config with its roles only ; without any when it cannot be parsed.
+ */
+export function rolesOnly(text) {
+  let roles;
+  try {
+    roles = yaml.parse(text || '')?.roles;
+  } catch {
+    roles = null;
+  }
+  return yaml.stringify({ roles: Array.isArray(roles) ? roles : [] });
+}
+
 const getConfig = async function(req, res) {
     try {
       const yaml = await Settings.getActiveConfig();
+      // Settings > Access alone reads the roles, nothing else of the config (its constants may hold
+      // anything), and saves none : no baseHash
+      if (!hasAllSettings(req)) {
+        const roles = rolesOnly(yaml);
+        return res.json(RestResult.single({ config_yaml: roles, forms_yaml: roles, baseHash: null, templated: await Settings.isTemplated() }));
+      }
       // baseHash lets the client detect a concurrent change on save (see saveConfig) ; templated :
       // the base or a file a repository holds a key in is a ytt template, the editors read only ;
       // config_yaml, and forms_yaml as before 7.6 (deprecated, removed in 8) for the clients

@@ -34,8 +34,7 @@ const {
   load,
   save,
   isRolesDirty,
-  parseError,
-  isTemplated,
+  readOnly,
   loadError,
   nextUid,
   roleOptionKeys,
@@ -54,9 +53,6 @@ const {
 
 // leaving with the role changed and unsaved asks first
 useUnsavedGuard(isRolesDirty, () => saveRoles());
-
-// read only when the config can't be loaded, can't be parsed or is a ytt template
-const readOnly = computed(() => parseError.value || isTemplated.value || !!loadError.value);
 
 // ─── the role of the page ─────────────────────────────────────────────────────
 // found by the name it was loaded with (_sortName), so typing a new name does not lose it
