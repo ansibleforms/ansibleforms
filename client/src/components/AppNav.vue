@@ -369,10 +369,11 @@ const menu = computed(() => {
   });
 
   // Settings : for a user who may open any settings page (the server log, the audit log, without
-  // the settings themselves), and to the first of them
-  const settingsPage = settingsMenu(t)
+  // the settings themselves) : to General, else to the first of them
+  const settingsPages = settingsMenu(t)
     .flatMap((s) => s.items)
-    .find((i) => mayOpen(i.link, store?.profile?.options));
+    .filter((i) => mayOpen(i.link, store?.profile?.options));
+  const settingsPage = settingsPages.find((i) => i.link === '/settings/general') || settingsPages[0];
   if (!settingsPage) {
     m = m.filter((m) => m.link != '/settings/general');
   } else {

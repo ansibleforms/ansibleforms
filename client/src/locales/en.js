@@ -567,6 +567,7 @@ export default {
   },
   sidebar: {
     sections: {
+      overview: 'Overview',
       forms: 'Forms',
       access: 'Access',
       connections: 'Connections',
@@ -575,6 +576,7 @@ export default {
       appearance: 'Appearance',
       logs: 'Logs',
     },
+    resources: 'Resources',
     ansibleForms: 'General',
     categories: 'Categories',
     roles: 'Roles',
@@ -843,6 +845,26 @@ export default {
     emptyHint: 'The trail starts when this version is installed, so it holds nothing from before that.',
     refresh: 'Refresh',
     failedLoad: 'Failed to load the audit log',
+  },
+  // Settings > Overview > Resources (pages/admin/resources.vue)
+  resourcesPage: {
+    title: 'Resources',
+    description: 'The CPU, memory and disk the server uses, measured every 5 seconds.',
+    cpu: 'CPU',
+    memory: 'Memory',
+    disk: 'Disk',
+    cores: 'Cores: {n}',
+    usedOf: '{used} of {total} used',
+    free: 'Free',
+    used: 'Used',
+    folder: 'Data folder',
+    high: 'High',
+    veryHigh: 'Very high',
+    unknown: 'Unknown',
+    lastMinutes: 'Last {n} minutes',
+    highest: 'highest {value}',
+    collecting: 'Measuring…',
+    failedLoad: 'Failed to load the resources',
   },
   health: {
     title: 'Status',

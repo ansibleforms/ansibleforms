@@ -18,3 +18,15 @@
 @import 'jobOutput'; // a job's output panel (jobs and form pages)
 @import 'facts'; // facts as label and value (approval reviews, a task's result)
 @import 'jobFacts'; // a job at a glance (a job's page, the start-up screen)
+
+/* a dashboard's cards (Settings > Resources, and their placeholders in AppSkeleton) : three side by
+   side, each its own column also when the search leaves fewer ; too narrow for three beside the
+   menu, one under the other */
+.af-gauge-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  @media (max-width: 1199.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

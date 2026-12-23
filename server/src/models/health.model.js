@@ -29,6 +29,7 @@ import * as fsSync from 'fs';
 import { fileURLToPath } from 'url';
 import { databaseUserPrivileges } from "../lib/dbPrivileges.js";
 import { repoFolder } from "./repo.model.js";
+import { readDisk } from "../lib/resources.js";
 
 // System health.
 //
@@ -121,23 +122,10 @@ async function databaseUserCheck() {
 // uploads, forms, git working trees - and a full disk breaks backups SILENTLY, which is
 // the exact failure this page exists to surface.
 async function diskCheck() {
-  // the backup folder is the biggest writer and is created at startup ; fall back to the
-  // config directory, which always exists
-  const candidates = [appConfig.backupPath, path.dirname(appConfig.configPath), process.cwd()];
-  var stat = null, target = null;
-  for (const dir of candidates) {
-    try {
-      stat = await fs.statfs(dir);
-      target = dir;
-      break;
-    } catch {
-      // try the next one
-    }
-  }
-  if (!stat) return check('disk', WARNING, 'unknown', 'Could not read the filesystem holding persistent/');
-  const total = stat.blocks * stat.bsize;
-  const free = stat.bavail * stat.bsize;
-  const usedPct = total > 0 ? Math.round(((total - free) / total) * 100) : 0;
+  const disk = await readDisk();
+  if (!disk) return check('disk', WARNING, 'unknown', 'Could not read the filesystem holding persistent/');
+  const { path: target, totalBytes: total, freeBytes: free } = disk;
+  const usedPct = Math.round(disk.usedPercent);
   const gb = (bytes) => Math.round((bytes / 1073741824) * 10) / 10;
   const status = usedPct >= 95 ? ERROR : (usedPct >= 85 ? WARNING : OK);
   return check('disk', status, `${usedPct}% used, ${gb(free)} GB free`, {

@@ -73,6 +73,7 @@ export default {
   },
   health: {
     failedCheck: "Nie udało się sprawdzić stanu systemu",
+    failedResources: "Nie udało się odczytać zasobów serwera",
   },
   config: {
     failedGetFormsList: "Nie udało się pobrać listy formularzy",

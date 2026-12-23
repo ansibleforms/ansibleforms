@@ -59,6 +59,7 @@ const systemTasks = () => import('@/pages/admin/system-tasks.vue');
 const systemTask = () => import('@/pages/system-task.vue');
 const settings = () => import('@/pages/admin/settings.vue');
 const status = () => import('@/pages/admin/status.vue');
+const resources = () => import('@/pages/admin/resources.vue');
 const secretStores = () => import('@/pages/admin/secretStores.vue');
 const secretStore = () => import('@/pages/admin/secret-store.vue');
 const registries = () => import('@/pages/admin/registries.vue');
@@ -393,6 +394,13 @@ const routes = [
     name: '/settings/backups/:folder',
     component: backupPage,
     meta: { permission: 'allowBackupOps' },
+  },
+  // the overview : GET /api/v2/system is behind checkSettingsMiddleware, so the guard matches
+  {
+    path: '/settings/resources',
+    name: '/settings/resources',
+    component: resources,
+    meta: { permission: 'showSettings' },
   },
   // GET /api/v2/health is mounted behind checkSettingsMiddleware, so the guard
   // matches the permission the endpoint actually requires. The endpoint keeps the

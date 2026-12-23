@@ -54,6 +54,7 @@ export function searchPages(t, options) {
     // ---------------------------------------------------------------
     // the settings menu
     // ---------------------------------------------------------------
+    { title: t('sidebar.resources'), section: settings, icon: 'gauge-high', link: '/settings/resources' },
     {
       title: t('sidebar.ansibleForms'),
       section: settings,

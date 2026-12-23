@@ -19,6 +19,7 @@ import { rebuildLoginStrategies } from "../auth/loginStrategies.js";
 import { SYSTEM_TASKS } from "../lib/systemTasks.js";
 import { runNotice, runNoticed } from "../lib/systemTaskRun.js";
 import { reconcileSlackSockets, slackStates } from "../lib/slackSocket.js";
+import { startResourceSamples } from "../lib/resources.js";
 
 let started = false;
 // the managed .env as this process last applied it
@@ -114,4 +115,6 @@ export async function startCluster() {
   await startSyslogServers();
   startHeartbeat();
   startEpochs();
+  // the processor and memory measured for the Resources page, on the nodes that serve it
+  if (runsWeb) startResourceSamples();
 }
