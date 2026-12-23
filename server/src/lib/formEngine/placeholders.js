@@ -110,8 +110,20 @@ export function templateInert(text) {
 }
 
 /**
+ * Whether the quotes around [at, end) are the string's own, so the placeholder is its whole
+ * text. The character before it must OPEN the string : an escaped quote (\') is text.
+ */
+function isWrapped(expression, at, end, quote) {
+  return !!quote && expression[at - 1] === quote && expression[end] === quote && quoteContextAt(expression, at - 1) === null;
+}
+
+/**
  * Splice a resolved value into an expression at the first occurrence of its placeholder,
  * as a JS literal - see the long comment on the client version for the three cases.
+ *
+ * For ONE value. Several go through splicePlaceholders : substituted one after the other,
+ * a value holding the next placeholder's text would be searched, and its quotes counted, as
+ * if the form's author had written it.
  */
 export function substituteExpressionPlaceholder(expression, placeholder, value, isSource = false, hardened = false) {
   if (expression == null) return expression;
@@ -128,7 +140,7 @@ export function substituteExpressionPlaceholder(expression, placeholder, value, 
     const literal = isSource ? value : JSON.stringify(value);
     return expression.slice(0, at) + safe(literal) + expression.slice(end);
   }
-  if (expression[at - 1] === quote && expression[end] === quote) {
+  if (isWrapped(expression, at, end, quote)) {
     const literal = isSource ? value : JSON.stringify(value);
     return expression.slice(0, at - 1) + safe(literal) + expression.slice(end + 1);
   }
@@ -142,6 +154,55 @@ export function substituteExpressionPlaceholder(expression, placeholder, value, 
   const body = JSON.stringify(String(raw)).slice(1, -1);
   const text = quote === "'" ? body.replace(/'/g, "\\'") : body;
   return expression.slice(0, at) + safe(text) + expression.slice(end);
+}
+
+/** The author's own sentinels, `'__undefined__'` and `'__null__'`, as the words they stand for. */
+export function authorSentinels(expression) {
+  return expression
+    .replaceAll("'__undefined__'", 'undefined')
+    .replaceAll('__undefined__', 'undefined')
+    .replaceAll("'__null__'", 'null')
+    .replaceAll('__null__', 'null');
+}
+
+/**
+ * Splice every resolved value into an expression in ONE pass over the text its author wrote.
+ *
+ * Where a value lands, and whether quotes wrap it, is read from the author's text only, and
+ * what was spliced in is never looked at again. So a value can neither carry another field's
+ * placeholder, nor, with a sentinel (`'__null__`), take the quote that closes its string.
+ *
+ * @param {string} template  the author's expression on one line, its placeholders in it
+ * @param {object[]} parts   per placeholder, in order : { at, placeholder, value, isSource } ;
+ *                           a missing value or a sentinel becomes the word undefined or null,
+ *                           with the single quotes that wrap it
+ * @param {boolean} hardened as substituteExpressionPlaceholder's
+ * @returns {string} the expression with every placeholder of `parts` replaced
+ */
+export function splicePlaceholders(template, parts, hardened = true) {
+  let out = '';
+  let done = 0;
+  for (const { at, placeholder, value, isSource = false } of parts) {
+    let from = at;
+    let to = at + placeholder.length;
+    const quote = quoteContextAt(template, at);
+    const wrapped = isWrapped(template, at, to, quote);
+    let text;
+    if (value === undefined || value === null || value === '__undefined__' || value === '__null__') {
+      text = value === null || value === '__null__' ? 'null' : 'undefined';
+      if (wrapped && quote === "'") { from -= 1; to += 1; }
+    } else {
+      // the placeholder on its own, in the quotes it has : what one value becomes there
+      const around = quote ? (wrapped ? '' : ' ') : '';
+      const q = quote || '';
+      const one = substituteExpressionPlaceholder(q + around + placeholder + around + q, placeholder, value, isSource, hardened);
+      if (wrapped) { from -= 1; to += 1; }
+      text = quote && !wrapped ? one.slice(2, -2) : one;
+    }
+    out += template.slice(done, from) + text;
+    done = to;
+  }
+  return out + template.slice(done);
 }
 
 /**
@@ -168,25 +229,14 @@ export function spliceExpressionValues(expression, values, literals = []) {
   if (typeof expression !== 'string') return expression;
   const vals = values && typeof values === 'object' ? values : {};
   const asSource = new Set(Array.isArray(literals) ? literals : []);
-  let value = expression.replace(/\n+/g, '');
-  for (const match of [...value.matchAll(PLACEHOLDER)]) {
+  const template = authorSentinels(expression.replace(/\n+/g, ''));
+  const parts = [...template.matchAll(PLACEHOLDER)].map((match) => {
     const key = match[1];
     const v = Object.prototype.hasOwnProperty.call(vals, key) ? vals[key] : undefined;
-    if (v === undefined || v === '__undefined__') {
-      value = value.replace(match[0], () => '__undefined__');
-    } else if (v === null || v === '__null__') {
-      value = value.replace(match[0], () => '__null__');
-    } else if (asSource.has(key)) {
-      value = substituteExpressionPlaceholder(value, match[0], JSON.stringify(v), true, true);
-    } else {
-      value = substituteExpressionPlaceholder(value, match[0], v, false, true);
-    }
-  }
-  value = value.replaceAll("'__undefined__'", "undefined");
-  value = value.replaceAll("__undefined__", "undefined");
-  value = value.replaceAll("'__null__'", "null");
-  value = value.replaceAll("__null__", "null");
-  return value;
+    const isSource = asSource.has(key) && v !== undefined && v !== null && v !== '__undefined__' && v !== '__null__';
+    return { at: match.index, placeholder: match[0], value: isSource ? JSON.stringify(v) : v, isSource };
+  });
+  return splicePlaceholders(template, parts);
 }
 
 function stringifyValue(fieldvalue) {
@@ -226,6 +276,9 @@ export function replacePlaceholderInString(value, ctx, ignoreIncomplete = false,
     return { hasPlaceholders: false, value, resolved, literals, missing };
   }
   value = value.replace(/\n+/g, '');
+  if (mode === 'expression') value = authorSentinels(value);
+  // an expression's values, spliced together once every one is known (splicePlaceholders)
+  const parts = [];
   const matches = [...value.matchAll(PLACEHOLDER)];
   for (const match of matches) {
     const foundmatch = match[0];
@@ -264,23 +317,28 @@ export function replacePlaceholderInString(value, ctx, ignoreIncomplete = false,
     if ((ready && fieldvalue !== undefined) || (ignoreIncomplete && value !== undefined)) {
       if (fieldvalue === undefined) fieldvalue = "__undefined__";
       if (fieldvalue === null) fieldvalue = "__null__";
-      if (mode === 'expression' && fieldvalue !== "__undefined__" && fieldvalue !== "__null__") {
-        // hardened = true : a backtick or `${` in a field value is written as a unicode escape,
-        // so a value landing inside a template literal stays text and never runs as code
+      if (mode === 'expression') {
+        // spliced after the loop, a backtick or `${` in a value as a unicode escape
         // (the same protection spliceExpressionValues gives the browser-resolved path)
-        value = substituteExpressionPlaceholder(value, foundmatch, fieldvalue, isObjectLiteral, true);
+        parts.push({ at: match.index, placeholder: foundmatch, value: fieldvalue, isSource: isObjectLiteral });
+      }
+      if (mode === 'expression' && fieldvalue !== "__undefined__" && fieldvalue !== "__null__") {
         resolved[match[1]] = isObjectLiteral ? JSON.parse(fieldvalue) : fieldvalue;
         if (isObjectLiteral && !literals.includes(match[1])) literals.push(match[1]);
       } else {
         fieldvalue = stringifyValue(fieldvalue);
         resolved[match[1]] = fieldvalue;
-        value = value?.replace(foundmatch, () => fieldvalue);
+        if (mode !== 'expression') value = value?.replace(foundmatch, () => fieldvalue);
       }
     } else {
       if (!missing.includes(foundfield)) missing.push(foundfield);
       value = undefined;
     }
     hasPlaceholders = true;
+  }
+  if (mode === 'expression') {
+    if (value !== undefined) value = splicePlaceholders(value, parts);
+    return { hasPlaceholders, value, resolved, literals, missing };
   }
   if (value !== undefined && /\$\(([^)]+)\)/.test(value)) {
     value = undefined;
@@ -424,6 +482,7 @@ export default {
   readPlaceholderPath,
   quoteContextAt,
   substituteExpressionPlaceholder,
+  splicePlaceholders,
   spliceExpressionValues,
   replacePlaceholderInString,
   rootFieldName,
