@@ -3568,7 +3568,7 @@ export default {
     removeFilter: '移除筛选',
     copyOutput: '复制输出',
     downloadOutput: '下载输出',
-    // a playbook's structured events : the hosts-and-tasks panel (AppJobEvents)
+    // a host's result, in its details (AppTaskResult)
     // a host's result of a task, its line of the output clicked (AppTaskResult)
     taskResult: {
       title: '任务结果',
@@ -3588,28 +3588,12 @@ export default {
       stderr: '标准错误',
     },
     events: {
-      button: '主机和任务',
-      title: '主机和任务',
-      counts: '{hosts} 台主机，{tasks} 个任务',
-      grid: '网格',
-      timeline: '时间线',
-      host: '主机',
-      task: '任务',
-      notRun: '未运行',
       seconds: '{n} 秒',
-      total: '总计：{n} 秒',
       result_ok: 'ok',
       result_changed: '已更改',
       result_failed: '失败',
       result_unreachable: '不可达',
       result_skipped: '已跳过',
-      recap_ok: 'ok',
-      recap_changed: '已更改',
-      recap_failures: '失败',
-      recap_unreachable: '不可达',
-      recap_skipped: '已跳过',
-      recap_rescued: '已救援',
-      recap_ignored: '已忽略',
     },
     extravars: 'Extravars',
     artifacts: '工件',

@@ -3652,7 +3652,7 @@ export default {
     removeFilter: 'フィルターを解除',
     copyOutput: '出力をコピー',
     downloadOutput: '出力をダウンロード',
-    // a playbook's structured events : the hosts-and-tasks panel (AppJobEvents)
+    // a host's result, in its details (AppTaskResult)
     // a host's result of a task, its line of the output clicked (AppTaskResult)
     taskResult: {
       title: 'タスクの結果',
@@ -3672,28 +3672,12 @@ export default {
       stderr: '標準エラー',
     },
     events: {
-      button: 'ホストとタスク',
-      title: 'ホストとタスク',
-      counts: 'ホスト {hosts} 台、タスク {tasks} 個',
-      grid: 'グリッド',
-      timeline: 'タイムライン',
-      host: 'ホスト',
-      task: 'タスク',
-      notRun: '未実行',
       seconds: '{n} 秒',
-      total: '合計: {n} 秒',
       result_ok: 'ok',
       result_changed: '変更',
       result_failed: '失敗',
       result_unreachable: '到達不能',
       result_skipped: 'スキップ',
-      recap_ok: 'ok',
-      recap_changed: '変更',
-      recap_failures: '失敗',
-      recap_unreachable: '到達不能',
-      recap_skipped: 'スキップ',
-      recap_rescued: 'レスキュー',
-      recap_ignored: '無視',
     },
     extravars: 'Extravars',
     artifacts: 'Artifacts',

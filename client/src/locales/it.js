@@ -3713,7 +3713,7 @@ export default {
     removeFilter: 'Rimuovi filtro',
     copyOutput: "Copia l'output",
     downloadOutput: "Scarica l'output",
-    // a playbook's structured events : the hosts-and-tasks panel (AppJobEvents)
+    // a host's result, in its details (AppTaskResult)
     // a host's result of a task, its line of the output clicked (AppTaskResult)
     taskResult: {
       title: 'Risultato del task',
@@ -3733,28 +3733,12 @@ export default {
       stderr: 'Errore standard',
     },
     events: {
-      button: 'Host e task',
-      title: 'Host e task',
-      counts: '{hosts} host, {tasks} task',
-      grid: 'Griglia',
-      timeline: 'Cronologia',
-      host: 'Host',
-      task: 'Task',
-      notRun: 'non eseguito',
       seconds: '{n} s',
-      total: 'Totale: {n} s',
       result_ok: 'ok',
       result_changed: 'modificato',
       result_failed: 'fallito',
       result_unreachable: 'irraggiungibile',
       result_skipped: 'saltato',
-      recap_ok: 'ok',
-      recap_changed: 'modificati',
-      recap_failures: 'falliti',
-      recap_unreachable: 'irraggiungibili',
-      recap_skipped: 'saltati',
-      recap_rescued: 'recuperati',
-      recap_ignored: 'ignorati',
     },
     extravars: 'Variabili extra',
     artifacts: 'Artefatti',

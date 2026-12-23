@@ -2,8 +2,8 @@
 /*                                                                */
 /*  useFullscreen : a panel shown over the whole window and back, */
 /*  the workflow graph's and a job's data panels' (extravars,     */
-/*  artifacts, hosts and tasks) : Esc or the panel's button       */
-/*  closes it, and the page under it does not scroll meanwhile.   */
+/*  artifacts) : Esc or the panel's button closes it, and the     */
+/*  page under it does not scroll meanwhile.                      */
 /*                                                                */
 /******************************************************************/
 import { ref, watch, onBeforeUnmount } from 'vue';

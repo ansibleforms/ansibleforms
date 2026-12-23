@@ -569,14 +569,14 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
     </div>
     <!-- an output : its panel, the toolbar on top, then numbered lines in a gutter -->
     <!-- a job's output : its panel as the page draws it (measured) - the toolbar, 46px, its title
-         and its six buttons (Apply filter, Show extravars, Show artifacts, Hosts and tasks, Copy,
+         and its five buttons (Apply filter, Show extravars, Show artifacts, Copy,
          Download : 155 by 33, 8px apart), the run's first line, then the playbook's section head,
          46px, its name, count and status, its two buttons (Copy, Download : 151 by 33), then its
          lines -->
     <div v-else-if="shape === 'output'" class="af-sk-panel af-sk-output">
       <div class="af-sk-out-bar">
         <div class="af-sk af-sk-cell" style="width: 9rem"></div>
-        <span v-for="i in 6" :key="i" class="af-sk af-sk-out-btn" :class="{ 'ms-auto': i === 1 }"></span>
+        <span v-for="i in 5" :key="i" class="af-sk af-sk-out-btn" :class="{ 'ms-auto': i === 1 }"></span>
       </div>
       <div class="af-sk-lines af-sk-out-first">
         <div class="af-sk-code">
