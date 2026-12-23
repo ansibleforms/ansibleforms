@@ -348,6 +348,23 @@ describe("an RTE's settings from its runner page", async () => {
   });
 });
 
+describe("an approved job handed over", () => {
+  test("its id is a number, whatever the request gave: the runner's answer is looked up by number", async () => {
+    const { kick, sessions, waiting } = await import("../src/runners/rteHub.js");
+    // a full runner : the job waits, kept by its id
+    const runner = { name: "dmz-1", type: "rte" };
+    sessions.set("dmz-1", { rteId: "rte-host-8000", runner, hello: {}, health: { capacity: { free: 0, running: 1 } }, session: { open: true } });
+    try {
+      kick("776", runner);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.deepEqual([...waiting.keys()], [776]);
+    } finally {
+      waiting.clear();
+      sessions.delete("dmz-1");
+    }
+  });
+});
+
 describe("an item that could not be stored", async () => {
   const { onItem } = await import("../src/runners/rteHub.js");
 

@@ -1799,10 +1799,13 @@ async function syncPauses(ready, ids, byName) {
  * runner's socket (else the holder sends it at its next round of runnerDispatch).
  *
  * Args:
- *   jobId (number): the job.
+ *   id (number|string): the job.
  *   runner (object): its runner.
  */
-export function kick(jobId, runner) {
+export function kick(id, runner) {
+  // an approved job comes with its id as the request's path had it, a text : the runner's answer is
+  // looked up by number, and would never be found
+  const jobId = Number(id);
   const entry = sessions.get(runner.name);
   if (canRun(entry) && !claims.has(jobId)) {
     sendJob(jobId, entry).catch((e) => logger.error(`Job ${jobId}: handing it to runner '${runner.name}' failed: ${e.message}`));
