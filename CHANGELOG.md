@@ -817,14 +817,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Translations (en, de, fr, es, it, nl)
 -   new environment var DEFAULT_LANGUAGE (if no client cookie preference is passed)
 -   New `wizard:` property on forms: render a sequence of reusable subforms as numbered steps with Back/Next navigation, per-step validation, optional `defaultModel` prefix to namespace each step's output, optional steps with `when:` visibility expressions, and a `summary` step that shows a read-only review of the merged extravars before submit. Cross-step references work via `$(__parent__.<stepname>.<field>)`.
--   Full editor repository integration (#414) - tx to blaipr
--   Custom logo uploader in the admin panel (#457) - tx to blaipr
+-   Full editor repository integration (#414), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Custom logo uploader in the admin panel (#457), **thanks to [@blaipr](https://github.com/blaipr)**
 
 ### Security
 
--   Fix authentication bypass via hard-coded default JWT signing secret (GHSA-g27f-cjvv-42rf) - tx to blaipr
--   Fix OS command injection in repository git operations (GHSA-56pr-p4x6-mwm6) - tx to blaipr
--   Fix stored cross-site scripting in job output and form fields (GHSA-wcmj-wqvw-6c88) - tx to blaipr
+-   Fix authentication bypass via hard-coded default JWT signing secret (GHSA-g27f-cjvv-42rf), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Fix OS command injection in repository git operations (GHSA-56pr-p4x6-mwm6), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Fix stored cross-site scripting in job output and form fields (GHSA-wcmj-wqvw-6c88), **thanks to [@blaipr](https://github.com/blaipr)**
 
 ### Fixed
 
@@ -832,16 +832,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   a bunch of minor security fixes (injection, try/catch, etc...)
 -   evalDefault in subform (#451)
 -   mask pw in yaml field (#450)
--   show output for AWX workflow (#420) (huge thanks to blaipr for the fix)
--   run AF under a sub path (#106) (huge thanks to blaipr for the fix)
--   Guard forms-repo write lock against status wedge on transient race (#459) - tx to blaipr
--   Use localhost and env var for Vite dev proxy target (#465) - tx to blaipr
--   Remove dead server build scripts and unused deps (`npm-run-all`, `rimraf`) (#466) - tx to blaipr
--   Make .mjs tests vitest-compatible and fix AWX abort test failures (#467) - tx to blaipr
--   Fix password field validation checking wrong dirty state on login page (#468) - tx to blaipr
--   Redirect to home when router guards deny access instead of blank page (#469) - tx to blaipr
--   Remove unused `jsonwebtoken` from client dependencies (#470) - tx to blaipr
--   Add `unhandledRejection` handler and log uncaught errors via winston (#471) - tx to blaipr
+-   show output for AWX workflow (#420), **thanks to [@blaipr](https://github.com/blaipr)**
+-   run AF under a sub path (#106), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Guard forms-repo write lock against status wedge on transient race (#459), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Use localhost and env var for Vite dev proxy target (#465), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Remove dead server build scripts and unused deps (`npm-run-all`, `rimraf`) (#466), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Make .mjs tests vitest-compatible and fix AWX abort test failures (#467), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Fix password field validation checking wrong dirty state on login page (#468), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Redirect to home when router guards deny access instead of blank page (#469), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Remove unused `jsonwebtoken` from client dependencies (#470), **thanks to [@blaipr](https://github.com/blaipr)**
+-   Add `unhandledRejection` handler and log uncaught errors via winston (#471), **thanks to [@blaipr](https://github.com/blaipr)**
 
 ## [6.2.0] - 2026-05-26
 
@@ -1004,7 +1004,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   approval message placeholder
 -   small visual job issue
--   OIDC login, thanks to [@theymademedothat](https://github.com/theymademedothat)
+-   OIDC login, **thanks to [@theymademedothat](https://github.com/theymademedothat)**
 -   Password decrypt issue with mail settings
 -   fixed credential cache issue
 
@@ -1062,7 +1062,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   verbose was not working well
 -   textarea field in table field
 -   placeholder (issue 320)
--   scrollbar (issue 318), thanks to [@jahovi](https://github.com/jahovi)
+-   scrollbar (issue 318), **thanks to [@jahovi](https://github.com/jahovi)**
 -   EntraId groups (issue 316)
 -   Add icon not allowed to radio
 -   Fixed encryption key length check
@@ -1135,7 +1135,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 -   Regex in repo's
--   Jwt token issuer added (use env variable ACCESS_TOKEN_ISSUER), thanks to [@le-martre](https://github.com/le-martre)
+-   Jwt token issuer added (use env variable ACCESS_TOKEN_ISSUER), **thanks to [@le-martre](https://github.com/le-martre)**
 -   maxBuffer causing abort by operator, adding PROCESS_MAX_BUFFER variable. // <https://github.com/ansibleguy76/ansibleforms/issues/247>
 
 ### Changed
@@ -1222,9 +1222,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   Now allowing string (credential name) or array (of names) as dbConfig (dbtype is fetched from the database, with mysql fallback)
     When using array, the resultsets are merged.
--   Added ytt implementation to template yaml files, thanks to [@mdaugs](https://github.com/mdaugs)
+-   Added ytt implementation to template yaml files, **thanks to [@mdaugs](https://github.com/mdaugs)**
 -   Vault credentials, pass a vault password to ansible playbook.
--   OIDC authentication, thanks to [@mdaugs](https://github.com/mdaugs)
+-   OIDC authentication, **thanks to [@mdaugs](https://github.com/mdaugs)**
 -   Ansibleforms will now wait for mysql to be ready before initializing
 
 ### Changed
@@ -1236,7 +1236,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   radio button errors
 -   some issue with the designer when a field without name was added
--   multistep was always successfull, thanks to [@mdaugs](https://github.com/mdaugs)
+-   multistep was always successfull, **thanks to [@mdaugs](https://github.com/mdaugs)**
 -   using cookie session instead express session
 
 ## [5.0.1] - 2024-04-10
