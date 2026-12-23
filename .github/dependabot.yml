@@ -5,7 +5,6 @@ version: 2
 
 # Dependabot proposes every version, majors included, on main : a major carries breaking
 # changes, so its pull request is read against the dependency's changelog before it is merged.
-# The maintenance line (release/6.x, below) takes patch updates only.
 # Updates are never grouped : every dependency gets its own pull request, so each one can be
 # reviewed, tested and reverted on its own.
 #
@@ -58,47 +57,3 @@ updates:
     commit-message:
       prefix: build
       include: scope
-
-  # The maintenance line (release/6.x) : patch updates only - a minor of a dependency is
-  # no business of a patch release. Dependabot reads this file from main only, so the
-  # entries for the other branch live here.
-  - package-ecosystem: npm
-    open-pull-requests-limit: 100
-    directory: /client
-    target-branch: release/6.x
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: build
-      include: scope
-    ignore:
-      - dependency-name: '*'
-        update-types: ['version-update:semver-major', 'version-update:semver-minor']
-
-  - package-ecosystem: npm
-
-    open-pull-requests-limit: 100
-    directory: /server
-    target-branch: release/6.x
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: build
-      include: scope
-    ignore:
-      - dependency-name: '*'
-        update-types: ['version-update:semver-major', 'version-update:semver-minor']
-
-  - package-ecosystem: docker
-
-    open-pull-requests-limit: 100
-    directory: /
-    target-branch: release/6.x
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: build
-      include: scope
-    ignore:
-      - dependency-name: '*'
-        update-types: ['version-update:semver-major', 'version-update:semver-minor']

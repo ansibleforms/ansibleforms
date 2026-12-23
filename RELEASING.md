@@ -5,9 +5,8 @@ For maintainers. Contributors only need [CONTRIBUTING.md](CONTRIBUTING.md).
 Everything below runs in GitHub Actions. Nothing is built or pushed from a laptop, and no
 version number or changelog line is ever typed by hand.
 
-There are two release lines: `main` (the newest major, 7) and `release/6.x` (patches of
-the previous one). Everything below works the same on both; each
-branch has its own release pull request, manifest and `CHANGELOG.md`.
+Releases are made from `main` only. AnsibleForms 6 is no longer maintained: its branch, `release/6.x`,
+and its images stay as they are.
 
 ## How a release happens
 
@@ -47,8 +46,7 @@ version.
 
 ### Changing the changelog wording before a release
 
-Edit `CHANGELOG.md` on the release pull request's branch (`release-please--branches--main`,
-or `release-please--branches--release/6.x`) and push. Once the release exists, you can also edit the GitHub release notes directly.
+Edit `CHANGELOG.md` on the release pull request's branch (`release-please--branches--main`) and push. Once the release exists, you can also edit the GitHub release notes directly.
 
 That edit is lost when release-please rebuilds the branch after the next merge. A merged pull
 request with the wrong title (a `feat:` that should be a `fix:`, which bumps the minor
@@ -140,13 +138,6 @@ from this repository's `server/` : its CONTRIBUTING.md says how.
   check builds both architectures too, as ansibleforms/rte does for the RTE images.
 - The controller (`Dockerfile`) needs only node, git, ssh, the mariadb client
   and ytt, and builds from `node:26-trixie-slim` (pinned by digest, moved by Dependabot).
-
-## A patch release of 6.x
-
-Open the fix against `release/6.x` (see CONTRIBUTING.md: fix on main first, then
-cherry-pick). release-please keeps a "chore: release 6.5.x" pull request open on that
-branch; merging it releases and publishes, exactly like on main. Its config bumps the patch
-only, so a stray `feat:` cannot make a 6.6.0.
 
 ## Setup this depends on
 
