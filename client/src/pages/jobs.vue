@@ -86,8 +86,8 @@ const fitKey = computed(
 );
 const showExtraVars = ref(false);
 const showArtifacts = ref(false);
-// a playbook job's structured events (AppJobEvents) : read with the job, shown on demand
-const { jobEvents, showEvents, loadEvents } = useJobEvents();
+// a job's structured events, read with the job : its output's result lines open their details
+const { jobEvents, loadEvents } = useJobEvents();
 const hide = ref(false);
 const collapsed = ref({});
 const showDelete = ref(false);
@@ -2113,16 +2113,6 @@ onMounted(async () => {
                     <FaIcon :icon="showArtifacts ? 'square-poll-horizontal' : 'square-poll-vertical'" />
                     {{ showArtifacts ? t('jobs.hideArtifacts') : t('jobs.showArtifacts') }}
                   </button>
-                  <!-- a playbook's hosts and tasks, from its structured events -->
-                  <button
-                    v-if="jobEvents.length"
-                    type="button"
-                    class="af-tool-btn"
-                    :class="{ active: showEvents }"
-                    @click="showEvents = !showEvents"
-                  >
-                    <FaIcon icon="table-cells" />{{ t('jobs.events.button') }}
-                  </button>
                   <button type="button" class="af-tool-btn" :title="t('jobs.copyOutput')" @click="copyOutput">
                     <FaIcon icon="copy" />{{ t('jobs.copyOutput') }}
                   </button>
@@ -2143,8 +2133,6 @@ onMounted(async () => {
                   showArtifacts = false;
                 "
               />
-              <!-- the hosts and tasks, when shown : under the toolbar, above the output -->
-              <AppJobEvents v-if="showEvents && jobEvents.length" :events="jobEvents" @close="showEvents = false" />
               <div ref="outputBody" class="row g-0 af-output-body">
                 <div class="col">
                   <!-- a multistep job's titles fold their output (click, Enter, Space), as the

@@ -58,7 +58,7 @@ describe("an AWX job's output lines and its events", () => {
     const detailed = events.filter((e) => e.detailed);
     expect(detailed.length).toBeGreaterThan(20);
     // ansible prints no line for a loop's whole result (its items have theirs) nor for an
-    // include (included: web for h1, h2) : as on an RTE, those open from the Hosts and tasks panel
+    // include (included: web for h1, h2) : as on an RTE, those have no line to open
     const unopened = detailed.filter((e) => !opened.has(e.order));
     expect(unopened.map((e) => [e.task, e.host])).toEqual([
       ['Loop items', 'h1'],

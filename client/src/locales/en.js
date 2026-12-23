@@ -3656,7 +3656,7 @@ export default {
     removeFilter: 'Remove filter',
     copyOutput: 'Copy output',
     downloadOutput: 'Download output',
-    // a playbook's structured events : the hosts-and-tasks panel (AppJobEvents)
+    // a host's result, in its details (AppTaskResult)
     // a host's result of a task, its line of the output clicked (AppTaskResult)
     taskResult: {
       title: 'Task result',
@@ -3676,28 +3676,12 @@ export default {
       stderr: 'Standard error',
     },
     events: {
-      button: 'Hosts and tasks',
-      title: 'Hosts and tasks',
-      counts: '{hosts} hosts, {tasks} tasks',
-      grid: 'Grid',
-      timeline: 'Timeline',
-      host: 'Host',
-      task: 'Task',
-      notRun: 'not run',
       seconds: '{n} s',
-      total: 'Total: {n} s',
       result_ok: 'ok',
       result_changed: 'changed',
       result_failed: 'failed',
       result_unreachable: 'unreachable',
       result_skipped: 'skipped',
-      recap_ok: 'ok',
-      recap_changed: 'changed',
-      recap_failures: 'failed',
-      recap_unreachable: 'unreachable',
-      recap_skipped: 'skipped',
-      recap_rescued: 'rescued',
-      recap_ignored: 'ignored',
     },
     extravars: 'Extravars',
     artifacts: 'Artifacts',

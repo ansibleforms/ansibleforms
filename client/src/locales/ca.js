@@ -3793,7 +3793,7 @@ export default {
     removeFilter: 'Treu el filtre',
     copyOutput: 'Copia la sortida',
     downloadOutput: 'Baixa la sortida',
-    // a playbook's structured events : the hosts-and-tasks panel (AppJobEvents)
+    // a host's result, in its details (AppTaskResult)
     // a host's result of a task, its line of the output clicked (AppTaskResult)
     taskResult: {
       title: 'Resultat de la tasca',
@@ -3813,28 +3813,12 @@ export default {
       stderr: 'Error estàndard',
     },
     events: {
-      button: 'Hosts i tasques',
-      title: 'Hosts i tasques',
-      counts: '{hosts} hosts, {tasks} tasques',
-      grid: 'Graella',
-      timeline: 'Cronologia',
-      host: 'Host',
-      task: 'Tasca',
-      notRun: 'no executada',
       seconds: '{n} s',
-      total: 'Total: {n} s',
       result_ok: 'ok',
       result_changed: 'canviat',
       result_failed: 'fallit',
       result_unreachable: 'inaccessible',
       result_skipped: 'omès',
-      recap_ok: 'ok',
-      recap_changed: 'canviats',
-      recap_failures: 'fallits',
-      recap_unreachable: 'inaccessibles',
-      recap_skipped: 'omesos',
-      recap_rescued: 'rescatats',
-      recap_ignored: 'ignorats',
     },
     extravars: 'Extravars',
     artifacts: 'Artefactes',

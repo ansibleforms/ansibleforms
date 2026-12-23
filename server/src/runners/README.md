@@ -97,7 +97,7 @@ the RTE's `RTE_TOKEN`, its url the inbound RTE's address.
 | `rte/events.js`, `rte/callback_plugins/af_events.py` | The structured events: the callback plugin writes one JSON line per play, task and host result (`AF_EVENTS_FILE`) ; the tail hands them on in order. |
 | `rte/jobio-db.js` | The job's I/O in database mode (deprecated): the database read and written by the RTE. |
 | `lib/jobFiles.js` | The controller packs a job's playbooks folder and inventories as tar.gz bundles named by a hash of their content. |
-| `models/jobEvent.model.js`, `models/runnerJoinToken.model.js` | `job_events` (the Hosts and tasks panel) ; the join tokens, stored hashed. |
+| `models/jobEvent.model.js`, `models/runnerJoinToken.model.js` | `job_events` (the details a result line of the output opens) ; the join tokens, stored hashed. |
 | `rte/server.js` | The RTE in database mode (deprecated): its API, the job claim, its own clean-up. |
 | `rte/ansible-core.js` | The one place a playbook runs: `runAnsibleJob`, `buildAnsibleArgs` (no shell), `executeCommand` (process group, abort flag, output limit, job log). |
 | `models/runner.model.js` | The `runners` table: per-type validation, one default per type, masked secrets. |

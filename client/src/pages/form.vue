@@ -675,8 +675,8 @@ async function toggleFormStar() {
 const hideForm = ref(false); // possible action to hide form onsubmit for example
 const formdata = ref({}); // the eventual object sent to the api in the correct hierarchy
 const showExtraVars = ref(false); // flag to show/hide extravars
-// a playbook job's structured events (AppJobEvents) : read with the job, shown on demand
-const { jobEvents, showEvents, loadEvents } = useJobEvents();
+// a job's structured events, read with the job : its output's result lines open their details
+const { jobEvents, loadEvents } = useJobEvents();
 // the run's artifacts shown over its output (its toolbar's Show artifacts)
 const showRunArtifacts = ref(false);
 const job = ref({}); // holds the job data
@@ -2663,16 +2663,6 @@ onBeforeUnmount(() => {
                   <FaIcon :icon="filterOutput ? 'filter-circle-xmark' : 'filter'" />
                   {{ filterOutput ? t('jobs.removeFilter') : t('jobs.applyFilter') }}
                 </button>
-                <!-- a playbook's hosts and tasks, from its structured events, as on the job's page -->
-                <button
-                  v-if="jobEvents.length"
-                  type="button"
-                  class="af-tool-btn"
-                  :class="{ active: showEvents }"
-                  @click="showEvents = !showEvents"
-                >
-                  <FaIcon icon="table-cells" />{{ t('jobs.events.button') }}
-                </button>
                 <button type="button" class="af-tool-btn" @click="copyOutput">
                   <FaIcon icon="copy" />{{ t('jobs.copyOutput') }}
                 </button>
@@ -2693,8 +2683,6 @@ onBeforeUnmount(() => {
               @copy="(value, asYaml) => clip(value, false, asYaml)"
               @close="showRunArtifacts = false"
             />
-            <!-- the hosts and tasks, over its output -->
-            <AppJobEvents v-if="showEvents && jobEvents.length" :events="jobEvents" @close="showEvents = false" />
             <div class="row g-0 af-output-body">
               <div class="col">
                 <AppAnsibleOutput

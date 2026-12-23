@@ -3773,7 +3773,7 @@ export default {
     removeFilter: 'Usuń filtr',
     copyOutput: 'Kopiuj wynik',
     downloadOutput: 'Pobierz wynik',
-    // a playbook's structured events : the hosts-and-tasks panel (AppJobEvents)
+    // a host's result, in its details (AppTaskResult)
     // a host's result of a task, its line of the output clicked (AppTaskResult)
     taskResult: {
       title: 'Wynik zadania',
@@ -3793,28 +3793,12 @@ export default {
       stderr: 'Standardowy błąd',
     },
     events: {
-      button: 'Hosty i zadania',
-      title: 'Hosty i zadania',
-      counts: 'Hosty: {hosts}, zadania: {tasks}',
-      grid: 'Siatka',
-      timeline: 'Oś czasu',
-      host: 'Host',
-      task: 'Zadanie',
-      notRun: 'nie uruchomiono',
       seconds: '{n} s',
-      total: 'Razem: {n} s',
       result_ok: 'ok',
       result_changed: 'zmienione',
       result_failed: 'nieudane',
       result_unreachable: 'nieosiągalny',
       result_skipped: 'pominięte',
-      recap_ok: 'ok',
-      recap_changed: 'zmienione',
-      recap_failures: 'nieudane',
-      recap_unreachable: 'nieosiągalne',
-      recap_skipped: 'pominięte',
-      recap_rescued: 'uratowane',
-      recap_ignored: 'zignorowane',
     },
     extravars: 'Extravars',
     artifacts: 'Artefakty',

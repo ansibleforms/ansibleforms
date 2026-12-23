@@ -1,8 +1,9 @@
 /******************************************************************/
 /*                                                                */
-/*  A playbook job's structured events, for the hosts-and-tasks   */
-/*  panel (components/AppJobEvents.vue) : read with the job,      */
-/*  shown on demand. A job's page and the form's output use it.   */
+/*  A playbook job's structured events, read with the job : its   */
+/*  output's result lines open their details by them              */
+/*  (components/AppAnsibleOutput.vue). A job's page and the       */
+/*  form's output use it.                                         */
 /*  A playbook run on an RTE has them, and a job run on AWX, AAP  */
 /*  or Ascender (an awx job, read from AWX's job events).         */
 /*                                                                */
@@ -14,15 +15,14 @@ import axios from 'axios';
 const EVENT_JOB_TYPES = new Set(['ansible', 'awx']);
 
 /**
- * The events of the job shown, and whether their panel is open.
+ * The events of the job shown.
  *
  * Returns:
- *   { jobEvents: Ref<object[]>, showEvents: Ref<boolean>, loadEvents: function }:
- *     loadEvents(id, jobType) reads them again ; another job starts with none and the panel closed.
+ *   { jobEvents: Ref<object[]>, loadEvents: function }:
+ *     loadEvents(id, jobType) reads them again ; another job starts with none.
  */
 export function useJobEvents() {
   const jobEvents = ref([]);
-  const showEvents = ref(false);
   let eventsOf = null;
 
   /**
@@ -36,18 +36,17 @@ export function useJobEvents() {
     if (eventsOf !== id) {
       eventsOf = id;
       jobEvents.value = [];
-      showEvents.value = false;
     }
     if (!id || (jobType && !EVENT_JOB_TYPES.has(jobType))) return;
     try {
       const res = await axios.get(`/api/v2/job/${id}/events`);
       if (eventsOf === id) jobEvents.value = res.data?.records || [];
     } catch {
-      // none, or an older server : no panel
+      // none, or an older server : its lines open nothing
     }
   }
 
-  return { jobEvents, showEvents, loadEvents };
+  return { jobEvents, loadEvents };
 }
 
 export default useJobEvents;

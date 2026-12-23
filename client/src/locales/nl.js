@@ -3715,7 +3715,7 @@ export default {
     removeFilter: 'Filter verwijderen',
     copyOutput: 'Uitvoer kopiëren',
     downloadOutput: 'Uitvoer downloaden',
-    // a playbook's structured events : the hosts-and-tasks panel (AppJobEvents)
+    // a host's result, in its details (AppTaskResult)
     // a host's result of a task, its line of the output clicked (AppTaskResult)
     taskResult: {
       title: 'Resultaat van de taak',
@@ -3735,28 +3735,12 @@ export default {
       stderr: 'Standaardfout',
     },
     events: {
-      button: 'Hosts en taken',
-      title: 'Hosts en taken',
-      counts: '{hosts} hosts, {tasks} taken',
-      grid: 'Raster',
-      timeline: 'Tijdlijn',
-      host: 'Host',
-      task: 'Taak',
-      notRun: 'niet uitgevoerd',
       seconds: '{n} s',
-      total: 'Totaal: {n} s',
       result_ok: 'ok',
       result_changed: 'gewijzigd',
       result_failed: 'mislukt',
       result_unreachable: 'onbereikbaar',
       result_skipped: 'overgeslagen',
-      recap_ok: 'ok',
-      recap_changed: 'gewijzigd',
-      recap_failures: 'mislukt',
-      recap_unreachable: 'onbereikbaar',
-      recap_skipped: 'overgeslagen',
-      recap_rescued: 'gered',
-      recap_ignored: 'genegeerd',
     },
     extravars: 'Extravars',
     artifacts: 'Artifacts',

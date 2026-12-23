@@ -48,7 +48,7 @@ onMounted(async () => {
 
 // its status : a host's result type, or a loop item's own
 const status = computed(() => (event.value?.type === 'item' ? event.value?.data?.status : event.value?.type) || '');
-// each status its pill's colour (the hosts and tasks panel's)
+// each status its pill's colour
 const PILLS = {
   ok: 'af-pill-green',
   changed: 'af-pill-amber',
