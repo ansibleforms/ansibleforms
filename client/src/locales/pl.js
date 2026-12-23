@@ -3813,6 +3813,8 @@ export default {
     startTime: 'Czas rozpoczęcia',
     endTime: 'Czas zakończenia',
     pauseTime: 'Czas wstrzymania',
+    trace: 'Ślad',
+    copyTrace: 'Kopiuj id śladu',
     jobTitle: 'Zadanie {id}',
     output: 'Wynik',
     launchedBy: 'Uruchomione przez',

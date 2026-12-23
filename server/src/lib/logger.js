@@ -23,6 +23,7 @@ const getTimestamp = () => {
 const withRequest = winston.format((info) => {
   const ctx = currentRequest();
   if (ctx?.requestId) info.requestId = ctx.requestId;
+  if (ctx?.traceId) info.traceId = ctx.traceId;
   return info;
 });
 const requestSuffix = (info) => (info.requestId ? ` [req ${info.requestId}]` : '');
@@ -57,6 +58,7 @@ const jsonLine = (info) => JSON.stringify({
   level: info.level,
   message: info.message,
   ...(info.requestId ? { requestId: info.requestId } : {}),
+  ...(info.traceId ? { traceId: info.traceId } : {}),
   ...PROCESS_FIELDS,
 });
 

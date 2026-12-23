@@ -622,7 +622,7 @@ const SCHEMA_MANIFEST = {
              'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
              'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
-             'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
+             'system_task_runs', 'job_checkpoints', 'job_trace_marks', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
   },
   patches: {
     patchVersion4: { columns: ['ldap.groups_search_base', 'ldap.groups_attribute', 'ldap.group_class',
@@ -663,7 +663,7 @@ const SCHEMA_MANIFEST = {
     patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
-                              'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
+                              'system_task_runs', 'job_checkpoints', 'job_trace_marks', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
                      columns: ['job_events.result', 'jobs.workflow_hash', 'jobs.image', 'stored_jobs.visibility', 'runners.rte_mode', 'runners.enabled', 'schedule.enabled', 'runners.pending', 'runners.pending_since', 'runners.pending_info', 'runners.rte_cert_sha256', 'runners.rte_max_jobs', 'runners.rte_cache_mb', 'runners.rte_files', 'runners.rte_drain_seconds', 'runners.rte_image', 'runners.rte_default_image', 'schedule.owner', 'credentials.secret_store', 'credentials.secret_ref', 'settings.vault_env_imported_at', 'settings.syslog_env_imported_at', 'jobs.runner', 'jobs.runner_kind', 'jobs.runner_job_url',
                                'runners.username', 'runners.password', 'runners.use_credentials', 'runners.node_id', 'jobs.job_log', 'jobs.status_message', 'jobs.status_detail',
                                'jobs.tracker', 'repositories.claim_node', 'repositories.claim_since',
@@ -702,7 +702,7 @@ const SCHEMA_MANIFEST = {
                                'runners.server_version_at',
                                'schedule.ends', 'schedule.end_at', 'schedule.end_count', 'schedule.end_action',
                                'schedule.run_count', 'schedule.remove_after_run',
-                               'jobs.schedule_id', 'jobs.check_mode', 'system_task_runs.launched_by',
+                               'jobs.schedule_id', 'jobs.check_mode', 'jobs.trace_id', 'system_task_runs.launched_by',
                                'jobs.pause_requested', 'jobs.paused_by', 'jobs.paused_at', 'jobs.pause_state', 'jobs.resumable', 'jobs.paused_seconds',
                                'oauth2_providers.audience', 'oauth2_providers.username_claim', 'oauth2_providers.groups_claim',
                                ...ENABLED_TABLES.map((table) => `${table}.enabled`)],
@@ -1392,6 +1392,10 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("jobs", "check_mode", "tinyint(4)", true, "0"), messages, success, failed);
   const checkpoints = fs.readFileSync(`${__dirname}/../db/create_job_checkpoints_table.sql`);
   await checkPromise(addTable("job_checkpoints", checkpoints.toString()), messages, success, failed);
+  // a job's OpenTelemetry trace (lib/tracing.js) : its id, and the phases it went through until it is sent
+  await checkPromise(addColumn("jobs", "trace_id", "char(32)", true, "NULL"), messages, success, failed);
+  const traceMarks = fs.readFileSync(`${__dirname}/../db/create_job_trace_marks_table.sql`);
+  await checkPromise(addTable("job_trace_marks", traceMarks.toString()), messages, success, failed);
   // the forms each user starred (the forms page's Favourites, models/favouriteForm.model.js)
   const favourites = fs.readFileSync(`${__dirname}/../db/create_favourite_forms_table.sql`);
   await checkPromise(addTable("favourite_forms", favourites.toString()), messages, success, failed);

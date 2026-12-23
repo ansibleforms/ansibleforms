@@ -36,7 +36,7 @@ describe("the playbook environment", () => {
     // PATH is the system's : read to find a program (Cmd.isAvailable), and a playbook keeps it ;
     // so are the proxy settings an outbound RTE dials the app through
     const SYSTEM = new Set(["PATH", "HTTPS_PROXY", "NO_PROXY"]);
-    expect([...read].filter((n) => !APP_ENV.has(n) && !n.startsWith("MYSQL_") && !SYSTEM.has(n))).toEqual([]);
+    expect([...read].filter((n) => !APP_ENV.has(n) && !n.startsWith("MYSQL_") && !n.startsWith("OTEL_") && !SYSTEM.has(n))).toEqual([]);
   });
 
   test("every documented environment variable is left out", () => {
@@ -51,6 +51,9 @@ describe("the playbook environment", () => {
     };
     walk(help[0]);
     expect(names.length).toBeGreaterThan(50);
-    expect(names.filter((n) => !APP_ENV.has(n))).toEqual([]);
+    // the OpenTelemetry ones are the controller's (lib/tracing.js) : set on a runner, they are for
+    // Ansible's own opentelemetry callback, which reads the same names
+    expect(names.filter((n) => !APP_ENV.has(n) && !n.startsWith("OTEL_"))).toEqual([]);
+    expect(playbookEnv({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318" })).toEqual({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318" });
   });
 });

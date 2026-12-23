@@ -24,6 +24,7 @@ const hub = () => import("./rteHub.js");
 import { resolveJobSecrets, withPasswords } from "../lib/jobSecrets.js";
 import { openPasswords } from "../lib/jobPasswords.js";
 import { sealJobSecrets } from "../lib/sealedSecrets.js";
+import { markJob } from "../lib/tracing.js";
 
 // the extra variable a database-mode RTE gets a job's form passwords under, for its output's mask
 // (outputMask.js collectSecrets : "password" in its name)
@@ -288,6 +289,7 @@ export default {
     }
     try {
       await handOver(rte, jobId, sealed);
+      await markJob(jobId, "started");
     } catch (err) {
       // the RTE refused it (4xx) : it is not running. No answer at all (a timeout, a reset
       // connection) may come after the RTE claimed and started it : then follow it, never

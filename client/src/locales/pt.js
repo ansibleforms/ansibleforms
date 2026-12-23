@@ -3760,6 +3760,8 @@ export default {
     startTime: 'Hora de início',
     endTime: 'Hora de fim',
     pauseTime: 'Hora de pausa',
+    trace: 'Rastreio',
+    copyTrace: 'Copiar o id do rastreio',
     jobTitle: 'Tarefa {id}',
     output: 'Saída',
     launchedBy: 'Iniciado por',

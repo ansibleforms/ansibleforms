@@ -10,6 +10,7 @@ import Job from "../models/job.model.js";
 import Runner from "../models/runner.model.js";
 import { getRunner, RUNNERS } from "../runners/index.js";
 import { nodeId } from "./role.js";
+import { markJob } from "./tracing.js";
 
 // how far back an abandoned job is followed again : the runner keeps its jobs much longer, but a
 // job abandoned before that is one the hourly sweep gave up on (Job.abandon), not a restart
@@ -65,7 +66,9 @@ export async function claim(job, self = nodeId) {
     "UPDATE AnsibleForms.`jobs` SET status='running', tracker=? WHERE id=? AND status='abandoned' AND `end` IS NULL AND tracker <=> ?",
     [self, job.id, job.tracker ?? null]
   );
-  return (res?.affectedRows || 0) > 0;
+  const taken = (res?.affectedRows || 0) > 0;
+  if (taken) await markJob(job.id, "running");
+  return taken;
 }
 
 /**

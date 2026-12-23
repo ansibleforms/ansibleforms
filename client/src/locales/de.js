@@ -3785,6 +3785,8 @@ export default {
     startTime: 'Startzeit',
     endTime: 'Endzeit',
     pauseTime: 'Pausenzeit',
+    trace: 'Trace',
+    copyTrace: 'Trace-ID kopieren',
     jobTitle: 'Job {id}',
     output: 'Ausgabe',
     launchedBy: 'Gestartet von',

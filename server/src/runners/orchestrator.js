@@ -13,6 +13,7 @@ import { runnerKind, RUNNER_TYPE_OF } from "../lib/jobTypes.js";
 import { openPasswords } from "../lib/jobPasswords.js";
 import { registerJobSecrets, forgetJobSecrets } from "../lib/outputMask.js";
 import { isCheckRun, productWithoutCheck, noCheckMode } from "../lib/checkMode.js";
+import { markJob } from "../lib/tracing.js";
 
 function getTimestamp() {
   return moment.utc(Date.now()).format("YYYY-MM-DD HH:mm:ss");
@@ -153,6 +154,9 @@ export async function dispatch({ jobId, jobType, formType, extravars, credential
   // and what it is (jenkins, aap ...) : the jobs list says where the job ran, whatever becomes
   // of the runner later
   await mysql.do("UPDATE AnsibleForms.`jobs` SET runner=?, runner_kind=? WHERE id=?", [runner.row?.name || null, runnerKind(runner.row), jobId]);
+  // its trace (lib/tracing.js) : an RTE's job waits until one takes it ; the queue of any other
+  // product is its own, part of the run
+  await markJob(jobId, runner.row?.type === "rte" ? "queued" : "started");
   if (!opened) return runner.impl.launch({ jobId, jobType, extravars, credentialMap, runner: runner.row });
   // the runner adds its own to these ; a step's extravars do not follow the form's model paths
   registerJobSecrets(jobId, opened.secrets);

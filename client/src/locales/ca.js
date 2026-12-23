@@ -3833,6 +3833,8 @@ export default {
     startTime: "Hora d'inici",
     endTime: 'Hora de finalització',
     pauseTime: 'Hora de pausa',
+    trace: 'Traça',
+    copyTrace: "Copia l'id de la traça",
     jobTitle: 'Tasca {id}',
     output: 'Sortida',
     launchedBy: 'Llançat per',

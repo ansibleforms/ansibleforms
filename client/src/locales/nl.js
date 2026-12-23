@@ -3755,6 +3755,8 @@ export default {
     startTime: 'Starttijd',
     endTime: 'Eindtijd',
     pauseTime: 'Pauzetijd',
+    trace: 'Trace',
+    copyTrace: 'Trace-id kopiëren',
     jobTitle: 'Job {id}',
     output: 'Uitvoer',
     launchedBy: 'Gestart door',

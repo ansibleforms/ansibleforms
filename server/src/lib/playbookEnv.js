@@ -9,7 +9,8 @@
 /*  author the keys to every stored credential and the database.  */
 /*  Every variable the app reads is left out ; anything else an   */
 /*  operator set for playbooks (PATH, proxies, ANSIBLE_*, cloud   */
-/*  credentials) is passed as it was.                             */
+/*  credentials) is passed as it was. So are the OTEL_* ones : an */
+/*  RTE reads none itself, Ansible's opentelemetry callback does. */
 /*                                                                */
 /******************************************************************/
 

@@ -46,6 +46,7 @@ import {
 import { DialReport, describeDialFailure, failureLine, safeUrl, scrub, ago } from "../rte/socket/dialReport.js";
 import { startLoops, stopLoops } from "../lib/hubLoops.js";
 import { ENABLED } from "../lib/enabledRecords.js";
+import { markJob } from "../lib/tracing.js";
 
 // how long a lease lasts, renewed every 20 s while the socket is open
 const LEASE_SECONDS = 60;
@@ -1703,6 +1704,7 @@ async function handOver(jobId, entry) {
   if (res.claimed) {
     if (waiting.get(jobId) === wait) waiting.delete(jobId);
     logger.notice(`Job ${jobId}: runner '${name}' took it`);
+    await markJob(jobId, "started");
     return;
   }
   // not taken : the claim goes back, so it can be sent again (this node or the next holder)

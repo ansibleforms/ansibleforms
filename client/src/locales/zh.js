@@ -3608,6 +3608,8 @@ export default {
     startTime: '开始时间',
     endTime: '结束时间',
     pauseTime: '暂停时间',
+    trace: '追踪',
+    copyTrace: '复制追踪 ID',
     jobTitle: '作业 {id}',
     output: '输出',
     launchedBy: '启动者',

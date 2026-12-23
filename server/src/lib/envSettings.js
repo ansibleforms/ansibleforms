@@ -87,8 +87,9 @@ export const REFUSED = {
 // of the tasks that may be turned off (NIGHTLY_BACKUP_ENABLED and the like), beside their cron.
 // config.yaml's (CONFIG_PATH, ENABLE_CONFIG_IN_DATABASE) are deprecated since 7.11.0, its roles,
 // categories and constants moved into files of their own : read until 8.0, not shown.
+// the OTEL_* ones (lib/tracing.js) are set where every OpenTelemetry program reads them, the environment
 export const OWNED_ELSEWHERE =
-  /^(VAULT|MCP|LOG_COLOR|LOG_SYSLOG)_|^RTE_(?!(QUEUE_MINUTES|FILES_MAX_MB)$)|^(CONFIG_PATH|ENABLE_CONFIG_IN_DATABASE|ENABLE_(MCP|CHAT)|BASE_URL|AF_ROLE|CONTROLLER_URL|CONTROLLER_TLS_VERIFY|APP_URL|APP_TLS_VERIFY|ANSIBLE_PATH|PROCESS_MAX_BUFFER|LISTEN_HOST|DEFAULT_LANGUAGE|SHOW_DESIGNER|ADMIN_USERNAME|ADMIN_PASSWORD|REINIT_ADMIN|NODE_ENV|ALLOW_ENV_EDIT|YTT_LIB_DATA_\{dynamic\}|(TOKEN|AUDIT|JOB|STORED_JOB)_CLEANUP_(CRON|ENABLED)|NIGHTLY_BACKUP_(CRON|ENABLED)|ABANDONED_JOBS_CRON|DEAD_NODES_CRON|PAUSED_JOBS_CRON|SCHEDULE_ENDS_CRON|APPROVAL_TIMEOUTS_CRON|SCHEDULE_RESYNC_CRON|CONFIG_SEED_RELOAD_(CRON|SECONDS|ENABLED)|RUNNER_(DISPATCH|DIAL|PRUNE)_SECONDS)$/;
+  /^(VAULT|MCP|LOG_COLOR|LOG_SYSLOG|OTEL)_|^RTE_(?!(QUEUE_MINUTES|FILES_MAX_MB)$)|^(CONFIG_PATH|ENABLE_CONFIG_IN_DATABASE|ENABLE_(MCP|CHAT)|BASE_URL|AF_ROLE|CONTROLLER_URL|CONTROLLER_TLS_VERIFY|APP_URL|APP_TLS_VERIFY|ANSIBLE_PATH|PROCESS_MAX_BUFFER|LISTEN_HOST|DEFAULT_LANGUAGE|SHOW_DESIGNER|ADMIN_USERNAME|ADMIN_PASSWORD|REINIT_ADMIN|NODE_ENV|ALLOW_ENV_EDIT|YTT_LIB_DATA_\{dynamic\}|(TOKEN|AUDIT|JOB|STORED_JOB)_CLEANUP_(CRON|ENABLED)|NIGHTLY_BACKUP_(CRON|ENABLED)|ABANDONED_JOBS_CRON|DEAD_NODES_CRON|PAUSED_JOBS_CRON|SCHEDULE_ENDS_CRON|APPROVAL_TIMEOUTS_CRON|SCHEDULE_RESYNC_CRON|CONFIG_SEED_RELOAD_(CRON|SECONDS|ENABLED)|RUNNER_(DISPATCH|DIAL|PRUNE)_SECONDS)$/;
 
 // Names whose VALUE must never be sent to the client. A bare 'TOKEN' would be too broad -
 // ACCESS_TOKEN_EXPIRATION and ACCESS_TOKEN_ISSUER are not secrets and are worth seeing -
@@ -97,8 +98,9 @@ export const OWNED_ELSEWHERE =
 // file, not the key itself, and the path is useful to see. PASSWORD and SECRET are trailing
 // too, for the same reason : PASSWORD_MIN_LENGTH is a number, and it was hidden as a secret.
 // A trailing _PASSPHRASE is a password too : HTTPS_KEY_PASSPHRASE, the TLS key's.
+// So are the headers sent to an OpenTelemetry collector : they carry its token.
 // A General repository writes these only as ${ENV} references.
-export const SECRET_ENV_NAME = /_PASSWORD$|_PASSPHRASE$|_SECRET$|_TOKEN$|_SECRET_PREVIOUS$/;
+export const SECRET_ENV_NAME = /_PASSWORD$|_PASSPHRASE$|_SECRET$|_TOKEN$|_SECRET_PREVIOUS$|_OTLP_HEADERS$/;
 
 // The server's own variables : its database, its token and encryption secrets, its local admin, the
 // token RTEs join with, its metrics token, its TLS key's passphrase, and every variable it refuses to edit (REFUSED). A
@@ -107,7 +109,7 @@ export const SECRET_ENV_NAME = /_PASSWORD$|_PASSPHRASE$|_SECRET$|_TOKEN$|_SECRET
 // channel's url), the token secret making them an admin. The tokens an object is meant to carry
 // stay readable : an RTE's (RTE_TOKEN, the credential of its runner), the Vault's (VAULT_TOKEN, a
 // secret store's).
-const SERVER_OWN_VARIABLE = /^(DB_|ACCESS_TOKEN_|ENCRYPTION_|ADMIN_|MYSQL)|^(METRICS_TOKEN|RTE_JOIN_TOKEN|HTTPS_KEY_PASSPHRASE)$/;
+const SERVER_OWN_VARIABLE = /^(DB_|ACCESS_TOKEN_|ENCRYPTION_|ADMIN_|MYSQL|OTEL_)|^(METRICS_TOKEN|RTE_JOIN_TOKEN|HTTPS_KEY_PASSPHRASE)$/;
 
 /**
  * Whether a variable is one of the server's own (SERVER_OWN_VARIABLE, REFUSED) : never read into a
