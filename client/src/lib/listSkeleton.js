@@ -332,7 +332,14 @@ const FIRST_ROWS = 8;
 // (a user's API tokens : one, most have one or none)
 // (the SSH known hosts : every server ever reached, most often more than a page : a full page,
 // the pager's on this window)
-const FIRST_TIME = { tokens: 1, 'ssh/known-hosts': Infinity, 'audit-log': Infinity };
+const FIRST_TIME = {
+  'topology/builders': 1,
+  'topology/controllers': 1,
+  'topology/runners': 3,
+  tokens: 1,
+  'ssh/known-hosts': Infinity,
+  'audit-log': Infinity,
+};
 // a row's height and where the rows start on a usual window (measured : the header, the title
 // line, the table's head), and the room under them (the range and the pager)
 const ROW_HEIGHT = 37;

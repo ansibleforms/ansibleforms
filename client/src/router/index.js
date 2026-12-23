@@ -60,6 +60,7 @@ const systemTask = () => import('@/pages/system-task.vue');
 const settings = () => import('@/pages/admin/settings.vue');
 const status = () => import('@/pages/admin/status.vue');
 const resources = () => import('@/pages/admin/resources.vue');
+const topology = () => import('@/pages/admin/topology.vue');
 const secretStores = () => import('@/pages/admin/secretStores.vue');
 const secretStore = () => import('@/pages/admin/secret-store.vue');
 const registries = () => import('@/pages/admin/registries.vue');
@@ -400,6 +401,12 @@ const routes = [
     path: '/settings/resources',
     name: '/settings/resources',
     component: resources,
+    meta: { permission: 'showSettings' },
+  },
+  {
+    path: '/settings/topology',
+    name: '/settings/topology',
+    component: topology,
     meta: { permission: 'showSettings' },
   },
   // GET /api/v2/health is mounted behind checkSettingsMiddleware, so the guard

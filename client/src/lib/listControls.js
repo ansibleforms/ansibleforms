@@ -16,6 +16,9 @@ import { tableButtons } from '@/lib/titleButtons';
 // a list's Add button : its noun's key, its key for its own words, a proper noun (Runner)
 const add = (label, titleKey, more = {}) => ({ add: { label, titleKey, ...more } });
 
+export const ADD_RUNNER = add('settings.runners.label', 'runners', { properNoun: true });
+export const ADD_BUILDER = add('settings.builders.label', undefined, { properNoun: true });
+
 // the lists, by their word in the address : the buttons of their page and whether their rows can be
 // ticked (a bulk delete) - as their pages draw them (config/settings.js, the pages)
 const LISTS = {
@@ -28,8 +31,8 @@ const LISTS = {
   'secret-stores': { buttons: [add('settings.secretStores.label', 'secretStores')] },
   databases: { buttons: [add('settings.databases.label', 'databases')] },
   registries: { buttons: [add('settings.registries.label', 'registries')] },
-  runners: { buttons: [add('settings.runners.label', 'runners', { properNoun: true })] },
-  builders: { buttons: [add('settings.builders.label', undefined, { properNoun: true })] },
+  runners: { buttons: [ADD_RUNNER] },
+  builders: { buttons: [ADD_BUILDER] },
   notifications: { buttons: [add('settings.notificationChannels.label', 'notificationChannels')] },
   syslog: { buttons: [add('settings.syslogServers.label', 'syslogServers')], selectable: false },
   ldap: { buttons: [add('settings.ldap.directory', 'ldapDirectories')] },

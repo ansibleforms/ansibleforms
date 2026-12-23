@@ -266,6 +266,11 @@ async function rteHeartbeat(entry) {
         [entry.rteId, entry.hello?.version || null, info]
       );
     }
+    // step 3 : when it was last connected, kept after its row is gone (the Topology page)
+    await mysql.tryDo(
+      "INSERT INTO AnsibleForms.`runner_checks` (runner_id, check_key, asked_at, seen_at) VALUES (?, '', NOW(), NOW()) ON DUPLICATE KEY UPDATE seen_at=NOW()",
+      [entry.runner.id]
+    );
   } catch (e) {
     logger.debug(`Runner heartbeat for ${entry.rteId}: ${e.message}`);
   }

@@ -15,7 +15,7 @@ import { sectionOf } from '@/lib/sections';
 import { settingsEntry } from '@/lib/settingsMenu';
 import { statusFromSlug, ALL_JOBS } from '@/lib/jobsPath';
 import { recordButtons } from '@/lib/recordButtons';
-import { listControls } from '@/lib/listControls';
+import { ADD_BUILDER, ADD_RUNNER, listControls } from '@/lib/listControls';
 import { jobsListControls, JOBS_COLUMNS, jobsSkeletonRows } from '@/lib/jobsTableSkeleton';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
 import { wasHeld } from '@/lib/designerHeld';
@@ -222,6 +222,7 @@ const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   status: ['search', 'refreshStatus'],
   resources: ['search', 'refreshStatus'],
+  topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],
   links: ['search', SAVE],
@@ -238,6 +239,7 @@ const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },
   // its cards are its own, no card around them
   resources: { shape: 'gauges', count: 3, bare: true },
+  topology: { shape: 'topology', bare: true, fill: true },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
   'server-log': { shape: 'log', count: 60 },
 };
@@ -336,8 +338,8 @@ function settingsPage(words, path, section, t, locale) {
     filters: !tabList && page === 'server-log' ? logFilters(typeof locale === 'string' ? locale : locale?.value) : null,
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],
     bare: !!SETTINGS_SHAPES[page]?.bare,
-    // the server log fills the window, its card the scrolling pane
-    fill: page === 'server-log',
+    // the server log fills the window, its card the scrolling pane ; the topology, its graph
+    fill: page === 'server-log' || !!SETTINGS_SHAPES[page]?.fill,
   };
 }
 

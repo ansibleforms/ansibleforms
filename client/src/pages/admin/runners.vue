@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n';
 const { t, locale } = useI18n();
 const settings = computed(() => getSettings(t));
 import Helpers from '@/lib/Helpers';
+import { timeAgo } from '@/lib/timeAgo';
 import { useAppStore } from '@/stores/app';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 
@@ -78,32 +79,8 @@ const now = ref(Date.now());
 const clock = setInterval(() => (now.value = Date.now()), 30000);
 onBeforeUnmount(() => clearInterval(clock));
 
-/**
- * A moment as a while ago, in the language shown (2 minutes ago, yesterday).
- *
- * Args:
- *   value (string): a date as the api gives it (ISO, UTC).
- *
- * Returns:
- *   string: the words.
- */
-function ago(value) {
-  const seconds = Math.round((new Date(value).getTime() - now.value) / 1000);
-  if (Number.isNaN(seconds)) return '';
-  const rtf = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' });
-  const steps = [
-    ['second', 60],
-    ['minute', 60],
-    ['hour', 24],
-    ['day', 30],
-  ];
-  let amount = seconds;
-  for (const [unit, size] of steps) {
-    if (Math.abs(amount) < size) return rtf.format(unit === 'second' ? Math.min(amount, 0) : amount, unit);
-    amount = Math.round(amount / size);
-  }
-  return rtf.format(amount, 'month');
-}
+// a moment as a while ago, in the language shown
+const ago = (value) => timeAgo(value, locale.value, now.value);
 
 /**
  * After an approval or a rejection : both tables read again.

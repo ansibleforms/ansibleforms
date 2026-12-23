@@ -16,8 +16,82 @@
 @import 'bootstrap-override'; // bootstrap overrides
 @import 'sonner'; // vue-sonner toast styling
 @import 'jobOutput'; // a job's output panel (jobs and form pages)
+@import 'graphPanel'; // a graph's panel (a workflow's, the topology's)
 @import 'facts'; // facts as label and value (approval reviews, a task's result)
 @import 'jobFacts'; // a job at a glance (a job's page, the start-up screen)
+
+/* the topology's graph (AppTopology, and its placeholder in AppSkeleton) : a viewport as tall as the
+   window leaves (af-fill-page), and in it the graph, moved and scaled - the controllers at the left, the builders
+   with the runners under them at the right, the room between them the lines' */
+.af-topology-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 16rem;
+  overflow: hidden;
+}
+.af-topology-panel,
+.af-skeleton:has(> .af-topology-panel) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.af-topology {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 11rem;
+  width: max-content;
+  transform-origin: 0 0;
+}
+.af-topology-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 22rem;
+}
+/* the warning before the release of one older than the controller */
+.af-topology-older {
+  margin-right: 0.375rem;
+  color: var(--af-approve);
+}
+/* cards one under the other */
+.af-topology-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+/* several controllers : a frame around them, blue as the card of a single one */
+.af-topology-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 2px solid var(--bs-primary);
+  border-radius: 0.5rem;
+  background: var(--bs-tertiary-bg);
+}
+/* the runners, under the builders */
+.af-topology-next {
+  margin-top: 0.75rem;
+}
+.af-topology-node {
+  height: 5rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  /* as thick as the lines */
+  border: 2px solid var(--bs-border-color);
+  border-radius: 0.375rem;
+  background: var(--bs-body-bg);
+}
+/* its first line apart from the ones under it : room under the pill */
+.af-topology-node > .d-flex:first-child {
+  margin-bottom: 0.25rem;
+}
 
 /* a dashboard's cards (Settings > Resources, and their placeholders in AppSkeleton) : three side by
    side, each its own column also when the search leaves fewer ; too narrow for three beside the

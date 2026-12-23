@@ -75,6 +75,7 @@ export default {
   health: {
     failedCheck: "Échec de la vérification de l'état du système",
     failedResources: "Échec de la lecture des ressources du serveur",
+    failedTopology: "Échec de la lecture de la topologie",
   },
   config: {
     failedGetFormsList: "Echec de la recuperation de la liste des formulaires",

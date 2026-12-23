@@ -20,7 +20,7 @@ describe("a job page's headers", () => {
     expect(rule(read('styles/jobFacts.scss'), '.af-job-number')).toMatch(/font-size: 1rem;/);
     expect(rule(jobs, '\n.af-job-title')).toMatch(/font-size: 1rem;/);
     expect(rule(read('styles/jobOutput.scss'), '.af-output-label')).toMatch(/font-size: 1rem;/);
-    const graph = read('components/AppAwxWorkflow.vue');
+    const graph = read('styles/graphPanel.scss');
     expect(graph).toMatch(/\.awx-workflow-label \{\n\s+display: flex;[^}]*font-size: 1rem;/);
     // the sections' name : the body's size, none of its own
     expect(rule(read('components/AppAnsibleOutput.vue'), '.af-node-name')).not.toMatch(/font-size/);

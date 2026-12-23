@@ -621,7 +621,7 @@ const SCHEMA_MANIFEST = {
              'settings', 'repositories', 'schedule', 'audit', 'chat_settings', 'secret_stores', 'runners',
              'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
-             'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
+             'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
              'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
   },
   patches: {
@@ -662,7 +662,7 @@ const SCHEMA_MANIFEST = {
     // between them, the designer lock, and the node that follows a job
     patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
-                              'runner_leases', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
+                              'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
                               'system_task_runs', 'job_checkpoints', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
                      columns: ['job_events.result', 'jobs.workflow_hash', 'jobs.image', 'stored_jobs.visibility', 'runners.rte_mode', 'runners.enabled', 'schedule.enabled', 'runners.pending', 'runners.pending_since', 'runners.pending_info', 'runners.rte_cert_sha256', 'runners.rte_max_jobs', 'runners.rte_cache_mb', 'runners.rte_files', 'runners.rte_drain_seconds', 'runners.rte_image', 'runners.rte_default_image', 'schedule.owner', 'credentials.secret_store', 'credentials.secret_ref', 'settings.vault_env_imported_at', 'settings.syslog_env_imported_at', 'jobs.runner', 'jobs.runner_kind', 'jobs.runner_job_url',
                                'runners.username', 'runners.password', 'runners.use_credentials', 'runners.node_id', 'jobs.job_log', 'jobs.status_message', 'jobs.status_detail',
@@ -1283,6 +1283,9 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addIndex("jobs", "idx_jobs_schedule", ["schedule_id"]), messages, success, failed);
   const leases = fs.readFileSync(`${__dirname}/../db/create_runner_leases_table.sql`);
   await checkPromise(addTable("runner_leases", leases.toString()), messages, success, failed);
+  // the last answer of the runners asked over the network, shared by the controller nodes
+  const runnerChecks = fs.readFileSync(`${__dirname}/../db/create_runner_checks_table.sql`);
+  await checkPromise(addTable("runner_checks", runnerChecks.toString()), messages, success, failed);
   const joinTokens = fs.readFileSync(`${__dirname}/../db/create_runner_join_tokens_table.sql`);
   await checkPromise(addTable("runner_join_tokens", joinTokens.toString()), messages, success, failed);
   // a playbook's structured events (the af_events callback plugin) : the job page's grid and recap

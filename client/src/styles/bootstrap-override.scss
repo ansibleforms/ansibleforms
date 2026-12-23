@@ -371,6 +371,7 @@ textarea:focus::placeholder {
 .af-fill-page > main,
 .af-fill-page > main > .section,
 .af-fill-page > main > .section > .container-fluid,
+.af-fill-page > main > .section > .container-fluid > .af-bare-content,
 .af-fill-page > main > .section > .container-fluid > .card {
   display: flex;
   flex-direction: column;

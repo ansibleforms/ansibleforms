@@ -413,6 +413,7 @@ describe("the dump and the restore keep the operator's MYSQL_* settings", () => 
     };
     await BackupModel.doBackup("leases");
     assert.match(seen[0].command, /--ignore-table=AnsibleForms\.runner_leases/);
+    assert.match(seen[0].command, /--ignore-table=AnsibleForms\.runner_checks/);
     assert.equal(seen[0].env.MYSQL_PWD, undefined);
     assert.ok("AF_DB_PASSWORD" in seen[0].env);
   });
