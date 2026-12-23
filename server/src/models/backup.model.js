@@ -102,6 +102,8 @@ async function releaseRestoredRuntime() {
   const schedules = await mysql.do(
     "UPDATE AnsibleForms.`schedule` SET state='idle', claim_node=NULL WHERE state='running'");
   released.schedules = schedules?.changedRows || 0;
+  // step 4 : the traces of the jobs of then (lib/tracing.js) : sent since, or never to be
+  await mysql.do("DELETE FROM AnsibleForms.`job_trace_marks`");
   return released;
 }
 

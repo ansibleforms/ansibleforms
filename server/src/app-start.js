@@ -29,6 +29,7 @@ import { getExpressionMode } from './lib/expressionMode.js';
 import { ROLE, runsWorker, nodeId } from './lib/role.js';
 import { holdsWorkerLock, tryWorkerLock, keepWorkerLock, workerLockMiss, releaseWorkerLock } from './lib/workerLock.js';
 import { onShutdown } from './lib/shutdown.js';
+import { startTracing } from './lib/tracing.js';
 import cronService from './services/cron.service.js';
 import { bump } from './lib/epochs.js';
 import { waitForDatabase } from './init/index.js';
@@ -255,6 +256,8 @@ export async function startApp(){
   const { startRteHub } = await import('./runners/rteHub.js');
   const rteHub = startRteHub(httpServer);
   onShutdown('rte sockets', () => rteHub.stop());
+  // the traces of the ended jobs, sent from here too (lib/tracing.js) ; nothing with tracing off
+  startTracing();
 
   // start the webserver and listen on the port we choose
   httpServer.listen(appConfig.port,  () => logger.notice(`App running on port ${appConfig.port}!`));

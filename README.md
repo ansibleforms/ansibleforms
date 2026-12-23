@@ -24,7 +24,7 @@ Everything about installing, configuring and writing forms is documented at [ans
 - Job history and live output, abort and relaunch, stored jobs, one-off and recurring schedules
 - Forms, playbooks and workflows kept in Git repositories, edited in the built-in designer
 - A REST API with interactive docs, an MCP server and an optional chat assistant
-- An audit log, syslog forwarding, Prometheus metrics, backups and health probes
+- An audit log, syslog, Prometheus metrics, OpenTelemetry traces, backups and health probes
 
 ## Installation
 

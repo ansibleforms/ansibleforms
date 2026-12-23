@@ -1642,6 +1642,92 @@
       - `af_jobs{status}` running and awaiting approval now, `af_jobs_ended_24h{status}` ;
       - `af_nodes{role,alive}` ; `af_login_failures_total`, `af_login_lockouts_total` ;
       - a Node runner: `af_rte_running_jobs`, `af_rte_max_jobs` ; a socket-mode runner also `af_rte_socket_connected` (1 open, 0 not).
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT
+    version: 7.13.0
+    type: string
+    allowed: "a url, http://collector:4318"
+    default: none (tracing off)
+    short: OpenTelemetry collector
+    hint: Unset, no job is traced; set in the environment, applied at a restart.
+    description: |
+      Set, the app sends an OpenTelemetry trace of each launched job to this collector (Jaeger, Grafana Tempo, an
+      OpenTelemetry collector...), over OTLP `http/protobuf`. Set it on every controller node, on the worker,
+      and on a runner in database mode (without it there, a pause is not shown and the end may be some seconds late).
+
+      - The trace shows the request that launched the job, the job, and its phases: `approval`, `wait for runner`, `run`
+        and `paused`. The steps of a multistep and the nodes of a workflow are inside their parent job, the tasks of a
+        playbook inside its run. AWX, Jenkins, Semaphore and Rundeck jobs show one run, their own queue included.
+      - It is sent a few seconds after the job ended (10 minutes for an abandoned job, which may be followed again).
+      - A `traceparent` header on the launch request is honored: the job becomes part of the caller's trace.
+      - The job's page and API show its trace id (`trace_id`), and so do the JSON log lines of its launch (`traceId`).
+      - The job's id, form, type, status and runner are sent, never the user, the field values, the credentials, the hosts
+        or the output. In a task's name, the job's hosts and values (of 3 characters or more) are replaced with `***`.
+      - A collector that does not answer never delays a job: that trace is lost, and the log says so.
+  - name: OTEL_EXPORTER_OTLP_HEADERS
+    version: 7.13.0
+    type: string
+    allowed: "name=value, separated by commas"
+    default: none
+    short: OpenTelemetry collector headers
+    hint: Sent with each trace, for a collector that asks for a token.
+    description: |
+      The headers sent to the collector, for example `Authorization=Bearer%20<token>` (the values url-encoded).
+      Do not set it on a runner that needs none: the `OTEL_*` variables set there are passed to its playbooks.
+  - name: OTEL_SERVICE_NAME
+    version: 7.13.0
+    type: string
+    allowed: any text
+    default: ansibleforms
+    short: OpenTelemetry service name
+    hint: The name traces are listed under.
+    description: |
+      The service the traces belong to, as Jaeger or Grafana Tempo list it.
+  - name: OTEL_RESOURCE_ATTRIBUTES
+    version: 7.13.0
+    type: string
+    allowed: "name=value, separated by commas"
+    default: none
+    short: OpenTelemetry resource attributes
+    hint: Added to every trace, for example deployment.environment.name=prod.
+    description: |
+      More attributes of this installation, sent with every trace.
+  - name: OTEL_TRACES_SAMPLER
+    version: 7.13.0
+    type: string
+    allowed: "always_on, always_off, traceidratio, parentbased_always_on, parentbased_always_off, parentbased_traceidratio"
+    default: parentbased_always_on
+    short: OpenTelemetry sampler
+    hint: Which jobs are traced.
+    description: |
+      `always_on` traces every job, `always_off` none, `traceidratio` the part `OTEL_TRACES_SAMPLER_ARG` says. With
+      `parentbased_`, a launch request that has a `traceparent` header follows what its caller decided.
+  - name: OTEL_TRACES_SAMPLER_ARG
+    version: 7.13.0
+    type: string
+    allowed: 0 to 1
+    default: "1"
+    short: OpenTelemetry sampler ratio
+    hint: The part of the jobs traced, 0.1 for one in ten.
+    description: |
+      Read with the samplers `traceidratio` and `parentbased_traceidratio` only.
+  - name: OTEL_EXPORTER_OTLP_PROTOCOL
+    version: 7.13.0
+    type: string
+    allowed: http/protobuf
+    default: http/protobuf
+    short: OpenTelemetry protocol
+    hint: Only http/protobuf is supported.
+    description: |
+      Another protocol is said in the log, and `http/protobuf` is used.
+  - name: OTEL_SDK_DISABLED
+    version: 7.13.0
+    type: string
+    allowed: "true, false"
+    default: "false"
+    short: Turn OpenTelemetry off
+    hint: true turns tracing off while the endpoint stays set.
+    description: |
+      For an environment that sets `OTEL_EXPORTER_OTLP_ENDPOINT` for every program.
   - name: LOG_FORMAT
     version: 7.0.0
     type: string
@@ -1651,8 +1737,8 @@
     hint: json writes one JSON object a line; applied without a restart.
     description: |
       `text` (default): `<time> <level>: <message>`, colored in the console and the log file.
-      `json`: one JSON object a line - `time` (ISO), `level`, `message`, `requestId`, `role` and
-      `host` - for a log collector (Loki, ELK, Splunk...). Syslog keeps its own format.
+      `json`: one JSON object a line - `time` (ISO), `level`, `message`, `requestId`, `traceId` (a traced
+      launch), `role` and `host` - for a log collector (Loki, ELK, Splunk...). Syslog keeps its own format.
 
       Every request gets an id: the X-Request-Id a reverse proxy sent, or a new one. It is
       returned in the response's X-Request-Id header and carried by every line written while the

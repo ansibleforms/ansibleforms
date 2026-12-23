@@ -28,7 +28,9 @@
 
 import { ref, computed, watch, onUpdated, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
 import YAML from 'yaml';
+import Helpers from '@/lib/Helpers';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration, shownEnd } from '@/lib/jobTime';
 import { useClock } from '@/composables/useClock';
@@ -158,6 +160,16 @@ const jobDuration = computed(() => {
     Math.max(0, Math.round((now.value - new Date(j.start)) / 1000) - (Number(j.paused_seconds) || 0)),
   );
 });
+
+// the trace's id to the clipboard
+async function copyTrace() {
+  try {
+    await Helpers.copyToClipboard(props.job.trace_id);
+    toast.success(t('common.copied'));
+  } catch (err) {
+    toast.error(t('common.copyFailed', { error: String(err?.message || err) }));
+  }
+}
 
 // a job time in the user's time zone (Profile > Preferences)
 function formatTime(time) {
@@ -354,6 +366,21 @@ const waitingQuorum = computed(() => {
       <div v-if="job.job_type == 'multistep' && job.subjobs?.length" class="af-job-fact">
         <dt><FaIcon icon="layer-group" />{{ t('jobs.steps') }}</dt>
         <dd>{{ job.subjobs.length }}</dd>
+      </div>
+      <!-- a traced job (OpenTelemetry) : its trace's id, to look it up in Jaeger or Grafana Tempo -->
+      <div v-if="job.trace_id" class="af-job-fact">
+        <dt><FaIcon icon="bars-staggered" />{{ t('jobs.trace') }}</dt>
+        <dd :title="job.trace_id" class="af-job-fact-split">
+          <span class="af-job-fact-text">{{ job.trace_id }}</span><span class="af-job-fact-note"
+            ><a
+              href="#"
+              role="button"
+              :title="t('jobs.copyTrace')"
+              :aria-label="t('jobs.copyTrace')"
+              @click.prevent="copyTrace"
+              ><FaIcon icon="copy" /></a
+          ></span>
+        </dd>
       </div>
       <!-- the last row's empty cells : their lines drawn as the others' -->
       <div v-for="i in blankFacts" :key="'blank' + i" class="af-job-fact af-job-fact-blank" aria-hidden="true" />

@@ -24,6 +24,7 @@ const hub = () => import("./rteHub.js");
 import { resolveJobSecrets, withPasswords } from "../lib/jobSecrets.js";
 import { openPasswords } from "../lib/jobPasswords.js";
 import { sealJobSecrets } from "../lib/sealedSecrets.js";
+import { markJob } from "../lib/tracing.js";
 
 // the extra variable a database-mode RTE gets a job's form passwords under, for its output's mask
 // (outputMask.js collectSecrets : "password" in its name)
@@ -301,6 +302,7 @@ export default {
       }
       logger.warning(`Job ${jobId}: no answer from the runner at ${rte.url}, but it claimed the job: following it`);
     }
+    await markJob(jobId, "started");
     return track(jobId, rte);
   },
   // a pause or a resume : a socket-mode RTE hears it from the node holding its socket (this one at

@@ -25,20 +25,22 @@ const MAX_BATCH_BYTES = 2 * 1024 * 1024;
  *   file (string): the file the plugin writes (AF_EVENTS_FILE).
  *   dir (string): the private folder the file is in (rte/ansible-core.js makeEventsFile), removed
  *     with it ; none for a file on its own.
+ *   first (number): the order of the job's last event stored before, its numbering goes on from it (a
+ *     playbook that starts again from its checkpoints).
  *   write (function): (events[]) => Promise : stores a batch, in order.
  *
  * Returns:
  *   {stop: function}: stop() reads what is left, hands it on, removes the file (and its folder),
  *     and resolves once the last batch is stored.
  */
-export function createEventTail({ file, dir = "", write }) {
+export function createEventTail({ file, dir = "", first = 0, write }) {
   let offset = 0;
   // a line the plugin is still writing : kept until its end comes
   let partial = "";
   // a character cut between two reads (UTF-8 takes up to 4 bytes) : its first bytes kept until
   // the rest comes, never decoded on their own as a replacement character
   const decoder = new StringDecoder("utf8");
-  let order = 0;
+  let order = first;
   let writing = Promise.resolve();
   let stopped = false;
 

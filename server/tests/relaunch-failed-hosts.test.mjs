@@ -83,6 +83,19 @@ describe("the failed hosts of a job", () => {
     expect(lib.hostsFromEvents(events)).toEqual(["b", "c"]);
   });
 
+  test("resumed after its runner was lost : the hosts failed before, which the last recap leaves out", () => {
+    const events = [
+      { type: "changed", host: "web1" },
+      { type: "failed", host: "web2" },
+      { type: "failed", host: "web3" },
+      { type: "ignored", host: "web3" },
+      { type: "failed", host: "web1" },
+      { type: "stats", data: { web1: { ok: 2, changed: 0, failures: 0 }, web3: { ok: 1 } } },
+    ];
+    expect(lib.hostsFromEvents(events)).toEqual(["web2"]);
+    expect(lib.changedHostsFromEvents(events)).toEqual(["web1"]);
+  });
+
   test("from the PLAY RECAP lines of the output, its colours and line breaks aside", () => {
     const text = [
       "TASK [patch] ***",

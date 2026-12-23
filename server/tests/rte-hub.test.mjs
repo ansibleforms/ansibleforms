@@ -91,7 +91,7 @@ vi.mock("../src/models/job.model.js", () => ({
 }));
 const events = [];
 vi.mock("../src/models/jobEvent.model.js", () => ({
-  default: { create: async (jobId, list) => events.push(...list.map((e) => ({ jobId, ...e }))) },
+  default: { lastOrder: async () => 27, create: async (jobId, list) => events.push(...list.map((e) => ({ jobId, ...e }))) },
 }));
 
 const queries = [];
@@ -344,6 +344,52 @@ describe("an RTE's settings from its runner page", async () => {
       pushSettings({ name: "elsewhere", rte_max_jobs: 1 });
     } finally {
       sessions.delete("dmz");
+    }
+  });
+});
+
+describe("an approved job handed over", () => {
+  test("its id is a number, whatever the request gave: the runner's answer is looked up by number", async () => {
+    const { kick, cancel, sessions, waiting } = await import("../src/runners/rteHub.js");
+    // a full runner : the job waits, kept by its id
+    const runner = { name: "dmz-1", type: "rte" };
+    sessions.set("dmz-1", { rteId: "rte-host-8000", runner, hello: {}, health: { capacity: { free: 0, running: 1 } }, session: { open: true } });
+    try {
+      kick("776", runner);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.deepEqual([...waiting.keys()], [776]);
+      // so does an abort
+      const sent = [];
+      sessions.get("dmz-1").session.send = (m) => sent.push(m);
+      cancel("776", runner);
+      assert.deepEqual(sent, [{ t: "cancel", jobId: 776 }]);
+    } finally {
+      waiting.clear();
+      sessions.delete("dmz-1");
+    }
+  });
+});
+
+describe("a playbook that starts again from its checkpoints", () => {
+  test("its events go on from the last one stored", async () => {
+    const { runMessage } = await import("../src/runners/rteHub.js");
+    const { default: Credential } = await import("../src/models/credential.model.v2.js");
+    Credential.resolveCredentialMap = async () => ({});
+    const { openJobSecrets } = await import("../src/lib/sealedSecrets.js");
+    const real = mysql.do;
+    mysql.do = async (sql) => {
+      if (/SELECT form, extravars/.test(sql)) return [{ form: "f", extravars: "{}", credentials: "{}", resumable: 1 }];
+      if (/job_checkpoints/.test(sql)) return [{ host: "", kind: "progress", name: "", value: JSON.stringify({ next: "Deploy", failed: ["web2"], blockers: [] }) }];
+      return [];
+    };
+    try {
+      const entry = { runner: { name: "dmz-1", type: "rte", token: "rte-token-0123456789" }, hello: { capabilities: [] }, hashes: new Set() };
+      const msg = await runMessage(9, entry);
+      const resume = openJobSecrets(msg.resume, "rte-token-0123456789", 9);
+      assert.equal(resume.startAt, "Deploy");
+      assert.equal(resume.eventOrder, 27);
+    } finally {
+      mysql.do = real;
     }
   });
 });

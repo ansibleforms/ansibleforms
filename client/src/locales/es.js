@@ -3764,6 +3764,8 @@ export default {
     startTime: 'Hora de inicio',
     endTime: 'Hora de finalización',
     pauseTime: 'Hora de pausa',
+    trace: 'Traza',
+    copyTrace: 'Copiar el id de la traza',
     jobTitle: 'Trabajo {id}',
     output: 'Salida',
     launchedBy: 'Lanzado por',

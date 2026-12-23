@@ -480,6 +480,8 @@ CREATE TABLE `jobs` (
   `resumable` tinyint(4) DEFAULT 0,
   -- it ran in check mode (--check, job_type check, dry run) : the jobs list and its page say so
   `check_mode` tinyint(4) DEFAULT 0,
+  -- its OpenTelemetry trace (lib/tracing.js) ; NULL when it has none
+  `trace_id` char(32) DEFAULT NULL,
   PRIMARY KEY (`id`),
   -- the retention sweep selects on (parent_id, status, end) ; without this it full
   -- scans the largest table in the schema on every batch. Keep in sync with the
@@ -1019,6 +1021,23 @@ CREATE TABLE `job_checkpoints` (
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`job_id`, `host`, `kind`, `name`),
   CONSTRAINT `FK_job_checkpoints_jobs` FOREIGN KEY (`job_id`) REFERENCES `jobs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- the phases a traced job went through, until its trace is sent (lib/tracing.js) ; empty with
+-- tracing off (keep in sync with src/db/create_job_trace_marks_table.sql ; it references jobs)
+DROP TABLE IF EXISTS `job_trace_marks`;
+CREATE TABLE `job_trace_marks` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `job_id` int(11) NOT NULL,
+  -- launch, response, queued, started, or the status the job moved to
+  `phase` varchar(20) NOT NULL,
+  -- when, at the database's clock (unix milliseconds)
+  `at` bigint(20) NOT NULL,
+  -- what launched it (the first mark), the request's answer : JSON
+  `detail` text DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_job_trace_marks_job` (`job_id`, `phase`),
+  KEY `idx_job_trace_marks_phase` (`phase`),
+  CONSTRAINT `FK_job_trace_marks_jobs` FOREIGN KEY (`job_id`) REFERENCES `jobs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- (keep in sync with src/db/create_workflow_node_runs_table.sql ; it references jobs, created above)
 DROP TABLE IF EXISTS `workflow_node_runs`;

@@ -5,6 +5,7 @@
 //
 // A database module : the controller and a database-mode RTE load it, never a socket-mode RTE.
 import mysql from "../models/db.model.js";
+import { markJob } from "../lib/tracing.js";
 
 /**
  * Ends running jobs as abandoned : one job (id), or every job an RTE holds (host), or both. A
@@ -51,6 +52,7 @@ export async function parkResumable(where, params = []) {
     );
     if (!res?.affectedRows) continue;
     parked.push(Number(row.id));
+    await markJob(row.id, "paused");
     // step 3 : its line, after the last one (nothing else writes the job now)
     let progress = null;
     try {

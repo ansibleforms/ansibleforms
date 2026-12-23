@@ -23,6 +23,7 @@ import { createFormServices } from "../lib/formServices.js";
 import { validateLaunch, describeLaunchErrors, compareExtravars, stepModel } from "../lib/launchValidation.js";
 import { filterRawFormData, readModelPath, maskPasswords } from "../lib/formEngine/output.js";
 import { collectSecrets, registerJobSecrets, maskOutput } from "../lib/outputMask.js";
+import { startJobTrace, markJob, withTrace } from "../lib/tracing.js";
 import { sealPasswords, openPasswords, maskSealed, maskSealedText } from "../lib/jobPasswords.js";
 import { sha256 } from "../lib/formEngine/node/hash.js";
 import path from "path";
@@ -622,7 +623,10 @@ Job.transitionStatus = async function (id, from, fields) {
     write.pause_requested = 0;
   }
   const res = await mysql.do("UPDATE AnsibleForms.`jobs` SET ? WHERE id=? AND status IN (?)", [write, id, from]);
-  return (res?.affectedRows || 0) > 0;
+  const moved = (res?.affectedRows || 0) > 0;
+  // the phase its trace shows from here (lib/tracing.js)
+  if (moved && write.status) await markJob(id, write.status);
+  return moved;
 };
 
 // the abort flag of a job moved to 'rejected' : kept for a workflow job (its loop reads it),
@@ -1012,7 +1016,9 @@ Job.markPaused = async function (id) {
     "UPDATE AnsibleForms.`jobs` SET status='paused', pause_requested=0, paused_at=? WHERE id=? AND status='running' AND pause_requested=1 AND COALESCE(abort_requested,0)=0",
     [getTimestamp(), id]
   );
-  return (res?.affectedRows || 0) > 0;
+  const moved = (res?.affectedRows || 0) > 0;
+  if (moved) await markJob(id, "paused");
+  return moved;
 };
 
 /**
@@ -1047,7 +1053,9 @@ Job.markResumed = async function (id) {
   // the time it was paused, left out of its duration (the jobs page counts it from paused_seconds)
   await Job.countPausedTime(id);
   const res = await mysql.do("UPDATE AnsibleForms.`jobs` SET status='running', paused_at=NULL WHERE id=? AND status='paused'", [id]);
-  return (res?.affectedRows || 0) > 0;
+  const moved = (res?.affectedRows || 0) > 0;
+  if (moved) await markJob(id, "running");
+  return moved;
 };
 
 /**
@@ -1071,6 +1079,7 @@ Job.pauseWorkflow = async function (id, { state = {} } = {}) {
     [getTimestamp(), JSON.stringify(state), id]
   );
   if ((res?.affectedRows || 0) !== 1) return false;
+  await markJob(id, "paused");
   // who paused it, as Resumed by says who resumed it
   await Job.printJobOutput(`changed: [Paused${by ? ` by ${by}` : ""}]`, "stdout", id, (await Job.lastOrder(id)) + 1);
   return true;
@@ -1159,6 +1168,7 @@ async function resumeFromCheckpoints(user, job) {
   await Job.countPausedTime(id);
   const moved = await Job.transitionStatus(id, ["paused"], { status: "running", tracker: nodeId, paused_at: null, pause_requested: 0, paused_by: null });
   if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer paused`);
+  await markJob(id, "queued");
   // its process is gone : nothing else writes its output now
   await Job.printJobOutput(
     `changed: [Resumed by ${user.username}: the playbook starts again at ${progress?.next ? `task ${progress.next}` : "its start"}]`,
@@ -2090,13 +2100,13 @@ Job.findById = async function (user, id, asText, logSafe = false, withOutput = t
   
   if (seesAllJobs(user)) {
     query =
-      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,j.check_mode,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=?;";
+      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,j.check_mode,j.trace_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=?;";
     params = [id, id];
   } else {
     // the owner, or an approver of the job's approval while it waits for it (approverCondition)
     const approver = await approverCondition(user, "j.");
     query =
-      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,j.check_mode,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs WHERE user=? AND user_type=?)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=? AND ((j.user=? AND j.user_type=?) OR " + approver.sql + ");";
+      "SELECT j.id,j.form,j.target,j.status,j.start,j.end,j.paused_at,j.user,j.user_type,j.job_type,j.runner,j.runner_kind,j.extravars,j.credentials,j.notifications,j.approval,j.step,j.parent_id,j.awx_id,j.awx_artifacts,j.awx_workflow,j.runner_job_url,j.image,j.job_log,j.status_message,j.status_detail,j.abort_requested,j.pause_requested,j.paused_by,j.paused_seconds,TIMESTAMPDIFF(SECOND, j.start, j.paused_at) - COALESCE(j.paused_seconds,0) AS ran_before_pause,j.raw_form_data,j.stored_job_id,j.check_mode,j.trace_id,sj.subjobs,j2.no_of_records,o.counter FROM AnsibleForms.jobs j LEFT JOIN (SELECT parent_id,GROUP_CONCAT(id separator ',') subjobs FROM AnsibleForms.jobs GROUP BY parent_id) sj ON sj.parent_id=j.id,(SELECT COUNT(id) no_of_records FROM AnsibleForms.jobs WHERE user=? AND user_type=?)j2,(SELECT max(`order`)+1 counter FROM AnsibleForms.job_output WHERE job_output.job_id=?)o WHERE j.id=? AND ((j.user=? AND j.user_type=?) OR " + approver.sql + ");";
     params = [user.username, user.type, id, id, user.username, user.type, ...approver.params];
   }
   try {
@@ -2459,6 +2469,8 @@ Job.launch = async function ({
   }
 
   logger.debug(`Job id ${jobid} is created`);
+  // its trace, when tracing is on (lib/tracing.js) : a step or a node is part of its parent's
+  const traceId = await startJobTrace(jobid, parentId);
   withJobId(extravars, jobid);
   // and in the row : what the job shows is what its playbook gets, and a runner that reads the
   // row (an RTE of any version) has the id
@@ -2546,13 +2558,13 @@ Job.launch = async function ({
   if (waitForCompletion) {
     // the caller (a multistep's step, a workflow's node) waits on it and sees the error, but
     // only this job's own row can say it failed : ended here too, then passed on
-    const completionPromise = executeJob().catch(async (err) => {
+    const completionPromise = withTrace(traceId, executeJob).catch(async (err) => {
       await failJobOnError(jobid, err, "Step job");
       throw err;
     });
     return { id: jobid, completionPromise };
   } else {
-    executeJob().catch((err) => failJobOnError(jobid, err, "Background job"));
+    withTrace(traceId, executeJob).catch((err) => failJobOnError(jobid, err, "Background job"));
     return { id: jobid };
   }
 };
@@ -2640,6 +2652,7 @@ Job.continue = async function ({ form, user, credentials = {}, extravars = {}, j
     logger.warning(`Job ${jobid} is no longer awaiting approval, not continuing`);
     return;
   }
+  await markJob(jobid, "running");
 
   // A runner reads the job row, so the row holds the extravars this run continues with, their
   // password fields encrypted (a job that waited since before they were is encrypted now) :
@@ -3160,7 +3173,7 @@ Job.failedHostsOf = async function (job) {
 };
 
 /**
- * Every host an ended job ran on, failed or not : its recap's hosts (the `stats` event), else the
+ * Every host an ended job ran on, failed or not : its recap's hosts (the `stats` event) and the
  * hosts its events name, else its PLAY RECAP lines ; for an AWX, AAP or Ascender job, how many
  * its job host summaries count. Tells a job that failed on some hosts from one that failed on all
  * it had (lib/failedHosts.js rerunDiffers).
@@ -3180,22 +3193,22 @@ Job.ranHostsOf = async function (job) {
       return await Awx.hostCount(runner, job.awx_id);
     }
     // the last recap of its events : every host it counted
+    const hostsRun = new Set();
     const stats = await mysql.do(
       "SELECT data FROM AnsibleForms.`job_events` WHERE job_id=? AND type='stats' ORDER BY `order` DESC LIMIT 1",
       [job.id]
     );
-    if (stats?.length) {
-      const data = safeParse(stats[0].data, null, `job_events stats id=${job.id}`);
-      if (data && typeof data === "object") {
-        return Object.entries(data).filter(([, c]) => c && typeof c === "object").map(([h]) => h);
-      }
+    const data = stats?.length ? safeParse(stats[0].data, null, `job_events stats id=${job.id}`) : null;
+    if (data && typeof data === "object") {
+      for (const [host, counts] of Object.entries(data)) if (counts && typeof counts === "object") hostsRun.add(host);
     }
-    // no recap event : the hosts its events name
+    // and the hosts its events name : without a recap, or left out by a resume (they had failed)
     const named = await mysql.do(
       "SELECT DISTINCT host FROM AnsibleForms.`job_events` WHERE job_id=? AND host IS NOT NULL AND host <> ''",
       [job.id]
     );
-    if (named?.length) return named.map((r) => r.host);
+    for (const { host } of named || []) if (host) hostsRun.add(host);
+    if (hostsRun.size) return [...hostsRun];
     // a job from before the events : its PLAY RECAP lines
     const recap = await mysql.do(
       "SELECT output FROM AnsibleForms.`job_output` WHERE job_id=? AND `order` >= (SELECT COALESCE(MAX(`order`), 0) FROM AnsibleForms.`job_output` WHERE job_id=? AND output LIKE '%PLAY RECAP%') ORDER BY `order`",

@@ -1129,7 +1129,7 @@ export function executeCommand(cmd, jobid, counter, io = currentIO()) {
 
       // the structured events : read from their file every half second and sent on in order
       if (eventsFile && io.writeEvents) {
-        events = createEventTail({ file: eventsFile, dir: eventsDir, write: (batch) => writeEventsAndPauses(io, jobid, batch) });
+        events = createEventTail({ file: eventsFile, dir: eventsDir, first: Number(cmd.resume?.eventOrder) || 0, write: (batch) => writeEventsAndPauses(io, jobid, batch) });
       }
       // and a resumable playbook's checkpoints, the same way (the folder is the events tail's to remove)
       if (checkpointFile && io.writeCheckpoints) {

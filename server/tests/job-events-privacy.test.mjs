@@ -142,6 +142,21 @@ describe("a stored result", () => {
     expect(stored).toEqual({ token: "********", msg: "hi" });
   });
 
+  test("a secret in a play's or a task's name is masked, a recap keeps its hosts' names", async () => {
+    const { registerJobSecrets, forgetJobSecrets } = await import("../src/lib/outputMask.js");
+    registerJobSecrets(8, ["admin-secret"]);
+    inserts.length = 0;
+    await JobEvent.create(8, [
+      { order: 1, type: "task", play: "For admin-secret", task: "Set admin-secret" },
+      { order: 2, type: "stats", data: { "admin-secret01": { ok: 1, failures: 0 } } },
+    ]);
+    forgetJobSecrets(8);
+    const [task, stats] = inserts[0][0];
+    expect([task[3], task[4]].join()).not.toContain("admin-secret");
+    expect(task[4]).toMatch(/^Set \S+$/);
+    expect(JSON.parse(stats[8])).toEqual({ "admin-secret01": { ok: 1, failures: 0 } });
+  });
+
   test("an event without one stores none", async () => {
     inserts.length = 0;
     await JobEvent.create(7, [{ order: 1, type: "ok", host: "h", data: { msg: "hi" } }]);

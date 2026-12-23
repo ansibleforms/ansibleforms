@@ -20,6 +20,7 @@ import { nodeId } from "../lib/role.js";
 import { appVersion } from "../lib/version.js";
 import { holdsWorkerLock, keepWorkerLock, releaseWorkerLock } from "../lib/workerLock.js";
 import { onShutdown } from "../lib/shutdown.js";
+import { startTracing } from "../lib/tracing.js";
 import cronService from "../services/cron.service.js";
 import mysql from "../models/db.model.js";
 import { reloadConfigSeed } from "../lib/seed.js";
@@ -71,6 +72,8 @@ export async function startWorker() {
   });
   onShutdown("worker lock", () => releaseWorkerLock());
   onShutdown("scheduler", () => cronService.stopAll());
+  // the traces of the ended jobs, sent from here too (lib/tracing.js) ; nothing with tracing off
+  startTracing();
 
   // SIGHUP re-applies the config seed (see app-start.js) - when this is the worker at work
   process.on("SIGHUP", () => {
