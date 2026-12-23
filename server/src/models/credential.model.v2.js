@@ -12,6 +12,11 @@ import { certificateProblem } from '../lib/microsoftMail.js';
 import { currentScope, assertCredentialAllowed, assertSecretStoreAllowed } from "../lib/resourceScope.js";
 import { assertEnabled } from "../lib/enabledRecords.js";
 
+// a header's name
+const HEADER = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
+// headers that are the request's own
+const OWN_HEADERS = ['host', 'content-type', 'content-length', 'content-encoding', 'transfer-encoding', 'connection'];
+
 class CredentialModel extends CrudModel {
   static modelName = 'credential';
 
@@ -46,9 +51,10 @@ class CredentialModel extends CrudModel {
   // token), and where ; registry : the login a Registry (Connections > Registries,
   // models/registry.model.js) pushes and pulls with (a user and its token or password), its
   // address the Registry's ; signing_key : the cosign key a builder signs an
-  // EE image with (client_key) and its password (key_passphrase)
+  // EE image with (client_key) and its password (key_passphrase) ; tracing : a trace collector's
+  // token (its password), the header that carries it (token_header) and its user, if it has one
   static TYPES = ['userpass', 'ssh', 'git', 'api', 'database', 'cyberark', 'smtp', 'ldap', 'entraid', 'oidc',
-    'rte', 'awx', 'aap', 'ascender', 'semaphore', 'rundeck', 'jenkins', 'vault', 'registry', 'signing_key'];
+    'rte', 'awx', 'aap', 'ascender', 'semaphore', 'rundeck', 'jenkins', 'vault', 'registry', 'signing_key', 'tracing'];
 
   /**
    * Keeps a credential's type and its is_database flag in step : the type sets the flag, and
@@ -149,6 +155,15 @@ class CredentialModel extends CrudModel {
       if (creating || data.redirect_uri !== undefined) data.redirect_uri = null;
     } else if (data.redirect_uri !== undefined && data.redirect_uri !== null) {
       data.redirect_uri = String(data.redirect_uri).trim() || null;
+    }
+    // the header a token is sent in : a tracing one's only
+    if (data.credential_type !== undefined && data.credential_type !== 'tracing') {
+      if (creating || data.token_header !== undefined) data.token_header = null;
+    } else if (data.token_header !== undefined) {
+      data.token_header = String(data.token_header ?? '').trim() || null;
+      if (data.token_header && (!HEADER.test(data.token_header) || OWN_HEADERS.includes(data.token_header.toLowerCase()))) {
+        throw new Errors.BadRequestError(`'${data.token_header}' is no header a token can be sent in`);
+      }
     }
     if (data.credential_type === 'entraid') this.checkEntraCertificate(data, creating);
     if (data.credential_type === 'smtp' && empty('host')) {
@@ -311,10 +326,10 @@ class CredentialModel extends CrudModel {
   // runner's and a secret store's
   static URL_TYPES = ['rte', 'awx', 'aap', 'ascender', 'semaphore', 'rundeck', 'jenkins', 'vault', 'cyberark'];
 
-  // the types whose server is the address of a record of their own (a Registry's url) : an
-  // admin's to change and to name, as the URL_TYPES, since whoever chooses the server chooses
+  // the types whose server is the address of a record of their own (a Registry's url,
+  // a trace collector's) : an admin's to change and to name, as the URL_TYPES, since whoever chooses the server chooses
   // where the login goes
-  static ADDRESS_ELSEWHERE_TYPES = ['registry'];
+  static ADDRESS_ELSEWHERE_TYPES = ['registry', 'tracing'];
 
   // the types a sign-in reads its client, its tenant or issuer, or its bind account from : an LDAP
   // directory's bind account, an Entra ID or Open ID provider's client. Whoever changes one
@@ -360,6 +375,8 @@ class CredentialModel extends CrudModel {
 
   /**
    * The first of the credentials a record names that only an admin may name (isAdminGuarded).
+   * Each name is looked up as sent and trimmed : some records trim it when saved (' name' would
+   * find nothing here, pass, and be stored as 'name'), others keep it as it is.
    *
    * Args:
    *   names (string[]): the credential names, empty ones left out.
@@ -368,7 +385,7 @@ class CredentialModel extends CrudModel {
    *   Promise<string|null>: the first such name, or null when none is.
    */
   static async firstAdminGuarded(names) {
-    for (const name of (names || []).filter(Boolean)) {
+    for (const name of (names || []).flatMap((n) => [String(n ?? ""), String(n ?? "").trim()]).filter(Boolean)) {
       if (await this.isAdminGuarded(await this.findRowByName(name))) return name;
     }
     return null;
@@ -702,7 +719,7 @@ class CredentialModel extends CrudModel {
   /**
    * How many records use each credential, as its page's Used by tab lists them : the secret
    * stores (the credential they read with, and a CyberArk store's PVWA API user), notification channels (a login or a token), repositories, LDAP directories, SSO
-   * providers, runners, databases, registries and the chat assistant that name it. The forms and the
+   * providers, runners, databases, registries, trace collectors and the chat assistant that name it. The forms and the
    * designer's workflows are counted by the caller (lib/formLinks.js formCredentials, models/workflowRun.js
    * workflowCredentials), as they live in files, not in a table.
    *
@@ -732,6 +749,7 @@ class CredentialModel extends CrudModel {
     { table: 'runners', column: 'credential', label: 'runner', name: 'name' },
     { table: 'databases', column: 'credential', label: 'database', name: 'name' },
     { table: 'registries', column: 'credential', label: 'registry', name: 'name' },
+    { table: 'trace_collectors', column: 'credential', label: 'trace collector', name: 'name' },
     { table: 'chat_settings', column: 'credential', label: 'chat assistant', name: null },
   ];
 
@@ -864,6 +882,8 @@ class CredentialModel extends CrudModel {
       }
     }
     stripSecretSource(result);
+    // a tracing one's header, the others have none
+    if (!result.token_header) delete result.token_header;
     // an SSH one's private key and its passphrase, decrypted ; the type and the stored columns
     // never reach a playbook
     overlaySshKey(result);
@@ -1023,7 +1043,7 @@ function assertInlineAllowed(spec, inline, scope = currentScope()) {
 // an SSO credential its tenant (Entra ID) or issuer (Open ID) and its redirect URL too
 // and its type, its client key and the key's passphrase : an SSH one's private key
 // (overlaySshKey), never a CyberArk one's client key
-const ROW_COLUMNS = "SELECT host,port,db_name,name,enabled,user,password,secure,db_type,is_database,vault_path,secret_store,secret_ref,tenant_id,issuer,redirect_uri,credential_type,client_key,key_passphrase FROM AnsibleForms.`credentials`";
+const ROW_COLUMNS = "SELECT host,port,db_name,name,enabled,user,password,secure,db_type,is_database,vault_path,secret_store,secret_ref,tenant_id,issuer,redirect_uri,token_header,credential_type,client_key,key_passphrase FROM AnsibleForms.`credentials`";
 // a credential by its exact name : names are unique, so one row at most
 const EXACT_SQL = `${ROW_COLUMNS} WHERE name = ?`;
 // a credential by a pattern, matched against the whole name (wholeName), the lowest id first

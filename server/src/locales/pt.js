@@ -258,6 +258,10 @@ export default {
       "Não há nenhum canal de correio ativo: adicione um em Ligações > Notificações e envie um correio de teste com o respetivo botão Testar",
     syslogSent: "Mensagem de syslog enviada para {where}",
     syslogCheckFailed: "O envio da mensagem de syslog falhou",
+    traceCollectorNotFound: "Coletor de rastreios não encontrado",
+    traceCollectorEnvironment: "Este coletor é definido pelo ambiente e aqui é só de leitura",
+    traceCollectorOk: "O coletor '{name}' aceitou um rastreio de teste",
+    traceCollectorFailed: "O coletor '{name}' não aceitou o rastreio de teste: {error}",
     failedUpdateSettings: "Falha ao atualizar as definições",
     configLockedByDesigner:
       "A configuração está bloqueada por uma sessão ativa do designer{username}",

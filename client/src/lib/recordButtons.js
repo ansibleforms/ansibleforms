@@ -42,6 +42,7 @@ const ROW_TYPES = {
   'secret-stores': 'secretstore',
   notifications: 'notificationchannel',
   syslog: 'syslogserver',
+  tracing: 'tracecollector',
   ldap: 'ldapdirectory',
   // a builder is a runner of its own kind : its list's rows kept apart from the runners'
   builders: 'builder',
@@ -131,7 +132,9 @@ export function recordButtons(kind, id, isAdmin = true) {
     case 'registries':
     case 'databases':
     case 'builders':
-      // a registry's login against its API, a database's credential's connection : always tested
+    case 'tracing':
+      // a registry's login against its API, a database's credential's connection, a test trace :
+      // always tested
       return [W.testConnection, ...editable()];
     case 'runners':
       return [W.testConnection, ...(isAdmin ? editable() : [])];
@@ -139,7 +142,7 @@ export function recordButtons(kind, id, isAdmin = true) {
       return [W.testConnection, ...editable()];
     case 'ldap':
       // Test connection ; the default directory has no Delete
-      return row?.main ? [W.testConnection, W.save] : [W.testConnection, W.delete, W.save];
+      return row?.main && !row.managed ? [W.testConnection, W.save] : [W.testConnection, ...editable()];
     case 'notifications':
     case 'syslog':
       return [W.sendTest, ...editable()];

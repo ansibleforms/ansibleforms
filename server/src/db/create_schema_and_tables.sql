@@ -87,6 +87,7 @@ CREATE TABLE `credentials` (
   -- an Entra ID or Open ID credential's redirect URL, as registered with its client (empty : the
   -- app's address and the type's callback path)
   `redirect_uri` varchar(1000) DEFAULT NULL,
+  `token_header` varchar(100) DEFAULT NULL,
   -- the address of the one server a runner's or a secret store's credential logs in to
   `url` varchar(1000) DEFAULT NULL,
   -- an ldap credential's TLS : certificates not checked, the CA bundle (its servers are host, its
@@ -186,6 +187,30 @@ CREATE TABLE `syslog_servers` (
   `repo_file` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_AnsibleForms_syslog_servers_natural_key` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- the trace collectors each job's trace is sent to (Connections > Tracing)
+-- keep in sync with create_trace_collectors_table.sql, which the upgrade patch uses
+DROP TABLE IF EXISTS `trace_collectors`;
+CREATE TABLE `trace_collectors` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(250) NOT NULL,
+  `description` text DEFAULT NULL,
+  -- where it listens (OTLP over http) : /v1/traces is added to it
+  `url` varchar(500) NOT NULL,
+  -- the credential of type tracing its token comes from
+  `credential` varchar(250) DEFAULT NULL,
+  -- the name its traces are listed under, ansibleforms when empty
+  `service_name` varchar(100) DEFAULT NULL,
+  -- the share of the jobs it gets, in percent
+  `sample_percent` int(11) NOT NULL DEFAULT 100,
+  `enabled` tinyint(4) DEFAULT 1,
+  `managed` tinyint(4) DEFAULT 0,
+  -- the repository and the file it comes from ; NULL for one kept in the app only (lib/repoObjects)
+  `repository` varchar(250) DEFAULT NULL,
+  `repo_file` varchar(500) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_AnsibleForms_trace_collectors_natural_key` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 -- the labels beside the header's logo (Settings > Appearance > Labels)
@@ -624,6 +649,7 @@ CREATE TABLE `repositories` (
   `use_for_sso` tinyint(4) DEFAULT 0,
   `use_for_ldap` tinyint(4) DEFAULT 0,
   `use_for_syslog` tinyint(4) DEFAULT 0,
+  `use_for_tracing` tinyint(4) DEFAULT 0,
   `use_for_chat_assistant` tinyint(4) DEFAULT 0,
   `use_for_mcp` tinyint(4) DEFAULT 0,
   `use_for_ssh` tinyint(4) DEFAULT 0,

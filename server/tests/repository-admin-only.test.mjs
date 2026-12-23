@@ -207,7 +207,7 @@ describe("the usage preview", () => {
       asked.push(keys);
       return Object.fromEntries(keys.map((k) => [k, {}]));
     });
-    const types = "credentials,runners,sso,ldap,syslog,disclaimer,schedules,general,defaults,logo,icon,name,labels";
+    const types = "credentials,runners,sso,ldap,syslog,tracing,disclaimer,schedules,general,defaults,logo,icon,name,labels";
     // the request's query : the helper above sends none, so the request is made here
     const callWith = (user) =>
       new Promise((resolve) => {

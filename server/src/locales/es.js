@@ -261,6 +261,10 @@ export default {
       "No hay ningún canal de correo activo: añada uno en Conexiones > Notificaciones y envíe un correo de prueba con su botón Probar",
     syslogSent: "Mensaje de syslog enviado a {where}",
     syslogCheckFailed: "El envío del mensaje de syslog ha fallado",
+    traceCollectorNotFound: "Colector de trazas no encontrado",
+    traceCollectorEnvironment: "Este colector está definido por el entorno y aquí es de solo lectura",
+    traceCollectorOk: "El colector '{name}' ha aceptado una traza de prueba",
+    traceCollectorFailed: "El colector '{name}' no ha aceptado la traza de prueba: {error}",
     failedUpdateSettings: "Error al actualizar la configuración",
     configLockedByDesigner:
       "La configuración está bloqueada por una sesión de diseñador activa{username}",

@@ -65,6 +65,15 @@ describe("the PVWA API user of a CyberArk store", () => {
     expect(await CredentialModel.firstAdminGuarded(["plain", "pvwa-api"])).toBe("pvwa-api");
   });
 
+  test("nor with spaces around it, which the records drop when saved", async () => {
+    vi.spyOn(CredentialModel, "findRowByName").mockImplementation(async (name) => (name === "pvwa-api" ? { name, credential_type: "userpass" } : null));
+    for (const name of [" pvwa-api", "pvwa-api ", "\tpvwa-api\n"]) expect(await CredentialModel.firstAdminGuarded([name])).toBe("pvwa-api");
+    expect(await CredentialModel.firstAdminGuarded(["", " ", null])).toBe(null);
+    // one stored with a space in its name is found by it
+    CredentialModel.findRowByName.mockImplementation(async (name) => (name === " runner" ? { name, credential_type: "rte" } : null));
+    expect(await CredentialModel.firstAdminGuarded([" runner"])).toBe(" runner");
+  });
+
   test("a credential no store nor runner names stays open", async () => {
     expect(await CredentialModel.isAdminGuarded({ name: "plain", credential_type: "userpass" })).toBe(false);
   });

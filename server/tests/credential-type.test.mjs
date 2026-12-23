@@ -80,6 +80,13 @@ describe("an SSO credential's redirect URL", () => {
     assert.equal(Credential.requireTypeFields({ credential_type: "entraid", tenant_id: "t", redirect_uri: " https://f/cb " }, true).redirect_uri, "https://f/cb");
     assert.equal(Credential.requireTypeFields({ credential_type: "oidc", issuer: "https://i", redirect_uri: "" }, true).redirect_uri, null);
     assert.equal(Credential.requireTypeFields({ credential_type: "userpass", redirect_uri: "https://f/cb" }, true).redirect_uri, null);
+    // the header a token is sent in : a tracing one's only, never one of the request's own
+    assert.equal(Credential.requireTypeFields({ credential_type: "tracing", token_header: " x-key " }, true).token_header, "x-key");
+    assert.equal(Credential.requireTypeFields({ credential_type: "tracing", token_header: "" }, true).token_header, null);
+    assert.equal(Credential.requireTypeFields({ credential_type: "api", token_header: "x-key" }, true).token_header, null);
+    for (const bad of ["x key", "Host", "content-length", "a\r\nb"]) {
+      assert.throws(() => Credential.requireTypeFields({ credential_type: "tracing", token_header: bad }, true), /no header/);
+    }
   });
 });
 
@@ -167,5 +174,7 @@ describe("the EE images' credentials : a container registry, a signing key", () 
     assert.equal(Credential.checkSshKey({ credential_type: "signing_key", client_key: key, key_passphrase: "pw" }, true).key_passphrase, "pw");
     assert.equal(Credential.requireTypeFields({ credential_type: "signing_key", url: "x" }, true).url, null);
     assert.equal(await Credential.isAdminGuarded({ credential_type: "signing_key" }), true);
+    // its collector chooses where the token goes : a connections user would send it to their own server
+    assert.equal(await Credential.isAdminGuarded({ credential_type: "tracing" }), true);
   });
 });

@@ -39,6 +39,7 @@ import { appVersion as version } from "../lib/version.js";
 import { startHeartbeat } from "../lib/nodes.js";
 import { registerSelf } from "./register.js";
 import { startSyslogServers } from "../lib/syslogServers.js";
+import { startTraceCollectors } from "../lib/tracing.js";
 import { httpServerOptions } from "../lib/httpServerOptions.js";
 
 
@@ -310,6 +311,8 @@ export async function startRte({ firstDelayMs, maxDelayMs } = {}) {
     // its log to the syslog servers of Connections > Syslog : an RTE follows no epochs, so it
     // reads them again every minute
     await startSyslogServers({ pollMs: 60000 });
+    // the same for the trace collectors : with one on, it notes the phases of its jobs
+    await startTraceCollectors();
     // its row in `nodes` : the Status page lists it, and when it stops answering the worker ends
     // the jobs it was running (Job.abandonDeadNodes) - a pod replaced under a new name included
     startHeartbeat();

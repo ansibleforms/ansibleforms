@@ -619,7 +619,7 @@ const SCHEMA_MANIFEST = {
   base: {
     tables: ['groups', 'users', 'tokens', 'credentials', 'ldap', 'jobs', 'job_output',
              'settings', 'repositories', 'schedule', 'audit', 'chat_settings', 'secret_stores', 'runners',
-             'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
+             'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'trace_collectors', 'login_failures', 'token_revocations', 'schema_migrations',
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
              'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
              'system_task_runs', 'job_checkpoints', 'job_trace_marks', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
@@ -660,7 +660,7 @@ const SCHEMA_MANIFEST = {
     // dropped), and the job log a playbook writes is stored on the job
     // and the worker and several app nodes : the processes on the database, what changed
     // between them, the designer lock, and the node that follows a job
-    patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'login_failures', 'token_revocations', 'schema_migrations',
+    patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'trace_collectors', 'login_failures', 'token_revocations', 'schema_migrations',
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
                               'system_task_runs', 'job_checkpoints', 'job_trace_marks', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
@@ -681,13 +681,13 @@ const SCHEMA_MANIFEST = {
                                'tokens.replaced_at', 'repositories.pull_output', 'repositories.push_output',
                                'repositories.pulled_at', 'repositories.pushed_at', 'repositories.push_status', 'repositories.pull_status',
                                'ldap.id', 'ldap.name', 'ldap.position', 'ldap.domains', 'ldap.credential',
-                               'oauth2_providers.credential', 'credentials.tenant_id', 'credentials.issuer', 'credentials.redirect_uri',
+                               'oauth2_providers.credential', 'credentials.tenant_id', 'credentials.issuer', 'credentials.redirect_uri', 'credentials.token_header',
                                'credentials.ignore_certs', 'credentials.ca_bundle', 'credentials.rte_cert_sha256', 'oauth2_providers.auto_login',
                                'runners.credential', 'ldap.description', 'settings.disclaimer_version', 'announcements.enabled',
                                'credentials.url', 'settings.encryption_check', 'credentials.key_passphrase',
                                'repositories.use_for_schedules', 'schedule.description', 'schedule.rrule',
                                'schedule.repository', 'schedule.repo_file', 'schedule.launch_options',
-                               'repositories.use_for_credentials', 'repositories.use_for_secret_stores', 'repositories.use_for_registries', 'repositories.use_for_databases', 'repositories.use_for_runners', 'repositories.use_for_notifications', 'repositories.use_for_sso', 'repositories.use_for_ldap', 'repositories.use_for_syslog', 'repositories.use_for_chat_assistant', 'repositories.use_for_disclaimer', 'repositories.use_for_defaults', 'repositories.use_for_logo', 'repositories.use_for_icon', 'repositories.use_for_name', 'repositories.use_for_links', 'repositories.use_for_roles', 'repositories.use_for_categories', 'repositories.use_for_constants', 'repositories.use_for_repositories', 'repositories.repository', 'repositories.repo_file', 'repositories.use_for_labels', 'repositories.use_for_delegations', 'approval_votes.on_behalf_of', 'approval_votes.on_behalf_via', 'approval_delegations.delegate_type', 'notification_channels.delivery', 'notification_channels.app_token_credential', 'repositories.use_for_announcements', 'repositories.use_for_general', 'repositories.use_for_mcp', 'repositories.use_for_groups', 'repositories.use_for_users', 'repositories.use_for_ssh', 'repositories.path',
+                               'repositories.use_for_credentials', 'repositories.use_for_secret_stores', 'repositories.use_for_registries', 'repositories.use_for_databases', 'repositories.use_for_runners', 'repositories.use_for_notifications', 'repositories.use_for_sso', 'repositories.use_for_ldap', 'repositories.use_for_syslog', 'repositories.use_for_tracing', 'repositories.use_for_chat_assistant', 'repositories.use_for_disclaimer', 'repositories.use_for_defaults', 'repositories.use_for_logo', 'repositories.use_for_icon', 'repositories.use_for_name', 'repositories.use_for_links', 'repositories.use_for_roles', 'repositories.use_for_categories', 'repositories.use_for_constants', 'repositories.use_for_repositories', 'repositories.repository', 'repositories.repo_file', 'repositories.use_for_labels', 'repositories.use_for_delegations', 'approval_votes.on_behalf_of', 'approval_votes.on_behalf_via', 'approval_delegations.delegate_type', 'notification_channels.delivery', 'notification_channels.app_token_credential', 'repositories.use_for_announcements', 'repositories.use_for_general', 'repositories.use_for_mcp', 'repositories.use_for_groups', 'repositories.use_for_users', 'repositories.use_for_ssh', 'repositories.path',
                                'credentials.repository', 'credentials.repo_file', 'runners.repository', 'runners.repo_file',
                                'announcements.name', 'announcements.repository', 'announcements.repo_file', 'settings.seed_managed_fields',
                                'disclaimer_versions.repository', 'disclaimer_versions.repo_file',
@@ -1192,6 +1192,8 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("credentials", "issuer", "varchar(500)", true, "NULL"), messages, success, failed);
   // and the redirect URL registered with the client : the app registration as one credential
   await checkPromise(addColumn("credentials", "redirect_uri", "varchar(1000)", true, "NULL"), messages, success, failed);
+  // a tracing credential's header, the one its token is sent in (Connections > Tracing)
+  await checkPromise(addColumn("credentials", "token_header", "varchar(100)", true, "NULL"), messages, success, failed);
   // an ldap credential holds its directory's servers and TLS with the bind account, as an smtp one
   // its mail server : whether certificates are checked, the CA bundle
   await checkPromise(addColumn("credentials", "ignore_certs", "tinyint(4)", true, "NULL"), messages, success, failed);
@@ -1320,7 +1322,7 @@ async function patchVersion7(messages, success, failed) {
   // the objects a repository may hold, one usage flag per type (lib/repoObjects/types.js), one
   // YAML file per object in the type's folder ; the objects of the types built say where they come
   // from (repository, repo_file), the other types' tables will in the version that brings them
-  for (const type of ["credentials", "secret_stores", "registries", "databases", "runners", "notifications", "sso", "ldap", "syslog", "chat_assistant", "disclaimer", "defaults", "logo", "icon", "name", "links", "labels", "announcements", "general", "roles", "categories", "constants", "repositories", "mcp", "groups", "users", "ssh"]) {
+  for (const type of ["credentials", "secret_stores", "registries", "databases", "runners", "notifications", "sso", "ldap", "syslog", "tracing", "chat_assistant", "disclaimer", "defaults", "logo", "icon", "name", "links", "labels", "announcements", "general", "roles", "categories", "constants", "repositories", "mcp", "groups", "users", "ssh"]) {
     await checkPromise(addColumn("repositories", `use_for_${type}`, "tinyint(4)", true, "0"), messages, success, failed);
   }
   // the Config usage split into Roles, Categories and Constants (the three columns added just above)
@@ -1396,6 +1398,9 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("jobs", "trace_id", "char(32)", true, "NULL"), messages, success, failed);
   const traceMarks = fs.readFileSync(`${__dirname}/../db/create_job_trace_marks_table.sql`);
   await checkPromise(addTable("job_trace_marks", traceMarks.toString()), messages, success, failed);
+  // the collectors each job's trace is sent to (Connections > Tracing)
+  const traceCollectors = fs.readFileSync(`${__dirname}/../db/create_trace_collectors_table.sql`);
+  await checkPromise(addTable("trace_collectors", traceCollectors.toString()), messages, success, failed);
   // the forms each user starred (the forms page's Favourites, models/favouriteForm.model.js)
   const favourites = fs.readFileSync(`${__dirname}/../db/create_favourite_forms_table.sql`);
   await checkPromise(addTable("favourite_forms", favourites.toString()), messages, success, failed);

@@ -12,6 +12,8 @@
 /*            ; a field's disabledWhen (item, saved) and an       */
 /*            action's showWhen (item) decide from the record ;   */
 /*            togglesLast puts a tab's switches under its fields  */
+/*            ; managedNotice : why a read only record is, when   */
+/*            it is not the config seed's                         */
 /*      tabs: Array of { key, label, icon, count } - the form in  */
 /*            tabs (count : a badge after the label) :            */
 /*            each field names its tab (field.tab, the first tab  */
@@ -299,6 +301,11 @@ function isVisible(field) {
 // seed re-applies on every start, so an editable form here could only mislead. The
 // values stay visible - an operator still needs to read what is in force.
 const isManaged = computed(() => !!item.value?.managed);
+// a read only record (one with a Delete, not a page of settings) has neither Delete nor Save, as
+// the other record pages and lib/recordButtons.js
+const isReadOnlyRecord = computed(
+  () => isManaged.value && (props.settings.actions || []).some((a) => a.name === 'delete'),
+);
 // leaving with the form changed and unsaved asks first : its fields (not when the seed owns
 // them, nothing can be saved) or what the page adds to it (extraDirty)
 useUnsavedGuard(
@@ -459,14 +466,22 @@ defineExpose({
       <BsButton
         v-for="action in actions"
         :key="action.name"
-        v-show="(!action.dependency || item[action.dependency]) && (!action.showWhen || action.showWhen(item))"
+        v-show="
+          (!action.dependency || item[action.dependency]) &&
+          (!action.showWhen || action.showWhen(item)) &&
+          !(isReadOnlyRecord && action.name === 'delete')
+        "
         :icon="action.icon"
         @click="doEmit(action.name)"
         >{{ action.title }}</BsButton
       >
-      <BsButton icon="save" :disabled="(!isDirty || isManaged) && !extraDirty" @click="saveAll()">{{
-        t('settings.common.save')
-      }}</BsButton>
+      <BsButton
+        v-if="!isReadOnlyRecord"
+        icon="save"
+        :disabled="(!isDirty || isManaged) && !extraDirty"
+        @click="saveAll()"
+        >{{ t('settings.common.save') }}</BsButton
+      >
     </template>
     <!-- in tabs : each tab its slot, then its toggles and its rows -->
     <template v-if="tabs.length" #default>
@@ -493,7 +508,7 @@ defineExpose({
         </template>
         <div v-if="isManaged && (!searching || shownTabs.indexOf(tab) === 0)" class="alert alert-secondary py-2">
           <FaIcon icon="lock" class="me-2" />
-          {{ t('settings.common.seedManagedNotice') }}
+          {{ settings.managedNotice || t('settings.common.seedManagedNotice') }}
         </div>
         <!-- active : the tab is the one shown (the tabs stay mounted, hidden) ; content that puts its
              controls elsewhere (a linked table's toolbar and pager) shows only while it is -->
@@ -580,7 +595,7 @@ defineExpose({
       <template v-else>
         <div v-if="isManaged" class="alert alert-secondary py-2">
           <FaIcon icon="lock" class="me-2" />
-          {{ t('settings.common.seedManagedNotice') }}
+          {{ settings.managedNotice || t('settings.common.seedManagedNotice') }}
         </div>
         <!-- a toggle as the switches of the MCP and chat pages : its title, the switch, its help -->
         <div v-for="field in toggleFields" :key="field.key" class="mb-3">

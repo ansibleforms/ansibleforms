@@ -603,6 +603,8 @@ export const CREDENTIAL_TYPES = [
   // what a builder pushes an EE image with, and signs it with
   'registry',
   'signing_key',
+  // the token of a trace collector (Connections > Tracing)
+  'tracing',
 ];
 // the types that carry the server they log in to (server : models/credential.model.v2.js URL_TYPES)
 export const SERVER_CREDENTIAL_TYPES = [
@@ -686,6 +688,7 @@ export function credentialLabels(t, type, awxAuth = 'token', gitAuth = 'token') 
         oidc: t('settings.oauth2.clientSecret'),
         vault: t('settings.fields.token'),
         rte: t('settings.fields.token'),
+        tracing: t('settings.fields.token'),
         semaphore: t('settings.credentials.apiToken'),
         rundeck: t('settings.credentials.apiToken'),
         jenkins: t('settings.credentials.apiToken'),
@@ -2578,6 +2581,19 @@ export default function getSettings(t) {
           dependencyValues: ['entraid', 'oidc'],
         },
         {
+          // the header a tracing one's token is sent in
+          key: 'token_header',
+          step: 'login',
+          icon: 'tag',
+          label: t('settings.credentials.tokenHeader'),
+          help: t('settings.credentials.tokenHeaderHelp'),
+          placeholder: 'Authorization',
+          hidden: true,
+          noTable: true,
+          dependency: 'credential_type',
+          dependencyValues: ['tracing'],
+        },
+        {
           // an AWX, AAP or Ascender one : what it signs in with, a token or a user and its
           // password. Not stored : a user kept is the choice
           key: 'awx_auth',
@@ -2637,7 +2653,12 @@ export default function getSettings(t) {
           // a cyberark credential's user is its AppID, an ldap one's the bind DN, an entraid or oidc
           // one's the client id, an AWX's optional (a token without one)
           dialogLabel: (r) => credentialLabels(t, r.credential_type, r.awx_auth).user,
-          help: (r) => (r.credential_type === 'cyberark' ? t('settings.secretStores.appIdHelp') : null),
+          help: (r) =>
+            r.credential_type === 'cyberark'
+              ? t('settings.secretStores.appIdHelp')
+              : r.credential_type === 'tracing'
+                ? t('settings.credentials.tracingUserHelp')
+                : null,
           // a Vault, an RTE, a Semaphore and a Rundeck log in with a token only ; none typed when
           // the user and password are read from a secret store
           // an AWX, AAP or Ascender one signing in with a token has none
@@ -2647,7 +2668,8 @@ export default function getSettings(t) {
             !(AWX_CREDENTIAL_TYPES.includes(r.credential_type) && !awxUsesPassword(r)) &&
             !smtpRelay(r) &&
             !(r.credential_type === 'git' && r.git_auth !== 'password') &&
-            !readFromStore(r),
+            // a tracing one's stays on the credential, wherever its token is
+            (r.credential_type === 'tracing' || !readFromStore(r)),
           // an AWX, AAP, Ascender, smtp or git one signing in with a password : the user it signs
           // in as
           requiredWhen: (r) =>
@@ -2751,7 +2773,14 @@ export default function getSettings(t) {
           hidden: true,
           showWhen: (r) => readFromStore(r),
           component: (props) => h('p', { class: 'form-text mt-2 mb-0' }, props.text),
-          props: () => ({ text: t('settings.credentials.loginFromStoreNew') }),
+          // a tracing one's user is typed all the same
+          props: (r) => ({
+            text: t(
+              r?.credential_type === 'tracing'
+                ? 'settings.credentials.tokenFromStore'
+                : 'settings.credentials.loginFromStoreNew',
+            ),
+          }),
         },
         {
           // written to a store on Save : said where, under the user and password typed
@@ -5001,6 +5030,8 @@ export default function getSettings(t) {
   all.databases = databaseSettings(t);
   // the container registries the EE images are pushed to and pulled from (Connections > Registries)
   all.registries = registrySettings(t);
+  // the collectors each job's trace is sent to (Connections > Tracing)
+  all.tracing = tracingSettings(t);
   all.builders = builderSettings(t);
   // a credential whose user and password a secret store gives : its Login step only when it has
   // something else to ask (a server's address, a database's name ...) ; a plain login has none,
@@ -5500,7 +5531,7 @@ function credentialSaved({
     item.client_key = null;
   }
   if (readFromStore({ ...item, secret_source, secret_action })) {
-    delete item.user;
+    if (item.credential_type !== 'tracing') delete item.user;
     delete item.password;
     return item;
   }
@@ -5671,6 +5702,8 @@ export const DATABASES_PATH = '/settings/databases';
 // the container registries the EE images are pushed to : their list, and each one's page
 // (pages/admin/registry.vue)
 export const REGISTRIES_PATH = '/settings/registries';
+// the trace collectors' list (Connections > Tracing), and each one's page (pages/admin/trace-collector.vue)
+export const TRACING_PATH = '/settings/tracing';
 // the RTE builders' list (Connections > Builders)
 export const BUILDERS_PATH = '/settings/builders';
 
@@ -6130,6 +6163,137 @@ function registrySettings(t) {
         filterType: 'number',
         // none : an en dash, as the other empty cells
         render: (v) => (v ? String(v) : '–'),
+      },
+    ],
+  };
+}
+
+/**
+ * Settings > Connections > Tracing : the collectors each job's OpenTelemetry trace is sent to. The one
+ * of the environment (OTEL_EXPORTER_OTLP_ENDPOINT) is listed with them, read only (managed). No token
+ * on a collector itself : it is its credential's.
+ *
+ * Args:
+ *   t (function): the translation function.
+ *
+ * Returns:
+ *   object: the list's settings (AppAdminMulti), the page's fields too (AppAdminSingle).
+ */
+function tracingSettings(t) {
+  return {
+    // the page title is the menu entry's label (AppSidebar), so the two always match
+    pageTitle: t('sidebar.tracing'),
+    type: 'tracecollector',
+    label: t('settings.tracing.label'),
+    titleKey: 'traceCollectors',
+    labelPlural: t('settings.tracing.labelPlural'),
+    description: t('settings.tracing.description'),
+    icon: 'bars-staggered',
+    selectable: false,
+    // the list's address right after the name ; the dialog and the page keep the fields' order
+    columnOrder: ['name', 'url', 'description'],
+    openPage: (item) => `${TRACING_PATH}/${item.id}`,
+    // the dialog in steps : what it is, where it is and what it gets, then its credential
+    steps: [
+      { key: 'collector', label: t('settings.tracing.label') },
+      { key: 'connection', label: t('settings.runners.stepConnection') },
+      { key: 'credentials', label: t('settings.runners.stepAuth') },
+    ],
+    actions: [
+      { name: 'edit', title: t('common.edit'), icon: 'pencil', color: 'edit' },
+      {
+        name: 'test',
+        title: t('settings.common.testConnection'),
+        icon: 'plug',
+        color: 'test',
+        dividerBefore: true,
+      },
+      ...enableActions(t('settings.common.enable'), t('settings.common.disable')),
+      { name: 'delete', title: t('common.delete'), icon: 'trash', color: 'delete', dividerBefore: true },
+    ],
+    fields: [
+      { key: 'id', hidden: true, noInput: true, noTable: true },
+      enabledColumn(t),
+      {
+        key: 'name',
+        tab: 'details',
+        step: 'collector',
+        line: 0,
+        label: t('settings.fields.name'),
+        required: true,
+        icon: 'heading',
+        isKey: true,
+      },
+      {
+        key: 'description',
+        tab: 'details',
+        step: 'collector',
+        line: 1,
+        label: t('settings.fields.description'),
+        required: false,
+        icon: 'info-circle',
+      },
+      {
+        key: 'url',
+        tab: 'details',
+        step: 'connection',
+        line: 2,
+        label: t('settings.tracing.url'),
+        help: t('settings.tracing.urlHelp'),
+        placeholder: 'http://collector:4318',
+        required: true,
+        icon: 'globe',
+        render: (v) => esc(v || ''),
+      },
+      {
+        // the name its traces are listed under
+        key: 'service_name',
+        tab: 'details',
+        step: 'connection',
+        line: 3,
+        label: t('settings.tracing.serviceName'),
+        help: t('settings.tracing.serviceNameHelp'),
+        placeholder: 'ansibleforms',
+        required: false,
+        icon: 'tag',
+        hidden: true,
+      },
+      {
+        // the share of the jobs it gets
+        key: 'sample_percent',
+        tab: 'details',
+        step: 'connection',
+        line: 4,
+        type: 'number',
+        label: t('settings.tracing.percent'),
+        help: t('settings.tracing.percentHelp'),
+        initial: (r) => r?.sample_percent ?? 100,
+        required: false,
+        icon: 'percent',
+        align: 'end',
+        hideBelow: 900,
+      },
+      {
+        // the credential of type tracing its token comes from, a New one of that type, or none
+        key: 'credential',
+        tab: 'credential',
+        step: 'credentials',
+        line: 0,
+        icon: 'key',
+        label: t('settings.tracing.credential'),
+        help: t('settings.tracing.credentialHelp'),
+        type: 'select',
+        parent: 'credentials',
+        values: 'credential',
+        valueKey: 'name',
+        labelKey: 'name',
+        required: false,
+        choicesWhen: (c) => !c?.name || c.credential_type === 'tracing',
+        valuesFrom: { url: '/api/v2/credential/', filter: (c) => c.credential_type === 'tracing' },
+        createWith: 'credentials',
+        createLabel: t('settings.repositories.newCredential'),
+        createDefaults: { credential_type: 'tracing' },
+        noTable: true,
       },
     ],
   };

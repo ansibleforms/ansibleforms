@@ -261,6 +261,10 @@ export default {
       "No hi ha cap canal de correu actiu: afegiu-ne un a Connexions > Notificacions i envieu un correu de prova amb el seu botó Prova",
     syslogSent: "Missatge de syslog enviat a {where}",
     syslogCheckFailed: "L'enviament del missatge de syslog ha fallat",
+    traceCollectorNotFound: "No s'ha trobat el col·lector de traces",
+    traceCollectorEnvironment: "Aquest col·lector està definit per l'entorn i aquí és només de lectura",
+    traceCollectorOk: "El col·lector '{name}' ha acceptat una traça de prova",
+    traceCollectorFailed: "El col·lector '{name}' no ha acceptat la traça de prova: {error}",
     failedUpdateSettings: "No s'ha pogut actualitzar la configuració",
     configLockedByDesigner:
       "La configuració està bloquejada per una sessió activa del dissenyador{username}",

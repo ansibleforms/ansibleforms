@@ -3,7 +3,7 @@
   "info": {
     "title": "AnsibleForms API v2",
     "version": "0.0.0",
-    "description": "API documentation for AnsibleForms v2 endpoints: authentication, system and health, users, groups and roles, settings, runners, credentials, secret stores, SSO providers, repositories, SSH and known hosts, notification channels, syslog servers, queries and expressions, jobs, stored jobs, favourite forms, schedules and planned runs, the forms designer, announcements, the disclaimer, backups, logs and the audit log."
+    "description": "API documentation for AnsibleForms v2 endpoints: authentication, system and health, users, groups and roles, settings, runners, credentials, secret stores, SSO providers, repositories, SSH and known hosts, notification channels, syslog servers, trace collectors, queries and expressions, jobs, stored jobs, favourite forms, schedules and planned runs, the forms designer, announcements, the disclaimer, backups, logs and the audit log."
   },
   "tags": [
     { "name": "authentication", "description": "Authentication and refresh tokens" },
@@ -16,6 +16,7 @@
     { "name": "ldapdirectory", "description": "The LDAP directories users sign in with (Settings > Access > LDAP)" },
     { "name": "secretstore", "description": "Secret stores (HashiCorp Vault, ...) that credentials read from" },
     { "name": "syslogserver", "description": "Syslog servers the server log and the audit entries are sent to" },
+    { "name": "tracecollector", "description": "Trace collectors each job's OpenTelemetry trace is sent to" },
     { "name": "notificationchannel", "description": "Notification channels: SMTP servers, Slack, Microsoft Teams, Telegram and webhooks" },
     { "name": "database", "description": "Databases forms query (a field's dbConfig names one), each with the credential of type database it connects with" },
     { "name": "registry", "description": "Container registries the EE images are pushed to and pulled from (an execution environment definition names one), each with the credential of type registry it logs in with, or none" },
@@ -1344,6 +1345,7 @@
                   "use_for_sso": { "type": "boolean", "description": "The controller_sso: entries of its YAML files (any name, any folder) hold the SSO providers, in the config seed format (oauth2 items), naming their credential, a client secret as an ${ENV} reference only. One repository at most" },
                   "use_for_ldap": { "type": "boolean", "description": "The controller_ldap: entries of its YAML files (any name, any folder) hold the LDAP directories (the seed's ldap section with the directory's name, position and domains), naming their credential. The main directory's entry cannot be removed while linked. One repository at most" },
                   "use_for_syslog": { "type": "boolean", "description": "The controller_syslog: entries of its YAML files (any name, any folder) hold the syslog servers, in the config seed format. One repository at most" },
+                  "use_for_tracing": { "type": "boolean", "description": "The controller_tracing: entries of its YAML files (any name, any folder) hold the trace collectors, in the config seed format. One repository at most" },
                   "use_for_chat_assistant": { "type": "boolean", "description": "The controller_chat_assistant: map of one of its YAML files holds the chat assistant's switch (enable_chat, the ENABLE_CHAT environment setting) and its settings in the config seed format (its chat section), the api key as an ${ENV} reference only, naming its credential. One repository at most" },
                   "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > Connections > MCP), keyed by their environment variable names in lower case. One repository at most" },
                   "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > Connections > SSH). One repository at most" },
@@ -1418,6 +1420,7 @@
                   "use_for_sso": { "type": "boolean", "description": "The controller_sso: entries of its YAML files (any name, any folder) hold the SSO providers, in the config seed format (oauth2 items), naming their credential, a client secret as an ${ENV} reference only. One repository at most" },
                   "use_for_ldap": { "type": "boolean", "description": "The controller_ldap: entries of its YAML files (any name, any folder) hold the LDAP directories (the seed's ldap section with the directory's name, position and domains), naming their credential. The main directory's entry cannot be removed while linked. One repository at most" },
                   "use_for_syslog": { "type": "boolean", "description": "The controller_syslog: entries of its YAML files (any name, any folder) hold the syslog servers, in the config seed format. One repository at most" },
+                  "use_for_tracing": { "type": "boolean", "description": "The controller_tracing: entries of its YAML files (any name, any folder) hold the trace collectors, in the config seed format. One repository at most" },
                   "use_for_chat_assistant": { "type": "boolean", "description": "The controller_chat_assistant: map of one of its YAML files holds the chat assistant's switch (enable_chat, the ENABLE_CHAT environment setting) and its settings in the config seed format (its chat section), the api key as an ${ENV} reference only, naming its credential. One repository at most" },
                   "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > Connections > MCP), keyed by their environment variable names in lower case. One repository at most" },
                   "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > Connections > SSH). One repository at most" },
@@ -1564,6 +1567,7 @@
                   "use_for_sso": { "type": "boolean", "description": "The controller_sso: entries of its YAML files (any name, any folder) hold the SSO providers, in the config seed format (oauth2 items), naming their credential, a client secret as an ${ENV} reference only. One repository at most" },
                   "use_for_ldap": { "type": "boolean", "description": "The controller_ldap: entries of its YAML files (any name, any folder) hold the LDAP directories (the seed's ldap section with the directory's name, position and domains), naming their credential. The main directory's entry cannot be removed while linked. One repository at most" },
                   "use_for_syslog": { "type": "boolean", "description": "The controller_syslog: entries of its YAML files (any name, any folder) hold the syslog servers, in the config seed format. One repository at most" },
+                  "use_for_tracing": { "type": "boolean", "description": "The controller_tracing: entries of its YAML files (any name, any folder) hold the trace collectors, in the config seed format. One repository at most" },
                   "use_for_chat_assistant": { "type": "boolean", "description": "The controller_chat_assistant: map of one of its YAML files holds the chat assistant's switch (enable_chat, the ENABLE_CHAT environment setting) and its settings in the config seed format (its chat section), the api key as an ${ENV} reference only, naming its credential. One repository at most" },
                   "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > Connections > MCP), keyed by their environment variable names in lower case. One repository at most" },
                   "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > Connections > SSH). One repository at most" },
@@ -1641,6 +1645,7 @@
                   "use_for_sso": { "type": "boolean", "description": "The controller_sso: entries of its YAML files (any name, any folder) hold the SSO providers, in the config seed format (oauth2 items), naming their credential, a client secret as an ${ENV} reference only. One repository at most" },
                   "use_for_ldap": { "type": "boolean", "description": "The controller_ldap: entries of its YAML files (any name, any folder) hold the LDAP directories (the seed's ldap section with the directory's name, position and domains), naming their credential. The main directory's entry cannot be removed while linked. One repository at most" },
                   "use_for_syslog": { "type": "boolean", "description": "The controller_syslog: entries of its YAML files (any name, any folder) hold the syslog servers, in the config seed format. One repository at most" },
+                  "use_for_tracing": { "type": "boolean", "description": "The controller_tracing: entries of its YAML files (any name, any folder) hold the trace collectors, in the config seed format. One repository at most" },
                   "use_for_chat_assistant": { "type": "boolean", "description": "The controller_chat_assistant: map of one of its YAML files holds the chat assistant's switch (enable_chat, the ENABLE_CHAT environment setting) and its settings in the config seed format (its chat section), the api key as an ${ENV} reference only, naming its credential. One repository at most" },
                   "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > Connections > MCP), keyed by their environment variable names in lower case. One repository at most" },
                   "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > Connections > SSH). One repository at most" },
@@ -2796,6 +2801,50 @@
         "tags": ["syslogserver"],
         "summary": "Send a test message through a syslog server, as saved", "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
         "responses": { "200": { "description": "Sent (udp cannot tell whether it arrived)" }, "404": { "description": "Not found" }, "500": { "description": "The transport reported an error" } }
+      }
+    },
+    "/tracecollector": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["tracecollector"],
+        "summary": "List trace collectors, or one by name; the one of the OTEL_* environment variables has the id environment and is read only", "parameters": [ { "name": "name", "in": "query", "required": false, "schema": { "type": "string" } } ],
+        "responses": { "200": { "description": "Trace collector list or single trace collector" } }
+      },
+      "post": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["tracecollector"],
+        "summary": "Create a trace collector; every node applies it at once",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TraceCollector" } } } },
+        "responses": { "201": { "description": "Trace collector created" }, "400": { "description": "An invalid field" } }
+      }
+    },
+    "/tracecollector/{id}": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["tracecollector"],
+        "summary": "Get a trace collector by ID", "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "responses": { "200": { "description": "Trace collector" }, "404": { "description": "Not found" } }
+      },
+      "put": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["tracecollector"],
+        "summary": "Update a trace collector by ID", "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TraceCollector" } } } },
+        "responses": { "200": { "description": "Trace collector updated" }, "403": { "description": "Read only (the environment's, or the config seed's)" }, "404": { "description": "Not found" } }
+      },
+      "delete": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["tracecollector"],
+        "summary": "Delete a trace collector by ID", "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "responses": { "200": { "description": "Trace collector deleted" }, "403": { "description": "Read only (the environment's, or the config seed's)" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/tracecollector/{id}/check": {
+      "post": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["tracecollector"],
+        "summary": "Send a test trace to a trace collector, as saved", "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "responses": { "200": { "description": "The collector took it" }, "400": { "description": "It did not: the reason in the message" }, "404": { "description": "Not found" } }
       }
     },
     "/notificationchannel": {
@@ -10875,6 +10924,22 @@
           "enabled": { "type": "boolean", "default": true }
         }
       },
+      "TraceCollector": {
+        "type": "object",
+        "description": "A collector each job's OpenTelemetry trace is sent to.",
+        "required": ["name", "url"],
+        "properties": {
+          "repository": { "type": "string", "nullable": true, "readOnly": true, "description": "The repository it comes from (Settings > Connections > Repositories) ; empty for one kept in the app only. Written by the repository's pull, never by a request" },
+          "repo_file": { "type": "string", "nullable": true, "readOnly": true, "description": "The file its entry is in, in that repository (any name, any folder : tracing.yaml)" },
+          "name": { "type": "string", "example": "tempo" },
+          "description": { "type": "string" },
+          "url": { "type": "string", "example": "http://collector:4318", "description": "Its address over OTLP/HTTP (http/protobuf); /v1/traces is added to it" },
+          "credential": { "type": "string", "nullable": true, "description": "The credential of type tracing its token comes from" },
+          "service_name": { "type": "string", "nullable": true, "description": "The name its traces are listed under, ansibleforms when empty" },
+          "sample_percent": { "type": "integer", "minimum": 1, "maximum": 100, "default": 100, "description": "The share of the jobs whose trace it gets" },
+          "enabled": { "type": "boolean", "default": true }
+        }
+      },
       "NotificationChannel": {
         "type": "object",
         "description": "A notification channel. Which fields are used depends on the type.",
@@ -14004,6 +14069,22 @@
           "enabled": { "type": "boolean", "default": true }
         }
       },
+      "TraceCollector": {
+        "type": "object",
+        "description": "A collector each job's OpenTelemetry trace is sent to.",
+        "required": ["name", "url"],
+        "properties": {
+          "repository": { "type": "string", "nullable": true, "readOnly": true, "description": "The repository it comes from (Settings > Connections > Repositories) ; empty for one kept in the app only. Written by the repository's pull, never by a request" },
+          "repo_file": { "type": "string", "nullable": true, "readOnly": true, "description": "The file its entry is in, in that repository (any name, any folder : tracing.yaml)" },
+          "name": { "type": "string", "example": "tempo" },
+          "description": { "type": "string" },
+          "url": { "type": "string", "example": "http://collector:4318", "description": "Its address over OTLP/HTTP (http/protobuf); /v1/traces is added to it" },
+          "credential": { "type": "string", "nullable": true, "description": "The credential of type tracing its token comes from" },
+          "service_name": { "type": "string", "nullable": true, "description": "The name its traces are listed under, ansibleforms when empty" },
+          "sample_percent": { "type": "integer", "minimum": 1, "maximum": 100, "default": 100, "description": "The share of the jobs whose trace it gets" },
+          "enabled": { "type": "boolean", "default": true }
+        }
+      },
       "NotificationChannel": {
         "type": "object",
         "description": "A notification channel. Which fields are used depends on the type.",
@@ -14199,13 +14280,14 @@
           "ignore_certs": { "type": "boolean", "description": "An ldap credential : the servers' certificates not checked" },
           "ca_bundle": { "type": "string", "description": "An ldap credential : the CA bundle its servers' certificates are checked against (its client certificate is client_cert)" },
           "is_database": { "type": "boolean", "description": "Is this a database credential?", "example": true },
-          "used_by_count": { "type": "integer", "readOnly": true, "description": "In the list : how many secret stores, notification channels, repositories, LDAP directories, SSO providers and chat settings use it" },
-          "credential_type": { "type": "string", "enum": ["userpass", "ssh", "git", "api", "database", "cyberark", "smtp", "ldap", "entraid", "oidc"], "description": "What the credential is for ; is_database follows it", "example": "git" },
+          "used_by_count": { "type": "integer", "readOnly": true, "description": "In the list : how many secret stores, notification channels, repositories, LDAP directories, SSO providers, runners, databases, registries, trace collectors and chat settings use it" },
+          "credential_type": { "type": "string", "enum": ["userpass", "ssh", "git", "api", "database", "cyberark", "smtp", "ldap", "entraid", "oidc", "rte", "awx", "aap", "ascender", "semaphore", "rundeck", "jenkins", "vault", "registry", "signing_key", "tracing"], "description": "What the credential is for ; is_database follows it", "example": "git" },
           "client_key": { "type": "string", "description": "A cyberark credential's client key, or an ssh credential's private key (PEM or OpenSSH). Stored encrypted, always returned masked ; the mask or an empty value sent back keeps it, null removes it" },
           "key_passphrase": { "type": "string", "description": "The passphrase of an ssh credential's private key. Stored encrypted, always returned masked ; the mask or an empty value sent back keeps it, null removes it" },
           "tenant_id": { "type": "string", "description": "An entraid credential's tenant (its user is the client ID, its password the client secret)" },
           "issuer": { "type": "string", "description": "An oidc credential's issuer, the provider's address (its user is the client ID, its password the client secret)", "example": "https://accounts.google.com" },
           "redirect_uri": { "type": "string", "description": "An entraid or oidc credential's redirect URL, as registered with its client. Empty : the app's URL setting and the type's callback path (/api/v2/auth/entraid/callback, /api/v2/auth/oidc/callback)", "example": "https://forms.example.com/api/v2/auth/entraid/callback" },
+          "token_header": { "type": "string", "nullable": true, "description": "The header a tracing credential's token is sent in. Empty: Authorization, as Bearer, or as Basic when it has a user", "example": "x-honeycomb-team" },
           "description": { "type": "string", "description": "Description of the credential.", "example": "Main DB credential" },
           "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
           "db_type": { "type": "string", "description": "Type of database (mysql, postgres, etc).", "example": "mysql" },

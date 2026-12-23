@@ -268,6 +268,10 @@ export default {
       "Il n'y a aucun canal de mail actif : ajoutez-en un dans Connexions > Notifications et envoyez un mail de test avec son bouton Tester",
     syslogSent: "Message syslog envoye a {where}",
     syslogCheckFailed: "Echec du message syslog",
+    traceCollectorNotFound: "Collecteur de traces introuvable",
+    traceCollectorEnvironment: "Ce collecteur est défini par l'environnement et est en lecture seule ici",
+    traceCollectorOk: "Le collecteur '{name}' a pris une trace de test",
+    traceCollectorFailed: "Le collecteur '{name}' n'a pas pris la trace de test : {error}",
     failedUpdateSettings: "Echec de la mise a jour des parametres",
     configLockedByDesigner:
       "La configuration est verrouillee par une session de designer active{username}",

@@ -261,6 +261,10 @@ export default {
       "Nie ma aktywnego kanału pocztowego: dodaj go w Połączenia > Powiadomienia i wyślij wiadomość testową jego przyciskiem Testuj",
     syslogSent: "Wysłano komunikat syslog do {where}",
     syslogCheckFailed: "Wysłanie komunikatu syslog nie powiodło się",
+    traceCollectorNotFound: "Nie znaleziono kolektora śladów",
+    traceCollectorEnvironment: "Ten kolektor jest ustawiony w środowisku i tu jest tylko do odczytu",
+    traceCollectorOk: "Kolektor '{name}' przyjął ślad testowy",
+    traceCollectorFailed: "Kolektor '{name}' nie przyjął śladu testowego: {error}",
     failedUpdateSettings: "Nie udało się zaktualizować ustawień",
     configLockedByDesigner:
       "Konfiguracja jest zablokowana przez aktywną sesję projektanta{username}",

@@ -256,6 +256,10 @@ export default {
       "Non c'è nessun canale mail attivo: aggiungine uno in Connessioni > Notifiche e invia una mail di prova con il suo pulsante Prova",
     syslogSent: "Messaggio syslog inviato a {where}",
     syslogCheckFailed: "Invio del messaggio syslog non riuscito",
+    traceCollectorNotFound: "Collettore di tracce non trovato",
+    traceCollectorEnvironment: "Questo collettore è impostato dall'ambiente e qui è in sola lettura",
+    traceCollectorOk: "Il collettore '{name}' ha accettato una traccia di prova",
+    traceCollectorFailed: "Il collettore '{name}' non ha accettato la traccia di prova: {error}",
     failedUpdateSettings: "Impossibile aggiornare le impostazioni",
     configLockedByDesigner:
       "La configurazione e bloccata da una sessione designer attiva{username}",

@@ -100,6 +100,8 @@ export const USAGE_TYPES = [
   { key: "mcp", single: true, flag: "use_for_mcp", category: "connections", objects: true, oneOnly: true, label: "MCP settings" },
   // its page is the admin settings' (a server added receives every log line and audit entry)
   { key: "syslog", flag: "use_for_syslog", category: "connections", objects: true, oneOnly: true, label: "syslog servers", options: ["showSettings"] },
+  // its page is the admin settings' too (a collector added receives what every job did)
+  { key: "tracing", references: ["credentials"], flag: "use_for_tracing", category: "connections", objects: true, oneOnly: true, label: "trace collectors", options: ["showSettings"] },
 ];
 
 // the role options that open the pages of each category's types (lib/middleware.js), any one of
@@ -235,6 +237,7 @@ export const APPLY_ORDER = [
   "users",
   "notifications",
   "syslog",
+  "tracing",
   "chat_assistant",
   "schedules",
   "disclaimer",

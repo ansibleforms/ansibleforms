@@ -126,3 +126,18 @@ describe("a new password for a credential that reads a store", () => {
     expect(calls[0][1]).toMatchObject({ secret_store: "vault", secret_ref: "secret/ansibleforms/app", user: "", password: "" });
   });
 });
+
+describe("a tracing credential", () => {
+  test("keeps its user, its token alone goes to the store : with a user it is a Basic login", async () => {
+    refuse = null;
+    calls.length = 0;
+    const admin = { username: "admin", type: "local", roles: ["admin"], options: { showSettings: true } };
+    for (const type of ["tracing", "userpass"]) {
+      await call(controller.create, admin, {
+        body: { name: "grafana", credential_type: type, user: "123", password: "tok", secret_store: "vault", secret_ref: "kv/grafana", secret_write: true },
+      });
+    }
+    expect(calls.map(([, data]) => data.user)).toEqual(["123", ""]);
+    expect(calls.every(([, data]) => data.password === "")).toBe(true);
+  });
+});

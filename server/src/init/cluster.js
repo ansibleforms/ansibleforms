@@ -10,6 +10,7 @@ import EnvSettings from "../lib/envSettings.js";
 import { reloadConfigSeed, getSeedState } from "../lib/seed.js";
 import { clearSecretCache } from "../secrets/cache.js";
 import { startSyslogServers, reloadSyslogServers } from "../lib/syslogServers.js";
+import { reloadTraceCollectors, startTraceCollectors } from "../lib/tracing.js";
 import CrudModel from "../models/crud.model.js";
 import Repository from "../models/repository.model.js";
 import Schema from "../models/schema.model.js";
@@ -65,6 +66,8 @@ export async function startCluster() {
   onEpoch("env", () => applyChangedEnv());
   // the syslog servers changed on another node : this process's logger follows
   onEpoch("syslogserver", () => reloadSyslogServers());
+  // so do the collectors its jobs' traces go to
+  onEpoch("tracecollector", () => reloadTraceCollectors());
   // a database restore replaced every row
   onEpoch("restore", async () => {
     CrudModel.flushAllLocal();
@@ -80,6 +83,7 @@ export async function startCluster() {
       });
     }
     await reloadSyslogServers();
+    await reloadTraceCollectors();
     if (runsWeb) await rebuildLoginStrategies();
     await cronService.resync();
   });
@@ -113,6 +117,8 @@ export async function startCluster() {
 
   // the server log and the audit entries to the syslog servers of Connections > Syslog
   await startSyslogServers();
+  // the collectors of Connections > Tracing, each job's trace sent to them
+  await startTraceCollectors();
   startHeartbeat();
   startEpochs();
   // the processor and memory measured for the Resources page, on the nodes that serve it

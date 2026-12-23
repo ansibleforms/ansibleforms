@@ -10,6 +10,7 @@
 import { AsyncLocalStorage } from "async_hooks";
 import { randomUUID } from "crypto";
 import { routeLabel } from "./metrics.js";
+import { tracingOn } from "./traceCollectors.js";
 
 const storage = new AsyncLocalStorage();
 
@@ -39,7 +40,7 @@ export function requestContext(req, res, next) {
   const given = String(req.headers?.["x-request-id"] || "");
   const requestId = SAFE_ID.test(given) ? given : randomUUID();
   res.setHeader("X-Request-Id", requestId);
-  storage.run({ requestId, ...(process.env.OTEL_EXPORTER_OTLP_ENDPOINT ? { http: httpOf(req, res) } : {}) }, next);
+  storage.run({ requestId, ...(tracingOn() ? { http: httpOf(req, res) } : {}) }, next);
 }
 
 /**

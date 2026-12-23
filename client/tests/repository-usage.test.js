@@ -64,7 +64,7 @@ beforeEach(() => {
 });
 
 describe('the usage types', () => {
-  it('are the 34 types of the server, in six groups, each flag once', () => {
+  it('are the 35 types of the server, in six groups, each flag once', () => {
     const pick = (u) => ({
       key: u.key,
       flag: u.flag,
@@ -76,7 +76,7 @@ describe('the usage types', () => {
     });
     expect(USAGE_TYPES.map(pick)).toEqual(server.USAGE_TYPES.map(pick));
     expect(USAGE_CATEGORIES).toEqual(server.CATEGORIES);
-    expect(new Set(USAGE_FLAGS).size).toBe(34);
+    expect(new Set(USAGE_FLAGS).size).toBe(35);
     // the Designer group in the Designer menu's order, Schedules last
     expect(typesOf('designer').map((u) => u.key)).toEqual([
       'categories',
@@ -111,6 +111,7 @@ describe('the usage types', () => {
       'chat_assistant',
       'mcp',
       'syslog',
+      'tracing',
     ]);
   });
 
@@ -193,6 +194,7 @@ describe('a group box ticks every type of it that can be ticked', () => {
       'use_for_chat_assistant',
       'use_for_mcp',
       'use_for_syslog',
+      'use_for_tracing',
     ]);
     expect(categoryState('connections', record, others).checked).toBe(true);
     setCategory('connections', record, others, false);
@@ -301,6 +303,7 @@ describe('one question when a save turns several object types on or off', () => 
       'runners',
       'notifications',
       'syslog',
+      'tracing',
       'chat_assistant',
       'mcp',
     ];

@@ -258,6 +258,10 @@ export default {
       "有効なメールチャネルがありません。接続 > 通知 で追加し、そのテストボタンでテストメールを送信してください",
     syslogSent: "syslog メッセージを {where} に送信しました",
     syslogCheckFailed: "syslog メッセージの送信に失敗しました",
+    traceCollectorNotFound: "トレースコレクターが見つかりません",
+    traceCollectorEnvironment: "このコレクターは環境で設定されており、ここでは読み取り専用です",
+    traceCollectorOk: "コレクター '{name}' がテストトレースを受け取りました",
+    traceCollectorFailed: "コレクター '{name}' はテストトレースを受け取りませんでした: {error}",
     failedUpdateSettings: "設定の更新に失敗しました",
     configLockedByDesigner:
       "設定はアクティブなデザイナーセッションによってロックされています{username}",

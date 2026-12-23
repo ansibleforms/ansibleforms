@@ -256,7 +256,7 @@ export async function startApp(){
   const { startRteHub } = await import('./runners/rteHub.js');
   const rteHub = startRteHub(httpServer);
   onShutdown('rte sockets', () => rteHub.stop());
-  // the traces of the ended jobs, sent from here too (lib/tracing.js) ; nothing with tracing off
+  // the traces of the ended jobs, sent from here too (lib/tracing.js) ; nothing while tracing is off
   startTracing();
 
   // start the webserver and listen on the port we choose
