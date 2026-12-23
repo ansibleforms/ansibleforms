@@ -83,6 +83,35 @@ async function groupNames(ids) {
 }
 
 /**
+ * Refuses a group id that is no plain number : MySQL and parseInt read "1abc" and "1.5" as 1, so
+ * a check of the group 1 would not see the group they write.
+ *
+ * Args:
+ *   id (any): the group id of a request ; none given passes.
+ *
+ * Raises:
+ *   Errors.BadRequestError: it is not a positive whole number.
+ */
+function assertGroupId(id) {
+  if (id === undefined || id === null || id === "") return;
+  if (!/^[1-9]\d*$/.test(String(id)) || typeof id === "object") throw new Errors.BadRequestError("A group id is a positive number");
+}
+
+/**
+ * The names a group's name counts as at the sign-in, which reads the groups of a user as one list
+ * separated by commas (User.getGroups) : a group named "x,admins" is x and admins.
+ *
+ * Args:
+ *   name (string): the group's name.
+ *
+ * Returns:
+ *   string[]: its names.
+ */
+function namesAtSignIn(name) {
+  return [...new Set([String(name), ...String(name).split(",")])];
+}
+
+/**
  * Whether a local user is an admin through the admin role : named in it, or in one of its groups.
  *
  * Args:
@@ -117,8 +146,10 @@ async function userIsAdmin(userId, grants) {
  *
  * Raises:
  *   Errors.AccessDeniedError: the request is not an admin's and the change touches admin.
+ *   Errors.BadRequestError: a group id that is no plain number.
  */
 export async function assertMayTouchAdmin(req, { userId, username, groupIds, groupId, groupName } = {}) {
+  for (const id of [...(groupIds || []), groupId]) assertGroupId(id);
   if (isAdminRequest(req)) return;
   const grants = await adminGrants();
   const refuse = (what) => { throw new Errors.AccessDeniedError(`Only an admin can ${what}`); };
@@ -126,7 +157,7 @@ export async function assertMayTouchAdmin(req, { userId, username, groupIds, gro
   if (userId !== undefined && userId !== null && (await userIsAdmin(userId, grants))) refuse("change, reset or delete an admin account");
   if (groupIds && (await groupNames(groupIds)).some((n) => grants.groups.has(n))) refuse("put a user in a group that grants admin");
   if (groupId !== undefined && groupId !== null && (await groupNames([groupId])).some((n) => grants.groups.has(n))) refuse("change or delete a group that grants admin");
-  if (groupName && grants.groups.has(String(groupName))) refuse("create a group that grants admin");
+  if (groupName && namesAtSignIn(groupName).some((n) => grants.groups.has(n))) refuse("create a group that grants admin");
 }
 
 /**
