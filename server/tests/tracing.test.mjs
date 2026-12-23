@@ -177,6 +177,11 @@ describe("the phases", () => {
     expect(names(r)).toEqual([["wait for runner", 1, 2], ["run", 2, 5], ["paused", 5, 20], ["wait for runner", 21, 90], ["run", 90, 99]]);
   });
 
+  test("the wait noted just after a quick runner took the job is none", () => {
+    const r = phasesOf([mark("launch", 0), mark("started", 5), mark("queued", 6), mark("success", 99)], "ansible");
+    expect(names(r)).toEqual([["run", 5, 99]]);
+  });
+
   test("a mark written after the end never makes a phase end before it starts", () => {
     const r = phasesOf([mark("launch", 0), mark("queued", 1), mark("success", 5), mark("started", 6)], "ansible");
     expect(r.phases.every((p) => p.end >= p.start)).toBe(true);
@@ -296,6 +301,21 @@ describe("sending", () => {
       answer = at(9000 + wait);
       expect(await sendEnded()).toBe(1);
     }
+  });
+
+  test("a long playbook : its last task shown ends where the next one starts", async () => {
+    const serving = serve();
+    const events = Array.from({ length: 1001 }, (v, i) => ({ type: "task", task: `Task ${i}`, time: 1 + i / 1000 }));
+    answer = (sql) => {
+      if (/SELECT type, task/.test(sql)) return events;
+      if (/^SELECT job_id, phase, at, detail/.test(sql)) return [mark("launch", 1000, {}), mark("started", 1000), mark("failed", 9000)].map((m) => ({ job_id: 1, ...m }));
+      return serving(sql).map?.((r) => ({ ...r, job_type: "ansible" })) ?? serving(sql);
+    };
+    expect(await sendEnded()).toBe(1);
+    const tasks = exported.filter((s) => /^Task/.test(s.name));
+    expect(tasks).toHaveLength(1000);
+    expect(tasks.at(-1).name).toBe("Task 999");
+    expect(Math.round(tasks.at(-1).duration[0] * 1000 + tasks.at(-1).duration[1] / 1e6)).toBe(1);
   });
 
   test("not while a step of a step still runs", async () => {

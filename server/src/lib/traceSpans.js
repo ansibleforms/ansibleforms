@@ -68,6 +68,8 @@ export function phasesOf(marks, jobType) {
     if (phase === "launch") enter(COMPOSITE.has(jobType) ? "run" : null, at);
     else if (phase === "approve") enter("approval", at);
     else if (phase === "queued") {
+      // written just after a quick runner took it
+      if (before === "started") continue;
       // resumed from its checkpoints : its runner has to take it first
       if (before === "running" && open?.name === "run") open = null;
       enter("wait for runner", at);

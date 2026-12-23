@@ -1168,6 +1168,7 @@ async function resumeFromCheckpoints(user, job) {
   await Job.countPausedTime(id);
   const moved = await Job.transitionStatus(id, ["paused"], { status: "running", tracker: nodeId, paused_at: null, pause_requested: 0, paused_by: null });
   if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer paused`);
+  await markJob(id, "queued");
   // its process is gone : nothing else writes its output now
   await Job.printJobOutput(
     `changed: [Resumed by ${user.username}: the playbook starts again at ${progress?.next ? `task ${progress.next}` : "its start"}]`,
@@ -1175,7 +1176,6 @@ async function resumeFromCheckpoints(user, job) {
     id,
     (await Job.lastOrder(id)) + 1
   );
-  await markJob(id, "queued");
   // its runner takes it again : this node at once when it holds the runner's socket, another
   // within seconds (runners/rteHub.js dispatch)
   const rows = await mysql.do("SELECT runner FROM AnsibleForms.`jobs` WHERE id=?", [id]);
@@ -3173,7 +3173,7 @@ Job.failedHostsOf = async function (job) {
 };
 
 /**
- * Every host an ended job ran on, failed or not : its recap's hosts (the `stats` event), else the
+ * Every host an ended job ran on, failed or not : its recap's hosts (the `stats` event) and the
  * hosts its events name, else its PLAY RECAP lines ; for an AWX, AAP or Ascender job, how many
  * its job host summaries count. Tells a job that failed on some hosts from one that failed on all
  * it had (lib/failedHosts.js rerunDiffers).
@@ -3193,22 +3193,22 @@ Job.ranHostsOf = async function (job) {
       return await Awx.hostCount(runner, job.awx_id);
     }
     // the last recap of its events : every host it counted
+    const hostsRun = new Set();
     const stats = await mysql.do(
       "SELECT data FROM AnsibleForms.`job_events` WHERE job_id=? AND type='stats' ORDER BY `order` DESC LIMIT 1",
       [job.id]
     );
-    if (stats?.length) {
-      const data = safeParse(stats[0].data, null, `job_events stats id=${job.id}`);
-      if (data && typeof data === "object") {
-        return Object.entries(data).filter(([, c]) => c && typeof c === "object").map(([h]) => h);
-      }
+    const data = stats?.length ? safeParse(stats[0].data, null, `job_events stats id=${job.id}`) : null;
+    if (data && typeof data === "object") {
+      for (const [host, counts] of Object.entries(data)) if (counts && typeof counts === "object") hostsRun.add(host);
     }
-    // no recap event : the hosts its events name
+    // and the hosts its events name : without a recap, or left out by a resume (they had failed)
     const named = await mysql.do(
       "SELECT DISTINCT host FROM AnsibleForms.`job_events` WHERE job_id=? AND host IS NOT NULL AND host <> ''",
       [job.id]
     );
-    if (named?.length) return named.map((r) => r.host);
+    for (const { host } of named || []) if (host) hostsRun.add(host);
+    if (hostsRun.size) return [...hostsRun];
     // a job from before the events : its PLAY RECAP lines
     const recap = await mysql.do(
       "SELECT output FROM AnsibleForms.`job_output` WHERE job_id=? AND `order` >= (SELECT COALESCE(MAX(`order`), 0) FROM AnsibleForms.`job_output` WHERE job_id=? AND output LIKE '%PLAY RECAP%') ORDER BY `order`",

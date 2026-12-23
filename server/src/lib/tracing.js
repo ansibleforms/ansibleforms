@@ -39,7 +39,7 @@ const BATCH = 512;
 const STOP_MS = 3000;
 // one warning a minute about a collector that does not answer
 const WARN_EVERY_MS = 60000;
-// a playbook's tasks shown in its trace
+// a playbook's events read for the tasks its trace shows
 const MAX_TASKS = 1000;
 
 // the longest a job waits for a mark to be written
@@ -395,8 +395,10 @@ async function readTree(rootId) {
     if (job.job_type !== "ansible") continue;
     job.tasks = await mysql.do(
       "SELECT type, task, `time` FROM AnsibleForms.`job_events` WHERE job_id=? AND type IN ('play','task','failed','unreachable','ignored','stats') AND `time` IS NOT NULL ORDER BY `order` LIMIT ?",
-      [job.id, MAX_TASKS]
+      [job.id, MAX_TASKS + 1]
     );
+    // more than that : the next one only ends the last task shown
+    if (job.tasks.length > MAX_TASKS) job.tasks[MAX_TASKS] = { ...job.tasks[MAX_TASKS], type: "stats" };
     const hosts = await mysql.do("SELECT DISTINCT host FROM AnsibleForms.`job_events` WHERE job_id=? AND host IS NOT NULL", [job.id]);
     job.hosts = hosts.map((h) => h.host);
   }

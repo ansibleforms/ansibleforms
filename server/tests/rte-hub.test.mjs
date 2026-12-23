@@ -91,7 +91,7 @@ vi.mock("../src/models/job.model.js", () => ({
 }));
 const events = [];
 vi.mock("../src/models/jobEvent.model.js", () => ({
-  default: { create: async (jobId, list) => events.push(...list.map((e) => ({ jobId, ...e }))) },
+  default: { lastOrder: async () => 27, create: async (jobId, list) => events.push(...list.map((e) => ({ jobId, ...e }))) },
 }));
 
 const queries = [];
@@ -366,6 +366,30 @@ describe("an approved job handed over", () => {
     } finally {
       waiting.clear();
       sessions.delete("dmz-1");
+    }
+  });
+});
+
+describe("a playbook that starts again from its checkpoints", () => {
+  test("its events go on from the last one stored", async () => {
+    const { runMessage } = await import("../src/runners/rteHub.js");
+    const { default: Credential } = await import("../src/models/credential.model.v2.js");
+    Credential.resolveCredentialMap = async () => ({});
+    const { openJobSecrets } = await import("../src/lib/sealedSecrets.js");
+    const real = mysql.do;
+    mysql.do = async (sql) => {
+      if (/SELECT form, extravars/.test(sql)) return [{ form: "f", extravars: "{}", credentials: "{}", resumable: 1 }];
+      if (/job_checkpoints/.test(sql)) return [{ host: "", kind: "progress", name: "", value: JSON.stringify({ next: "Deploy", failed: ["web2"], blockers: [] }) }];
+      return [];
+    };
+    try {
+      const entry = { runner: { name: "dmz-1", type: "rte", token: "rte-token-0123456789" }, hello: { capabilities: [] }, hashes: new Set() };
+      const msg = await runMessage(9, entry);
+      const resume = openJobSecrets(msg.resume, "rte-token-0123456789", 9);
+      assert.equal(resume.startAt, "Deploy");
+      assert.equal(resume.eventOrder, 27);
+    } finally {
+      mysql.do = real;
     }
   });
 });

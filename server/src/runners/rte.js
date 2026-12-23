@@ -289,7 +289,6 @@ export default {
     }
     try {
       await handOver(rte, jobId, sealed);
-      await markJob(jobId, "started");
     } catch (err) {
       // the RTE refused it (4xx) : it is not running. No answer at all (a timeout, a reset
       // connection) may come after the RTE claimed and started it : then follow it, never
@@ -303,6 +302,7 @@ export default {
       }
       logger.warning(`Job ${jobId}: no answer from the runner at ${rte.url}, but it claimed the job: following it`);
     }
+    await markJob(jobId, "started");
     return track(jobId, rte);
   },
   // a pause or a resume : a socket-mode RTE hears it from the node holding its socket (this one at

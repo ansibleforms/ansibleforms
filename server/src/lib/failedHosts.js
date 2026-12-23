@@ -71,20 +71,19 @@ export function hostsFromEvents(events) {
   const list = Array.isArray(events) ? events : [];
   // step 1 : the last recap, when the playbook got that far
   const stats = [...list].reverse().find((e) => e?.type === "stats" && e.data && typeof e.data === "object");
-  if (stats) {
-    const failed = [];
-    for (const [host, counts] of Object.entries(stats.data)) {
-      // the keys the event's summary adds beside the hosts (lib jobEvent.model.js create)
-      if (!counts || typeof counts !== "object") continue;
-      if (Number(counts.failures) > 0 || Number(counts.unreachable) > 0) failed.push(host);
-    }
-    return [...new Set(failed)].sort();
-  }
-  // step 2 : no recap, the host results themselves ; a failure followed by its `ignored` event
-  // (the same host, the next event) did not fail the host
   const failed = new Set();
+  const counted = new Set();
+  // the keys the event's summary adds beside the hosts have no counts (lib jobEvent.model.js create)
+  for (const [host, counts] of Object.entries(stats?.data || {})) {
+    if (!counts || typeof counts !== "object") continue;
+    counted.add(host);
+    if (Number(counts.failures) > 0 || Number(counts.unreachable) > 0) failed.add(host);
+  }
+  // step 2 : the results of the hosts no recap counts - no recap at all, or a playbook resumed after
+  // its runner was lost, which goes on without the hosts failed before. A failure followed by its
+  // `ignored` event (the same host, the next event) did not fail the host
   list.forEach((e, i) => {
-    if (!e?.host) return;
+    if (!e?.host || counted.has(e.host)) return;
     if (e.type === "unreachable") failed.add(e.host);
     if (e.type === "failed") {
       const next = list[i + 1];
@@ -97,8 +96,8 @@ export function hostsFromEvents(events) {
 
 /**
  * The hosts a job changed something on, from its structured events, as AWX's and Ascender's
- * job host summaries count them (changed > 0) : the last recap (the `stats` event), else the hosts
- * of its `changed` results (a playbook stopped before its end). A check mode run counts, as
+ * job host summaries count them (changed > 0) : the last recap (the `stats` event) and the hosts
+ * of its `changed` results (a playbook stopped before its end, or resumed). A check mode run counts, as
  * Ascender counts it : what it would have changed.
  *
  * Args:
@@ -110,13 +109,13 @@ export function hostsFromEvents(events) {
 export function changedHostsFromEvents(events) {
   const list = Array.isArray(events) ? events : [];
   const stats = [...list].reverse().find((e) => e?.type === "stats" && e.data && typeof e.data === "object");
-  if (stats) {
-    const changed = Object.entries(stats.data)
-      .filter(([, counts]) => counts && typeof counts === "object" && Number(counts.changed) > 0)
-      .map(([host]) => host);
-    return [...new Set(changed)].sort();
-  }
-  return [...new Set(list.filter((e) => e?.type === "changed" && e.host).map((e) => e.host))].sort();
+  const changed = Object.entries(stats?.data || {})
+    .filter(([, counts]) => counts && typeof counts === "object" && Number(counts.changed) > 0)
+    .map(([host]) => host);
+  // and those of its changed results : the recap of a playbook resumed after its runner was lost
+  // counts only what it did since
+  const named = list.filter((e) => e?.type === "changed" && e.host).map((e) => e.host);
+  return [...new Set([...changed, ...named])].sort();
 }
 
 /**
