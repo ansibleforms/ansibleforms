@@ -3,14 +3,13 @@
 /*                                                                */
 /*  AppUsageChart : how much of something was used over the last  */
 /*  minutes, as a line from 0 to 100 % (the Resources page's CPU  */
-/*  and memory). The pointer over it, or the arrow keys, read a   */
+/*  and memory). The line takes the whole width, from the oldest  */
+/*  sample to now, whose times are under it. The pointer over it, or the arrow keys, read a   */
 /*  moment : its time and its value.                              */
 /*                                                                */
 /*  @props:                                                       */
 /*      points: Array - { at, value }, the oldest first : when    */
 /*             (ISO) and the percentage                           */
-/*      minutes: Number - how long the chart is ; fewer points    */
-/*             than that start later on it                        */
 /*      label: String - what it shows, for a screen reader        */
 /*                                                                */
 /******************************************************************/
@@ -20,7 +19,6 @@ import Time from '@/lib/Time';
 
 const props = defineProps({
   points: { type: Array, default: () => [] },
-  minutes: { type: Number, default: 10 },
   label: { type: String, default: '' },
 });
 const { t, locale } = useI18n();
@@ -28,11 +26,10 @@ const { t, locale } = useI18n();
 // ─── the line : in hundredths of the chart, so it takes any width ─────────────
 
 const placed = computed(() => {
-  const end = Date.parse(props.points.at(-1)?.at);
-  const span = props.minutes * 60000;
-  return props.points
-    .map((p) => ({ ...p, x: 100 - ((end - Date.parse(p.at)) / span) * 100, y: 100 - p.value }))
-    .filter((p) => p.x >= 0);
+  const start = Date.parse(props.points[0]?.at);
+  // one sample only : at the start, the line comes with the next
+  const span = Date.parse(props.points.at(-1)?.at) - start || 1;
+  return props.points.map((p) => ({ ...p, x: ((Date.parse(p.at) - start) / span) * 100, y: 100 - p.value }));
 });
 const line = computed(() => placed.value.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(''));
 const area = computed(() => (placed.value.length ? `${line.value}L100 100L${placed.value[0].x.toFixed(2)} 100Z` : ''));
@@ -106,14 +103,29 @@ const spoken = computed(() => {
         >
       </template>
     </div>
+    <!-- from when to when, under the line's two ends -->
+    <div class="af-usage-times" aria-hidden="true">
+      <template v-if="placed.length > 1"
+        ><span>{{ Time.format(placed[0].at, 'HH:mm:ss') }}</span
+        ><span>{{ t('resourcesPage.now') }}</span></template
+      >
+    </div>
   </div>
 </template>
 
 <style scoped>
 .af-usage-chart {
+  display: grid;
+  grid-template: 7.375rem 1.125rem / auto minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+}
+.af-usage-times {
+  grid-column: 2;
   display: flex;
-  gap: 0.5rem;
-  height: 8rem;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  color: var(--bs-secondary-color);
 }
 .af-usage-axis {
   display: flex;
@@ -127,8 +139,6 @@ const spoken = computed(() => {
 }
 .af-usage-plot {
   position: relative;
-  flex: 1;
-  min-width: 0;
 }
 svg {
   display: block;

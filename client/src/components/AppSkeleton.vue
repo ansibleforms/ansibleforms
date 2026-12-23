@@ -864,8 +864,8 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   margin-top: 0.75rem;
 }
 .af-sk-gauge-chart {
-  height: 8rem;
-  margin-top: 5.0625rem;
+  height: 8.75rem;
+  margin-top: 5rem;
 }
 .af-sk-gauge-fact {
   /* two lines, 24px each */

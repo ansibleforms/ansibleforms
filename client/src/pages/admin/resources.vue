@@ -98,7 +98,7 @@ const cards = computed(() => {
       facts: disk && [
         { label: t('resourcesPage.free'), value: size(disk.freeBytes) },
         { label: t('resourcesPage.used'), value: size(disk.usedBytes) },
-        { label: t('resourcesPage.folder'), value: disk.path, mono: true },
+        { label: t('resourcesPage.folder'), value: disk.path },
       ],
     },
   ].map((card) => ({
@@ -117,8 +117,6 @@ const shownCards = computed(() => {
     ),
   );
 });
-// how long the server's samples go back, once it has them all
-const MINUTES = 10;
 </script>
 
 <template>
@@ -169,16 +167,15 @@ const MINUTES = 10;
             </div>
             <div class="text-body-secondary mt-2">{{ card.detail }}</div>
             <template v-if="card.points">
-              <div class="small text-body-secondary mt-4 mb-3">
-                {{ t('resourcesPage.lastMinutes', { n: MINUTES }) }}
-              </div>
-              <AppUsageChart :points="card.points" :minutes="MINUTES" :label="card.title" />
+              <!-- a fact's label, as the disk's beside it -->
+              <div class="fw-bold mt-4 af-resource-history">{{ t('resourcesPage.history') }}</div>
+              <AppUsageChart :points="card.points" :label="card.title" />
             </template>
             <dl v-else-if="card.facts" class="af-resource-facts mt-4 mb-0">
               <template v-for="fact in card.facts" :key="fact.label">
                 <dt>{{ fact.label }}</dt>
                 <!-- one line : a path longer than the card ends in an ellipsis, whole in its tooltip -->
-                <dd class="text-truncate" :class="{ 'font-monospace small': fact.mono }" :title="fact.value">
+                <dd class="text-truncate" :title="fact.value">
                   {{ fact.value }}
                 </dd>
               </template>
@@ -224,12 +221,13 @@ const MINUTES = 10;
 .af-resource-error {
   background: #dc3545;
 }
+.af-resource-history {
+  margin-bottom: 0.75rem;
+}
 .af-resource-facts dt {
   font-weight: 700;
 }
 .af-resource-facts dd {
-  /* a line of the page's, whatever its font */
-  min-height: 1.5rem;
   margin-bottom: 1rem;
 }
 .af-resource-facts dd:last-child {
