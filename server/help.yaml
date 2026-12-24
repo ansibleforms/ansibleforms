@@ -739,7 +739,8 @@
       usually the fastest growing table in the database; the Status page reports its size.
       A daily task at 2:30 AM (JOB_CLEANUP_CRON) removes finished jobs older than this, together with their output.
       Only finished jobs are ever removed - a running job, or one awaiting approval, is kept
-      however old it is.
+      however old it is. The last good build job of each execution environment is kept too: it
+      holds the image the environment's jobs run in.
       Defaults to 90 days since 7.6.0; before, the default 0 kept everything. Set 0 to keep
       every job for ever.
   - name: STORED_JOB_UNUSED_DAYS

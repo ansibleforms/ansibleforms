@@ -285,6 +285,9 @@ const deleteJob = async function(req, res) {
       res.status(404).json(RestResultv2.error(err.message));
     } else if (err.name === 'AccessDeniedError') {
       res.status(403).json(RestResultv2.error(err.message));
+    } else if (err.name === 'ConflictError') {
+      // the last good build of an execution environment (lib/eeBuilds.js)
+      res.status(409).json(RestResultv2.error(err.message));
     } else {
       res.status(500).json(RestResultv2.error(i18n.t(req, 'jobs.failedDelete'), publicMessage(req, err)));
     }

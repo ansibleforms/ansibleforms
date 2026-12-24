@@ -20,7 +20,7 @@ import Registry from "../models/registry.model.js";
 import Errors from "./errors.js";
 import logger from "./logger.js";
 import { appVersion } from "./version.js";
-import { getImage } from "./eeImages.js";
+import { getImage, listImages } from "./eeImages.js";
 import { buildContextOf, imageRefOf, imageTagOf } from "./eeDockerfile.js";
 import { kick, socketState } from "../runners/rteHub.js";
 import { assertEnabled } from "./enabledRecords.js";
@@ -118,20 +118,59 @@ export async function startBuild(name, user) {
 }
 
 /**
- * The builds, newest first : each job's image, status, reference and result.
+ * The newest successful build of each image ever built : what its jobs run in (lib/jobImages.js),
+ * so the retention never removes these jobs (Job.removeOlderThan). An image that is not there now
+ * counts too : a repository being cloned again has none for a moment.
+ *
+ * Returns:
+ *   Promise<number[]>: their job ids.
+ */
+export async function lastGoodBuildIds() {
+  const rows = await mysql.do("SELECT MAX(id) AS id FROM AnsibleForms.`jobs` WHERE job_type = ? AND status = 'success' GROUP BY target", [BUILD_JOB_TYPE]);
+  return (rows || []).map((r) => r.id);
+}
+
+/**
+ * Refuses the delete of a build job an execution environment still needs : its newest successful
+ * build, while the environment is there. An earlier one, or a failed one, may go.
  *
  * Args:
- *   limit (number): how many.
+ *   job (object): the job to delete ({ id, job_type, status, target }).
+ *
+ * Returns:
+ *   Promise<void>
+ *
+ * Raises:
+ *   ConflictError: the job built the image the environment's jobs run in.
+ */
+export async function assertBuildNotNeeded(job) {
+  if (job?.job_type !== BUILD_JOB_TYPE || job.status !== "success") return;
+  if (!(await lastGoodBuildIds()).includes(job.id)) return;
+  if (!(await listImages()).some((i) => i.name === job.target)) return;
+  throw new Errors.ConflictError(`Job ${job.id} is the last good build of execution environment '${job.target}': build it again first`);
+}
+
+/**
+ * The builds, newest first : each job's image, status, reference and result. The newest
+ * successful build of each image is always among them, however many builds came after it.
+ *
+ * Args:
+ *   limit (number): how many of the newest ; the last good builds older than those come after.
  *
  * Returns:
  *   Promise<object[]>: { id, image, status, user, start, end, builder, ref, appVersion, digest,
  *     signed, sbom, definition }.
  */
 export async function listBuilds(limit = 200) {
-  const rows = await mysql.do(
-    "SELECT id, target, status, user, start, end, runner, extravars, awx_artifacts FROM AnsibleForms.`jobs` WHERE job_type = ? ORDER BY id DESC LIMIT ?",
-    [BUILD_JOB_TYPE, Number(limit) || 200],
-  );
+  const count = Number(limit) || 200;
+  const select = "SELECT id, target, status, user, start, end, runner, extravars, awx_artifacts FROM AnsibleForms.`jobs` WHERE ";
+  const rows = (await mysql.do(`${select}job_type = ? ORDER BY id DESC LIMIT ?`, [BUILD_JOB_TYPE, count])) || [];
+  // the last good builds older than these : an image built long ago is still one a job runs in
+  if (rows.length >= count) {
+    const listed = new Set(rows.map((r) => r.id));
+    const older = (await lastGoodBuildIds()).filter((id) => !listed.has(id));
+    if (older.length) rows.push(...((await mysql.do(`${select}id IN (?) ORDER BY id DESC`, [older])) || []));
+  }
   const parse = (v) => {
     try {
       return typeof v === "string" ? JSON.parse(v) : v || {};
@@ -139,7 +178,7 @@ export async function listBuilds(limit = 200) {
       return {};
     }
   };
-  return (rows || []).map((r) => {
+  return rows.map((r) => {
     const build = parse(r.extravars).__build__ || {};
     const result = parse(r.awx_artifacts);
     return {
@@ -164,4 +203,4 @@ export async function listBuilds(limit = 200) {
   });
 }
 
-export default { startBuild, listBuilds, builders, pickBuilder, BUILD_JOB_TYPE };
+export default { startBuild, listBuilds, lastGoodBuildIds, assertBuildNotNeeded, builders, pickBuilder, BUILD_JOB_TYPE };
