@@ -266,7 +266,7 @@ jobs:
           arg() { sed -n "s/^ARG $1=//p" "$2" | head -1; }
           {
             echo "NODE_MAJOR=$(tr -d '[:space:]v' < .nvmrc)"
-            echo "PYTHON_VERSION=$(arg PYTHON_VERSION "$RUNNER_TEMP/rte/core/Dockerfile")"
+            echo "PYTHON_VERSION=$(sed -n 's#^FROM python:\([0-9.]*\)-.*#\1#p' "$RUNNER_TEMP/rte/core/Dockerfile" | head -1)"
             echo "UV_VERSION=$(sed -n 's#^FROM ghcr.io/astral-sh/uv:\([0-9.]*\).*#\1#p' "$RUNNER_TEMP/rte/core/Dockerfile" | head -1)"
             echo "YTT_VERSION=$(arg YTT_VERSION Dockerfile)"
             echo "YTT_SHA256=$(arg "YTT_SHA256_${ARCH^^}" Dockerfile)"

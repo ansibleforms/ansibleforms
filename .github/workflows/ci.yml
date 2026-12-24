@@ -213,7 +213,7 @@ jobs:
       # default is what gates the upgrade, against MySQL 9.7 too. The runner only has MySQL's
       # client, and Ubuntu's mariadb-client is an older release than the image's : the binaries
       # are the image's own Debian trixie package (the Dockerfile installs mariadb-client on
-      # node:26-trixie-slim), run from a small image through two shims on the PATH.
+      # debian:13.8-slim), run from a small image through two shims on the PATH.
       - name: The image's client tools - mariadb-dump and mariadb from Debian trixie
         run: |
           docker build -q -t af-ci-mariadb-client - <<'EOF'
