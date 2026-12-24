@@ -659,8 +659,9 @@
     hint: "Read by a Node runner; keep it below the container's stop timeout."
     description: |
       Read by a Node runner. On a stop (SIGTERM: a rolling update, a scale down) it takes no new job and
-      waits this long for the running playbooks to end ; those still running then end as
-      abandoned. Keep it below what the platform waits before it kills the container:
+      waits this long for the running playbooks to end ; those still running then are paused when the
+      runner kept their checkpoints (a socket-mode runner), for a Resume to go on with them, and end as
+      abandoned otherwise. Keep it below what the platform waits before it kills the container:
       Kubernetes' terminationGracePeriodSeconds (30 by default), docker stop's --time (10). On a
       socket-mode runner it can be set on its runner page ; a value there wins over this one.
 
@@ -1393,6 +1394,9 @@
       before any password or token is looked at. Generous, so that a person or a script never
       reaches it ; LOGIN_MAX_FAILURES is what stops a password from being guessed. Behind a
       reverse proxy, set TRUST_PROXY so the address is the client's. Applied without a restart.
+
+      The same ceiling holds for the registration of runners and builders and for their refused
+      connections, and on the profile for a password change and for API tokens made or revoked.
   - name: LOGIN_MAX_FAILURES
     version: 7.0.0
     type: number
@@ -1668,8 +1672,9 @@
       - It is sent a few seconds after the job ended (10 minutes for an abandoned job, which may be followed again).
       - A `traceparent` header on the launch request is honored: the job becomes part of the caller's trace.
       - The job's page and API show its trace id (`trace_id`), and so do the JSON log lines of its launch (`traceId`).
-      - The job's id, form, type, status and runner are sent, never the user, the field values, the credentials, the hosts
-        or the output. In a task's name, the job's hosts and values (of 3 characters or more) are replaced with `***`.
+      - The job's id, form, type, status, runner, schedule and check mode are sent, and the method, route and status of
+        the request that launched it, never the user, the field values, the credentials, the hosts or the output. In a
+        task's name, the job's hosts and values (of 3 characters or more) are replaced with `***`.
       - A collector that does not answer never delays a job: that trace is lost, and the log says so.
   - name: OTEL_EXPORTER_OTLP_HEADERS
     version: 7.13.0
@@ -2374,7 +2379,7 @@
       - showLogs: The user can see the server log (Observability > Logs > Server log)
       - showAuditLog: The user can see the audit log (Observability > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
       - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
-      - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, runners, SSH, notifications, chat assistant, MCP, syslog) without the other settings. Default false. (Added in 7.3.0)
+      - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, registries, databases, runners, SSH, notifications, chat assistant, MCP) without the other settings. Syslog and Tracing stay with showSettings. Default false. (Added in 7.3.0)
       - showAccessSettings: The user can manage Settings > Access (users, groups, delegations, disclaimer) and see its roles, without the other settings. Only what has no more rights than their own can be changed. LDAP and SSO stay with showSettings. Default false. (Added in 7.13.0)
       - showJobs: The user can see the jobs page. Default true.
       - showArtifacts: The user can see the artifacts a job returns. Default true.
@@ -2610,7 +2615,7 @@
           - showLogs: The user can see the server log (Observability > Logs > Server log)
           - showAuditLog: The user can see the audit log (Observability > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
           - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
-          - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, runners, SSH, notifications, chat assistant, MCP, syslog) without the other settings. Default false. (Added in 7.3.0)
+          - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, registries, databases, runners, SSH, notifications, chat assistant, MCP) without the other settings. Syslog and Tracing stay with showSettings. Default false. (Added in 7.3.0)
           - showAccessSettings: The user can manage Settings > Access (users, groups, delegations, disclaimer) and see its roles, without the other settings. Only what has no more rights than their own can be changed. LDAP and SSO stay with showSettings. Default false. (Added in 7.13.0)
           - showJobs: The user can see the jobs page. Default true.
           - showArtifacts: The user can see the artifacts a job returns. Default true.
@@ -3707,7 +3712,7 @@
         description: |
           Turn a form into a multi-page wizard.  
           Where [`steps`](multistep.html) splits the **execution** into multiple jobs, `wizard` splits the **input** of a single form into multiple pages.  
-          Each wizard step references a [`subform`](subform.html) and is rendered as its own page with Back / Next navigation. A read-only review page is appended automatically as the last step — you do not declare it in YAML.  
+          Each wizard step references a [`subform`](subform.html) and is rendered as its own page with Back / Next navigation. A review page with the status of each step is appended automatically as the last step — you do not declare it in YAML.  
           See the [Wizard page](wizard.html) for all step properties and examples.
         examples:
         - name: Three-step wizard
@@ -4636,7 +4641,7 @@
           description: |
             Each wizard step references a [`subform`](/forms/subform.html) and is rendered as its own page with **Back** and **Next** navigation. The user must validate one step before moving to the next; data from earlier steps is available in later steps via [`__parent__`](/faq.html#how-do-i-access-parent-form-data-inside-a-subform).  
             <br>
-            **Review step is automatic.** A read-only summary page that lists every step's input is appended as the last page of the wizard. You do **not** declare it in YAML — its title is taken from the active locale ("Summary" / "Samenvatting" / "Zusammenfassung" / ...).  
+            **Review step is automatic.** A summary page that lists each step with its status (completed, skipped, not applicable or not completed), not its input, is appended as the last page of the wizard. You do **not** declare it in YAML — its title is taken from the active locale ("Summary" / "Samenvatting" / "Zusammenfassung" / ...).  
             <br>
             **Wizard vs Multistep.** [`steps`](/forms/multistep.html) splits the **execution** into multiple sequential jobs (each step is its own playbook/template). `wizard` splits the **input** of a single form into multiple pages — only one job runs at the end. The two can be combined: a `type: multistep` form can also have a `wizard:` block to gather its extravars across pages.
           items:
@@ -5057,7 +5062,7 @@
               - name: list
                 description: A list of structured rows edited through a reusable subform (replaces the `table` field, removed in 7.0.0)
                 extra: |
-                  A `list` field shows a table of rows where each row is edited through a separate **subform** pane.  
+                  A `list` field shows a table of rows where each row is edited through a **subform**, in a dialog.  
                   The subform itself is a top-level form of type `subform`, referenced by name via the `subform` property.  
                   Subforms can be nested (a list field inside a subform) and can be reused across multiple forms (e.g. a single `Address` subform shared by customers, suppliers, ...).  
                   Use the `columns` property to pick which subform fields appear in the table. Other properties (`allowInsert`, `allowDelete`, `insertMarker`, `deleteMarker`, `updateMarker`) control how rows are added, removed and marked as changed. `readonlyColumns` keeps chosen subform fields read only on existing rows, while new rows still fill them in. `protectMarker` keeps chosen rows from being deleted, and `protectedColumns` keeps some of their fields fixed.
@@ -5934,8 +5939,8 @@
                     type: enum
                     expression: |
                       fnArray.from($(mylist))
-                      .filterBy({has_ability:true})
-                      .selectAttr('name','ability')
+                      .filterBy({has_ability:'true'})
+                      .selectAttr({name:'name',ability:'ability'})
                       .sortBy('name')
                     runLocal: true
               - name: Make a numbered list
@@ -6147,19 +6152,19 @@
             group: visualization
             with_types: list
             version: 6.2.0
-            short: Title shown in the subform pane when adding a new row
+            short: Title of the subform's dialog when adding a new row
             description: |
-              When you add a row through a `list` field, the subform pane shows `Add <label>` as subtitle.  
-              Use this property to override the subtitle (e.g. `Add address`).
+              When you add a row through a `list` field, the subform opens in a dialog titled `Add <label>`.  
+              Use this property to override the title (e.g. `Add address`).
           - name: titleEdit
             type: string
             group: visualization
             with_types: list
             version: 6.2.0
-            short: Title shown in the subform pane when editing an existing row
+            short: Title of the subform's dialog when editing an existing row
             description: |
-              When you edit a row through a `list` field, the subform pane shows `Edit <label>` as subtitle.  
-              Use this property to override the subtitle (e.g. `Edit address`).
+              When you edit a row through a `list` field, the subform opens in a dialog titled `Edit <label>`.  
+              Use this property to override the title (e.g. `Edit address`).
           - name: subform
             type: string
             required: true
@@ -6169,7 +6174,7 @@
             short: Name of the subform that defines one row
             description: |
               For a `list` field: delegates the per-row editor to a **subform**.  
-              For a `yaml` field, where it is optional: the value is a single object edited via a **subform** drilldown instead of a raw YAML editor.  
+              For a `yaml` field, where it is optional: the value is a single object edited via a **subform**, in a dialog, instead of a raw YAML editor.  
               Set this property to the `name` of a top-level form of type `subform` declared in the same forms file (or in any loaded forms file).  
               The same subform can be referenced by multiple fields, enabling reuse (e.g. a single `Address` subform shared across several forms).
           - name: columns
@@ -7197,6 +7202,8 @@
 
     [**On the server side**](/#/reference-guide/expressions/remote), the code is limited to pre-defined functions, mainly to get external data.  
     [**On the client side**](/#/reference-guide/expressions/local), the code is unlimited, yet some pre-defined filter and sorting functions are available to make life easier.
+
+    **Note**: an expression is put on one line before it runs.  Inside one of several lines, write a comment as `/* ... */`: a `//` comment hides all the lines after it.
       
     **Security Concerns**: Since expressions are evaluated using javascripts eval function, there can be a concern for code injection.  Therefor, server side expressions are limited to predefined functions, no code injection is possible.  On the client side, the code is evaluated in the sandbox of the browser and can be considered safe.  
   help:
@@ -7218,7 +7225,7 @@
     - name: calculation
       description: Use math to make calculations
       code: | 
-        round($(field1)*$(field2)*Math.PI)   // Math.PI is native javascript
+        Math.round($(field1)*$(field2)*Math.PI)   // Math.PI is native javascript
     - name: conversions
       description: Convert bytes to gigabytes
       code: | 
@@ -7226,14 +7233,14 @@
     - name: convert array of objects to html-table
       code: |
         fnToTable($(my_array_field),{
-          tableClass = '',
-          escapeHtml = true,
-          emptyCell = '',
-          includeHeader = true
+          tableClass: '',
+          escapeHtml: true,
+          emptyCell: '',
+          includeHeader: true
         })
 
         // output: an html-table representation of the array of objects taken from another field called "my_array_field"
-        // tip: add tableClass = 'table table-striped table-bordered' for bootstrap styling        
+        // tip: use tableClass: 'table table-striped table-bordered' for bootstrap styling        
     - name: Get a name with incremental numbering
       description: |
         When working with auto numbering, you might want to find the next name in an array of stings that some numbering.   
@@ -7262,8 +7269,8 @@
       code: |
           /* 
             fnArray.from($(your_array_field))                               // custom helper library
-                .filterBy({property1:'value1'},{property2:'value2'}, ...}}  // filters the array by property value (* wildcards allowed)
-                .regexBy({property1:'regex1'},{property2:'regex2'}, ...}}   // filters the array by property matched against regex
+                .filterBy({property1:'value1',property2:'value2', ...})     // filters the array by property value (* wildcards allowed)
+                .regexBy({property1:'regex1',property2:'regex2', ...})      // filters the array by property matched against regex
                 .distinctBy('property1','property2', ...)                   // will make the array entries unique by property
                 .selectAttr({prop1:'property1',prop2:'property2'})          // only selects a certain property, and you can relabel them
                 .sortBy('property1','-property2', ...)                      // will order the array.  To have descending add a "-" (minus) before the property
@@ -7292,11 +7299,11 @@
             ]
           */
 
-          fnArray.from($(mylist))         // take data from another field 'mylist'
-          .regexBy({name:'.*man$'})       // name must end with 'man'
-          .filterBy({has_ability:true})   // must have abilities
-          .selectAttr({name:'name',ability:'ability'})   // only take properties name and ability
-          .sortBy('-name')                // sort by name descending
+          fnArray.from($(mylist))         /* take data from another field 'mylist' */
+          .regexBy({name:'.*man$'})       /* name must end with 'man' */
+          .filterBy({has_ability:'true'}) /* must have abilities (a text: 'true', not true) */
+          .selectAttr({name:'name',ability:'ability'})   /* only take properties name and ability */
+          .sortBy('-name')                /* sort by name descending */
 
           /*
             result: 
@@ -7343,8 +7350,8 @@
 
           // filter and addition
           $(mylist)
-            .filter((x) => x.age<=20)   // filter age<=20
-            .map((x) => { return {...x,diff:20-x.age} }) // add new property diff
+            .filter((x) => x.age<=20)   /* filter age<=20 */
+            .map((x) => { return {...x,diff:20-x.age} }) /* add new property diff */
           /* result:
           [
             {name:'Bob',age:5,diff:15},
@@ -7363,11 +7370,11 @@
           // make temp function
           ((arr,min)=>{
             return arr
-              .filter(x => x.age>=min)  // filter
+              .filter(x => x.age>=min)  /* filter */
               .map(x => {
-                var preview=`${x.name} (${x.age})`; // make preview string
-                return {...x,preview:preview} })    // add new preview property
-          })($(mylist),20)                          // feed function with mylist and 20       
+                var preview=`${x.name} (${x.age})`; /* make preview string */
+                return {...x,preview:preview} })    /* add new preview property */
+          })($(mylist),20)                          /* feed function with mylist and 20 */       
           /* result:
           [
             {name:'Paul',age:30,preview:'Paul (30)'},
@@ -7428,7 +7435,7 @@
         // In the settings you can find the public-key and add your target-host to known_hosts
     - name: list files in a directory
       code: |
-        fn.fnLs('/tmp',{ recursive: true, regex: '.*\.log$', metadata: true })
+        fn.fnLs('/tmp',{ recursive: true, regex: '[.]log$', metadata: true })
 
         // fn.fnLs(path,options)
         // - path: path to directory
@@ -7445,7 +7452,7 @@
         // - regex: a regular expression with at least one group ( )
         // - flags: regex flags (such as g,i,m)
         //
-        // it will grab the html source and return an array with all the group matches
+        // it will grab the html source and return an array with an object per match: fullMatch, groups (an array) and namedGroups
     - name: get DNS info
       code: |
         fn.fnDnsResolve('ansibleguy.com','A')
@@ -7455,17 +7462,17 @@
         // - type: the type of dns record (A,AAAA,MX,NS,CNAME,TXT,SRV,PTR)
     - name: read json file
       code: |
-        fn.fnReadJsonFile('/tmp/file.json','.[].name')
+        fn.fnReadJsonFile('/tmp/file.json','[.[].name]')
 
         // fn.fnReadJsonFile(path,jq-expression)
         // - path: path to json file
         // - jq-expression: an optional jq-expression (https://jqplay.org)
     - name: read yaml file
       code: |
-        fn.fnReadYamlFile('/tmp/file.yaml','.[].name')
+        fn.fnReadYamlFile('/tmp/file.yaml','[.[].name]')
 
-        // fn.fnReadJsonFile(path,jq-expression)
-        // - path: path to json file
+        // fn.fnReadYamlFile(path,jq-expression)
+        // - path: path to yaml file
         // - jq-expression: an optional jq-expression (https://jqplay.org)
     - name: rest api with basic authentication
       code: |
@@ -7474,7 +7481,7 @@
           'https://resturl/api/',
           '',
           'name_of_credential_in_database',
-          '[.records[] | {name:.name, email:.email, spouse:.relations.spouse}'],
+          '[.records[] | {name:.name, email:.email, spouse:.relations.spouse}]',
           'name',
           false
         )
@@ -7542,7 +7549,7 @@
           'https://resturl/api/',
           '',
           {'a_custom_http_header':'your_value','Authorization':'basic base64(my_rest_credential)'},
-          '.records[].name',
+          '[.records[] | {name:.name}]',
           {name:{ignoreCase:true,direction:'desc'}},
           false,
           false
@@ -8868,7 +8875,11 @@
     language: yaml
     version: 4.0.2
     code: |
+      # the whole object: in the browser only
       expression: $(__user__)
+      runLocal: true
+
+      # one of its values
       expression: "'$(__user__.username)'"
       expression: $(__user__.groups)
       expression: $(__user__.roles)
@@ -8890,7 +8901,7 @@
       AnsibleForms is a web-app.  If you run it natively in nodejs, you could replace files or change them.  
       But more recommended is to run it as a docker-image and add volume or file mappings.  Our docker-compose projects already maps directories to make the database, playbooks, logs, certificates and ssh-keys persistent.  Nothing is keeping you from adding more mappings to, for example, override the logo.  
       There is also a `custom.js` file where you can add your own javascript functions to use in expressions.  Just like you can address our functions with the prefix `fn.` (fn.fnRestBasic for example) you can access the custom functions with prefix `fnc.`.  
-      And you can add your own jq definitions as well in the same way with the `jq.custom.definitions.js`
+      And you can add your own jq definitions as well in the same way with the `jq.custom.definitions`
     language: yaml
     code: |
       volumes:
@@ -8898,7 +8909,7 @@
         - ./data:/app/dist/persistent
         # Map custom functions for js expressions and jq
         - ./data/functions/custom.js:/app/dist/src/functions/custom.js
-        - ./data/functions/jq.custom.definitions.js:/app/dist/src/functions/jq.custom.definitions.js
+        - ./data/functions/jq.custom.definitions:/app/dist/src/functions/jq.custom.definitions
         # Map custom sshkey to local node .ssh location
         - ./data/ssh:$HOME_DIR/.ssh
         - ./data/git/.gitconfig:$HOME_DIR/.gitconfig    
