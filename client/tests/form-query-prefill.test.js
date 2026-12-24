@@ -208,3 +208,43 @@ describe('a plain field reset while the form is restored', () => {
     expect(afterReset(true)).toEqual({ applied: false, value: 3 });
   });
 });
+
+//----------------------------------------------------------------
+// the reserved field names
+//----------------------------------------------------------------
+
+/**
+ * The warnings of the reserved names a form's fields get when it opens.
+ *
+ * Args:
+ *   names (string[]): the fields' names.
+ *
+ * Returns:
+ *   string[]: the warnings' texts, one "<key> <field>" each.
+ */
+function reservedWarnings(names) {
+  const block = cut('  const reservedNames = [', '  // do the analysis');
+  const warnings = { value: [] };
+  const t = (key, values) => (values ? `${key} ${values.field}` : key);
+  new Function('props', 'warnings', 'warnHtml', 't', 'toast', block)(
+    { currentForm: { fields: names.map((name) => ({ name })) } },
+    warnings,
+    (text) => text,
+    t,
+    { error: () => {} },
+  );
+  return warnings.value;
+}
+
+describe('a field with a reserved name', () => {
+  it('__previous_jobid__, which the load action fills, gives no warning', () => {
+    expect(reservedWarnings(['__previous_jobid__', '__template__', 'env'])).toEqual([]);
+  });
+
+  it('an internal or an unknown one still does', () => {
+    expect(reservedWarnings(['__user__', '__mine__'])).toEqual([
+      'form.warnReservedName __user__',
+      'form.warnReservedPrefix __mine__',
+    ]);
+  });
+});
