@@ -59,6 +59,9 @@ const RENEW_MS = 20000;
 // keeps of jobs that ended elsewhere let go (runnerPrune, RUNNER_PRUNE_SECONDS, 60).
 // how long an RTE has to say claimed or refused
 const CLAIM_TIMEOUT_MS = 30000;
+// how long after a hello the jobs that may still be handed over by the RTE's previous socket (on
+// any node) are looked at again : that claim is answered or taken back by then
+const LOST_CHECK_MS = CLAIM_TIMEOUT_MS + 15000;
 // a session's answers of itemAllowed (and its refusals said once) kept at most : the oldest go
 const ALLOWED_MAX = 500;
 
@@ -358,8 +361,9 @@ function adopt(session, runner, direction) {
   if (previous && previous.session !== session) previous.session.close(CLOSE.REPLACED, "a newer socket of this runner took over");
   // allowed : jobId -> Promise<boolean>, whether this RTE may write a job (itemAllowed) ;
   // refused : the jobs it was refused, said once in the log ; hashes : the job files sent to
-  // it, the only ones it may fetch
-  const entry = { session, runner, direction, hello: null, health: null, rteId: null, allowed: new Map(), refused: new Set(), hashes: new Set() };
+  // it, the only ones it may fetch ; handed : the jobs claimed for it on this socket, which its
+  // hello cannot name, kept until the jobs it lost were looked for (abandonLost), then null
+  const entry = { session, runner, direction, hello: null, health: null, rteId: null, allowed: new Map(), refused: new Set(), hashes: new Set(), handed: new Set() };
   sessions.set(name, entry);
   // this socket is still the runner's, and open : after each wait, a closed or replaced one stops
   const current = () => sessions.get(name) === entry && session.open;
@@ -422,10 +426,15 @@ function adopt(session, runner, direction) {
     if (!current()) return;
     publish("runners");
     // step 4 : the jobs it came back without : abandoned (an approved runner's only : one
-    // waiting for approval has no job)
-    if (!isPending(entry)) {
-      await abandonLost(entry, msg).catch((e) => logger.error(`Runner '${name}': ${e.message}`));
-      if (!current()) return;
+    // waiting for approval has no job) ; the ones in doubt looked at once more, later
+    const lost = (last) => abandonLost(entry, msg, last).catch((e) => logger.error(`Runner '${name}': ${e.message}`));
+    const inDoubt = isPending(entry) ? 0 : await lost(false);
+    if (!current()) return;
+    if (inDoubt) {
+      entry.lostCheck = setTimeout(() => lost(true).then(() => (entry.handed = null)), LOST_CHECK_MS);
+      entry.lostCheck.unref?.();
+    } else {
+      entry.handed = null;
     }
     // the jobs its RTE holds paused : resumed by dispatch once no longer wanted
     for (const id of Array.isArray(msg.paused) ? msg.paused : []) {
@@ -454,6 +463,7 @@ function adopt(session, runner, direction) {
   session.on("m:fetch", (msg) => onFetch(entry, msg));
   session.on("close", (code, reason) => {
     clearTimeout(hello);
+    clearTimeout(entry.lostCheck);
     clearInterval(entry.renew);
     if (sessions.get(name) === entry) {
       sessions.delete(name);
@@ -517,23 +527,38 @@ async function renewTick(entry) {
  * The jobs this RTE should be running and is not, nor has items for : it restarted without its
  * spool (a new container). They end as abandoned, as a database-mode RTE abandons its own.
  *
+ * A job claimed for it on this socket is never one of them : its hello is older than that claim.
+ * Nor is, at first, a running job whose process never said it started : the RTE's previous socket,
+ * on this node or another, may be handing it over still, and takes its claim back when that fails.
+ * Those are looked at again (last), once such a claim is settled.
+ *
  * Args:
  *   entry (object): the session's entry.
  *   hello (object): its hello.
+ *   last (boolean): true for the second look : the jobs in doubt end too.
  *
  * Returns:
- *   Promise<void>
+ *   Promise<number>: how many jobs are in doubt, to look at again (0 on the last look).
  */
-async function abandonLost(entry, hello) {
-  const known = new Set([...(hello.running || []), ...(hello.spooled || [])].map(Number));
+async function abandonLost(entry, hello, last = false) {
+  // what it runs by its last health counts too : a run that reached it as it said hello
+  const known = new Set([...(hello.running || []), ...(hello.spooled || []), ...(entry.health?.running || [])].map(Number));
   const name = entry.runner.name;
   // only the jobs of its own runner : never another runner's, whatever id the RTE said
-  const rows = await mysql.do("SELECT id FROM AnsibleForms.`jobs` WHERE status IN ('running','paused') AND host=? AND runner=?", [entry.rteId, name]);
-  for (const { id } of rows || []) {
-    if (known.has(Number(id))) continue;
+  const rows = await mysql.do("SELECT id, status, pid FROM AnsibleForms.`jobs` WHERE status IN ('running','paused') AND host=? AND runner=?", [entry.rteId, name]);
+  let inDoubt = 0;
+  for (const { id, status, pid } of rows || []) {
+    if (known.has(Number(id)) || entry.handed?.has(Number(id))) continue;
+    if (!last && status === "running" && !pid) {
+      inDoubt++;
+      continue;
+    }
+    // its previous socket on this node hands it over still : that claim goes back by itself
+    if (last && handingOver(Number(id))) continue;
     if (await abandonJobs({ id, host: entry.rteId, runner: name })) logger.warning(`Job ${id}: runner '${name}' came back without it: abandoned`);
     forgetJob(Number(id));
   }
+  return inDoubt;
 }
 
 // ─── outbound : an RTE dials this node ────────────────────────────────────────
@@ -1681,8 +1706,11 @@ async function handOver(jobId, entry) {
     const setting = entry.runner.type === "builder" ? "BUILDER_MAX_JOBS" : "RTE_MAX_JOBS";
     return busy(`it runs ${cap.running} jobs already (${setting})`);
   }
+  // noted before the claim is written : abandonLost may read it at once
+  entry.handed?.add(Number(jobId));
   const claim = await mysql.do("UPDATE AnsibleForms.`jobs` SET host=? WHERE id=? AND status='running' AND host IS NULL", [entry.rteId, jobId]);
   if (!claim?.affectedRows) {
+    entry.handed?.delete(Number(jobId));
     // claimed elsewhere, or ended : its wait goes - its own, never one another hand-over set since
     if (waiting.get(jobId) === wait) waiting.delete(jobId);
     return;
