@@ -15,6 +15,48 @@ import YAML from 'yaml';
 export const COLLECTION_NAME = /^[a-z0-9_]+\.[a-z0-9_]+$/i;
 
 // ===========================================================================
+// THE COLLECTIONS
+// ===========================================================================
+
+/**
+ * An image's collections as the Visual tab edits them : a name and a version each, with the other
+ * keys of the entry (its source ...), which the tab does not show, kept beside them (rest).
+ *
+ * Args:
+ *   list (any): the definition's ansible_collections (names, or maps with a name).
+ *
+ * Returns:
+ *   object[]: [{ name, version, rest }].
+ */
+export function collectionsDraft(list) {
+  return (list || []).map((c) => {
+    if (typeof c === 'string') return { name: c, version: '', rest: {} };
+    const { name, version, ...rest } = c;
+    return { name, version: version || '', rest };
+  });
+}
+
+/**
+ * The collections of a draft as the definition gives them : the ones without a name left out, an
+ * empty version too, the keys the tab does not show as they were read.
+ *
+ * Args:
+ *   collections (object[]): the draft's (collectionsDraft).
+ *
+ * Returns:
+ *   object[]: [{ name, version, ...rest }].
+ */
+export function collectionsOf(collections) {
+  return collections
+    .filter((c) => c.name.trim())
+    .map((c) => ({
+      name: c.name.trim(),
+      ...(c.version.trim() ? { version: c.version.trim() } : {}),
+      ...c.rest,
+    }));
+}
+
+// ===========================================================================
 // THE LISTS KEPT AS TEXT
 // ===========================================================================
 

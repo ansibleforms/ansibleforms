@@ -41,7 +41,15 @@ import { useI18n } from 'vue-i18n';
 import { askConfirm } from '@/lib/confirmPrompt';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
-import { applyRteInsert, rteListIn, rteEntryLine, withImageFields, RTE_KEYS } from '@/lib/eeImageEdit';
+import {
+  applyRteInsert,
+  collectionsDraft,
+  collectionsOf,
+  rteListIn,
+  rteEntryLine,
+  withImageFields,
+  RTE_KEYS,
+} from '@/lib/eeImageEdit';
 import {
   treeRows,
   treeFolders,
@@ -184,9 +192,7 @@ function draftOf(image) {
     // none given : the default one
     python: String(image.python || versions.value.defaultPython),
     ansible_core: image.ansible_core || '',
-    collections: (image.ansible_collections || []).map((c) =>
-      typeof c === 'string' ? { name: c, version: '' } : { name: c.name, version: c.version || '' },
-    ),
+    collections: collectionsDraft(image.ansible_collections),
     python_packages: (image.python_packages || []).join('\n'),
     os_packages: (image.os_packages || []).join('\n'),
     // the registry : its name (a Registry's, Connections > Registries) and the image's path in it
@@ -218,9 +224,7 @@ function imageOf(d) {
   image.arch = d.arch || 'all';
   image.python = d.python;
   if (d.ansible_core.trim()) image.ansible_core = d.ansible_core.trim();
-  const collections = d.collections
-    .filter((c) => c.name.trim())
-    .map((c) => (c.version.trim() ? { name: c.name.trim(), version: c.version.trim() } : { name: c.name.trim() }));
+  const collections = collectionsOf(d.collections);
   if (collections.length) image.ansible_collections = collections;
   const packages = d.python_packages
     .split(/\r?\n/)
