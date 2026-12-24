@@ -5,6 +5,65 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.13.0](https://github.com/ansibleforms/ansibleforms/compare/7.12.0...7.13.0) (2026-12-24)
+
+
+### Added
+
+* check mode toggle on forms, to run them as a dry run ([d39b71e](https://github.com/ansibleforms/ansibleforms/commit/d39b71ec40cb048d27731e1777d8646599cee7b2))
+* form option to disable submit while a field is invalid ([0e09f37](https://github.com/ansibleforms/ansibleforms/commit/0e09f37bce34fc4f0fff558a669c2e74b2436fe3))
+* jq 1.8.2 in expressions, with trim and toboolean; tonumber no longer accepts spaces ([d370a6b](https://github.com/ansibleforms/ansibleforms/commit/d370a6b255941d09af1830cb466991e4293a1fb4))
+* Observability section in the header, with its own role option ([2e0a6a8](https://github.com/ansibleforms/ansibleforms/commit/2e0a6a8ab8e2aa8cddd2406066fe4da0e8dc0c27))
+* OpenTelemetry traces of the launched jobs ([8ab6074](https://github.com/ansibleforms/ansibleforms/commit/8ab6074f66b9c7dc5b25c5328e5463870b9ad210))
+* Resources page with the CPU, memory and disk the server uses ([167c94a](https://github.com/ansibleforms/ansibleforms/commit/167c94a808c8c1762f63382214ca690e717db0a9))
+* Show Access settings role option, to manage users and groups ([2a1bc6d](https://github.com/ansibleforms/ansibleforms/commit/2a1bc6d5b84092f05b5be033d6e720d4b7624a71))
+* Summary page with today's jobs and what needs attention ([6e59273](https://github.com/ansibleforms/ansibleforms/commit/6e59273bc30866d2627aff71f32278faa27dda5d))
+* the RTE images run Python 3.15 ([2bca165](https://github.com/ansibleforms/ansibleforms/commit/2bca16523845b3d17e36cb8be1a1d5192f408610))
+* Topology page showing how runners and builders are connected ([150aee4](https://github.com/ansibleforms/ansibleforms/commit/150aee4be2f7f747f0e1a1882280a558ffcf5318))
+* trace collectors under Settings &gt; Connections ([363b276](https://github.com/ansibleforms/ansibleforms/commit/363b27622125628b92030285fab2129430846f6b))
+
+
+### Fixed
+
+* a credential is saved without a description ([363b276](https://github.com/ansibleforms/ansibleforms/commit/363b27622125628b92030285fab2129430846f6b))
+* a fixed value of false, 0 or empty text is kept ([85822e7](https://github.com/ansibleforms/ansibleforms/commit/85822e74163c0c4c863cd1971645364d218b99b9))
+* a form is checked again before it launches, with its final values ([0e09f37](https://github.com/ansibleforms/ansibleforms/commit/0e09f37bce34fc4f0fff558a669c2e74b2436fe3))
+* a form's own check field reaches its nodes and steps ([d39b71e](https://github.com/ansibleforms/ansibleforms/commit/d39b71ec40cb048d27731e1777d8646599cee7b2))
+* a job gets the value a drop-down shows after its options reload ([b63e908](https://github.com/ansibleforms/ansibleforms/commit/b63e9083f1073b310cdb65896a88caf57cc530e5))
+* a playbook resumed after losing its runner keeps all its events ([8ab6074](https://github.com/ansibleforms/ansibleforms/commit/8ab6074f66b9c7dc5b25c5328e5463870b9ad210))
+* a runner's answer for an approved job is recognized ([8ab6074](https://github.com/ansibleforms/ansibleforms/commit/8ab6074f66b9c7dc5b25c5328e5463870b9ad210))
+* a stored or relaunched form keeps its query-filled table rows ([2db4f39](https://github.com/ansibleforms/ansibleforms/commit/2db4f39e8b3b015d784aab714f9841e3b78a981b))
+* a wizard step follows a change in an earlier step ([3b8106c](https://github.com/ansibleforms/ansibleforms/commit/3b8106c36c28b143faaab13cbca58b58689847e9))
+* disabled runners, repositories and stores no longer count as problems ([6e59273](https://github.com/ansibleforms/ansibleforms/commit/6e59273bc30866d2627aff71f32278faa27dda5d))
+* LOG_COLOR_WARN colors the warning lines ([81030d8](https://github.com/ansibleforms/ansibleforms/commit/81030d8c446b8dbee8e2ed3ca3e166055d5f5fd0))
+* saving roles keeps the API tokens of admin roles ([6a55985](https://github.com/ansibleforms/ansibleforms/commit/6a5598511f141ca4ebd5a68d8ec00e931a9763a3))
+* Test connection fails for an inbound runner that never answered ([e1ff40c](https://github.com/ansibleforms/ansibleforms/commit/e1ff40ca1d5dd2cc9dbe879a008cc46eef15df6b))
+* Test connection of a builder says builder instead of runner ([e1ff40c](https://github.com/ansibleforms/ansibleforms/commit/e1ff40ca1d5dd2cc9dbe879a008cc46eef15df6b))
+* the Abort button hides when abortable is false ([3dce36f](https://github.com/ansibleforms/ansibleforms/commit/3dce36f51048151b3ed6bee75ab5f4db0a5d078b))
+* validation errors no longer blink while an expression runs ([0e09f37](https://github.com/ansibleforms/ansibleforms/commit/0e09f37bce34fc4f0fff558a669c2e74b2436fe3))
+
+
+### Changed
+
+* the Hosts and tasks button is gone from the job output ([569e9be](https://github.com/ansibleforms/ansibleforms/commit/569e9beb2ef3327bcc0ffb458b7299e3a2d287db))
+
+
+### Security
+
+* a group can't be named so that it counts as another group ([78427c5](https://github.com/ansibleforms/ansibleforms/commit/78427c559e64a534e81b83b89f1cc4b03bacbba1))
+* a malformed group id is refused when changing users and groups ([78427c5](https://github.com/ansibleforms/ansibleforms/commit/78427c559e64a534e81b83b89f1cc4b03bacbba1))
+* approval messages mask password fields ([01503f0](https://github.com/ansibleforms/ansibleforms/commit/01503f05068b4fba8b4387cdb2a7ffcacfde3eb5))
+* domutils 4 fixes slow nested comparisons (CVE-2026-145158) ([0d573cf](https://github.com/ansibleforms/ansibleforms/commit/0d573cfe603e29b7b9bd6154edcae091e81b6494))
+* domutils 4 fixes slow nested searches (CVE-2026-145168) ([0d573cf](https://github.com/ansibleforms/ansibleforms/commit/0d573cfe603e29b7b9bd6154edcae091e81b6494))
+* domutils 4 fixes slow wide documents (CVE-2026-145165) ([0d573cf](https://github.com/ansibleforms/ansibleforms/commit/0d573cfe603e29b7b9bd6154edcae091e81b6494))
+* Node.js 26.15.1 in the images ([2bca165](https://github.com/ansibleforms/ansibleforms/commit/2bca16523845b3d17e36cb8be1a1d5192f408610))
+* password fields are stored encrypted with a job ([01503f0](https://github.com/ansibleforms/ansibleforms/commit/01503f05068b4fba8b4387cdb2a7ffcacfde3eb5))
+* password fields with an index in their model are masked ([01503f0](https://github.com/ansibleforms/ansibleforms/commit/01503f05068b4fba8b4387cdb2a7ffcacfde3eb5))
+* secrets in task names are masked in the job events ([8ab6074](https://github.com/ansibleforms/ansibleforms/commit/8ab6074f66b9c7dc5b25c5328e5463870b9ad210))
+* stricter check of the credentials only an admin may use ([363b276](https://github.com/ansibleforms/ansibleforms/commit/363b27622125628b92030285fab2129430846f6b))
+* the images no longer contain npm ([2bca165](https://github.com/ansibleforms/ansibleforms/commit/2bca16523845b3d17e36cb8be1a1d5192f408610))
+* ytt 0.56.0 in the images ([2bca165](https://github.com/ansibleforms/ansibleforms/commit/2bca16523845b3d17e36cb8be1a1d5192f408610))
+
 ## [7.12.0](https://github.com/ansibleforms/ansibleforms/compare/7.11.0...7.12.0) (2026-12-19)
 
 
