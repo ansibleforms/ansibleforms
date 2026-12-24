@@ -946,7 +946,8 @@ const Helpers = {
     }
     function matchRuleShort(str, rule) {
       var escapeRegex = (str) => str.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, '\\$1'); // eslint-disable-line
-      return new RegExp('^' + rule.split('*').map(escapeRegex).join('.*') + '$').test(str);
+      // a rule may be a number or a boolean too, as the values it is compared with
+      return new RegExp('^' + String(rule).split('*').map(escapeRegex).join('.*') + '$').test(str);
     }
 
     function compareProps(x1, x2, p) {
@@ -964,7 +965,7 @@ const Helpers = {
       for (let i = 0; i < p.length; i++) {
         const x = p[i];
 
-        if (!x1[x].match(x2[x])) {
+        if (!String(x1[x] ?? '').match(x2[x])) {
           return false;
         }
       }

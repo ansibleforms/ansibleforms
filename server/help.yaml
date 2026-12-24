@@ -5963,7 +5963,7 @@
                     type: enum
                     expression: |
                       fnArray.from($(mylist))
-                      .filterBy({has_ability:'true'})
+                      .filterBy({has_ability:true})
                       .selectAttr({name:'name',ability:'ability'})
                       .sortBy('name')
                     runLocal: true
@@ -7328,7 +7328,7 @@
 
           fnArray.from($(mylist))         /* take data from another field 'mylist' */
           .regexBy({name:'.*man$'})       /* name must end with 'man' */
-          .filterBy({has_ability:'true'}) /* must have abilities (a text: 'true', not true) */
+          .filterBy({has_ability:true})   /* must have abilities */
           .selectAttr({name:'name',ability:'ability'})   /* only take properties name and ability */
           .sortBy('-name')                /* sort by name descending */
 

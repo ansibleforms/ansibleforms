@@ -18,6 +18,15 @@ describe("evalSandbox", () => {
     expect(evalSandbox("fnToTable([{a:'<b>'}])")).toBe("<table><thead><tr><th>a</th></tr></thead><tbody><tr><td>&lt;b&gt;</td></tr></tbody></table>");
   });
 
+  test("filterBy and regexBy take booleans, numbers and missing values", () => {
+    const rows = "fnArray.from([{n:'a',on:true,v:10},{n:'b',on:false,v:2},{n:'c'}])";
+    const names = (call) => evalSandbox(`${rows}.${call}.map(x => x.n)`);
+    expect(names("filterBy({on:true})")).toEqual(["a"]);
+    expect(names("filterBy({on:'true'})")).toEqual(["a"]);
+    expect(names("filterBy({v:2})")).toEqual(["b"]);
+    expect(names("regexBy({v:'^1'})")).toEqual(["a"]);
+  });
+
   test("the result is a plain host value", () => {
     const r = evalSandbox("[{ a: new Date(0) }]");
     expect(Array.isArray(r)).toBe(true);
