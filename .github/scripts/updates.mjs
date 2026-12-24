@@ -137,7 +137,7 @@ async function databases(repo, { read, write }) {
     for (const tag of [lts.cycle, lts.latest]) await json(`https://hub.docker.com/v2/repositories/library/${name}/tags/${tag}`);
     changes.push({
       branch: `build/${name}-${lts.cycle}`,
-      title: `build: ${title} ${lts.cycle} LTS`,
+      title: `build: move ${title} to ${lts.cycle} LTS`,
       body: `${title} ${lts.cycle} is the new LTS release. Dependabot cannot tell an LTS release from a short-lived one, so this pull request comes from the *Updates* workflow of ansibleforms/ansibleforms.`,
       apply: () => used.forEach((f) => write(f, moveImage(read(f), name, lts))),
     });
