@@ -1,6 +1,7 @@
 'use strict';
 import Ssh from '../../models/ssh.model.js';
 import RestResult from '../../models/restResult.model.v2.js';
+import Errors from '../../lib/errors.js';
 import i18n from '../../lib/i18n.js';
 import RepoObjects from '../../lib/repoObjects/index.js';
 
@@ -27,7 +28,9 @@ const update = async function(req, res) {
           });
           res.json(RestResult.single(null));
         } catch(err) {
-          res.status(500).json(RestResult.error(i18n.t(req, 'resources.failedUpdateSsh'), err.toString()));
+          // a key that is no private key is the caller's to correct : a 400, as on a credential
+          const status = err instanceof Errors.ApiError ? err.status : 500;
+          res.status(status).json(RestResult.error(i18n.t(req, 'resources.failedUpdateSsh'), err.message || String(err)));
         }
     }
 };

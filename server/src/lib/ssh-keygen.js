@@ -1,6 +1,7 @@
 import { spawn } from 'child_process';
 import logger from './logger.js';
 import fs from 'fs';
+import Errors from './errors.js';
 
 const binPath = 'ssh-keygen'
 
@@ -110,6 +111,8 @@ Keygen.ssh_keygen = function(privateKeyPath, opts){
       keygen = spawn(binPath, [
         '-f',
         privateKeyPath,
+        // no passphrase : a key that has one is refused, not asked for on a terminal
+        '-P', '',
         '-yq'
       ]);
     }else{
@@ -134,9 +137,16 @@ Keygen.ssh_keygen = function(privateKeyPath, opts){
   	var read = opts.read;
   	var destroy = opts.destroy;
 
-  	keygen.on('exit',function(){
+    // ssh-keygen missing : without a listener, node throws it as an uncaught exception
+    keygen.on('error',(err)=>reject(err));
+  	keygen.on('close',function(code){
       // logger.debug('exit')
       if(opts.publicOnly){
+        // no public key : the private key cannot be used
+        if(code!==0 || !output.length){
+          reject(new Errors.BadRequestError('The private key is not valid: use a PEM or OpenSSH private key without a passphrase'))
+          return
+        }
         // write public key
         fs.writeFileSync(publicKeyPath,output)
       }
