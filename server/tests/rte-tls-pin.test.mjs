@@ -385,7 +385,7 @@ describe("the app dialing a pinned RTE", () => {
     runners["in-tls"] = { id: 9, name: "in-tls", type: "rte", rte_mode: "inbound", token: "rte-token-0123456789", uri: `https://127.0.0.1:${port}`, ca_bundle: certA, ignore_certs: 0 };
     const doBefore = mysql.do;
     mysql.do = async (sql, params) => {
-      if (sql.startsWith("SELECT name FROM AnsibleForms.`runners`")) return [{ name: "in-tls" }];
+      if (sql.startsWith("SELECT id, name FROM AnsibleForms.`runners`")) return [{ name: "in-tls" }];
       if (sql.startsWith("SELECT node_id FROM")) return [{ node_id: nodeId }];
       return doBefore(sql, params);
     };

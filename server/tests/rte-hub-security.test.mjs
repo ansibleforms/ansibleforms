@@ -22,6 +22,12 @@ vi.mock("../src/models/runner.model.js", () => ({
   default: {
     countPending: async () => 0,
     findByName: async (name) => (runners[name] ? { ...runners[name] } : undefined),
+    findById: async (id) => {
+      const row = Object.values(runners).find((r) => r.id === id);
+      // as the model says one that is gone
+      if (!row) throw Object.assign(new Error(`No record found with id ${id}`), { status: 404 });
+      return { ...row };
+    },
     create: async () => 1,
     update: async () => true,
   },
@@ -58,7 +64,7 @@ mysql.do = async (sql, params = []) => {
     const j = jobs[params[0]];
     if (!j) return [];
     const n = nodes[j.host] || {};
-    return [{ runner: j.runner, host: j.host || null, role: n.role || null, info: n.info || null }];
+    return [{ runner: j.runner, runner_id: runners[j.runner]?.id ?? null, host: j.host || null, role: n.role || null, info: n.info || null }];
   }
   if (sql.startsWith("SELECT role, info, last_seen")) {
     const n = nodes[params[1]];
@@ -268,6 +274,91 @@ describe("a runner removed", () => {
     await hub.renewTick(entry);
     assert.equal(entry.session.closedWith, null);
     assert.equal(Number(entry.runner.pending || 0), 0);
+  });
+});
+
+describe("a runner renamed", () => {
+  /** The runner dmz-1 named dmz-2 now, as its page saves it (Runner.update). */
+  const rename = () => {
+    runners["dmz-2"] = { ...runners["dmz-1"], name: "dmz-2" };
+    delete runners["dmz-1"];
+  };
+  /** Its RTE's socket, open and welcomed under the old name. */
+  const connected = async () => {
+    const session = new FakeSession();
+    hub.adopt(session, runners["dmz-1"], "outbound");
+    hello(session);
+    await settle();
+    return session;
+  };
+
+  test("the node holding its socket : it goes on under the new name at the next renewal", async () => {
+    const session = await connected();
+    const entry = hub.sessions.get("dmz-1");
+    rename();
+    queries.length = 0;
+    await hub.renewTick(entry);
+    assert.equal(session.closedWith, null);
+    assert.equal(hub.sessions.get("dmz-2"), entry);
+    assert.equal(hub.sessions.has("dmz-1"), false);
+    const lease = queries.find((q) => q.sql.startsWith("UPDATE AnsibleForms.`runner_leases`"));
+    assert.equal(lease.params[3], "dmz-2", "its lease renewed by the new name");
+    // closed later : its session and its lease go by the new name too
+    session.close(CLOSE.GOING_AWAY, "gone");
+    assert.equal(hub.sessions.size, 0);
+    assert.deepEqual(queries.find((q) => q.sql.startsWith("DELETE FROM AnsibleForms.`runner_leases`")).params[0], "dmz-2");
+  });
+
+  test("saved on the node holding its socket : at once", async () => {
+    await connected();
+    rename();
+    hub.pushSettings(runners["dmz-2"]);
+    assert.equal(hub.holdsSocket("dmz-2"), true);
+    assert.equal(hub.holdsSocket("dmz-1"), false);
+  });
+
+  test("another runner took the old name meanwhile : the session stays its own runner's", async () => {
+    await connected();
+    const entry = hub.sessions.get("dmz-1");
+    rename();
+    runners["dmz-1"] = { id: 9, name: "dmz-1", type: "rte", token: "another-token-0123456789", rte_mode: "outbound" };
+    await hub.renewTick(entry);
+    assert.deepEqual([entry.runner.id, entry.runner.name], [1, "dmz-2"]);
+  });
+
+  test("its RTE came back under the new name already : the older socket closes", async () => {
+    const session = await connected();
+    const entry = hub.sessions.get("dmz-1");
+    rename();
+    const newer = entryOf(runners["dmz-2"]);
+    hub.sessions.set("dmz-2", newer);
+    await hub.renewTick(entry);
+    assert.equal(session.closedWith?.code, CLOSE.REPLACED);
+    assert.equal(hub.sessions.get("dmz-2"), newer);
+  });
+
+  test("what its RTE sends of a running job is stored before the session has the new name", async () => {
+    await connected();
+    const entry = hub.sessions.get("dmz-1");
+    rename();
+    jobs[51] = { runner: "dmz-2", host: "rte-host-a-8000" };
+    hub.onItem(entry, { t: "item", jobId: 51, item: { seq: 1, kind: "output", record: { output: "ok", output_type: "stdout", order: 1 } } });
+    await settle();
+    assert.equal(outputs.length, 1);
+  });
+
+  test("an inbound one whose socket is open here is not dialed again", async () => {
+    await connected();
+    rename();
+    const doBefore = mysql.do;
+    mysql.do = async (sql, params) => (sql.startsWith("SELECT id, name FROM AnsibleForms.`runners`") ? [{ id: 1, name: "dmz-2" }] : doBefore(sql, params));
+    queries.length = 0;
+    try {
+      await hub.dialInbound();
+      assert.equal(queries.length, 0, "no lease even tried");
+    } finally {
+      mysql.do = doBefore;
+    }
   });
 });
 
@@ -615,7 +706,7 @@ describe("the socket's door", () => {
       runners["in-1"] = { id: 2, name: "in-1", type: "rte", rte_mode: "inbound", token: "rte-token-0123456789", uri: `http://127.0.0.1:${server.address().port}` };
       const doBefore = mysql.do;
       mysql.do = async (sql, params) => {
-        if (sql.startsWith("SELECT name FROM AnsibleForms.`runners`")) return [{ name: "in-1" }];
+        if (sql.startsWith("SELECT id, name FROM AnsibleForms.`runners`")) return [{ name: "in-1" }];
         if (sql.startsWith("SELECT node_id FROM")) return [{ node_id: nodeId }];
         return doBefore(sql, params);
       };
@@ -647,7 +738,7 @@ describe("the socket's door", () => {
       hub.dialReports.delete("in-2");
       const doBefore = mysql.do;
       mysql.do = async (sql, params) => {
-        if (sql.startsWith("SELECT name FROM AnsibleForms.`runners`")) return [{ name: "in-2" }];
+        if (sql.startsWith("SELECT id, name FROM AnsibleForms.`runners`")) return [{ name: "in-2" }];
         if (sql.startsWith("SELECT node_id FROM")) return [{ node_id: nodeId }];
         return doBefore(sql, params);
       };

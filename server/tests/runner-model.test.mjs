@@ -28,6 +28,8 @@ vi.mock("../src/models/crud.model.js", () => ({
 }));
 const cleared = [];
 const deletes = [];
+// what a rename wrote : the jobs and the leases of the runner
+const moved = [];
 let aliveNodes = new Set();
 vi.mock("../src/models/db.model.js", () => ({
   default: {
@@ -36,6 +38,10 @@ vi.mock("../src/models/db.model.js", () => ({
         cleared.push({ sql, params });
         for (const r of rows) if (r.id != params[0] && r.type === params[1]) r.is_default = 0;
         return { changedRows: 1 };
+      }
+      if (/AnsibleForms.`(jobs|runner_leases)`/.test(sql)) {
+        moved.push({ sql, params });
+        return { affectedRows: 1 };
       }
       if (/SELECT credential_type FROM AnsibleForms.`credentials`/.test(sql)) return rows.filter((r) => r.name === params[0] && r.credential_type);
       if (/FROM AnsibleForms.`nodes` WHERE id IN/.test(sql)) return params[0].filter((id) => aliveNodes.has(id)).map((id) => ({ id }));
@@ -58,6 +64,7 @@ beforeEach(() => {
   writes = [];
   cleared.length = 0;
   deletes.length = 0;
+  moved.length = 0;
   aliveNodes = new Set();
 });
 
@@ -287,5 +294,29 @@ describe("the RTE's pin on a runner (rte_cert_sha256)", () => {
   test("the RTE hub writes it", async () => {
     await Runner.update({ ca_bundle: "PEM-C", rte_cert_sha256: "def" }, 3, { fromRte: true });
     assert.equal(rows.find((r) => r.id === 3).rte_cert_sha256, "def");
+  });
+});
+
+describe("a runner renamed", () => {
+  const jobsMoved = () => moved.filter((m) => m.sql.startsWith("UPDATE AnsibleForms.`jobs`")).map((m) => m.params);
+
+  test("its jobs and its socket's lease follow the new name", async () => {
+    await Runner.update({ name: "rte-new" }, 1);
+    assert.deepEqual(jobsMoved(), [["rte-new", "rte-1"]]);
+    const leases = moved.filter((m) => m.sql.includes("`runner_leases`"));
+    assert.deepEqual(leases.map((m) => m.sql.split(" ")[0]), ["DELETE", "UPDATE"], "a lease left of the new name goes first");
+    assert.deepEqual(leases.map((m) => m.params), [["rte-new", "rte-1"], ["rte-new", "rte-1"]]);
+  });
+
+  test("saved with the same name, or without one : nothing moves", async () => {
+    await Runner.update({ name: "rte-1", description: "x" }, 1);
+    await Runner.update({ description: "y" }, 1);
+    assert.equal(moved.length, 0);
+  });
+
+  test("taken over by the config seed under another name : its jobs move once", async () => {
+    rows.push({ id: 3, name: "self", type: "rte", uri: "http://self:8000", token: "t", node_id: "n1" });
+    await Runner.adoptRegistered({ name: "seeded", type: "rte", uri: "http://self:8000", token: "t" }, rows.at(-1), { fromSeed: true });
+    assert.deepEqual(jobsMoved(), [["seeded", "self"]]);
   });
 });
