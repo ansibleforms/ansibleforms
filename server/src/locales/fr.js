@@ -171,6 +171,12 @@ export default {
     systemTaskRunFailed: "La tâche n'a pas pu être exécutée",
     runnerAdminOnly:
       "Seul un admin peut ajouter, modifier ou supprimer un runner : un runner recoit les identifiants des jobs qu'il execute",
+    builderManagersOnly:
+      "Seul un admin, ou un utilisateur dont le rôle a Gérer les builders, peut ajouter, modifier ou supprimer un builder",
+    builderFieldAdminOnly:
+      "Seul un admin peut définir '{field}' sur un builder",
+    builderCredentialAdminOnly:
+      "Seul un admin peut connecter un builder avec '{credential}' : un runner se connecte avec",
     repositoryAdminOnly:
       "Seul un admin peut ajouter ou supprimer un depot, ou changer son adresse, sa branche ou son usage : son contenu devient la configuration, les formulaires ou les playbooks qu'AnsibleForms execute",
     secretStoreAdminOnly:

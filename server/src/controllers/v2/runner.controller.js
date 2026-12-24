@@ -8,6 +8,7 @@ import RunnerJoinToken from "../../models/runnerJoinToken.model.js";
 import { socketState, isSocketRunner, dropSocket, pushSettings } from "../../runners/rteHub.js";
 import { publish } from "../../lib/liveEvents.js";
 import { isAdminRequest } from "../../lib/adminGrants.js";
+import { assertMayChangeRunner } from "../../lib/builderRights.js";
 import RepoObjects from "../../lib/repoObjects/index.js";
 import { allowedImages } from "../../lib/jobImages.js";
 
@@ -85,10 +86,8 @@ const types = async (req, res) => {
 };
 
 /**
- * Refuses a change of the runners to anyone but an admin. A runner receives the secrets of
- * every job it runs : an RTE gets them sealed with its token, AWX as extra vars. Whoever
- * chooses a runner's address and token - or which runner is the default - chooses where
- * every credential goes, so that is the admin role's, not every user with settings access.
+ * Refuses the join tokens to anyone but an admin : a runner of any kind adds itself with one, and
+ * takes jobs at once.
  *
  * Args:
  *   req (object): the request.
@@ -104,9 +103,34 @@ function assertAdmin(req) {
   }
 }
 
+/**
+ * Refuses a change of a runner to who may not make it. A runner receives the secrets of every job
+ * it runs : an RTE gets them sealed with its token, AWX as extra vars. Whoever chooses a runner's
+ * address and token - or which runner is the default - chooses where every credential goes, so
+ * that is the admin role's, not every user with settings access. A builder runs no job : it is
+ * also theirs to whom a role gives Manage builders (lib/builderRights.js).
+ *
+ * Args:
+ *   req (object): the request.
+ *   id (string|null): the runner, null for a new one.
+ *   body (object|null): what is written, null when nothing is (approved, rejected, deleted).
+ *
+ * Returns:
+ *   Promise<void>: settles when the change is allowed.
+ *
+ * Raises:
+ *   Errors.AccessDeniedError: the user may not make this change.
+ */
+async function assertMayChange(req, id, body = null) {
+  if (isAdminRequest(req)) return;
+  // one that is not there is refused as a runner is : nothing says it was a builder
+  const runner = id === null ? null : (await Runner.findStoredById(id).catch(() => null)) || { type: null };
+  await assertMayChangeRunner(req, runner, body, (credential, exceptId) => Runner.signedInBy(credential, exceptId));
+}
+
 const create = async (req, res) => {
   try {
-    assertAdmin(req);
+    await assertMayChange(req, null, req.body || {});
     if (!req.body || Object.keys(req.body).length === 0) {
       throw new Errors.BadRequestError(i18n.t(req, "errors.requiredFields"));
     }
@@ -133,7 +157,7 @@ const findById = async (req, res) => {
 
 const update = async (req, res) => {
   try {
-    assertAdmin(req);
+    await assertMayChange(req, req.params.id, req.body || {});
     if (!req.body || Object.keys(req.body).length === 0) {
       throw new Errors.BadRequestError(i18n.t(req, "errors.requiredFields"));
     }
@@ -152,7 +176,7 @@ const update = async (req, res) => {
 
 const deleteRunner = async (req, res) => {
   try {
-    assertAdmin(req);
+    await assertMayChange(req, req.params.id);
     // its name first : an RTE's socket on this node is closed at once (another node's closes at
     // its next lease renewal, the runner gone)
     const before = await Runner.findStoredById(req.params.id);
@@ -184,7 +208,7 @@ const pendingCount = async (req, res) => {
 // an RTE that asked to join, approved : it takes jobs from now on
 const approve = async (req, res) => {
   try {
-    assertAdmin(req);
+    await assertMayChange(req, req.params.id);
     // approved, it may become the default of its type : the runners repository follows
     const runner = await RepoObjects.following("runners", () => Runner.approve(req.params.id));
     publish("runners");
@@ -197,7 +221,7 @@ const approve = async (req, res) => {
 // an RTE that asked to join, rejected : removed with its credential, its socket closed
 const reject = async (req, res) => {
   try {
-    assertAdmin(req);
+    await assertMayChange(req, req.params.id);
     const runner = await Runner.reject(req.params.id);
     dropSocket(runner.name, "rejected under Connections > Runners");
     publish("runners");

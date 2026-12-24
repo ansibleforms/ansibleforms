@@ -11,6 +11,7 @@ import Form from '../../models/form.model.js';
 import { formCredentials } from '../../lib/formLinks.js';
 import { workflowCredentials } from '../../models/workflowRun.js';
 import { isAdminRequest } from '../../lib/adminGrants.js';
+import { mayMakeBuilderCredential } from '../../lib/builderRights.js';
 import { SECRET_MASK, masked, isMasked } from '../../lib/secretMask.js';
 import RepoObjects from '../../lib/repoObjects/index.js';
 import Audit from '../../models/audit.model.js';
@@ -380,7 +381,10 @@ const credentialController = {
 
   async create(req, res) {
     try {
-      await assertMayChange(req, req.body);
+      // the token of a new builder, by who manages the builders (lib/builderRights.js), under a name
+      // no runner signs in with ; any other as every change
+      const builderToken = mayMakeBuilderCredential(req) && !(await CredentialModel.runnersUsing(req.body.name)).length;
+      if (!builderToken) await assertMayChange(req, req.body);
       // the secret it reads from a secret store : an admin's to choose
       assertSecretRefUnchanged(req, null);
       // typed here and written to its secret store : the save's checks first (nothing is written

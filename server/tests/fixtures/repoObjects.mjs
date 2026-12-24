@@ -203,6 +203,8 @@ export const db = {
     }
     // another row of that name (an LDAP directory's)
     if (/^SELECT id FROM \S+ WHERE name = \? AND id <> \?/.test(sql)) return rows.filter((r) => lower(r.name) === lower(params[0]) && r.id !== Number(params[1])).map((r) => ({ id: r.id }));
+    // the other runners a credential signs in (models/runner.model.js signedInBy)
+    if (/^SELECT name, type FROM \S+ WHERE credential = \? AND id <> \?/.test(sql)) return copy(rows.filter((r) => r.credential === params[0] && r.id !== Number(params[1])));
     // the one active mail channel
     if (/^UPDATE AnsibleForms\.`notification_channels` SET is_active = 0 WHERE id <> \?/.test(sql)) {
       rows.filter((r) => r.id !== Number(params[0]) && r.type === "mail").forEach((r) => (r.is_active = 0));

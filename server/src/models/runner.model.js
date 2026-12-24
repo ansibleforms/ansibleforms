@@ -328,7 +328,8 @@ class Runner extends CrudModel {
 
   /**
    * Rejects an RTE that asked to join : the runner goes, with the credential its token was kept
-   * in. The RTE may ask again ; it then waits for approval again.
+   * in (kept when another runner signs in with it). The RTE may ask again ; it then waits for
+   * approval again.
    *
    * Args:
    *   id (number): the runner.
@@ -349,9 +350,24 @@ class Runner extends CrudModel {
   }
 
   /**
+   * The runners a credential signs in, but one : who else a change of that one's credential reaches.
+   *
+   * Args:
+   *   credential (string): the credential's name.
+   *   exceptId (number): the runner left out, 0 for none.
+   *
+   * Returns:
+   *   Promise<object[]>: { name, type } of each.
+   */
+  static async signedInBy(credential, exceptId = 0) {
+    return (await mysql.do('SELECT name, type FROM AnsibleForms.`runners` WHERE credential = ? AND id <> ?', [credential, exceptId])) || [];
+  }
+
+  /**
    * Removes a runner that asked to join, and the credential made for its token then (never one
-   * the config seed manages) ; that credential's file too when a credentials repository holds it
-   * (lib/repoObjects), under the repository's write claim - or its next pull would make it again.
+   * the config seed manages, nor one another runner signs in with) ; that credential's file too
+   * when a credentials repository holds it (lib/repoObjects), under the repository's write claim -
+   * or its next pull would make it again.
    *
    * Args:
    *   row (object): the runner as stored.
@@ -362,7 +378,8 @@ class Runner extends CrudModel {
    */
   static async removeWithCredential(row) {
     const rows = row.credential ? await mysql.do('SELECT * FROM AnsibleForms.`credentials` WHERE name = ?', [row.credential]) : [];
-    const credential = (rows || []).find((c) => c.name === row.credential && c.credential_type === 'rte' && !Number(c.managed || 0));
+    const shared = rows?.length ? (await this.signedInBy(row.credential, row.id)).length > 0 : false;
+    const credential = shared ? null : (rows || []).find((c) => c.name === row.credential && c.credential_type === 'rte' && !Number(c.managed || 0));
     const { default: RepoObjects } = await import('../lib/repoObjects/index.js');
     await RepoObjects.holding([], async () => {
       await mysql.do('DELETE FROM AnsibleForms.`runners` WHERE id = ?', [row.id]);

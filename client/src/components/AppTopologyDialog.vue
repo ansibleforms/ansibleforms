@@ -50,7 +50,9 @@ const store = useAppStore();
 
 // who may approve it, turn it on or off : as on its list
 const canChange = computed(() =>
-  props.list === 'builders' ? !!store.profile?.options?.manageBuilders : store.isAdmin,
+  props.list === 'builders'
+    ? !!store.profile?.options?.manageBuilders && mayOpen('/settings/builders', store.profile?.options)
+    : store.isAdmin,
 );
 // waiting for approval : its review, for who may decide as on its list ; as that dialog reads it
 const waiting = computed(() => {

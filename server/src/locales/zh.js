@@ -154,6 +154,12 @@ export default {
     systemTaskRunFailed: "无法运行该任务",
     runnerAdminOnly:
       "只有 admin 可以添加、更改或删除运行器：运行器会收到它运行的作业的凭据",
+    builderManagersOnly:
+      "只有 admin 或其角色拥有“管理构建器”的用户可以添加、更改或删除构建器",
+    builderFieldAdminOnly:
+      "只有 admin 可以设置构建器的 '{field}'",
+    builderCredentialAdminOnly:
+      "只有 admin 可以让构建器使用 '{credential}' 登录：有运行器正在使用它登录",
     repositoryAdminOnly:
       "只有 admin 可以添加或删除仓库，或更改其地址、分支或用途：其内容会成为 AnsibleForms 运行的配置、表单或 playbook",
     secretStoreAdminOnly:

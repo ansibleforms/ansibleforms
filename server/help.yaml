@@ -2365,7 +2365,7 @@
       - allowInventoryDesign: The user can edit the inventories in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
       - allowRteDesign: The user can edit the execution environments in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.8.0)
       - allowRteBuild: The user can build the execution environments on a builder (Build, Rebuild). Default true for admins only. (Added in 7.8.0)
-      - manageBuilders: The user can add builders (join tokens), approve, reject and remove them under Connections > Builders. Default true for admins only. (Added in 7.8.0)
+      - manageBuilders: The user can add, change, approve, reject and remove the builders under Connections > Builders (which they see with showSettings or showConnectionsSettings), and make the RTE token credential a new one signs in with. A builder receives the registry login and the signing key of the images it builds. The runners, and the join tokens, stay the admins'. Default true for admins only. (Added in 7.8.0, enforced for admins only before 7.13.1)
       - allowVarsFileDesign: The user can edit the vars files in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
       - showSettings: The user can see the settings page
       - showDebugButtons: The user can see the debug buttons on a form
@@ -2601,7 +2601,7 @@
           - allowInventoryDesign: The user can edit the inventories in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
           - allowRteDesign: The user can edit the execution environments in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.8.0)
           - allowRteBuild: The user can build the execution environments on a builder (Build, Rebuild). Default true for admins only. (Added in 7.8.0)
-          - manageBuilders: The user can add builders (join tokens), approve, reject and remove them under Connections > Builders. Default true for admins only. (Added in 7.8.0)
+          - manageBuilders: The user can add, change, approve, reject and remove the builders under Connections > Builders (which they see with showSettings or showConnectionsSettings), and make the RTE token credential a new one signs in with. A builder receives the registry login and the signing key of the images it builds. The runners, and the join tokens, stay the admins'. Default true for admins only. (Added in 7.8.0, enforced for admins only before 7.13.1)
           - allowVarsFileDesign: The user can edit the vars files in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
           - showSettings: The user can see the settings page
           - showDebugButtons: The user can see the debug buttons on a form

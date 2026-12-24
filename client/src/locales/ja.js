@@ -2551,7 +2551,7 @@ export default {
       type_aapHint: 'Ansible Automation Platform、テンプレートのフォーム用',
       type_ascender: 'Ascender',
       type_ascenderHint: 'Ascender、テンプレートのフォーム用',
-      uriHelp_rte: 'ランナーが待ち受けるアドレス (ポートを含む)。',
+      uriHelp_rte: 'ランナーが待ち受けるアドレス (ポートを含む)。コントローラーへ接続する場合は空にします。',
       uriHelp_awx: 'API パス /api/v2 を含む AWX のアドレス。',
       uriHelp_aap: 'API パスを含む AAP のアドレス: AAP 2.5 以降は /api/controller/v2、それ以前は /api/v2。',
       uriHelp_ascender: 'API パス /api/v2 を含む Ascender のアドレス。',

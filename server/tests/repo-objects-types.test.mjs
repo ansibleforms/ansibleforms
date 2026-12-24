@@ -525,6 +525,15 @@ describe("an RTE that asked to join, rejected", () => {
     CrudModel.flushAllLocal();
     assert.equal((await RepoObjects.syncRepository(await RepoObjects.descriptorOf("credentials"), "creds")).created, 0);
   });
+
+  test("its credential kept when another runner signs in with it", async () => {
+    fx.state.tables.credentials.push({ id: 9, name: "shared-rte", credential_type: "rte", password: "enc:t", description: "", managed: 0 });
+    fx.state.tables.runners.push({ id: 55, name: "asks", type: "builder", credential: "shared-rte", pending: 1 }, { id: 56, name: "works", type: "rte", credential: "shared-rte", pending: 0 });
+    const { default: Runner } = await import("../src/models/runner.model.js");
+    await Runner.reject(55);
+    assert.equal(fx.rowNamed("runners", "asks"), undefined);
+    assert.ok(fx.rowNamed("credentials", "shared-rte"));
+  });
 });
 
 describe("a file leaves out what the model would choose for a new object of the app", () => {

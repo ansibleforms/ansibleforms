@@ -2605,7 +2605,7 @@ export default {
       type_aapHint: 'Ansible Automation Platform, para formulários de modelo',
       type_ascender: 'Ascender',
       type_ascenderHint: 'Ascender, para formulários de modelo',
-      uriHelp_rte: 'Onde o runner escuta, com a sua porta.',
+      uriHelp_rte: 'Onde o runner escuta, com a sua porta. Vazio se se ligar ao controlador.',
       uriHelp_awx: 'O endereço do AWX com o caminho da API, /api/v2.',
       uriHelp_aap: 'O endereço do AAP com o caminho da API: /api/controller/v2 desde o AAP 2.5, antes /api/v2.',
       uriHelp_ascender: 'O endereço do Ascender com o caminho da API, /api/v2.',

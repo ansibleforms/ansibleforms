@@ -2058,7 +2058,7 @@ export default {
       type_aapHint: 'Ansible Automation Platform, voor sjabloonformulieren',
       type_ascender: 'Ascender',
       type_ascenderHint: 'Ascender, voor sjabloonformulieren',
-      uriHelp_rte: 'Waar de runner luistert, met zijn poort.',
+      uriHelp_rte: 'Waar de runner luistert, met zijn poort. Leeg als hij de controller belt.',
       uriHelp_awx: 'Het AWX-adres met het API-pad, /api/v2.',
       uriHelp_aap: 'Het AAP-adres met het API-pad: /api/controller/v2 vanaf AAP 2.5, daarvoor /api/v2.',
       uriHelp_ascender: 'Het Ascender-adres met het API-pad, /api/v2.',
