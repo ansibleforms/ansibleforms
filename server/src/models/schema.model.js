@@ -34,6 +34,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import init from "../init/index.js";
 import { holdsWorkerLock } from "../lib/workerLock.js";
+import { bump } from "../lib/epochs.js";
 import { appVersion } from "../lib/version.js";
 import { missingFromManifest } from "../lib/schemaCompleteness.js";
 import { ENABLED_TABLES } from "../lib/enabledRecords.js";
@@ -100,7 +101,9 @@ class Schema {
         return { upgraded: false, failed: err.result?.data?.failed?.length ? err.result.data.failed : [err.message || String(err)] };
       }
     }
-    // step 2 : an app node : the worker patches it, this waits for the manifest to be complete
+    // step 2 : an app node : the worker is told and patches it, this waits for the manifest to be
+    // complete
+    await bump("restore");
     const until = Date.now() + waitMs;
     let missing;
     for (;;) {
