@@ -536,7 +536,8 @@ async function runnersCheck() {
       // said, not warned about, or the row would be amber for every RTE nobody needed to touch
       return { ...base, status: OK, value: info.olderRelease ? `reachable, ${info.version} (compatible)` : 'reachable', ...info };
     } catch (e) {
-      return { ...base, status: ERROR, value: 'unreachable', reason: e.message || String(e) };
+      // a runner that is connected and cannot use its engine is no network problem
+      return { ...base, status: ERROR, value: e.connected ? 'cannot run jobs' : 'unreachable', reason: e.message || String(e) };
     }
   }));
   const worst = results.reduce((w, r) => (SEVERITY[r.status] > SEVERITY[w] ? r.status : w), OK);

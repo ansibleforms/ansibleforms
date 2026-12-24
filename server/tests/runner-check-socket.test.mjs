@@ -18,6 +18,11 @@ describe("the connection test of a socket runner", () => {
     assert.equal((await rte.check(runner)).socketNode, "af-one-8000");
   });
 
+  test("connected, and it cannot use its engine : the reason, not OK", async () => {
+    state = { alive: true, node_id: "af-one-8000", rte_id: "rte-dmz-8000", info: { version: "7.14.0", contract: SOCKET_CONTRACT, engineError: "permission denied" } };
+    await assert.rejects(rte.check(runner), (e) => e.connected === true && /'dmz' is connected but cannot use its engine, so no job can run: permission denied/.test(e.message));
+  });
+
   test("a node still dialing it holds its lease, and nothing answered : not connected", async () => {
     state = { alive: true, node_id: "af-one-8000", rte_id: null, info: null };
     await assert.rejects(rte.check(runner), /'dmz' \(inbound\) is not connected: no controller node could dial it/);
