@@ -51,6 +51,10 @@ vi.mock("../src/lib/version.js", () => ({ appVersion: "7.3.0", majorMinor: (v) =
 let lockHeld = false;
 vi.mock("../src/lib/workerLock.js", () => ({ holdsWorkerLock: () => lockHeld }));
 
+// the change notices sent to the other processes
+const bumps = [];
+vi.mock("../src/lib/epochs.js", () => ({ bump: async (name) => { bumps.push(name); }, onEpoch: () => {} }));
+
 const { default: Schema, pendingUpgrade, backupBeforeUpgrade, compareReleases, SCHEMA_MANIFEST } = await import("../src/models/schema.model.js");
 // every table and column the manifest names : a complete schema
 const manifestTables = () => [...new Set([...SCHEMA_MANIFEST.base.tables, ...Object.values(SCHEMA_MANIFEST.patches).flatMap((p) => p.tables || [])])];
@@ -176,7 +180,9 @@ describe("a restore checks and patches the schema that came back", () => {
   });
 
   test("an app node: done once the worker made the schema complete ; else said what it lacks", async () => {
+    bumps.length = 0;
     assert.deepEqual(await Schema.upgradeAfterRestore({ waitMs: 0 }), { upgraded: true });
+    assert.deepEqual(bumps, ["restore"], "the worker is told before the wait, or it would never patch meanwhile");
     have = { tables: manifestTables(), columns: manifestColumns().filter((c) => c !== "runners.credential") };
     const res = await Schema.upgradeAfterRestore({ waitMs: 0 });
     assert.equal(res.upgraded, false);

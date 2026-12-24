@@ -27,7 +27,8 @@ import { releasedOperationsSql } from '../lib/repositoryClaims.js';
 // job slot (runner_leases), what a runner last answered (runner_checks). A restore must not bring
 // back gone nodes, an old designer lock, old change counters or leases of jobs long gone - so they are not dumped, and a restore leaves
 // the live ones as they are.
-const RUNTIME_TABLES = ['nodes', 'cache_epochs', 'designer_lock', 'runner_leases', 'runner_checks']
+const RUNTIME_TABLES = ['nodes', 'cache_epochs', 'designer_lock', 'runner_leases', 'runner_checks'];
+const DUMP_OPTIONS = RUNTIME_TABLES
   .map((t) => `--ignore-table=AnsibleForms.${t}`).join(' ')
   // tablespaces are the server's, not the schema's : dumping them needs the PROCESS right, which
   // a user limited to the AnsibleForms schema does not have (mysqldump and mariadb-dump)
@@ -73,6 +74,73 @@ export function mysqlClientEnv(env = process.env) {
     out[name] = value;
   }
   return out;
+}
+
+// the start of a dump's line kept by readDump : more than a CREATE TABLE with the longest name takes
+const LINE_START_BYTES = 512;
+
+/**
+ * Reads what a dump holds : the tables it creates, and whether it was written to its end (the
+ * dump client's last lines : its settings put back, then "-- Dump completed", which an option can
+ * leave out). Read as a stream, only the start of each line kept : a dump can be gigabytes, and one
+ * line of it many megabytes. A value never starts a line : the client writes its line breaks as \n.
+ *
+ * Args:
+ *   file (string): the dump.
+ *
+ * Returns:
+ *   Promise<object>: { tables : their names, complete : boolean }.
+ */
+export async function readDump(file) {
+  const tables = [];
+  let complete = false;
+  const line = (start) => {
+    const text = start.toString('utf8').trim();
+    const created = /^CREATE TABLE (?:IF NOT EXISTS )?(?:`((?:[^`]|``)+)`|"((?:[^"]|"")+)")/.exec(text);
+    if (created) tables.push(created[1] !== undefined ? created[1].replace(/``/g, '`') : created[2].replace(/""/g, '"'));
+    if (/^-- Dump completed/.test(text) || /SQL_NOTES=@OLD_SQL_NOTES|NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY/.test(text)) complete = true;
+    // a statement after them : these were not the last lines
+    else if (text && !text.startsWith('--')) complete = false;
+  };
+  let start = Buffer.alloc(0);
+  for await (const chunk of createReadStream(file)) {
+    for (let from = 0; ;) {
+      const end = chunk.indexOf(10, from);
+      const part = chunk.subarray(from, end < 0 ? chunk.length : end);
+      if (start.length < LINE_START_BYTES) start = Buffer.concat([start, part.subarray(0, LINE_START_BYTES - start.length)]);
+      if (end < 0) break;
+      line(start);
+      start = Buffer.alloc(0);
+      from = end + 1;
+    }
+  }
+  line(start);
+  return { tables, complete };
+}
+
+/**
+ * Drops the tables a restored dump does not hold : the ones a newer release added after the
+ * backup. Left there with their rows, the upgrade that follows took what they hold as moved
+ * already, and dropped the backup's own (the AWX token, the mail login). The tables a backup
+ * leaves out on purpose (RUNTIME_TABLES) stay. Only after the dump was loaded as a whole : a load
+ * that fails takes nothing else with it.
+ *
+ * Args:
+ *   dumped (string[]): the tables the dump holds (readDump).
+ *
+ * Returns:
+ *   Promise<string[]>: the tables dropped.
+ */
+async function dropTablesNotIn(dumped) {
+  // compared in lower case : a server can store the names so (lower_case_table_names)
+  const keep = new Set([...dumped, ...RUNTIME_TABLES].map((t) => t.toLowerCase()));
+  const rows = await mysql.do("SELECT table_name AS t FROM information_schema.tables WHERE table_schema='AnsibleForms' AND table_type='BASE TABLE'");
+  const extra = (rows || []).map((r) => r.t).filter((t) => !keep.has(t.toLowerCase()));
+  if (!extra.length) return extra;
+  // on a connection of its own : they may refer to each other, in any order
+  const names = extra.map((t) => 'AnsibleForms.`' + t.replace(/`/g, '``') + '`').join(', ');
+  await mysql.runIsolated(`SET FOREIGN_KEY_CHECKS=0; DROP TABLE IF EXISTS ${names}`);
+  return extra;
 }
 
 /**
@@ -1165,7 +1233,7 @@ class BackupModel {
       // "$AF_DB_PASSWORD" when it splits the command, so the command text (logged, shown, in an
       // error) never holds it, and a wrapper (docker exec ...) still gets it as an argument ;
       // the operator's MYSQL_* settings go with it (mysqlClientEnv), MYSQL_PWD excepted
-      const dumpCmd = `${appConfig.mysqldumpCommand} -h ${shQuote(dbHost)} -u${shQuote(dbUser)} -p"$AF_DB_PASSWORD" -P ${shQuote(dbPort)} ${RUNTIME_TABLES} ${shQuote(dbName)}`;
+      const dumpCmd = `${appConfig.mysqldumpCommand} -h ${shQuote(dbHost)} -u${shQuote(dbUser)} -p"$AF_DB_PASSWORD" -P ${shQuote(dbPort)} ${DUMP_OPTIONS} ${shQuote(dbName)}`;
       const cmdObj = {
         command: dumpCmd,
         directory: process.cwd(),
@@ -1224,6 +1292,12 @@ class BackupModel {
     if (backupFileSize === 0) {
       throw new Errors.BadRequestError(`Backup '${folder}' has no usable database dump (ansibleforms.sql is missing or empty), so there is nothing to restore. The backup that created it most likely failed.`);
     }
+    // a dump cut short loads without an error, and the tables it lost would be dropped below as
+    // ones the backup never had : refused before anything is touched
+    const dump = await readDump(backupFile);
+    if (!dump.complete || !dump.tables.length) {
+      throw new Errors.BadRequestError(`The database dump of backup '${folder}' is not complete (ansibleforms.sql ${dump.tables.length ? 'is cut short' : 'holds no table'}), so nothing was restored.`);
+    }
     // the password through the environment, as for the backup (doBackup)
     const restoreCmd = `${appConfig.mysqlCommand} -h ${shQuote(dbHost)} -u${shQuote(dbUser)} -p"$AF_DB_PASSWORD" -P ${shQuote(dbPort)} ${shQuote(dbName)}`;
     const cmdObj = {
@@ -1249,6 +1323,19 @@ class BackupModel {
         `The database may be partially restored - some tables replayed, others not. ` +
         `Re-run the restore once the cause is fixed, or raise BACKUP_COMMAND_TIMEOUT_SECONDS ` +
         `(currently ${appConfig.backupCommandTimeoutSeconds}s) if the dump is large.`,
+        { cause: err }
+      );
+    }
+    // the tables a newer release added since go, before the upgrade below reads them. Not upgraded
+    // when that fails : the upgrade would lose what the backup holds
+    try {
+      const dropped = await dropTablesNotIn(dump.tables);
+      if (dropped.length) logger.notice(`Restore from '${folder}': dropped ${dropped.length} table(s) the backup does not hold: ${dropped.join(', ')}`);
+    } catch (err) {
+      logger.error(`Restore from '${folder}': could not drop the tables the backup does not hold: ${err.message || err}`);
+      throw new Error(
+        `Restore from '${folder}' is not finished: the tables the backup does not hold could not be dropped: ${err.message || err}. ` +
+        `Run the restore again once the cause is fixed, before AnsibleForms restarts.`,
         { cause: err }
       );
     }

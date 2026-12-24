@@ -11,8 +11,22 @@ import { test, describe, beforeEach, afterEach, vi } from "vitest";
 // the database a restore releases the jobs and claims of the backup's time in : every
 // statement recorded, never a real connection
 const statements = [];
+// and the tables the database has once the dump is loaded, for the drop of the newer ones
+let liveTables = [];
+let dropFails = false;
 vi.mock("../src/models/db.model.js", () => ({
-  default: { do: async (sql) => { statements.push(sql); return { changedRows: 0, affectedRows: 0 }; } },
+  default: {
+    do: async (sql) => {
+      statements.push(sql);
+      if (/information_schema\.tables/.test(sql)) return liveTables.map((t) => ({ t }));
+      return { changedRows: 0, affectedRows: 0 };
+    },
+    runIsolated: async (sql) => {
+      statements.push(sql);
+      order.push("drop");
+      if (dropFails) throw new Error("DROP command denied");
+    },
+  },
 }));
 // the schema check a restore runs again (Schema.upgradeAfterRestore) : what it answers, per
 // test, and the order it ran in against the change notice
@@ -42,7 +56,13 @@ process.env.MANAGED_ENV_PATH = path.join(ENV_FIXTURE_DIR, ".env");
 
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 const Cmd = (await import("./__mocks__/cmd.js")).default;
-const BackupModel = (await import("../src/models/backup.model.js")).default;
+const { default: BackupModel, readDump } = await import("../src/models/backup.model.js");
+
+// a dump as mysqldump writes it, of these tables
+const dumpOf = (...tables) =>
+  "-- MySQL dump 10.13\n/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;\n" +
+  tables.map((t) => `DROP TABLE IF EXISTS \`${t}\`;\nCREATE TABLE \`${t}\` (\n  \`id\` int\n);\nINSERT INTO \`${t}\` VALUES (1);\n`).join("") +
+  "/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;\n\n-- Dump completed on 2026-12-01 10:00:00\n";
 
 const realExecute = Cmd.executeSilentCommand;
 let tmpRoot;
@@ -238,7 +258,7 @@ describe("restore refuses a backup that is not a restore point", () => {
   test("a valid backup does run the restore command", async () => {
     const folder = "20260106000000";
     await fs.mkdir(path.join(tmpRoot, folder), { recursive: true });
-    await fs.writeFile(path.join(tmpRoot, folder, "ansibleforms.sql"), "-- dump\n");
+    await fs.writeFile(path.join(tmpRoot, folder, "ansibleforms.sql"), dumpOf("users", "jobs"));
     const result = await BackupModel.restore(folder, false);
     assert.match(result.message, /Restore completed/);
     // the dump is the restore command's input (Cmd streams the file in, no shell redirect)
@@ -338,7 +358,7 @@ describe("the environment file is captured but never silently restored", () => {
   test("the backup listing reports whether it carries an environment file", async () => {
     const withEnv = "20260505000000";
     await fs.mkdir(path.join(appConfig.backupPath, withEnv), { recursive: true });
-    await fs.writeFile(path.join(appConfig.backupPath, withEnv, "ansibleforms.sql"), "-- dump\n");
+    await fs.writeFile(path.join(appConfig.backupPath, withEnv, "ansibleforms.sql"), dumpOf("users", "jobs"));
     await fs.writeFile(path.join(appConfig.backupPath, withEnv, "managed.env"), 'A="b"\n');
     const listed = (await BackupModel.listBackups()).find((b) => b.folder === withEnv);
     // without this an operator cannot tell that a folder is credential-bearing
@@ -353,7 +373,7 @@ describe("a restore leaves nothing of the backup's time running", () => {
   test("its running jobs end abandoned, its repository and schedule claims are released", async () => {
     const folder = "20260107000000";
     await fs.mkdir(path.join(tmpRoot, folder), { recursive: true });
-    await fs.writeFile(path.join(tmpRoot, folder, "ansibleforms.sql"), "-- dump\n");
+    await fs.writeFile(path.join(tmpRoot, folder, "ansibleforms.sql"), dumpOf("users", "jobs"));
     statements.length = 0;
     await BackupModel.restore(folder, false);
     const jobs = statements.find((s) => /UPDATE AnsibleForms.`jobs`/.test(s));
@@ -367,7 +387,7 @@ describe("a restore leaves nothing of the backup's time running", () => {
     // the cached "schema is up to date" kept this release running on it
     const folder = "20260109000000";
     await fs.mkdir(path.join(tmpRoot, folder), { recursive: true });
-    await fs.writeFile(path.join(tmpRoot, folder, "ansibleforms.sql"), "-- dump\n");
+    await fs.writeFile(path.join(tmpRoot, folder, "ansibleforms.sql"), dumpOf("users", "jobs"));
     order.length = 0;
     schemaAfterRestore = { upgraded: true };
     const result = await BackupModel.restore(folder, false);
@@ -379,7 +399,7 @@ describe("a restore leaves nothing of the backup's time running", () => {
   test("a restored schema whose patching failed: said in the restore's result", async () => {
     const folder = "20260110000000";
     await fs.mkdir(path.join(tmpRoot, folder), { recursive: true });
-    await fs.writeFile(path.join(tmpRoot, folder, "ansibleforms.sql"), "-- dump\n");
+    await fs.writeFile(path.join(tmpRoot, folder, "ansibleforms.sql"), dumpOf("users", "jobs"));
     schemaAfterRestore = { upgraded: false, failed: ["The database needs upgrading, and the backup before it failed"] };
     const result = await BackupModel.restore(folder, false);
     assert.match(result.message, /^Restore completed, but the restored database could not be upgraded to this release: The database needs upgrading/);
@@ -394,6 +414,66 @@ describe("a restore leaves nothing of the backup's time running", () => {
     statements.length = 0;
     await assert.rejects(() => BackupModel.restore(folder, false));
     assert.deepEqual(statements, []);
+  });
+});
+
+describe("a restore leaves the tables of the backup, no other", () => {
+  const folder = "20260111000000";
+  const restoreOf = async (dump) => {
+    await fs.mkdir(path.join(tmpRoot, folder), { recursive: true });
+    await fs.writeFile(path.join(tmpRoot, folder, "ansibleforms.sql"), dump);
+    return BackupModel.restore(folder, false);
+  };
+  const drops = () => statements.filter((s) => /DROP TABLE/.test(s));
+
+  beforeEach(() => {
+    liveTables = ["users", "Jobs", "awx", "runners", "odd`name", "nodes", "cache_epochs", "designer_lock", "runner_leases", "runner_checks"];
+    statements.length = 0;
+    order.length = 0;
+  });
+  afterEach(() => {
+    liveTables = [];
+    dropFails = false;
+  });
+
+  test("the tables a newer release added are dropped before the upgrade ; the ones no backup holds stay", async () => {
+    await restoreOf(dumpOf("users", "jobs", "awx"));
+    assert.deepEqual(drops(), ["SET FOREIGN_KEY_CHECKS=0; DROP TABLE IF EXISTS AnsibleForms.`runners`, AnsibleForms.`odd``name`"]);
+    assert.deepEqual(order, ["drop", "schema", "bump restore"]);
+  });
+
+  test("a backup of this release : nothing to drop", async () => {
+    await restoreOf(dumpOf("users", "jobs", "awx", "runners", "odd``name"));
+    assert.deepEqual(drops(), []);
+  });
+
+  test("a dump cut short, or without a table, is refused with nothing touched", async () => {
+    const whole = dumpOf("users", "jobs");
+    for (const dump of [whole.slice(0, whole.indexOf("INSERT INTO `jobs`")), whole.slice(0, whole.indexOf("/*!40111 SET SQL_NOTES=@OLD")), dumpOf()]) {
+      await assert.rejects(() => restoreOf(dump), (e) => e.status === 400 && /not complete/.test(e.message));
+    }
+    assert.deepEqual(cmdCalls, []);
+    assert.deepEqual(statements, []);
+  });
+
+  test("a load that fails drops nothing", async () => {
+    behave({ dumpFails: true });
+    await assert.rejects(() => restoreOf(dumpOf("users")), /failed part way through/);
+    assert.deepEqual(statements, []);
+  });
+
+  test("tables that cannot be dropped : an error, and no upgrade that would lose the backup's settings", async () => {
+    dropFails = true;
+    await assert.rejects(() => restoreOf(dumpOf("users")), /is not finished.*DROP command denied/);
+    assert.deepEqual(order, ["drop"]);
+  });
+
+  test("a dump is read whatever its client left out, and a line of any length", async () => {
+    const file = path.join(tmpRoot, "x.sql");
+    const long = `INSERT INTO \`a\` VALUES ('${"x".repeat(200000)}CREATE TABLE \`no\` (');\n`;
+    // without comments (--skip-comments), as MariaDB ends it
+    await fs.writeFile(file, `CREATE TABLE \`a\` (\n);\n${long}CREATE TABLE IF NOT EXISTS \`b\` (\n);\n/*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;\n`);
+    assert.deepEqual(await readDump(file), { tables: ["a", "b"], complete: true });
   });
 });
 
