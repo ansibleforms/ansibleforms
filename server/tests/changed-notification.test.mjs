@@ -143,7 +143,7 @@ describe("the notification", () => {
 describe("the form", () => {
   test("the schema takes changed", () => {
     const text = JSON.stringify(JSON.parse(read("schema/form_schema.json")));
-    expect(text.match(/"enum":\["any","success","failed","aborted","warning","changed"\]/g)).toHaveLength(2);
+    expect(text.match(/"enum":\["any","success","failed","aborted","abandoned","warning","changed"\]/g)).toHaveLength(2);
   });
 
   test("its texts in every language", async () => {

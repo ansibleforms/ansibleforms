@@ -172,6 +172,8 @@ async function releaseRestoredRuntime() {
   released.schedules = schedules?.changedRows || 0;
   // step 4 : the traces of the jobs of then (lib/tracing.js) : sent since, or never to be
   await mysql.do("DELETE FROM AnsibleForms.`job_trace_marks`");
+  // step 5 : the abandoned jobs of then notify nobody now (Job.notifyAbandoned) : that was said then
+  await mysql.do("UPDATE AnsibleForms.`jobs` SET abandoned_at=NULL WHERE abandoned_at IS NOT NULL AND abandoned_notified=0");
   return released;
 }
 

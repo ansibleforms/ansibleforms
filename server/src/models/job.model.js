@@ -451,7 +451,7 @@ Job.abandon = async function (all = false) {
   logger.notice(`Abandoning jobs`);
   // step 1 : only running jobs, the abort flag answered with the status
   var sql =
-    "UPDATE AnsibleForms.`jobs` j set j.status='abandoned',j.abort_requested=0 where j.status='running' and j.host IS NULL ";
+    "UPDATE AnsibleForms.`jobs` j set j.status='abandoned',j.abandoned_at=UTC_TIMESTAMP(),j.abort_requested=0 where j.status='running' and j.host IS NULL ";
   if (!all) {
     // step 2 : a day old, and quiet for a day (no output line since)
     sql = sql +
@@ -479,7 +479,7 @@ Job.abandon = async function (all = false) {
  */
 Job.abandonOwn = async function (tracker, { untracked = false } = {}) {
   const res = await mysql.do(
-    `UPDATE AnsibleForms.\`jobs\` set status='abandoned',abort_requested=0 where (status='running' or ${WAITING_WORKFLOW}) and host IS NULL and (tracker=?` +
+    `UPDATE AnsibleForms.\`jobs\` set status='abandoned',abandoned_at=UTC_TIMESTAMP(),abort_requested=0 where (status='running' or ${WAITING_WORKFLOW}) and host IS NULL and (tracker=?` +
       (untracked ? " or tracker IS NULL" : "") + ")",
     [tracker]);
   return res.changedRows;
@@ -528,7 +528,7 @@ Job.abandonDeadNodes = async function (self = nodeId) {
   );
   // step 4 : the dead-node rule, but for the jobs of a socket-mode RTE still in its window
   const res = await mysql.do(
-    "UPDATE AnsibleForms.`jobs` j set j.status='abandoned',j.abort_requested=0 " +
+    "UPDATE AnsibleForms.`jobs` j set j.status='abandoned',j.abandoned_at=UTC_TIMESTAMP(),j.abort_requested=0 " +
     // and a playbook paused on that RTE : its process is gone with it (a paused workflow job is
     // nobody's : any node resumes it)
     `where (j.status='running' or (j.status='approve' and j.job_type='workflow') or (j.status='paused' and j.job_type='ansible' and j.host IS NOT NULL)) and ${owner} IS NOT NULL and ${owner}<>? ` +
@@ -536,6 +536,48 @@ Job.abandonDeadNodes = async function (self = nodeId) {
     `and NOT (${onSocketRte}${rteRecent})`,
     [self, NODE_DEAD_SECONDS, SOCKET_MODES, ...(minutes ? [minutes * 60] : [])], true);
   return res.changedRows;
+};
+
+// an abandoned job may be followed again (lib/jobResume.js) or end after all : its notification
+// waits this long, as its trace does (lib/tracing.js)
+const ABANDONED_NOTIFY_MINUTES = 10;
+// a job quiet for longer than this when a sweep finds it is old news : it notifies nobody
+const ABANDONED_NOTIFY_DAYS = 30;
+// how many are sent in one run : the rest at the next one, a minute later
+const ABANDONED_NOTIFY_BATCH = 100;
+
+/**
+ * The worker, every minute : sends the end notification of the jobs a sweep abandoned that are
+ * still abandoned ABANDONED_NOTIFY_MINUTES later. Once per job : each is claimed in one statement
+ * before it is sent, so of several nodes only one sends it, and a job followed again and
+ * abandoned a second time says nothing more.
+ *
+ * Left out : the jobs abandoned before the app kept the time (no abandoned_at), the ones no node
+ * followed (started before 7) and the ones quiet for ABANDONED_NOTIFY_DAYS - a first start may
+ * sweep hundreds of them. A multistep whose step still runs waits for that step, which may end it.
+ *
+ * Returns:
+ *   Promise<number>: the notifications sent.
+ */
+Job.notifyAbandoned = async function () {
+  // step 1 : the jobs that waited long enough
+  const rows = await mysql.do(
+    "SELECT j.id FROM AnsibleForms.`jobs` j WHERE j.status='abandoned' AND j.abandoned_notified=0 AND j.tracker IS NOT NULL " +
+      "AND j.abandoned_at <= (UTC_TIMESTAMP() - INTERVAL ? MINUTE) " +
+      "AND (j.start > (NOW() - INTERVAL ? DAY) OR EXISTS (SELECT 1 FROM AnsibleForms.`job_output` o WHERE o.job_id=j.id AND o.`timestamp` > (NOW() - INTERVAL ? DAY))) " +
+      "AND NOT EXISTS (SELECT 1 FROM AnsibleForms.`jobs` c WHERE c.parent_id=j.id AND c.status IN ('running','paused','approve')) " +
+      "ORDER BY j.id LIMIT ?",
+    [ABANDONED_NOTIFY_MINUTES, ABANDONED_NOTIFY_DAYS, ABANDONED_NOTIFY_DAYS, ABANDONED_NOTIFY_BATCH]
+  );
+  let sent = 0;
+  for (const { id } of rows || []) {
+    // step 2 : claimed, unless another node did or the job went on meanwhile
+    const res = await mysql.do("UPDATE AnsibleForms.`jobs` SET abandoned_notified=1 WHERE id=? AND status='abandoned' AND abandoned_notified=0", [id]);
+    if (!res?.affectedRows) continue;
+    // step 3 : sent as any other end (a failure is logged there, never tried again)
+    if (await Job.sendStatusNotification(id)) sent++;
+  }
+  return sent;
 };
 
 /**

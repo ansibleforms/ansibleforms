@@ -325,7 +325,7 @@ export async function startRte({ firstDelayMs, maxDelayMs } = {}) {
     setInterval(() => {
       const running = [...activeJobs];
       mysql.do(
-        "UPDATE AnsibleForms.`jobs` SET status='abandoned', abort_requested=0 WHERE status='running' AND host=? AND start < (NOW() - INTERVAL 1 DAY)" +
+        "UPDATE AnsibleForms.`jobs` SET status='abandoned', abandoned_at=UTC_TIMESTAMP(), abort_requested=0 WHERE status='running' AND host=? AND start < (NOW() - INTERVAL 1 DAY)" +
           (running.length ? " AND id NOT IN (?)" : ""),
         running.length ? [runnerIdentity(), running] : [runnerIdentity()]
       ).then((r) => {

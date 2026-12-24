@@ -1401,6 +1401,7 @@
                   "success",
                   "failed",
                   "aborted",
+                  "abandoned",
                   "warning",
                   "changed"
                 ]
@@ -1701,6 +1702,7 @@
                         "success",
                         "failed",
                         "aborted",
+                        "abandoned",
                         "warning",
                         "changed"
                       ]
@@ -6571,6 +6573,7 @@
                     "success",
                     "failed",
                     "aborted",
+                    "abandoned",
                     "warning",
                     "changed"
                   ]
@@ -6871,6 +6874,7 @@
                           "success",
                           "failed",
                           "aborted",
+                          "abandoned",
                           "warning",
                           "changed"
                         ]

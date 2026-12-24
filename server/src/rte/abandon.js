@@ -3,6 +3,9 @@
 // or said so itself (an abandon item, rteHub.js storeItem). One statement for all of them, so
 // they leave the job alike : abandoned, its abort answered, no process and no RTE on it.
 //
+// The time it was abandoned at is kept with it, as the other sweeps do (models/job.model.js,
+// rte/server.js) : its notification is sent from there, once (Job.notifyAbandoned).
+//
 // A database module : the controller and a database-mode RTE load it, never a socket-mode RTE.
 import mysql from "../models/db.model.js";
 import { markJob } from "../lib/tracing.js";
@@ -98,7 +101,7 @@ export async function abandonJobs({ id, host, runner } = {}) {
   }
   // step 3 : the others abandoned, the abort flag answered, the process and the RTE let go
   const res = await mysql.do(
-    "UPDATE AnsibleForms.`jobs` SET status='abandoned', abort_requested=0, pause_requested=0, host=NULL, pid=NULL WHERE " + where.join(" AND "),
+    "UPDATE AnsibleForms.`jobs` SET status='abandoned', abandoned_at=UTC_TIMESTAMP(), abort_requested=0, pause_requested=0, host=NULL, pid=NULL WHERE " + where.join(" AND "),
     params
   );
   return res?.changedRows || 0;

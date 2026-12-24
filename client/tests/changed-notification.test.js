@@ -11,7 +11,7 @@ const read = (p) => readFileSync(path.join(here, '..', p), 'utf8');
 describe('the changed trigger', () => {
   it('is offered with the end statuses', () => {
     expect(read('src/components/AppFormVisualEditor.vue')).toMatch(
-      /const STATUSES = \['any', 'success', 'failed', 'aborted', 'warning', 'changed'\];/,
+      /const STATUSES = \['any', 'success', 'failed', 'aborted', 'abandoned', 'warning', 'changed'\];/,
     );
   });
 });
