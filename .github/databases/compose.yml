@@ -1,0 +1,25 @@
+# The databases CI runs the app on (ci.yml), the current LTS of each : MySQL (the docker setup's
+# and the Helm chart's) and MariaDB. In a compose file rather than services of the workflow :
+# Dependabot reads this one, not the other. One at a time, both listen on 3306.
+services:
+  mysql:
+    image: mysql:9.7
+    environment:
+      MYSQL_ROOT_PASSWORD: ci-not-a-real-password
+    ports: ["3306:3306"]
+    healthcheck:
+      # over TCP : the server the image starts for its own setup listens on the socket only
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  mariadb:
+    image: mariadb:12.3
+    environment:
+      MARIADB_ROOT_PASSWORD: ci-not-a-real-password
+    ports: ["3306:3306"]
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
