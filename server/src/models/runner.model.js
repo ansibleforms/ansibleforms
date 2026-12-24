@@ -272,8 +272,14 @@ class Runner extends CrudModel {
     this.assertComplete(merged, !!conn);
     if ('credential' in data) await this.assertCredential(merged, opts);
     await this.assertDefaultAllowed(data, merged.type, opts);
+    const nameBefore = current?.name;
     const res = await super.update(this.modelName, data, id, opts);
     if (data.is_default) await this.clearOtherDefaults(id, merged.type, opts);
+    // renamed : its jobs and its socket's lease, which know it by its name, follow
+    if (data.name && nameBefore && data.name !== nameBefore) {
+      await this.moveJobs(nameBefore, data.name);
+      await this.moveLease(nameBefore, data.name);
+    }
     return res;
   }
 
@@ -478,9 +484,7 @@ class Runner extends CrudModel {
    *   Promise<boolean>: whether the row was written.
    */
   static async adoptRegistered(data, row, opts = {}) {
-    const res = await this.update({ ...data, node_id: null }, row.id, { ...opts, fromRte: true });
-    if (data.name && data.name !== row.name) await this.moveJobs(row.name, data.name);
-    return res;
+    return this.update({ ...data, node_id: null }, row.id, { ...opts, fromRte: true });
   }
 
   /**
@@ -504,6 +508,25 @@ class Runner extends CrudModel {
   // name, or goes into another, name the runner it is now
   static async moveJobs(from, to) {
     await mysql.do('UPDATE AnsibleForms.`jobs` SET runner = ? WHERE runner = ?', [to, from]);
+  }
+
+  /**
+   * Gives the lease of a renamed runner's socket its new name (runners/rteHub.js), so no other
+   * node takes a lease of the new name and dials the runner a second time. The node holding the
+   * socket goes on under the new name at its next renewal.
+   *
+   * Args:
+   *   from (string): the runner's name before.
+   *   to (string): its name now.
+   *
+   * Returns:
+   *   Promise<void>
+   */
+  static async moveLease(from, to) {
+    // one left by an earlier runner of the new name goes first (runner is the key) ; never the
+    // lease itself, when only the case of its letters changes
+    await mysql.do('DELETE FROM AnsibleForms.`runner_leases` WHERE runner = ? AND runner <> ?', [to, from]);
+    await mysql.do('UPDATE AnsibleForms.`runner_leases` SET runner = ? WHERE runner = ?', [to, from]);
   }
 
   /**

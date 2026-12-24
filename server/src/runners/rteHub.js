@@ -169,6 +169,48 @@ function filesMode(entry) {
 }
 
 /**
+ * The session this node holds of a runner, whatever name the session still goes by : a runner
+ * renamed keeps its id.
+ *
+ * Args:
+ *   runner (object): the runner, as stored now ({ id, name }).
+ *
+ * Returns:
+ *   object|undefined: the session's entry.
+ */
+function sessionOf(runner) {
+  if (!runner) return undefined;
+  return [...sessions.values()].find((e) => e.runner.id && e.runner.id === runner.id) || sessions.get(runner.name);
+}
+
+/**
+ * Has a session go on under its runner's new name : its jobs and its lease go by that name
+ * already (Runner.update).
+ *
+ * Args:
+ *   entry (object): the session's entry.
+ *   name (string): the runner's name now.
+ *
+ * Returns:
+ *   boolean: false when a newer socket holds the new name (this one is closed).
+ */
+function followRename(entry, name) {
+  const before = entry.runner.name;
+  if (name === before) return true;
+  const other = sessions.get(name);
+  if (other && other !== entry) {
+    // its RTE came back under the new name before this node saw the rename
+    entry.session.close(CLOSE.REPLACED, "a newer socket of this runner took over");
+    return false;
+  }
+  if (sessions.get(before) === entry) sessions.delete(before);
+  entry.runner = { ...entry.runner, name };
+  sessions.set(name, entry);
+  logger.notice(`Runner '${before}' is named '${name}' now: its socket stays open`);
+  return true;
+}
+
+/**
  * Sends the RTE of a runner its settings now, when this node holds its socket : the runner page
  * saved them (the other nodes send them at their next lease renewal).
  *
@@ -176,8 +218,9 @@ function filesMode(entry) {
  *   runner (object): the runner, as stored now.
  */
 export function pushSettings(runner) {
-  const entry = sessions.get(runner?.name);
-  if (!entry || !entry.session.open || !entry.hello) return;
+  const entry = sessionOf(runner);
+  // renamed just now : its session goes on under the new name
+  if (!entry || !followRename(entry, runner.name) || !entry.session.open || !entry.hello) return;
   // its settings' columns only : the rest of what the session holds stays as renewTick read it
   for (const s of RTE_SETTINGS) entry.runner[s.column] = runner[s.column] ?? null;
   sendSettings(entry);
@@ -366,7 +409,8 @@ function adopt(session, runner, direction) {
   const entry = { session, runner, direction, hello: null, health: null, rteId: null, allowed: new Map(), refused: new Set(), hashes: new Set(), handed: new Set() };
   sessions.set(name, entry);
   // this socket is still the runner's, and open : after each wait, a closed or replaced one stops
-  const current = () => sessions.get(name) === entry && session.open;
+  // (a rename moves the session to the new name : followRename)
+  const current = () => sessions.get(entry.runner.name) === entry && session.open;
 
   const hello = setTimeout(() => {
     if (!entry.hello) session.close(CLOSE.PROTOCOL, "no hello");
@@ -391,7 +435,7 @@ function adopt(session, runner, direction) {
     const rteId = String(msg.id || `rte-${name}`).slice(0, 250);
     let taken;
     try {
-      taken = await rteIdTaken(name, rteId);
+      taken = await rteIdTaken(entry.runner.name, rteId);
     } catch (e) {
       logger.error(`Runner '${name}': could not check its id: ${e.message}`);
       session.close(CLOSE.LEASE_LOST, "no lease");
@@ -407,7 +451,7 @@ function adopt(session, runner, direction) {
     entry.rteId = rteId;
     // step 2 : its lease
     try {
-      await takeLease(name, direction, entry.rteId);
+      await takeLease(entry.runner.name, direction, entry.rteId);
     } catch (e) {
       logger.error(`Runner '${name}': could not take its lease: ${e.message}`);
       session.close(CLOSE.LEASE_LOST, "no lease");
@@ -465,24 +509,45 @@ function adopt(session, runner, direction) {
     clearTimeout(hello);
     clearTimeout(entry.lostCheck);
     clearInterval(entry.renew);
-    if (sessions.get(name) === entry) {
-      sessions.delete(name);
-      if (code !== CLOSE.LEASE_LOST && code !== CLOSE.REPLACED) releaseLease(name);
+    if (sessions.get(entry.runner.name) === entry) {
+      sessions.delete(entry.runner.name);
+      if (code !== CLOSE.LEASE_LOST && code !== CLOSE.REPLACED) releaseLease(entry.runner.name);
     }
     for (const [jobId, c] of claims) if (c.entry === entry) settleClaim(jobId, { claimed: false, error: "the socket closed", lost: true }, entry);
     // the cancels sent on this socket : sent again on the next one (the RTE that comes back
     // may be a new container, or may have missed them)
     forgetCancels(entry);
     for (const [jobId, sentOn] of pauseSent) if (sentOn === entry) pauseSent.delete(jobId);
-    logger.warning(`Runner '${name}' disconnected (${code}${reason ? `: ${reason}` : ""})`);
+    logger.warning(`Runner '${entry.runner.name}' disconnected (${code}${reason ? `: ${reason}` : ""})`);
     publish("runners");
   });
 }
 
 /**
+ * A runner by its id, or null when it is gone.
+ *
+ * Args:
+ *   id (number): the runner.
+ *
+ * Returns:
+ *   Promise<object|null>: the runner.
+ *
+ * Raises:
+ *   Error: it could not be read.
+ */
+async function runnerById(id) {
+  try {
+    return (await Runner.findById(id)) || null;
+  } catch (e) {
+    if (e?.status === 404) return null;
+    throw e;
+  }
+}
+
+/**
  * One renewal of a session : its runner read again (gone : the socket closes, approved : it
- * takes jobs from now on), its lease renewed (another node holds it : the socket closes) and
- * its heartbeat written.
+ * takes jobs from now on, renamed : the session goes on under its new name), its lease renewed
+ * (another node holds it : the socket closes) and its heartbeat written.
  *
  * Args:
  *   entry (object): the session's entry.
@@ -491,12 +556,14 @@ function adopt(session, runner, direction) {
  *   Promise<void>
  */
 async function renewTick(entry) {
-  const name = entry.runner.name;
+  let name = entry.runner.name;
   // step 1 : the runner, as stored now : rejected or deleted on any node, the socket closes ; the
   // RTE waits a long while before it dials again (rte-socket.js redialWait)
   let row;
   try {
     row = await Runner.findByName(name);
+    // no longer the runner of this name : renamed (on any node), it is found by its id
+    if (entry.runner.id && row?.id !== entry.runner.id) row = (await runnerById(entry.runner.id)) || row;
   } catch (e) {
     logger.debug(`Runner '${name}': reading its runner failed: ${e.message}`);
     row = entry.runner;
@@ -506,6 +573,8 @@ async function renewTick(entry) {
     entry.session.close(CLOSE.UNAUTHORIZED, "this runner was removed under Connections > Runners");
     return;
   }
+  if (!followRename(entry, row.name ?? name)) return;
+  name = entry.runner.name;
   entry.runner = { ...entry.runner, ...row };
   // its settings changed on its runner page (on any node) : sent to it
   if (JSON.stringify(settingsOfRunner(entry.runner)) !== entry.sentSettings) sendSettings(entry);
@@ -1167,9 +1236,10 @@ function warnPlain(name, uri) {
  */
 async function dialInbound() {
   // not one waiting for approval : nobody dials an RTE an admin has not approved
-  const rows = await mysql.do("SELECT name FROM AnsibleForms.`runners` WHERE type='rte' AND rte_mode='inbound' AND COALESCE(pending, 0) = 0", [], true);
-  for (const { name } of rows || []) {
-    if (sessions.has(name) || dialing.has(name)) continue;
+  const rows = await mysql.do("SELECT id, name FROM AnsibleForms.`runners` WHERE type='rte' AND rte_mode='inbound' AND COALESCE(pending, 0) = 0", [], true);
+  for (const { id, name } of rows || []) {
+    // (a runner renamed on another node : its socket is open here under the name it had)
+    if (sessionOf({ id, name }) || dialing.has(name)) continue;
     if (!(await tryLease(name).catch(() => false))) continue;
     const runner = await Runner.findByName(name);
     if (!runner?.uri) continue;
@@ -1905,12 +1975,14 @@ function itemAllowed(entry, jobId) {
   if (!entry.allowed.has(jobId)) {
     const check = (async () => {
       const rows = await mysql.do(
-        "SELECT j.runner, j.host, n.role, n.info FROM AnsibleForms.`jobs` j LEFT JOIN AnsibleForms.`nodes` n ON n.id = j.host WHERE j.id=?",
+        "SELECT j.runner, r.id AS runner_id, j.host, n.role, n.info FROM AnsibleForms.`jobs` j LEFT JOIN AnsibleForms.`nodes` n ON n.id = j.host " +
+          "LEFT JOIN AnsibleForms.`runners` r ON r.name = j.runner WHERE j.id=?",
         [jobId],
         true
       );
       const row = rows?.[0];
-      if (!row || row.runner !== entry.runner.name) return false;
+      // by its id too : renamed on another node, its jobs have the new name before this session
+      if (!row || (row.runner !== entry.runner.name && !(row.runner_id && row.runner_id === entry.runner.id))) return false;
       if (!row.host || row.host === entry.rteId) return true;
       return row.role === "rte" && safeParse(row.info, {}, `nodes.info ${row.host}`)?.runner === entry.runner.name;
     })();
