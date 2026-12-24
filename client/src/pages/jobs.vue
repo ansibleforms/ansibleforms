@@ -29,7 +29,7 @@ import { approvalProgress } from '@/lib/approvalProgress';
 import { decideFrom, withoutDecide, decideOutcome } from '@/lib/decideLink';
 import { relaunchActions, relaunchBody } from '@/lib/relaunchMenu';
 import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
-import { mayDeleteJobs, canManageJob, canDeleteJob } from '@/lib/jobActions';
+import { mayDeleteJobs, canManageJob, canDeleteJob, canAbortJob, jobUnderWay } from '@/lib/jobActions';
 import { useStuckBar } from '@/composables/useStuckBar';
 import { useClock } from '@/composables/useClock';
 import { JOBS_COLUMNS, jobsSkeletonRows } from '@/lib/jobsTableSkeleton';
@@ -311,6 +311,19 @@ const buttonsAsLeft = computed(() => {
  */
 function canManage(j) {
   return canManageJob(j, store?.profile, store.isAdmin);
+}
+/**
+ * Whether a job's Abort is offered (its row's menu, the bar under its output) : the rule of the job
+ * page's own button.
+ *
+ * Args:
+ *   j (object): the job.
+ *
+ * Returns:
+ *   boolean: true when it is.
+ */
+function canAbort(j) {
+  return canAbortJob(j, store?.profile, store.isAdmin);
 }
 const canRelaunchJobs = computed(() => {
   return store?.profile?.options?.allowJobRelaunch;
@@ -1890,7 +1903,7 @@ onMounted(async () => {
                               j.job_type !== 'build' &&
                               canRelaunchJobs &&
                               canManage(j)) ||
-                            (j.status == 'running' && !j.abort_requested && canManage(j)) ||
+                            canAbort(j) ||
                             (j.status == 'paused' && canManage(j)) ||
                             (j.status == 'approve' && approvalAllowed(j))
                           "
@@ -1932,9 +1945,7 @@ onMounted(async () => {
                             ><font-awesome-icon icon="play" class="me-2" />{{ t('jobs.resume') }}</a
                           >
                         </li>
-                        <li
-                          v-if="(j.status == 'running' || j.status == 'paused') && !j.abort_requested && canManage(j)"
-                        >
+                        <li v-if="canAbort(j)">
                           <a
                             class="dropdown-item"
                             href="#"
@@ -2197,17 +2208,17 @@ onMounted(async () => {
                   <AppFollowButton
                     :show="outputPaused"
                     :new-lines="outputNewLines"
-                    :bottom="job.status === 'running' || job.status === 'paused' ? '5.75rem' : '0.75rem'"
+                    :bottom="jobUnderWay(job) ? '5.75rem' : '0.75rem'"
                     @click="jumpToOutputEnd"
                   />
                 </div>
               </div>
             </div>
-            <!-- a running job : its status and Abort under the output, held at the window's bottom while
+            <!-- a job under way : its status and Abort under the output, held at the window's bottom while
                  the output scrolls under it, as the form's page does (Abort at once, as there ; the
                  header's Abort asks first) -->
             <div
-              v-if="job.status === 'running' || job.status === 'paused'"
+              v-if="jobUnderWay(job)"
               class="af-job-run-actions"
               :class="{ 'af-bar-stuck': barStuck }"
               data-af-bottom-bar
@@ -2219,6 +2230,15 @@ onMounted(async () => {
                 disabled
               >
                 <FaIcon icon="spinner" /><span class="ms-3">{{ t('form.running') }}</span>
+              </button>
+              <!-- a workflow at one of its approval nodes : its status as the form's page shows it -->
+              <button
+                v-else-if="job.status === 'approve'"
+                type="button"
+                class="btn btn-warning text-white flex-fill"
+                disabled
+              >
+                <FaIcon icon="spinner" /><span class="ms-3">{{ t('form.waitingForApproval') }}</span>
               </button>
               <button v-else type="button" class="btn btn-secondary text-white flex-fill" disabled>
                 <FaIcon icon="pause" /><span class="ms-3">{{ t('form.paused') }}</span>
@@ -2251,7 +2271,7 @@ onMounted(async () => {
                 <FaIcon icon="play" /><span class="ms-3">{{ t('form.resume') }}</span>
               </button>
               <button
-                v-if="!job.abort_requested && canManage(job)"
+                v-if="canAbort(job)"
                 type="button"
                 class="btn btn-danger text-white flex-fill"
                 @click="abortJob(job.id)"
@@ -2281,7 +2301,7 @@ onMounted(async () => {
         </template>
       </AppSettings>
       <!-- a long job's page : up to its top, down to its end (over the Running bar while it runs) -->
-      <AppScrollButtons v-if="isJobPage" :overBar="job?.status === 'running' || job?.status === 'paused'" />
+      <AppScrollButtons v-if="isJobPage" :overBar="jobUnderWay(job)" />
     </main>
   </div>
 </template>
