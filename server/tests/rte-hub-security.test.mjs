@@ -294,6 +294,96 @@ describe("a job handed over", () => {
   });
 });
 
+describe("the jobs an RTE came back without", () => {
+  // the running jobs of the runner's RTE as the database has them, and the ones abandoned
+  let held;
+  let abandoned;
+  let doBefore;
+
+  beforeEach(() => {
+    held = [];
+    abandoned = [];
+    doBefore = mysql.do;
+    mysql.do = async (sql, params = []) => {
+      if (sql.includes("WHERE status IN ('running','paused') AND host=? AND runner=?")) return held.map((j) => ({ ...j }));
+      if (sql.includes("SET host=? WHERE id=? AND status='running' AND host IS NULL")) held.push({ id: params[1], status: "running", pid: null });
+      if (sql.includes("SET status='abandoned'")) {
+        abandoned.push(params[0]);
+        held = held.filter((j) => j.id !== params[0]);
+      }
+      return doBefore(sql, params);
+    };
+  });
+
+  afterEach(() => {
+    mysql.do = doBefore;
+    vi.useRealTimers();
+  });
+
+  test("a job claimed while the socket is being welcomed is not one of them, at once or later", async () => {
+    vi.useFakeTimers();
+    const session = new FakeSession();
+    hub.adopt(session, runners["dmz-1"], "outbound");
+    const entry = hub.sessions.get("dmz-1");
+    // launched between the hello and the look at the lost jobs : at the lease's first renewal
+    const inner = mysql.do;
+    let launched = false;
+    mysql.do = async (sql, params) => {
+      if (sql.includes("rte_id=?, info=?") && !launched) {
+        launched = true;
+        // a lost one in doubt beside it, so the second look comes too
+        held.push({ id: 46, status: "running", pid: null });
+        hub.kick(47, runners["dmz-1"]);
+      }
+      return inner(sql, params);
+    };
+    hello(session);
+    await vi.advanceTimersByTimeAsync(100);
+    assert.ok(held.some((j) => j.id === 47), "claimed for the runner");
+    assert.deepEqual(abandoned, []);
+    await vi.advanceTimersByTimeAsync(60000);
+    assert.deepEqual(abandoned, [46]);
+    assert.equal(entry.handed, null, "nothing kept for the socket's life");
+  });
+
+  test("a job whose process ran, or a paused one, ends at once ; one the hello names stays", async () => {
+    held = [{ id: 1, status: "running", pid: 12 }, { id: 2, status: "paused", pid: null }, { id: 3, status: "running", pid: 13 }];
+    const inDoubt = await hub.abandonLost(entryOf(runners["dmz-1"]), { running: [3], spooled: [3] });
+    assert.deepEqual(abandoned, [1, 2]);
+    assert.equal(inDoubt, 0);
+  });
+
+  test("a job another node may still hand over : left at first, and for good once that node took its claim back", async () => {
+    vi.useFakeTimers();
+    held = [{ id: 5, status: "running", pid: null }, { id: 6, status: "running", pid: null }];
+    const session = new FakeSession();
+    hub.adopt(session, runners["dmz-1"], "outbound");
+    hello(session);
+    await vi.advanceTimersByTimeAsync(20000);
+    assert.deepEqual(abandoned, []);
+    // the other node's claim of 5 failed : its host is emptied ; 6 was really lost
+    held = held.filter((j) => j.id !== 5);
+    await vi.advanceTimersByTimeAsync(40000);
+    assert.deepEqual(abandoned, [6]);
+  });
+
+  test("a job the runner says it runs since is not lost, and a closed socket looks no more", async () => {
+    const entry = entryOf(runners["dmz-1"]);
+    held = [{ id: 8, status: "running", pid: null }];
+    entry.health = { running: [8] };
+    await hub.abandonLost(entry, { running: [], spooled: [] }, true);
+    assert.deepEqual(abandoned, []);
+    vi.useFakeTimers();
+    const session = new FakeSession();
+    hub.adopt(session, runners["dmz-1"], "outbound");
+    hello(session);
+    await vi.advanceTimersByTimeAsync(100);
+    session.close(CLOSE.GOING_AWAY, "gone");
+    await vi.advanceTimersByTimeAsync(60000);
+    assert.deepEqual(abandoned, []);
+  });
+});
+
 describe("the folders a job's run message names", () => {
   test("the playbooks of the repository the app takes them from : the one added first, not the first by name", async () => {
     // the job's credentials : none
