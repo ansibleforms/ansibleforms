@@ -227,6 +227,21 @@ export function pushSettings(runner) {
 }
 
 /**
+ * Why a runner cannot use its engine, as its health says it. An older runner says
+ * nothing of it.
+ *
+ * Args:
+ *   health (object): its last health message, if any.
+ *
+ * Returns:
+ *   string|null: the reason, null when it can or does not say.
+ */
+function engineErrorOf(health) {
+  const said = health?.engineError;
+  return typeof said === "string" && said ? said.slice(0, 1000) : null;
+}
+
+/**
  * Renews a lease this node holds, with what the RTE last said.
  *
  * Args:
@@ -244,6 +259,8 @@ async function renewLease(entry) {
     // what it can do beyond the contract (the jobImage of the runner in Go), and the image it runs
     // a job in when the job names none
     capabilities: Array.isArray(entry.hello?.capabilities) ? entry.hello.capabilities : [], image: entry.hello?.image || null,
+    // why it cannot run a job on its engine (Docker, Podman or Kubernetes), as its last health says
+    engineError: engineErrorOf(entry.health),
   });
   const res = await mysql.do(
     "UPDATE AnsibleForms.`runner_leases` SET expires_at=DATE_ADD(NOW(), INTERVAL ? SECOND), rte_id=?, info=? WHERE runner=? AND node_id=?",
@@ -493,10 +510,12 @@ function adopt(session, runner, direction) {
   });
   session.on("m:health", (msg) => {
     const first = !entry.health;
-    const before = JSON.stringify(entry.health?.settings ?? null);
+    const shown = (health) => JSON.stringify([health?.settings ?? null, engineErrorOf(health)]);
+    const before = shown(entry.health);
     entry.health = msg;
-    // the runner page shows the settings it applied without waiting for the next lease renewal
-    if (first || JSON.stringify(msg.settings ?? null) !== before) {
+    // the runner page shows the settings it applied, and the connection test whether it can use its
+    // engine, without waiting for the next lease renewal
+    if (first || shown(msg) !== before) {
       renewLease(entry).then(() => publish("runners")).catch(() => {});
     }
   });

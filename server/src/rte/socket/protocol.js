@@ -9,7 +9,8 @@
 /*    hello    who it is : id, version, contract, ansible,        */
 /*             capacity, the jobs it runs and the ones it still   */
 /*             has items for                                      */
-/*    health   every 20 s : the jobs it runs, its free slots      */
+/*    health   every 20 s : the jobs it runs, its free slots, why */
+/*             it cannot use its engine (engineError)             */
 /*    claimed  it took a job ; refused : it did not (busy, ...)   */
 /*    item     one numbered item of a job : output, events, log,  */
 /*             started, exited, paused, resumed, checkpoints,     */
