@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 * a credential is saved without a description ([363b276](https://github.com/ansibleforms/ansibleforms/commit/363b27622125628b92030285fab2129430846f6b))
-* a fixed value of false, 0 or empty text is kept ([85822e7](https://github.com/ansibleforms/ansibleforms/commit/85822e74163c0c4c863cd1971645364d218b99b9))
+* a fixed value of false, 0 or empty text is kept ([85822e7](https://github.com/ansibleforms/ansibleforms/commit/85822e74163c0c4c863cd1971645364d218b99b9)), **thanks to [@frodo233](https://github.com/frodo233)**
 * a form is checked again before it launches, with its final values ([0e09f37](https://github.com/ansibleforms/ansibleforms/commit/0e09f37bce34fc4f0fff558a669c2e74b2436fe3))
 * a form's own check field reaches its nodes and steps ([d39b71e](https://github.com/ansibleforms/ansibleforms/commit/d39b71ec40cb048d27731e1777d8646599cee7b2))
 * a job gets the value a drop-down shows after its options reload ([b63e908](https://github.com/ansibleforms/ansibleforms/commit/b63e9083f1073b310cdb65896a88caf57cc530e5))
@@ -35,11 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * a stored or relaunched form keeps its query-filled table rows ([2db4f39](https://github.com/ansibleforms/ansibleforms/commit/2db4f39e8b3b015d784aab714f9841e3b78a981b))
 * a wizard step follows a change in an earlier step ([3b8106c](https://github.com/ansibleforms/ansibleforms/commit/3b8106c36c28b143faaab13cbca58b58689847e9))
 * disabled runners, repositories and stores no longer count as problems ([6e59273](https://github.com/ansibleforms/ansibleforms/commit/6e59273bc30866d2627aff71f32278faa27dda5d))
-* LOG_COLOR_WARN colors the warning lines ([81030d8](https://github.com/ansibleforms/ansibleforms/commit/81030d8c446b8dbee8e2ed3ca3e166055d5f5fd0))
-* saving roles keeps the API tokens of admin roles ([6a55985](https://github.com/ansibleforms/ansibleforms/commit/6a5598511f141ca4ebd5a68d8ec00e931a9763a3))
+* LOG_COLOR_WARN colors the warning lines ([81030d8](https://github.com/ansibleforms/ansibleforms/commit/81030d8c446b8dbee8e2ed3ca3e166055d5f5fd0)), **thanks to [@BalderSKY](https://github.com/BalderSKY)**
+* saving roles keeps the API tokens of admin roles ([6a55985](https://github.com/ansibleforms/ansibleforms/commit/6a5598511f141ca4ebd5a68d8ec00e931a9763a3)), **thanks to [@BalderSKY](https://github.com/BalderSKY)**
 * Test connection fails for an inbound runner that never answered ([e1ff40c](https://github.com/ansibleforms/ansibleforms/commit/e1ff40ca1d5dd2cc9dbe879a008cc46eef15df6b))
 * Test connection of a builder says builder instead of runner ([e1ff40c](https://github.com/ansibleforms/ansibleforms/commit/e1ff40ca1d5dd2cc9dbe879a008cc46eef15df6b))
-* the Abort button hides when abortable is false ([3dce36f](https://github.com/ansibleforms/ansibleforms/commit/3dce36f51048151b3ed6bee75ab5f4db0a5d078b))
+* the Abort button hides when abortable is false ([3dce36f](https://github.com/ansibleforms/ansibleforms/commit/3dce36f51048151b3ed6bee75ab5f4db0a5d078b)), **thanks to [@BalderSKY](https://github.com/BalderSKY)**
 * validation errors no longer blink while an expression runs ([0e09f37](https://github.com/ansibleforms/ansibleforms/commit/0e09f37bce34fc4f0fff558a669c2e74b2436fe3))
 
 
