@@ -7047,7 +7047,7 @@
             "description": "The created user"
           },
           "400": {
-            "description": "Empty body, another username, or the password policy refuses the password"
+            "description": "Empty body, or the password policy refuses the password"
           },
           "403": {
             "description": "Granting admin needs an admin"
@@ -11065,7 +11065,7 @@
             "description": "The created user"
           },
           "400": {
-            "description": "Empty body, another username, or the password policy refuses the password"
+            "description": "Empty body, or the password policy refuses the password"
           },
           "403": {
             "description": "Granting admin needs an admin"
