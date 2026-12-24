@@ -36,7 +36,7 @@ FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b
 # the user the node image has, with the same uid and gid : volumes keep their owner
 RUN groupadd --gid 1000 node && useradd --uid 1000 --gid node --shell /bin/bash --create-home node
 
-# upgrade : the pinned base is as old as its pin, and the weekly refresh (refresh-images.yml)
+# upgrade : the pinned base is as old as its pin, and the daily refresh (refresh-images.yml)
 # rebuilds a release to pick up Debian's security fixes. libatomic1 and libstdc++6 : node's own
 RUN apt-get update \
  && apt-get upgrade -y \

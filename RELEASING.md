@@ -40,7 +40,7 @@ The tags and what they point to are listed once, for users, under
 [ansibleforms/website](https://github.com/ansibleforms/website)). Do not repeat or change them elsewhere.
 publish.yml implements that list: `latest`, `<major>` and `<major>.<minor>` only move when
 the release is the highest of its kind, so a patch on an older line never moves them
-backwards. That is decided in the last job, right before the tags are written, so a weekly
+backwards. That is decided in the last job, right before the tags are written, so a daily
 refresh that ends after a newer release has started never takes them back. The release workflow also keeps GitHub's "Latest release" badge on the highest
 version.
 
@@ -108,9 +108,9 @@ are attached. Should the bundles fail: Actions → **Release** → Run workflow 
 example `7.9.0`). It builds both bundles from the tag, attaches them to the release and releases
 the installer, and nothing else.
 
-## The weekly refresh
+## The daily refresh
 
-`refresh-images.yml` rebuilds the controller's image of the latest 7.x release every Monday and
+`refresh-images.yml` rebuilds the controller's image of the latest 7.x release every day and
 pushes it again under its own tags, so it takes Debian's security fixes between releases. It
 builds from the release tag, so the code, the npm pins and the base image digest stay those of
 the release (Dependabot's newer pins ship with the next release). ansibleforms/rte refreshes
