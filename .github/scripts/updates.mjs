@@ -9,7 +9,8 @@
 //      ansibleforms  .nvmrc, on a new major of the Dockerfile's node
 // 2. A pull request of its own for what Dependabot does not know :
 //      the next LTS release of MySQL and MariaDB (endoflife.date), which it cannot tell from a
-//      short-lived one, and the pythons of each ansible-core (PyPI)
+//      short-lived one, the pythons of each ansible-core (PyPI), and the rootlesskit the builder's
+//      Dockerfile downloads
 //
 // It never merges. It edits text only : nothing of a pull request's branch is run. GH_TOKEN is the
 // release app's, as a push of GITHUB_TOKEN starts no CI.
@@ -145,6 +146,31 @@ async function databases(repo, { read, write }) {
   return changes;
 }
 
+/** The builder's Dockerfile with the rootlesskit of a release, its checksums from SHA256SUMS. */
+export function moveRootlesskit(dockerfile, version, sums) {
+  let text = dockerfile.replace(/^(ARG ROOTLESSKIT_VERSION=).*$/m, `$1${version}`);
+  for (const [arg, arch] of [["AMD64", "x86_64"], ["ARM64", "aarch64"]]) {
+    const sum = new RegExp(`^([0-9a-f]{64})\\s+\\*?rootlesskit-${arch}\\.tar\\.gz$`, "m").exec(sums)?.[1];
+    if (!sum) throw new Error(`no SHA-256 for rootlesskit ${version} on ${arch}`);
+    text = text.replace(new RegExp(`^(ARG ROOTLESSKIT_SHA256_${arg}=).*$`, "m"), `$1${sum}`);
+  }
+  return text;
+}
+
+async function rootlesskit({ read, write }) {
+  const from = "rootless-containers/rootlesskit";
+  const now = /^ARG ROOTLESSKIT_VERSION=(\S+)$/m.exec(read("Dockerfile"))[1];
+  const version = JSON.parse(gh("api", `repos/${from}/releases/latest`)).tag_name.replace(/^v/, "");
+  if (!/^\d+(\.\d+)+$/.test(version) || compare(version, now) <= 0) return [];
+  const text = moveRootlesskit(read("Dockerfile"), version, gh("release", "download", `v${version}`, "-R", from, "-p", "SHA256SUMS", "-O", "-"));
+  return [{
+    branch: `build/rootlesskit-${version}`,
+    title: `build: move rootlesskit to ${version}`,
+    body: `rootlesskit [${version}](https://github.com/${from}/releases/tag/v${version}), with its checksums. Dependabot does not see a download, so this pull request comes from the *Updates* workflow of ansibleforms/ansibleforms.`,
+    apply: () => write("Dockerfile", text),
+  }];
+}
+
 /** The pythons an ansible-core release names on PyPI, sorted. */
 export const pythonsOf = (classifiers) =>
   classifiers.map((c) => /^Programming Language :: Python :: (3\.\d+)$/.exec(c)?.[1]).filter(Boolean).sort(compare);
@@ -228,7 +254,7 @@ async function main(repo, dryRun) {
 
   await attempt("the updates of its own", async () => {
     git("checkout", "-q", "--detach", "origin/main");
-    const changes = [...(DATABASES[repo] ? await databases(repo, at) : []), ...(repo === "ansibleforms" ? await pythons(at) : [])];
+    const changes = [...(DATABASES[repo] ? await databases(repo, at) : []), ...(repo === "ansibleforms" ? await pythons(at) : []), ...(repo === "builder" ? await rootlesskit(at) : [])];
     for (const change of changes) {
       // closed without a merge is an answer too : not proposed again
       if (JSON.parse(gh("pr", "list", "-R", full, "--head", change.branch, "--state", "all", "--json", "number")).length) {

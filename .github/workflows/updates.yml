@@ -3,7 +3,8 @@ name: Updates
 # Dependabot proposes the new versions, in every repository. This does what it cannot, once a day
 # (.github/scripts/updates.mjs) : it finishes the pull requests that need more than one line (the
 # checksums of BuildKit, the copies of the chart's images and its changelog, .nvmrc), and opens
-# those of MySQL's and MariaDB's next LTS release and of a new ansible-core. It merges nothing.
+# those of MySQL's and MariaDB's next LTS release, of a new ansible-core and of the builder's
+# rootlesskit. It merges nothing.
 #
 #   Actions -> Updates -> Run workflow     to run it now
 
@@ -31,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        repository: [ansibleforms, docker, helm-charts, installer, website]
+        repository: [ansibleforms, builder, docker, helm-charts, installer, website]
     steps:
       - uses: actions/checkout@v7
 
