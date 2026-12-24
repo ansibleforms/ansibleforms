@@ -42,6 +42,13 @@ describe("what Dependabot does not know", () => {
     assert.equal(updates.moveImage("image: mysql:9.7\nimage: mysql:9.7.4\nimage: mysql:26.7\nimage: mariadb:9.7", "mysql", lts), "image: mysql:10.7\nimage: mysql:10.7.2\nimage: mysql:26.7\nimage: mariadb:9.7");
     assert.equal(updates.moveImage("image: mysql:10.7.1", "mysql", lts), "image: mysql:10.7.1");
   });
+  test("rootlesskit : the version and both checksums, and a missing one is an error", () => {
+    const [a, b] = ["a".repeat(64), "b".repeat(64)];
+    const file = "ARG ROOTLESSKIT_VERSION=3.4.0\nARG ROOTLESSKIT_SHA256_AMD64=0\nARG ROOTLESSKIT_SHA256_ARM64=1\n";
+    const sums = `${b}  rootlesskit-aarch64.tar.gz\n${a}  rootlesskit-x86_64.tar.gz\n`;
+    assert.equal(updates.moveRootlesskit(file, "3.5.0", sums), `ARG ROOTLESSKIT_VERSION=3.5.0\nARG ROOTLESSKIT_SHA256_AMD64=${a}\nARG ROOTLESSKIT_SHA256_ARM64=${b}\n`);
+    assert.throws(() => updates.moveRootlesskit(file, "3.5.0", sums.split("\n")[0]), /x86_64/);
+  });
   test("ansible-core : its newest final patches, their pythons, and the file as the script writes it", () => {
     assert.deepEqual(updates.newestPatches(["2.9", "2.22.0", "2.22.10", "2.22.2", "2.23.0rc1"]), { "2.22": "2.22.10" });
     assert.deepEqual(updates.pythonsOf(["Programming Language :: Python :: 3", "Programming Language :: Python :: 3.10", "Programming Language :: Python :: 3.9"]), ["3.9", "3.10"]);
