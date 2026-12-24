@@ -26,7 +26,7 @@ COPY --from=ytt /ytt /ytt
 
 # the jq the server runs (lib/jq.js) : node-jq brings one of its own, whose version only moves with
 # that package. From here Dependabot moves it, and CI runs the server's tests on it
-FROM ghcr.io/jqlang/jq:1.7.1@sha256:096b83865ad59b5b02841f103f83f45c51318394331bf1995e187ea3be937432 AS jq
+FROM ghcr.io/jqlang/jq:1.8.2@sha256:b9c68867e5766576263a222e91db3de422d802069c7af70440e667a95344e486 AS jq
 
 # plain Debian with the node binary alone, not the node image : that one brings npm, which the app
 # never runs and whose own modules every scanner reports. Removed in a layer of ours, its files
