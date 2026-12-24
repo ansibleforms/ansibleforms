@@ -1,6 +1,6 @@
 # The databases CI runs the app on (ci.yml), the current LTS of each : MySQL (the docker setup's
-# and the Helm chart's) and MariaDB. In a compose file rather than services of the workflow :
-# Dependabot reads this one, not the other. One at a time, both listen on 3306.
+# and the Helm chart's) and MariaDB. The Updates
+# workflow proposes the next one. One at a time, both listen on 3306.
 services:
   mysql:
     image: mysql:9.7

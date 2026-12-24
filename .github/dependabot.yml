@@ -70,11 +70,5 @@ updates:
       prefix: build
       include: scope
 
-  # The MySQL and MariaDB CI runs the app on
-  - package-ecosystem: docker-compose
-    open-pull-requests-limit: 100
-    directory: /.github/databases
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: ci
+# The MySQL and MariaDB CI runs the app on (.github/databases) are not here : it cannot tell an LTS
+# release from a short-lived one. The Updates workflow proposes the next LTS.

@@ -1,0 +1,59 @@
+name: Updates
+
+# Dependabot proposes the new versions, in every repository. This does what it cannot, once a day
+# (.github/scripts/updates.mjs) : it finishes the pull requests that need more than one line (the
+# checksums of BuildKit, the copies of the chart's images and its changelog, .nvmrc), and opens
+# those of MySQL's and MariaDB's next LTS release and of a new ansible-core. It merges nothing.
+#
+#   Actions -> Updates -> Run workflow     to run it now
+
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only print what it would change
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: updates
+  cancel-in-progress: false
+
+jobs:
+  updates:
+    name: ${{ matrix.repository }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        repository: [ansibleforms, docker, helm-charts, installer, website]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # RELEASE_APP_CLIENT_ID and RELEASE_APP_PRIVATE_KEY - see RELEASING.md
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ matrix.repository }}
+
+      - name: Finish and open its updates
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          REPOSITORY: ${{ matrix.repository }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          gh auth setup-git
+          node .github/scripts/updates.mjs "$REPOSITORY" $DRY_RUN

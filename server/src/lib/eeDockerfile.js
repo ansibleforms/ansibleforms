@@ -27,24 +27,17 @@ export const UV_IMAGE = /^FROM (\S+)$/m.exec(readFileSync(new URL("./uv/Dockerfi
 // the distribution every RTE layer is built on (ansibleforms/rte's rte-base : debian:13-slim)
 export const RTE_OS = "Debian 13 (trixie)";
 
-// the pythons an image may run
-export const PYTHONS = ["3.11", "3.12", "3.13", "3.14", "3.15"];
+// the pythons each ansible-core release runs on as a control node, as PyPI has them : kept by the
+// Updates workflow (.github/scripts/updates.mjs)
+export const ANSIBLE_CORE_PYTHONS = JSON.parse(readFileSync(new URL("./ansibleCorePythons.json", import.meta.url), "utf8"));
+
+// the pythons an image may run : those of the releases above, from 3.11 on
+export const PYTHONS = [...new Set(Object.values(ANSIBLE_CORE_PYTHONS).flat())]
+  .filter((p) => Number(p.split(".")[1]) >= 11)
+  .sort((a, b) => a.split(".")[1] - b.split(".")[1]);
 // the python an execution environment gets when it says none : the newest, as everything else that is
 // not pinned (ansible-core the newest release that runs on it, collections and packages their latest)
 export const DEFAULT_PYTHON = PYTHONS[PYTHONS.length - 1];
-
-// the pythons each ansible-core release runs on as a control node (its support matrix)
-export const ANSIBLE_CORE_PYTHONS = {
-  "2.15": ["3.9", "3.10", "3.11"],
-  "2.16": ["3.10", "3.11", "3.12"],
-  "2.17": ["3.10", "3.11", "3.12"],
-  "2.18": ["3.11", "3.12", "3.13"],
-  "2.19": ["3.11", "3.12", "3.13"],
-  "2.20": ["3.12", "3.13", "3.14"],
-  "2.21": ["3.12", "3.13", "3.14"],
-  // 2.22 : the three latest pythons, 3.15 added and 3.12 dropped (its roadmap)
-  "2.22": ["3.13", "3.14", "3.15"],
-};
 
 // the ansible.cfg of the published layers (server/ansible.cfg, a test keeps the two the same) :
 // rte-base, which every image starts from, has none of its own
