@@ -27,6 +27,7 @@ import { approvalProblems } from "../lib/approvalStages.js";
 import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources, seedKeyFiles } from "../lib/configKeys.js";
 import { updateMapFile, savedYamlText, withoutSaveMarker } from "../lib/repoObjects/yamlFile.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
+import { canonicalJson } from "../lib/formEngine/output.js";
 import { appVersion } from "../lib/version.js";
 import { copyStatuses, copyKey, clashingCopies, copiesClash, USED, DUPLICATE } from "../lib/formEngine/appVersion.js";
 
@@ -974,17 +975,28 @@ Form.duplicateLines = async function(repository) {
  *   formsDirs (object[]): the forms folders, in the order they are read (formsFolders).
  *
  * Returns:
- *   Promise<object>: { skipped, unchecked } : each by the file's absolute path, the copies in it
- *     by their key (copyKey : the name, and its appVersion when it has one) - skipped, the
- *     duplicates ; unchecked, the copies this version does not load (appVersion), which the
- *     designer has as they are.
+ *   Promise<object>: { skipped, unchecked, templates } : each by the file's absolute path, the
+ *     copies in it by their key (copyKey : the name, and its appVersion when it has one) -
+ *     skipped, the duplicates ; unchecked, the copies this version does not load (appVersion),
+ *     which the designer has as they are ; templates, the files that are ytt templates, each
+ *     { source, forms (the ones the designer has) }.
  */
 async function skippedCopies(formsDirs) {
   const entries = await collectForms(formsDirs.filter((d) => fs.existsSync(d.path)), () => {}, () => {})
   const status = statusesOf(entries)
   const skipped = new Map()
   const unchecked = new Map()
+  const templates = new Map()
+  // each file's text tested once
+  const tested = new Map()
   for (const [i, e] of entries.entries()) {
+    const file = path.resolve(e.dir.path, e.file)
+    if (!tested.has(file)) tested.set(file, isTemplateFile(file))
+    if (tested.get(file)) {
+      if (!templates.has(file)) templates.set(file, { source: e.file, forms: [] })
+      // the ones the designer has : not a duplicate, nor a form that does not load (Form.load)
+      if (e.form?.name && status[i] !== DUPLICATE && (status[i] !== USED || formLoads(e.form))) templates.get(file).forms.push(e.form)
+    }
     if (!e.form?.name || status[i] === USED) continue
     // a duplicate is skipped ; a copy for another version (appVersion) is not : the designer has
     // it, unvalidated (Form.load)
@@ -993,7 +1005,26 @@ async function skippedCopies(formsDirs) {
     if (!into.has(abs)) into.set(abs, new Set())
     into.get(abs).add(copyKey(e.form))
   }
-  return { skipped, unchecked }
+  return { skipped, unchecked, templates }
+}
+
+/**
+ * Whether a form loads : it is validated as the loader validates it, one that loads answered from
+ * its cache.
+ *
+ * Args:
+ *   form (object): the form, as read.
+ *
+ * Returns:
+ *   boolean: true when it does.
+ */
+function formLoads(form) {
+  try {
+    validatedForm(form)
+    return true
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -1040,16 +1071,7 @@ Form.unloaded = async function() {
   // not validated by it, and the designer has it (Form.load)
   const status = statusesOf(entries)
   entries.forEach((e, i) => { if (status[i] === USED) first.set(e.form.name, e) })
-  // validated as the loader validates them : a form that loads is answered from its cache
-  const loads = (form) => {
-    try {
-      validatedForm(form)
-      return true
-    } catch {
-      return false
-    }
-  }
-  return [...first.values()].filter((e) => !loads(e.form)).map((e) => ({ form: e.form, source: e.file, repository: e.repository }))
+  return [...first.values()].filter((e) => !formLoads(e.form)).map((e) => ({ form: e.form, source: e.file, repository: e.repository }))
 }
 
 /**
@@ -2042,6 +2064,29 @@ function assertUniqueFormNames(forms){
 const formsFileKey = (repository, source) => `${repository ?? ""}\0${source}`
 
 /**
+ * The text of each forms file the forms given come from, as it is written.
+ *
+ * Args:
+ *   forms (object[]): the forms, as loaded (each with its source, and its repository).
+ *
+ * Returns:
+ *   Promise<object>: { "<repository>\0<source>": text } of the files there.
+ */
+async function formsFileTexts(forms) {
+  const dirs = await formsFolders()
+  const out = {}
+  for (const f of forms || []) {
+    if (!f?.source) continue
+    const key = formsFileKey(f.repository ?? null, f.source)
+    if (key in out) continue
+    const dir = resolveTargetDir(f.repository ?? null, f.source, dirs, (d, src) => fs.existsSync(path.join(d.path, src)))
+    const abs = dir && path.join(dir.path, f.source)
+    if (abs && fs.existsSync(abs)) out[key] = fs.readFileSync(abs, "utf8")
+  }
+  return out
+}
+
+/**
  * The hash of each forms file the forms given come from (lib/fileHash.js) : what the designer
  * sends back with its save, so a file changed since it was read is refused.
  *
@@ -2052,17 +2097,83 @@ const formsFileKey = (repository, source) => `${repository ?? ""}\0${source}`
  *   Promise<object>: { "<repository>\0<source>": hash } of the files there.
  */
 Form.fileHashes = async function (forms) {
-  const dirs = await formsFolders()
-  const out = {}
-  for (const f of forms || []) {
-    if (!f?.source) continue
-    const key = formsFileKey(f.repository ?? null, f.source)
-    if (key in out) continue
-    const dir = resolveTargetDir(f.repository ?? null, f.source, dirs, (d, src) => fs.existsSync(path.join(d.path, src)))
-    const abs = dir && path.join(dir.path, f.source)
-    if (abs && fs.existsSync(abs)) out[key] = hashOf(fs.readFileSync(abs, "utf8"))
+  return Object.fromEntries(Object.entries(await formsFileTexts(forms)).map(([key, text]) => [key, hashOf(text)]))
+}
+
+/**
+ * The forms files that are ytt templates (isFormsTemplate), of the ones the forms given come from :
+ * the designer has their result, so it shows them read only.
+ *
+ * Args:
+ *   forms (object[]): the forms, as loaded (each with its source, and its repository).
+ *
+ * Returns:
+ *   Promise<string[]>: their keys ("<repository>\0<source>", as in Form.fileHashes).
+ */
+Form.templatedFiles = async function (forms) {
+  return Object.entries(await formsFileTexts(forms)).filter(([, text]) => isFormsTemplate(text)).map(([key]) => key)
+}
+
+/**
+ * Whether a forms file is a ytt template : a line of it starts with a directive (isTemplate), or,
+ * as ytt is run on it (USE_YTT), one is at the end of a line (name: #@ data.values.name).
+ *
+ * Args:
+ *   text (string): the file's text, as it is written.
+ *
+ * Returns:
+ *   boolean: true when it is one.
+ */
+function isFormsTemplate(text) {
+  return isTemplate(text) || (!!appConfig.useYtt && /\s#@/.test(text))
+}
+
+/**
+ * Whether a forms file on disk is a ytt template (isFormsTemplate).
+ *
+ * Args:
+ *   file (string): the file's path.
+ *
+ * Returns:
+ *   boolean: true when it is one ; false when it is not there or cannot be read.
+ */
+function isTemplateFile(file) {
+  try {
+    return isFormsTemplate(fs.readFileSync(file, "utf8"))
+  } catch {
+    return false
   }
-  return out
+}
+
+/**
+ * Refuses a save that changes a forms file that is a ytt template : the designer has its result,
+ * which written would replace the template. A form of it edited, added, renamed, moved, or left out
+ * (deleted, or its file renamed) is a change ; its forms sent as they were loaded are not, and the
+ * file is then left as it is.
+ *
+ * Args:
+ *   groups (object[]): the save's groups, each { source, dir, forms }.
+ *   templates (Map): the templates' forms as they are loaded (skippedCopies).
+ *
+ * Raises:
+ *   Errors.ConflictError: a template would change.
+ */
+function assertTemplatesKept(groups, templates) {
+  // step 1 : the forms sent into each template, one no form is loaded from included
+  const sent = new Map()
+  for (const g of groups) {
+    if (!g.dir) continue
+    const abs = path.resolve(g.dir.path, g.source)
+    if (!templates.has(abs) && !isTemplateFile(abs)) continue
+    sent.set(abs, { source: g.source, forms: [...(sent.get(abs)?.forms || []), ...g.forms] })
+  }
+  // step 2 : the same forms as loaded, whatever their order
+  const contents = (forms) => canonicalJson((forms || []).map((f) => canonicalJson(_.omit(f, ["source", "repository"]))).sort())
+  for (const abs of new Set([...templates.keys(), ...sent.keys()])) {
+    if (contents(sent.get(abs)?.forms) === contents(templates.get(abs)?.forms)) continue
+    const source = sent.get(abs)?.source ?? templates.get(abs).source
+    throw new Errors.ConflictError(`The form file '${source}' is a ytt template: change it where it is kept`)
+  }
 }
 
 /**
@@ -2178,7 +2289,8 @@ Form.save = async function(data, options = {}){
       if (otherFolders.some((f) => isInside(path.resolve(d.path), f) && (isInside(f, target) || isInside(f, realPathOf(target))))) {
         throw new Errors.ConflictError(`The form file '${g.source}' is in the playbooks or the vars files folder: save the form to another file`)
       }
-      const onDisk = fs.existsSync(target) ? readFileForms(target, g.source) : null
+      // (a ytt template is no such file : its forms are its result's, assertTemplatesKept below)
+      const onDisk = fs.existsSync(target) && !isTemplateFile(target) ? readFileForms(target, g.source) : null
       if (onDisk?.forms.length && !onDisk.forms.some((f) => f.isForm)) {
         throw new Errors.ConflictError(`The file '${g.source}' holds no forms: save the form to another file`)
       }
@@ -2212,6 +2324,11 @@ Form.save = async function(data, options = {}){
     // a forms file changed since the designer read it (another tab, a pull) : refused before
     // anything is written, its hash the one the read gave (Form.fileHashes, lib/fileHash.js)
     assertFormsFilesUnchanged(Object.values(groups), options.hashes)
+    // the copies the loader skipped (a form name another forms folder defines first) : never in
+    // the payload, so a file holding one with other forms would lose it when written again ; kept
+    const { skipped, unchecked: uncheckedOnDisk, templates } = await skippedCopies(formsDirs)
+    // a forms file that is a ytt template : its change refused, before anything is written too
+    assertTemplatesKept(Object.values(groups), templates)
     if (!repoMode) {
       // local mode : snapshot before overwriting (in repo mode the git history is the backup)
       backupfile=await Form.backup()
@@ -2229,9 +2346,6 @@ Form.save = async function(data, options = {}){
     const savedFormNames = new Set(
       Object.values(groups).flatMap(g => (g.forms || []).map(f => f?.name)).filter(Boolean)
     )
-    // the copies the loader skipped (a form name another forms folder defines first) : never in
-    // the payload, so a file holding one with other forms would lose it when written again ; kept
-    const { skipped, unchecked: uncheckedOnDisk } = await skippedCopies(formsDirs)
     // the copies this version does not load (appVersion), by their key : saved without the check
     // of a form that loads
     const savedStatus = copyStatuses(Object.values(groups).flatMap(g => g.forms || []), appVersion)
@@ -2249,6 +2363,8 @@ Form.save = async function(data, options = {}){
       // that was emptied before the replacements were written.
       for (const g of dirGroups) {
         const target = path.join(dirEntry.path, g.source)
+        // a ytt template, its forms sent as they were loaded (assertTemplatesKept) : left as it is
+        if (templates.has(path.resolve(target))) continue
         const forms = g.forms
         // the forms of this file the designer never received (no name, failing validation)
         // are written back as they were, in their places : saving another form of the file
@@ -2324,6 +2440,9 @@ Form.save = async function(data, options = {}){
             // gone from the config. Anything unreadable, or still naming a form that
             // survived, is left alone and reported.
             const fullPath = path.join(dirEntry.path, existing)
+            // a ytt template none of whose forms load : the designer never had them, and the names
+            // in its text are not its forms'
+            if (isTemplateFile(fullPath)) continue
             const onDisk = readFileForms(fullPath, existing)
             if (onDisk === null) {
               logger.warning(`Not removing '${existing}' from '${dirEntry.path}': it could not be parsed, so it was never loaded and cannot have been deleted here`)

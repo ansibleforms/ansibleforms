@@ -3628,6 +3628,7 @@ export default {
     selectBackupFirst: 'Seleziona prima un backup.',
     warnFormDuplicate: "Il modulo '{name}' è duplicato",
     warnUniqueFormName: 'Ogni modulo deve avere un nome univoco.',
+    formTemplated: 'Sola lettura: questo file è un modello ytt. Modifica invece il modello.',
     subformReadOnly:
       'Sola lettura: un sottomodulo usato da uno dei tuoi moduli, ma nessuno dei tuoi ruoli è nei suoi ruoli.',
     warnEmptyFormName: 'Nome del modulo vuoto',

@@ -3657,6 +3657,7 @@ export default {
     selectBackupFirst: 'Wählen Sie zuerst ein Backup aus.',
     warnFormDuplicate: "Formular '{name}' ist doppelt vorhanden",
     warnUniqueFormName: 'Jedes Formular muss einen eindeutigen Namen haben.',
+    formTemplated: 'Schreibgeschützt: Diese Datei ist ein ytt-Template. Bearbeiten Sie stattdessen das Template.',
     subformReadOnly:
       'Schreibgeschützt: ein Unterformular, das eines Ihrer Formulare nutzt, aber keine Ihrer Rollen steht in seinen Rollen.',
     warnEmptyFormName: 'Leerer Formularname',

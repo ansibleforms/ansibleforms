@@ -249,6 +249,7 @@ const {
   keyTab,
   loadBackups,
   loadConfigMode,
+  formReadOnly,
   loadConfigTemplated,
   loadFailed,
   loadForms,
@@ -1207,7 +1208,8 @@ function sectionActions() {
           title: syncing.value ? t('designer.syncing') : undefined,
         },
     { key: 'restore', run: restore, show: canRestore.value, disabled: busyOrTemplated.value },
-    ...textActions(busy.value || !editorTarget.value),
+    // a read-only form : its text is not pasted into nor cut
+    ...textActions(busy.value || !editorTarget.value || (forms && formReadOnly.value)),
     // the visual tab : a row added to its outline (a category, a constant, a field)
     {
       key: 'add',

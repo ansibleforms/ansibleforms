@@ -3573,6 +3573,7 @@ export default {
     selectBackupFirst: 'Select a backup first.',
     warnFormDuplicate: "Form '{name}' has duplicates",
     warnUniqueFormName: 'Each form must have a unique name.',
+    formTemplated: 'Read-only: this file is a ytt template. Edit the template instead.',
     subformReadOnly: 'Read-only: a subform used by one of your forms, but none of your roles is in its roles.',
     warnEmptyFormName: 'Empty form name',
     warnBadFormYaml: "Form '{name}' has bad YAML and cannot be parsed",

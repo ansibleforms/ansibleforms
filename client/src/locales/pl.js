@@ -3690,6 +3690,7 @@ export default {
     selectBackupFirst: 'Najpierw wybierz kopię zapasową.',
     warnFormDuplicate: "Formularz '{name}' ma duplikaty",
     warnUniqueFormName: 'Każdy formularz musi mieć unikalną nazwę.',
+    formTemplated: 'Tylko do odczytu: ten plik jest szablonem ytt. Edytuj szablon.',
     subformReadOnly:
       'Tylko do odczytu: podformularz używany przez jeden z twoich formularzy, ale żadna z twoich ról nie jest w jego rolach.',
     warnEmptyFormName: 'Pusta nazwa formularza',

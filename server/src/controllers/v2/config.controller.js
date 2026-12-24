@@ -236,10 +236,12 @@ const findAll = async function(req,res){
     // the hash of each forms file shown, sent back with a save : a file changed meanwhile refused
     // (Form.fileHashes)
     const fileHashes = await Form.fileHashes(shown?.forms)
+    // the forms files that are ytt templates : the designer shows them read only
+    const templatedFiles = await Form.templatedFiles(shown?.forms)
     // ?index : each form summarized, its file read whole when it is opened (GET /config/formsfile,
     // lib/formsIndex.js)
     const forms = req.query?.index ? formsIndex(shown?.forms) : shown?.forms
-    res.json(RestResult.single({ ...shown, forms, fileHashes }))
+    res.json(RestResult.single({ ...shown, forms, fileHashes, templatedFiles }))
   }catch(err){
     res.status(500).json(RestResult.error(i18n.t(req, 'config.failedGetFormsConfig'), helpers.getError(err)))
   }

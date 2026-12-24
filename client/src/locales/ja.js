@@ -3567,6 +3567,7 @@ export default {
     selectBackupFirst: '先にバックアップを選択してください。',
     warnFormDuplicate: "フォーム '{name}' が重複しています",
     warnUniqueFormName: '各フォームには一意の名前が必要です。',
+    formTemplated: '読み取り専用：このファイルは ytt テンプレートです。テンプレートを編集してください。',
     subformReadOnly:
       '読み取り専用：あなたのフォームが使うサブフォームですが、そのロールにあなたのロールが含まれていません。',
     warnEmptyFormName: 'フォーム名が空です',

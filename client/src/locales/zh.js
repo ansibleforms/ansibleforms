@@ -3488,6 +3488,7 @@ export default {
     selectBackupFirst: '请先选择一个备份。',
     warnFormDuplicate: "表单 '{name}' 存在重复",
     warnUniqueFormName: '每个表单必须有唯一的名称。',
+    formTemplated: '只读：此文件是 ytt 模板。请改为编辑模板。',
     subformReadOnly: '只读：您的某个表单使用的子表单，但其角色中没有您的任何角色。',
     warnEmptyFormName: '表单名称为空',
     warnBadFormYaml: "表单 '{name}' 的 YAML 有误，无法解析",
