@@ -1,6 +1,14 @@
 // The EE images' YAML tab dialogs : each sets or adds its part of an image's draft.
 import { describe, it, expect } from 'vitest';
-import { withLines, applyRteInsert, rteListIn, rteEntryLine, withImageFields } from '@/lib/eeImageEdit';
+import {
+  withLines,
+  applyRteInsert,
+  collectionsDraft,
+  collectionsOf,
+  rteListIn,
+  rteEntryLine,
+  withImageFields,
+} from '@/lib/eeImageEdit';
 import { DESIGNER_ACTIONS } from '@/config/designerActions';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -153,5 +161,48 @@ describe('the file of the images, as its YAML tab edits it whole', () => {
     expect(rteEntryLine(FILE, 0)).toBe(4);
     expect(rteEntryLine(FILE, 1)).toBe(10);
     expect(rteEntryLine(FILE, 2)).toBe(0);
+  });
+});
+
+describe('the keys of a collection the Visual tab does not show (its source)', () => {
+  const LIST = [
+    { name: 'my_company.tools', version: '1.2.0', source: 'https://hub.example.com/api/galaxy/', type: 'galaxy' },
+    'community.general',
+  ];
+
+  it('stay as they were read, whatever collection is changed, added or removed', () => {
+    const d = { collections: collectionsDraft(LIST) };
+    expect(collectionsOf(d.collections)).toEqual([LIST[0], { name: 'community.general' }]);
+    d.collections[1].version = '9.0.0';
+    applyRteInsert(d, 'rteCollection', { name: 'netapp.ontap', version: '' }, fit);
+    applyRteInsert(d, 'rteCollection', { name: 'my_company.tools', version: '1.3.0' }, fit);
+    // a row added and left empty is no collection
+    d.collections.push({ name: '', version: '' });
+    expect(collectionsOf(d.collections)).toEqual([
+      { ...LIST[0], version: '1.3.0' },
+      { name: 'community.general', version: '9.0.0' },
+      { name: 'netapp.ontap' },
+    ]);
+    d.collections.splice(1, 1);
+    expect(collectionsOf(d.collections)[0].source).toBe(LIST[0].source);
+  });
+
+  it('are in the file written back', () => {
+    const file = `runner_execution_environments:\n  - name: tools\n    ansible_collections:\n      - name: my_company.tools\n        source: https://hub.example.com/api/galaxy/\n      - name: community.general\n`;
+    const entry = rteListIn(file).list[0];
+    const rows = collectionsDraft(entry.ansible_collections);
+    const before = { name: 'tools', ansible_collections: collectionsOf(rows) };
+    rows[1].version = '9.0.0';
+    const next = withImageFields(file, 0, before, { name: 'tools', ansible_collections: collectionsOf(rows) });
+    expect(rteListIn(next).list[0].ansible_collections).toEqual([
+      { name: 'my_company.tools', source: 'https://hub.example.com/api/galaxy/' },
+      { name: 'community.general', version: '9.0.0' },
+    ]);
+  });
+
+  it('are kept by the editor : its draft and its definition go through both', () => {
+    const src = readFileSync(path.join(SRC, 'components/AppEeImages.vue'), 'utf8');
+    expect(src).toContain('collections: collectionsDraft(image.ansible_collections)');
+    expect(src).toContain('collectionsOf(d.collections)');
   });
 });
