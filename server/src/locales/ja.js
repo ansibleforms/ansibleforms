@@ -199,6 +199,7 @@ export default {
       "管理者がこのユーザーをブロックしています。忘れる前にサインインを許可してください",
     failedDirectoryUser:
       "LDAP または SSO ユーザーを読み取りまたは変更できませんでした",
+    usernameFixed: "ユーザー名 '{username}' は変更できません：ロール、ジョブ、API トークンがこの名前を使っています",
     cantBlockAdmin:
       "admin ユーザーはブロックできません。復帰するための手段です",
     cantBlockYourself: "自分自身のサインインはブロックできません",

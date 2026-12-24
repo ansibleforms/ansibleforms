@@ -1688,7 +1688,7 @@ export default {
       inEveryGroup: "L'utilisateur est déjà dans tous les groupes.",
       userNotFound: "Aucun utilisateur n'a l'id '{id}'.",
       passwordChanged: 'Mot de passe modifié',
-      usernameRequired: "Un nom d'utilisateur est requis.",
+      usernameHelp: "Défini à la création de l'utilisateur, il ne peut pas être modifié.",
       emailInvalid: "L'e-mail n'est pas une adresse valide.",
     },
     groups: {

@@ -1614,7 +1614,7 @@ export default {
       inEveryGroup: 'De gebruiker zit al in elke groep.',
       userNotFound: "Er is geen gebruiker met id '{id}'.",
       passwordChanged: 'Wachtwoord gewijzigd',
-      usernameRequired: 'Een gebruikersnaam is verplicht.',
+      usernameHelp: 'Vastgelegd bij het aanmaken van de gebruiker en niet te wijzigen.',
       emailInvalid: 'Het e-mailadres is niet geldig.',
     },
     groups: {

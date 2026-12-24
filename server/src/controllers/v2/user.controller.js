@@ -155,18 +155,45 @@ const findByToken = async function(req, res) {
     }
 };
 
+/**
+ * Refuses a username other than the one a local user has : the roles (local/<name>), its jobs, its
+ * stored jobs and its API tokens name the user by it, so it stays the one it was made with. The
+ * same one sent back (a client that sends the whole user) is no change.
+ *
+ * Args:
+ *   req (object): the request ; its id names the user.
+ *   username (any): the username sent, none passes.
+ *
+ * Returns:
+ *   Promise<void>: settles when it is not changed.
+ *
+ * Raises:
+ *   Errors.BadRequestError: it is another one.
+ */
+async function assertUsernameKept(req, username) {
+  if (username === undefined || username === null) return;
+  const target = await User.findById(req.params.id);
+  if (typeof username === 'string' && username.trim() === String(target.username).trim()) return;
+  throw new Errors.BadRequestError(i18n.t(req, 'resources.usernameFixed', { username: target.username }));
+}
+
 const update = async function(req, res) {
-    // don't tamper with username
+    // the username is no field to write : one that differs is refused below (assertUsernameKept)
+    const { username } = req.body;
     delete req.body.username
     // nor with which row this writes to : the one of the address, the one checked
     delete req.body.id
-    if(req.body.constructor === Object && Object.keys(req.body).length === 0){
+    const empty = req.body.constructor === Object && Object.keys(req.body).length === 0;
+    if(empty && (username === undefined || username === null)){
         res.status(400).json(RestResult.error(i18n.t(req, 'errors.requiredFields')));
     }else{
         try {
           // an admin account (its password, its groups) is changed by an admin only, and a
           // user is moved into a group that grants admin by an admin only
           await assertMayTouchAdmin(req, { userId: req.params.id, groupIds: req.body.group_id !== undefined ? [req.body.group_id] : [] });
+          await assertUsernameKept(req, username);
+          // its own username and nothing else : there is nothing to change
+          if (empty) return res.status(400).json(RestResult.error(i18n.t(req, 'errors.requiredFields')));
           // a masked password is no new password (CrudModel.isSecretMask) : only a real one is checked
           if (req.body.password && !/^\*{8,}$/.test(String(req.body.password))) {
             const target = await User.findById(req.params.id).catch(() => null);

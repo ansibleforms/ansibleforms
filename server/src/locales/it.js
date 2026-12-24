@@ -196,6 +196,7 @@ export default {
     directoryUserKept:
       "Un amministratore ha bloccato questo utente: consenti l'accesso prima di dimenticarlo",
     failedDirectoryUser: "Impossibile leggere o modificare l'utente LDAP o SSO",
+    usernameFixed: "Il nome utente '{username}' non può essere modificato: ruoli, job e token API lo usano",
     cantBlockAdmin:
       "L'utente admin non può essere bloccato: è la via per rientrare",
     cantBlockYourself: "Non puoi bloccare il tuo stesso accesso",

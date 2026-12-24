@@ -1613,7 +1613,7 @@ export default {
       inEveryGroup: "L'utente è già in ogni gruppo.",
       userNotFound: "Non esiste un utente con id '{id}'.",
       passwordChanged: 'Password modificata',
-      usernameRequired: 'È richiesto un nome utente.',
+      usernameHelp: "Impostato alla creazione dell'utente, non può essere modificato.",
       emailInvalid: "L'email non è un indirizzo valido.",
     },
     groups: {

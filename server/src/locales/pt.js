@@ -199,6 +199,7 @@ export default {
       "Um administrador bloqueou este utilizador: permita o início de sessão antes de o esquecer",
     failedDirectoryUser:
       "Não foi possível ler ou alterar o utilizador LDAP ou SSO",
+    usernameFixed: "O nome de utilizador '{username}' não pode ser alterado: as funções, as tarefas e os tokens de API usam-no",
     cantBlockAdmin:
       "O utilizador admin não pode ser bloqueado: é a forma de voltar a entrar",
     cantBlockYourself: "Não pode bloquear o seu próprio início de sessão",

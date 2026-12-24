@@ -1559,7 +1559,7 @@ export default {
       inEveryGroup: '该用户已在所有组中。',
       userNotFound: "没有 ID 为 '{id}' 的用户。",
       passwordChanged: '密码已更改',
-      usernameRequired: '需要用户名。',
+      usernameHelp: '在创建用户时设定，之后无法更改。',
       emailInvalid: '电子邮件地址无效。',
     },
     groups: {
