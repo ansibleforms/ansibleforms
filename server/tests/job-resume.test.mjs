@@ -58,13 +58,13 @@ mysql.do = async function (sql, params) {
     return { affectedRows: 1 };
   }
   // given up : abandoned, with an end
-  if (sql.includes("SET status='abandoned', `end`=NOW() WHERE id=? AND status='running'")) {
+  if (sql.includes("SET status='abandoned', abandoned_at=UTC_TIMESTAMP(), `end`=NOW() WHERE id=? AND status='running'")) {
     const j = jobs[params[0]];
     if (j?.status === "running") Object.assign(j, { status: "abandoned", end: "now" });
     return { affectedRows: 1 };
   }
   // Job.abandonOwn : the running jobs of a tracker, and the untracked ones when asked
-  if (sql.includes("set status='abandoned',abort_requested=0 where (status='running' or (status='approve' AND job_type='workflow')) and host IS NULL and (tracker=?")) {
+  if (sql.includes("set status='abandoned',abandoned_at=UTC_TIMESTAMP(),abort_requested=0 where (status='running' or (status='approve' AND job_type='workflow')) and host IS NULL and (tracker=?")) {
     const untracked = sql.includes("or tracker IS NULL");
     let changedRows = 0;
     for (const j of Object.values(jobs)) {

@@ -705,7 +705,7 @@ const SCHEMA_MANIFEST = {
                                'runners.server_version_at',
                                'schedule.ends', 'schedule.end_at', 'schedule.end_count', 'schedule.end_action',
                                'schedule.run_count', 'schedule.remove_after_run',
-                               'jobs.schedule_id', 'jobs.check_mode', 'jobs.trace_id', 'system_task_runs.launched_by',
+                               'jobs.schedule_id', 'jobs.check_mode', 'jobs.trace_id', 'jobs.abandoned_at', 'jobs.abandoned_notified', 'system_task_runs.launched_by',
                                'jobs.pause_requested', 'jobs.paused_by', 'jobs.paused_at', 'jobs.pause_state', 'jobs.resumable', 'jobs.paused_seconds',
                                'oauth2_providers.audience', 'oauth2_providers.username_claim', 'oauth2_providers.groups_claim',
                                ...ENABLED_TABLES.map((table) => `${table}.enabled`)],
@@ -1402,6 +1402,10 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addTable("job_checkpoints", checkpoints.toString()), messages, success, failed);
   // a job's OpenTelemetry trace (lib/tracing.js) : its id, and the phases it went through until it is sent
   await checkPromise(addColumn("jobs", "trace_id", "char(32)", true, "NULL"), messages, success, failed);
+  // when a sweep abandoned it, and whether its notification was sent (Job.notifyAbandoned) ; no time
+  // for the jobs abandoned before, so none of them is notified now
+  await checkPromise(addColumn("jobs", "abandoned_at", "datetime", true, "NULL"), messages, success, failed);
+  await checkPromise(addColumn("jobs", "abandoned_notified", "tinyint(4)", false, "0"), messages, success, failed);
   const traceMarks = fs.readFileSync(`${__dirname}/../db/create_job_trace_marks_table.sql`);
   await checkPromise(addTable("job_trace_marks", traceMarks.toString()), messages, success, failed);
   // the collectors each job's trace is sent to (Connections > Tracing)

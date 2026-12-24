@@ -362,7 +362,7 @@ const runnerChoices = computed(() => {
 });
 
 // ─── notifications, approval, credentials : nested, each edited a key at a time ───
-const STATUSES = ['any', 'success', 'failed', 'aborted', 'warning', 'changed'];
+const STATUSES = ['any', 'success', 'failed', 'aborted', 'abandoned', 'warning', 'changed'];
 const EVENTS = ['any', 'launch', 'relaunch', 'delete', 'approve', 'reject', 'timeout'];
 /**
  * A nested setting as data (undefined : not there ; null : not a map, in the YAML).

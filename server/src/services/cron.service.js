@@ -564,7 +564,7 @@ class CronService {
    * failed in part.
    *
    * Args:
-   *   Job (object): the job model (abandon, abandonDeadNodes, expireApprovals, removeOlderThan).
+   *   Job (object): the job model (abandon, abandonDeadNodes, notifyAbandoned, expireApprovals, removeOlderThan).
    *   Token (object): the token model (cleanup).
    *   BackupModel (object): the backup model (doBackup, listBackups, deleteBackup).
    *   appConfig (object): the app config, read at each run (the retention settings).
@@ -651,6 +651,17 @@ class CronService {
       } catch (err) {
         logger.error('Failed to abandon the jobs of stopped nodes:', err);
         errors.push(`jobs: ${err.message || err}`);
+      }
+      // the notification of the jobs abandoned a while ago, by this sweep or any other
+      try {
+        const notified = (await Job.notifyAbandoned?.()) || 0;
+        if (notified > 0) {
+          done.push(`notified the end of ${counted(notified, 'abandoned job')}`);
+          changed += notified;
+        }
+      } catch (err) {
+        logger.error('Failed to notify the abandoned jobs:', err);
+        errors.push(`notifications: ${err.message || err}`);
       }
       // and the claims they held : a repository left 'running' refuses every pull and save, a
       // schedule left 'running' stops the whole queue

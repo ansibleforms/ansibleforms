@@ -507,6 +507,9 @@ CREATE TABLE `jobs` (
   `check_mode` tinyint(4) DEFAULT 0,
   -- its OpenTelemetry trace (lib/tracing.js) ; NULL when it has none
   `trace_id` char(32) DEFAULT NULL,
+  -- when a sweep abandoned it (UTC), and whether its notification was sent (Job.notifyAbandoned)
+  `abandoned_at` datetime DEFAULT NULL,
+  `abandoned_notified` tinyint(4) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   -- the retention sweep selects on (parent_id, status, end) ; without this it full
   -- scans the largest table in the schema on every batch. Keep in sync with the

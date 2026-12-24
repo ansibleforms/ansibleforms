@@ -80,7 +80,7 @@ export async function claim(job, self = nodeId) {
  */
 async function giveUp(job, reason) {
   await Job.printJobOutput(`[ERROR]: ${reason}`, "stderr", job.id, (await Job.lastOrder(job.id)) + 1);
-  await mysql.do("UPDATE AnsibleForms.`jobs` SET status='abandoned', `end`=NOW() WHERE id=? AND status='running'", [job.id]);
+  await mysql.do("UPDATE AnsibleForms.`jobs` SET status='abandoned', abandoned_at=UTC_TIMESTAMP(), `end`=NOW() WHERE id=? AND status='running'", [job.id]);
   logger.warning(`Job ${job.id} stays abandoned: ${reason}`);
 }
 
