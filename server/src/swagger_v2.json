@@ -3051,7 +3051,7 @@
         "tags": ["job"],
         "summary": "Abort job by ID",
         "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
-        "responses": { "200": { "description": "Job aborted" }, "404": { "description": "Not found" } }
+        "responses": { "200": { "description": "Job aborted" }, "403": { "description": "Not the user's job, and no manageAllJobs ; or its form has abortable: false, and the user is no admin" }, "404": { "description": "Not found" } }
       }
     },
     "/job/{id}/pause": {

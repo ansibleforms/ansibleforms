@@ -646,6 +646,8 @@ function getFormInfo(form,formName='',loadFullConfig=false) {
       enableForChat: form.enableForChat === true,
       // a form that turns relaunch off : the jobs list reads it from this list (Job.markRelaunchable)
       ...(form.allowRelaunch === false ? { allowRelaunch: false } : {}),
+      // a form whose jobs only an admin aborts : read from this list too (Job.unabortableForms)
+      ...(form.abortable === false ? { abortable: false } : {}),
     };
   }
   else if(form.name == formName) {
