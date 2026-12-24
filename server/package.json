@@ -30,7 +30,7 @@
     "@opentelemetry/resources": "~3.2.0",
     "@opentelemetry/sdk-trace": "~3.2.0",
     "@prometheus-io/client": "~0.16.1",
-    "acorn": "~8.18.0",
+    "acorn": "~8.19.2",
     "ajv": "~8.20.0",
     "axios": "~1.22.0",
     "bcrypt": "~6.0.0",
