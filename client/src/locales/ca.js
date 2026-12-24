@@ -1687,7 +1687,7 @@ export default {
       inEveryGroup: "L'usuari ja és a tots els grups.",
       userNotFound: "No hi ha cap usuari amb l'id '{id}'.",
       passwordChanged: 'Contrasenya canviada',
-      usernameRequired: "Cal un nom d'usuari.",
+      usernameHelp: "Es defineix en crear l'usuari i no es pot canviar.",
       emailInvalid: 'El correu no és una adreça vàlida.',
     },
     groups: {

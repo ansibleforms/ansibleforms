@@ -214,6 +214,7 @@ export default {
       "Un administrateur a bloqué cet utilisateur : autorisez sa connexion avant de l'oublier",
     failedDirectoryUser:
       "L'utilisateur LDAP ou SSO n'a pas pu être lu ou modifié",
+    usernameFixed: "Le nom d'utilisateur '{username}' ne peut pas être modifié : les rôles, les jobs et les jetons d'API l'utilisent",
     cantBlockAdmin:
       "L'utilisateur admin ne peut pas être bloqué : c'est le moyen de revenir",
     cantBlockYourself: "Vous ne pouvez pas bloquer votre propre connexion",

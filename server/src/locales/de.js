@@ -211,6 +211,7 @@ export default {
       "Ein Administrator hat diesen Benutzer gesperrt: erlaube die Anmeldung, bevor du ihn vergisst",
     failedDirectoryUser:
       "Der LDAP- oder SSO-Benutzer konnte nicht gelesen oder geändert werden",
+    usernameFixed: "Der Benutzername '{username}' kann nicht geändert werden: Rollen, Jobs und API-Tokens verwenden ihn",
     cantBlockAdmin:
       "Der Benutzer admin kann nicht gesperrt werden: er ist der Weg zurück",
     cantBlockYourself: "Du kannst deine eigene Anmeldung nicht sperren",

@@ -1616,7 +1616,7 @@ export default {
       inEveryGroup: 'El usuario ya está en todos los grupos.',
       userNotFound: "No hay ningún usuario con el id '{id}'.",
       passwordChanged: 'Contraseña cambiada',
-      usernameRequired: 'Se requiere un nombre de usuario.',
+      usernameHelp: 'Se define al crear el usuario y no se puede cambiar.',
       emailInvalid: 'El correo no es una dirección válida.',
     },
     groups: {

@@ -209,6 +209,7 @@ export default {
       "Administrator zablokował tego użytkownika: zezwól na logowanie, zanim go zapomnisz",
     failedDirectoryUser:
       "Nie udało się odczytać ani zmienić użytkownika LDAP lub SSO",
+    usernameFixed: "Nazwy użytkownika '{username}' nie można zmienić: używają jej role, zadania i tokeny API",
     cantBlockAdmin: "Użytkownika admin nie można zablokować: to droga powrotu",
     cantBlockYourself: "Nie możesz zablokować własnego logowania",
     accountNothingToChange: "Nic do zmiany: wyślij opis lub adres e-mail",

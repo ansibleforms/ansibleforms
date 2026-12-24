@@ -5,7 +5,8 @@
 /*  users list, in tabs, the tab kept in the address              */
 /*  (/groups, /roles...) ; a row of a tab opens its item :        */
 /*  Details - its Allow sign-in switch (off : blocked, asked      */
-/*            first ; saved with Save), username, description,    */
+/*            first ; saved with Save), username (read only),     */
+/*            description,                                        */
 /*            email                                               */
 /*  Groups - the groups it belongs to : Add group, and a row's    */
 /*           menu or the checkboxes remove one, never the last    */
@@ -53,7 +54,7 @@ const tokenCount = ref(null);
 // ─── the user and the groups ──────────────────────────────────────────────────
 const userId = computed(() => String(route.params.id || ''));
 const user = ref(null); // as saved
-const edit = ref(null); // as edited : username, description, email, signIn (Allow sign-in)
+const edit = ref(null); // as edited : description, email, signIn (Allow sign-in)
 const groups = ref([]); // every local group : { id, name, description }
 
 // the admin user : the way back in, never deleted or renamed (the server refuses both)
@@ -65,7 +66,7 @@ const detailsDirty = computed(
   () =>
     !!user.value &&
     !!edit.value &&
-    ['username', 'description', 'email'].some((k) => (edit.value[k] || '') !== (user.value[k] || '')),
+    ['description', 'email'].some((k) => (edit.value[k] || '') !== (user.value[k] || '')),
 );
 // its Allow sign-in switch turned : saved with Save, as every record page's switches
 const signInDirty = computed(() => !!user.value && !!edit.value && edit.value.signIn === !!user.value.blocked);
@@ -92,7 +93,6 @@ async function load() {
     user.value = record || null;
     edit.value = record
       ? {
-          username: record.username || '',
           description: record.description || '',
           email: record.email || '',
           signIn: !record.blocked,
@@ -275,7 +275,7 @@ const { search, searching, matches, matchingKeys, shownTabs, tabShown, searchHea
 });
 const shownFields = computed(() =>
   matchingKeys([
-    ['username', t('settings.fields.username')],
+    ['username', t('settings.fields.username'), t('settings.users.usernameHelp')],
     ['description', t('settings.fields.description')],
     ['email', t('settings.fields.email')],
     // a read-only fact : by its value too
@@ -319,7 +319,7 @@ const lastSignIn = computed(() => (user.value?.last_login ? Helpers.formatServer
 const emailValid = computed(() => !edit.value?.email || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(edit.value.email));
 
 /**
- * Saves the details : username, description and email (PUT user/<id>), then the Allow sign-in
+ * Saves the details : description and email (PUT user/<id>), then the Allow sign-in
  * switch when turned (POST user/<id>/block) ; turned off, asks first.
  *
  * Args:
@@ -329,10 +329,6 @@ const emailValid = computed(() => !edit.value?.email || /^[^@\s]+@[^@\s]+\.[^@\s
  *   Promise<boolean>: whether everything was saved (false while the dialog asks).
  */
 async function saveDetails(confirmed = false) {
-  if (!edit.value.username.trim()) {
-    toast.warning(t('settings.users.usernameRequired'));
-    return false;
-  }
   if (!emailValid.value) {
     toast.warning(t('settings.users.emailInvalid'));
     return false;
@@ -345,8 +341,8 @@ async function saveDetails(confirmed = false) {
   }
   confirmBlock.value = false;
   // step 2 : the details, when changed
+  const { username } = user.value;
   const data = {
-    username: edit.value.username.trim(),
     description: edit.value.description.trim(),
     email: edit.value.email.trim(),
   };
@@ -354,14 +350,14 @@ async function saveDetails(confirmed = false) {
   // step 3 : the switch, when turned (its own api : blocked, its sessions end)
   if (signInDirty.value) {
     try {
-      await setSignInBlocked({ id: userId.value, username: data.username, source: 'local' }, blocked);
+      await setSignInBlocked({ id: userId.value, username, source: 'local' }, blocked);
     } catch (err) {
       toast.error(Helpers.parseAxiosResponseError(err));
-      await reloadKeepingEdits(edit, load, ['username', 'description', 'email']);
+      await reloadKeepingEdits(edit, load, ['description', 'email']);
       return false;
     }
   }
-  toast.success(t('settings.common.nameUpdated', { name: data.username }));
+  toast.success(t('settings.common.nameUpdated', { name: username }));
   await load();
   return true;
 }
@@ -593,15 +589,16 @@ onMounted(async () => {
             <div v-if="locked && !searching" class="alert alert-secondary py-2">
               <FaIcon icon="lock" class="me-2" />{{ t('settings.common.lockedNote') }}
             </div>
-            <!-- where it comes from : the users repository's entry ; nothing for one it does not hold -->
+            <!-- its username stays the one it was made with : the roles, its jobs and its API tokens
+                 name it (the server refuses another) -->
             <BsInput
               class="af-user-field"
-              v-model="edit.username"
+              :modelValue="user.username"
               v-show="fieldShown('username')"
               icon="user"
               :isFloating="false"
-              :required="true"
-              :disabled="isAdminUser || locked"
+              :disabled="true"
+              :help="t('settings.users.usernameHelp')"
               :label="t('settings.fields.username')"
             />
             <BsInput

@@ -207,6 +207,7 @@ export default {
     directoryUserKept:
       "Un administrador ha bloquejat aquest usuari: permet-ne l'inici de sessió abans d'oblidar-lo",
     failedDirectoryUser: "No s'ha pogut llegir o canviar l'usuari LDAP o SSO",
+    usernameFixed: "El nom d'usuari '{username}' no es pot canviar: els rols, les tasques i els tokens d'API el fan servir",
     cantBlockAdmin:
       "L'usuari admin no es pot bloquejar: és la manera de tornar a entrar",
     cantBlockYourself: "No pots bloquejar el teu propi inici de sessió",

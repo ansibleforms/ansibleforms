@@ -194,6 +194,7 @@ export default {
     directoryTypeUnknown: "不是 LDAP、Microsoft Entra ID 或 OIDC 用户或组",
     directoryUserKept: "管理员已阻止此用户：请先允许其登录再忘记它",
     failedDirectoryUser: "无法读取或更改 LDAP 或 SSO 用户",
+    usernameFixed: "用户名 '{username}' 无法更改：角色、作业和 API 令牌都使用它",
     cantBlockAdmin: "admin 用户不能被阻止：它是重新进入的途径",
     cantBlockYourself: "你不能阻止自己的登录",
     accountNothingToChange: "没有可更改的内容：请提供说明或邮箱",

@@ -7097,7 +7097,7 @@
           "user"
         ],
         "summary": "Update a local user",
-        "description": "Fields sent are updated; username cannot be changed. A new password must satisfy the password policy, lifts a lockout and ends the user's sessions (a masked password keeps the stored one). An admin account, or moving a user into a group that grants admin, is an admin's only. Needs the settings permission.",
+        "description": "Fields sent are updated; the username cannot be changed (another one is refused, the same one sent back is ignored). A new password must satisfy the password policy, lifts a lockout and ends the user's sessions (a masked password keeps the stored one). An admin account, or moving a user into a group that grants admin, is an admin's only. Needs the settings permission.",
         "parameters": [
           {
             "name": "id",
@@ -7124,7 +7124,7 @@
             "description": "User updated"
           },
           "400": {
-            "description": "Empty body, or the password policy refuses the password"
+            "description": "Empty body, another username, or the password policy refuses the password"
           },
           "403": {
             "description": "Changing an admin account or granting admin needs an admin"
@@ -11115,7 +11115,7 @@
           "user"
         ],
         "summary": "Update a local user",
-        "description": "Fields sent are updated; username cannot be changed. A new password must satisfy the password policy, lifts a lockout and ends the user's sessions (a masked password keeps the stored one). An admin account, or moving a user into a group that grants admin, is an admin's only. Needs the settings permission.",
+        "description": "Fields sent are updated; the username cannot be changed (another one is refused, the same one sent back is ignored). A new password must satisfy the password policy, lifts a lockout and ends the user's sessions (a masked password keeps the stored one). An admin account, or moving a user into a group that grants admin, is an admin's only. Needs the settings permission.",
         "parameters": [
           {
             "name": "id",
@@ -11142,7 +11142,7 @@
             "description": "User updated"
           },
           "400": {
-            "description": "Empty body, or the password policy refuses the password"
+            "description": "Empty body, another username, or the password policy refuses the password"
           },
           "403": {
             "description": "Changing an admin account or granting admin needs an admin"

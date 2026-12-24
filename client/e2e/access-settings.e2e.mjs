@@ -55,7 +55,9 @@ test('the menu : its own pages, neither LDAP nor SSO, nor the rest of the settin
 
 test('a user with no more rights is changed, one with more is only seen', async ({ page }) => {
   await page.goto('/settings/users/801');
-  await expect(page.locator('.af-user-details input').first()).toBeEnabled();
+  // its username stays the one it was made with, the rest is edited
+  await expect(page.locator('.af-user-details input').first()).toBeDisabled();
+  await expect(page.locator('.af-user-details input').nth(1)).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Change password' })).toBeEnabled();
   // the groups to add : not the one that gives more
   await page.goto('/settings/users/801/groups');

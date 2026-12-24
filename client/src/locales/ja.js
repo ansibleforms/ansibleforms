@@ -1580,7 +1580,7 @@ export default {
       inEveryGroup: 'ユーザーはすでにすべてのグループに所属しています。',
       userNotFound: "ID '{id}' のユーザーはいません。",
       passwordChanged: 'パスワードを変更しました',
-      usernameRequired: 'ユーザー名が必要です。',
+      usernameHelp: 'ユーザーの作成時に決まり、変更できません。',
       emailInvalid: 'メールアドレスが無効です。',
     },
     groups: {

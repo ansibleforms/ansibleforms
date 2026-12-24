@@ -201,6 +201,7 @@ export default {
     directoryUserKept:
       "An administrator blocked this user: allow its sign-in before forgetting it",
     failedDirectoryUser: "The LDAP or SSO user could not be read or changed",
+    usernameFixed: "The username '{username}' cannot be changed: roles, jobs and API tokens name the user by it",
     cantBlockAdmin: "The admin user cannot be blocked: it is the way back in",
     cantBlockYourself: "You cannot block your own sign-in",
     accountNothingToChange: "Nothing to change: send a description or an email",

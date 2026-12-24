@@ -206,6 +206,7 @@ export default {
       "Een beheerder heeft deze gebruiker geblokkeerd: sta het aanmelden toe voordat je hem vergeet",
     failedDirectoryUser:
       "De LDAP- of SSO-gebruiker kon niet worden gelezen of gewijzigd",
+    usernameFixed: "De gebruikersnaam '{username}' kan niet worden gewijzigd: rollen, jobs en API-tokens gebruiken hem",
     cantBlockAdmin:
       "De gebruiker admin kan niet worden geblokkeerd: het is de weg terug",
     cantBlockYourself: "Je kunt je eigen aanmelding niet blokkeren",
