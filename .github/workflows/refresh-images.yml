@@ -7,7 +7,7 @@ name: Refresh images
 # ansibleforms/rte.
 #
 # It builds from the release tag, so the code, the npm pins and the base image digest stay
-# those of the release. Dependabot keeps moving those pins on main (docker daily, npm weekly) ;
+# those of the release. Dependabot keeps moving those pins on main, every day ;
 # they reach the image with the next release, as every other change does.
 #
 # Only the highest final release, and only from 7 on : the maintenance line of 6.x publishes
