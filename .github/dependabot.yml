@@ -46,7 +46,7 @@ updates:
     commit-message:
       prefix: ci
 
-  # Moves the digest pins of node:26-trixie(-slim) in the Dockerfile. The RTE images' pins
+  # Moves the versions and digest pins of node and debian in the Dockerfile. The RTE images' pins
   # are moved in ansibleforms/rte, where they are built.
   - package-ecosystem: docker
     open-pull-requests-limit: 100

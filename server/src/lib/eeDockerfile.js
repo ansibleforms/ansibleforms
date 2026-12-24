@@ -21,13 +21,13 @@ export const BASE_REGISTRY = "ghcr.io/ansibleforms";
 
 // the uv that brings an image's python : the one rte-core is built with
 // (core/Dockerfile of ansibleforms/rte, whose CI keeps the two the same)
-export const UV_IMAGE = "ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f";
+export const UV_IMAGE = "ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f";
 
-// the python the published rte-core runs (ansibleforms/rte's core/Dockerfile PYTHON_VERSION) ; a
+// the python the published rte-core runs (ansibleforms/rte's core/Dockerfile) ; a
 // execution environment that names none gets the newest instead (DEFAULT_PYTHON)
-export const CORE_PYTHON = "3.14";
+export const CORE_PYTHON = "3.15";
 
-// the distribution every RTE layer is built on (ansibleforms/rte's rte-base : node:26-trixie-slim)
+// the distribution every RTE layer is built on (ansibleforms/rte's rte-base : debian:13-slim)
 export const RTE_OS = "Debian 13 (trixie)";
 
 // the pythons an image may run

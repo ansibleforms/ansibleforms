@@ -137,7 +137,8 @@ from this repository's `server/` : its CONTRIBUTING.md says how.
   manifest list under every tag, so no tag moves unless both architectures built. The Docker
   check builds both architectures too, as ansibleforms/rte does for the RTE images.
 - The controller (`Dockerfile`) needs only node, git, ssh, the mariadb client
-  and ytt, and builds from `node:26-trixie-slim` (pinned by digest, moved by Dependabot).
+  and ytt : plain Debian (`debian:13.8-slim`) with the node binary, without npm. Both images are
+  pinned by digest and moved by Dependabot.
 
 ## Setup this depends on
 
