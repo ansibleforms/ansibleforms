@@ -138,6 +138,8 @@ export default {
     storedJobShareFormDisabled: "フォーム '{form}' では保存済みジョブを共有できません",
     storedJobUnusedDaysInvalid: "未使用日数は 1 以上の整数にしてください",
     storedJobUnusedDaysTooLong: "未使用日数は最大 {days} です",
+    storedJobFormNotLoaded: "フォーム '{form}' を完全に読み込めないため、値を保存できません",
+    storedJobValuesInvalid: "フォーム '{form}' ではこれらの値を保存できません",
     oauth2Added: "OAuth2 プロバイダーを追加しました",
     runnerAdded: "ランナーを追加しました",
     joinTokenMade: "参加トークンを作成しました。今すぐコピーしてください。再表示されません",

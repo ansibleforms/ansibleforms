@@ -925,7 +925,7 @@ export function createHandlers({ user, deps, policy = {} }) {
 
     async getStoredJob({ id, form, name }) {
       const row = await visibleStored({ id, form, name });
-      // the form's password fields left out, in list rows too (the browser kept those in its rows),
+      // filtered by the form as it is now : what it made a password since is left out, in list rows too,
       // as the stored jobs routes leave them out for another user (storedJobScope.storedFormDataFor),
       // then secret-looking values masked as a job's are. A row of a form that cannot be loaded
       // (one stored from a subform) keeps no list or object value : it could hold any secret.
@@ -972,11 +972,12 @@ export function createHandlers({ user, deps, policy = {} }) {
           form_data: JSON.stringify(kept),
           expires_at: expires ? expires.toISOString() : null,
           ...(unusedDays !== undefined ? { unused_days: unusedDaysValue(unusedDays) } : {}),
-        });
+        }, roles);
       } catch (err) {
         if (err?.code === 'ER_DUP_ENTRY' || /Duplicate entry/i.test(err?.message || '')) {
           throw new ToolError(`You already have a stored job named '${storedName}' for form '${formObj.name}'`, 'conflict', { name: storedName });
         }
+        if (err?.storedJobRefusal) throw new ToolError(err.message, 'invalid_request');
         throw err;
       }
       const warnings = [];

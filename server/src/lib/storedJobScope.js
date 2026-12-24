@@ -6,12 +6,11 @@
 // that does not turn sharing off (allowStoredJobSharing: false). Sharing one needs
 // allowStoredJobsShare. A settings user (showSettings) manages everyone's, as before.
 //
-// What another user sees of it : the browser's Store leaves out the form's own password fields,
-// but keeps those inside a list or yaml subform row. Whoever reads a stored job they did not
-// store (a shared one, or any through MCP) gets its values without them (storedFormDataFor).
+// No stored job holds a password (lib/storedJobValues.js). Whoever reads one they did not store
+// (a shared one, or any through MCP) also gets it filtered by the form as it is now, so a field
+// made a password since is left out (storedFormDataFor).
 
-import { filterRawFormData, filterWizardRawFormData } from './formEngine/output.js';
-import { normalizeFields } from './formEngine/resolve.js';
+import { filterStoredFormData } from './formEngine/output.js';
 
 export const VISIBILITIES = ['private', 'shared'];
 
@@ -98,10 +97,7 @@ export function storedFormDataFor(formObj, data) {
   if (!formObj) {
     return Object.fromEntries(Object.entries(values).filter(([, v]) => v === null || typeof v !== 'object'));
   }
-  if (Array.isArray(formObj.wizard) && formObj.wizard.length > 0) {
-    return values.__wizard__ === true ? filterWizardRawFormData(formObj, values.drafts, values.skipped) : {};
-  }
-  return filterRawFormData(normalizeFields(formObj.fields), values, formObj.subforms || []);
+  return filterStoredFormData(formObj, values);
 }
 
 /**

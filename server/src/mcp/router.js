@@ -16,7 +16,7 @@ import Schedule from '../models/schedule.model.js';
 import Settings from '../models/settings.model.js';
 import Audit from '../models/audit.model.js';
 import cronService from '../services/cron.service.js';
-import CrudModel from '../models/crud.model.js';
+import StoredJobValues from '../lib/storedJobValues.js';
 import { createHandlers, registerTools } from './tools.js';
 import appConfig from '../../config/app.config.js';
 
@@ -41,12 +41,9 @@ const version = (() => {
 
 // the app's display zone (Settings > Appearance > Defaults) : a planned run's time is answered on it
 const appTimezone = async () => (await Settings.findAppDefaults())?.timezone || 'UTC';
-// the stored jobs, as the stored jobs routes read and write them (controllers/v2/stored-jobs.controller.js)
+// the stored jobs, as the stored jobs routes read and write them, without passwords (lib/storedJobValues.js)
 const StoredJobs = {
-  findAll: () => CrudModel.findAll('stored_jobs'),
-  findById: (id) => CrudModel.findById('stored_jobs', id),
-  create: (data) => CrudModel.create('stored_jobs', data),
-  delete: (id) => CrudModel.delete('stored_jobs', id),
+  ...StoredJobValues,
   // the days a stored job may stay unused (STORED_JOB_UNUSED_DAYS), read at each call : a setting
   // changed on the settings page applies at once
   unusedDaysSetting: () => appConfig.storedJobUnusedDays,

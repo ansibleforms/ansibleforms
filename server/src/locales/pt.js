@@ -138,6 +138,8 @@ export default {
     storedJobShareFormDisabled: "O formulário '{form}' não permite partilhar as suas tarefas guardadas",
     storedJobUnusedDaysInvalid: "Os dias sem uso devem ser um número inteiro de pelo menos 1",
     storedJobUnusedDaysTooLong: "Os dias sem uso podem ser no máximo {days}",
+    storedJobFormNotLoaded: "O formulário '{form}' não pode ser carregado por completo, por isso os seus valores não podem ser guardados",
+    storedJobValuesInvalid: "O formulário '{form}' não pode guardar estes valores",
     oauth2Added: "Fornecedor OAuth2 adicionado",
     runnerAdded: "Runner adicionado",
     joinTokenMade: "Token de adesão criado: copie-o agora, não voltará a ser mostrado",

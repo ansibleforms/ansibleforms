@@ -14597,7 +14597,7 @@
           },
           "form_data": {
             "type": "string",
-            "description": "The form values as a JSON string"
+            "description": "The form values as a JSON string. Values of password fields are never stored, those in list rows and subforms included, nor are values of fields the form does not have"
           },
           "expires_at": {
             "type": "string",

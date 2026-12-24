@@ -180,11 +180,8 @@ export function filterRawFormData(fields, values, subforms = []) {
     // No name-based exclusion : only DECLARED fields are walked here, so a field named
     // server, database or metadata is the user's own input. Dropping those names lost them
     // from the relaunch values, and validateLaunch then judged the launch without them.
-    if (field.type === 'list') out[name] = stripRowPasswords(field, values[name], subforms);
     // a yaml field with a subform is one such row
-    else if (field.type === 'yaml' && field.subform && values[name] && typeof values[name] === 'object' && !Array.isArray(values[name])) {
-      out[name] = stripRowPasswords(field, [values[name]], subforms)[0];
-    } else out[name] = values[name];
+    out[name] = holdsRows(field) ? stripRowPasswords(field, values[name], subforms) : values[name];
   });
   return out;
 }
@@ -218,6 +215,30 @@ export function filterWizardRawFormData(formObj, drafts, skipped) {
   return { __wizard__: true, drafts: kept, skipped: skips };
 }
 
+/**
+ * The values of a form as a stored job keeps them : its fields' values without the passwords, at
+ * any depth, and without what the form does not have (filterRawFormData). A wizard's are its step
+ * drafts (filterWizardRawFormData), with the steps marked completed ; values that are no step
+ * drafts are none of a wizard's. The browser's Store and the server both filter with this.
+ *
+ * Args:
+ *   formObj (object): the form, or the subform stored from its dialog, its subforms inlined.
+ *   values (object): the raw values.
+ *
+ * Returns:
+ *   object: the values to store.
+ */
+export function filterStoredFormData(formObj, values) {
+  if (!Array.isArray(formObj?.wizard) || !formObj.wizard.length) {
+    return filterRawFormData(formObj?.fields, values, formObj?.subforms || []);
+  }
+  if (values?.__wizard__ !== true) return {};
+  const kept = filterWizardRawFormData(formObj, values.drafts, values.skipped);
+  if (!values.completed || typeof values.completed !== 'object') return kept;
+  const steps = formObj.wizard.filter((step) => step && !step.summary).map((step) => step.name || step.subform);
+  return { ...kept, completed: Object.fromEntries(steps.filter((name) => values.completed[name] === true).map((name) => [name, true])) };
+}
+
 function subformFor(field, subforms) {
   return (typeof field?.subform === 'string') ? (subforms || []).find((s) => s?.name === field.subform) : field?.subform;
 }
@@ -236,42 +257,60 @@ function deleteAtPath(obj, modelPath) {
   }
 }
 
-/** modelled rows (a row's __output__, or a nested list inside it) without their passwords */
+/** Whether a field's value is made of rows of a subform : a list's, or the one of a yaml field. */
+function holdsRows(field) {
+  return field?.type === 'list' || (field?.type === 'yaml' && !!field.subform);
+}
+
+/**
+ * The modelled output of rows (a row's __output__, or the rows nested in it) without its
+ * passwords, changed in place. A nested value is read under its field's name as well as at its
+ * model : one that never went through the subform editor is output as it is.
+ *
+ * Args:
+ *   sub (object): the rows' subform.
+ *   outRows (any): the rows, or the one row of a yaml field.
+ *   subforms (object[]): the form's subforms.
+ */
 function stripOutputPasswords(sub, outRows, subforms) {
-  if (!Array.isArray(outRows)) return;
-  for (const out of outRows) {
+  for (const out of [].concat(outRows)) {
     if (!out || typeof out !== 'object') continue;
     for (const f of sub?.fields || []) {
       if (!f?.name) continue;
-      const paths = [].concat(f.model || f.name);
+      const paths = [f.name, ...[].concat(f.model || [])];
       if (f.type === 'password') paths.forEach((p) => deleteAtPath(out, p));
-      else if (f.type === 'list') paths.forEach((p) => stripOutputPasswords(subformFor(f, subforms), readModelPath(out, p), subforms));
+      else if (holdsRows(f)) paths.forEach((p) => stripOutputPasswords(subformFor(f, subforms), readModelPath(out, p), subforms));
     }
   }
 }
 
 /**
- * List rows as they are stored for a relaunch : without the values of their password
- * fields - the top-level filter only knew the form's own fields, so a password inside a
- * list row was stored in raw_form_data. Nested lists and each row's __output__ included.
+ * Rows of a subform as they are stored : without the values of their password fields, at any
+ * depth - the rows of a list or yaml field inside a row, and each row's __output__, included.
+ *
+ * Args:
+ *   field (object): the list or yaml field.
+ *   value (any): its rows, or the one row of a yaml field.
+ *   subforms (object[]): the form's subforms.
+ *
+ * Returns:
+ *   any: a copy without the passwords ; the value itself when it has no rows.
  */
-function stripRowPasswords(field, rows, subforms) {
+function stripRowPasswords(field, value, subforms) {
   const sub = subformFor(field, subforms);
-  if (!sub || !Array.isArray(rows)) return rows;
-  return rows.map((row) => {
-    if (!row || typeof row !== 'object') return row;
-    const copy = { ...row };
-    for (const f of sub.fields || []) {
-      if (!f?.name) continue;
-      if (f.type === 'password') delete copy[f.name];
-      else if (f.type === 'list') copy[f.name] = stripRowPasswords(f, copy[f.name], subforms);
-    }
-    if (copy.__output__ && typeof copy.__output__ === 'object') {
-      copy.__output__ = deepClone(copy.__output__);
-      stripOutputPasswords(sub, [copy.__output__], subforms);
-    }
-    return copy;
-  });
+  if (!sub || !value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map((row) => (Array.isArray(row) ? row : stripRowPasswords(field, row, subforms)));
+  const copy = { ...value };
+  for (const f of sub.fields || []) {
+    if (!f?.name || !(f.name in copy)) continue;
+    if (f.type === 'password') delete copy[f.name];
+    else if (holdsRows(f)) copy[f.name] = stripRowPasswords(f, copy[f.name], subforms);
+  }
+  if (copy.__output__ && typeof copy.__output__ === 'object') {
+    copy.__output__ = deepClone(copy.__output__);
+    stripOutputPasswords(sub, copy.__output__, subforms);
+  }
+  return copy;
 }
 
 /**
@@ -353,4 +392,4 @@ export function canonicalJson(value) {
   return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalJson(value[k])).join(',') + '}';
 }
 
-export default { listMarkers, deepClone, buildFormOutput, buildLaunchPayload, readModelPath, collectCredentials, filterRawFormData, filterWizardRawFormData, mapPasswords, maskPasswords, canonicalJson };
+export default { listMarkers, deepClone, buildFormOutput, buildLaunchPayload, readModelPath, collectCredentials, filterRawFormData, filterWizardRawFormData, filterStoredFormData, mapPasswords, maskPasswords, canonicalJson };

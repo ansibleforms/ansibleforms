@@ -139,6 +139,8 @@ export default {
     storedJobShareFormDisabled: "Formulier '{form}' staat het delen van opgeslagen invoer niet toe",
     storedJobUnusedDaysInvalid: "De dagen zonder gebruik moeten een geheel getal van minstens 1 zijn",
     storedJobUnusedDaysTooLong: "De dagen zonder gebruik mogen hoogstens {days} zijn",
+    storedJobFormNotLoaded: "Formulier '{form}' kan niet volledig worden geladen, dus de waarden kunnen niet worden opgeslagen",
+    storedJobValuesInvalid: "Formulier '{form}' kan deze waarden niet opslaan",
     oauth2Added: "OAuth2 provider toegevoegd",
     secretStoreAdded: "Secret store toegevoegd",
     secretStoreNotFound: "Secret store niet gevonden",

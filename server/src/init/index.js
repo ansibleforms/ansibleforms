@@ -22,6 +22,7 @@ import { importSyslogFromEnvOnce } from "../lib/syslogServers.js";
 import { nodeId } from "../lib/role.js";
 import { die } from "../lib/die.js";
 import { abandonAndResumeOnce } from "../lib/jobResume.js";
+import { cleanStoredPasswords } from "../lib/storedJobValues.js";
 import { confirmWorkerLock } from "../lib/workerLock.js";
 import { ENABLED } from "../lib/enabledRecords.js";
 import { startSlackSockets, stopSlackSockets } from "../lib/slackSocket.js";
@@ -386,6 +387,16 @@ const initOnce = async function({ boot = false } = {}){
   // the base configuration's roles, categories and constants into files of their own, once (after the
   // repositories' objects : a key a repository holds is not moved) ; a failure is said, never fatal
   await Settings.moveBaseKeysToFilesQuietly()
+
+  // the stored jobs from before their passwords were left out, now that the forms can be read ; a
+  // failure is said, never fatal : they are read without passwords, and cleaned again every day
+  if(schemaIsReady){
+    try{
+      await cleanStoredPasswords()
+    }catch(err){
+      logger.error("Could not remove the passwords of the stored jobs: " + (err.message || err))
+    }
+  }
 
   logger.info("Initializing cron service for scheduled tasks")
   // Initialize all cron jobs from database (repositories, schedules)

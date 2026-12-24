@@ -11,5 +11,7 @@ CREATE TABLE `stored_jobs` (
   `visibility` VARCHAR(10) NOT NULL DEFAULT 'private',
   `last_used_at` DATETIME DEFAULT NULL,
   `unused_days` INT DEFAULT NULL,
+  -- whether its values were stored without passwords (lib/storedJobValues.js) ; 0 for one from before, until it is cleaned
+  `passwords_removed` tinyint(4) NOT NULL DEFAULT 0,
   UNIQUE KEY `uk_user_form_name` (`username`, `form_name`, `name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;

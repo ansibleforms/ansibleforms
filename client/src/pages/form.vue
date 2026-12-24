@@ -23,6 +23,7 @@ import YAML from 'yaml';
 import { useFollowOutput } from '@/composables/useFollowOutput';
 import Time from '@/lib/Time';
 import { targetOf } from '@/lib/earlierSteps';
+import { filterStoredFormData } from '@engine/output.js';
 import { storedJobOfLoad, withStoredJob, withPlannedStoredJob } from '@/lib/storedJobLaunch';
 import { unusedDaysWarning, removalOf, removalError, removalPayload } from '@/lib/storedJobUnused';
 import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
@@ -803,10 +804,14 @@ function buildMainStoreCtx() {
       // instead of merged extravars. That makes load-from-store
       // round-trippable into the wizard UI without trying to split a
       // flattened tree back into step buckets.
+      // Passwords inside list rows and yaml subforms are left out too.
       if (wizardActive.value) {
-        return { ...getWizardRawFormData(), completed: { ...wizardCompleted } };
+        return filterStoredFormData(currentForm.value, {
+          ...getWizardRawFormData(),
+          completed: { ...wizardCompleted },
+        });
       }
-      return getFilteredRawFormData();
+      return filterStoredFormData(currentForm.value, getFilteredRawFormData());
     },
     onLoad: (parsed) => {
       // Wizard load: restore per-step drafts and skip/completion marks.
@@ -1816,7 +1821,8 @@ function handleSubformAction(entry, { action, value }) {
     formName: entry.subform.name,
     title: entry.subform.description || entry.subform.name,
     sharing: entry.subform.allowStoredJobSharing !== false,
-    getData: () => value,
+    // without its passwords ; a subform's own subforms are the form's
+    getData: () => filterStoredFormData({ ...entry.subform, subforms: currentForm.value?.subforms || [] }, value || {}),
     onLoad: (parsed) => {
       entry.snapshot = parsed;
       entry.reloadKey = (entry.reloadKey || 0) + 1;

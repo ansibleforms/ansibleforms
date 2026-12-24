@@ -784,6 +784,8 @@ CREATE TABLE `stored_jobs` (
   `last_used_at` DATETIME DEFAULT NULL,
   -- removed once unused for this many days (lib/storedJobExpiry.js) ; NULL follows the setting
   `unused_days` INT DEFAULT NULL,
+  -- whether its values were stored without passwords (lib/storedJobValues.js) ; 0 for one from before, until it is cleaned
+  `passwords_removed` tinyint(4) NOT NULL DEFAULT 0,
   UNIQUE KEY `uk_user_form_name` (`username`, `form_name`, `name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 

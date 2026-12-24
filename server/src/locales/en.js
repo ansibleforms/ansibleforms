@@ -136,6 +136,8 @@ export default {
     storedJobShareFormDisabled: "Form '{form}' does not allow sharing its stored jobs",
     storedJobUnusedDaysInvalid: "The unused days must be a whole number of at least 1",
     storedJobUnusedDaysTooLong: "The unused days can be {days} at most",
+    storedJobFormNotLoaded: "Form '{form}' cannot be loaded completely, so values cannot be stored for it",
+    storedJobValuesInvalid: "These are not values form '{form}' can store",
     oauth2Added: "OAuth2 provider added",
     secretStoreAdded: "Secret store added",
     secretStoreNotFound: "Secret store not found",

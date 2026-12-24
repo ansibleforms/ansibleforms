@@ -137,6 +137,8 @@ export default {
     storedJobShareFormDisabled: "Il modulo '{form}' non consente di condividere i suoi job salvati",
     storedJobUnusedDaysInvalid: "I giorni senza uso devono essere un numero intero di almeno 1",
     storedJobUnusedDaysTooLong: "I giorni senza uso possono essere al massimo {days}",
+    storedJobFormNotLoaded: "Il modulo '{form}' non può essere caricato completamente, quindi i suoi valori non possono essere salvati",
+    storedJobValuesInvalid: "Il modulo '{form}' non può salvare questi valori",
     oauth2Added: "Provider OAuth2 aggiunto",
     secretStoreAdded: "Archivio segreti aggiunto",
     secretStoreNotFound: "Archivio segreti non trovato",

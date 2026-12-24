@@ -146,6 +146,8 @@ export default {
     storedJobShareFormDisabled: "Le formulaire '{form}' ne permet pas de partager ses taches enregistrees",
     storedJobUnusedDaysInvalid: "Les jours sans utilisation doivent être un nombre entier d'au moins 1",
     storedJobUnusedDaysTooLong: "Les jours sans utilisation ne peuvent dépasser {days}",
+    storedJobFormNotLoaded: "Le formulaire '{form}' ne peut pas être chargé entièrement, ses valeurs ne peuvent donc pas être enregistrées",
+    storedJobValuesInvalid: "Le formulaire '{form}' ne peut pas enregistrer ces valeurs",
     oauth2Added: "Fournisseur OAuth2 ajoute",
     secretStoreAdded: "Coffre de secrets ajoute",
     secretStoreNotFound: "Coffre de secrets introuvable",
