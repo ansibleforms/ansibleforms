@@ -75,7 +75,7 @@
           "designer"
         ],
         "summary": "The execution environment builds",
-        "description": "The build jobs, newest first: image, status, reference, digest, signed, SBOM. Requires designer access.",
+        "description": "The build jobs, newest first: image, status, reference, digest, signed, SBOM. The newest successful build of each execution environment is always listed, after the limit when it is older. Requires designer access.",
         "responses": {
           "200": {
             "description": "OK"
@@ -2967,7 +2967,7 @@
         "tags": ["job"],
         "summary": "Delete job by ID",
         "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
-        "responses": { "200": { "description": "Job deleted" }, "404": { "description": "Not found" } }
+        "responses": { "200": { "description": "Job deleted" }, "409": { "description": "The last good build of an execution environment: its image is still used" }, "404": { "description": "Not found" } }
       }
     },
     "/job/{id}/download": {

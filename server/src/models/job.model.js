@@ -1460,6 +1460,10 @@ Job.delete = async function (user, id) {
   if (res.length != 1) {
     throw new Errors.AccessDeniedError(`You do not have access to job ${id}`);
   }
+  // the last good build of an execution environment holds the image its jobs run in : not deleted
+  // (imported here : lib/eeBuilds.js imports this model)
+  const { assertBuildNotNeeded } = await import("../lib/eeBuilds.js");
+  await assertBuildNotNeeded(res[0]);
   // Send delete notification BEFORE deleting the job
   await Job.sendEventNotification(id, 'delete', user);
   const result = await mysql.do(
@@ -1483,6 +1487,9 @@ Job.delete = async function (user, id) {
 // it is. Parents are selected first and deleted with their children, which also means
 // a child is never deleted out from under a parent that is still running.
 //
+// The last good build of each execution environment stays, whatever its age : its job holds
+// the image the environment's jobs run in (lib/eeBuilds.js lastGoodBuildIds).
+//
 // Deleted in batches : the first run on an instance that has never pruned could
 // otherwise lock the table for minutes.
 // The statuses a job can never leave. WHITELISTED on purpose : blacklisting 'running'
@@ -1502,13 +1509,17 @@ Job.removeOlderThan = async function (days, batchSize = 500) {
   const keep = parseInt(days, 10);
   // 0 / absent / negative means keep for ever - never turn that into a delete
   if (!keep || keep < 1) return 0;
+  // read once, before anything goes (imported here : lib/eeBuilds.js imports this model)
+  const { lastGoodBuildIds } = await import("../lib/eeBuilds.js");
+  const builds = await lastGoodBuildIds();
   var removed = 0;
   for (;;) {
     const candidates = await mysql.do(
       "SELECT id FROM AnsibleForms.`jobs` " +
       "WHERE parent_id IS NULL AND status IN (?) " +
-      "AND COALESCE(`end`, `start`) < (NOW() - INTERVAL ? DAY) LIMIT ?",
-      [TERMINAL_STATUS, keep, batchSize]
+      "AND COALESCE(`end`, `start`) < (NOW() - INTERVAL ? DAY) " +
+      (builds.length ? "AND id NOT IN (?) " : "") + "LIMIT ?",
+      [TERMINAL_STATUS, keep, ...(builds.length ? [builds] : []), batchSize]
     );
     if (candidates.length === 0) break;
     const ids = candidates.map((r) => r.id);
