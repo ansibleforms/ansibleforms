@@ -1,6 +1,6 @@
 name: Refresh images
 
-# Rebuilds the controller's image of the latest release every week and pushes it again under
+# Rebuilds the controller's image of the latest release every day and pushes it again under
 # its own tags (x.y.z, x.y, x and latest). A release's image is otherwise frozen on the day it
 # was published : this gives it Debian's security fixes (the Dockerfile runs apt-get upgrade)
 # between releases. The RTE images are refreshed the same way, at the same hour, by
@@ -18,9 +18,9 @@ name: Refresh images
 
 on:
   schedule:
-    # Mondays 05:23 UTC - after the CodeQL run (04:17), an hour no in-process cron task of
+    # every day at 05:23 UTC - after the CodeQL run (04:17), an hour no in-process cron task of
     # the app itself occupies
-    - cron: '23 5 * * 1'
+    - cron: '23 5 * * *'
   workflow_dispatch:
 
 permissions:

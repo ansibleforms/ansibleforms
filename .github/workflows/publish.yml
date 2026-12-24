@@ -3,9 +3,9 @@ name: Publish
 # Builds and pushes the controller's image (ansibleforms, the Dockerfile at the root). The runtime
 # environment that runs its playbooks, ansibleforms-rte-base, -rte-core and -rte-full, is built
 # in ansibleforms/rte from this repository's server, under the same tags : release.yml and
-# rc.yml tell it, and it refreshes its own every week.
+# rc.yml tell it, and it refreshes its own every day.
 # Called by release.yml when a release is created, by rc.yml for a release candidate and by
-# refresh-images.yml every week.
+# refresh-images.yml every day.
 # "Run workflow" re-publishes an existing release tag, for when a push failed half way. The
 # tags are the list in installation.md (Image tags) of ansibleforms/website - change that list
 # and this together, never one of them :
@@ -25,8 +25,8 @@ name: Publish
 #
 # Which moving tags (latest, x, x.y) a version gets is decided in merge, right before they are
 # written, from the release tags as they are then : not in prepare, an hour of builds earlier.
-# A weekly refresh of 7.6.0 that is still building when 7.6.1 is released would otherwise
-# point latest, 7 and 7.6 back to 7.6.0 when it finishes, until the next week.
+# A daily refresh of 7.6.0 that is still building when 7.6.1 is released would otherwise
+# point latest, 7 and 7.6 back to 7.6.0 when it finishes, until the next day.
 #
 # Images go to GHCR only. Docker Hub (ansibleguy/ansibleforms) is no longer published to:
 # it keeps the releases it already has and gets no new version, of either line.
@@ -50,7 +50,7 @@ on:
         type: string
         required: true
       refresh:
-        description: 'A weekly rebuild of a published release (refresh-images.yml) : no layer cache, latest-rc left alone'
+        description: 'A daily rebuild of a published release (refresh-images.yml) : no layer cache, latest-rc left alone'
         type: boolean
         default: false
   workflow_dispatch:
