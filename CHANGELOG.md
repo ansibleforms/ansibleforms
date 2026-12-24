@@ -63,6 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * stricter check of the credentials only an admin may use ([363b276](https://github.com/ansibleforms/ansibleforms/commit/363b27622125628b92030285fab2129430846f6b))
 * the images no longer contain npm ([2bca165](https://github.com/ansibleforms/ansibleforms/commit/2bca16523845b3d17e36cb8be1a1d5192f408610))
 * ytt 0.56.0 in the images ([2bca165](https://github.com/ansibleforms/ansibleforms/commit/2bca16523845b3d17e36cb8be1a1d5192f408610))
+* field values stay values in server expressions ([58fdeb7](https://github.com/ansibleforms/ansibleforms/commit/58fdeb7288c180db4bc5f29171f097f1dd880728)), **thanks to [@johnax0](https://github.com/johnax0)**
+* server expressions accept only documented syntax ([6e5f808](https://github.com/ansibleforms/ansibleforms/commit/6e5f8088d13ca1786aba9939ccb1a9b63955b723)), **thanks to [@johnax0](https://github.com/johnax0)**
 
 ## [7.12.0](https://github.com/ansibleforms/ansibleforms/compare/7.11.0...7.12.0) (2026-12-19)
 
