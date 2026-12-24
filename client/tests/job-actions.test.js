@@ -16,12 +16,14 @@ import {
   canDeleteJob,
   canRelaunchJob,
   canResumeJob,
+  jobUnderWay,
   canAbortJob,
 } from '@/lib/jobActions';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(path.join(here, '..', p), 'utf8');
 const jobs = read('src/pages/jobs.vue');
+const form = read('src/pages/form.vue');
 const actions = read('src/components/AppJobActions.vue');
 const loading = read('src/components/AppLoadingScreen.vue');
 const skeletonPage = read('src/components/AppPageSkeleton.vue');
@@ -83,6 +85,27 @@ describe("a job's buttons' rules", () => {
     expect(canAbortJob(mine({ status: 'paused' }), me)).toBe(true);
     expect(canAbortJob(mine({ status: 'running', abort_requested: 1 }), me)).toBe(false);
     expect(canAbortJob(mine(), me)).toBe(false);
+  });
+
+  it('aborts a workflow waiting for an approval, as the server does, by who may act on it only', () => {
+    const waiting = { status: 'approve', job_type: 'workflow' };
+    expect(canAbortJob(mine(waiting), me)).toBe(true);
+    expect(canAbortJob(mine({ ...waiting, abort_requested: 1 }), me)).toBe(false);
+    // an approver sees the job, but does not abort another user's
+    expect(canAbortJob(theirs({ ...waiting, approver: true }), me)).toBe(false);
+    expect(canAbortJob(theirs(waiting), admin)).toBe(true);
+    // any other job waiting for its approval has not started
+    expect(canAbortJob(mine({ status: 'approve', job_type: 'ansible' }), me)).toBe(false);
+    expect(jobUnderWay(null)).toBe(false);
+  });
+
+  it("the row's menu, the bar under the output and the form's page follow the same rule", () => {
+    expect(jobs).toMatch(/return canAbortJob\(j, store\?\.profile, store\.isAdmin\);/);
+    expect(jobs).toMatch(/<li v-if="canAbort\(j\)">/);
+    expect(jobs).toMatch(/v-if="jobUnderWay\(job\)"\s+class="af-job-run-actions"/);
+    expect(jobs).toMatch(/v-if="canAbort\(job\)"\s+type="button"\s+class="btn btn-danger/);
+    const waiting = form.slice(form.indexOf("status.value == 'approve'"), form.indexOf("status.value == 'abandoned'"));
+    expect(waiting).toMatch(/abort: jobUnderWay\(job\.value\),/);
   });
 });
 

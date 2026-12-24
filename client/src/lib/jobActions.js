@@ -158,8 +158,25 @@ export function canResumeJob(job, profile, admin = false) {
 }
 
 /**
- * Whether a job's Abort is offered : a running or paused job not asked to abort yet, the user may
- * act on.
+ * Whether a job is under way, so it can be aborted : it runs, it is paused, or it is a workflow job
+ * waiting at one of its approval nodes (its run goes on around it). Any other job waiting for its
+ * approval has not started : it is approved or rejected. As the server's Job.requestAbort.
+ *
+ * Args:
+ *   job (object|null): the job, { status, job_type }.
+ *
+ * Returns:
+ *   boolean: true when it is.
+ */
+export function jobUnderWay(job) {
+  return (
+    job?.status == 'running' || job?.status == 'paused' || (job?.status == 'approve' && job.job_type === 'workflow')
+  );
+}
+
+/**
+ * Whether a job's Abort is offered : a job under way (jobUnderWay) not asked to abort yet, the user
+ * may act on. Who may only approve it does not abort it.
  *
  * Args:
  *   job (object): the job.
@@ -170,9 +187,7 @@ export function canResumeJob(job, profile, admin = false) {
  *   boolean: true when it is.
  */
 export function canAbortJob(job, profile, admin = false) {
-  return (
-    (job?.status == 'running' || job?.status == 'paused') && !job.abort_requested && canManageJob(job, profile, admin)
-  );
+  return jobUnderWay(job) && !job.abort_requested && canManageJob(job, profile, admin);
 }
 
 export default {
@@ -184,5 +199,6 @@ export default {
   canDeleteJob,
   canRelaunchJob,
   canResumeJob,
+  jobUnderWay,
   canAbortJob,
 };

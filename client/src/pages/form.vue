@@ -27,6 +27,7 @@ import { filterStoredFormData } from '@engine/output.js';
 import { storedJobOfLoad, withStoredJob, withPlannedStoredJob } from '@/lib/storedJobLaunch';
 import { unusedDaysWarning, removalOf, removalError, removalPayload } from '@/lib/storedJobUnused';
 import { pauseOffered, pauseLabelKey } from '@/lib/jobPause';
+import { jobUnderWay } from '@/lib/jobActions';
 import { useStuckBar } from '@/composables/useStuckBar';
 
 // use
@@ -1040,7 +1041,8 @@ const formStatus = computed(() => {
       icon: 'spinner',
       disabled: false,
       reload: true,
-      abort: false,
+      // a workflow at one of its approval nodes ; any other job has not started yet
+      abort: jobUnderWay(job.value),
     };
   } else if (status.value == 'abandoned') {
     return {
