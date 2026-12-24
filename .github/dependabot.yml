@@ -11,13 +11,16 @@ version: 2
 # Every pull request title here must pass the PR / Title check (Conventional Commits), so
 # each entry sets a commit-message prefix : build(deps) for what ships in the image, ci for
 # the workflow actions. `build` is hidden in the generated CHANGELOG.
+#
+# Every entry is checked every day at 05:00 UTC, weekends included (`daily` leaves them out).
 
 updates:
   - package-ecosystem: npm
     open-pull-requests-limit: 100
     directory: /client
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '0 5 * * *'
     commit-message:
       prefix: build
       include: scope
@@ -32,7 +35,8 @@ updates:
     open-pull-requests-limit: 100
     directory: /server
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '0 5 * * *'
     commit-message:
       prefix: build
       include: scope
@@ -42,7 +46,8 @@ updates:
     open-pull-requests-limit: 100
     directory: /
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '0 5 * * *'
     commit-message:
       prefix: ci
 
@@ -55,7 +60,8 @@ updates:
       # the uv of the Designer's RTE builder
       - /server/src/lib/uv
     schedule:
-      interval: daily
+      interval: cron
+      cronjob: '0 5 * * *'
     commit-message:
       prefix: build
       include: scope
@@ -65,7 +71,8 @@ updates:
     open-pull-requests-limit: 100
     directory: /ytt
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '0 5 * * *'
     commit-message:
       prefix: build
       include: scope
