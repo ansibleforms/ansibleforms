@@ -10,6 +10,9 @@ vi.mock("../src/lib/i18n.js", () => ({
 
 // the rows live in this array instead of the database
 let rows = [];
+// lib/storedJobValues.js reaches the database for its cleanup only
+vi.mock("../src/models/db.model.js", () => ({ default: { do: vi.fn(async () => []) } }));
+
 vi.mock("../src/models/crud.model.js", () => ({
   default: {
     findAll: vi.fn(async () => rows.map((r) => ({ ...r }))),
@@ -20,7 +23,8 @@ vi.mock("../src/models/crud.model.js", () => ({
   },
 }));
 vi.mock("../src/models/form.model.js", () => ({
-  default: { load: vi.fn(async (_roles, name) => ({ forms: [{ name }] })) },
+  default: { checkFormRole: () => true,
+    load: vi.fn(async (_roles, name) => ({ forms: [{ name }] })) },
 }));
 
 const CrudModel = (await import("../src/models/crud.model.js")).default;

@@ -144,6 +144,8 @@ export default {
     storedJobShareFormDisabled: "Formularz '{form}' nie pozwala udostępniać swoich zapisanych zadań",
     storedJobUnusedDaysInvalid: "Dni bez użycia muszą być liczbą całkowitą co najmniej 1",
     storedJobUnusedDaysTooLong: "Dni bez użycia mogą wynosić najwyżej {days}",
+    storedJobFormNotLoaded: "Nie można w pełni wczytać formularza '{form}', więc jego wartości nie można zapisać",
+    storedJobValuesInvalid: "Formularz '{form}' nie może zapisać tych wartości",
     oauth2Added: "Dodano dostawcę OAuth2",
     runnerAdded: "Dodano runner",
     joinTokenMade: "Utworzono token dołączenia: skopiuj go teraz, nie zostanie pokazany ponownie",

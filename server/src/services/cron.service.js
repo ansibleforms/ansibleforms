@@ -24,6 +24,8 @@ import { resumeAbandoned } from '../lib/jobResume.js';
 import { nextRunsAsync, limits as rruleLimits, TIMEOUT as RRULE_TIMEOUT } from '../lib/scheduleRrule.js';
 // the stored jobs cleanup's query : expired, or unused for longer than their days
 import { cleanupQuery } from '../lib/storedJobExpiry.js';
+// the passwords of the stored jobs from before they were left out
+import { cleanStoredPasswords } from '../lib/storedJobValues.js';
 // whether a schedule reached its end (its end date passed, or its runs done)
 import { endReached } from '../lib/scheduleEnd.js';
 // the maintenance tasks' crons, and the record of their runs (Jobs > System)
@@ -916,6 +918,17 @@ class CronService {
       } catch (err) {
         logger.error('Failed to cleanup expired stored jobs:', err);
         errors.push(`failed on stored jobs: ${err.message || err}`);
+      }
+      // the ones that could not be cleaned of their passwords at the start (their form was not there)
+      try {
+        const { cleaned } = await cleanStoredPasswords();
+        if (cleaned > 0) {
+          done.push(`cleaned ${counted(cleaned, 'stored job')} of passwords`);
+          changed += cleaned;
+        }
+      } catch (err) {
+        logger.error('Failed to remove the passwords of stored jobs:', err);
+        errors.push(`failed on stored job passwords: ${err.message || err}`);
       }
       // and the rows of nodes gone for a day
       try {

@@ -141,6 +141,8 @@ export default {
     storedJobShareFormDisabled: "El formulari '{form}' no permet compartir les seves tasques desades",
     storedJobUnusedDaysInvalid: "Els dies sense ús han de ser un nombre enter d'almenys 1",
     storedJobUnusedDaysTooLong: "Els dies sense ús poden ser {days} com a màxim",
+    storedJobFormNotLoaded: "El formulari '{form}' no es pot carregar del tot, així que els seus valors no es poden desar",
+    storedJobValuesInvalid: "El formulari '{form}' no pot desar aquests valors",
     oauth2Added: "Proveïdor OAuth2 afegit",
     runnerAdded: "Runner afegit",
     joinTokenMade: "Token d'unió creat: copia'l ara, no es tornarà a mostrar",

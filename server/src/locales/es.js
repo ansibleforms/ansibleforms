@@ -141,6 +141,8 @@ export default {
     storedJobShareFormDisabled: "El formulario '{form}' no permite compartir sus trabajos almacenados",
     storedJobUnusedDaysInvalid: "Los días sin uso deben ser un número entero de al menos 1",
     storedJobUnusedDaysTooLong: "Los días sin uso pueden ser {days} como máximo",
+    storedJobFormNotLoaded: "El formulario '{form}' no se puede cargar por completo, así que sus valores no se pueden almacenar",
+    storedJobValuesInvalid: "El formulario '{form}' no puede almacenar estos valores",
     oauth2Added: "Proveedor OAuth2 añadido",
     secretStoreAdded: "Almacén de secretos añadido",
     secretStoreNotFound: "Almacén de secretos no encontrado",

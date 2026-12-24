@@ -16,6 +16,9 @@ vi.mock("../src/lib/i18n.js", () => ({
 
 // the rows live in this array instead of the database
 let rows = [];
+// lib/storedJobValues.js reaches the database for its cleanup only
+vi.mock("../src/models/db.model.js", () => ({ default: { do: vi.fn(async () => []) } }));
+
 vi.mock("../src/models/crud.model.js", () => ({
   default: {
     findAll: vi.fn(async () => rows.map(r => ({ ...r }))),
@@ -49,6 +52,7 @@ const usersForm = {
 };
 vi.mock("../src/models/form.model.js", () => ({
   default: {
+    checkFormRole: () => true,
     load: vi.fn(async (_roles, name) => ({
       forms: name === "Hidden" ? [] : name === "Users" ? [usersForm] : [{ name, ...(name === "Locked" ? { allowStoredJobSharing: false } : {}) }],
     })),
@@ -155,7 +159,7 @@ describe("the body of a create or update only reaches the writable columns", () 
     assert.equal(model, "stored_jobs");
     assert.deepEqual(data, {
       name: "n", description: "d", form_name: "Demo", form_data: "{}", expires_at: null,
-      username: "local/alice",
+      username: "local/alice", passwords_removed: 1,
     });
   });
 
@@ -164,7 +168,7 @@ describe("the body of a create or update only reaches the writable columns", () 
     assert.equal(res.statusCode, 200);
     const [, data, id] = CrudModel.update.mock.calls[0];
     assert.equal(id, "1");
-    assert.deepEqual(data, { name: "n", description: "d", form_name: "Demo", form_data: "{}", expires_at: null });
+    assert.deepEqual(data, { name: "n", description: "d", form_name: "Demo", form_data: "{}", expires_at: null, passwords_removed: 1 });
   });
 
   test("an update with nothing writable does not reach the database", async () => {
@@ -239,10 +243,9 @@ describe("a shared stored job", () => {
     assert.equal(res.statusCode, 403);
   });
 
-  // the browser's Store leaves out the form's own password fields, not those of its list or yaml
-  // subform rows : another user gets the stored job without them, its owner and a settings user
-  // (who edits everyone's) as stored
-  test("another user's password values in list and yaml rows never reach a user it is shared with", async () => {
+  // stored before its passwords were left out, and not cleaned yet (lib/storedJobValues.js) :
+  // nobody gets them, its owner and a settings user neither
+  test("the password values in list and yaml rows of one from before reach nobody", async () => {
     const formData = {
       team: "ops",
       users: [{ login: "svc1", pw: "S3cret!" }, { login: "svc2", pw: "Other!" }],
@@ -261,11 +264,10 @@ describe("a shared stored job", () => {
       owner: { login: "boss" },
     });
     assert.deepEqual(JSON.parse(list.body.records[0].form_data), JSON.parse(one.body.form_data));
-    // its owner and a settings user get it as stored
     for (const who of [alice, admin]) {
-      assert.deepEqual(JSON.parse((await call("findById", who, { params: { id: "7" } })).body.form_data), formData);
+      assert.deepEqual(JSON.parse((await call("findById", who, { params: { id: "7" } })).body.form_data), JSON.parse(one.body.form_data));
     }
-    assert.deepEqual(JSON.parse((await call("find", alice, { query: { form_name: "Users" } })).body.records[0].form_data), formData);
+    assert.deepEqual(JSON.parse((await call("find", alice, { query: { form_name: "Users" } })).body.records[0].form_data), JSON.parse(one.body.form_data));
   });
 
   test("a visibility other than private or shared is a 400 ; private needs no option", async () => {

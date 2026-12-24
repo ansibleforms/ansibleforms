@@ -697,7 +697,7 @@ const SCHEMA_MANIFEST = {
                                'stored_jobs.last_used_at',
                                'schedule.stored_job_id',
                                'jobs.stored_job_id',
-                               'stored_jobs.unused_days',
+                               'stored_jobs.unused_days', 'stored_jobs.passwords_removed',
                                'runners.server_version',
                                'runners.server_version_at',
                                'schedule.ends', 'schedule.end_at', 'schedule.end_count', 'schedule.end_action',
@@ -1372,6 +1372,9 @@ async function patchVersion7(messages, success, failed) {
   // a stored job removed once unused for this many days (lib/storedJobExpiry.js) : NULL follows
   // the setting (STORED_JOB_UNUSED_DAYS), also for the stored jobs from before
   await checkPromise(addColumn("stored_jobs", "unused_days", "int(11)", true, "NULL"), messages, success, failed);
+  // whether a stored job's values were stored without passwords (lib/storedJobValues.js) : 0 for
+  // the ones from before, cleaned at the start once their form can be loaded
+  await checkPromise(addColumn("stored_jobs", "passwords_removed", "tinyint(4)", false, "0"), messages, success, failed);
   // the runs of the app's own maintenance tasks (Jobs > System, lib/systemTasks.js) : one row per
   // run that did something, and each task's latest run
   const taskRuns = fs.readFileSync(`${__dirname}/../db/create_system_task_runs_table.sql`);

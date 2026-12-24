@@ -583,7 +583,10 @@ const crudConfigs = {
       { name: 'last_used_at', isDatetime: true },
       // removed once unused for this many days, at most the setting's (lib/storedJobExpiry.js) ;
       // none follows the setting (STORED_JOB_UNUSED_DAYS)
-      { name: 'unused_days' }
+      { name: 'unused_days' },
+      // whether its values were stored without passwords : set by the server only, never sent
+      // (lib/storedJobValues.js)
+      { name: 'passwords_removed', isBoolean: true }
     ],
     allowCache: false
   }

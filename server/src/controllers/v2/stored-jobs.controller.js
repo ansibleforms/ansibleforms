@@ -1,5 +1,5 @@
 "use strict";
-import CrudModel from "../../models/crud.model.js";
+import StoredJobs from "../../lib/storedJobValues.js";
 import RestResult from "../../models/restResult.model.v2.js";
 import Errors from "../../lib/errors.js";
 import i18n from "../../lib/i18n.js";
@@ -18,6 +18,7 @@ import appConfig from "../../../config/app.config.js";
 //  - last_used_at : set by a launch from the stored job (lib/storedJobUse.js), a caller must
 //    not fake a use.
 // expires_at stays : the Store dialog lets the user pick when the stored job expires.
+// form_data stays, without the values of password fields (lib/storedJobValues.js).
 // visibility stays : private or shared, checked by assertVisibility before it is written.
 // unused_days stays : the days it may stay unused, checked by assertUnusedDays before it is written.
 const WRITABLE = ['name', 'description', 'form_name', 'form_data', 'expires_at', 'visibility', 'unused_days'];
@@ -44,6 +45,11 @@ function pickWritable(body) {
 function writeError(req, err) {
   if (err?.code === 'ER_DUP_ENTRY') {
     return new Errors.ConflictError(i18n.t(req, 'resources.storedJobNameInUse', { name: String(req.body?.name ?? '') }));
+  }
+  // values that cannot be stored without their passwords (lib/storedJobValues.js) : a 400 that says why
+  if (err?.storedJobRefusal) {
+    const { key, form } = err.storedJobRefusal;
+    return new Errors.BadRequestError(i18n.t(req, `resources.${key}`, { form }));
   }
   return publicError(req, err);
 }
@@ -113,13 +119,13 @@ const stored_jobsController = {
       
       if (req.query.name) {
         // Find by name (with username filter for security)
-        const all = await CrudModel.findAll('stored_jobs');
+        const all = await StoredJobs.findAll();
         const item = all.find(s => s.username === username && s.name === req.query.name);
         return res.json(RestResult.single(item));
       } else if (req.query.form_name) {
         // The form page's Load button : the caller's own of this form, and the ones other users
         // shared, when the caller may see shared ones (storedJobScope.seesShared)
-        const all = await CrudModel.findAll('stored_jobs');
+        const all = await StoredJobs.findAll();
         const ofForm = all.filter(s => s.form_name === req.query.form_name);
         const formObj = ofForm.some(s => s.username !== username) ? await formFor(req, req.query.form_name) : undefined;
         // another user's shared one without its password values (storedJobScope.storedJobFor)
@@ -134,7 +140,7 @@ const stored_jobsController = {
         // let any user read the stored field values of all other users - values the
         // per-id read already refuses them.
         const isAdmin = req.user.user.options?.showSettings;
-        const all = await CrudModel.findAll('stored_jobs');
+        const all = await StoredJobs.findAll();
         const visible = isAdmin ? all : all.filter(s => s.username === username);
         return res.json(RestResult.list(visible));
       }
@@ -153,7 +159,7 @@ const stored_jobsController = {
       await assertVisibility(req, data, data.form_name);
       // its own days unused before it is removed : at most the setting's
       assertUnusedDays(req, data);
-      const id = await CrudModel.create('stored_jobs', data);
+      const id = await StoredJobs.create(data, req.user.user.roles);
       return res.status(201).json(RestResult.single(i18n.t(req, 'resources.storedJobAdded'), { id }));
     } catch (err) {
       // a name already taken : 409 (writeError)
@@ -165,7 +171,7 @@ const stored_jobsController = {
     try {
       const username = `${req.user.user.type}/${req.user.user.username}`;
       const isAdmin = req.user.user.options?.showSettings;
-      const item = await CrudModel.findById('stored_jobs', req.params.id);
+      const item = await StoredJobs.findById(req.params.id);
       
       // Verify user owns this item (or is admin), or it is shared with them (opened in its form
       // with ?storedJob=<id>, from the Load list)
@@ -186,7 +192,7 @@ const stored_jobsController = {
       const isAdmin = req.user.user.options?.showSettings;
       
       // Verify user owns this item (or is admin)
-      const existing = await CrudModel.findById('stored_jobs', req.params.id);
+      const existing = await StoredJobs.findById(req.params.id);
       if (!isAdmin && existing.username !== username) {
         throw new Errors.AccessDeniedError(i18n.t(req, 'resources.storedJobNoAccess'));
       }
@@ -200,7 +206,7 @@ const stored_jobsController = {
       // a body with nothing writable left (only an id, say) changes nothing ; sent on it
       // would be an UPDATE without columns, a syntax error
       if (Object.keys(data).length) {
-        await CrudModel.update('stored_jobs', data, req.params.id);
+        await StoredJobs.update(req.params.id, data, req.user.user.roles);
       }
       return res.json(RestResult.single(i18n.t(req, 'resources.storedJobUpdated')));
     } catch (err) {
@@ -215,12 +221,12 @@ const stored_jobsController = {
       const isAdmin = req.user.user.options?.showSettings;
       
       // Verify user owns this item (or is admin)
-      const existing = await CrudModel.findById('stored_jobs', req.params.id);
+      const existing = await StoredJobs.findById(req.params.id);
       if (!isAdmin && existing.username !== username) {
         throw new Errors.AccessDeniedError(i18n.t(req, 'resources.storedJobNoAccess'));
       }
       
-      await CrudModel.delete('stored_jobs', req.params.id);
+      await StoredJobs.delete(req.params.id);
       return res.json(RestResult.single(i18n.t(req, 'resources.storedJobDeleted')));
     } catch (err) {
       Errors.ReturnError(res, publicError(req, err));
