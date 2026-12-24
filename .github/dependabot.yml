@@ -52,8 +52,29 @@ updates:
     open-pull-requests-limit: 100
     directories:
       - /
+      # the uv of the Designer's RTE builder
+      - /server/src/lib/uv
     schedule:
       interval: daily
     commit-message:
       prefix: build
       include: scope
+
+  # ytt, built from its module in the Dockerfile
+  - package-ecosystem: gomod
+    open-pull-requests-limit: 100
+    directory: /ytt
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+
+  # The MySQL and MariaDB CI runs the app on
+  - package-ecosystem: docker-compose
+    open-pull-requests-limit: 100
+    directory: /.github/databases
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci

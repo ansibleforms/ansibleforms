@@ -9,6 +9,25 @@
 #   docker pull debian:13.8-slim
 #   docker inspect --format='{{index .RepoDigests 0}}' debian:13.8-slim
 #
+# ytt renders forms when USE_YTT=1. Built from its module (ytt/go.mod) : Dependabot moves its
+# version there and the go it is built with here, which it does not for a downloaded binary. The
+# version is set as ytt's own release does : a template may ask for a minimum one
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS ytt
+WORKDIR /src
+COPY ytt/go.mod ytt/go.sum ./
+RUN version="$(go list -m -f '{{.Version}}' carvel.dev/ytt)" \
+ && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X carvel.dev/ytt/pkg/version.Version=${version#v}" \
+      -o /ytt carvel.dev/ytt/cmd/ytt \
+ && /ytt version
+
+# the binary alone, for the release's bundle (release.yml : --target ytt-binary --output)
+FROM scratch AS ytt-binary
+COPY --from=ytt /ytt /ytt
+
+# the jq the server runs (lib/jq.js) : node-jq brings one of its own, whose version only moves with
+# that package. From here Dependabot moves it, and CI runs the server's tests on it
+FROM ghcr.io/jqlang/jq:1.7.1@sha256:096b83865ad59b5b02841f103f83f45c51318394331bf1995e187ea3be937432 AS jq
+
 # plain Debian with the node binary alone, not the node image : that one brings npm, which the app
 # never runs and whose own modules every scanner reports. Removed in a layer of ours, its files
 # would still be in the layer below, on the host's disk
@@ -17,28 +36,11 @@ FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b
 # the user the node image has, with the same uid and gid : volumes keep their owner
 RUN groupadd --gid 1000 node && useradd --uid 1000 --gid node --shell /bin/bash --create-home node
 
-# ytt renders forms when USE_YTT=1 ; a static binary, checked against the release checksums
-ARG YTT_VERSION=0.56.0
-ARG YTT_SHA256_AMD64=b6dd3ed8774c98e17f0e6d5d50486ab796b455d4068cc2dde761e78694303300
-ARG YTT_SHA256_ARM64=291f93782a09e18157ba43e17476c2644477fae0e81277452a25ff545f47fbb1
-# set by the builder from the target platform (docker buildx, podman) : no default here, a
-# default would be kept over that value and an arm64 image would get the amd64 binary
-ARG TARGETARCH
-
 # upgrade : the pinned base is as old as its pin, and the weekly refresh (refresh-images.yml)
 # rebuilds a release to pick up Debian's security fixes. libatomic1 and libstdc++6 : node's own
 RUN apt-get update \
  && apt-get upgrade -y \
- && apt-get install -y --no-install-recommends libatomic1 libstdc++6 git openssh-client mariadb-client procps ca-certificates curl tini \
- && case "$TARGETARCH" in \
-      amd64) sum="$YTT_SHA256_AMD64" ;; \
-      arm64) sum="$YTT_SHA256_ARM64" ;; \
-      *) echo "no ytt for $TARGETARCH" >&2; exit 1 ;; \
-    esac \
- && curl -fsSL -o /usr/local/bin/ytt "https://github.com/carvel-dev/ytt/releases/download/v${YTT_VERSION}/ytt-linux-${TARGETARCH}" \
- && echo "$sum  /usr/local/bin/ytt" | sha256sum -c - \
- && chmod +x /usr/local/bin/ytt \
- && apt-get purge -y curl && apt-get autoremove -y \
+ && apt-get install -y --no-install-recommends libatomic1 libstdc++6 git openssh-client mariadb-client procps ca-certificates tini \
  && rm -rf /var/lib/apt/lists/*
 
 ##################################################
@@ -91,6 +93,7 @@ COPY ./server/package*.json ./
 
 # install node modules
 RUN npm ci --omit=dev
+COPY --from=jq /jq ./node_modules/node-jq/bin/jq
 
 # Copy the rest of the code
 COPY ./server .
@@ -134,6 +137,7 @@ WORKDIR /app/dist
 # user the controller runs as : it writes persistent/ (forms, repositories, uploads, backups) and
 # its ssh key and known_hosts in /home/node/.ssh
 COPY --from=tmp_builder /usr/local/bin/node /usr/local/bin/node
+COPY --from=ytt /ytt /usr/local/bin/ytt
 COPY --chown=node:node --from=tmp_builder /app/server/. ./
 RUN mkdir -p /app/dist/persistent /home/node/.ssh \
  && chown node:node /app/dist /app/dist/persistent /home/node/.ssh \

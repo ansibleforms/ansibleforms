@@ -10,6 +10,7 @@
 /*  packages are names only (normalizeImage refuses any other).   */
 /*                                                                */
 /******************************************************************/
+import { readFileSync } from "fs";
 import YAML from "yaml";
 
 // ===========================================================================
@@ -19,13 +20,9 @@ import YAML from "yaml";
 // where the published RTE layers are (ansibleforms/rte's publish.yml)
 export const BASE_REGISTRY = "ghcr.io/ansibleforms";
 
-// the uv that brings an image's python : the one rte-core is built with
-// (core/Dockerfile of ansibleforms/rte, whose CI keeps the two the same)
-export const UV_IMAGE = "ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f";
-
-// the python the published rte-core runs (ansibleforms/rte's core/Dockerfile) ; a
-// execution environment that names none gets the newest instead (DEFAULT_PYTHON)
-export const CORE_PYTHON = "3.15";
+// the uv that brings an image's python, named in a Dockerfile of its own that Dependabot moves,
+// as it does the one rte-core is built with (ansibleforms/rte)
+export const UV_IMAGE = /^FROM (\S+)$/m.exec(readFileSync(new URL("./uv/Dockerfile", import.meta.url), "utf8"))[1];
 
 // the distribution every RTE layer is built on (ansibleforms/rte's rte-base : debian:13-slim)
 export const RTE_OS = "Debian 13 (trixie)";

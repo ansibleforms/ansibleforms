@@ -227,7 +227,9 @@ describe("its build", () => {
     assert.equal(docker.imageRefOf(image, "https://registry.example.com/", "7.8.0"), "registry.example.com/af/rte-vmware:7.8.0");
     assert.equal(docker.imageRefOf({ ...image, registry: { ...image.registry, tag: "stable" } }, "registry.example.com", "7.8.0"), "registry.example.com/af/rte-vmware:stable");
   });
-  // the uv and python against rte-core's Dockerfile : checked by ansibleforms/rte's CI, where it is built
+  test("the uv is the one of uv/Dockerfile, pinned by version and digest", () => {
+    assert.match(docker.UV_IMAGE, /^ghcr\.io\/astral-sh\/uv:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/);
+  });
   test("the same ansible.cfg as the published layers", () => {
     assert.equal(fs.readFileSync(path.join(here, "..", "ansible.cfg"), "utf8").trim(), docker.ANSIBLE_CFG.trim());
   });

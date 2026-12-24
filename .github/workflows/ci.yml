@@ -102,6 +102,14 @@ jobs:
       - name: Install
         run: npm ci
 
+      # the jq of the image (Dockerfile), not the one node-jq brings : a new version Dependabot
+      # proposes is then tested on the expressions of the suite
+      - name: The image's jq
+        run: |
+          docker buildx build --target jq --output "type=local,dest=$RUNNER_TEMP/jq" ..
+          install -m 755 "$RUNNER_TEMP/jq/jq" node_modules/node-jq/bin/jq
+          node_modules/node-jq/bin/jq --version
+
       - name: Lint
         run: npm run lint:check
 
@@ -137,19 +145,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # the current LTS of each : MySQL 9.7 (the docker setup's and the Helm chart's) and
-        # MariaDB 12.3
-        db: ["mysql:9.7", "mariadb:12.3"]
-    services:
-      db:
-        image: ${{ matrix.db }}
-        env:
-          MYSQL_ROOT_PASSWORD: ci-not-a-real-password
-          MARIADB_ROOT_PASSWORD: ci-not-a-real-password
-        ports: ["3306:3306"]
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent || mariadb-admin ping -h 127.0.0.1 --silent"
-          --health-interval=5s --health-timeout=5s --health-retries=30
+        # their versions : .github/databases/compose.yml
+        db: [mysql, mariadb]
     defaults:
       run:
         working-directory: server
@@ -165,6 +162,10 @@ jobs:
       LOG_PATH: /tmp/af-logs
     steps:
       - uses: actions/checkout@v7
+
+      - name: The database
+        working-directory: .
+        run: docker compose -f .github/databases/compose.yml up -d --wait ${{ matrix.db }}
 
       - uses: actions/setup-node@v7
         with:
@@ -290,15 +291,6 @@ jobs:
   browser:
     name: Browser
     runs-on: ubuntu-latest
-    services:
-      db:
-        image: mysql:9.7
-        env:
-          MYSQL_ROOT_PASSWORD: ci-not-a-real-password
-        ports: ["3306:3306"]
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
-          --health-interval=5s --health-timeout=5s --health-retries=30
     env:
       DB_HOST: 127.0.0.1
       DB_PORT: "3306"
@@ -314,6 +306,9 @@ jobs:
       E2E_PASSWORD: E2e-Browser-2026!
     steps:
       - uses: actions/checkout@v7
+
+      - name: The database
+        run: docker compose -f .github/databases/compose.yml up -d --wait mysql
 
       - uses: actions/setup-node@v7
         with:
