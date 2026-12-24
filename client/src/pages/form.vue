@@ -2795,7 +2795,7 @@ onBeforeUnmount(() => {
               <FaIcon icon="play"></FaIcon><span class="ms-3">{{ t('form.resume') }}</span>
             </button>
             <button
-              v-if="formStatus.abort && jobId && !abortTriggered && currentForm.abortable !== false"
+              v-if="formStatus.abort && jobId && !abortTriggered && (currentForm.abortable !== false || store.isAdmin)"
               type="button"
               class="btn btn-danger text-white flex-fill"
               @click="abortJob(jobId)"

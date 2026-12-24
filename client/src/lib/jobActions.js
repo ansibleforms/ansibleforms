@@ -176,7 +176,8 @@ export function jobUnderWay(job) {
 
 /**
  * Whether a job's Abort is offered : a job under way (jobUnderWay) not asked to abort yet, the user
- * may act on. Who may only approve it does not abort it.
+ * may act on. Who may only approve it does not abort it, nor anyone but an admin a job whose form
+ * turns it off (abortable: false : the server marks the job so, for who may not).
  *
  * Args:
  *   job (object): the job.
@@ -187,7 +188,7 @@ export function jobUnderWay(job) {
  *   boolean: true when it is.
  */
 export function canAbortJob(job, profile, admin = false) {
-  return jobUnderWay(job) && !job.abort_requested && canManageJob(job, profile, admin);
+  return jobUnderWay(job) && job.abortable !== false && !job.abort_requested && canManageJob(job, profile, admin);
 }
 
 export default {

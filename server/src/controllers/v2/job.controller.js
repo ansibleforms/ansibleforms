@@ -117,6 +117,8 @@ const getJob = async function(req, res) {
     // a job whose form does not let it be relaunched (allowRelaunch: false) : relaunchable false,
     // the page offers no Relaunch (as the jobs list)
     await Promise.resolve().then(() => Job.markRelaunchable(user, [restData])).catch(() => null)
+    // and one whose form lets only an admin abort it (abortable: false) : abortable false, no Abort
+    await Promise.resolve().then(() => Job.markAbortable(user, [restData])).catch(() => null)
     res.status(200).json(RestResultv2.single(restData));
   } catch (err) {
     if (err.name === 'NotFoundError') {
