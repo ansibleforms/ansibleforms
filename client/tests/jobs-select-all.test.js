@@ -21,6 +21,13 @@ describe('the jobs list selection', () => {
     );
   });
 
+  it("lets a row be ticked by the rule of the header's checkbox and Select all", () => {
+    // it asked canDelete : without allowJobDeletion a paused job could only be ticked by Select all
+    const row = page.match(/<input[^>]*:checked="selected\.has\(j\.id\)"[^>]*>/)?.[0];
+    expect(row).toContain(':disabled="!canSelect(j)"');
+    expect(page).toMatch(/const pageSelectable = computed\(\(\) => displayedJobs\.value\.filter\(canSelect\)\)/);
+  });
+
   it('shows the count, Clear selection and Select all as the other tables', () => {
     expect(page).toContain("t('dataTable.selected', selected.size)");
     expect(page).toContain("t('dataTable.clearSelection')");

@@ -1127,7 +1127,7 @@ watch(
 );
 
 /**
- * Ticks every job of the list that can be deleted, on all its pages, as the other tables'
+ * Ticks every job of the list that can be ticked (canSelect), on all its pages, as the other tables'
  * Select all.
  */
 function selectAll() {
@@ -1135,7 +1135,7 @@ function selectAll() {
 }
 
 /**
- * Ticks every job of the page that can be deleted, or unticks them all.
+ * Ticks every job of the page that can be ticked (canSelect), or unticks them all.
  */
 function togglePage() {
   const next = new Set(selected.value);
@@ -1794,13 +1794,14 @@ onMounted(async () => {
                 <!-- the whole row opens the job (a multistep job's id unfolds its steps instead) : the
                    actions cell too, where the icons keep their own action -->
                 <tr :class="jobBackground(j)">
-                  <!-- ticked to be deleted with others ; a job that cannot be deleted cannot be ticked -->
+                  <!-- ticked to be deleted, or a paused one resumed or aborted, with others : the rule of the
+                       header's checkbox and Select all (canSelect) -->
                   <td class="af-jobs-select">
                     <input
                       class="form-check-input"
                       type="checkbox"
                       :checked="selected.has(j.id)"
-                      :disabled="!canDelete(j)"
+                      :disabled="!canSelect(j)"
                       @change="toggleSelected(j.id)"
                     />
                   </td>
