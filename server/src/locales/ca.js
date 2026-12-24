@@ -163,6 +163,12 @@ export default {
     systemTaskRunFailed: "No s'ha pogut executar la tasca",
     runnerAdminOnly:
       "Només un admin pot afegir, canviar o eliminar un runner: un runner rep les credencials dels treballs que executa",
+    builderManagersOnly:
+      "Només un admin, o un usuari amb un rol que tingui Gestionar builders, pot afegir, canviar o eliminar un builder",
+    builderFieldAdminOnly:
+      "Només un admin pot definir '{field}' en un builder",
+    builderCredentialAdminOnly:
+      "Només un admin pot fer que un builder iniciï sessió amb '{credential}': un runner la fa servir",
     repositoryAdminOnly:
       "Només un admin pot afegir o eliminar un repositori, o canviar-ne l'adreça, la branca o per a què s'usa: el seu contingut esdevé la configuració, els formularis o els playbooks que executa AnsibleForms",
     secretStoreAdminOnly:

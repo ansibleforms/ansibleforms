@@ -2014,7 +2014,7 @@ export default {
       type_aapHint: 'Ansible Automation Platform, for template forms',
       type_ascender: 'Ascender',
       type_ascenderHint: 'Ascender, for template forms',
-      uriHelp_rte: 'Where the runner listens, with its port.',
+      uriHelp_rte: 'Where the runner listens, with its port. Empty if it dials the controller.',
       uriHelp_awx: 'The AWX address with its API path, /api/v2.',
       uriHelp_aap: 'The AAP address with its API path: /api/controller/v2 since AAP 2.5, /api/v2 before.',
       uriHelp_ascender: 'The Ascender address with its API path, /api/v2.',

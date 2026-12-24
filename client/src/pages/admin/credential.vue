@@ -34,6 +34,7 @@ import { useAppStore } from '@/stores/app';
 import {
   CREDENTIAL_TYPES,
   SERVER_CREDENTIAL_TYPES,
+  needsServer,
   TOKEN_CREDENTIAL_TYPES,
   HOST_CREDENTIAL_TYPES,
   OPTIONAL_HOST_CREDENTIAL_TYPES,
@@ -1178,7 +1179,7 @@ onMounted(async () => {
                   icon="globe"
                   :placeholder="CREDENTIAL_SERVER_EXAMPLE[type]"
                   :isFloating="false"
-                  :required="true"
+                  :required="needsServer(type)"
                   :help="labels.serverHelp"
                   :label="t('settings.credentials.server')"
                 />

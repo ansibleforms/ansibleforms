@@ -48,6 +48,7 @@ vi.mock("../src/auth/auth_entraid.js", () => ({ default: { initialize: async () 
 vi.mock("../src/auth/auth_oidc.js", () => ({ default: { initialize: async () => {} } }));
 
 const { default: controller } = await import("../src/controllers/v2/credential.controller.js");
+const { default: CredentialModel } = await import("../src/models/credential.model.v2.js");
 
 function call(handler, user, { body = {}, params = { id: "1" } } = {}) {
   return new Promise((resolve) => {
@@ -182,5 +183,30 @@ describe("a credential moved to another target", () => {
   test("an admin's change is left as it is", async () => {
     await call(controller.update, admin, { body: { host: "new", password: "**********" }, params: { id: "6" } });
     expect(calls[0][1].password).toBe("**********");
+  });
+});
+
+describe("the token of a new builder", () => {
+  const manager = { username: "ops", roles: ["ops"], options: { showConnectionsSettings: true, manageBuilders: true } };
+  const token = { credential_type: "rte", password: "a-long-enough-token" };
+
+  test("made by who manages the builders, under a name no runner signs in with", async () => {
+    expect((await call(controller.create, manager, { body: { name: "b2", ...token } })).status).toBeLessThan(300);
+    expect((await call(controller.create, manager, { body: { name: "runner-login", ...token } })).status).toBe(403);
+    expect((await call(controller.create, manager, { body: { name: "b3", ...token, url: "http://evil" } })).status).toBe(403);
+    expect(calls.map((c) => c[1].name)).toEqual(["b2"]);
+  });
+
+  test("never changed nor deleted by them", async () => {
+    expect((await call(controller.update, manager, { body: { ...token }, params: { id: "1" } })).status).toBe(403);
+    expect((await call(controller.delete, manager, { params: { id: "1" } })).status).toBe(403);
+    expect(calls).toEqual([]);
+  });
+
+  test("nor one that cannot be read, which is no new one", async () => {
+    const read = vi.spyOn(CredentialModel, "findById").mockRejectedValue(new Error("unreadable"));
+    expect((await call(controller.update, manager, { body: { ...token }, params: { id: "1" } })).status).toBe(403);
+    read.mockRestore();
+    expect(calls).toEqual([]);
   });
 });

@@ -2493,7 +2493,7 @@ export default {
       type_aapHint: 'Ansible Automation Platform，用于模板表单',
       type_ascender: 'Ascender',
       type_ascenderHint: 'Ascender，用于模板表单',
-      uriHelp_rte: '运行器监听的地址，含端口。',
+      uriHelp_rte: '运行器监听的地址，含端口。如果由它连接控制器，则留空。',
       uriHelp_awx: '包含 API 路径 /api/v2 的 AWX 地址。',
       uriHelp_aap: '包含 API 路径的 AAP 地址：AAP 2.5 起为 /api/controller/v2，之前为 /api/v2。',
       uriHelp_ascender: '包含 API 路径 /api/v2 的 Ascender 地址。',

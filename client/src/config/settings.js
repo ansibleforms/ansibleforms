@@ -618,6 +618,19 @@ export const SERVER_CREDENTIAL_TYPES = [
   'rundeck',
   'jenkins',
 ];
+
+/**
+ * Whether a credential of a type needs its server's address : every one that has one but a
+ * runner's token, as a runner or a builder that dials the controller has no address (the server
+ * asks for it when the runner that names it is dialed).
+ *
+ * Args:
+ *   type (string): the credential's type.
+ *
+ * Returns:
+ *   boolean: true when the address is required.
+ */
+export const needsServer = (type) => SERVER_CREDENTIAL_TYPES.includes(type) && type !== 'rte';
 // the types that may carry a host and an optional port : those that connect there (ssh, a
 // database, a mail server, a directory) and those whose host and port are only handed to the
 // playbook and the expressions with the credential (a user and password, an api one)
@@ -2560,7 +2573,7 @@ export default function getSettings(t) {
           hidden: true,
           noTable: true,
           required: false,
-          requiredWhen: (r) => SERVER_CREDENTIAL_TYPES.includes(r.credential_type),
+          requiredWhen: (r) => needsServer(r.credential_type),
           dependency: 'credential_type',
           dependencyValues: SERVER_CREDENTIAL_TYPES,
         },

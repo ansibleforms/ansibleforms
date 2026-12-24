@@ -160,6 +160,12 @@ export default {
     systemTaskRunFailed: "タスクを実行できませんでした",
     runnerAdminOnly:
       "ランナーを追加、変更、削除できるのは admin だけです：ランナーは実行するジョブの認証情報を受け取ります",
+    builderManagersOnly:
+      "ビルダーを追加、変更、削除できるのは、admin またはロールに「ビルダーを管理」があるユーザーだけです",
+    builderFieldAdminOnly:
+      "ビルダーの '{field}' を設定できるのは admin だけです",
+    builderCredentialAdminOnly:
+      "ビルダーを '{credential}' でサインインさせられるのは admin だけです：ランナーがこれでサインインしています",
     repositoryAdminOnly:
       "リポジトリを追加または削除し、そのアドレス、ブランチ、用途を変更できるのは admin だけです：その内容は AnsibleForms が実行する設定、フォーム、プレイブックになります",
     secretStoreAdminOnly:

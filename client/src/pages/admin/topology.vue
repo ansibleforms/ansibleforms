@@ -14,11 +14,12 @@ import { toast } from 'vue-sonner';
 import axios from 'axios';
 import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
-import getSettings from '@/config/settings';
+import getSettings, { BUILDERS_PATH } from '@/config/settings';
 import { addButtonLabel } from '@/lib/addLabel';
 import { rememberListRows } from '@/lib/listSkeleton';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { useAppStore } from '@/stores/app';
+import { mayOpen } from '@/lib/routePermission';
 
 const { t, te, locale } = useI18n();
 const store = useAppStore();
@@ -83,7 +84,10 @@ useLiveEvent('jobs', () => authenticated.value && load());
 // ─── adding one : the dialogs of their lists, for who may add there ────────────
 const settings = computed(() => getSettings(t));
 const addLabel = (list) => addButtonLabel({ t, te, locale: locale.value }, settings.value[list]);
-const canAddBuilder = computed(() => !!store.profile?.options?.manageBuilders);
+// a builder : manageBuilders, with the access to its list (who sees the observability only has none)
+const canAddBuilder = computed(
+  () => !!store.profile?.options?.manageBuilders && mayOpen(BUILDERS_PATH, store.profile?.options),
+);
 const newBuilder = ref(null);
 const newRunner = ref(null);
 

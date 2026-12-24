@@ -2665,7 +2665,7 @@ export default {
       type_aapHint: 'Ansible Automation Platform, dla formularzy szablonów',
       type_ascender: 'Ascender',
       type_ascenderHint: 'Ascender, dla formularzy szablonów',
-      uriHelp_rte: 'Gdzie nasłuchuje runner, z jego portem.',
+      uriHelp_rte: 'Gdzie nasłuchuje runner, z jego portem. Puste, gdy sam łączy się z kontrolerem.',
       uriHelp_awx: 'Adres AWX ze ścieżką API, /api/v2.',
       uriHelp_aap: 'Adres AAP ze ścieżką API: /api/controller/v2 od AAP 2.5, wcześniej /api/v2.',
       uriHelp_ascender: 'Adres Ascendera ze ścieżką API, /api/v2.',

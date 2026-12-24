@@ -2073,7 +2073,7 @@ export default {
       type_aapHint: 'Ansible Automation Platform, für Vorlagen-Formulare',
       type_ascender: 'Ascender',
       type_ascenderHint: 'Ascender, für Vorlagen-Formulare',
-      uriHelp_rte: 'Wo der Runner lauscht, mit seinem Port.',
+      uriHelp_rte: 'Wo der Runner lauscht, mit seinem Port. Leer, wenn er den Controller anwählt.',
       uriHelp_awx: 'Die AWX-Adresse mit ihrem API-Pfad, /api/v2.',
       uriHelp_aap: 'Die AAP-Adresse mit ihrem API-Pfad: /api/controller/v2 ab AAP 2.5, davor /api/v2.',
       uriHelp_ascender: 'Die Ascender-Adresse mit ihrem API-Pfad, /api/v2.',

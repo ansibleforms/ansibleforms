@@ -168,6 +168,12 @@ export default {
     systemTaskRunFailed: "Die Aufgabe konnte nicht ausgeführt werden",
     runnerAdminOnly:
       "Nur ein Admin kann einen Runner hinzufuegen, aendern oder loeschen: ein Runner erhaelt die Zugangsdaten der Jobs, die er ausfuehrt",
+    builderManagersOnly:
+      "Nur ein Admin oder ein Benutzer, dessen Rolle Builder verwalten hat, kann einen Builder hinzufügen, ändern oder löschen",
+    builderFieldAdminOnly:
+      "Nur ein Admin kann '{field}' bei einem Builder setzen",
+    builderCredentialAdminOnly:
+      "Nur ein Admin kann einen Builder mit '{credential}' anmelden: ein Runner meldet sich damit an",
     repositoryAdminOnly:
       "Nur ein Admin kann ein Repository hinzufuegen oder loeschen oder seine Adresse, seinen Branch oder seine Verwendung aendern: sein Inhalt wird die Konfiguration, die Formulare oder die Playbooks, die AnsibleForms ausfuehrt",
     secretStoreAdminOnly:

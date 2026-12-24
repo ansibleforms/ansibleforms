@@ -2088,7 +2088,7 @@
         "security": [ { "bearerAuth": [] } ],
         "tags": ["runner"],
         "summary": "Create a runner", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Runner" } } } },
-        "responses": { "201": { "description": "Runner created" }, "400": { "description": "Unknown type or invalid field" } }
+        "responses": { "201": { "description": "Runner created" }, "400": { "description": "Unknown type or invalid field" }, "403": { "description": "Not an admin (a builder is also changed by a user with manageBuilders : its name, description, credential, rte_max_jobs and enabled)" } }
       }
     },
     "/runner/types": {
@@ -2119,13 +2119,13 @@
         "security": [ { "bearerAuth": [] } ],
         "tags": ["runner"],
         "summary": "Update a runner by ID; a masked token is left unchanged", "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Runner" } } } },
-        "responses": { "200": { "description": "Runner updated" }, "404": { "description": "Not found" } }
+        "responses": { "200": { "description": "Runner updated" }, "403": { "description": "Not an admin (a builder is also changed by a user with manageBuilders : its name, description, credential, rte_max_jobs and enabled)" }, "404": { "description": "Not found" } }
       },
       "delete": {
         "security": [ { "bearerAuth": [] } ],
         "tags": ["runner"],
         "summary": "Delete a runner by ID", "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
-        "responses": { "200": { "description": "Runner deleted" }, "404": { "description": "Not found" } }
+        "responses": { "200": { "description": "Runner deleted" }, "403": { "description": "Not an admin (a builder is also changed by a user with manageBuilders : its name, description, credential, rte_max_jobs and enabled)" }, "404": { "description": "Not found" } }
       }
     },
     "/runner/pending": {
@@ -2288,7 +2288,7 @@
         "tags": [
           "runner"
         ],
-        "summary": "Approve a runner that asked to join : it takes jobs from now on (admin only)",
+        "summary": "Approve a runner that asked to join : it takes jobs from now on (admin only, a builder also with manageBuilders)",
         "parameters": [
           {
             "name": "id",
@@ -2322,7 +2322,7 @@
         "tags": [
           "runner"
         ],
-        "summary": "Reject a runner that asked to join : removed with its credential, its socket closed (admin only)",
+        "summary": "Reject a runner that asked to join : removed with its credential, its socket closed (admin only, a builder also with manageBuilders)",
         "parameters": [
           {
             "name": "id",
@@ -3491,7 +3491,7 @@
         "tags": ["credential"],
         "summary": "Create a new credential",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Credential" } } } },
-        "responses": { "200": { "description": "Credential created, with its id" }, "403": { "description": "A runner's or a secret store's credential type (it carries an address) : an admin's" } }
+        "responses": { "200": { "description": "Credential created, with its id" }, "403": { "description": "A runner's or a secret store's credential type (it carries an address) : an admin's, but an rte one with a token only (no address, no secret store) with manageBuilders" } }
       }
     },
     "/credential/{id}": {
