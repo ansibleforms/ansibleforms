@@ -4,6 +4,7 @@ import config from "../../config/app.config.js";
 import fs from "fs";
 import path from "path";
 import ssh_keygen from "../lib/ssh-keygen.js";
+import { normalizeKey } from "../rte/sshKey.js";
 // Computed when used, not at import, so HOME_PATH can change without a restart. The value
 // is identical unless the setting changes, so nothing moves for an instance that never
 // touches it - and existing keys stay at the old path (the settings page says so).
@@ -42,40 +43,49 @@ Ssh.generate = function(force){
   })
 }
 
-// it allows a manual upload of a custom private key
-// the public key is then auto generated
-Ssh.update = function (record) {
-    logger.info(`Updating ssh key`)
-    try{
-      // the .ssh folder of the home path may not exist yet (a fresh install, a new HOME_PATH) :
-      // made first, private to the app, or the key could not be written
-      fs.mkdirSync(path.dirname(privateKeyPath()),{recursive:true,mode:0o700})
-      // write new private key
-      fs.writeFileSync(privateKeyPath(),record.key,{mode:0o600})
-      // autogenerate new public key
-      return ssh_keygen.keygen({
-        publicOnly: true,
-        path: privateKeyPath(),
-        read: true,
-        force: true,
-        destroy: false
-      })
-      .then((keys)=>{
-        logger.notice('Public SSH Key created!');
-        logger.debug('public key: '+keys.pubKey);
-      })
-      .catch((err)=>{
-        logger.error("Error creating public key "+err)
-      })
-
-    }catch(e){
-      logger.error(e)
-      // force : a key that was never written is not a second error hiding the first (rmSync takes
-      // options, a bare `true` threw a TypeError instead of reporting why the key failed)
-      fs.rmSync(privateKeyPath(),{force:true})
-      fs.rmSync(publicKeyPath(),{force:true})
-      throw e
-    }
+/**
+ * Replaces the app's private key with another one, its public key made from it. The new key is
+ * tried first in a folder of its own beside the key in use, which is only written over once its
+ * public key could be made : a key that cannot be used never costs the working one.
+ *
+ * Args:
+ *   record (object): { key } : the private key (PEM or OpenSSH), without a passphrase.
+ *
+ * Returns:
+ *   Promise<void>: settles once both keys are written.
+ *
+ * Raises:
+ *   BadRequestError: the key is no usable private key ; the key in use stays.
+ *   Error: the keys could not be written.
+ */
+Ssh.update = async function (record) {
+  logger.info(`Updating ssh key`)
+  const sshDir = path.dirname(privateKeyPath())
+  let tryDir
+  try {
+    // step 1 : the .ssh folder of the home path may not exist yet (a fresh install, a new
+    // HOME_PATH) : made first, private to the app, or the key could not be written
+    fs.mkdirSync(sshDir, { recursive: true, mode: 0o700 })
+    // step 2 : the new key in a private folder of its own (mkdtemp : 0700), as ssh reads it
+    tryDir = fs.mkdtempSync(path.join(sshDir, 'new-key-'))
+    const tryPath = path.join(tryDir, 'id_rsa')
+    const key = normalizeKey(record.key)
+    fs.writeFileSync(tryPath, key, { mode: 0o600 })
+    // step 3 : its public key, which only a usable private key gives
+    await ssh_keygen.keygen({ publicOnly: true, path: tryPath, read: false })
+    const publicKey = fs.readFileSync(`${tryPath}.pub`)
+    // step 4 : both over the ones in use, written in place (a key file may be a mount or a link).
+    // The public one first : should it fail, the private key in use is still untouched
+    fs.writeFileSync(publicKeyPath(), publicKey)
+    fs.writeFileSync(privateKeyPath(), key, { mode: 0o600 })
+    logger.notice('Public SSH Key created!')
+    logger.debug('public key: ' + publicKey.toString().trim())
+  } catch (e) {
+    logger.error(`The SSH key was not updated: ${e.message || e}`)
+    throw e
+  } finally {
+    if (tryDir) fs.rmSync(tryDir, { recursive: true, force: true })
+  }
 };
 /**
  * The app's private key, as its file holds it : what a repository holding the SSH page compares

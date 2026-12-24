@@ -1178,7 +1178,7 @@
         },
         "responses": {
           "200": { "description": "SSH key updated" },
-          "400": { "description": "Missing required fields" },
+          "400": { "description": "Missing required fields, or not a usable private key (the key in use stays)" },
           "500": { "description": "Failed to update ssh key" }
         }
       }
