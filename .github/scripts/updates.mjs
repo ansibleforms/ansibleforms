@@ -96,7 +96,7 @@ const finish = {
     const values = "charts/ansibleforms/values.yaml";
     const log = "charts/ansibleforms/CHANGELOG.md";
     for (const [was, is] of movedImages(main(values), read(values))) {
-      const old = new RegExp(`${was.replace(/[.]/g, "\\.")}(?![\\w.-])`, "g");
+      const old = new RegExp(`${was.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\w.-])`, "g");
       for (const f of files("charts", "tests").filter((f) => f !== log)) write(f, read(f).replace(old, is));
       write(log, chartChangelog(read(log), is));
     }
