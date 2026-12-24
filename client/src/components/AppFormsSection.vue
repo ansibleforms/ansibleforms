@@ -53,6 +53,7 @@ const {
   formMeta,
   formOrderMap,
   formReadOnly,
+  isFormTemplated,
   formnames,
   forms,
   formsExplorer,
@@ -472,7 +473,7 @@ const importSkipped = ref(0);
 // the files the import can go into. The base config is deliberately absent : since
 // 7.0.0 every form lives in a file of its own.
 const importFileOptions = computed(() => {
-  const opts = files.value.filter(Boolean).map((f) => ({ value: f, label: f }));
+  const opts = files.value.filter((f) => f && !fileTemplated(f)).map((f) => ({ value: f, label: f }));
   if (importFileName.value && !files.value.includes(importFileName.value)) {
     opts.unshift({ value: importFileName.value, label: `${importFileName.value} (${t('designer.importNewFile')})` });
   }
@@ -618,6 +619,7 @@ async function doImport() {
     toast.warning(t('designer.importNoTarget'));
     return;
   }
+  if (refusedTemplate(target)) return;
   await readFirst([target]);
   const targetRepo = repositoryForSource(target);
   const renamed = [];
@@ -880,34 +882,56 @@ const flatCategoriesForPicker = computed(() => {
 function isCurrentForm(id) {
   return currentForm.value == id;
 }
-// ─── read-only subforms ─────────────────────────────────────────────────────────
+// ─── read-only forms ────────────────────────────────────────────────────────────
 // a subform a form of the user's uses, none of their roles in its own (the role option
 // designAllForms off) : shown, never deleted nor moved - the server keeps it as stored, so the
-// designer would say saved while it is back on the next load
-const readOnlyForm = (id) => !!formMeta.value[id]?.readOnly;
-// a file holding one : not renamed, moved nor deleted (its read-only subform would stay behind)
+// designer would say saved while it is back on the next load ; and a form of a file that is a ytt
+// template, which the server refuses to change
+const readOnlyForm = (id) => !!formMeta.value[id]?.readOnly || isFormTemplated(id);
+// whether a file is a ytt template : no form goes into it either
+const fileTemplated = (source) =>
+  Object.keys(forms.value).some((id) => formMeta.value[id]?.source === source && isFormTemplated(id));
+// why a form, or a file, is read only (its text's key)
+const readOnlyNote = (templated) => (templated ? 'designer.formTemplated' : 'designer.subformReadOnly');
+// a file holding one : not renamed, moved nor deleted (its read-only form would stay behind)
 const fileHoldsReadOnly = (source) =>
   Object.keys(forms.value).some((id) => formMeta.value[id]?.source === source && readOnlyForm(id));
 // a folder holding such a file : not deleted
 const folderHoldsReadOnly = (folder) =>
   files.value.some((s) => s && s.startsWith(folder + '/') && fileHoldsReadOnly(s));
+const folderTemplated = (folder) => files.value.some((s) => s && s.startsWith(folder + '/') && fileTemplated(s));
 
 /**
- * Refuses a change to a read-only subform (or a file or folder holding one), said in a toast.
+ * Refuses a change to a read-only form (or a file or folder holding one), said in a toast.
  *
  * Args:
- *   held (boolean): whether the target is or holds a read-only subform.
+ *   held (boolean): whether the target is or holds a read-only form.
+ *   templated (boolean): whether it is, or holds, a ytt template.
  *
  * Returns:
  *   boolean: true when it is refused.
  */
-function refusedReadOnly(held) {
-  if (held) toast.warning(t('designer.subformReadOnly'));
+function refusedReadOnly(held, templated) {
+  if (held) toast.warning(t(readOnlyNote(templated)));
   return held;
 }
 
+/**
+ * Refuses a form put into a file that is a ytt template (added, moved, imported, or a file renamed
+ * to it), said in a toast.
+ *
+ * Args:
+ *   source (string|undefined): the file.
+ *
+ * Returns:
+ *   boolean: true when it is refused.
+ */
+function refusedTemplate(source) {
+  return refusedReadOnly(fileTemplated(source), true);
+}
+
 function deleteForm(id) {
-  if (refusedReadOnly(readOnlyForm(id))) return;
+  if (refusedReadOnly(readOnlyForm(id), isFormTemplated(id))) return;
   selectForm(id);
   action.value = 'delete';
 }
@@ -927,7 +951,7 @@ const dragFormId = ref(null);
 const dropTargetId = ref(null);
 
 function onDragStart(id, event) {
-  // a read-only subform stays in its file
+  // a read-only form stays in its file
   if (readOnlyForm(id)) {
     event.preventDefault();
     return;
@@ -939,7 +963,7 @@ function onDragStart(id, event) {
 async function onDropOnFile(targetSource, event) {
   event.preventDefault();
   const id = dragFormId.value;
-  if (!id || !(id in forms.value)) return;
+  if (!id || !(id in forms.value) || refusedTemplate(targetSource)) return;
   await readFirst([targetSource], [id]);
   if (!forms.value[id]) return;
   if (formMeta.value[id]?.source === targetSource) return;
@@ -966,6 +990,10 @@ async function onDropOnForm(targetId, event) {
     return;
   }
   if (dragMap.source !== targetMap.source) {
+    if (refusedTemplate(targetMap.source)) {
+      dragFormId.value = null;
+      return;
+    }
     if (!formMeta.value[dragId]) formMeta.value[dragId] = {};
     formMeta.value[dragId].source = targetMap.source;
     dragFormId.value = null;
@@ -1019,7 +1047,7 @@ function ctxRenameFile() {
   closeContextMenu();
   // the base file is not a file on disk (see confirmDeleteFile) : renaming it
   // would move every base form into a named file, which is not a rename
-  if (!source || refusedReadOnly(fileHoldsReadOnly(source))) return;
+  if (!source || refusedReadOnly(fileHoldsReadOnly(source), fileTemplated(source))) return;
   renameSource.value = source;
   renameValue.value = source;
   showRenameModal.value = true;
@@ -1054,6 +1082,7 @@ async function doRenameFile() {
     toast.error(t('designer.newFileInvalid'));
     return;
   }
+  if (refusedTemplate(newName)) return;
   await readFirst([renameSource.value]);
   moveFormOrder(renameSource.value, newName);
   for (const id of Object.keys(forms.value)) {
@@ -1100,6 +1129,8 @@ function nextFormId() {
 async function ctxDuplicateForm() {
   const srcId = ctxMenu.value.target.id;
   closeContextMenu();
+  // the copy goes into the same file
+  if (refusedReadOnly(isFormTemplated(srcId), true)) return;
   await readFirst([], [srcId]);
   if (!forms.value[srcId]) return;
   try {
@@ -1159,13 +1190,14 @@ async function ctxDuplicateFile() {
 }
 
 function ctxMoveToFile() {
-  if (refusedReadOnly(readOnlyForm(ctxMenu.value.target.id))) {
+  const id = ctxMenu.value.target.id;
+  if (refusedReadOnly(readOnlyForm(id), isFormTemplated(id))) {
     closeContextMenu();
     return;
   }
-  moveFormId.value = ctxMenu.value.target.id;
+  moveFormId.value = id;
   const currentSource = idmapping.value.find((x) => x.id === moveFormId.value)?.source;
-  moveTarget.value = files.value.find((f) => f !== currentSource) || '';
+  moveTarget.value = files.value.find((f) => f !== currentSource && !fileTemplated(f)) || '';
   closeContextMenu();
   showMoveModal.value = true;
 }
@@ -1191,7 +1223,7 @@ function confirmDeleteFile(source) {
   // the base file is not a file on disk (the forms without a `source` live in
   // the main config) : there is nothing to delete, so don't open a modal whose
   // Delete button would do nothing
-  if (!source || refusedReadOnly(fileHoldsReadOnly(source))) return;
+  if (!source || refusedReadOnly(fileHoldsReadOnly(source), fileTemplated(source))) return;
   fileToDelete.value = source;
   action.value = 'deleteFile';
 }
@@ -1243,7 +1275,7 @@ function ctxMoveFileToFolder() {
   const source = ctxMenu.value.target.source;
   closeContextMenu();
   // the base file has no file to move (see confirmDeleteFile)
-  if (!source || refusedReadOnly(fileHoldsReadOnly(source))) return;
+  if (!source || refusedReadOnly(fileHoldsReadOnly(source), fileTemplated(source))) return;
   moveFileSource.value = source;
   const currentFolder = source.includes('/') ? source.substring(0, source.lastIndexOf('/')) : '';
   moveFileTarget.value = folders.value.find((f) => f !== currentFolder) || '';
@@ -1259,6 +1291,7 @@ async function doMoveFileToFolder() {
     showMoveFileModal.value = false;
     return;
   }
+  if (refusedTemplate(newSource)) return;
   await readFirst([source]);
   moveFormOrder(source, newSource);
   for (const id of Object.keys(forms.value)) {
@@ -1278,7 +1311,7 @@ function openNewFileInFolder(folder) {
 
 function confirmDeleteFolder(folder) {
   const sources = files.value.filter((s) => s && s.startsWith(folder + '/'));
-  if (!sources.length || refusedReadOnly(folderHoldsReadOnly(folder))) return;
+  if (!sources.length || refusedReadOnly(folderHoldsReadOnly(folder), folderTemplated(folder))) return;
   fileToDelete.value = folder;
   action.value = 'deleteFolder';
 }
@@ -1330,10 +1363,13 @@ async function doMoveToFile() {
 const moveFileOptions = computed(() => {
   if (!moveFormId.value) return [];
   const currentSource = idmapping.value.find((x) => x.id === moveFormId.value)?.source;
-  return files.value.filter((f) => f !== currentSource).map((f) => ({ value: f, label: f || t('designer.baseFile') }));
+  // never into a ytt template
+  const targets = files.value.filter((f) => f !== currentSource && !fileTemplated(f));
+  return targets.map((f) => ({ value: f, label: f || t('designer.baseFile') }));
 });
 
 function addForm(file) {
+  if (refusedTemplate(file)) return false;
   // add a new form to the forms list
   // check if the form "New Form" already exists
 
@@ -1415,7 +1451,7 @@ function addFile(name) {
 // (the Visual tab), its icon, its tile, its image, its categories, its roles, a constant inserted
 const actions = computed(() => {
   const noForm = busyOrTemplated.value || !currentForm.value;
-  const formOnly = noForm || currentFormIsSubform.value;
+  const formOnly = noForm || currentFormIsSubform.value || formReadOnly.value;
   const formWords = (key) => (currentFormIsSubform.value ? t('designer.notForSubforms') : t(key));
   return [
     { key: 'newFile', run: openNewFile, disabled: busyOrTemplated.value },
@@ -1426,7 +1462,11 @@ const actions = computed(() => {
     { key: 'image', run: openImagePicker, disabled: formOnly, title: formWords('designer.chooseImage') },
     { key: 'categories', run: openCatPicker, disabled: formOnly, title: formWords('designer.assignCategories') },
     { key: 'roles', run: openRolePicker, disabled: formOnly, title: formWords('designer.assignRoles') },
-    { key: 'insertConstant', run: openInsertConstant, disabled: busy.value || !editorTarget.value },
+    {
+      key: 'insertConstant',
+      run: openInsertConstant,
+      disabled: busy.value || !editorTarget.value || formReadOnly.value,
+    },
     { key: 'fieldProperties', run: () => showView('visual'), disabled: noForm },
   ];
 });
@@ -1459,7 +1499,7 @@ const tools = useSectionTools({
     if (currentForm.value && baselineRaw.value.forms[currentForm.value] !== undefined)
       forms.value[currentForm.value] = baselineRaw.value.forms[currentForm.value];
   },
-  canFormat: () => textToolsOn.value,
+  canFormat: () => textToolsOn.value && !formReadOnly.value,
   canDiff: () => textChangesOn.value,
   canDownload: () => textToolsOn.value,
   canRevert: () => textChangesOn.value,
@@ -1528,9 +1568,9 @@ defineExpose({ actions, refreshPreview, tools, visualEditor });
         <!-- the Visual tab : what the form is, and its fields as an outline, on the same
              YAML (saved with Save) -->
         <div v-else-if="editorTarget && editorView === 'visual'" class="designer-visual">
-          <!-- a subform the user only uses : read only, said as on the YAML tab -->
+          <!-- a subform the user only uses, a ytt template : read only, said as on the YAML tab -->
           <div v-if="formReadOnly" class="alert alert-secondary py-2 mb-2">
-            <FaIcon icon="lock" class="me-2" />{{ t('designer.subformReadOnly') }}
+            <FaIcon icon="lock" class="me-2" />{{ t(readOnlyNote(isFormTemplated(currentForm))) }}
           </div>
           <!-- a copy for another version of AnsibleForms (appVersion) : not checked here -->
           <div v-if="currentVersionNote" class="alert alert-warning py-2 mb-2" role="alert">
@@ -1548,9 +1588,9 @@ defineExpose({ actions, refreshPreview, tools, visualEditor });
           />
         </div>
         <div v-else-if="editorTarget" :key="'formeditor-' + currentForm">
-          <!-- a subform the user only uses : read only, said -->
+          <!-- a subform the user only uses, a ytt template : read only, said -->
           <div v-if="formReadOnly" class="alert alert-secondary py-2 mb-2">
-            <FaIcon icon="lock" class="me-2" />{{ t('designer.subformReadOnly') }}
+            <FaIcon icon="lock" class="me-2" />{{ t(readOnlyNote(isFormTemplated(currentForm))) }}
           </div>
           <!-- a copy for another version of AnsibleForms (appVersion) : not checked here -->
           <div v-if="currentVersionNote" class="alert alert-warning py-2 mb-2" role="alert">
@@ -2121,7 +2161,11 @@ defineExpose({ actions, refreshPreview, tools, visualEditor });
       @click="closeContextMenu()"
     >
       <template v-if="ctxMenu.target?.type === 'file'">
-        <div class="ctx-item" @click="ctxAddFormToFile()">
+        <div
+          class="ctx-item"
+          :class="{ 'ctx-item-disabled': fileTemplated(ctxMenu.target?.source) }"
+          @click="ctxAddFormToFile()"
+        >
           <FaIcon icon="plus" class="me-2" size="sm" />{{ t('designer.addForm') }}
         </div>
         <hr class="ctx-divider" />
@@ -2175,7 +2219,11 @@ defineExpose({ actions, refreshPreview, tools, visualEditor });
         </div>
       </template>
       <template v-if="ctxMenu.target?.type === 'form'">
-        <div class="ctx-item" @click="ctxDuplicateForm()">
+        <div
+          class="ctx-item"
+          :class="{ 'ctx-item-disabled': isFormTemplated(ctxMenu.target?.id) }"
+          @click="ctxDuplicateForm()"
+        >
           <FaIcon icon="copy" class="me-2" size="sm" />{{ t('designer.duplicateForm') }}
         </div>
         <div

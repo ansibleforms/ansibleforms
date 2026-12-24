@@ -937,6 +937,15 @@ export function useDesignerConfig({
   // so a forms file changed meanwhile (another tab, a pull) is refused (server lib/fileHash.js)
   const formsFileHashes = ref({});
 
+  // the forms files that are ytt templates, by their key (GET /api/v2/config templatedFiles) : the
+  // designer has their result, so they are read only (the server refuses a change to one)
+  const templatedFiles = ref(new Set());
+
+  /** Whether a form is in a file that is a ytt template (its id). */
+  function isFormTemplated(id) {
+    return templatedFiles.value.has(formsFileKey(formMeta.value[id]));
+  }
+
   async function loadForms() {
     loadFailed.value = false;
     try {
@@ -945,6 +954,7 @@ export function useDesignerConfig({
       loadGeneration++;
       const formConfig = await Form.loadAll(true);
       formsFileHashes.value = formConfig.fileHashes || {};
+      templatedFiles.value = new Set(formConfig.templatedFiles || []);
       loadedFiles.value = new Set();
       // the forms read anew : their ids (form_0, ...) are given again, none of the cache kept
       parsedForms.clear();
@@ -1195,7 +1205,10 @@ export function useDesignerConfig({
   const canDesignForms = computed(() => store.profile?.options?.allowFormDesign !== false);
   const busyOrTemplated = computed(() => busy.value || configTemplated.value || !canDesignForms.value);
   // the form shown is a subform the user only uses (designAllForms off) : read only
-  const formReadOnly = computed(() => !!formMeta.value[currentForm.value]?.readOnly);
+  // or a form of a file that is a ytt template (isFormTemplated)
+  const formReadOnly = computed(
+    () => !!formMeta.value[currentForm.value]?.readOnly || isFormTemplated(currentForm.value),
+  );
 
   async function loadFormsRepos() {
     try {
@@ -1547,8 +1560,12 @@ export function useDesignerConfig({
       // the forms of the files read only, those files named : the others kept as they are on disk
       const { files, hashes } = savedFiles();
       if (combined) await Form.save(formConfig, savedHomes(), hashes, files);
-      // the forms files' hashes as saved : the next save's
-      if (combined) formsFileHashes.value = (await Form.loadAll(true)).fileHashes || {};
+      // the forms files' hashes as saved : the next save's (and which are ytt templates now)
+      if (combined) {
+        const stored = await Form.loadAll(true);
+        formsFileHashes.value = stored.fileHashes || {};
+        templatedFiles.value = new Set(stored.templatedFiles || []);
+      }
 
       applyBaseline(baseline); // the content that was actually POSTED is the new baseline
       // where the categories and the constants are now (a first file of their own made), once read
@@ -1743,6 +1760,7 @@ export function useDesignerConfig({
     canDesignForms,
     busyOrTemplated,
     formReadOnly,
+    isFormTemplated,
     loadFormsRepos,
     loadConfigMode,
     loadConfigTemplated,

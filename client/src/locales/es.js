@@ -3639,6 +3639,7 @@ export default {
     selectBackupFirst: 'Seleccione primero una copia de seguridad.',
     warnFormDuplicate: "El formulario '{name}' está duplicado",
     warnUniqueFormName: 'Cada formulario debe tener un nombre único.',
+    formTemplated: 'Solo lectura: este archivo es una plantilla ytt. Edita la plantilla.',
     subformReadOnly:
       'Solo lectura: un subformulario usado por uno de tus formularios, pero ninguno de tus roles está en sus roles.',
     warnEmptyFormName: 'Nombre de formulario vacío',

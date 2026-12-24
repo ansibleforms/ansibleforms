@@ -3630,6 +3630,7 @@ export default {
     selectBackupFirst: 'Selecteer eerst een back-up.',
     warnFormDuplicate: "Formulier '{name}' komt dubbel voor",
     warnUniqueFormName: 'Elk formulier moet een unieke naam hebben.',
+    formTemplated: 'Alleen-lezen: dit bestand is een ytt-sjabloon. Bewerk in plaats daarvan het sjabloon.',
     subformReadOnly:
       'Alleen-lezen: een subformulier dat een van je formulieren gebruikt, maar geen van je rollen staat in zijn rollen.',
     warnEmptyFormName: 'Lege formuliernaam',

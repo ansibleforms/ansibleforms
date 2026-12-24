@@ -3712,6 +3712,7 @@ export default {
     selectBackupFirst: 'Selecciona primer una còpia de seguretat.',
     warnFormDuplicate: "El formulari '{name}' té duplicats",
     warnUniqueFormName: 'Cada formulari ha de tenir un nom únic.',
+    formTemplated: 'Només lectura: aquest fitxer és una plantilla ytt. Edita la plantilla.',
     subformReadOnly:
       'Només lectura: un subformulari usat per un dels teus formularis, però cap dels teus rols no és als seus rols.',
     warnEmptyFormName: 'Nom de formulari buit',

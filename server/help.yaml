@@ -9130,7 +9130,7 @@
         
       **NOTE**: This feature has not been heavily tested and was added as an enhancement with no feedback after it was added.
       
-      **NOTE**: when using ytt, you must disable the designer, the designer will convert the yaml files to intermediate json and will drop the ytt syntax (which is yaml comments).
+      **NOTE**: the designer shows the result of a template, never the template. A forms file that is a ytt template is read only in the designer, and a save changing it is refused; the other forms files stay editable. A template in the configuration, or in a file of the roles, the categories or the constants, makes the whole designer read only.
 
         
       A `lib` directory needs to exist within the root directory and is automatically included for the ytt call.

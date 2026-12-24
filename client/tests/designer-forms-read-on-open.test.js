@@ -164,3 +164,23 @@ describe('the Designer reads a forms file when one of its forms is opened', () =
     expect(loadKeyFiles).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a forms file that is a ytt template (templatedFiles)', () => {
+  it('shows its forms read only, the other files stay editable', async () => {
+    Form.loadAll.mockImplementationOnce(async () => ({ ...index(), templatedFiles: ['\0other.yaml'] }));
+    const d = makeDesigner();
+    await d.loadForms();
+    expect(d.isFormTemplated(idOf(d, 'Other'))).toBe(true);
+    expect(d.isFormTemplated(idOf(d, 'Deploy'))).toBe(false);
+    d.currentForm.value = idOf(d, 'Deploy');
+    await settle();
+    expect(d.formReadOnly.value).toBe(false);
+    d.currentForm.value = idOf(d, 'Other');
+    await settle();
+    // read whole when it is opened, and still read only
+    expect(d.isFormRead(idOf(d, 'Other'))).toBe(true);
+    expect(d.formReadOnly.value).toBe(true);
+    // the designer itself is not
+    expect(d.busyOrTemplated.value).toBe(false);
+  });
+});

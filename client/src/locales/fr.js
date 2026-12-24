@@ -3712,6 +3712,7 @@ export default {
     selectBackupFirst: "Sélectionnez d'abord une sauvegarde.",
     warnFormDuplicate: "Le formulaire '{name}' est en double",
     warnUniqueFormName: 'Chaque formulaire doit avoir un nom unique.',
+    formTemplated: 'Lecture seule : ce fichier est un modèle ytt. Modifiez plutôt le modèle.',
     subformReadOnly:
       "Lecture seule : un sous-formulaire utilisé par l'un de vos formulaires, mais aucun de vos rôles ne figure dans ses rôles.",
     warnEmptyFormName: 'Nom de formulaire vide',

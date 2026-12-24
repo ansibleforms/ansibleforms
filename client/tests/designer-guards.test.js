@@ -61,7 +61,7 @@ describe('a read-only subform (designAllForms off)', () => {
   const body = (name) => fnBody(src, name);
 
   it('is never deleted nor moved, by its row, its menu or a drag', () => {
-    expect(body('function deleteForm(')).toMatch(/refusedReadOnly\(readOnlyForm\(id\)\)/);
+    expect(body('function deleteForm(')).toMatch(/refusedReadOnly\(readOnlyForm\(id\), isFormTemplated\(id\)\)/);
     expect(body('function onDragStart(')).toMatch(/if \(readOnlyForm\(id\)\) \{\s*event\.preventDefault\(\);/);
     expect(body('function ctxMoveToFile(')).toMatch(/refusedReadOnly\(readOnlyForm\(/);
     expect(src).toContain(':draggable="!readOnlyForm(n.id)"');
@@ -74,9 +74,11 @@ describe('a read-only subform (designAllForms off)', () => {
 
   it('keeps the file and the folder holding it : not renamed, moved nor deleted', () => {
     for (const fn of ['function ctxRenameFile(', 'function confirmDeleteFile(', 'function ctxMoveFileToFolder(']) {
-      expect(body(fn)).toMatch(/refusedReadOnly\(fileHoldsReadOnly\(source\)\)/);
+      expect(body(fn)).toMatch(/refusedReadOnly\(fileHoldsReadOnly\(source\), fileTemplated\(source\)\)/);
     }
-    expect(body('function confirmDeleteFolder(')).toMatch(/refusedReadOnly\(folderHoldsReadOnly\(folder\)\)/);
+    expect(body('function confirmDeleteFolder(')).toMatch(
+      /refusedReadOnly\(folderHoldsReadOnly\(folder\), folderTemplated\(folder\)\)/,
+    );
   });
 
   it('says it is read only on the Visual tab as on the YAML tab', () => {
@@ -84,5 +86,30 @@ describe('a read-only subform (designAllForms off)', () => {
     expect(notices.length).toBe(2);
     const visual = src.slice(src.indexOf('editorView === \'visual\'" class="designer-visual">'));
     expect(visual.indexOf('formReadOnly')).toBeLessThan(visual.indexOf('<AppFormVisualEditor'));
+  });
+});
+
+describe('a forms file that is a ytt template', () => {
+  const body = (name) => fnBody(src, name);
+
+  it('is read only as a read-only subform is, with its own note', () => {
+    expect(src).toMatch(/const readOnlyForm = \(id\) => [^;]*isFormTemplated\(id\);/);
+    expect(src.match(/t\(readOnlyNote\(isFormTemplated\(currentForm\)\)\)/g)?.length).toBe(2);
+  });
+
+  it('gets no form : added, duplicated, dropped, imported, nor a file renamed or moved over it', () => {
+    expect(body('function addForm(')).toMatch(/refusedTemplate\(file\)/);
+    expect(body('function ctxDuplicateForm(')).toMatch(/refusedReadOnly\(isFormTemplated\(srcId\), true\)/);
+    expect(body('function onDropOnFile(')).toMatch(/refusedTemplate\(targetSource\)/);
+    expect(body('function onDropOnForm(')).toMatch(/refusedTemplate\(targetMap\.source\)/);
+    expect(body('function doImport(')).toMatch(/refusedTemplate\(target\)/);
+    expect(body('function doRenameFile(')).toMatch(/refusedTemplate\(newName\)/);
+    expect(body('function doMoveFileToFolder(')).toMatch(/refusedTemplate\(newSource\)/);
+  });
+
+  it('is not changed by the toolbar : the pickers, an inserted constant, a paste', () => {
+    expect(src).toMatch(/const formOnly = [^;]*formReadOnly\.value;/);
+    expect(src).toMatch(/run: openInsertConstant,\s+disabled: [^}]*formReadOnly\.value/);
+    expect(src).toMatch(/textActions\([^\n]*formReadOnly\.value/);
   });
 });
