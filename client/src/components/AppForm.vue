@@ -1421,6 +1421,8 @@ function findVariableDependencies() {
     '__playbookRepository__',
     '__skipTags__',
     '__verbosity__',
+    // the job before, sent by the load action (onSuccess: load) to the form it opens
+    '__previous_jobid__',
   ];
 
   props.currentForm.fields.forEach((item) => {
