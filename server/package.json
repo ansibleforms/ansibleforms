@@ -87,7 +87,7 @@
     "@eslint/js": "^10.0.1",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "~10.17.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "nodemon": "~3.1.14",
     "vitest": "^5.1.2"
   },
