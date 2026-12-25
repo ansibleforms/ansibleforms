@@ -53,7 +53,7 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
-    "eslint-plugin-vue": "^10.13.0",
+    "eslint-plugin-vue": "^10.14.0",
     "globals": "^17.15.1",
     "happy-dom": "^21.0.4",
     "nodemon": "^3.1.14",
