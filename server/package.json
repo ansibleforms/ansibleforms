@@ -32,7 +32,7 @@
     "@prometheus-io/client": "~0.16.1",
     "acorn": "~8.19.2",
     "ajv": "~8.20.0",
-    "axios": "~1.22.0",
+    "axios": "~1.23.0",
     "bcrypt": "~6.0.0",
     "cert-info": "~1.5.1",
     "connect-history-api-fallback": "~2.0.0",
