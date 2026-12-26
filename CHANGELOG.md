@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.13.1](https://github.com/ansibleforms/ansibleforms/compare/7.13.0...7.13.1) (2026-12-26)
+
+
+### Fixed
+
+* accept the documented field name __previous_jobid__ ([#1874](https://github.com/ansibleforms/ansibleforms/issues/1874)) ([fb9e334](https://github.com/ansibleforms/ansibleforms/commit/fb9e334e835c227eac443465740cc4cc3122783d)), refs [#1858](https://github.com/ansibleforms/ansibleforms/issues/1858)
+* keep a job launched while its runner connects running ([#1871](https://github.com/ansibleforms/ansibleforms/issues/1871)) ([94ba4ce](https://github.com/ansibleforms/ansibleforms/commit/94ba4ce5d467d68b42e8e40ec4dfae170690c95b)), refs [#1852](https://github.com/ansibleforms/ansibleforms/issues/1852)
+* keep a renamed runner's jobs under its new name ([#1878](https://github.com/ansibleforms/ansibleforms/issues/1878)) ([2794c7e](https://github.com/ansibleforms/ansibleforms/commit/2794c7e9dec521aacf479cdfe01d62bfcdb6e1de)), refs [#1863](https://github.com/ansibleforms/ansibleforms/issues/1863)
+* keep an execution environment usable when old jobs are removed ([#1869](https://github.com/ansibleforms/ansibleforms/issues/1869)) ([6516d0b](https://github.com/ansibleforms/ansibleforms/commit/6516d0b3e734af5b04fe99a4b2aede62b39789e0)), refs [#1853](https://github.com/ansibleforms/ansibleforms/issues/1853)
+* keep the AWX token and mail login when restoring an older backup ([#1873](https://github.com/ansibleforms/ansibleforms/issues/1873)) ([311e479](https://github.com/ansibleforms/ansibleforms/commit/311e479565add31a021ff5f0df4978d21a680a24)), refs [#1860](https://github.com/ansibleforms/ansibleforms/issues/1860)
+* keep the source of an execution environment's collections ([#1875](https://github.com/ansibleforms/ansibleforms/issues/1875)) ([c625f9e](https://github.com/ansibleforms/ansibleforms/commit/c625f9e3eed6b784401c1e2bae451ec9b3108d09)), refs [#1854](https://github.com/ansibleforms/ansibleforms/issues/1854)
+* keep the working SSH key when an invalid one is saved ([#1868](https://github.com/ansibleforms/ansibleforms/issues/1868)) ([09b4386](https://github.com/ansibleforms/ansibleforms/commit/09b438634b3c31eb6b531cd6b4f3b90bcce21d41)), refs [#1862](https://github.com/ansibleforms/ansibleforms/issues/1862)
+* let a paused job be ticked without the right to delete jobs ([#1866](https://github.com/ansibleforms/ansibleforms/issues/1866)) ([e16d60a](https://github.com/ansibleforms/ansibleforms/commit/e16d60a476d0c9a788aa4f7cc6b028668747bda2)), refs [#1856](https://github.com/ansibleforms/ansibleforms/issues/1856)
+* never overwrite a ytt template from the Designer ([#1870](https://github.com/ansibleforms/ansibleforms/issues/1870)) ([00aa344](https://github.com/ansibleforms/ansibleforms/commit/00aa3444669a847ea028d956847c58a2374fdf0b))
+* send the notification of a job that ends abandoned ([#1879](https://github.com/ansibleforms/ansibleforms/issues/1879)) ([114bf43](https://github.com/ansibleforms/ansibleforms/commit/114bf43fb831567d1e3b995299e3169411e1f32f)), refs [#1855](https://github.com/ansibleforms/ansibleforms/issues/1855)
+
+
+### Changed
+
+* a local user's username is read only, it was never saved ([aaba964](https://github.com/ansibleforms/ansibleforms/commit/aaba96406a5c7e4b741c7d55d3c3e101eb12a0a6))
+* a runner token no longer needs a server address ([bec29d4](https://github.com/ansibleforms/ansibleforms/commit/bec29d478a69b2cf6e969431a8a2a760d025f9b0))
+* Abort is offered for a workflow waiting for an approval ([5ed5d3e](https://github.com/ansibleforms/ansibleforms/commit/5ed5d3e62f1d316f3e34a6d63d74def3da8a36ea))
+* Manage builders lets a role add, change and approve builders ([bec29d4](https://github.com/ansibleforms/ansibleforms/commit/bec29d478a69b2cf6e969431a8a2a760d025f9b0))
+* Portuguese and Catalan use one word for each thing ([d19dd69](https://github.com/ansibleforms/ansibleforms/commit/d19dd69a35dcb96e9a31b6d3002fdb509d1b05b8))
+
+
+### Security
+
+* keep no password of list rows and subforms in stored jobs ([#1872](https://github.com/ansibleforms/ansibleforms/issues/1872)) ([7f824b8](https://github.com/ansibleforms/ansibleforms/commit/7f824b88b771b89ec90fd091918d689f50033aef)), refs [#1865](https://github.com/ansibleforms/ansibleforms/issues/1865)
+* nodemailer 10.6.10, a crafted address can no longer send mail to another domain ([e4689d2](https://github.com/ansibleforms/ansibleforms/commit/e4689d29f0a3a0bff6ff8356a61bb0edc49c9f16))
+
 ## [7.13.0](https://github.com/ansibleforms/ansibleforms/compare/7.12.0...7.13.0) (2026-12-24)
 
 
