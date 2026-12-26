@@ -34,31 +34,25 @@ On a Linux server, run the installer and answer its questions:
 curl -fsSL https://ansibleforms.com/install | sh
 ```
 
-It installs a controller with its database and a runner, or a runner alone, on Docker, Podman or Kubernetes.
-
-Run again, it finds an AnsibleForms already installed and upgrades it.
-
-The [installation guide](https://ansibleforms.com/installation) covers every option. The setups it uses also deploy by hand:
-
-| Setup | Repository |
-|---|---|
-| Docker Compose | [ansibleforms/docker](https://github.com/ansibleforms/docker) |
-| Kubernetes (Helm) | [ansibleforms/helm-charts](https://github.com/ansibleforms/helm-charts) |
-
 ## Release lines
 
 Only the newest release of 7, from the `main` branch, gets features and fixes. AnsibleForms 6 is no longer maintained: it gets no
 releases, no backports and no security fixes. Coming from 6, read [Upgrading to 7](https://ansibleforms.com/upgrade-7) first.
 
-## Deployment topology
+## The AnsibleForms ecosystem
 
-One container is enough: with `AF_ROLE` unset it serves the web app and runs the background work
-(schema, seed, schedules, backups, repository syncs, cleanups). Playbooks run on any number of runners;
-templates and jobs run on the AWX, Semaphore, Rundeck and Jenkins servers set up as runners.
+The repositories that make up AnsibleForms:
 
-To scale out or for high availability, split it: controller nodes (`AF_ROLE=controller`) behind a load balancer and a
-worker (`AF_ROLE=worker`), all from the same image, on one database and one shared volume. A second worker
-waits and takes over when the first stops; [ansibleforms/docker](https://github.com/ansibleforms/docker/tree/main/scale) has a compose file.
+| Repository | Description |
+| ---------- | ----------- |
+| [ansibleforms](https://github.com/ansibleforms/ansibleforms) | The Controller: self-service forms, Designer, REST API and jobs |
+| [installer](https://github.com/ansibleforms/installer) | Installs or upgrades a Controller, Runner or Builder in one command |
+| [docker](https://github.com/ansibleforms/docker) | Docker Compose setup for the Controller, with MySQL and samples |
+| [helm-charts](https://github.com/ansibleforms/helm-charts) | Helm chart for the Controller and its database on Kubernetes |
+| [runner](https://github.com/ansibleforms/runner) | The Runner: runs the Controller's playbooks and workflows in containers |
+| [builder](https://github.com/ansibleforms/builder) | The Builder: builds the Ansible execution environments |
+| [rte](https://github.com/ansibleforms/rte) | Ready-made Ansible execution environments (RTE): base, core and full |
+| [website](https://github.com/ansibleforms/website) | Source of the documentation at ansibleforms.com |
 
 ## Contributing
 
