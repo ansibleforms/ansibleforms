@@ -66,6 +66,7 @@ const SETTINGS_LISTS = [
   'backups',
   'labels',
   'builders',
+  'storage',
 ];
 // the lists whose own address takes a word after it (their route's :tab?) : a record's address
 // only when that word is one of its records' (a disclaimer's number, a backup's 14 digits) ;
@@ -223,7 +224,6 @@ const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   status: ['search', 'refreshStatus'],
   summary: ['search', 'refreshStatus'],
-  resources: ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],
@@ -245,6 +245,10 @@ const SETTINGS_SHAPES = {
   topology: { shape: 'topology', bare: true, fill: true },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
   'server-log': { shape: 'log', count: 60 },
+  // now, today and their last days (AppUsageHistory)
+  compute: { shape: 'usage', list: 'compute', bare: true },
+  memory: { shape: 'usage', list: 'memory', bare: true },
+  network: { shape: 'usage', list: 'network', bare: true },
 };
 
 /**
@@ -316,6 +320,8 @@ function settingsPage(words, path, section, t, locale) {
       buttons: page === 'audit-log' ? AUDIT_BUTTONS : listControls(page),
       // the audit log's filters, at the row's left (af-filter-group)
       filters: page === 'audit-log' ? AUDIT_FILTERS : null,
+      // the Storage page's figures and its chart, above its table
+      above: page === 'storage' ? [{ shape: 'figures', count: 4, bars: true }, { shape: 'days' }] : null,
       // its own columns, as many rows as it had (lib/listSkeleton.js)
       parts: [listTable(page)],
     };
@@ -336,7 +342,7 @@ function settingsPage(words, path, section, t, locale) {
     tabs,
     tabItems: tabs ? tabItems : null,
     tabActive: Math.max(0, openAt),
-    buttons: tabList || SETTINGS_CONTROLS[page] || null,
+    buttons: tabList || SETTINGS_CONTROLS[page] || listControls(page),
     // the server log's day and search, at the row's left
     filters: !tabList && page === 'server-log' ? logFilters(typeof locale === 'string' ? locale : locale?.value) : null,
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],

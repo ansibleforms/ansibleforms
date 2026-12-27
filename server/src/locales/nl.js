@@ -76,6 +76,8 @@ export default {
     failedResources: "Kan de resources van de server niet lezen",
     failedTopology: "Kan de topologie niet lezen",
     failedSummary: "Kan de samenvatting niet lezen",
+    failedNetwork: "Kan de verzoeken niet lezen",
+    failedStorage: "Kan de mappen niet meten",
   },
   config: {
     failedGetFormsList: "Kan formulierlijst niet ophalen",

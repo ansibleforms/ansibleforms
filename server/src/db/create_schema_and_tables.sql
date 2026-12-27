@@ -1053,6 +1053,74 @@ CREATE TABLE `job_checkpoints` (
   PRIMARY KEY (`job_id`, `host`, `kind`, `name`),
   CONSTRAINT `FK_job_checkpoints_jobs` FOREIGN KEY (`job_id`) REFERENCES `jobs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- the disk the app writes to, day by day (models/diskUsage.model.js ; keep in sync with
+-- src/db/create_disk_usage_table.sql)
+DROP TABLE IF EXISTS `disk_usage`;
+CREATE TABLE `disk_usage` (
+  -- one row a day : how full the disk was when last measured in it, at the database's calendar
+  `day` date NOT NULL,
+  `total_bytes` bigint(20) NOT NULL,
+  `used_bytes` bigint(20) NOT NULL,
+  PRIMARY KEY (`day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- the persistent folders, day by day (models/diskUsage.model.js ; keep in sync with
+-- src/db/create_folder_usage_table.sql)
+DROP TABLE IF EXISTS `folder_usage`;
+CREATE TABLE `folder_usage` (
+  -- one row a day : the persistent folders as last measured in it, at the database's calendar
+  `day` date NOT NULL,
+  -- what lib/storage.js measured, as JSON : [{ name, path, bytes, files, changedAt, ... }]
+  `folders` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- the processor, the memory and the requests, hour by hour (models/usageHour.model.js ; keep in sync
+-- with src/db/create_resource_hours_table.sql and create_request_hours_table.sql)
+DROP TABLE IF EXISTS `resource_hours`;
+CREATE TABLE `resource_hours` (
+  -- one row per node and hour (its start, UTC) : what the processor and the memory were, minute by minute
+  `hour` datetime NOT NULL,
+  `node` varchar(250) NOT NULL,
+  -- how many minutes were measured in it, and their averages added up (percentages)
+  `minutes` int(11) NOT NULL,
+  `cpu_sum` double NOT NULL,
+  `memory_sum` double NOT NULL,
+  `app_memory_sum` double NOT NULL,
+  -- its highest minute, and when
+  `cpu_highest` double NOT NULL,
+  `cpu_highest_at` datetime NOT NULL,
+  `memory_highest` double NOT NULL,
+  `memory_highest_at` datetime NOT NULL,
+  -- the minutes the processor was over 90 %
+  `busy_minutes` int(11) NOT NULL,
+  -- its last minute, and when
+  `cpu_last` double NOT NULL,
+  `memory_last` double NOT NULL,
+  `last_at` datetime NOT NULL,
+  PRIMARY KEY (`hour`, `node`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+DROP TABLE IF EXISTS `request_hours`;
+CREATE TABLE `request_hours` (
+  -- one row per hour (its start, UTC), node, way and path or host : the HTTP requests
+  `hour` datetime NOT NULL,
+  -- in (the server got it) or out (it made it)
+  `way` varchar(3) NOT NULL,
+  -- the path asked for, without its query and ids, or the host asked ; empty for the ones beyond the
+  -- most told apart in an hour
+  `name` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `node` varchar(250) NOT NULL,
+  `requests` int(11) NOT NULL,
+  `failed` int(11) NOT NULL,
+  -- those timed, and how long they took together
+  `ended` int(11) NOT NULL,
+  `ms` double NOT NULL,
+  -- the slowest one
+  `highest_ms` double NOT NULL DEFAULT 0,
+  PRIMARY KEY (`hour`, `way`, `name`, `node`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
 -- the phases a traced job went through, until its trace is sent (lib/tracing.js) ; empty with
 -- tracing off (keep in sync with src/db/create_job_trace_marks_table.sql ; it references jobs)
 DROP TABLE IF EXISTS `job_trace_marks`;

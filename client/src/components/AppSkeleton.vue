@@ -58,6 +58,12 @@ function followsShown(path) {
 /*             'topology' the Topology's graph : the controller,  */
 /*                      then the runners and builders, as many    */
 /*                      cards as the last time                    */
+/*             'figures' a row of cards, each a label, a number   */
+/*                      and a small line (Insights, Storage)      */
+/*             'days'   a chart by day in its card (the same)     */
+/*             'insight', 'usage' an Insights page (AppInsight),  */
+/*                      a Resources one (AppUsageHistory) :       */
+/*                      figures, a chart, a table                 */
 /*             'facts'  a job's heading and its framed facts      */
 /*             'output' a job's output panel : its toolbar, then  */
 /*                      numbered lines                            */
@@ -135,6 +141,10 @@ function followsShown(path) {
 /*      help: Boolean - for 'form' : each field as a settings     */
 /*              page's, its box with its icon's part, its value,  */
 /*              its help line (two now and then) under it         */
+/*      bars: Boolean - for 'figures' : a bar under every number  */
+/*              (the Resources pages)                             */
+/*      list: String - for 'insight' : its table's list           */
+/*              (lib/listSkeleton.js)                             */
 /*      tableColumns: Array - for 'table' : the list's own columns */
 /*              (lib/jobsTableSkeleton.js JOBS_COLUMNS), each     */
 /*              { width, head, cell, align, kind } : its width in */
@@ -175,6 +185,8 @@ const props = defineProps({
   widths: { type: Array, default: null },
   toolbar: { type: Boolean, default: false },
   columns: { type: String, default: '' },
+  bars: { type: Boolean, default: false },
+  list: { type: String, default: null },
   tableColumns: { type: Array, default: null },
   help: { type: Boolean, default: false },
   tabs: { type: Array, default: null },
@@ -289,6 +301,8 @@ const LABELS = ['7rem', '10rem', '6rem', '9rem', '12rem', '8rem', '5.5rem', '11r
 const label = (i) => LABELS[i % LABELS.length];
 // a tab's word : its width in pixels when given (widths, as its label makes it), else a usual one
 const tabWidth = (i) => (props.widths?.[i - 1] ? `${props.widths[i - 1]}px` : label(i + 5));
+// an Insights page's figures : the runs' have one more (their wait for a runner)
+const insightFigures = computed(() => (props.list === 'statistics' ? 5 : 4));
 // a title line's buttons : Save last, Delete before it, the page's own actions first (Test
 // connection, Change password) wider
 const button = (i) => (i === props.count ? '5.5rem' : i === props.count - 1 ? '6.5rem' : '10.5rem');
@@ -694,6 +708,51 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
               </div>
             </template>
           </div>
+        </div>
+      </div>
+    </div>
+    <!-- a row of figures (AppInsightFigure), a card each -->
+    <div v-else-if="shape === 'figures'" class="af-insight-figures" :style="{ '--af-figures': count }">
+      <div v-for="i in count" :key="i" class="card">
+        <div class="card-body">
+          <div>
+            <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 60%"></div></div>
+            <div class="af-insight-figure"><div class="af-sk" style="width: 4rem; height: 1.75rem"></div></div>
+            <div v-if="bars" class="af-sk af-insight-bar" style="height: 0.625rem"></div>
+            <div class="af-insight-versus d-flex align-items-center">
+              <div class="af-sk af-sk-cell" style="width: 80%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- a chart by day (AppDayChart) in its card -->
+    <div v-else-if="shape === 'days'" class="card">
+      <div class="card-body">
+        <!-- its title, its legend (one part has none), its bars : AppDayChart's heights -->
+        <div class="af-sk" style="width: 9rem; height: 1.2rem; margin-bottom: 0.5rem"></div>
+        <div
+          v-if="list !== 'host-changes'"
+          class="af-sk"
+          style="width: 14rem; height: 1.21875rem; margin-bottom: 1rem"
+        ></div>
+        <div class="af-sk" style="height: 12.375rem"></div>
+      </div>
+    </div>
+    <!-- an Insights page (AppInsight) : its figures, its chart and its table ; a Resources page's
+         (AppUsageHistory) the same -->
+    <div v-else-if="['insight', 'usage'].includes(shape)" class="af-insight">
+      <AppSkeleton shape="figures" :count="insightFigures" :bars="shape === 'usage'" :delay="0" />
+      <AppSkeleton shape="days" :list="list" :delay="0" />
+      <div class="card">
+        <div class="card-body">
+          <AppSkeleton
+            shape="table"
+            :delay="0"
+            :count="Math.min(10, listSkeletonRows(list))"
+            :tableColumns="listColumns(list)"
+            :empty="listIsEmpty(list)"
+          />
         </div>
       </div>
     </div>

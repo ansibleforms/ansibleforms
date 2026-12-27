@@ -62,7 +62,10 @@ const systemTask = () => import('@/pages/system-task.vue');
 const settings = () => import('@/pages/admin/settings.vue');
 const status = () => import('@/pages/admin/status.vue');
 const summary = () => import('@/pages/admin/summary.vue');
-const resources = () => import('@/pages/admin/resources.vue');
+const compute = () => import('@/pages/admin/compute.vue');
+const memory = () => import('@/pages/admin/memory.vue');
+const network = () => import('@/pages/admin/network.vue');
+const storage = () => import('@/pages/admin/storage.vue');
 const topology = () => import('@/pages/admin/topology.vue');
 const secretStores = () => import('@/pages/admin/secretStores.vue');
 const secretStore = () => import('@/pages/admin/secret-store.vue');
@@ -438,9 +441,27 @@ const routes = [
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   {
-    path: '/observability/resources',
-    name: '/observability/resources',
-    component: resources,
+    path: '/observability/compute',
+    name: '/observability/compute',
+    component: compute,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/memory',
+    name: '/observability/memory',
+    component: memory,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/network',
+    name: '/observability/network',
+    component: network,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/storage',
+    name: '/observability/storage',
+    component: storage,
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   {

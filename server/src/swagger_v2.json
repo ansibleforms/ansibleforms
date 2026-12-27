@@ -4887,7 +4887,7 @@
         "tags": [
           "system"
         ],
-        "summary": "The server's resources (Resources page)",
+        "summary": "The server's resources (Compute and Memory pages)",
         "description": "The processor, memory and disk used on the server that answers, and its last ten minutes, a sample every 5 seconds. In a container with limits of its own, its use of those. Requires settings access or showObservability.",
         "security": [
           {
@@ -4931,6 +4931,13 @@
                         "limited": {
                           "type": "boolean",
                           "description": "The container has a limit of its own"
+                        },
+                        "load": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "description": "The load average of 1, 5 and 15 minutes"
                         }
                       }
                     },
@@ -4952,6 +4959,11 @@
                         "limited": {
                           "type": "boolean",
                           "description": "The container has a limit of its own"
+                        },
+                        "swapBytes": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "The swap used"
                         }
                       }
                     },
@@ -4981,6 +4993,36 @@
                         }
                       }
                     },
+                    "process": {
+                      "type": "object",
+                      "description": "AnsibleForms itself",
+                      "properties": {
+                        "usedBytes": {
+                          "type": "integer"
+                        },
+                        "externalBytes": {
+                          "type": "integer",
+                          "description": "Its buffers, outside the heap"
+                        },
+                        "heapUsedBytes": {
+                          "type": "integer"
+                        },
+                        "heapTotalBytes": {
+                          "type": "integer",
+                          "description": "What the heap has reserved"
+                        },
+                        "heapLimitBytes": {
+                          "type": "integer"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "node": {
+                          "type": "string"
+                        }
+                      }
+                    },
                     "history": {
                       "type": "array",
                       "items": {
@@ -4997,6 +5039,22 @@
                           "memory": {
                             "type": "number",
                             "description": "Percent"
+                          },
+                          "appCpu": {
+                            "type": "number",
+                            "description": "AnsibleForms' share of the processors, percent"
+                          },
+                          "thread": {
+                            "type": "number",
+                            "description": "How busy its main thread was, percent"
+                          },
+                          "appMemory": {
+                            "type": "number",
+                            "description": "Its share of the memory, percent"
+                          },
+                          "heap": {
+                            "type": "number",
+                            "description": "Its heap, percent of its limit"
                           }
                         }
                       }
@@ -5812,6 +5870,582 @@
           },
           "503": {
             "description": "No node runs the system tasks: no process holds the worker lock"
+          }
+        }
+      }
+    },
+    "/system/network": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The HTTP requests (Network page)",
+        "description": "The HTTP requests the server that answers got and made in the last hour, counted since its start. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "everySeconds": {
+                      "type": "integer"
+                    },
+                    "incoming": {
+                      "type": "object",
+                      "properties": {
+                        "perMinute": {
+                          "type": "integer"
+                        },
+                        "underWay": {
+                          "type": "integer"
+                        },
+                        "requests": {
+                          "type": "integer",
+                          "description": "In the last hour"
+                        },
+                        "failed": {
+                          "type": "integer",
+                          "description": "Answered with a status of 500 and over"
+                        },
+                        "averageMs": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "top": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "requests": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "history": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "perMinute": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "outgoing": {
+                      "type": "object",
+                      "properties": {
+                        "perMinute": {
+                          "type": "integer"
+                        },
+                        "underWay": {
+                          "type": "integer"
+                        },
+                        "requests": {
+                          "type": "integer",
+                          "description": "In the last hour"
+                        },
+                        "failed": {
+                          "type": "integer",
+                          "description": "No answer, or a status of 400 and over"
+                        },
+                        "averageMs": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "top": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "requests": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "history": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "perMinute": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/resources/hours": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The processor and the memory by the hour (Compute and Memory pages)",
+        "description": "A row per hour and node, kept for 90 days. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The first hour, 92 days ago at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "node": {
+                            "type": "string"
+                          },
+                          "minutes": {
+                            "type": "integer",
+                            "description": "Those measured in the hour"
+                          },
+                          "busyMinutes": {
+                            "type": "integer",
+                            "description": "Those the processor was over 90 %"
+                          },
+                          "cpu": {
+                            "type": "object",
+                            "properties": {
+                              "average": {
+                                "type": "number",
+                                "description": "In percent"
+                              },
+                              "highest": {
+                                "type": "number",
+                                "description": "Its highest minute, in percent"
+                              },
+                              "highestAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "now": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Its last minute ; none for a node that no longer says"
+                              }
+                            }
+                          },
+                          "memory": {
+                            "type": "object",
+                            "properties": {
+                              "average": {
+                                "type": "number",
+                                "description": "In percent"
+                              },
+                              "highest": {
+                                "type": "number",
+                                "description": "Its highest minute, in percent"
+                              },
+                              "highestAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "now": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Its last minute ; none for a node that no longer says"
+                              }
+                            }
+                          },
+                          "appMemory": {
+                            "type": "number",
+                            "description": "What AnsibleForms took of the memory, on average"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/network/hours": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The HTTP requests by the hour (Network page)",
+        "description": "Those of every node, kept for 90 days. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The first hour, 92 days ago at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "way": {
+                            "type": "string",
+                            "enum": [
+                              "in",
+                              "out"
+                            ],
+                            "description": "in: the server got it, out: it made it"
+                          },
+                          "requests": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "ended": {
+                            "type": "integer",
+                            "description": "Those timed"
+                          },
+                          "ms": {
+                            "type": "integer",
+                            "description": "How long they took together"
+                          },
+                          "highestMs": {
+                            "type": "integer",
+                            "description": "How long the slowest one took, 0 when none was timed"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/network/requests": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The paths and the hosts requested (Network page)",
+        "description": "Those of a period, the most requested first, 1000 at most. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The start of the period"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Its end ; now without one"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "names": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "way": {
+                            "type": "string",
+                            "enum": [
+                              "in",
+                              "out"
+                            ],
+                            "description": "in: the server got it, out: it made it"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The path, without its query and ids, or the host ; empty for those not told apart"
+                          },
+                          "requests": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "averageMs": {
+                            "type": "integer",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/storage": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The disk and the persistent folders (Storage page)",
+        "description": "How full the disk the app writes to is, and the size of each persistent folder, the biggest first, measured in the last 5 minutes. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fresh",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: measured again first"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The folders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "disk": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "description": "A folder of the disk the app writes to"
+                        },
+                        "totalBytes": {
+                          "type": "integer",
+                          "description": "Its size"
+                        },
+                        "usedBytes": {
+                          "type": "integer",
+                          "description": "Used"
+                        },
+                        "freeBytes": {
+                          "type": "integer",
+                          "description": "Free for the app"
+                        },
+                        "usedPercent": {
+                          "type": "number",
+                          "description": "The share used"
+                        }
+                      }
+                    },
+                    "history": {
+                      "type": "array",
+                      "description": "The disk in the last 30 days, the oldest first, as last measured in each ; a day the app was off has none",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "totalBytes": {
+                            "type": "integer"
+                          },
+                          "usedBytes": {
+                            "type": "integer"
+                          },
+                          "folders": {
+                            "type": "array",
+                            "description": "The persistent folders as last measured that day, as folders ; none when they were not",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "measuredAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "bytes": {
+                            "type": "integer"
+                          },
+                          "files": {
+                            "type": "integer"
+                          },
+                          "changedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "partial": {
+                            "type": "boolean",
+                            "description": "A part of it could not be read"
+                          },
+                          "diskBytes": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "freeBytes": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "diskPercent": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "Its share of its disk"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
           }
         }
       }

@@ -73,6 +73,8 @@ export default {
     failedResources: "Failed to read the server's resources",
     failedTopology: "Failed to read the topology",
     failedSummary: "Failed to read the summary",
+    failedNetwork: "Failed to read the requests",
+    failedStorage: "Failed to measure the folders",
   },
   config: {
     failedGetFormsList: "Failed to get forms list",

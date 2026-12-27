@@ -213,7 +213,7 @@ const attention = computed(() => {
       key: 'disk',
       text: t('summaryPage.diskFull'),
       detail: `${number(Math.round(disk.usedPercent))} %`,
-      to: '/observability/resources',
+      to: '/observability/storage',
     },
     // the other checks of the Status page : a line for each problem, one for all the warnings
     ...errors.map((c) => ({

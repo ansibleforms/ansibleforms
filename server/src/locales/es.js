@@ -74,6 +74,8 @@ export default {
     failedResources: "No se pudieron leer los recursos del servidor",
     failedTopology: "No se pudo leer la topología",
     failedSummary: "No se pudo leer el resumen",
+    failedNetwork: "No se pudieron leer las peticiones",
+    failedStorage: "No se pudieron medir las carpetas",
   },
   config: {
     failedGetFormsList: "Error al obtener la lista de formularios",

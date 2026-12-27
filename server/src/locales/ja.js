@@ -74,6 +74,8 @@ export default {
     failedResources: "サーバーのリソースを読み取れませんでした",
     failedTopology: "トポロジーを読み取れませんでした",
     failedSummary: "概要を読み取れませんでした",
+    failedNetwork: "リクエストを読み取れませんでした",
+    failedStorage: "フォルダーを測定できませんでした",
   },
   config: {
     failedGetFormsList: "フォーム一覧の取得に失敗しました",

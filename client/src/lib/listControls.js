@@ -46,6 +46,11 @@ const LISTS = {
   stored: { buttons: [add('settings.storedJobs.label', 'storedJobs')] },
   // the system tasks : read only, nothing to add or tick
   system: { buttons: [], selectable: false },
+  // the Resources pages : read only
+  storage: { buttons: ['refreshStatus'], selectable: false },
+  compute: { buttons: ['refreshStatus'], selectable: false },
+  memory: { buttons: ['refreshStatus'], selectable: false },
+  network: { buttons: ['refreshStatus'], selectable: false },
   // the lists in a tab of a page : by the page's word and the tab's
   'ssh/known-hosts': { buttons: [add('settings.knownhosts.label', 'knownHosts')] },
 };

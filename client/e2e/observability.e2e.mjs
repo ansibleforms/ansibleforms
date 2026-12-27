@@ -10,7 +10,8 @@ test('the observability alone : its overview, no log, no setting', async ({ page
   await expect(header(page).getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0);
   await header(page).getByRole('link', { name: 'Observability', exact: true }).click();
   await expect(page).toHaveURL(/\/observability\/summary$/);
-  await expect(menu(page)).toHaveText([/Summary/, /Topology/, /Resources/, /Status/]);
+  await expect(menu(page)).toContainText([/Summary/, /Topology/, /Status/]);
+  await expect(menu(page).filter({ hasText: /log$/ })).toHaveCount(0);
   // a page of the settings, a log : not for them
   for (const address of ['/settings/general', '/observability/server-log']) {
     await page.goto(address);

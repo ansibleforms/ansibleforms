@@ -78,6 +78,8 @@ export default {
     failedResources: "Échec de la lecture des ressources du serveur",
     failedTopology: "Échec de la lecture de la topologie",
     failedSummary: "Échec de la lecture du résumé",
+    failedNetwork: "Échec de la lecture des requêtes",
+    failedStorage: "Échec de la mesure des dossiers",
   },
   config: {
     failedGetFormsList: "Echec de la recuperation de la liste des formulaires",

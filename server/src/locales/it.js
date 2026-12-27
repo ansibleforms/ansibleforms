@@ -73,6 +73,8 @@ export default {
     failedResources: "Lettura delle risorse del server non riuscita",
     failedTopology: "Lettura della topologia non riuscita",
     failedSummary: "Lettura del riepilogo non riuscita",
+    failedNetwork: "Impossibile leggere le richieste",
+    failedStorage: "Impossibile misurare le cartelle",
   },
   config: {
     failedGetFormsList: "Impossibile ottenere l'elenco dei moduli",
