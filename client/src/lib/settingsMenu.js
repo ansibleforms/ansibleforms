@@ -122,6 +122,7 @@ export function observabilityMenu(t) {
         { title: t('sidebar.topology'), icon: 'sitemap', link: '/observability/topology' },
         { title: t('sidebar.status'), icon: 'heart-pulse', link: '/observability/status' },
       ],
+      // (how it did over the last days : the Insights, under it)
     },
     {
       // What the last days come to : the runs, what they changed, what failed, the notifications sent
@@ -133,8 +134,8 @@ export function observabilityMenu(t) {
         { title: t('sidebar.deliveries'), icon: 'paper-plane', link: '/observability/deliveries' },
       ],
     },
+    // What the server uses to do it : its processor and memory, its requests, its folders
     {
-      // What the server uses to do it : its processor and memory, its requests, its folders
       title: t('sidebar.sections.resources'),
       items: [
         { title: t('sidebar.compute'), icon: 'microchip', link: '/observability/compute' },

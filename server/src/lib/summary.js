@@ -85,14 +85,14 @@ export async function describeSummary(user, since, until) {
   if (day) {
     const [jobs, kept] = await Promise.all([
       Job.summary(user, day.from, day.to),
-      part("the oldest job", keptSince(user)),
+      part("the oldest job", keptSince()),
     ]);
     return { since: day.from.toISOString(), kept, ...jobs, failures: null, runners: null, repositories: null, disk: null };
   }
   const start = dayStart(since);
   const [jobs, kept, failures, topology, repositories, disk] = await Promise.all([
     Job.summary(user, start),
-    part("the oldest job", keptSince(user)),
+    part("the oldest job", keptSince()),
     part("the latest failures", describeLatestFailures(user)),
     part("the runners", describeTopology()),
     part("the repositories", Repository.findFailed()),

@@ -70,7 +70,7 @@ function loadWeek(refresh = false) {
 // the runners, and what the server uses
 const SYSTEM_MS = 30000;
 const capacity = useLiveRead('/api/v2/system/capacity', {
-  failedText: () => t('capacityPage.failedLoad'),
+  failedText: () => t('summaryPage.capacityFailed'),
   everyMs: () => SYSTEM_MS,
 });
 const resources = useLiveRead('/api/v2/system/resources', {
@@ -115,8 +115,18 @@ const ready = computed(() => todayReady.value && read(week) && read(capacity) &&
 const number = (n) => new Intl.NumberFormat(locale.value).format(n);
 const percent = (share) =>
   new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 }).format(share);
-// a page is a link only for who may open it
-const linkTo = (path) => (mayOpen(path, store.profile?.options) ? path : null);
+// a page is a link only for who may open it ; the page that says it where one of its own is not there
+const INSTEAD = {
+  '/observability/runners': '/observability/topology',
+  '/observability/compute': '/observability/resources',
+  '/observability/memory': '/observability/resources',
+  '/observability/storage': '/observability/resources',
+};
+const isPage = (path) => router.resolve(path).name !== '/unknown';
+const linkTo = (path) => {
+  const to = isPage(path) ? path : INSTEAD[path];
+  return to && isPage(to) && mayOpen(to, store.profile?.options) ? to : null;
+};
 
 // (the jobs waiting for approval have their own number, under it)
 const attention = computed(() => {
@@ -195,7 +205,8 @@ const noticeClosed = ref(false);
 
 // ─── the last seven days ──────────────────────────────────────────────────────
 
-const WEEK_PAGE = `/observability/statistics?days=${WEEK_DAYS}`;
+const weekPage = computed(() => linkTo('/observability/statistics') && `/observability/statistics?days=${WEEK_DAYS}`);
+const failuresPage = computed(() => linkTo('/observability/host-failures'));
 const parts = computed(() => outcomeParts(t));
 const byDay = computed(() => countsByDay(week.data.value?.hours || [], OUTCOMES, WEEK_DAYS));
 const figures = computed(() => {
@@ -254,36 +265,36 @@ const system = computed(() => {
       key: 'runners',
       icon: 'rocket',
       title: t('sidebar.runners'),
-      to: '/observability/runners',
+      to: linkTo('/observability/runners'),
       hint: t('topologyPage.connected', { n: number(connected), total: number(runners.length) }),
       value: capacity.data.value ? `${number(connected)} / ${number(runners.length)}` : '–',
       percent: runners.length ? (connected / runners.length) * 100 : null,
       level: connected < runners.length ? 'error' : 'ok',
-      badge: t('capacityPage.disconnected'),
+      badge: t('summaryPage.disconnected'),
       detail: t('topologyPage.running', { n: number(sum('running')) }),
-      detailEnd: t('capacityPage.waiting', { n: number(sum('waiting')) }),
+      detailEnd: t('summaryPage.waiting', { n: number(sum('waiting')) }),
     },
     {
       key: 'compute',
       icon: 'microchip',
-      title: t('computePage.title'),
-      to: '/observability/compute',
+      title: t('summaryPage.compute'),
+      to: linkTo('/observability/compute'),
       ...usage(cpu?.usedPercent ?? null),
       detail: cpu ? t('resourcesPage.cores', { n: number(cpu.cores) }) : t('resourcesPage.unknown'),
     },
     {
       key: 'memory',
       icon: 'memory',
-      title: t('memoryPage.title'),
-      to: '/observability/memory',
+      title: t('summaryPage.memory'),
+      to: linkTo('/observability/memory'),
       ...usage(memory?.usedPercent ?? null),
       detail: usedOf(memory),
     },
     {
       key: 'storage',
       icon: 'sd-card',
-      title: t('storagePage.title'),
-      to: '/observability/storage',
+      title: t('summaryPage.storage'),
+      to: linkTo('/observability/storage'),
       ...usage(disk?.usedPercent ?? null),
       detail: usedOf(disk),
     },
@@ -302,10 +313,10 @@ const failureColumns = computed(() => [
   },
   { key: 'form', label: t('summaryPage.form') },
   // (none when it failed before it reached one)
-  { key: 'hosts', label: t('hostChangesPage.host'), value: (j) => (j.hosts || []).join(', ') },
-  { key: 'error', label: t('hostFailuresPage.error') },
+  { key: 'hosts', label: t('summaryPage.host'), value: (j) => (j.hosts || []).join(', ') },
+  { key: 'error', label: t('summaryPage.error') },
   { key: 'user', label: t('jobs.launchedBy'), value: launchedByText },
-  { key: 'id', label: t('hostChangesPage.job'), keep: true, class: 'text-end' },
+  { key: 'id', label: t('summaryPage.job'), keep: true, class: 'text-end' },
 ]);
 // ─── the search : each part keeps what has the text typed ─────────────────────────────────────
 
@@ -376,14 +387,17 @@ watch(
         <div v-if="shown.week" class="card">
           <div class="card-body">
             <h6 class="fw-bold">
-              <router-link :to="WEEK_PAGE">{{ t('insights.lastDays', { n: number(WEEK_DAYS) }) }}</router-link>
+              <router-link v-if="weekPage" :to="weekPage">{{
+                t('insights.lastDays', { n: number(WEEK_DAYS) })
+              }}</router-link>
+              <template v-else>{{ t('insights.lastDays', { n: number(WEEK_DAYS) }) }}</template>
             </h6>
             <div class="af-summary-week">
               <AppDayChart
                 :days="byDay"
                 :parts="parts"
                 :label="t('statisticsPage.perDay')"
-                @pick="router.push(WEEK_PAGE)"
+                @pick="weekPage && router.push(weekPage)"
               />
               <div class="af-summary-figures">
                 <AppInsightFigure
@@ -404,7 +418,8 @@ watch(
         <div v-if="summary.failures && (!query || shown.failures.length)" class="card">
           <div class="card-body">
             <h6 class="fw-bold">
-              <router-link to="/observability/host-failures">{{ t('summaryPage.failures') }}</router-link>
+              <router-link v-if="failuresPage" :to="failuresPage">{{ t('summaryPage.failures') }}</router-link>
+              <template v-else>{{ t('summaryPage.failures') }}</template>
             </h6>
             <AppLinkedTable
               :max="5"

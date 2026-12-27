@@ -182,7 +182,7 @@ export function startDiskHistory() {
   if (timer) return;
   let prunedAt = 0;
   const tick = async () => {
-    const on = appConfig.showObservability;
+    const on = appConfig.showObservability !== false;
     let next = on ? HISTORY_MS : RETRY_MS;
     try {
       if (on) {

@@ -137,9 +137,9 @@ const fieldWidth = (part) =>
               :tallRows="part.tallRows || null"
               :headless="!!part.headless"
               :empty="!!part.empty"
+              :charts="!!part.charts"
               :rowHeights="part.rowHeights || null"
               :list="part.list || null"
-              :charts="!!part.charts"
               :delay="delay"
               :style="[fieldWidth(part), part.style]"
             />
@@ -157,9 +157,9 @@ const fieldWidth = (part) =>
           :tallRows="part.tallRows || null"
           :headless="!!part.headless"
           :empty="!!part.empty"
+          :charts="!!part.charts"
           :rowHeights="part.rowHeights || null"
           :list="part.list || null"
-          :charts="!!part.charts"
           :delay="delay"
           :style="[fieldWidth(part), part.style]"
         />

@@ -21,7 +21,6 @@ import { SYSTEM_TASKS } from "../lib/systemTasks.js";
 import { runNotice, runNoticed } from "../lib/systemTaskRun.js";
 import { reconcileSlackSockets, slackStates } from "../lib/slackSocket.js";
 import { startResourceSamples } from "../lib/resources.js";
-import { startCapacitySamples } from "../lib/capacity.js";
 import { startRequestCounts } from "../lib/requestCounts.js";
 import { startDiskHistory } from "../lib/storage.js";
 import { startUsageHistory } from "../lib/usageHistory.js";
@@ -127,8 +126,6 @@ export async function startCluster() {
   startEpochs();
   // the processor and memory measured for the Compute and Memory pages, on every node
   startResourceSamples();
-  // the jobs on each runner counted for the Runners and Builders pages, on the same nodes
-  if (runsWeb) startCapacitySamples();
   // the requests counted for the Network page, on every node
   startRequestCounts();
   // both kept by the hour, for those pages' history

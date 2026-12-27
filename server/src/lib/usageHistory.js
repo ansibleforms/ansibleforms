@@ -50,7 +50,7 @@ let writing = Promise.resolve();
 export function keepRequests() {
   const write = writing.then(async () => {
     const counts = takeRequests();
-    if (!appConfig.showObservability) return;
+    if (appConfig.showObservability === false) return;
     try {
       await UsageHour.addRequests(nodeId, counts);
     } catch (err) {
@@ -77,7 +77,7 @@ export function startUsageHistory() {
     const began = since;
     since = at;
     try {
-      if (minute && appConfig.showObservability) await UsageHour.addMinute(nodeId, { at: began, ...minute });
+      if (minute && appConfig.showObservability !== false) await UsageHour.addMinute(nodeId, { at: began, ...minute });
       await keepRequests();
       if (at - prunedAt > PRUNE_MS) {
         await UsageHour.prune();

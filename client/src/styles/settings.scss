@@ -272,6 +272,18 @@ a.af-today-tile:hover {
   }
 }
 
+/* a dashboard's cards (Settings > Resources, and their placeholders in AppSkeleton) : three side by
+   side, each its own column also when the search leaves fewer ; too narrow for three beside the
+   menu, one under the other */
+.af-gauge-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  @media (max-width: 1199.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* the Insights (Statistics, Host changes, Host failures, Deliveries, and their placeholders in AppSkeleton) : the
    cards one under the other, the figures four side by side ; what is shown dimmed while another
    period is read */
@@ -362,16 +374,4 @@ a.af-today-tile:hover {
   height: 2.25rem;
   font-size: 1.75rem;
   font-weight: 600;
-}
-
-/* a dashboard's cards (Observability > Compute, and their placeholders in AppSkeleton) : three side by
-   side, each its own column also when the search leaves fewer ; too narrow for three beside the
-   menu, one under the other */
-.af-gauge-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  @media (max-width: 1199.98px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

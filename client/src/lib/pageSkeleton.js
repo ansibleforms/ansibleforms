@@ -223,12 +223,12 @@ function logFilters(locale) {
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   status: ['search', 'refreshStatus'],
+  // the Jobs of today (its day and search at the row's left, as the server log's)
+  'observability/jobs': ['refreshStatus'],
   summary: ['search', 'refreshStatus'],
-  // (its day and search at the row's left, as the server log's)
-  'today-jobs': ['refreshStatus'],
-  'capacity-runners': ['search', 'refreshStatus'],
-  'capacity-builders': ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
+  'observability/runners': ['search', 'refreshStatus'],
+  'observability/builders': ['search', 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],
   links: ['search', SAVE],
@@ -247,21 +247,22 @@ const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },
   // its cards are its own, no card around them
   summary: { shape: 'summary', bare: true },
-  'today-jobs': { shape: 'today', bare: true, fill: true },
+  'observability/jobs': { shape: 'today', bare: true, fill: true },
+  resources: { shape: 'gauges', count: 3, bare: true },
+  topology: { shape: 'topology', bare: true, fill: true },
   // a card per runner : as many as the last time
-  get 'capacity-runners'() {
+  get 'observability/runners'() {
     return { shape: 'gauges', count: listSkeletonRows('capacity-runners'), charts: true, bare: true };
   },
-  get 'capacity-builders'() {
+  get 'observability/builders'() {
     return { shape: 'gauges', count: listSkeletonRows('capacity-builders'), charts: true, bare: true };
   },
+  // the server log : its lines, each its number in the grey column (pages/logs.vue)
+  'server-log': { shape: 'log', count: 60 },
   // now, today and their last days (AppUsageHistory)
   compute: { shape: 'usage', list: 'compute', bare: true },
   memory: { shape: 'usage', list: 'memory', bare: true },
   network: { shape: 'usage', list: 'network', bare: true },
-  topology: { shape: 'topology', bare: true, fill: true },
-  // the server log : its lines, each its number in the grey column (pages/logs.vue)
-  'server-log': { shape: 'log', count: 60 },
 };
 
 /**
@@ -299,10 +300,9 @@ function settingsPage(words, path, section, t, locale) {
   if (!entry) return null;
   const own = { title: entry.title, icon: entry.icon, to: entry.link };
   const [first, ...rest] = words;
-  // the observability's Runners and Builders : cards, not the settings' lists of the same name ; its
-  // Jobs, those of today
-  const watched = { runners: 'capacity-runners', builders: 'capacity-builders', jobs: 'today-jobs' };
-  const page = (path.startsWith('/observability/') && watched[first]) || first;
+  // a page of the observability named as one of the settings (its runners) : its own look
+  const watched = `observability/${first}`;
+  const page = path.startsWith('/observability/') && SETTINGS_SHAPES[watched] ? watched : first;
   // a record of a list (/settings/users/3, /settings/roles/admin, /settings/users/ldap/jdoe) :
   // its name when the address carries it (not a number), then its tab ; its fields
   // (an SSO provider too : /settings/sso/2, beside the SSO page's tabs /settings/sso/providers)
@@ -369,9 +369,9 @@ function settingsPage(words, path, section, t, locale) {
     tabItems: tabs ? tabItems : null,
     tabActive: Math.max(0, openAt),
     buttons: tabList || SETTINGS_CONTROLS[page] || listControls(page),
-    // the server log's day and search, and today's jobs', at the row's left
+    // the server log's day and search, at the row's left
     filters:
-      !tabList && ['server-log', 'today-jobs'].includes(page)
+      !tabList && ['server-log', 'observability/jobs'].includes(page)
         ? logFilters(typeof locale === 'string' ? locale : locale?.value)
         : null,
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],

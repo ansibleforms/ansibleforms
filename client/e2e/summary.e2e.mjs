@@ -184,9 +184,10 @@ test('the last seven days : the chart, the figures against the seven before', as
     /Failed runs\s*1\s*0%/,
   ]);
   await expect(page.locator('.af-summary .af-days-day')).toHaveCount(7);
-  // a day leads to the Form runs, for the same seven days
+  // a day leads where its title does, to the runs of the same seven days ; nowhere without that page
+  const linked = await page.locator('.af-summary h6 a', { hasText: 'Last 7 days' }).count();
   await page.locator('.af-summary .af-days-some').click();
-  await expect(page).toHaveURL(/\/observability\/statistics\?days=7$/);
+  await expect(page).toHaveURL(linked ? /\/observability\/statistics\?days=7$/ : /\/observability\/summary$/);
 });
 
 test('the runners and the server : a card each, leading to its page', async ({ page }) => {
@@ -232,8 +233,8 @@ test('the runners and the server : a card each, leading to its page', async ({ p
     /Storage\s*–\s*Unknown/,
   ]);
   for (const [name, address] of [
-    ['Runners', 'runners'],
-    ['Storage', 'storage'],
+    ['Runners', '(runners|topology)'],
+    ['Storage', '(storage|resources)'],
   ]) {
     await page.goto('/observability/summary');
     await cards.getByRole('link', { name }).click();

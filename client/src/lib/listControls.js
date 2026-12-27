@@ -44,14 +44,14 @@ const LISTS = {
   labels: { buttons: [add('settings.labels.label', 'labels')] },
   scheduled: { buttons: [add('settings.schedules.label', 'schedules')] },
   stored: { buttons: [add('settings.storedJobs.label', 'storedJobs')] },
-  // the system tasks : read only, nothing to add or tick
-  system: { buttons: [], selectable: false },
   // the Insights : their period (shown before the search) and Refresh
   'host-changes': { buttons: ['period', 'refreshStatus'], selectable: false },
   'host-failures': { buttons: ['period', 'refreshStatus'], selectable: false },
   deliveries: { buttons: ['period', 'refreshStatus'], selectable: false },
   statistics: { buttons: ['period', 'refreshStatus'], selectable: false },
-  // the persistent folders : read only
+  // the system tasks : read only, nothing to add or tick
+  system: { buttons: [], selectable: false },
+  // the Resources pages : read only
   storage: { buttons: ['refreshStatus'], selectable: false },
   compute: { buttons: ['refreshStatus'], selectable: false },
   memory: { buttons: ['refreshStatus'], selectable: false },

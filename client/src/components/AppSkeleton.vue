@@ -51,21 +51,22 @@ function followsShown(path) {
 /*             'detail' label and value rows (a profile, checks)  */
 /*             'gauges' a dashboard's cards (Compute) : each a   */
 /*                      title, a number, a bar, then a chart     */
-/*                      (charts)                                 */
+/*                      (charts), or the last one facts          */
 /*             'gauge'  one such card, alone (the Summary's)      */
-/*             'figures' a row of cards, each a label, a number   */
-/*                      and a small line (Insights, Storage)      */
-/*             'days'   a chart by day in its card (the same)     */
-/*             'usage'  a page with a history (AppUsageHistory) : */
-/*                      figures, a chart, a table                 */
-/*             'today'  the Jobs of today : their numbers, the    */
-/*                      open table, as many rows as the last time */
 /*             'summary' the Summary : its lines that need        */
 /*                      attention, today's numbers, its chart,    */
 /*                      its cards and its failed jobs             */
+/*             'today'  the Jobs of today : their numbers, the    */
+/*                      open table, as many rows as the last time */
 /*             'topology' the Topology's graph : the controller,  */
 /*                      then the runners and builders, as many    */
 /*                      cards as the last time                    */
+/*             'figures' a row of cards, each a label, a number   */
+/*                      and a small line (Insights, Storage)      */
+/*             'days'   a chart by day in its card (the same)     */
+/*             'insight', 'usage' an Insights page (AppInsight),  */
+/*                      a Resources one (AppUsageHistory) :       */
+/*                      figures, a chart, a table                 */
 /*             'facts'  a job's heading and its framed facts      */
 /*             'output' a job's output panel : its toolbar, then  */
 /*                      numbered lines                            */
@@ -102,8 +103,6 @@ function followsShown(path) {
 /*              buttons above (the designer's own while it reads  */
 /*              its configuration)                                */
 /*      charts: Boolean - for 'gauges' : a chart in every card    */
-/*      bars: Boolean - for 'figures' : a bar under every number  */
-/*              (the Resources pages)                             */
 /*      columns: String - for 'section' : its editor's, its line's */
 /*              and its explorer's widths (config/fileExplorer.js */
 /*              explorerColumns) ; none : as a section opens      */
@@ -146,6 +145,8 @@ function followsShown(path) {
 /*      help: Boolean - for 'form' : each field as a settings     */
 /*              page's, its box with its icon's part, its value,  */
 /*              its help line (two now and then) under it         */
+/*      bars: Boolean - for 'figures' : a bar under every number  */
+/*              (the Resources pages)                             */
 /*      list: String - for 'insight' : its table's list           */
 /*              (lib/listSkeleton.js)                             */
 /*      tableColumns: Array - for 'table' : the list's own columns */
@@ -188,10 +189,10 @@ const props = defineProps({
   widths: { type: Array, default: null },
   toolbar: { type: Boolean, default: false },
   charts: { type: Boolean, default: false },
-  bars: { type: Boolean, default: false },
   columns: { type: String, default: '' },
-  tableColumns: { type: Array, default: null },
+  bars: { type: Boolean, default: false },
   list: { type: String, default: null },
+  tableColumns: { type: Array, default: null },
   help: { type: Boolean, default: false },
   tabs: { type: Array, default: null },
   activeTab: { type: Number, default: 0 },
@@ -655,52 +656,13 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
           <div class="af-sk af-sk-gauge-value"></div>
           <div class="af-sk af-sk-gauge-bar"></div>
           <div class="af-sk af-sk-cell af-sk-gauge-detail"></div>
-          <div v-if="charts" class="af-sk af-sk-gauge-chart"></div>
-        </div>
-      </div>
-    </div>
-    <!-- a row of figures (AppInsightFigure), a card each -->
-    <div v-else-if="shape === 'figures'" class="af-insight-figures" :style="{ '--af-figures': count }">
-      <div v-for="i in count" :key="i" class="card">
-        <div class="card-body">
-          <div>
-            <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 60%"></div></div>
-            <div class="af-insight-figure"><div class="af-sk" style="width: 4rem; height: 1.75rem"></div></div>
-            <div v-if="bars" class="af-sk af-insight-bar" style="height: 0.625rem"></div>
-            <div class="af-insight-versus d-flex align-items-center">
-              <div class="af-sk af-sk-cell" style="width: 80%"></div>
+          <div v-if="charts || (shape === 'gauges' && i < count)" class="af-sk af-sk-gauge-chart"></div>
+          <template v-else-if="shape === 'gauges'">
+            <div v-for="n in 3" :key="n" class="af-sk-gauge-fact">
+              <div class="af-sk af-sk-cell" style="width: 5rem"></div>
+              <div class="af-sk af-sk-cell" :style="{ width: share(n + 1) }"></div>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <!-- a chart by day (AppDayChart) in its card -->
-    <div v-else-if="shape === 'days'" class="card">
-      <div class="card-body">
-        <!-- its title, its legend (one part has none), its bars : AppDayChart's heights -->
-        <div class="af-sk" style="width: 9rem; height: 1.2rem; margin-bottom: 0.5rem"></div>
-        <div
-          v-if="list !== 'host-changes'"
-          class="af-sk"
-          style="width: 14rem; height: 1.21875rem; margin-bottom: 1rem"
-        ></div>
-        <div class="af-sk" style="height: 12.375rem"></div>
-      </div>
-    </div>
-    <!-- an Insights page (AppInsight) : its figures, its chart and its table ; a Resources page's
-         (AppUsageHistory) the same -->
-    <div v-else-if="['insight', 'usage'].includes(shape)" class="af-insight">
-      <AppSkeleton shape="figures" :count="insightFigures" :bars="shape === 'usage'" :delay="0" />
-      <AppSkeleton shape="days" :list="list" :delay="0" />
-      <div class="card">
-        <div class="card-body">
-          <AppSkeleton
-            shape="table"
-            :delay="0"
-            :count="Math.min(10, listSkeletonRows(list))"
-            :tableColumns="listColumns(list)"
-            :empty="listIsEmpty(list)"
-          />
+          </template>
         </div>
       </div>
     </div>
@@ -803,6 +765,51 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
               </div>
             </template>
           </div>
+        </div>
+      </div>
+    </div>
+    <!-- a row of figures (AppInsightFigure), a card each -->
+    <div v-else-if="shape === 'figures'" class="af-insight-figures" :style="{ '--af-figures': count }">
+      <div v-for="i in count" :key="i" class="card">
+        <div class="card-body">
+          <div>
+            <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 60%"></div></div>
+            <div class="af-insight-figure"><div class="af-sk" style="width: 4rem; height: 1.75rem"></div></div>
+            <div v-if="bars" class="af-sk af-insight-bar" style="height: 0.625rem"></div>
+            <div class="af-insight-versus d-flex align-items-center">
+              <div class="af-sk af-sk-cell" style="width: 80%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- a chart by day (AppDayChart) in its card -->
+    <div v-else-if="shape === 'days'" class="card">
+      <div class="card-body">
+        <!-- its title, its legend (one part has none), its bars : AppDayChart's heights -->
+        <div class="af-sk" style="width: 9rem; height: 1.2rem; margin-bottom: 0.5rem"></div>
+        <div
+          v-if="list !== 'host-changes'"
+          class="af-sk"
+          style="width: 14rem; height: 1.21875rem; margin-bottom: 1rem"
+        ></div>
+        <div class="af-sk" style="height: 12.375rem"></div>
+      </div>
+    </div>
+    <!-- an Insights page (AppInsight) : its figures, its chart and its table ; a Resources page's
+         (AppUsageHistory) the same -->
+    <div v-else-if="['insight', 'usage'].includes(shape)" class="af-insight">
+      <AppSkeleton shape="figures" :count="insightFigures" :bars="shape === 'usage'" :delay="0" />
+      <AppSkeleton shape="days" :list="list" :delay="0" />
+      <div class="card">
+        <div class="card-body">
+          <AppSkeleton
+            shape="table"
+            :delay="0"
+            :count="Math.min(10, listSkeletonRows(list))"
+            :tableColumns="listColumns(list)"
+            :empty="listIsEmpty(list)"
+          />
         </div>
       </div>
     </div>
@@ -1115,6 +1122,17 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
 .af-sk-gauge-chart {
   height: 8.75rem;
   margin-top: 5rem;
+}
+.af-sk-gauge-fact {
+  /* two lines, 24px each */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  height: 3rem;
+  margin-top: 1rem;
+}
+.af-sk-gauge-detail + .af-sk-gauge-fact {
+  margin-top: 2.75rem;
 }
 /* ------------------------------------------------------------------ */
 /* the Summary : a number's label                                     */

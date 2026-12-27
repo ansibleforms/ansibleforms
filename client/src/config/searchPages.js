@@ -1,3 +1,4 @@
+import { observabilityMenu } from '@/lib/settingsMenu';
 import { mayOpen } from '@/lib/routePermission';
 import { observabilityName } from '@/lib/sections';
 
@@ -56,27 +57,10 @@ export function searchPages(t, options) {
     // ---------------------------------------------------------------
     // the observability menu
     // ---------------------------------------------------------------
-    { title: t('sidebar.summary'), section: observability, icon: 'clipboard-list', link: '/observability/summary' },
-    { title: t('nav.jobs'), section: observability, icon: 'calendar-day', link: '/observability/jobs' },
-    { title: t('sidebar.topology'), section: observability, icon: 'sitemap', link: '/observability/topology' },
-    { title: t('sidebar.status'), section: observability, icon: 'heart-pulse', link: '/observability/status' },
-    { title: t('sidebar.statistics'), section: observability, icon: 'chart-column', link: '/observability/statistics' },
-    { title: t('sidebar.hostChanges'), section: observability, icon: 'server', link: '/observability/host-changes' },
-    {
-      title: t('sidebar.hostFailures'),
-      section: observability,
-      icon: 'circle-xmark',
-      link: '/observability/host-failures',
-    },
-    { title: t('sidebar.deliveries'), section: observability, icon: 'paper-plane', link: '/observability/deliveries' },
-    { title: t('sidebar.compute'), section: observability, icon: 'microchip', link: '/observability/compute' },
-    { title: t('sidebar.memory'), section: observability, icon: 'memory', link: '/observability/memory' },
-    { title: t('sidebar.network'), section: observability, icon: 'network-wired', link: '/observability/network' },
-    { title: t('sidebar.storage'), section: observability, icon: 'sd-card', link: '/observability/storage' },
-    { title: t('sidebar.runners'), section: observability, icon: 'rocket', link: '/observability/runners' },
-    { title: t('sidebar.builders'), section: observability, icon: 'hammer', link: '/observability/builders' },
-    { title: t('sidebar.audit'), section: observability, icon: 'clipboard-list', link: '/observability/audit-log' },
-    { title: t('sidebar.logs'), section: observability, icon: 'file-lines', link: '/observability/server-log' },
+    // every page of its menu, in its order
+    ...observabilityMenu(t)
+      .flatMap((part) => part.items)
+      .map((page) => ({ ...page, section: observability })),
 
     // ---------------------------------------------------------------
     // the settings menu
