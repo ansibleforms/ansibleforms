@@ -64,6 +64,10 @@ const status = () => import('@/pages/admin/status.vue');
 const summary = () => import('@/pages/admin/summary.vue');
 const resources = () => import('@/pages/admin/resources.vue');
 const topology = () => import('@/pages/admin/topology.vue');
+const statistics = () => import('@/pages/admin/statistics.vue');
+const hostChanges = () => import('@/pages/admin/host-changes.vue');
+const hostFailures = () => import('@/pages/admin/host-failures.vue');
+const deliveries = () => import('@/pages/admin/deliveries.vue');
 const secretStores = () => import('@/pages/admin/secretStores.vue');
 const secretStore = () => import('@/pages/admin/secret-store.vue');
 const registries = () => import('@/pages/admin/registries.vue');
@@ -447,6 +451,30 @@ const routes = [
     path: '/observability/topology',
     name: '/observability/topology',
     component: topology,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/statistics',
+    name: '/observability/statistics',
+    component: statistics,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/host-changes',
+    name: '/observability/host-changes',
+    component: hostChanges,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/host-failures',
+    name: '/observability/host-failures',
+    component: hostFailures,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/deliveries',
+    name: '/observability/deliveries',
+    component: deliveries,
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   // GET /api/v2/health is mounted behind checkObservabilityMiddleware, so the guard

@@ -121,6 +121,17 @@ export function observabilityMenu(t) {
         { title: t('sidebar.resources'), icon: 'gauge-high', link: '/observability/resources' },
         { title: t('sidebar.status'), icon: 'heart-pulse', link: '/observability/status' },
       ],
+      // (how it did over the last days : the Insights, under it)
+    },
+    {
+      // What the last days come to : the runs, what they changed, what failed, the notifications sent
+      title: t('sidebar.sections.insights'),
+      items: [
+        { title: t('sidebar.statistics'), icon: 'chart-column', link: '/observability/statistics' },
+        { title: t('sidebar.hostChanges'), icon: 'server', link: '/observability/host-changes' },
+        { title: t('sidebar.hostFailures'), icon: 'circle-xmark', link: '/observability/host-failures' },
+        { title: t('sidebar.deliveries'), icon: 'paper-plane', link: '/observability/deliveries' },
+      ],
     },
     {
       // What happened on the instance : who changed what (the audit log), and what the server

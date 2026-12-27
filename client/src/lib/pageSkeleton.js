@@ -234,6 +234,8 @@ const SETTINGS_CONTROLS = {
   // the server log : Reset and Refresh (the view's), Download (pages/logs.vue)
   'server-log': ['resetAudit', 'refreshJobs', 'download'],
 };
+// the Insights pages : figures, a chart and a table (AppInsight)
+const INSIGHTS = ['statistics', 'host-changes', 'host-failures', 'deliveries'];
 // the fields of a settings page : as many as fill a usual window, each with its help line under it
 export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
 // the pages whose content is not fields : the checks' rows, the server log's lines
@@ -318,6 +320,15 @@ function settingsPage(words, path, section, t, locale) {
       filters: page === 'audit-log' ? AUDIT_FILTERS : null,
       // its own columns, as many rows as it had (lib/listSkeleton.js)
       parts: [listTable(page)],
+    };
+  }
+  if (INSIGHTS.includes(page)) {
+    return {
+      frame: 'settings',
+      crumbs: [section, own],
+      buttons: listControls(page),
+      parts: [{ shape: 'insight', list: page }],
+      bare: true,
     };
   }
   // its tabs, their icons and labels (config/settingsTabs.js) : the grey ones as wide as the real

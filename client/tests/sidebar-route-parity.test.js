@@ -95,8 +95,8 @@ describe('the observability and the settings', () => {
     const found = (options) => searchPages(t, options).filter((p) => p.section === 'nav.observability');
     expect(found({ showSettings: true, showLogs: true }).map((p) => p.link)).toEqual(linksOf(observabilityMenu(t)));
     expect(found({ showLogs: true }).map((p) => p.link)).toEqual(['/observability/server-log']);
-    // the observability on its own : its overview, no log
-    expect(found({ showObservability: true }).map((p) => p.link)).toEqual(linksOf([observabilityMenu(t)[0]]));
+    // the observability on its own : all but its logs
+    expect(found({ showObservability: true }).map((p) => p.link)).toEqual(linksOf(observabilityMenu(t).slice(0, -1)));
     expect(searchPages(t, { showLogs: true }).some((p) => p.link.startsWith('/settings/'))).toBe(false);
   });
 });

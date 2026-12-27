@@ -14,6 +14,7 @@
 /*                                                                */
 /******************************************************************/
 import { addButtonLabel } from '@/lib/addLabel';
+import { DEFAULT_PERIOD, PERIODS } from '@/lib/insights';
 import { listTotal } from '@/lib/listSkeleton';
 
 // ------------------------------------------------------------------
@@ -67,12 +68,18 @@ export const BUTTONS = {
  *   i18n (object): { t, te, locale } - vue-i18n's functions and the user's language (a string).
  *
  * Returns:
- *   string|object: 'search', a width ('132px'), or { icon, label, caret, split, switch }.
+ *   string|object: 'search', a width ('132px'), or { icon, label, caret, split, switch } ; the
+ *     period, { select, period }.
  */
 export function resolveButton(item, i18n) {
   const { t } = i18n;
   if (item === 'search') return 'search';
   if (typeof item === 'number') return `${item}px`;
+  // the Insights' period (AppPeriodSelect), as wide as its longest choice
+  if (item === 'period') {
+    const choice = (n) => t('insights.lastDays', { n });
+    return { select: { options: PERIODS.map(choice), value: choice(DEFAULT_PERIOD) }, period: true };
+  }
   if (typeof item === 'string' && item.startsWith('selectAll')) {
     // its count : the list's rows the last time (a digit the first time)
     const total = listTotal(item.split(':')[1]);
