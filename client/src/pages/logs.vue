@@ -5,7 +5,7 @@ import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { useFollowOutput } from '@/composables/useFollowOutput';
 import { toast } from 'vue-sonner';
 import Helpers from '@/lib/Helpers';
-import { todayPick, samePick, isoDay, pickLabel } from '@/lib/datePick';
+import { todayPick, samePick, isoDay, pickLabel, pickOfDay } from '@/lib/datePick';
 
 const { t, locale } = useI18n();
 
@@ -60,20 +60,6 @@ const years = computed(() => {
 });
 // the day shown, in words of the page's language : 14 November 2026
 const pickedLabel = computed(() => pickLabel(pick.value, locale.value));
-
-/**
- * The day a read named (X-Log-Date) as a pick.
- *
- * Args:
- *   day (string): YYYY-MM-DD.
- *
- * Returns:
- *   object|null: { year, month, day }, null when it is no such day.
- */
-function pickOf(day) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
-  return m ? { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) } : null;
-}
 
 /**
  * Reads the days that have a log file, for the years offered. A failure leaves this year only.
@@ -180,7 +166,7 @@ async function load(force = false) {
     // another day was picked while it was read : its answer is not this day's
     if (mine !== readCount) return;
     // step 2 : the day read ; while following, the dropdowns move with the server's today
-    const day = pickOf(result.headers?.['x-log-date']);
+    const day = pickOfDay(result.headers?.['x-log-date']);
     if (followToday.value && day) {
       serverToday.value = day;
       if (!samePick(day, pick.value)) pick.value = day;

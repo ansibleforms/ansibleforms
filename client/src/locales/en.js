@@ -859,15 +859,40 @@ export default {
   // Observability > Overview > Summary (pages/admin/summary.vue)
   summaryPage: {
     title: 'Summary',
-    description: 'What runs now, how today went, and what needs attention.',
+    description: "What needs attention, today's jobs, the last days and the system at a glance.",
     attention: 'Needs attention',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Jobs scheduled for today',
     running: 'Running jobs',
     paused: 'Paused jobs',
     approve: 'Jobs waiting for approval',
     succeeded: 'Successful jobs today',
     failed: 'Failed jobs today',
+    form: 'Form',
+    compute: 'Compute',
+    memory: 'Memory',
+    storage: 'Storage',
+    disconnected: 'Disconnected',
+    waiting: 'Waiting: {n}',
+    host: 'Host',
+    error: 'Error',
+    job: 'Job',
+    capacityFailed: 'Failed to load the capacity',
+    warnings: 'Jobs ended today that need attention',
+    runnersPending: 'Runners waiting for approval',
+    notConnected: 'Not connected',
+    diskFull: 'Disk almost full',
+    checksWarning: 'Checks with a warning',
+    failures: 'Latest failures',
+    noFailures: 'No job has failed.',
+    failedLoad: 'Failed to load the summary',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'The jobs of a day: scheduled, running now, and how those that ended went.',
+    // the cards of another day than today
+    succeeded: 'Successful jobs',
+    failed: 'Failed jobs',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'There are no jobs scheduled for today.',
@@ -877,13 +902,11 @@ export default {
       success: 'No jobs have succeeded today.',
       failed: 'No jobs have failed today.',
     },
-    form: 'Form',
-    warnings: 'Jobs ended today that need attention',
-    runnersPending: 'Runners waiting for approval',
-    notConnected: 'Not connected',
-    diskFull: 'Disk almost full',
-    checksWarning: 'Checks with a warning',
-    failedLoad: 'Failed to load the summary',
+    emptyDay: {
+      success: 'No jobs succeeded that day.',
+      failed: 'No jobs failed that day.',
+    },
+    failedLoad: 'Failed to load the jobs',
   },
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   topologyPage: {
@@ -1013,6 +1036,19 @@ export default {
     invalidType: 'Unsupported image type, use PNG, ICO, SVG, WEBP, GIF or JPEG.',
     tooLarge: 'Image too large, maximum size is 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Period',
+    lastDays: 'Last {n} days',
+    lastRows: 'Only the last {n} are shown. Pick a shorter period for the others.',
+    hosts: 'Hosts',
+    jobs: 'Jobs',
+    forms: 'Forms',
+    versus: 'vs previous',
+    points: '{n} pts',
+    before: 'Previous {n} days: {value}',
+    noPrevious: 'The previous period is not fully kept',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1081,6 +1117,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'Copied to clipboard',
     copyFailed: 'Could not copy to clipboard: {error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Form runs',
+    description: 'How often each form runs, how many runs succeed and how long they take.',
+    runs: 'Runs',
+    successRate: 'Success rate',
+    failedRuns: 'Failed runs',
+    averageDuration: 'Average duration',
+    averageWait: 'Average wait',
+    perDay: 'Runs per day',
+    succeeded: 'Succeeded',
+    failed: 'Failed',
+    longest: 'Longest',
+    users: 'Users',
+    topUser: 'Most run by',
+    lastRun: 'Last run',
+    empty: 'No job has ended in this period.',
+    failedLoad: 'Failed to load the statistics',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

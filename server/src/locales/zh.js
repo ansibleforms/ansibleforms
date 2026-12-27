@@ -67,7 +67,9 @@ export default {
   },
   health: {
     failedCheck: "检查系统健康状况失败",
+    failedCapacity: "读取运行器容量失败",
     failedResources: "读取服务器资源失败",
+    failedStatistics: "读取统计信息失败",
     failedTopology: "读取拓扑失败",
     failedSummary: "读取摘要失败",
   },

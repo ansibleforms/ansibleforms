@@ -707,6 +707,7 @@ const SCHEMA_MANIFEST = {
                                'schedule.run_count', 'schedule.remove_after_run',
                                'jobs.schedule_id', 'jobs.check_mode', 'jobs.trace_id', 'jobs.abandoned_at', 'jobs.abandoned_notified', 'system_task_runs.launched_by',
                                'jobs.pause_requested', 'jobs.paused_by', 'jobs.paused_at', 'jobs.pause_state', 'jobs.resumable', 'jobs.paused_seconds',
+                               'jobs.queued_at', 'jobs.waited_seconds',
                                'oauth2_providers.audience', 'oauth2_providers.username_claim', 'oauth2_providers.groups_claim',
                                ...ENABLED_TABLES.map((table) => `${table}.enabled`)],
                      indexes: ['jobs.idx_jobs_stored_job', 'jobs.idx_jobs_schedule', 'approval_votes.uk_approval_votes_round_behalf'] },
@@ -1393,6 +1394,9 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("jobs", "paused_at", "datetime", true, "NULL"), messages, success, failed);
   // the seconds it was paused before it ran again : left out of its duration
   await checkPromise(addColumn("jobs", "paused_seconds", "int(11)", false, "0"), messages, success, failed);
+  // when it was handed to its runner, and how long until one took it (runners/common.js) : NULL for the jobs from before
+  await checkPromise(addColumn("jobs", "queued_at", "datetime", true, "NULL"), messages, success, failed);
+  await checkPromise(addColumn("jobs", "waited_seconds", "int(11)", true, "NULL"), messages, success, failed);
   await checkPromise(addColumn("jobs", "pause_state", "longtext", true, "NULL"), messages, success, failed);
   // a resumable playbook (every playbook since 7.10.0) : its checkpoints, and the flag that says it is one
   await checkPromise(addColumn("jobs", "resumable", "tinyint(4)", true, "0"), messages, success, failed);

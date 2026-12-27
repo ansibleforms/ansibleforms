@@ -851,15 +851,40 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: '摘要',
-    description: '当前运行的内容、今天的结果以及需要关注的事项。',
+    description: '需要关注的事项、今日作业、最近几天的运行以及系统状态一览。',
     attention: '需要关注',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: '今日计划的作业',
     running: '正在运行的作业',
     paused: '已暂停的作业',
     approve: '等待审批的作业',
     succeeded: '今日成功的作业',
     failed: '今日失败的作业',
+    form: '表单',
+    compute: '计算',
+    memory: '内存',
+    storage: '存储',
+    disconnected: '已断开',
+    waiting: '等待中：{n}',
+    host: '主机',
+    error: '错误',
+    job: '作业',
+    capacityFailed: '加载容量失败',
+    warnings: '今天结束且需要关注的作业',
+    runnersPending: '等待审批的运行器',
+    notConnected: '未连接',
+    diskFull: '磁盘即将用满',
+    checksWarning: '有警告的检查',
+    failures: '最近的失败',
+    noFailures: '没有失败的作业。',
+    failedLoad: '加载摘要失败',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: '某一天的作业：已计划的、正在运行的以及已结束作业的结果。',
+    // the cards of another day than today
+    succeeded: '成功的作业',
+    failed: '失败的作业',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: '今天没有计划的作业。',
@@ -869,13 +894,11 @@ export default {
       success: '今天没有成功的作业。',
       failed: '今天没有失败的作业。',
     },
-    form: '表单',
-    warnings: '今天结束且需要关注的作业',
-    runnersPending: '等待审批的运行器',
-    notConnected: '未连接',
-    diskFull: '磁盘即将用满',
-    checksWarning: '有警告的检查',
-    failedLoad: '加载摘要失败',
+    emptyDay: {
+      success: '当天没有成功的作业。',
+      failed: '当天没有失败的作业。',
+    },
+    failedLoad: '加载作业失败',
   },
   topologyPage: {
     title: '拓扑',
@@ -1003,6 +1026,19 @@ export default {
     invalidType: '不支持的图像类型，请使用 PNG、ICO、SVG、WEBP、GIF 或 JPEG。',
     tooLarge: '图像过大，最大 256 KB。',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: '时段',
+    lastDays: '最近 {n} 天',
+    lastRows: '仅显示最近的 {n} 条。要查看其余内容，请选择更短的时段。',
+    hosts: '主机',
+    jobs: '作业',
+    forms: '表单',
+    versus: '较上期',
+    points: '{n} 个百分点',
+    before: '前 {n} 天：{value}',
+    noPrevious: '上一时段的数据未完整保留',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1071,6 +1107,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: '已复制到剪贴板',
     copyFailed: '无法复制到剪贴板：{error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: '表单运行',
+    description: '每个表单的运行次数、成功率以及耗时。',
+    runs: '运行次数',
+    successRate: '成功率',
+    failedRuns: '失败的运行',
+    averageDuration: '平均耗时',
+    averageWait: '平均等待',
+    perDay: '每日运行次数',
+    succeeded: '成功',
+    failed: '失败',
+    longest: '最长耗时',
+    users: '用户数',
+    topUser: '主要启动者',
+    lastRun: '上次运行',
+    empty: '此时段内没有结束的作业。',
+    failedLoad: '加载统计信息失败',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

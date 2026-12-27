@@ -868,15 +868,40 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Riepilogo',
-    description: "Cosa è in esecuzione, com'è andata oggi e cosa richiede attenzione.",
+    description: 'Cosa richiede attenzione, i job di oggi, gli ultimi giorni e il sistema.',
     attention: 'Richiede attenzione',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Job pianificati per oggi',
     running: 'Job in esecuzione',
     paused: 'Job in pausa',
     approve: 'Job da approvare',
     succeeded: 'Job riusciti oggi',
     failed: 'Job falliti oggi',
+    form: 'Modulo',
+    compute: 'Calcolo',
+    memory: 'Memoria',
+    storage: 'Archiviazione',
+    disconnected: 'Disconnesso',
+    waiting: 'In attesa: {n}',
+    host: 'Host',
+    error: 'Messaggio',
+    job: 'Job',
+    capacityFailed: 'Impossibile caricare la capacità',
+    warnings: 'Job terminati oggi che richiedono attenzione',
+    runnersPending: 'Runner in attesa di approvazione',
+    notConnected: 'Non connessi',
+    diskFull: 'Disco quasi pieno',
+    checksWarning: 'Controlli con avviso',
+    failures: 'Ultimi errori',
+    noFailures: 'Nessun job è fallito.',
+    failedLoad: 'Impossibile caricare il riepilogo',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: "I job di un giorno: pianificati, in corso e l'esito di quelli terminati.",
+    // the cards of another day than today
+    succeeded: 'Job riusciti',
+    failed: 'Job falliti',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'Non ci sono job pianificati per oggi.',
@@ -886,13 +911,11 @@ export default {
       success: 'Nessun job è riuscito oggi.',
       failed: 'Nessun job è fallito oggi.',
     },
-    form: 'Modulo',
-    warnings: 'Job terminati oggi che richiedono attenzione',
-    runnersPending: 'Runner in attesa di approvazione',
-    notConnected: 'Non connessi',
-    diskFull: 'Disco quasi pieno',
-    checksWarning: 'Controlli con avviso',
-    failedLoad: 'Impossibile caricare il riepilogo',
+    emptyDay: {
+      success: 'Nessun job è riuscito quel giorno.',
+      failed: 'Nessun job è fallito quel giorno.',
+    },
+    failedLoad: 'Impossibile caricare i job',
   },
   topologyPage: {
     title: 'Topologia',
@@ -1021,6 +1044,19 @@ export default {
     invalidType: 'Tipo di immagine non supportato, usa PNG, ICO, SVG, WEBP, GIF o JPEG.',
     tooLarge: 'Immagine troppo grande, la dimensione massima è 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Periodo',
+    lastDays: 'Ultimi {n} giorni',
+    lastRows: 'Sono mostrati solo gli ultimi {n}. Scegli un periodo più breve per gli altri.',
+    hosts: 'Host',
+    jobs: 'Job',
+    forms: 'Moduli',
+    versus: 'vs precedente',
+    points: '{n} pt',
+    before: '{n} giorni precedenti: {value}',
+    noPrevious: 'Il periodo precedente non è conservato per intero',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1090,6 +1126,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'Copiato negli appunti',
     copyFailed: 'Impossibile copiare negli appunti: {error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Esecuzioni dei moduli',
+    description: 'Quante volte viene eseguito ogni modulo, quante riesce e quanto dura.',
+    runs: 'Esecuzioni',
+    successRate: 'Tasso di successo',
+    failedRuns: 'Esecuzioni fallite',
+    averageDuration: 'Durata media',
+    averageWait: 'Attesa media',
+    perDay: 'Esecuzioni al giorno',
+    succeeded: 'Riuscite',
+    failed: 'Fallite',
+    longest: 'La più lunga',
+    users: 'Utenti',
+    topUser: 'Avviato soprattutto da',
+    lastRun: 'Ultima esecuzione',
+    empty: 'Nessun job è terminato in questo periodo.',
+    failedLoad: 'Impossibile caricare le statistiche',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

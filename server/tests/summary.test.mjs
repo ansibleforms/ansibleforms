@@ -26,7 +26,7 @@ vi.mock("../src/lib/topology.js", () => ({ describeTopology: () => topology() })
 vi.mock("../src/lib/resources.js", async (original) => ({ ...(await original()), readDisk: () => disk() }));
 
 const { default: Job } = await import("../src/models/job.model.js");
-const { describeSummary, dayStart } = await import("../src/lib/summary.js");
+const { describeSummary, dayStart, askedDay } = await import("../src/lib/summary.js");
 
 const admin = { username: "admin", type: "local", roles: ["admin"], options: {} };
 const owner = { username: "owner", type: "ldap", roles: ["ops"], options: { showSettings: true } };
@@ -103,6 +103,27 @@ describe("the summary", () => {
     repositories = () => { throw new Error("no table"); };
     const out = await describeSummary(admin);
     expect(out).toMatchObject({ runners: null, repositories: null, disk: null, today: { running: 2 } });
+  });
+
+  test("another day : the jobs that ended in it only, nothing else read", async () => {
+    topology = async () => { throw new Error("not asked"); };
+    const [from, to] = ["2026-11-02T23:00:00.000Z", "2026-11-03T23:00:00.000Z"];
+    const out = await describeSummary(admin, from, to);
+    expect(out).toMatchObject({ since: from, failures: null, runners: null, repositories: null, disk: null });
+    const count = queries.find((q) => /GROUP BY status/.test(q.sql));
+    expect(count.sql).not.toContain("'running'");
+    expect(count.sql).toContain("end >= ? AND end < ?");
+    expect(count.params.slice(0, 2)).toEqual([new Date(from), new Date(to)]);
+    const failed = queries.find((q) => q.params[0] === "failed");
+    expect(failed.params.slice(0, 3)).toEqual(["failed", new Date(from), new Date(to)]);
+  });
+
+  test("a day asked for : one at most, ending after it starts", () => {
+    expect(askedDay("2026-11-02T00:00:00Z", undefined)).toBeNull();
+    expect(askedDay("2026-11-02T00:00:00Z", "2026-11-01T00:00:00Z")).toBeNull();
+    expect(askedDay("2026-11-02T00:00:00Z", "2026-11-05T00:00:00Z")).toBeNull();
+    // the day the clocks change
+    expect(askedDay("2026-10-24T22:00:00Z", "2026-10-25T23:00:00Z")).not.toBeNull();
   });
 
   test("the day starts when the page says, within the last day", () => {

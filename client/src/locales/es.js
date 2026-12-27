@@ -869,15 +869,40 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resumen',
-    description: 'Qué se está ejecutando, cómo ha ido el día y qué requiere atención.',
+    description: 'Lo que requiere atención, los jobs de hoy, los últimos días y el sistema.',
     attention: 'Requiere atención',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Jobs previstos para hoy',
     running: 'Jobs en ejecución',
     paused: 'Jobs en pausa',
     approve: 'Jobs por aprobar',
     succeeded: 'Jobs correctos hoy',
     failed: 'Jobs fallidos hoy',
+    form: 'Formulario',
+    compute: 'Cómputo',
+    memory: 'Memoria',
+    storage: 'Almacenamiento',
+    disconnected: 'Desconectado',
+    waiting: 'En espera: {n}',
+    host: 'Host',
+    error: 'Error',
+    job: 'Trabajo',
+    capacityFailed: 'No se pudo cargar la capacidad',
+    warnings: 'Jobs terminados hoy que requieren atención',
+    runnersPending: 'Runners esperando aprobación',
+    notConnected: 'No conectados',
+    diskFull: 'Disco casi lleno',
+    checksWarning: 'Comprobaciones con aviso',
+    failures: 'Últimos fallos',
+    noFailures: 'Ningún job ha fallado.',
+    failedLoad: 'No se pudo cargar el resumen',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'Los jobs de un día: programados, en curso y cómo acabaron los terminados.',
+    // the cards of another day than today
+    succeeded: 'Jobs correctos',
+    failed: 'Jobs fallidos',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'No hay jobs programados para hoy.',
@@ -887,13 +912,11 @@ export default {
       success: 'Hoy no ha terminado bien ningún job.',
       failed: 'Hoy no ha fallado ningún job.',
     },
-    form: 'Formulario',
-    warnings: 'Jobs terminados hoy que requieren atención',
-    runnersPending: 'Runners esperando aprobación',
-    notConnected: 'No conectados',
-    diskFull: 'Disco casi lleno',
-    checksWarning: 'Comprobaciones con aviso',
-    failedLoad: 'No se pudo cargar el resumen',
+    emptyDay: {
+      success: 'Ningún job terminó bien ese día.',
+      failed: 'Ningún job falló ese día.',
+    },
+    failedLoad: 'No se pudieron cargar los jobs',
   },
   topologyPage: {
     title: 'Topología',
@@ -1022,6 +1045,19 @@ export default {
     invalidType: 'Tipo de imagen no compatible, use PNG, ICO, SVG, WEBP, GIF o JPEG.',
     tooLarge: 'Imagen demasiado grande, el tamaño máximo es 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Período',
+    lastDays: 'Últimos {n} días',
+    lastRows: 'Solo se muestran los últimos {n}. Elige un período más corto para ver los demás.',
+    hosts: 'Hosts',
+    jobs: 'Trabajos',
+    forms: 'Formularios',
+    versus: 'vs anterior',
+    points: '{n} pts',
+    before: '{n} días anteriores: {value}',
+    noPrevious: 'El período anterior no se conserva completo',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1091,6 +1127,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'Copiado al portapapeles',
     copyFailed: 'No se pudo copiar al portapapeles: {error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Ejecuciones de formularios',
+    description: 'Cuántas veces se ejecuta cada formulario, cuántas acaba bien y cuánto tarda.',
+    runs: 'Ejecuciones',
+    successRate: 'Tasa de éxito',
+    failedRuns: 'Ejecuciones fallidas',
+    averageDuration: 'Duración media',
+    averageWait: 'Espera media',
+    perDay: 'Ejecuciones por día',
+    succeeded: 'Correctas',
+    failed: 'Fallidas',
+    longest: 'La más larga',
+    users: 'Usuarios',
+    topUser: 'Más lanzado por',
+    lastRun: 'Última ejecución',
+    empty: 'Ningún trabajo ha terminado en este período.',
+    failedLoad: 'No se pudieron cargar las estadísticas',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

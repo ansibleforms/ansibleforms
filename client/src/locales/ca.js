@@ -869,15 +869,40 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resum',
-    description: "Què s'està executant, com ha anat el dia i què requereix atenció.",
+    description: "El que requereix atenció, les tasques d'avui, els últims dies i el sistema.",
     attention: 'Cal atenció',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Tasques per avui',
     running: 'Tasques en execució',
     paused: 'Tasques en pausa',
     approve: 'Tasques per aprovar',
     succeeded: 'Tasques correctes avui',
     failed: 'Tasques fallides avui',
+    form: 'Formulari',
+    compute: 'Còmput',
+    memory: 'Memòria',
+    storage: 'Emmagatzematge',
+    disconnected: 'Desconnectat',
+    waiting: 'En espera: {n}',
+    host: 'Host',
+    error: 'Missatge',
+    job: 'Tasca',
+    capacityFailed: "No s'ha pogut carregar la capacitat",
+    warnings: 'Tasques acabades avui que requereixen atenció',
+    runnersPending: 'Runners esperant aprovació',
+    notConnected: 'No connectats',
+    diskFull: 'Disc gairebé ple',
+    checksWarning: 'Comprovacions amb avís',
+    failures: 'Últims errors',
+    noFailures: 'Cap tasca ha fallat.',
+    failedLoad: "No s'ha pogut carregar el resum",
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: "Les tasques d'un dia: programades, en curs i com han anat les acabades.",
+    // the cards of another day than today
+    succeeded: 'Tasques correctes',
+    failed: 'Tasques fallides',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'No hi ha tasques programades per avui.',
@@ -887,13 +912,11 @@ export default {
       success: 'Avui no ha acabat bé cap tasca.',
       failed: 'Avui no ha fallat cap tasca.',
     },
-    form: 'Formulari',
-    warnings: 'Tasques acabades avui que requereixen atenció',
-    runnersPending: 'Runners esperant aprovació',
-    notConnected: 'No connectats',
-    diskFull: 'Disc gairebé ple',
-    checksWarning: 'Comprovacions amb avís',
-    failedLoad: "No s'ha pogut carregar el resum",
+    emptyDay: {
+      success: 'Aquell dia no va acabar bé cap tasca.',
+      failed: 'Aquell dia no va fallar cap tasca.',
+    },
+    failedLoad: "No s'han pogut carregar les tasques",
   },
   topologyPage: {
     title: 'Topologia',
@@ -1022,6 +1045,19 @@ export default {
     invalidType: "Tipus d'imatge no compatible, utilitza PNG, ICO, SVG, WEBP, GIF o JPEG.",
     tooLarge: 'Imatge massa gran, la mida màxima és 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Període',
+    lastDays: 'Últims {n} dies',
+    lastRows: 'Només es mostren els últims {n}. Trieu un període més curt per veure els altres.',
+    hosts: 'Hosts',
+    jobs: 'Tasques',
+    forms: 'Formularis',
+    versus: 'vs anterior',
+    points: '{n} pts',
+    before: '{n} dies anteriors: {value}',
+    noPrevious: 'El període anterior no es conserva sencer',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1091,6 +1127,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'Copiat al porta-retalls',
     copyFailed: "No s'ha pogut copiar al porta-retalls: {error}",
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Execucions de formularis',
+    description: "Quantes vegades s'executa cada formulari, quantes acaba bé i quant triga.",
+    runs: 'Execucions',
+    successRate: "Taxa d'èxit",
+    failedRuns: 'Execucions fallides',
+    averageDuration: 'Durada mitjana',
+    averageWait: 'Espera mitjana',
+    perDay: 'Execucions per dia',
+    succeeded: 'Correctes',
+    failed: 'Fallides',
+    longest: 'La més llarga',
+    users: 'Usuaris',
+    topUser: 'Més llançat per',
+    lastRun: 'Última execució',
+    empty: 'Cap tasca ha acabat en aquest període.',
+    failedLoad: "No s'han pogut carregar les estadístiques",
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

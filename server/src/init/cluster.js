@@ -19,6 +19,7 @@ import cronService from "../services/cron.service.js";
 import { rebuildLoginStrategies } from "../auth/loginStrategies.js";
 import { SYSTEM_TASKS } from "../lib/systemTasks.js";
 import { runNotice, runNoticed } from "../lib/systemTaskRun.js";
+import { startCapacitySamples } from "../lib/capacity.js";
 import { reconcileSlackSockets, slackStates } from "../lib/slackSocket.js";
 import { startResourceSamples } from "../lib/resources.js";
 
@@ -120,6 +121,8 @@ export async function startCluster() {
   // the collectors of Connections > Tracing, each job's trace sent to them
   await startTraceCollectors();
   startHeartbeat();
+  // the jobs on each runner counted for the observability, on the nodes that serve it
+  if (runsWeb) startCapacitySamples();
   startEpochs();
   // the processor and memory measured for the Resources page, on the nodes that serve it
   if (runsWeb) startResourceSamples();

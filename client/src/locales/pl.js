@@ -869,15 +869,40 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Podsumowanie',
-    description: 'Co teraz działa, jak minął dzień i co wymaga uwagi.',
+    description: 'Co wymaga uwagi, dzisiejsze zadania, ostatnie dni i stan systemu.',
     attention: 'Wymaga uwagi',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Zadania na dziś',
     running: 'Uruchomione zadania',
     paused: 'Wstrzymane zadania',
     approve: 'Zadania do akceptacji',
     succeeded: 'Udane zadania dziś',
     failed: 'Nieudane zadania dziś',
+    form: 'Formularz',
+    compute: 'Moc obliczeniowa',
+    memory: 'Pamięć',
+    storage: 'Pamięć masowa',
+    disconnected: 'Rozłączony',
+    waiting: 'Oczekujące: {n}',
+    host: 'Host',
+    error: 'Komunikat',
+    job: 'Zadanie',
+    capacityFailed: 'Nie udało się wczytać pojemności',
+    warnings: 'Zadania zakończone dziś, które wymagają uwagi',
+    runnersPending: 'Runnery oczekujące na zatwierdzenie',
+    notConnected: 'Niepołączone',
+    diskFull: 'Dysk prawie pełny',
+    checksWarning: 'Kontrole z ostrzeżeniem',
+    failures: 'Ostatnie błędy',
+    noFailures: 'Żadne zadanie nie zakończyło się błędem.',
+    failedLoad: 'Nie udało się wczytać podsumowania',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'Zadania z danego dnia: zaplanowane, w toku i wyniki zakończonych.',
+    // the cards of another day than today
+    succeeded: 'Udane zadania',
+    failed: 'Nieudane zadania',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'Na dziś nie zaplanowano żadnych zadań.',
@@ -887,13 +912,11 @@ export default {
       success: 'Dzisiaj żadne zadanie nie zakończyło się pomyślnie.',
       failed: 'Dzisiaj żadne zadanie nie zakończyło się błędem.',
     },
-    form: 'Formularz',
-    warnings: 'Zadania zakończone dziś, które wymagają uwagi',
-    runnersPending: 'Runnery oczekujące na zatwierdzenie',
-    notConnected: 'Niepołączone',
-    diskFull: 'Dysk prawie pełny',
-    checksWarning: 'Kontrole z ostrzeżeniem',
-    failedLoad: 'Nie udało się wczytać podsumowania',
+    emptyDay: {
+      success: 'Tego dnia żadne zadanie się nie powiodło.',
+      failed: 'Tego dnia żadne zadanie nie zakończyło się błędem.',
+    },
+    failedLoad: 'Nie udało się wczytać zadań',
   },
   topologyPage: {
     title: 'Topologia',
@@ -1022,6 +1045,19 @@ export default {
     invalidType: 'Nieobsługiwany typ obrazu, użyj PNG, ICO, SVG, WEBP, GIF lub JPEG.',
     tooLarge: 'Obraz jest za duży, maksymalnie 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Okres',
+    lastDays: 'Ostatnie {n} dni',
+    lastRows: 'Widać tylko ostatnie {n}. Aby zobaczyć pozostałe, wybierz krótszy okres.',
+    hosts: 'Hosty',
+    jobs: 'Zadania',
+    forms: 'Formularze',
+    versus: 'vs poprzednio',
+    points: '{n} pkt',
+    before: 'Poprzednie {n} dni: {value}',
+    noPrevious: 'Poprzedni okres nie jest w pełni zachowany',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1091,6 +1127,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'Skopiowano do schowka',
     copyFailed: 'Nie udało się skopiować do schowka: {error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Uruchomienia formularzy',
+    description: 'Jak często działa każdy formularz, ile uruchomień się udaje i ile trwają.',
+    runs: 'Uruchomienia',
+    successRate: 'Wskaźnik sukcesu',
+    failedRuns: 'Nieudane uruchomienia',
+    averageDuration: 'Średni czas trwania',
+    averageWait: 'Średnie oczekiwanie',
+    perDay: 'Uruchomienia dziennie',
+    succeeded: 'Udane',
+    failed: 'Nieudane',
+    longest: 'Najdłuższe',
+    users: 'Użytkownicy',
+    topUser: 'Najczęściej uruchamia',
+    lastRun: 'Ostatnie uruchomienie',
+    empty: 'W tym okresie nie zakończyło się żadne zadanie.',
+    failedLoad: 'Nie udało się wczytać statystyk',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

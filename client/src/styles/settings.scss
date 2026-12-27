@@ -93,26 +93,22 @@
   margin-bottom: 0.25rem;
 }
 
-// the Summary (pages/admin/summary.vue) and its grey copy while it loads (AppSkeleton 'summary')
+// the Jobs of today (pages/admin/today-jobs.vue) and its grey copy while it loads (AppSkeleton 'today')
 // its tables go down to the window's bottom, as the topology's graph (af-fill-page)
-.af-summary,
-.af-skeleton:has(> .af-summary) {
+.af-today,
+.af-skeleton:has(> .af-today) {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
 }
-.af-summary {
+.af-today {
   gap: 1rem;
   // the room under it its own (AppSettings' .af-bare-content gives it) : kept at the end of a page longer
   // than a low window too
   margin-bottom: -1rem;
   padding-bottom: 1rem;
 }
-// the notice : the grid's gap is its margin
-.af-summary > .af-notice {
-  margin-bottom: 0;
-}
-.af-summary-tiles {
+.af-today-tiles {
   // side by side, however many (the schedules only for who may see them) ; three in a row in a smaller
   // window, their labels whole
   display: grid;
@@ -124,7 +120,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.af-summary-tile {
+.af-today-tile {
   // six in a row : their labels smaller, whole
   font-size: 0.9125rem;
   > .card-body {
@@ -136,7 +132,7 @@
   color: inherit;
   text-decoration: none;
 }
-.af-summary-number {
+.af-today-number {
   display: flex;
   align-items: center;
   margin-top: 0.1875rem;
@@ -151,53 +147,60 @@
   font-variant-numeric: tabular-nums;
 }
 // each in its status's colour : its border, its icon and its number, and a light tint behind
-.af-summary-tile {
+.af-today-tile {
   border-color: var(--af-tile, var(--bs-border-color));
   background: color-mix(in srgb, var(--af-tile, transparent) 10%, var(--bs-body-bg));
 }
-a.af-summary-tile:hover {
+a.af-today-tile:hover {
   background: color-mix(in srgb, var(--af-tile) 18%, var(--bs-body-bg));
 }
 // the one whose tab is open : a thicker border, inwards
-.af-summary-tile.active {
+.af-today-tile.active {
   background: color-mix(in srgb, var(--af-tile) 18%, var(--bs-body-bg));
   box-shadow: inset 0 0 0 3px var(--af-tile);
 }
-.af-summary-icon,
-.af-summary-number {
+.af-today-icon,
+.af-today-number {
   color: var(--af-tile);
 }
-.af-summary-scheduled {
+.af-today-scheduled {
   --af-tile: #0e8a9c;
 }
-[data-bs-theme='dark'] .af-summary-scheduled {
+[data-bs-theme='dark'] .af-today-scheduled {
   --af-tile: #2bb3c7;
 }
-.af-summary-running {
+.af-today-running {
   --af-tile: #0078d4;
 }
-[data-bs-theme='dark'] .af-summary-running {
+[data-bs-theme='dark'] .af-today-running {
   --af-tile: #338ced;
 }
 // yellow, not the approvals' orange beside it
-.af-summary-paused {
+.af-today-paused {
   --af-tile: #a67c00;
 }
-[data-bs-theme='dark'] .af-summary-paused {
+[data-bs-theme='dark'] .af-today-paused {
   --af-tile: #e6b422;
 }
-.af-summary-approve {
+.af-today-approve {
   --af-tile: var(--af-approve);
 }
-.af-summary-success {
+.af-today-success {
   --af-tile: var(--bs-success);
 }
-.af-summary-failed {
+.af-today-failed {
   --af-tile: var(--bs-danger);
 }
-// the tabs and their card : down to the window's bottom, with the rows that fit (admin/summary.vue) ;
+// of today only, while another day is shown : grey, no hover
+.af-today-disabled {
+  --af-tile: var(--bs-secondary-color);
+  border-color: var(--bs-border-color);
+  background: var(--bs-body-bg);
+  opacity: 0.5;
+}
+// the tabs and their card : down to the window's bottom, with the rows that fit (admin/today-jobs.vue) ;
 // in a very low window they keep a few rows, and the page scrolls
-.af-summary-tables {
+.af-today-tables {
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
@@ -205,6 +208,13 @@ a.af-summary-tile:hover {
   // six on one line, with counts of a few digits
   .nav-link {
     padding-inline: 0.75rem;
+  }
+  // of today only, while another day is shown : its text, icon and count lighter, not its frame
+  .nav-link.disabled {
+    color: color-mix(in srgb, var(--bs-body-color) 40%, var(--bs-body-bg)) !important;
+    .badge {
+      opacity: 0.5;
+    }
   }
   > .card {
     flex: 1 1 0;
@@ -214,8 +224,51 @@ a.af-summary-tile:hover {
     border-top-right-radius: 0;
   }
   // with rows it ends after the last one ; an empty one goes down to the window's bottom
-  > .card.af-summary-rows {
+  > .card.af-today-rows {
     flex: 0 1 auto;
+  }
+}
+
+// the Summary (pages/admin/summary.vue) and its grey copy (AppSkeleton 'summary') : its parts one under
+// the other, today's numbers a little smaller than on their own page
+.af-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  // the notice : the grid's gap is its margin
+  > .af-notice {
+    margin-bottom: 0;
+  }
+  .af-today-number {
+    height: 2.25rem;
+    font-size: 1.75rem;
+  }
+}
+// the last seven days : the chart, and its figures at its right ; under it in a small window
+.af-summary-week {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13rem;
+  gap: 1rem 2.5rem;
+  @media (max-width: 991.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.af-summary-figures {
+  display: grid;
+  gap: 0.75rem;
+  align-content: space-between;
+  @media (max-width: 991.98px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+// four side by side, two in a smaller window
+.af-gauge-cards.af-summary-system {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  @media (max-width: 1599.98px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 767.98px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -229,4 +282,96 @@ a.af-summary-tile:hover {
   @media (max-width: 1199.98px) {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* the Insights (Statistics, Host changes, Host failures, Deliveries, and their placeholders in AppSkeleton) : the
+   cards one under the other, the figures four side by side ; what is shown dimmed while another
+   period is read */
+.af-insight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.af-insight-loading {
+  opacity: 0.6;
+}
+.af-insight-figures {
+  display: grid;
+  // (as many as the page has)
+  grid-template-columns: repeat(var(--af-figures, 4), minmax(0, 1fr));
+  gap: 1rem;
+  // two side by side, the odd one as wide as both ; five need more room than four
+  @media (max-width: 1199.98px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+  &:has(> :nth-child(5)) {
+    @media (max-width: 1499.98px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}
+// how it moved since the period before
+// (a card too narrow for its words keeps the change)
+.af-insight-figures > .card > .card-body {
+  container-type: inline-size;
+}
+@container (max-width: 9rem) {
+  .af-insight-versus-words {
+    display: none;
+  }
+}
+// (the small lines level, whether a card has a bar or not)
+.af-insight-figures > .card > .card-body {
+  display: flex;
+  > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .af-insight-versus {
+    margin-top: auto;
+  }
+}
+.af-insight-bar {
+  flex-shrink: 0;
+  margin: 0.25rem 0 0.5rem;
+}
+.af-insight-versus {
+  height: 1.25rem;
+  line-height: 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}
+// a note and how it moved, side by side ; under each other where a narrow card has no room for both, their
+// numbers without their words (each has its tip)
+.af-insight-noted {
+  display: flex;
+  gap: 0 0.5rem;
+  // a warning takes the room of the words
+  &:has(.af-insight-warning) > :last-child .af-insight-versus-words {
+    display: none;
+  }
+}
+@container (max-width: 18rem) {
+  .af-insight-noted {
+    flex-wrap: wrap;
+    height: auto;
+    .af-insight-versus-words {
+      display: none;
+    }
+  }
+}
+.af-insight-figure {
+  display: flex;
+  align-items: center;
+  height: 2.25rem;
+  font-size: 1.75rem;
+  font-weight: 600;
 }

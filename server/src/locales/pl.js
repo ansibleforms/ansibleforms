@@ -74,7 +74,9 @@ export default {
   },
   health: {
     failedCheck: "Nie udało się sprawdzić stanu systemu",
+    failedCapacity: "Nie udało się odczytać pojemności runnerów",
     failedResources: "Nie udało się odczytać zasobów serwera",
+    failedStatistics: "Nie udało się odczytać statystyk",
     failedTopology: "Nie udało się odczytać topologii",
     failedSummary: "Nie udało się odczytać podsumowania",
   },

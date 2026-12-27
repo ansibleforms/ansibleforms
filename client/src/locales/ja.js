@@ -861,15 +861,40 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: '概要',
-    description: '実行中のジョブ、今日の結果、対応が必要な項目です。',
+    description: '要対応の項目、今日のジョブ、直近の実行、システムの状態を一覧できます。',
     attention: '要対応',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: '今日の予定ジョブ',
     running: '実行中のジョブ',
     paused: '一時停止中のジョブ',
     approve: '承認待ちのジョブ',
     succeeded: '今日成功したジョブ',
     failed: '今日失敗したジョブ',
+    form: 'フォーム',
+    compute: 'コンピュート',
+    memory: 'メモリ',
+    storage: 'ストレージ',
+    disconnected: '切断',
+    waiting: '待機中: {n}',
+    host: 'ホスト',
+    error: 'エラー',
+    job: 'ジョブ',
+    capacityFailed: 'キャパシティを読み込めませんでした',
+    warnings: '今日終了した要対応のジョブ',
+    runnersPending: '承認待ちのランナー',
+    notConnected: '未接続',
+    diskFull: 'ディスクの空きがわずかです',
+    checksWarning: '警告のあるチェック',
+    failures: '最近の失敗',
+    noFailures: '失敗したジョブはありません。',
+    failedLoad: '概要を読み込めませんでした',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: '1 日のジョブの予定、実行状況、終了したジョブの結果です。',
+    // the cards of another day than today
+    succeeded: '成功したジョブ',
+    failed: '失敗したジョブ',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: '今日の予定ジョブはありません。',
@@ -879,13 +904,11 @@ export default {
       success: '今日成功したジョブはありません。',
       failed: '今日失敗したジョブはありません。',
     },
-    form: 'フォーム',
-    warnings: '今日終了した要対応のジョブ',
-    runnersPending: '承認待ちのランナー',
-    notConnected: '未接続',
-    diskFull: 'ディスクの空きがわずかです',
-    checksWarning: '警告のあるチェック',
-    failedLoad: '概要を読み込めませんでした',
+    emptyDay: {
+      success: 'この日に成功したジョブはありません。',
+      failed: 'この日に失敗したジョブはありません。',
+    },
+    failedLoad: 'ジョブを読み込めませんでした',
   },
   topologyPage: {
     title: 'トポロジー',
@@ -1014,6 +1037,19 @@ export default {
     invalidType: 'サポートされていない画像形式です。PNG、ICO、SVG、WEBP、GIF、JPEG を使用してください。',
     tooLarge: '画像が大きすぎます。最大 256 KB です。',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: '期間',
+    lastDays: '過去 {n} 日間',
+    lastRows: '最新の {n} 件のみ表示しています。残りは短い期間を選んでください。',
+    hosts: 'ホスト',
+    jobs: 'ジョブ',
+    forms: 'フォーム',
+    versus: '前期間比',
+    points: '{n} ポイント',
+    before: '前の {n} 日間: {value}',
+    noPrevious: '前の期間のデータがすべては残っていません',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1083,6 +1119,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'クリップボードにコピーしました',
     copyFailed: 'クリップボードにコピーできませんでした: {error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'フォームの実行',
+    description: '各フォームの実行回数、成功率、所要時間を表示します。',
+    runs: '実行回数',
+    successRate: '成功率',
+    failedRuns: '失敗した実行',
+    averageDuration: '平均所要時間',
+    averageWait: '平均待ち時間',
+    perDay: '1 日あたりの実行回数',
+    succeeded: '成功',
+    failed: '失敗',
+    longest: '最長',
+    users: 'ユーザー数',
+    topUser: '最多の実行者',
+    lastRun: '最終実行',
+    empty: 'この期間に終了したジョブはありません。',
+    failedLoad: '統計を読み込めませんでした',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

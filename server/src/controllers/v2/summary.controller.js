@@ -4,10 +4,10 @@ import helpers from '../../lib/common.js';
 import { describeSummary } from '../../lib/summary.js';
 
 // GET /api/v2/system/summary : the instance at a glance (Observability > Overview > Summary) ; ?since is
-// when the user's day started, for the jobs of today.
+// when the user's day started, for the jobs of today ; with ?until too, the jobs of that day only.
 const get = async function (req, res) {
   try {
-    res.json(RestResult.single(await describeSummary(req?.user?.user || {}, req.query.since)));
+    res.json(RestResult.single(await describeSummary(req?.user?.user || {}, req.query.since, req.query.until)));
   } catch (err) {
     res.status(500).json(RestResult.error(i18n.t(req, 'health.failedSummary'), helpers.getError(err)));
   }

@@ -869,15 +869,40 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Samenvatting',
-    description: 'Wat er nu loopt, hoe vandaag ging en wat aandacht vraagt.',
+    description: 'Wat aandacht vraagt, de jobs van vandaag, de laatste dagen en het systeem.',
     attention: 'Vraagt aandacht',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Geplande jobs vandaag',
     running: 'Lopende jobs',
     paused: 'Gepauzeerde jobs',
     approve: 'Jobs ter goedkeuring',
     succeeded: 'Geslaagde jobs vandaag',
     failed: 'Mislukte jobs vandaag',
+    form: 'Formulier',
+    compute: 'Rekenkracht',
+    memory: 'Geheugen',
+    storage: 'Opslag',
+    disconnected: 'Niet verbonden',
+    waiting: 'Wachtend: {n}',
+    host: 'Host',
+    error: 'Melding',
+    job: 'Job',
+    capacityFailed: 'Kan de capaciteit niet laden',
+    warnings: 'Vandaag beëindigde jobs die aandacht vragen',
+    runnersPending: 'Runners die op goedkeuring wachten',
+    notConnected: 'Niet verbonden',
+    diskFull: 'Schijf bijna vol',
+    checksWarning: 'Controles met waarschuwing',
+    failures: 'Laatste fouten',
+    noFailures: 'Er is geen job mislukt.',
+    failedLoad: 'Kan de samenvatting niet laden',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'De jobs van een dag: gepland, bezig en hoe de beëindigde afliepen.',
+    // the cards of another day than today
+    succeeded: 'Geslaagde jobs',
+    failed: 'Mislukte jobs',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'Er zijn geen jobs gepland voor vandaag.',
@@ -887,13 +912,11 @@ export default {
       success: 'Er zijn vandaag geen jobs geslaagd.',
       failed: 'Er zijn vandaag geen jobs mislukt.',
     },
-    form: 'Formulier',
-    warnings: 'Vandaag beëindigde jobs die aandacht vragen',
-    runnersPending: 'Runners die op goedkeuring wachten',
-    notConnected: 'Niet verbonden',
-    diskFull: 'Schijf bijna vol',
-    checksWarning: 'Controles met waarschuwing',
-    failedLoad: 'Kan de samenvatting niet laden',
+    emptyDay: {
+      success: 'Er is die dag geen job geslaagd.',
+      failed: 'Er is die dag geen job mislukt.',
+    },
+    failedLoad: 'Kan de jobs niet laden',
   },
   topologyPage: {
     title: 'Topologie',
@@ -1022,6 +1045,19 @@ export default {
     invalidType: 'Niet-ondersteund afbeeldingstype, gebruik PNG, ICO, SVG, WEBP, GIF of JPEG.',
     tooLarge: 'Afbeelding te groot, maximaal 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Periode',
+    lastDays: 'Laatste {n} dagen',
+    lastRows: 'Alleen de laatste {n} worden getoond. Kies een kortere periode voor de andere.',
+    hosts: 'Hosts',
+    jobs: 'Jobs',
+    forms: 'Formulieren',
+    versus: 't.o.v. vorige',
+    points: '{n} ptn',
+    before: 'Vorige {n} dagen: {value}',
+    noPrevious: 'De vorige periode is niet volledig bewaard',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1091,6 +1127,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'Gekopieerd naar het klembord',
     copyFailed: 'Kopiëren naar het klembord is mislukt: {error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Formulierruns',
+    description: 'Hoe vaak elk formulier draait, hoeveel runs slagen en hoe lang ze duren.',
+    runs: 'Runs',
+    successRate: 'Slagingspercentage',
+    failedRuns: 'Mislukte runs',
+    averageDuration: 'Gemiddelde duur',
+    averageWait: 'Gemiddelde wachttijd',
+    perDay: 'Runs per dag',
+    succeeded: 'Geslaagd',
+    failed: 'Mislukt',
+    longest: 'Langste',
+    users: 'Gebruikers',
+    topUser: 'Meest gestart door',
+    lastRun: 'Laatste run',
+    empty: 'Er is geen job geëindigd in deze periode.',
+    failedLoad: 'Kan de statistieken niet laden',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

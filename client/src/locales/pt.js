@@ -869,15 +869,40 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resumo',
-    description: 'O que está em execução, como correu o dia e o que requer atenção.',
+    description: 'O que requer atenção, as tarefas de hoje, os últimos dias e o sistema.',
     attention: 'Requer atenção',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Tarefas previstas hoje',
     running: 'Tarefas em execução',
     paused: 'Tarefas em pausa',
     approve: 'Tarefas por aprovar',
     succeeded: 'Tarefas concluídas hoje',
     failed: 'Tarefas falhadas hoje',
+    form: 'Formulário',
+    compute: 'Computação',
+    memory: 'Memória',
+    storage: 'Armazenamento',
+    disconnected: 'Desligado',
+    waiting: 'Em espera: {n}',
+    host: 'Host',
+    error: 'Erro',
+    job: 'Tarefa',
+    capacityFailed: 'Falha ao carregar a capacidade',
+    warnings: 'Tarefas terminadas hoje que requerem atenção',
+    runnersPending: 'Runners à espera de aprovação',
+    notConnected: 'Não ligados',
+    diskFull: 'Disco quase cheio',
+    checksWarning: 'Verificações com aviso',
+    failures: 'Últimas falhas',
+    noFailures: 'Nenhuma tarefa falhou.',
+    failedLoad: 'Falha ao carregar o resumo',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'As tarefas de um dia: previstas, em curso e como correram as terminadas.',
+    // the cards of another day than today
+    succeeded: 'Tarefas concluídas',
+    failed: 'Tarefas falhadas',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'Não há tarefas agendadas para hoje.',
@@ -887,13 +912,11 @@ export default {
       success: 'Nenhuma tarefa foi bem-sucedida hoje.',
       failed: 'Nenhuma tarefa falhou hoje.',
     },
-    form: 'Formulário',
-    warnings: 'Tarefas terminadas hoje que requerem atenção',
-    runnersPending: 'Runners à espera de aprovação',
-    notConnected: 'Não ligados',
-    diskFull: 'Disco quase cheio',
-    checksWarning: 'Verificações com aviso',
-    failedLoad: 'Falha ao carregar o resumo',
+    emptyDay: {
+      success: 'Nenhuma tarefa foi bem-sucedida nesse dia.',
+      failed: 'Nenhuma tarefa falhou nesse dia.',
+    },
+    failedLoad: 'Falha ao carregar as tarefas',
   },
   topologyPage: {
     title: 'Topologia',
@@ -1022,6 +1045,19 @@ export default {
     invalidType: 'Tipo de imagem não suportado, use PNG, ICO, SVG, WEBP, GIF ou JPEG.',
     tooLarge: 'Imagem demasiado grande, o tamanho máximo é 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Período',
+    lastDays: 'Últimos {n} dias',
+    lastRows: 'Só são mostrados os últimos {n}. Escolha um período mais curto para ver os outros.',
+    hosts: 'Hosts',
+    jobs: 'Tarefas',
+    forms: 'Formulários',
+    versus: 'vs anterior',
+    points: '{n} pp',
+    before: '{n} dias anteriores: {value}',
+    noPrevious: 'O período anterior não está totalmente guardado',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1091,6 +1127,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'Copiado para a área de transferência',
     copyFailed: 'Não foi possível copiar para a área de transferência: {error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Execuções de formulários',
+    description: 'Quantas vezes cada formulário é executado, quantas tem êxito e quanto demora.',
+    runs: 'Execuções',
+    successRate: 'Taxa de sucesso',
+    failedRuns: 'Execuções falhadas',
+    averageDuration: 'Duração média',
+    averageWait: 'Espera média',
+    perDay: 'Execuções por dia',
+    succeeded: 'Com êxito',
+    failed: 'Falhadas',
+    longest: 'A mais longa',
+    users: 'Utilizadores',
+    topUser: 'Mais iniciado por',
+    lastRun: 'Última execução',
+    empty: 'Nenhuma tarefa terminou neste período.',
+    failedLoad: 'Falha ao carregar as estatísticas',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

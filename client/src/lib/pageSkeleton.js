@@ -222,6 +222,8 @@ function logFilters(locale) {
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   status: ['search', 'refreshStatus'],
+  // the Jobs of today (its day and search at the row's left, as the server log's)
+  'observability/jobs': ['refreshStatus'],
   summary: ['search', 'refreshStatus'],
   resources: ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
@@ -240,7 +242,8 @@ export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
 const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },
   // its cards are its own, no card around them
-  summary: { shape: 'summary', bare: true, fill: true },
+  summary: { shape: 'summary', bare: true },
+  'observability/jobs': { shape: 'today', bare: true, fill: true },
   resources: { shape: 'gauges', count: 3, bare: true },
   topology: { shape: 'topology', bare: true, fill: true },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
@@ -281,7 +284,10 @@ function settingsPage(words, path, section, t, locale) {
   const entry = settingsEntry(path, t);
   if (!entry) return null;
   const own = { title: entry.title, icon: entry.icon, to: entry.link };
-  const [page, ...rest] = words;
+  const [first, ...rest] = words;
+  // a page of the observability named as one of the settings (its runners) : its own look
+  const watched = `observability/${first}`;
+  const page = path.startsWith('/observability/') && SETTINGS_SHAPES[watched] ? watched : first;
   // a record of a list (/settings/users/3, /settings/roles/admin, /settings/users/ldap/jdoe) :
   // its name when the address carries it (not a number), then its tab ; its fields
   // (an SSO provider too : /settings/sso/2, beside the SSO page's tabs /settings/sso/providers)
@@ -338,11 +344,14 @@ function settingsPage(words, path, section, t, locale) {
     tabActive: Math.max(0, openAt),
     buttons: tabList || SETTINGS_CONTROLS[page] || null,
     // the server log's day and search, at the row's left
-    filters: !tabList && page === 'server-log' ? logFilters(typeof locale === 'string' ? locale : locale?.value) : null,
+    filters:
+      !tabList && ['server-log', 'observability/jobs'].includes(page)
+        ? logFilters(typeof locale === 'string' ? locale : locale?.value)
+        : null,
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],
     bare: !!SETTINGS_SHAPES[page]?.bare,
     // the server log fills the window, its card the scrolling pane ; the topology, its graph,
-    // the summary, its tables
+    // today's jobs, their tables
     fill: page === 'server-log' || !!SETTINGS_SHAPES[page]?.fill,
   };
 }

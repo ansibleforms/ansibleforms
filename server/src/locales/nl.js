@@ -73,7 +73,9 @@ export default {
   },
   health: {
     failedCheck: "Kan de systeemstatus niet controleren",
+    failedCapacity: "Kan de capaciteit van de runners niet lezen",
     failedResources: "Kan de resources van de server niet lezen",
+    failedStatistics: "Kan de statistieken niet lezen",
     failedTopology: "Kan de topologie niet lezen",
     failedSummary: "Kan de samenvatting niet lezen",
   },

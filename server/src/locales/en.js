@@ -70,7 +70,9 @@ export default {
   },
   health: {
     failedCheck: "Failed to check the system health",
+    failedCapacity: "Failed to read the runners' capacity",
     failedResources: "Failed to read the server's resources",
+    failedStatistics: "Failed to read the statistics",
     failedTopology: "Failed to read the topology",
     failedSummary: "Failed to read the summary",
   },
