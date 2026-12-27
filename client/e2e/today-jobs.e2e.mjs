@@ -120,11 +120,21 @@ test('opened, it reads the summary once', async ({ page }) => {
     // slower than the live connection, which says to read again as it opens
     setTimeout(() => route.fulfill({ json: summary() }), 1500);
   });
-  const live = page.waitForResponse((res) => res.url().endsWith('/api/v2/events'));
+  // the live connection is this test's own : a job run on the server meanwhile is rightly read again.
+  // It opens while the summary is awaited, ends at once, and opens again 2 s later
+  let opened = 0;
+  await page.route('**/api/v2/events', async (route) => {
+    await expect.poll(() => read).toBeGreaterThan(0);
+    opened++;
+    // (one the page has left meanwhile takes no answer)
+    await route.fulfill({ contentType: 'text/event-stream', body: 'event: hello\ndata: {}\n\n' }).catch(() => {});
+  });
   await page.goto('/observability/jobs/success');
-  await live;
   await expect(rowsOf(page)).toHaveCount(1);
-  await page.waitForTimeout(1500);
+  const before = opened;
+  await expect.poll(() => opened).toBeGreaterThan(before);
+  // longer than a change waits to be read
+  await page.waitForTimeout(500);
   expect(read).toBe(1);
 });
 
