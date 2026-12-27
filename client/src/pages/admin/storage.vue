@@ -109,7 +109,9 @@ const figures = computed(() => {
     share: shareOf({ bytes, diskPercent }),
     now: bytes,
     before: before?.[key] ?? null,
-    beforeTitle: before && `${Time.format(before.at, 'YYYY-MM-DD')}: ${size(before[key])}`,
+    beforeTitle:
+      before &&
+      `${new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(before.at)}: ${size(before[key])}`,
     fine: true,
     ...more,
   });
