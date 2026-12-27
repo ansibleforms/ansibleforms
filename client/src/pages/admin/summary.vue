@@ -391,10 +391,21 @@ watch(
 );
 onBeforeUnmount(() => observer?.disconnect());
 watch([summary, query, () => tab.value?.key], measure, { flush: 'post' });
-// opened by its card : its tab in sight, in a window too small for all of them
+// opened by its card : its tab in sight, in a window too small for all of them. The one the page
+// opens on by itself : in sight along the tabs only, the page stays at its top
 watch(
   () => tab.value?.key,
-  () => tables.value?.querySelector('.nav-link.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
+  () => {
+    const link = tables.value?.querySelector('.nav-link.active');
+    if (!link) return;
+    if (activeTab.value) {
+      link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      return;
+    }
+    const strip = link.closest('.nav-tabs');
+    const past = link.getBoundingClientRect().right - strip.getBoundingClientRect().right;
+    if (past > 0) strip.scrollLeft += past;
+  },
   { flush: 'post' },
 );
 // its grey copy the next time (AppSkeleton 'summary') : the notice's lines, the rows that fit and each

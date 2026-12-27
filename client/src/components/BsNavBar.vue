@@ -93,6 +93,10 @@ const logoTheme = computed(() => store.themePreview || props.currentTheme);
     padding-left: 2.5rem;
     padding-right: 2.5rem;
   }
+  // a tablet : the room at the right end goes to the labels
+  @media (min-width: 768px) and (max-width: 991.98px) {
+    padding-right: 1.25rem;
+  }
 }
 
 // the logo, separated from the primary navigation by a hairline

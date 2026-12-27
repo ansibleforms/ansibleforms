@@ -184,8 +184,8 @@ let configTimer = null;
 // Centred in the bar on a wide screen ; but the logo and its environment label on the left, the
 // own links menu and the buttons on the right change what fits. Measured : centred when they
 // clear the logo and the buttons by 16 px ; else after the logo, closer together when needed ;
-// else only their icons (their names as tooltips) - never under the buttons, never pushing them
-// out.
+// else only their icons (their names as tooltips), in the middle of the room left between the
+// labels and the buttons - never under the buttons, never pushing them out.
 const primaryNav = ref(null);
 const navFit = ref('flow'); // 'centred', 'flow', 'tight' or 'compact'
 const FIT_CLASSES = { centred: 'af-nav-centred', tight: 'af-nav-tight', compact: 'af-nav-compact' };
@@ -882,7 +882,7 @@ const buildMismatch = computed(() => {
     }
   }
   // little room : closer together ; no room for their names : their icons only (their names
-  // as tooltips)
+  // as tooltips), in the middle of the room between the labels and the buttons
   @media (min-width: 768px) {
     .af-nav-primary.af-nav-tight .nav-link,
     .af-nav-primary.af-nav-compact .nav-link {
@@ -890,6 +890,35 @@ const buildMismatch = computed(() => {
     }
     .af-nav-primary.af-nav-compact .af-nav-text {
       display: none;
+    }
+    .af-nav-primary.af-nav-compact {
+      margin-left: auto;
+    }
+    // the room shared by the links' two sides only, not by the buttons' own margin (ms-auto) too
+    .af-nav-primary.af-nav-compact ~ .af-nav-utility {
+      margin-left: 0 !important;
+    }
+  }
+  // the icons closer together on a narrower window, so the labels keep their room
+  @media (min-width: 768px) and (max-width: 1199.98px) {
+    .af-nav-primary.af-nav-compact .nav-link {
+      padding-left: 0.5rem !important;
+      padding-right: 0.5rem !important;
+      &.active::after {
+        left: 0.5rem;
+        right: 0.5rem;
+      }
+    }
+  }
+  @media (min-width: 768px) and (max-width: 991.98px) {
+    .af-nav-primary.af-nav-compact .nav-link {
+      margin: 0;
+      padding-left: 0.35rem !important;
+      padding-right: 0.35rem !important;
+      &.active::after {
+        left: 0.35rem;
+        right: 0.35rem;
+      }
     }
   }
 
@@ -929,6 +958,16 @@ const buildMismatch = computed(() => {
     &.show {
       color: var(--af-navbar-link-hover-color) !important;
       background-color: var(--af-navbar-hover-bg);
+    }
+  }
+  // a tablet : the buttons closer together too
+  @media (min-width: 768px) and (max-width: 991.98px) {
+    .af-nav-utility {
+      gap: 0;
+    }
+    .af-icon-btn {
+      min-width: 36px;
+      padding: 0 0.25rem;
     }
   }
 
