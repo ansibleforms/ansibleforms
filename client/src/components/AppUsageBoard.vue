@@ -2,11 +2,10 @@
 /******************************************************************/
 /*                                                                */
 /*  AppUsageBoard : a page of what the server uses of one thing   */
-/*  (Compute, Memory). A card for each of its parts : how much,   */
-/*  the last minutes, their average and highest, read again as    */
-/*  often as the server measures ; and its last days, of every    */
-/*  node (AppUsageHistory). The table has a row per node, or the  */
-/*  day's hours when there is one node only.                      */
+/*  (Compute, Memory) : how much now, read again as often as the  */
+/*  server measures, and its last days, of every node             */
+/*  (AppUsageHistory). The table has a row per node, or the day's */
+/*  hours when there is one node only.                            */
 /*                                                                */
 /*  @props:                                                       */
 /*      name: String - its address, compute or memory             */
@@ -14,16 +13,15 @@
 /*      icon, title, description: String - the page's             */
 /*      words: String - its texts (now, average, highest, perDay, */
 /*             perHour), a key of the locales                     */
-/*      parts: Function - (resources) => the cards : { key (of    */
-/*             the samples), icon, title, detail, fact ({ label,  */
-/*             value }) }                                         */
+/*      details: Function - (resources, percent) => what the      */
+/*             figure of now says more : { notes, hint }          */
 /*                                                                */
 /******************************************************************/
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Time from '@/lib/Time';
 import { formatDuration } from '@/lib/jobTime';
-import { usageLevel, usageOver } from '@/lib/usage';
+import { levelFigure } from '@/lib/usage';
 import { usageIn } from '@/lib/usageDays';
 import { useLiveRead } from '@/composables/useLiveRead';
 import { useUsageDays } from '@/composables/useUsageDays';
@@ -35,7 +33,7 @@ const props = defineProps({
   title: { type: String, required: true },
   description: { type: String, required: true },
   words: { type: String, required: true },
-  parts: { type: Function, required: true },
+  details: { type: Function, required: true },
 });
 const { t, locale } = useI18n();
 const failedText = () => t('resourcesPage.failedLoad');
@@ -53,33 +51,6 @@ const percent = (n) =>
     : `${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(n)} %`;
 const minutes = (n) => formatDuration(n * 60);
 
-// ─── the last minutes ─────────────────────────────────────────────────────────
-
-const cards = computed(() => {
-  if (!resources.value) return [];
-  return props.parts(resources.value).map(({ key, fact, ...card }) => {
-    const points = resources.value.history.map((s) => ({ at: s.at, value: s[key] }));
-    const now = points.at(-1)?.value ?? null;
-    const { average, highest } = usageOver(points.map((p) => p.value));
-    const level = usageLevel(now);
-    return {
-      key,
-      ...card,
-      value: percent(now),
-      percent: now,
-      level,
-      badge: t(level === 'error' ? 'resourcesPage.veryHigh' : 'resourcesPage.high'),
-      chartTitle: t('resourcesPage.history'),
-      chart: { points },
-      facts: [
-        { label: t('usagePage.average'), value: percent(average) },
-        { label: t('usagePage.highest'), value: percent(highest) },
-        fact,
-      ],
-    };
-  });
-});
-
 // ─── the day's figures ────────────────────────────────────────────────────────
 
 const byCpu = computed(() => props.measure === 'cpu');
@@ -94,13 +65,16 @@ const figures = computed(() => {
     before: last && of(last) / 100,
     beforeTitle: last && beforeTitle(percent(of(last))),
     rate: true,
+    percent: now && of(now),
   });
+  const present = day.value ? null : (resources.value?.history.at(-1)?.[props.measure] ?? null);
   return [
     {
       label: t(`${props.words}.now`),
-      value: day.value ? '–' : percent(cards.value[0]?.percent),
-      note: t('usagePage.server'),
+      value: percent(present),
       present: true,
+      ...levelFigure(present, t),
+      ...(resources.value ? props.details(resources.value, percent) : {}),
     },
     share(t(`${props.words}.average`), (u) => u.average),
     share(t(`${props.words}.highest`), (u) => u.highest),
@@ -112,6 +86,8 @@ const figures = computed(() => {
           before: last && last.busyMinutes * 60,
           beforeTitle: last && beforeTitle(minutes(last.busyMinutes)),
           better: 'down',
+          // (its share of the time measured)
+          percent: now && (now.busyMinutes / now.minutes) * 100,
           // (from none : how long, no share of nothing says it)
           count: minutes(now?.busyMinutes || 0),
         }
@@ -207,8 +183,6 @@ const columns = computed(() => [
     :description="description"
     :history="history"
     :live="live"
-    :cards="cards"
-    :count="3"
     :figures="figures"
     :parts="chartParts"
     :max="100"

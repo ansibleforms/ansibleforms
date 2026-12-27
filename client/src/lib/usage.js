@@ -23,15 +23,21 @@ export function usageLevel(percent) {
 }
 
 /**
- * The average and the highest of a list of samples.
+ * How a figure says its level (AppInsightFigure) : its bar's colour, a warning beside its note.
  *
  * Args:
- *   values (number[]): the samples.
+ *   percent (number|null): the share.
+ *   t (Function): vue-i18n's translate function.
  *
  * Returns:
- *   object: { average, highest }, null each without a sample.
+ *   object: { percent, level, tone, warning (empty when it is fine) }.
  */
-export function usageOver(values) {
-  if (!values.length) return { average: null, highest: null };
-  return { average: values.reduce((sum, v) => sum + v, 0) / values.length, highest: Math.max(...values) };
+export function levelFigure(percent, t) {
+  const level = usageLevel(percent);
+  return {
+    percent,
+    level,
+    tone: { error: 'text-danger', warning: 'text-warning-emphasis' }[level],
+    warning: level === 'ok' ? '' : t(level === 'error' ? 'resourcesPage.veryHigh' : 'resourcesPage.high'),
+  };
 }

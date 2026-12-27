@@ -13,29 +13,15 @@ const { t } = useI18n();
 
 const size = (bytes) => Helpers.humanFileSize(bytes);
 const usedOf = (used, total) => t('resourcesPage.usedOf', { used: size(used), total: size(total) });
-const parts = ({ memory, process }) => [
-  {
-    key: 'memory',
-    icon: 'server',
-    title: t('usagePage.server'),
-    detail: usedOf(memory.usedBytes, memory.totalBytes),
-    fact: { label: t('usagePage.swap'), value: memory.swapBytes === null ? '–' : size(memory.swapBytes) },
-  },
-  {
-    key: 'appMemory',
-    icon: 'cube',
-    title: t('usagePage.app'),
-    detail: usedOf(process.usedBytes, memory.totalBytes),
-    fact: { label: t('usagePage.external'), value: size(process.externalBytes) },
-  },
-  {
-    key: 'heap',
-    icon: 'memory',
-    title: t('usagePage.heap'),
-    detail: usedOf(process.heapUsedBytes, process.heapLimitBytes),
-    fact: { label: t('usagePage.reserved'), value: size(process.heapTotalBytes) },
-  },
-];
+// what the figure of now says more : how much of how much, the rest in its tooltip
+const details = ({ memory, process }) => ({
+  notes: [usedOf(memory.usedBytes, memory.totalBytes)],
+  hint: [
+    `${t('usagePage.app')}: ${size(process.usedBytes)}`,
+    `${t('usagePage.heap')}: ${usedOf(process.heapUsedBytes, process.heapLimitBytes)}`,
+    `${t('usagePage.swap')}: ${memory.swapBytes === null ? '–' : size(memory.swapBytes)}`,
+  ].join('\n'),
+});
 </script>
 
 <template>
@@ -46,6 +32,6 @@ const parts = ({ memory, process }) => [
     icon="memory"
     :title="t('memoryPage.title')"
     :description="t('memoryPage.description')"
-    :parts="parts"
+    :details="details"
   />
 </template>

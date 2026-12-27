@@ -20,7 +20,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 
 // ─── by the hour, until they are kept ────────────────────────────────────────
 
-// hour, way and name -> { hour, way, name, requests, failed, ended, ms }
+// hour, way and name -> { hour, way, name, requests, failed, ended, ms, highest (the slowest one's ms) }
 let ledger = new Map();
 // the names told apart in the hour under way, each way's
 let told = { hour: 0, in: new Set(), out: new Set() };
@@ -29,12 +29,13 @@ let told = { hour: 0, in: new Set(), out: new Set() };
  * Adds to what an hour counted.
  *
  * Args:
- *   what (object): { hour, way, name, requests, failed, ended, ms }.
+ *   what (object): { hour, way, name, requests, failed, ended, ms, highest }.
  */
-function add({ hour, way, name, ...counts }) {
+function add({ hour, way, name, highest = 0, ...counts }) {
   const key = `${hour} ${way} ${name}`;
-  const row = ledger.get(key) || { hour, way, name, requests: 0, failed: 0, ended: 0, ms: 0 };
+  const row = ledger.get(key) || { hour, way, name, requests: 0, failed: 0, ended: 0, ms: 0, highest: 0 };
   for (const [what, n] of Object.entries(counts)) row[what] += n;
+  row.highest = Math.max(row.highest, highest);
   ledger.set(key, row);
 }
 
@@ -44,7 +45,7 @@ function add({ hour, way, name, ...counts }) {
  * Args:
  *   way (string): in or out.
  *   name (string|null): the path or the host.
- *   counts (object): { requests, failed, ended, ms }, those it adds.
+ *   counts (object): { requests, failed, ended, ms, highest }, those it adds.
  */
 function note(way, name, counts) {
   const hour = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
@@ -58,7 +59,7 @@ function note(way, name, counts) {
  * Takes what was counted by the hour since the last time.
  *
  * Returns:
- *   object[]: { hour (its start, ms), way, name, requests, failed, ended, ms }.
+ *   object[]: { hour (its start, ms), way, name, requests, failed, ended, ms, highest }.
  */
 export function takeRequests() {
   const rows = [...ledger.values()];
@@ -162,7 +163,7 @@ export function createCounter(way = null) {
       slot.ended += 1;
       slot.ms += ms;
     }
-    if (way && (failed || timed)) note(way, started.name, { failed: failed ? 1 : 0, ...(timed ? { ended: 1, ms } : {}) });
+    if (way && (failed || timed)) note(way, started.name, { failed: failed ? 1 : 0, ...(timed ? { ended: 1, ms, highest: ms } : {}) });
   }
 
   /**

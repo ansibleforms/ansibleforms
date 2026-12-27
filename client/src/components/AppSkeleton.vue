@@ -51,13 +51,13 @@ function followsShown(path) {
 /*             'detail' label and value rows (a profile, checks)  */
 /*             'gauges' a dashboard's cards (Compute) : each a   */
 /*                      title, a number, a bar, then a chart     */
-/*                      (charts) and facts (facts)               */
+/*                      (charts)                                 */
 /*             'gauge'  one such card, alone (the Summary's)      */
 /*             'figures' a row of cards, each a label, a number   */
 /*                      and a small line (Insights, Storage)      */
 /*             'days'   a chart by day in its card (the same)     */
 /*             'usage'  a page with a history (AppUsageHistory) : */
-/*                      figures, count cards, a chart, a table    */
+/*                      figures, a chart, a table                 */
 /*             'today'  the Jobs of today : their numbers, the    */
 /*                      open table, as many rows as the last time */
 /*             'summary' the Summary : its lines that need        */
@@ -102,10 +102,8 @@ function followsShown(path) {
 /*              buttons above (the designer's own while it reads  */
 /*              its configuration)                                */
 /*      charts: Boolean - for 'gauges' : a chart in every card    */
-/*      bars: Boolean - for 'gauges' : a bar under every number   */
-/*              (none on the Network's : a count is no share)     */
-/*      facts: Boolean - for 'gauges' : facts in every card, under */
-/*              its chart (Compute, Network)                      */
+/*      bars: Boolean - for 'figures' : a bar under every number  */
+/*              (the Resources pages)                             */
 /*      columns: String - for 'section' : its editor's, its line's */
 /*              and its explorer's widths (config/fileExplorer.js */
 /*              explorerColumns) ; none : as a section opens      */
@@ -190,8 +188,7 @@ const props = defineProps({
   widths: { type: Array, default: null },
   toolbar: { type: Boolean, default: false },
   charts: { type: Boolean, default: false },
-  bars: { type: Boolean, default: true },
-  facts: { type: Boolean, default: false },
+  bars: { type: Boolean, default: false },
   columns: { type: String, default: '' },
   tableColumns: { type: Array, default: null },
   list: { type: String, default: null },
@@ -656,15 +653,9 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         <div class="card-body">
           <div class="af-sk af-sk-cell af-sk-gauge-title"></div>
           <div class="af-sk af-sk-gauge-value"></div>
-          <div v-if="bars" class="af-sk af-sk-gauge-bar"></div>
+          <div class="af-sk af-sk-gauge-bar"></div>
           <div class="af-sk af-sk-cell af-sk-gauge-detail"></div>
           <div v-if="charts" class="af-sk af-sk-gauge-chart"></div>
-          <template v-if="facts">
-            <div v-for="n in 3" :key="n" class="af-sk-gauge-fact">
-              <div class="af-sk af-sk-cell" style="width: 5rem"></div>
-              <div class="af-sk af-sk-cell" :style="{ width: share(n + 1) }"></div>
-            </div>
-          </template>
         </div>
       </div>
     </div>
@@ -672,10 +663,13 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
     <div v-else-if="shape === 'figures'" class="af-insight-figures" :style="{ '--af-figures': count }">
       <div v-for="i in count" :key="i" class="card">
         <div class="card-body">
-          <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 60%"></div></div>
-          <div class="af-insight-figure"><div class="af-sk" style="width: 4rem; height: 1.75rem"></div></div>
-          <div class="af-insight-versus d-flex align-items-center">
-            <div class="af-sk af-sk-cell" style="width: 80%"></div>
+          <div>
+            <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 60%"></div></div>
+            <div class="af-insight-figure"><div class="af-sk" style="width: 4rem; height: 1.75rem"></div></div>
+            <div v-if="bars" class="af-sk af-insight-bar" style="height: 0.625rem"></div>
+            <div class="af-insight-versus d-flex align-items-center">
+              <div class="af-sk af-sk-cell" style="width: 80%"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -694,18 +688,9 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
       </div>
     </div>
     <!-- an Insights page (AppInsight) : its figures, its chart and its table ; a Resources page's
-         (AppUsageHistory), its last minutes too -->
+         (AppUsageHistory) the same -->
     <div v-else-if="['insight', 'usage'].includes(shape)" class="af-insight">
-      <AppSkeleton shape="figures" :count="insightFigures" :delay="0" />
-      <AppSkeleton
-        v-if="shape === 'usage'"
-        shape="gauges"
-        :count="count"
-        :bars="list !== 'network'"
-        charts
-        facts
-        :delay="0"
-      />
+      <AppSkeleton shape="figures" :count="insightFigures" :bars="shape === 'usage'" :delay="0" />
       <AppSkeleton shape="days" :list="list" :delay="0" />
       <div class="card">
         <div class="card-body">
@@ -1123,28 +1108,13 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   max-width: 100%;
   margin-top: 0.75rem;
 }
-.af-sk-gauge-value + .af-sk-gauge-detail {
-  margin-top: 1.25rem;
-}
-/* (without a chart nor facts : the rest of its line) */
+/* (without a chart : the rest of its line) */
 .af-sk-gauge-detail:last-child {
   margin-bottom: 1.25rem;
 }
 .af-sk-gauge-chart {
   height: 8.75rem;
   margin-top: 5rem;
-}
-.af-sk-gauge-fact {
-  /* two lines, 24px each */
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  height: 3rem;
-  margin-top: 1rem;
-}
-/* (the first one's room over the list) */
-:not(.af-sk-gauge-fact) + .af-sk-gauge-fact {
-  margin-top: 1.5rem;
 }
 /* ------------------------------------------------------------------ */
 /* the Summary : a number's label                                     */

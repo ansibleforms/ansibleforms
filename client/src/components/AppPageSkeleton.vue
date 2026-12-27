@@ -105,6 +105,7 @@ const fieldWidth = (part) =>
         class="mb-3"
         :shape="part.shape"
         :count="part.count"
+        :bars="!!part.bars"
         :delay="delay"
       />
     </template>
@@ -139,7 +140,6 @@ const fieldWidth = (part) =>
               :rowHeights="part.rowHeights || null"
               :list="part.list || null"
               :charts="!!part.charts"
-              :facts="!!part.facts"
               :delay="delay"
               :style="[fieldWidth(part), part.style]"
             />
@@ -160,7 +160,6 @@ const fieldWidth = (part) =>
           :rowHeights="part.rowHeights || null"
           :list="part.list || null"
           :charts="!!part.charts"
-          :facts="!!part.facts"
           :delay="delay"
           :style="[fieldWidth(part), part.style]"
         />

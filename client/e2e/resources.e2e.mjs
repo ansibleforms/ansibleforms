@@ -28,7 +28,7 @@ const resources = (more = {}) => ({
   history: [sampleAt(10, 10), sampleAt(5, 12)],
   ...more,
 });
-const cards = (page) => page.locator('.af-gauge-cards > .card');
+const cards = (page) => page.locator('.af-insight-figures > .card');
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -36,7 +36,7 @@ test.beforeEach(async ({ page }) => {
 
 test('the server measures its own, and Refresh measures again', async ({ page }) => {
   await page.goto('/observability/compute');
-  await expect(cards(page)).toHaveCount(3);
+  await expect(cards(page)).toHaveCount(4);
   const fresh = page.waitForResponse((r) => r.url().includes('/system/resources?fresh=true'));
   await page.getByRole('button', { name: 'Refresh' }).click();
   expect((await fresh).status()).toBe(200);
@@ -44,14 +44,18 @@ test('the server measures its own, and Refresh measures again', async ({ page })
   await expect(cards(page).nth(0)).toContainText(/[1-9]\d* %/);
 });
 
-test('each card says how much is used, and when it is too much', async ({ page }) => {
-  await page.route(/\/system\/resources(\?|$)/, (route) => route.fulfill({ json: resources() }));
+test('the card of now says how much is used, and when it is too much', async ({ page }) => {
+  let cpu = 12;
+  await page.route(/\/system\/resources(\?|$)/, (route) =>
+    route.fulfill({ json: resources({ history: [sampleAt(10, 10), sampleAt(5, cpu)] }) }),
+  );
   await page.goto('/observability/compute');
-  await expect(cards(page).nth(0)).toContainText('12 %');
-  await expect(cards(page).nth(2)).toContainText('Very high');
-  // the chart read under the pointer
-  await page.locator('.af-usage-plot').first().hover();
-  await expect(page.locator('.af-usage-tip')).toBeVisible();
+  await expect(cards(page).nth(0)).toHaveText(/CPU now\s*12 %\s*Cores: 2\s*AnsibleForms: 3 %\s*$/);
+  await expect(cards(page).nth(0).getByRole('meter')).toHaveAttribute('aria-valuenow', '12');
+  await expect(cards(page).nth(0).locator('[title*="Main thread: 96 %"]')).toHaveCount(1);
+  cpu = 96;
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(cards(page).nth(0)).toContainText('Very high');
   await page.goto('/observability/memory');
   await expect(cards(page).nth(0)).toContainText('1 GB of 2 GB used');
 });
@@ -59,7 +63,7 @@ test('each card says how much is used, and when it is too much', async ({ page }
 test('a server just started', async ({ page }) => {
   await page.route(/\/system\/resources(\?|$)/, (route) => route.fulfill({ json: resources({ history: [] }) }));
   await page.goto('/observability/compute');
-  await expect(cards(page).nth(0)).toContainText('Measuring…');
+  await expect(cards(page).nth(0)).toHaveText(/CPU now\s*–/);
 });
 
 test('the disk and what the folders take of it above them, and one not read', async ({ page }) => {

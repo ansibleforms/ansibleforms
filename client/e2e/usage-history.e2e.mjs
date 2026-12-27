@@ -39,7 +39,6 @@ test('a day of the processor : its figures, its hours, and back to today', async
   ];
   await serve(page, 'resources/hours', () => ({ hours }));
   await page.goto('/observability/compute');
-  await expect(page.locator('.af-gauge-card')).toHaveCount(3);
   await expect(page.locator('.af-days-day')).toHaveCount(30);
   await expect(bars(page)).toHaveCount(2);
   await expect(rows(page)).toHaveText([/Nothing has been measured yet\./]);
@@ -73,7 +72,7 @@ test('several nodes : a row each', async ({ page }) => {
 
 test('a day of the requests : its figures and what was requested', async ({ page }) => {
   const count = (daysAgo, way, requests, failed, ms) => ({
-    ...{ at: at(daysAgo, 9), way, requests, failed, ended: requests, ms: ms * requests },
+    ...{ at: at(daysAgo, 9), way, requests, failed, ended: requests, ms: ms * requests, highestMs: ms * 4 },
   });
   const hours = [count(2, 'in', 100, 0, 20), count(1, 'in', 150, 5, 10), count(1, 'out', 10, 10, 5)];
   const name = (way, text, requests, failed) => ({ way, name: text, requests, failed, averageMs: 12 });
@@ -87,12 +86,14 @@ test('a day of the requests : its figures and what was requested', async ({ page
     };
   });
   await page.goto('/observability/network');
-  await expect(page.locator('.af-gauge-card')).toHaveCount(2);
+  // what it does now, on today only
+  await expect(figure(page, 0)).toHaveText(/Incoming requests.*Today.*\/ min/);
   await expect(rows(page)).toHaveText([/\/today\s*Incoming\s*1\s*0\s*12 ms/]);
   await bars(page).last().click();
   await expect(figure(page, 0)).toHaveText(/Incoming requests\s*150.*\+50%/);
+  await expect(figure(page, 0)).not.toContainText('/ min');
   await expect(figure(page, 2)).toHaveText(/Failed requests\s*15.*\+15/);
-  await expect(figure(page, 3)).toHaveText(/Average response\s*10 ms.*-50%/);
+  await expect(figure(page, 3)).toHaveText(/Average response\s*10 ms.*Highest: 40 ms.*-50%/);
   await expect(rows(page)).toHaveText([/\/api\/v2\/job\s*Incoming\s*150\s*5/, /Others\s*Outgoing\s*10\s*10/]);
   await page.locator('.af-title-controls input').first().fill('others');
   await expect(rows(page)).toHaveCount(1);

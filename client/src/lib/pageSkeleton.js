@@ -255,10 +255,10 @@ const SETTINGS_SHAPES = {
   get 'capacity-builders'() {
     return { shape: 'gauges', count: listSkeletonRows('capacity-builders'), charts: true, bare: true };
   },
-  // their last minutes and their last days (AppUsageHistory)
-  compute: { shape: 'usage', list: 'compute', count: 3, bare: true },
-  memory: { shape: 'usage', list: 'memory', count: 3, bare: true },
-  network: { shape: 'usage', list: 'network', count: 2, bare: true },
+  // now, today and their last days (AppUsageHistory)
+  compute: { shape: 'usage', list: 'compute', bare: true },
+  memory: { shape: 'usage', list: 'memory', bare: true },
+  network: { shape: 'usage', list: 'network', bare: true },
   topology: { shape: 'topology', bare: true, fill: true },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
   'server-log': { shape: 'log', count: 60 },
@@ -338,7 +338,7 @@ function settingsPage(words, path, section, t, locale) {
       // the audit log's filters, at the row's left (af-filter-group)
       filters: page === 'audit-log' ? AUDIT_FILTERS : null,
       // the Storage page's figures and its chart, above its table
-      above: page === 'storage' ? [{ shape: 'figures', count: 4 }, { shape: 'days' }] : null,
+      above: page === 'storage' ? [{ shape: 'figures', count: 4, bars: true }, { shape: 'days' }] : null,
       // its own columns, as many rows as it had (lib/listSkeleton.js)
       parts: [listTable(page)],
     };

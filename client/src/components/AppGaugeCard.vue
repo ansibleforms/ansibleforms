@@ -18,7 +18,6 @@
 /*             right when it is not ok                            */
 /*      detail: String - the line under the bar                   */
 /*      detailEnd: String - at that line's right                  */
-/*      facts: Array - { label, value }                           */
 /*      chartTitle: String, chart: Object - the chart's heading   */
 /*             and its props (AppUsageChart)                      */
 /*                                                                */
@@ -34,7 +33,6 @@ defineProps({
   badge: { type: String, default: '' },
   detail: { type: String, default: '' },
   detailEnd: { type: String, default: '' },
-  facts: { type: Array, default: null },
   chartTitle: { type: String, default: '' },
   chart: { type: Object, default: null },
 });
@@ -57,35 +55,21 @@ defineProps({
         >
       </div>
       <div class="af-gauge-value">{{ value }}</div>
-      <div
+      <AppUsageBar
         v-if="percent !== undefined"
-        class="af-gauge-bar"
-        role="meter"
-        :aria-label="title"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        :aria-valuenow="percent ?? 0"
-        :aria-valuetext="value"
-      >
-        <div :class="`af-gauge-${level}`" :style="{ width: (percent ?? 0) + '%' }"></div>
-      </div>
+        class="mt-2"
+        :percent="percent"
+        :level="level"
+        :label="title"
+        :text="value"
+      />
       <div class="d-flex justify-content-between gap-2 text-body-secondary mt-2">
         <span>{{ detail }}</span><span v-if="detailEnd">{{ detailEnd }}</span>
       </div>
       <template v-if="chart">
-        <!-- a fact's label, as the disk's beside it -->
         <div class="fw-bold mt-4 af-gauge-history">{{ chartTitle }}</div>
         <AppUsageChart v-bind="chart" :label="title" />
       </template>
-      <dl v-if="facts" class="af-gauge-facts mt-4 mb-0">
-        <template v-for="fact in facts" :key="fact.label">
-          <dt>{{ fact.label }}</dt>
-          <!-- one line : a path longer than the card ends in an ellipsis, whole in its tooltip -->
-          <dd class="text-truncate" :title="fact.value">
-            {{ fact.value }}
-          </dd>
-        </template>
-      </dl>
     </div>
   </div>
 </template>
@@ -102,38 +86,7 @@ defineProps({
   font-weight: 600;
   line-height: 1.2;
 }
-.af-gauge-bar {
-  height: 0.625rem;
-  margin-top: 0.5rem;
-  border-radius: 0.3125rem;
-  background: var(--bs-secondary-bg);
-  overflow: hidden;
-}
-.af-gauge-bar > div {
-  height: 100%;
-  border-radius: 0.3125rem;
-  transition: width 0.4s ease;
-}
-.af-gauge-ok {
-  background: var(--af-usage);
-}
-/* the Status page's (admin/status.vue) : solid, read on a white and on a dark card */
-.af-gauge-warning {
-  background: #b37700;
-}
-.af-gauge-error {
-  background: #dc3545;
-}
 .af-gauge-history {
   margin-bottom: 0.75rem;
-}
-.af-gauge-facts dt {
-  font-weight: 700;
-}
-.af-gauge-facts dd {
-  margin-bottom: 1rem;
-}
-.af-gauge-facts dd:last-child {
-  margin-bottom: 0;
 }
 </style>

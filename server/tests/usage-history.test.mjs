@@ -25,10 +25,28 @@ describe("the requests by the hour", () => {
     const rows = takeRequests();
     expect(rows).toMatchObject([
       { way: "in", name: "/x", requests: 2, failed: 1, ended: 1 },
-      { way: "in", name: "/y", requests: 1, failed: 0, ended: 0, ms: 0 },
+      { way: "in", name: "/y", requests: 1, failed: 0, ended: 0, ms: 0, highest: 0 },
     ]);
     expect(rows[0].hour % HOUR_MS).toBe(0);
     expect(takeRequests()).toEqual([]);
+  });
+
+  it("with the slowest one, also of those not kept", async () => {
+    vi.useFakeTimers({ now: HOUR_MS * 1000, toFake: ["Date", "performance"] });
+    const counter = createCounter("in");
+    const took = (ms) => {
+      const request = {};
+      counter.begin(request, "/slow");
+      vi.advanceTimersByTime(ms);
+      counter.end(request);
+    };
+    took(30);
+    took(90);
+    db.do.mockRejectedValueOnce(new Error("gone"));
+    await expect(keepRequests()).rejects.toThrow("gone");
+    took(20);
+    expect(takeRequests()).toMatchObject([{ requests: 3, ended: 3, ms: 140, highest: 90 }]);
+    vi.useRealTimers();
   });
 
   it("beyond a hundred names in an hour, count without theirs, also once some were kept", () => {
@@ -63,8 +81,8 @@ describe("the requests by the hour", () => {
 
   it("are read as numbers, the average of those timed", async () => {
     const hour = new Date("2026-12-27T10:00:00Z");
-    db.do.mockResolvedValueOnce([{ hour, way: "in", requests: "5", failed: "1", ended: "4", ms: 100.4 }]);
-    expect((await describeRequestHours("2026-12-27T00:00:00Z")).hours).toEqual([{ at: hour.toISOString(), way: "in", requests: 5, failed: 1, ended: 4, ms: 100 }]);
+    db.do.mockResolvedValueOnce([{ hour, way: "in", requests: "5", failed: "1", ended: "4", ms: 100.4, highest_ms: 60.6 }]);
+    expect((await describeRequestHours("2026-12-27T00:00:00Z")).hours).toEqual([{ at: hour.toISOString(), way: "in", requests: 5, failed: 1, ended: 4, ms: 100, highestMs: 61 }]);
     db.do.mockResolvedValueOnce([
       { way: "in", name: "/x", requests: "5", failed: "0", ended: "4", ms: 100 },
       { way: "out", name: "", requests: "1", failed: "1", ended: "0", ms: 0 },

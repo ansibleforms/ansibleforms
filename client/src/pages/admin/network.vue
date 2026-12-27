@@ -3,15 +3,13 @@
 /*                                                                */
 /*  Observability > Resources > Network : the HTTP requests the   */
 /*  server gets (incoming) and those it makes to the runners, the */
-/*  secret stores, the notification channels... (outgoing). Each  */
-/*  a card : how many a minute, how many failed, the last hour ;  */
-/*  then every node's of the last days, and what was requested    */
-/*  (AppUsageHistory).                                            */
+/*  secret stores, the notification channels... (outgoing) : how  */
+/*  many, how many failed, now, today and in the last days, and   */
+/*  what was requested (AppUsageHistory).                         */
 /*                                                                */
 /******************************************************************/
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { chartTop } from '@/lib/insights';
 import Time from '@/lib/Time';
 import { requestsIn } from '@/lib/usageDays';
 import { useLiveRead } from '@/composables/useLiveRead';
@@ -45,37 +43,6 @@ function time(ms) {
     : `${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(ms / 1000)} s`;
 }
 
-// ─── the last hour ────────────────────────────────────────────────────────────
-
-const cards = computed(() =>
-  [
-    { key: 'incoming', icon: 'arrow-right-to-bracket' },
-    { key: 'outgoing', icon: 'arrow-right-from-bracket' },
-  ].map(({ key, icon }) => {
-    const way = network.value?.[key];
-    if (!way) return { key, icon, title: t(`networkPage.${key}`), value: '–', facts: [] };
-    const points = way.history.map((h) => ({ at: h.at, value: h.perMinute }));
-    return {
-      key,
-      icon,
-      title: t(`networkPage.${key}`),
-      value: perMinute(way.perMinute),
-      detail: t('networkPage.lastHour', { n: number(way.requests) }),
-      detailEnd: t('networkPage.failed', { n: number(way.failed) }),
-      chartTitle: t('networkPage.history'),
-      chart: { points, max: chartTop(Math.max(0, ...points.map((p) => p.value))), format: perMinute },
-      facts: [
-        { label: t('networkPage.averageTime'), value: time(way.averageMs) },
-        { label: t('networkPage.underWay'), value: number(way.underWay) },
-        {
-          label: t(key === 'incoming' ? 'networkPage.topPath' : 'networkPage.topHost'),
-          value: way.top ? `${way.top.name} (${number(way.top.requests)})` : '–',
-        },
-      ],
-    };
-  }),
-);
-
 // ─── the day's figures and the days ───────────────────────────────────────────
 
 const figures = computed(() => {
@@ -89,11 +56,25 @@ const figures = computed(() => {
     beforeTitle: last && beforeTitle(text(of(last))),
     ...more,
   });
+  // a bar : the share of all the requests
+  const share = (n) => ({ percent: now.requests ? (n / now.requests) * 100 : 0 });
+  const live = (way) => ({ notes: network.value ? [perMinute(network.value[way].perMinute)] : [] });
   return [
-    figure(t('networkPage.incoming'), (r) => r.in.requests),
-    figure(t('networkPage.outgoing'), (r) => r.out.requests),
-    figure(t('networkPage.failedRequests'), (r) => r.failed, number, { better: 'down' }),
-    figure(t('networkPage.responseTime'), (r) => r.in.averageMs, time, { better: 'down' }),
+    figure(t('networkPage.incoming'), (r) => r.in.requests, number, { ...share(now.in.requests), ...live('incoming') }),
+    figure(t('networkPage.outgoing'), (r) => r.out.requests, number, {
+      ...share(now.out.requests),
+      ...live('outgoing'),
+    }),
+    figure(t('networkPage.failedRequests'), (r) => r.failed, number, {
+      ...{ better: 'down', level: 'error' },
+      ...share(now.failed),
+    }),
+    figure(t('networkPage.responseTime'), (r) => r.in.averageMs, time, {
+      better: 'down',
+      // (its bar : beside the slowest one)
+      percent: now.in.highestMs ? (now.in.averageMs / now.in.highestMs) * 100 : 0,
+      fact: `${t('usagePage.highest')}: ${time(now.in.highestMs)}`,
+    }),
   ];
 });
 const parts = computed(() => [
@@ -165,8 +146,6 @@ const columns = computed(() => [
     :description="t('networkPage.description')"
     :history="history"
     :live="live"
-    :cards="cards"
-    :count="2"
     :figures="figures"
     :parts="parts"
     :bar="bar"

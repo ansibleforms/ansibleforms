@@ -5915,6 +5915,10 @@
                           "ms": {
                             "type": "integer",
                             "description": "How long they took together"
+                          },
+                          "highestMs": {
+                            "type": "integer",
+                            "description": "How long the slowest one took, 0 when none was timed"
                           }
                         }
                       }

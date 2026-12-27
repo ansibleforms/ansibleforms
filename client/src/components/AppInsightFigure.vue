@@ -12,7 +12,10 @@
 /*             beforeText, rate, better, fine (figureChange) ;    */
 /*             beforeTitle, what the change's tip says when that  */
 /*             is no period ; count, how a change from none is    */
-/*             said when no plain number says it (a duration)     */
+/*             said when no plain number says it (a duration) ;   */
+/*             percent, for a bar under the number (AppUsageBar), */
+/*             null an empty one, and its level ; warning, what a */
+/*             high one says beside the note, in tone (a class)   */
 /*      days: Number - the period, in days ; none with a note     */
 /*      compared: Boolean - whether the period before is known :  */
 /*             a dash with nothing to compare                     */
@@ -58,8 +61,22 @@ const versus = computed(() => {
   <div>
     <div class="fw-bold text-truncate">{{ figure.label }}</div>
     <div class="af-insight-figure">{{ figure.value }}</div>
+    <AppUsageBar
+      v-if="figure.percent !== undefined"
+      class="af-insight-bar"
+      :percent="figure.percent"
+      :level="figure.level"
+      :label="figure.label"
+      :text="figure.value"
+    />
     <div v-if="$slots.note" class="af-insight-versus af-insight-noted text-truncate">
       <slot name="note"></slot>
+      <!-- not by the colour alone -->
+      <span v-if="figure.warning" class="af-insight-warning fw-semibold" :class="figure.tone" :title="figure.warning"
+        ><FaIcon icon="triangle-exclamation" /><span class="af-insight-versus-words ms-1">{{
+          figure.warning
+        }}</span></span
+      >
       <span v-if="versus.change" :title="versus.title"
         ><span class="fw-semibold" :class="versus.tone">{{ versus.change }}</span
         ><span class="af-insight-versus-words ms-1">{{ t('insights.versus') }}</span></span

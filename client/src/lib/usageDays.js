@@ -88,11 +88,11 @@ export function hoursUntil(day, elapsed) {
  * What the requests of some hours come to.
  *
  * Args:
- *   hours (Array): { way, requests, failed, ended, ms, weight (hoursUntil) }.
+ *   hours (Array): { way, requests, failed, ended, ms, highestMs, weight (hoursUntil) }.
  *
  * Returns:
- *   object: in and out, each { requests, failed, averageMs (null when none was timed) } ; requests and
- *     failed, both ways'.
+ *   object: in and out, each { requests, failed, averageMs and highestMs (the slowest one's), null when
+ *     none was timed } ; requests and failed, both ways'.
  */
 export function requestsIn(hours) {
   const sum = (way, key) =>
@@ -103,6 +103,7 @@ export function requestsIn(hours) {
       requests: Math.round(sum(way, 'requests')),
       failed: Math.round(sum(way, 'failed')),
       averageMs: ended ? Math.round(sum(way, 'ms') / ended) : null,
+      highestMs: Math.max(0, ...hours.filter((h) => h.way === way).map((h) => h.highestMs || 0)) || null,
     };
   };
   const [incoming, outgoing] = [of('in'), of('out')];
@@ -123,7 +124,7 @@ export function requestsIn(hours) {
  *
  * Returns:
  *   object|null: { average, highest (its highest minute), highestAt, busyMinutes (the busiest node's),
- *     app (AnsibleForms' share of the memory), now (null for nodes that no longer say) } ; null without
+ *     minutes (the most a node measured), app (AnsibleForms' share of the memory), now (null for nodes that no longer say) } ; null without
  *     an hour.
  */
 export function usageIn(hours, key) {
@@ -131,14 +132,19 @@ export function usageIn(hours, key) {
   const minutesOf = (h) => h.minutes * (h.weight ?? 1);
   const minutes = hours.reduce((sum, h) => sum + minutesOf(h), 0);
   const average = (of) => hours.reduce((sum, h) => sum + of(h) * minutesOf(h), 0) / minutes;
-  const top = hours.reduce((most, h) => (h[key].highest > most[key].highest ? h : most));
-  const busy = new Map();
-  for (const h of hours) busy.set(h.node, (busy.get(h.node) || 0) + h.busyMinutes * (h.weight ?? 1));
+  const top = hours.reduce((best, h) => (h[key].highest > best[key].highest ? h : best));
+  // the most of a node
+  const most = (of) => {
+    const byNode = new Map();
+    for (const h of hours) byNode.set(h.node, (byNode.get(h.node) || 0) + of(h) * (h.weight ?? 1));
+    return Math.round(Math.max(...byNode.values()));
+  };
   return {
     average: average((h) => h[key].average),
     highest: top[key].highest,
     highestAt: top[key].highestAt,
-    busyMinutes: Math.round(Math.max(...busy.values())),
+    busyMinutes: most((h) => h.busyMinutes),
+    minutes: most((h) => h.minutes),
     app: average((h) => h.appMemory),
     now: hours.findLast((h) => h[key].now !== null)?.[key].now ?? null,
   };

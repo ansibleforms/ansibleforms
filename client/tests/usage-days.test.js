@@ -37,10 +37,14 @@ describe('what some hours come to', () => {
   it('the requests, each way and together', () => {
     const hour = (way, requests, failed, ended, ms, more) => ({ way, requests, failed, ended, ms, ...more });
     expect(
-      requestsIn([hour('in', 10, 1, 10, 100), hour('in', 10, 0, 10, 300, { weight: 0.5 }), hour('out', 3, 3, 0, 0)]),
+      requestsIn([
+        hour('in', 10, 1, 10, 100, { highestMs: 40 }),
+        hour('in', 10, 0, 10, 300, { weight: 0.5, highestMs: 90 }),
+        hour('out', 3, 3, 0, 0),
+      ]),
     ).toEqual({
-      in: { requests: 15, failed: 1, averageMs: 17 },
-      out: { requests: 3, failed: 3, averageMs: null },
+      in: { requests: 15, failed: 1, averageMs: 17, highestMs: 90 },
+      out: { requests: 3, failed: 3, averageMs: null, highestMs: null },
       requests: 18,
       failed: 4,
     });
@@ -52,7 +56,7 @@ describe('what some hours come to', () => {
       cpu: { average, highest, highestAt: `${node}${highest}`, now: present },
     });
     expect(usageIn([hour('a', 60, 10, 50, 1, 7), hour('b', 20, 50, 95, 5), hour('a', 0, 0, 40, 1)], 'cpu')).toEqual({
-      ...{ average: 20, highest: 95, highestAt: 'b95', busyMinutes: 5, app: 2, now: 7 },
+      ...{ average: 20, highest: 95, highestAt: 'b95', busyMinutes: 5, minutes: 60, app: 2, now: 7 },
     });
     expect(usageIn([], 'cpu')).toBeNull();
   });

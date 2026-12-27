@@ -106,7 +106,7 @@ const UsageHour = {
    *
    * Args:
    *   node (string): the node that counted them.
-   *   counts (object[]): { hour (its start, ms), way (in or out), name, requests, failed, ended, ms }.
+   *   counts (object[]): { hour (its start, ms), way (in or out), name, requests, failed, ended, ms, highest }.
    *
    * Returns:
    *   Promise<void>: settles once they are kept, all or none.
@@ -117,8 +117,8 @@ const UsageHour = {
   async addRequests(node, counts) {
     if (!counts.length) return;
     await mysql.do(
-      `INSERT INTO ${REQUESTS} (hour, way, name, node, requests, failed, ended, ms) VALUES ${counts.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')} ON DUPLICATE KEY UPDATE requests = requests + VALUES(requests), failed = failed + VALUES(failed), ended = ended + VALUES(ended), ms = ms + VALUES(ms)`,
-      counts.flatMap((c) => [new Date(c.hour), c.way, c.name.slice(0, MAX_NAME), node, c.requests, c.failed, c.ended, c.ms]),
+      `INSERT INTO ${REQUESTS} (hour, way, name, node, requests, failed, ended, ms, highest_ms) VALUES ${counts.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ')} ON DUPLICATE KEY UPDATE requests = requests + VALUES(requests), failed = failed + VALUES(failed), ended = ended + VALUES(ended), ms = ms + VALUES(ms), highest_ms = GREATEST(highest_ms, VALUES(highest_ms))`,
+      counts.flatMap((c) => [new Date(c.hour), c.way, c.name.slice(0, MAX_NAME), node, c.requests, c.failed, c.ended, c.ms, c.highest]),
       true,
     );
   },
@@ -130,14 +130,15 @@ const UsageHour = {
    *   from (Date): the first hour's start.
    *
    * Returns:
-   *   Promise<object[]>: { at, way, requests, failed, ended, ms }, the oldest first.
+   *   Promise<object[]>: { at, way, requests, failed, ended, ms, highestMs (the slowest one's, 0 when none was timed) },
+   *     the oldest first.
    *
    * Raises:
    *   Error: the database could not be read.
    */
   async listRequests(from) {
     const rows = await mysql.do(
-      `SELECT hour, way, SUM(requests) AS requests, SUM(failed) AS failed, SUM(ended) AS ended, SUM(ms) AS ms FROM ${REQUESTS} WHERE hour >= ? GROUP BY hour, way ORDER BY hour, way`,
+      `SELECT hour, way, SUM(requests) AS requests, SUM(failed) AS failed, SUM(ended) AS ended, SUM(ms) AS ms, MAX(highest_ms) AS highest_ms FROM ${REQUESTS} WHERE hour >= ? GROUP BY hour, way ORDER BY hour, way`,
       [from],
       true,
     );
@@ -148,6 +149,7 @@ const UsageHour = {
       failed: Number(r.failed),
       ended: Number(r.ended),
       ms: Math.round(Number(r.ms)),
+      highestMs: Math.round(Number(r.highest_ms)),
     }));
   },
 

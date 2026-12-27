@@ -2,26 +2,26 @@
 /******************************************************************/
 /*                                                                */
 /*  AppUsageHistory : a page of Observability > Resources with    */
-/*  what is kept (Compute, Memory, Network) : today's figures     */
-/*  against the day before, the last minutes as they go, the last */
-/*  days as a chart and a table of the day. A day clicked shows   */
-/*  its own figures, hours and table, the last minutes dimmed ;   */
-/*  All days, Escape or a click beside shows today again.         */
+/*  what is kept (Compute, Memory, Network) : what is used now    */
+/*  and today's figures against the day before, the last days as  */
+/*  a chart and a table of the day. A day clicked shows its own   */
+/*  figures, hours and table, the one of now dimmed ; All days,   */
+/*  Escape or a click beside shows today again.                   */
 /*                                                                */
 /*  @props:                                                       */
 /*      name: String - its address and its list                   */
 /*             (lib/listSkeleton.js)                              */
 /*      icon, title, description: String                          */
 /*      history: Object - its days (useUsageDays)                 */
-/*      live: Object - its last minutes, as read (useLiveRead)    */
-/*      cards: Array - those, a card each (AppGaugeCard)          */
-/*      figures: Array - as AppInsightFigure's ; present, one of  */
-/*             now, that a day picked has none of                 */
+/*      live: Object - what it uses now, as read (useLiveRead)    */
+/*      figures: Array - as AppInsightFigure's ; notes, what its  */
+/*             small line says of now, none on a day picked ;     */
+/*             fact, what it says of the day shown ;              */
+/*             present, one of now only ; hint, its tooltip       */
 /*      parts, max, format: the chart's (AppDayChart)             */
 /*      bar: Function - (hours) => a bar of the chart : a number  */
 /*             for each part, and total                           */
 /*      perDay, perHour: String - the chart's title               */
-/*      count: Number - the cards drawn while they are read       */
 /*      rows: Number - the table's rows                           */
 /*      tableRead: Boolean - whether those are read, when the     */
 /*             page reads them by itself                          */
@@ -46,7 +46,6 @@ const props = defineProps({
   description: { type: String, required: true },
   history: { type: Object, required: true },
   live: { type: Object, required: true },
-  cards: { type: Array, required: true },
   figures: { type: Array, required: true },
   parts: { type: Array, required: true },
   max: { type: Number, default: null },
@@ -54,7 +53,6 @@ const props = defineProps({
   bar: { type: Function, required: true },
   perDay: { type: String, required: true },
   perHour: { type: String, required: true },
-  count: { type: Number, required: true },
   rows: { type: Number, required: true },
   tableRead: { type: Boolean, default: true },
 });
@@ -99,21 +97,22 @@ watch(
       <div v-if="!ready && (failed || liveFailed)" class="text-center text-muted py-4 fw-bold">
         <slot name="failed"></slot>
       </div>
-      <AppSkeleton v-else-if="!ready" shape="usage" :list="name" :count="count" />
+      <AppSkeleton v-else-if="!ready" shape="usage" :list="name" />
       <div v-else class="af-insight">
         <div class="af-insight-figures" :style="{ '--af-figures': figures.length }">
           <div v-for="f in figures" :key="f.label" class="card" :class="{ 'af-usage-past': f.present && day }">
             <div class="card-body">
-              <AppInsightFigure :figure="f">
-                <template #note
-                  ><span>{{ f.present ? f.note : dayText }}</span></template
-                >
+              <AppInsightFigure :figure="f" :title="f.hint">
+                <template #note>
+                  <span v-if="!f.present">{{ dayText }}</span>
+                  <span v-if="f.fact">{{ f.fact }}</span>
+                  <template v-if="!day">
+                    <span v-for="note in f.notes" :key="note">{{ note }}</span>
+                  </template>
+                </template>
               </AppInsightFigure>
             </div>
           </div>
-        </div>
-        <div class="af-gauge-cards" :class="{ 'af-usage-past': day }">
-          <AppGaugeCard v-for="{ key, ...card } in cards" :key="key" v-bind="card" />
         </div>
         <div class="card">
           <div class="card-body">

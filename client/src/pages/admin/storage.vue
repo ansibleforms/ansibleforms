@@ -18,7 +18,7 @@ import Time from '@/lib/Time';
 import { rememberListRows } from '@/lib/listSkeleton';
 import { tableSkeleton } from '@/lib/pageSkeleton';
 import { diskByDay, measuredBefore } from '@/lib/diskHistory';
-import { usageLevel } from '@/lib/usage';
+import { levelFigure } from '@/lib/usage';
 import { useClickAway } from '@/composables/useClickAway';
 import { useLiveRead } from '@/composables/useLiveRead';
 
@@ -101,12 +101,12 @@ const figures = computed(() => {
   const before = last && { ...last, folders: last.folders.length ? sumOf(last.folders) : null };
   // folders on several disks have no share of one
   const oneDisk = total && taken !== null && folders.every((f) => f.diskBytes === total);
-  const level = usageLevel(disk?.usedPercent ?? null);
   const figureOf = (key, bytes, diskPercent, more = {}) => ({
     key,
     label: t(`storagePage.${key}`),
     value: bytes === null ? '–' : Helpers.humanFileSize(bytes),
     share: shareOf({ bytes, diskPercent }),
+    percent: diskPercent,
     now: bytes,
     before: before?.[key] ?? null,
     beforeTitle:
@@ -117,11 +117,7 @@ const figures = computed(() => {
   });
   return [
     figureOf('total', total, disk && 100, { hint: disk?.path }),
-    figureOf('used', disk?.usedBytes ?? null, disk && disk.usedPercent, {
-      tone: { error: 'text-danger', warning: 'text-warning-emphasis' }[level],
-      // not by the colour alone
-      warning: level === 'ok' ? '' : t(level === 'error' ? 'resourcesPage.veryHigh' : 'resourcesPage.high'),
-    }),
+    figureOf('used', disk?.usedBytes ?? null, disk && disk.usedPercent, levelFigure(disk?.usedPercent ?? null, t)),
     figureOf('free', disk?.freeBytes ?? null, disk && 100 - disk.usedPercent),
     figureOf('folders', taken, oneDisk ? Math.round((taken / total) * 1000) / 10 : null),
   ];
@@ -168,7 +164,7 @@ const columns = computed(() => [
       </template>
       <template #aboveCard>
         <template v-if="!storage">
-          <AppSkeleton class="mb-3" shape="figures" :count="4" />
+          <AppSkeleton class="mb-3" shape="figures" :count="4" bars />
           <AppSkeleton class="mb-3" shape="days" />
         </template>
         <div v-else class="af-insight-figures mb-3">
@@ -182,11 +178,6 @@ const columns = computed(() => [
                     >
                   </i18n-t>
                   <span v-else>–</span>
-                  <span v-if="f.warning" class="af-insight-warning fw-semibold" :class="f.tone" :title="f.warning"
-                    ><FaIcon icon="triangle-exclamation" /><span class="af-insight-versus-words ms-1">{{
-                      f.warning
-                    }}</span></span
-                  >
                 </template>
               </AppInsightFigure>
             </div>

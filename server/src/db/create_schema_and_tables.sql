@@ -1207,6 +1207,8 @@ CREATE TABLE `request_hours` (
   -- those timed, and how long they took together
   `ended` int(11) NOT NULL,
   `ms` double NOT NULL,
+  -- the slowest one
+  `highest_ms` double NOT NULL DEFAULT 0,
   PRIMARY KEY (`hour`, `way`, `name`, `node`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
