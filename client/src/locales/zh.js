@@ -1081,7 +1081,8 @@ export default {
   storagePage: {
     title: '存储',
     description: '每个持久文件夹的大小，最多每 5 分钟测量一次。',
-    total: '总空间',
+    total: '磁盘总空间',
+    perDay: '每日磁盘空间',
     used: '已用空间',
     folders: '所有文件夹',
     ofDisk: '占磁盘的 {share}',
@@ -1093,6 +1094,7 @@ export default {
     changed: '上次更改',
     path: '路径',
     none: '没有持久文件夹。',
+    noneDay: '当天未测量文件夹。',
     failedLoad: '加载文件夹失败',
   },
   health: {

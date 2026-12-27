@@ -1090,7 +1090,8 @@ export default {
   storagePage: {
     title: 'Storage',
     description: 'The size of each persistent folder, measured every 5 minutes at most.',
-    total: 'Total space',
+    total: 'Total disk space',
+    perDay: 'Disk space per day',
     used: 'Used space',
     folders: 'All folders',
     ofDisk: '{share} of the disk',
@@ -1102,6 +1103,7 @@ export default {
     changed: 'Last change',
     path: 'Path',
     none: 'There are no persistent folders.',
+    noneDay: 'The folders were not measured that day.',
     failedLoad: 'Failed to load the folders',
   },
   health: {

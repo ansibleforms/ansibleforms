@@ -55,6 +55,7 @@ function followsShown(path) {
 /*             'gauge'  one such card, alone (the Summary's)      */
 /*             'figures' a row of cards, each a label, a number   */
 /*                      and a small line (Insights, Storage)      */
+/*             'days'   a chart by day in its card (the same)     */
 /*             'today'  the Jobs of today : their numbers, the    */
 /*                      open table, as many rows as the last time */
 /*             'summary' the Summary : its lines that need        */
@@ -674,21 +675,23 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         </div>
       </div>
     </div>
+    <!-- a chart by day (AppDayChart) in its card -->
+    <div v-else-if="shape === 'days'" class="card">
+      <div class="card-body">
+        <!-- its title, its legend (one part has none), its bars : AppDayChart's heights -->
+        <div class="af-sk" style="width: 9rem; height: 1.2rem; margin-bottom: 0.5rem"></div>
+        <div
+          v-if="list !== 'host-changes'"
+          class="af-sk"
+          style="width: 14rem; height: 1.21875rem; margin-bottom: 1rem"
+        ></div>
+        <div class="af-sk" style="height: 12.375rem"></div>
+      </div>
+    </div>
     <!-- an Insights page (AppInsight) : its figures, its chart and its table -->
     <div v-else-if="shape === 'insight'" class="af-insight">
       <AppSkeleton shape="figures" :count="insightFigures" :delay="0" />
-      <div class="card">
-        <div class="card-body">
-          <!-- its title, its legend (one part has none), its bars : AppDayChart's heights -->
-          <div class="af-sk" style="width: 9rem; height: 1.2rem; margin-bottom: 0.5rem"></div>
-          <div
-            v-if="list !== 'host-changes'"
-            class="af-sk"
-            style="width: 14rem; height: 1.21875rem; margin-bottom: 1rem"
-          ></div>
-          <div class="af-sk" style="height: 12.375rem"></div>
-        </div>
-      </div>
+      <AppSkeleton shape="days" :list="list" :delay="0" />
       <div class="card">
         <div class="card-body">
           <AppSkeleton

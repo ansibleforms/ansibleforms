@@ -11,9 +11,18 @@ import appConfig from '../../config/app.config.js';
 import ansibleConfig from '../../config/ansible.config.js';
 import logConfig from '../../config/log.config.js';
 import { percentOf, readDisk } from './resources.js';
+import DiskUsage from '../models/diskUsage.model.js';
+import helpers from './common.js';
+import logger from './logger.js';
 
 const PERSISTENT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../persistent');
 export const KEEP_MS = 5 * 60 * 1000;
+// how often the disk is kept for its history, sooner after a failure ; the days the page shows
+const HISTORY_MS = 60 * 60 * 1000;
+const RETRY_MS = 60 * 1000;
+// the folders less often : a big or a remote one takes a while to walk
+const FOLDERS_MS = 6 * 60 * 60 * 1000;
+export const HISTORY_DAYS = 30;
 // how many files are looked at together
 const TOGETHER = 32;
 
@@ -142,22 +151,82 @@ async function measure() {
 }
 
 /**
+ * The folders as last measured, or measured again ; two asked for at once are one.
+ *
+ * Args:
+ *   keepMs (number): how old the last measure may be.
+ *
+ * Returns:
+ *   Promise<object>: { measuredAt, folders }.
+ */
+async function measured(keepMs) {
+  if (kept && Date.now() - Date.parse(kept.measuredAt) < keepMs) return kept;
+  measuring ||= measure().finally(() => {
+    measuring = null;
+  });
+  kept = await measuring;
+  return kept;
+}
+
+// ─── the disk, day by day ────────────────────────────────────────────────────
+
+let timer = null;
+/**
+ * Keeps how full the disk is and what the folders hold, every hour, once per process ; first a minute
+ * after the start, once the tables are there. The folders are those last measured, FOLDERS_MS old at
+ * most. Several nodes write the same day's row : they share the data folder, and so the disk.
+ */
+export function startDiskHistory() {
+  if (timer) return;
+  const tick = async () => {
+    let next = HISTORY_MS;
+    try {
+      const disk = await readDisk();
+      if (disk) await DiskUsage.keep(disk);
+      const { folders } = await measured(FOLDERS_MS);
+      await DiskUsage.keepFolders(folders);
+    } catch (err) {
+      next = RETRY_MS;
+      logger.debug(`The disk's usage could not be kept: ${helpers.getError(err)}`);
+    }
+    timer = setTimeout(tick, next);
+    timer.unref?.();
+  };
+  timer = setTimeout(tick, RETRY_MS);
+  timer.unref?.();
+}
+
+/**
+ * What the Storage page says of the disk : as it is now, and its last days.
+ *
+ * Returns:
+ *   Promise<object>: { disk (readDisk), history (DiskUsage.list, none when it cannot be read) }.
+ */
+async function describeDisk() {
+  const [disk, history] = await Promise.all([
+    readDisk(),
+    DiskUsage.list(HISTORY_DAYS).catch((err) => {
+      logger.warning(`The disk's history could not be read: ${helpers.getError(err)}`);
+      return [];
+    }),
+  ]);
+  return { disk, history };
+}
+
+/**
  * The persistent folders, the biggest first.
  *
  * Args:
  *   fresh (boolean): measured again (the page's Refresh), else as measured in the last KEEP_MS.
  *
  * Returns:
- *   Promise<object>: { disk (the one the app writes to, as readDisk, read each time), measuredAt, folders: [{ name, path, bytes, files, changedAt, partial, diskBytes,
- *     freeBytes, diskPercent (its share of its disk) }] } ; a disk that cannot be read is null.
+ *   Promise<object>: { disk (the one the app writes to, as readDisk, read each time), history (its last
+ *     HISTORY_DAYS days : { day, totalBytes, usedBytes, folders }), measuredAt, folders: [{ name, path, bytes,
+ *     files, changedAt, partial, diskBytes, freeBytes, diskPercent (its share of its disk) }] } ; a disk that cannot be read is null.
  */
 export async function describeStorage(fresh = false) {
-  if (!fresh && kept && Date.now() - Date.parse(kept.measuredAt) < KEEP_MS) return { disk: await readDisk(), ...kept };
-  measuring ||= measure().finally(() => {
-    measuring = null;
-  });
-  kept = await measuring;
-  return { disk: await readDisk(), ...kept };
+  const folders = await measured(fresh ? 0 : KEEP_MS);
+  return { ...(await describeDisk()), ...folders };
 }
 
-export default { describeStorage };
+export default { describeStorage, startDiskHistory };

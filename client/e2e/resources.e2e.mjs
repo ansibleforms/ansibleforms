@@ -83,7 +83,7 @@ test('the disk and what the folders take of it above them, and one not read', as
   const figures = page.locator('.af-insight-figures > .card');
   await page.goto('/observability/storage');
   await expect(figures).toHaveText([
-    /Total space\s*100 GB\s*100% of the disk/,
+    /Total disk space\s*100 GB\s*100% of the disk/,
     /Used space\s*96 GB\s*96% of the disk\s*Very high/,
     /Free space\s*4 GB\s*4% of the disk/,
     /All folders\s*2 GB\s*2% of the disk/,
@@ -91,9 +91,62 @@ test('the disk and what the folders take of it above them, and one not read', as
   disk = null;
   await page.reload();
   await expect(figures).toHaveText([
-    /Total space\s*–\s*–/,
+    /Total disk space\s*–\s*–/,
     /Used space\s*–\s*–/,
     /Free space\s*–\s*–/,
     /All folders\s*2 GB\s*–/,
   ]);
+});
+
+test('the disk day by day : a day clicked shows its figures and its folders', async ({ page }) => {
+  const iso = (daysAgo) => {
+    const at = new Date();
+    at.setDate(at.getDate() - daysAgo);
+    return [at.getFullYear(), at.getMonth() + 1, at.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  };
+  const folder = (name, bytes) => ({
+    ...{ name, path: `/app/persistent/${name}`, bytes, files: 3, changedAt: null, partial: false },
+    ...{ diskBytes: 100 * GB, freeBytes: 60 * GB, diskPercent: bytes / GB },
+  });
+  const disk = { path: '/app', totalBytes: 100 * GB, usedBytes: 40 * GB, freeBytes: 60 * GB, usedPercent: 40 };
+  const history = [
+    { day: iso(2), totalBytes: 100 * GB, usedBytes: 20 * GB, folders: [folder('old-logs', GB)] },
+    // the folders not measured that day
+    { day: iso(1), totalBytes: 100 * GB, usedBytes: 30 * GB, folders: [] },
+  ];
+  await page.route('**/api/v2/system/storage*', (route) =>
+    route.fulfill({
+      json: {
+        disk,
+        history,
+        measuredAt: new Date().toISOString(),
+        folders: [folder('logs', 2 * GB), folder('forms', GB)],
+      },
+    }),
+  );
+  await page.goto('/observability/storage');
+  const used = page.locator('.af-insight-figures > .card').nth(1);
+  const all = page.locator('.af-insight-figures > .card').nth(3);
+  const rows = page.locator('.af-table tbody tr');
+  const bars = page.locator('.af-days-some');
+  await expect(page.locator('.af-days-day')).toHaveCount(30);
+  await expect(bars).toHaveCount(3);
+  await expect(page.locator('.af-days-axis')).toHaveText(/100 GB\s*50 GB\s*0/);
+  await expect(rows).toHaveCount(2);
+  await bars.nth(0).click();
+  await expect(used).toContainText('20 GB');
+  await expect(all).toContainText('1 GB');
+  await expect(rows).toHaveText([/old-logs/]);
+  await bars.nth(1).click();
+  await expect(used).toContainText('30 GB');
+  await expect(all).toContainText('–');
+  await expect(rows).toHaveText([/The folders were not measured that day\./]);
+  // a click beside : as it is now again
+  await page.locator('.af-insight-figures').first().click();
+  await expect(used).toContainText('40 GB');
+  await expect(rows).toHaveCount(2);
+  await bars.nth(0).click();
+  await expect(rows).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(rows).toHaveCount(2);
 });

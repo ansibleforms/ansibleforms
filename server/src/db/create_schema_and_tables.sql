@@ -1144,6 +1144,28 @@ CREATE TABLE `notification_deliveries` (
   KEY `idx_notification_deliveries_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- the disk the app writes to, day by day (models/diskUsage.model.js ; keep in sync with
+-- src/db/create_disk_usage_table.sql)
+DROP TABLE IF EXISTS `disk_usage`;
+CREATE TABLE `disk_usage` (
+  -- one row a day : how full the disk was when last measured in it, at the database's calendar
+  `day` date NOT NULL,
+  `total_bytes` bigint(20) NOT NULL,
+  `used_bytes` bigint(20) NOT NULL,
+  PRIMARY KEY (`day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- the persistent folders, day by day (models/diskUsage.model.js ; keep in sync with
+-- src/db/create_folder_usage_table.sql)
+DROP TABLE IF EXISTS `folder_usage`;
+CREATE TABLE `folder_usage` (
+  -- one row a day : the persistent folders as last measured in it, at the database's calendar
+  `day` date NOT NULL,
+  -- what lib/storage.js measured, as JSON : [{ name, path, bytes, files, changedAt, ... }]
+  `folders` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- the forms each user starred (the forms page's Favourites) : one row per user and form
 -- (models/favouriteForm.model.js ; keep in sync with src/db/create_favourite_forms_table.sql)
 DROP TABLE IF EXISTS `favourite_forms`;

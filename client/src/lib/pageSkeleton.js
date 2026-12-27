@@ -339,8 +339,8 @@ function settingsPage(words, path, section, t, locale) {
       buttons: page === 'audit-log' ? AUDIT_BUTTONS : listControls(page),
       // the audit log's filters, at the row's left (af-filter-group)
       filters: page === 'audit-log' ? AUDIT_FILTERS : null,
-      // the Storage page's figures, a card each above its table
-      above: page === 'storage' ? { shape: 'figures', count: 4 } : null,
+      // the Storage page's figures and its chart, above its table
+      above: page === 'storage' ? [{ shape: 'figures', count: 4 }, { shape: 'days' }] : null,
       // its own columns, as many rows as it had (lib/listSkeleton.js)
       parts: [listTable(page)],
     };

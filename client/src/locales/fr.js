@@ -1101,7 +1101,8 @@ export default {
   storagePage: {
     title: 'Stockage',
     description: 'La taille de chaque dossier persistant, mesurée toutes les 5 minutes au plus.',
-    total: 'Espace total',
+    total: 'Espace disque total',
+    perDay: 'Espace disque par jour',
     used: 'Espace utilisé',
     folders: 'Tous les dossiers',
     ofDisk: '{share} du disque',
@@ -1113,6 +1114,7 @@ export default {
     changed: 'Dernière modification',
     path: 'Chemin',
     none: "Il n'y a aucun dossier persistant.",
+    noneDay: "Les dossiers n'ont pas été mesurés ce jour-là.",
     failedLoad: 'Échec du chargement des dossiers',
   },
   health: {

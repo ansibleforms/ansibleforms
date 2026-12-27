@@ -1,9 +1,12 @@
 // The persistent folders and what they hold (lib/storage.js)
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describeStorage, measureFolder, persistentFolders } from "../src/lib/storage.js";
+
+const db = vi.hoisted(() => ({ do: vi.fn(async () => []) }));
+vi.mock("../src/models/db.model.js", () => ({ default: db }));
+const { describeStorage, measureFolder, persistentFolders, startDiskHistory } = await import("../src/lib/storage.js");
 
 let dir;
 beforeEach(async () => {
@@ -38,5 +41,50 @@ describe("the persistent folders", () => {
     expect(forms.partial).toBe(false);
     expect(Date.parse(forms.changedAt)).toBeGreaterThan(Date.now() - 60000);
     expect(await measureFolder(path.join(dir, "data/logs"))).toEqual({ bytes: 0, files: 0, changedAt: null, partial: false });
+  });
+});
+
+describe("the disk, day by day", () => {
+  it("is kept every hour as the day's row, with the folders, and again soon after a failure", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      db.do.mockClear();
+      startDiskHistory();
+      // once per process
+      startDiskHistory();
+      expect(db.do).not.toHaveBeenCalled();
+      // the disk is kept, the folders not
+      db.do.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("gone"));
+      vi.advanceTimersByTime(60 * 1000);
+      await vi.waitFor(() => expect(db.do).toHaveBeenCalledTimes(3));
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+      const [[insert, values], [remove, keep]] = db.do.mock.calls;
+      expect(insert).toContain("`disk_usage`");
+      expect(insert).toContain("ON DUPLICATE KEY UPDATE");
+      expect(values[0]).toBeGreaterThan(values[1]);
+      expect(values.slice(2)).toEqual(values.slice(0, 2));
+      expect(remove).toContain("DELETE");
+      expect(keep).toEqual([90]);
+      // a minute later, all of it
+      vi.advanceTimersByTime(60 * 1000);
+      await vi.waitFor(() => expect(db.do).toHaveBeenCalledTimes(7));
+      const [sql, [folders]] = db.do.mock.calls[5];
+      expect(sql).toContain("`folder_usage`");
+      expect(JSON.parse(folders)).toEqual((await describeStorage()).folders);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("comes with the page's data, none when it cannot be read", async () => {
+    db.do.mockResolvedValueOnce([{ day: "2026-12-26", total_bytes: "1000", used_bytes: "300", folders: '[{"name":"logs","bytes":5}]' }, { day: "2026-12-27", total_bytes: 1000, used_bytes: 310, folders: null }]);
+    expect((await describeStorage()).history).toEqual([
+      { day: "2026-12-26", totalBytes: 1000, usedBytes: 300, folders: [{ name: "logs", bytes: 5 }] },
+      { day: "2026-12-27", totalBytes: 1000, usedBytes: 310, folders: [] },
+    ]);
+    db.do.mockRejectedValueOnce(new Error("gone"));
+    const read = await describeStorage();
+    expect(read.history).toEqual([]);
+    expect(read.disk.totalBytes).toBeGreaterThan(0);
   });
 });

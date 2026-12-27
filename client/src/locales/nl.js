@@ -1099,7 +1099,8 @@ export default {
   storagePage: {
     title: 'Opslag',
     description: 'De grootte van elke permanente map, hooguit elke 5 minuten gemeten.',
-    total: 'Totale ruimte',
+    total: 'Totale schijfruimte',
+    perDay: 'Schijfruimte per dag',
     used: 'Gebruikte ruimte',
     folders: 'Alle mappen',
     ofDisk: '{share} van de schijf',
@@ -1111,6 +1112,7 @@ export default {
     changed: 'Laatste wijziging',
     path: 'Pad',
     none: 'Er zijn geen permanente mappen.',
+    noneDay: 'De mappen zijn die dag niet gemeten.',
     failedLoad: 'Kan de mappen niet laden',
   },
   health: {

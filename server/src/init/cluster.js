@@ -23,6 +23,7 @@ import { reconcileSlackSockets, slackStates } from "../lib/slackSocket.js";
 import { startResourceSamples } from "../lib/resources.js";
 import { startCapacitySamples } from "../lib/capacity.js";
 import { startRequestCounts } from "../lib/requestCounts.js";
+import { startDiskHistory } from "../lib/storage.js";
 
 let started = false;
 // the managed .env as this process last applied it
@@ -129,4 +130,6 @@ export async function startCluster() {
   if (runsWeb) startCapacitySamples();
   // the requests counted for the Network page
   if (runsWeb) startRequestCounts();
+  // the disk kept day by day for the Storage page
+  if (runsWeb) startDiskHistory();
 }

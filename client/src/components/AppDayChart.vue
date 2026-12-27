@@ -15,6 +15,10 @@
 /*             (lib/tableCells.js PILL), so as the badges         */
 /*      label: String - what it shows                             */
 /*      picked: Date - the day picked, the others dimmed          */
+/*      max: Number - the top of the chart (a disk's size) ; none */
+/*             a round number over the highest day                */
+/*      format: Function - a count as it is said (bytes) ; none : */
+/*             a number                                           */
 /*                                                                */
 /*  @emits:                                                       */
 /*      pick (Date) - a day with a bar clicked, or Enter on it    */
@@ -30,12 +34,14 @@ const props = defineProps({
   parts: { type: Array, required: true },
   label: { type: String, default: '' },
   picked: { type: Date, default: null },
+  max: { type: Number, default: null },
+  format: { type: Function, default: null },
 });
 const emit = defineEmits(['pick']);
 const { locale } = useI18n();
 
-const number = (n) => new Intl.NumberFormat(locale.value).format(n);
-const top = computed(() => chartTop(Math.max(0, ...props.days.map((d) => d.total))));
+const number = (n) => (props.format ? props.format(n) : new Intl.NumberFormat(locale.value).format(n));
+const top = computed(() => props.max || chartTop(Math.max(0, ...props.days.map((d) => d.total))));
 const day = computed(() => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }));
 const fullDay = computed(
   () => new Intl.DateTimeFormat(locale.value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),

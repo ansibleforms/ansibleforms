@@ -1099,7 +1099,8 @@ export default {
   storagePage: {
     title: 'Armazenamento',
     description: 'O tamanho de cada pasta persistente, medido a cada 5 minutos no máximo.',
-    total: 'Espaço total',
+    total: 'Espaço total em disco',
+    perDay: 'Espaço em disco por dia',
     used: 'Espaço usado',
     folders: 'Todas as pastas',
     ofDisk: '{share} do disco',
@@ -1111,6 +1112,7 @@ export default {
     changed: 'Última alteração',
     path: 'Caminho',
     none: 'Não há pastas persistentes.',
+    noneDay: 'As pastas não foram medidas nesse dia.',
     failedLoad: 'Falha ao carregar as pastas',
   },
   health: {

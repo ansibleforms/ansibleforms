@@ -28,11 +28,12 @@
 /*  on neither (nor on a control), shows all.                     */
 /*                                                                */
 /******************************************************************/
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { countsByDay } from '@/lib/insights';
 import { rememberListRows } from '@/lib/listSkeleton';
 import { tableButtons } from '@/lib/titleButtons';
+import { useClickAway } from '@/composables/useClickAway';
 
 const props = defineProps({
   insight: { type: Object, required: true },
@@ -63,18 +64,7 @@ const whole = computed(() => !day.value && row.value === null);
 // ─── the day picked ───────────────────────────────────────────────────────────
 
 const pickDay = (at) => (day.value = +at === +(day.value || 0) ? null : at);
-// what a click on keeps the picks : the rows, and whatever does something of its own
-const KEEPS = '.af-table tbody tr[role="button"], a, button, input, select, label, th, .dropdown-menu, .pagination';
-const clickedAway = (event) => (day.value || row.value !== null) && !event.target.closest?.(KEEPS) && clearPicks();
-const escaped = (event) => event.key === 'Escape' && clearPicks();
-onMounted(() => {
-  document.addEventListener('click', clickedAway);
-  document.addEventListener('keydown', escaped);
-});
-onBeforeUnmount(() => {
-  document.removeEventListener('click', clickedAway);
-  document.removeEventListener('keydown', escaped);
-});
+useClickAway(() => day.value || row.value !== null, clearPicks);
 // its grey rows the next time : as many as now
 watch(data, () => rememberListRows(props.name, Math.min(props.rows, 25), props.rows), { flush: 'post' });
 </script>

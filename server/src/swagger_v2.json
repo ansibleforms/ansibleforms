@@ -5791,6 +5791,32 @@
                         }
                       }
                     },
+                    "history": {
+                      "type": "array",
+                      "description": "The disk in the last 30 days, the oldest first, as last measured in each ; a day the app was off has none",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "totalBytes": {
+                            "type": "integer"
+                          },
+                          "usedBytes": {
+                            "type": "integer"
+                          },
+                          "folders": {
+                            "type": "array",
+                            "description": "The persistent folders as last measured that day, as folders ; none when they were not",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    },
                     "measuredAt": {
                       "type": "string",
                       "format": "date-time"

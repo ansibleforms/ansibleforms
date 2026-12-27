@@ -1099,7 +1099,8 @@ export default {
   storagePage: {
     title: 'Pamięć masowa',
     description: 'Rozmiar każdego trwałego folderu, mierzony najwyżej co 5 minut.',
-    total: 'Całe miejsce',
+    total: 'Całe miejsce na dysku',
+    perDay: 'Miejsce na dysku dziennie',
     used: 'Zajęte miejsce',
     folders: 'Wszystkie foldery',
     ofDisk: '{share} dysku',
@@ -1111,6 +1112,7 @@ export default {
     changed: 'Ostatnia zmiana',
     path: 'Ścieżka',
     none: 'Brak trwałych folderów.',
+    noneDay: 'Tego dnia foldery nie zostały zmierzone.',
     failedLoad: 'Nie udało się wczytać folderów',
   },
   health: {

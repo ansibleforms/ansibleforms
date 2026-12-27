@@ -1098,7 +1098,8 @@ export default {
   storagePage: {
     title: 'Archiviazione',
     description: 'La dimensione di ogni cartella persistente, misurata ogni 5 minuti al massimo.',
-    total: 'Spazio totale',
+    total: 'Spazio totale su disco',
+    perDay: 'Spazio su disco al giorno',
     used: 'Spazio usato',
     folders: 'Tutte le cartelle',
     ofDisk: '{share} del disco',
@@ -1110,6 +1111,7 @@ export default {
     changed: 'Ultima modifica',
     path: 'Percorso',
     none: 'Non ci sono cartelle persistenti.',
+    noneDay: 'Le cartelle non sono state misurate quel giorno.',
     failedLoad: 'Impossibile caricare le cartelle',
   },
   health: {

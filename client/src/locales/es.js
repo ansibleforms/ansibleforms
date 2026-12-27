@@ -1099,7 +1099,8 @@ export default {
   storagePage: {
     title: 'Almacenamiento',
     description: 'El tamaño de cada carpeta persistente, medido cada 5 minutos como máximo.',
-    total: 'Espacio total',
+    total: 'Espacio total en disco',
+    perDay: 'Espacio en disco por día',
     used: 'Espacio usado',
     folders: 'Todas las carpetas',
     ofDisk: '{share} del disco',
@@ -1111,6 +1112,7 @@ export default {
     changed: 'Último cambio',
     path: 'Ruta',
     none: 'No hay carpetas persistentes.',
+    noneDay: 'Las carpetas no se midieron ese día.',
     failedLoad: 'No se pudieron cargar las carpetas',
   },
   health: {

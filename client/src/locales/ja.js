@@ -1091,7 +1091,8 @@ export default {
   storagePage: {
     title: 'ストレージ',
     description: '各永続フォルダーのサイズ。最短 5 分間隔で測定します。',
-    total: '総容量',
+    total: 'ディスクの総容量',
+    perDay: '1 日ごとのディスク容量',
     used: '使用容量',
     folders: '全フォルダー',
     ofDisk: 'ディスクの {share}',
@@ -1103,6 +1104,7 @@ export default {
     changed: '最終変更',
     path: 'パス',
     none: '永続フォルダーはありません。',
+    noneDay: 'この日のフォルダーは測定されていません。',
     failedLoad: 'フォルダーを読み込めませんでした',
   },
   health: {

@@ -3,20 +3,23 @@
 /*                                                                */
 /*  Observability > Resources > Storage : the disk the app writes */
 /*  to in four figures (its size, used, free, what the folders    */
-/*  take), then the persistent folders, a row each, the biggest   */
+/*  take) and in its last days, then the persistent folders, a    */
+/*  row each, the biggest                                        */
 /*  first : its size, its share of its disk and the room left     */
 /*  there, its files and when one last changed. Measured by the   */
 /*  server every few minutes at most, and again by Refresh.       */
 /*                                                                */
 /******************************************************************/
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import Helpers from '@/lib/Helpers';
 import Time from '@/lib/Time';
 import { rememberListRows } from '@/lib/listSkeleton';
 import { tableSkeleton } from '@/lib/pageSkeleton';
+import { diskByDay } from '@/lib/diskHistory';
 import { usageLevel } from '@/lib/usage';
+import { useClickAway } from '@/composables/useClickAway';
 import { useLiveRead } from '@/composables/useLiveRead';
 
 const { t, locale } = useI18n();
@@ -48,14 +51,52 @@ function shareOf(f) {
   if (f.diskPercent === null) return '';
   return f.bytes && !f.diskPercent ? `< ${percent(0.1)}` : percent(f.diskPercent);
 }
-// the figures above the table : the disk the app writes to, its room used and free, and what the
-// folders take of it ; each with its share of the disk, a dash for what the server cannot read
+// ─── the disk day by day ──────────────────────────────────────────────────────
+
+// used under free : as high as the disk is big
+const parts = computed(() => [
+  { key: 'used', label: t('storagePage.used'), tone: 'blue' },
+  { key: 'free', label: t('storagePage.free'), tone: 'grey' },
+]);
+const days = computed(() => {
+  const { history, disk, folders } = storage.value;
+  return diskByDay(history, disk && { ...disk, folders });
+});
+const highest = computed(() => Math.max(...days.value.map((d) => d.total)) || null);
+const size = (bytes) => (bytes ? Helpers.humanFileSize(bytes) : '0');
+// the day clicked : the figures and the table are that day's ; the same again, or a click beside, now's
+const day = ref(null);
+const pickDay = (at) => (day.value = +at === +(day.value || 0) ? null : at);
+useClickAway(
+  () => day.value,
+  () => (day.value = null),
+);
+// what is shown, { disk, folders } : now, or the day's
+const shown = computed(() => {
+  const of = day.value && days.value.find((d) => +d.at === +day.value);
+  if (!of) return storage.value;
+  const usedPercent = Math.round((of.used / of.total) * 1000) / 10;
+  const disk = {
+    path: storage.value.disk?.path,
+    totalBytes: of.total,
+    usedBytes: of.used,
+    freeBytes: of.free,
+    usedPercent,
+  };
+  return { disk, folders: of.folders };
+});
+
+// ─── the figures ──────────────────────────────────────────────────────────────
+
+// the disk the app writes to, its room used and free, and what the folders take of it ; each with its
+// share of the disk, a dash for what the server cannot read
 const figures = computed(() => {
-  const { disk, folders } = storage.value;
+  const { disk, folders } = shown.value;
   const total = disk?.totalBytes ?? null;
-  const taken = folders.reduce((sum, f) => sum + f.bytes, 0);
+  // (not measured that day)
+  const taken = day.value && !folders.length ? null : folders.reduce((sum, f) => sum + f.bytes, 0);
   // folders on several disks have no share of one
-  const oneDisk = total && folders.every((f) => f.diskBytes === total);
+  const oneDisk = total && taken !== null && folders.every((f) => f.diskBytes === total);
   const level = usageLevel(disk?.usedPercent ?? null);
   const figureOf = (key, bytes, diskPercent, more = {}) => ({
     key,
@@ -75,6 +116,8 @@ const figures = computed(() => {
     figureOf('folders', taken, oneDisk ? Math.round((taken / total) * 1000) / 10 : null),
   ];
 });
+// ─── the folders ──────────────────────────────────────────────────────────────
+
 // a column of numbers : shown in words, sorted by the number
 const figure = (key, label, value) => ({
   key,
@@ -114,7 +157,10 @@ const columns = computed(() => [
         <AppRefreshButton :action="() => load(true)" :label="t('health.refresh')" />
       </template>
       <template #aboveCard>
-        <AppSkeleton v-if="!storage" class="mb-3" shape="figures" :count="4" />
+        <template v-if="!storage">
+          <AppSkeleton class="mb-3" shape="figures" :count="4" />
+          <AppSkeleton class="mb-3" shape="days" />
+        </template>
         <div v-else class="af-insight-figures mb-3">
           <div v-for="f in figures" :key="f.key" class="card">
             <div class="card-body">
@@ -134,15 +180,29 @@ const columns = computed(() => [
             </div>
           </div>
         </div>
+        <div v-if="storage" class="card mb-3">
+          <div class="card-body">
+            <h6 class="fw-bold">{{ t('storagePage.perDay') }}</h6>
+            <AppDayChart
+              :days="days"
+              :parts="parts"
+              :label="t('storagePage.perDay')"
+              :max="highest"
+              :format="size"
+              :picked="day"
+              @pick="pickDay"
+            />
+          </div>
+        </div>
       </template>
       <AppSkeleton v-if="!storage" shape="table" v-bind="tableSkeleton(route.path, 'storage')" />
       <AppLinkedTable
         v-else
         :columns="columns"
-        :rows="storage.folders"
+        :rows="shown.folders"
         rowKey="path"
         exportName="storage"
-        :empty="t('storagePage.none')"
+        :empty="t(day ? 'storagePage.noneDay' : 'storagePage.none')"
       />
     </AppSettings>
   </AppSettingsPage>

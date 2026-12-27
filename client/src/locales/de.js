@@ -1101,7 +1101,8 @@ export default {
   storagePage: {
     title: 'Speicher',
     description: 'Die Größe jedes persistenten Ordners, höchstens alle 5 Minuten gemessen.',
-    total: 'Gesamter Platz',
+    total: 'Gesamter Speicherplatz',
+    perDay: 'Speicherplatz pro Tag',
     used: 'Belegter Platz',
     folders: 'Alle Ordner',
     ofDisk: '{share} der Festplatte',
@@ -1113,6 +1114,7 @@ export default {
     changed: 'Letzte Änderung',
     path: 'Pfad',
     none: 'Es gibt keine persistenten Ordner.',
+    noneDay: 'Die Ordner wurden an diesem Tag nicht gemessen.',
     failedLoad: 'Ordner konnten nicht geladen werden',
   },
   health: {

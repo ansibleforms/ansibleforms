@@ -1099,7 +1099,8 @@ export default {
   storagePage: {
     title: 'Emmagatzematge',
     description: 'La mida de cada carpeta persistent, mesurada cada 5 minuts com a màxim.',
-    total: 'Espai total',
+    total: 'Espai total al disc',
+    perDay: 'Espai al disc per dia',
     used: 'Espai usat',
     folders: 'Totes les carpetes',
     ofDisk: '{share} del disc',
@@ -1111,6 +1112,7 @@ export default {
     changed: 'Últim canvi',
     path: 'Camí',
     none: 'No hi ha carpetes persistents.',
+    noneDay: 'Les carpetes no es van mesurar aquell dia.',
     failedLoad: "No s'han pogut carregar les carpetes",
   },
   health: {
