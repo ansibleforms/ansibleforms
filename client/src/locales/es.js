@@ -1745,6 +1745,8 @@ export default {
         'Como máximo {max} enlaces en la cabecera y {inside} dentro de cada uno. Pon los demás dentro de uno o quítalos.',
       nameDescription: 'El nombre de la aplicación, en la pestaña del navegador y en la página de inicio de sesión.',
       announcementDescription: 'Mensajes para todos bajo la cabecera, como un mantenimiento, visibles de inicio a fin.',
+      observability: 'Observabilidad',
+      observabilityHelp: 'Mostrar Observabilidad en la cabecera. Desactivado, solo quedan los registros.',
       designer: 'Diseñador',
       designerHelp: 'Mostrar el enlace del Diseñador en la cabecera.',
       languageHelp: 'Define el idioma de la aplicación, para los usuarios que no eligieron el suyo.',

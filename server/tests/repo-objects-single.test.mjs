@@ -560,7 +560,7 @@ const PAGE_FIELDS = {
   logo: ["logo"],
   icon: ["icon"],
   name: ["app_name"],
-  links: ["header_links", "show_designer"],
+  links: ["header_links", "show_observability", "show_designer"],
 };
 
 describe("each Appearance page in its own file, holding what that page saves and nothing else", () => {
@@ -962,6 +962,7 @@ describe("the header's links, in their own links.yaml", () => {
     assert.deepEqual(report.written, ["Links"]);
     const file = readMapOf("cfg", "links.yaml");
     assert.equal(file.header_links[0].label, "Docs");
+    assert.equal(file.show_observability, true);
     assert.equal(file.show_designer, true);
     // the other Appearance pages' files hold no link
     for (const key of ["defaults", "name"]) {

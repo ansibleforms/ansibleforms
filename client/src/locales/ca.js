@@ -1816,6 +1816,8 @@ export default {
         "Com a màxim {max} enllaços a la capçalera i {inside} dins de cadascun. Posa'n els altres dins d'un o treu-los.",
       nameDescription: "El nom de l'aplicació, a la pestanya del navegador i a la pàgina d'inici de sessió.",
       announcementDescription: "Missatges per a tothom sota la capçalera, com un manteniment, de l'inici al final.",
+      observability: 'Observabilitat',
+      observabilityHelp: 'Mostra Observabilitat a la capçalera. Desactivat, només queden els registres.',
       designer: 'Dissenyador',
       designerHelp: "Mostra l'enllaç del Dissenyador a la capçalera.",
       languageHelp: "Defineix l'idioma de l'aplicació, per als usuaris que no n'han triat el seu.",

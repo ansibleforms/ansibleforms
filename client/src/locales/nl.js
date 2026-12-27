@@ -1745,6 +1745,8 @@ export default {
       linksTooMany: 'Hoogstens {max} links in de kop en {inside} in elk. Zet de andere in een ervan of verwijder ze.',
       nameDescription: 'De naam van de applicatie, in het browsertabblad en op de aanmeldpagina.',
       announcementDescription: 'Berichten onder de kop voor iedereen, zoals onderhoud, getoond van begin tot einde.',
+      observability: 'Observability',
+      observabilityHelp: 'Observability in de koptekst tonen. Uit: alleen de logboeken blijven.',
       designer: 'Designer',
       designerHelp: 'De Designer-link in de koptekst tonen.',
       languageHelp: 'Bepaalt de taal van de applicatie, voor gebruikers zonder eigen keuze.',

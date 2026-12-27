@@ -637,7 +637,7 @@ describe('the fields the config seed manages : read only on the Appearance pages
   it('each page shows the notice and locks its seeded fields, a seeded image cannot be uploaded nor removed', () => {
     expect(read('components/AppBrandingName.vue')).toContain(`<fieldset :disabled="seeded('app_name')">`);
     expect(read('pages/admin/links.vue')).toContain(`:disabled="seeded('header_links')"`);
-    expect(read('pages/admin/links.vue')).toContain(`<fieldset :disabled="seeded('show_designer')">`);
+    expect(read('pages/admin/links.vue')).toContain(`:disabled="seeded(e.name.toLowerCase())"`);
     for (const f of [
       'default_language',
       'forms_view',

@@ -4,8 +4,7 @@
 /*  Disk usage : how full the disk the app writes to was, and     */
 /*  what each persistent folder held, a row a day each            */
 /*  (Observability > Resources > Storage). A day's row says what  */
-/*  was measured last in it ; those older than KEEP_DAYS go as    */
-/*  new ones come.                                                */
+/*  was measured last in it ; those older than KEEP_DAYS go.      */
 /*                                                                */
 /******************************************************************/
 import mysql from './db.model.js';
@@ -16,7 +15,7 @@ export const KEEP_DAYS = 90;
 
 const DiskUsage = {
   /**
-   * Keeps today's measure, over the one before it, and removes the old days.
+   * Keeps today's measure, over the one before it.
    *
    * Args:
    *   disk (object): { totalBytes, usedBytes } (readDisk, lib/resources.js).
@@ -33,11 +32,10 @@ const DiskUsage = {
       [totalBytes, usedBytes, totalBytes, usedBytes],
       true,
     );
-    await mysql.do(`DELETE FROM ${TABLE} WHERE day < CURDATE() - INTERVAL ? DAY`, [KEEP_DAYS], true);
   },
 
   /**
-   * Keeps today's measure of the folders, over the one before it, and removes the old days.
+   * Keeps today's measure of the folders, over the one before it.
    *
    * Args:
    *   folders (object[]): as lib/storage.js measures them.
@@ -51,7 +49,19 @@ const DiskUsage = {
   async keepFolders(folders) {
     const json = JSON.stringify(folders);
     await mysql.do(`INSERT INTO ${FOLDERS} (day, folders) VALUES (CURDATE(), ?) ON DUPLICATE KEY UPDATE folders = ?`, [json, json], true);
-    await mysql.do(`DELETE FROM ${FOLDERS} WHERE day < CURDATE() - INTERVAL ? DAY`, [KEEP_DAYS], true);
+  },
+
+  /**
+   * Removes the days older than KEEP_DAYS.
+   *
+   * Returns:
+   *   Promise<void>: settles once they are removed.
+   *
+   * Raises:
+   *   Error: the database refused.
+   */
+  async prune() {
+    for (const table of [TABLE, FOLDERS]) await mysql.do(`DELETE FROM ${table} WHERE day < CURDATE() - INTERVAL ? DAY`, [KEEP_DAYS], true);
   },
 
   /**

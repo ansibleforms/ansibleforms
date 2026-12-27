@@ -1713,6 +1713,8 @@ export default {
         'ヘッダーには最大 {max} 件、各リンクの中には最大 {inside} 件です。他のリンクはどれかの中に入れるか削除してください。',
       nameDescription: 'アプリケーションの名前。ブラウザーのタブとサインインページに表示されます。',
       announcementDescription: 'ヘッダー下の全員向けメッセージ (メンテナンスなど)。開始から終了まで表示。',
+      observability: '可観測性',
+      observabilityHelp: 'ヘッダーに可観測性を表示。オフの場合はログのみ残ります。',
       designer: 'デザイナー',
       designerHelp: 'ヘッダーにデザイナーのリンクを表示。',
       languageHelp: 'アプリケーションの言語を設定します（自分で選んでいないユーザー向け）。',

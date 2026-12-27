@@ -1756,6 +1756,8 @@ export default {
         'Höchstens {max} Links in der Kopfzeile und {inside} in jedem. Lege die anderen in einen davon oder entferne sie.',
       nameDescription: 'Der Name der Anwendung, im Browser-Tab und auf der Anmeldeseite.',
       announcementDescription: 'Nachrichten für alle unter der Kopfzeile, etwa Wartung, von Beginn bis Ende angezeigt.',
+      observability: 'Observability',
+      observabilityHelp: 'Observability in der Kopfzeile zeigen. Aus: nur die Protokolle bleiben.',
       designer: 'Designer',
       designerHelp: 'Den Designer-Link in der Kopfzeile anzeigen.',
       languageHelp: 'Legt die Sprache der Anwendung fest, für Benutzer ohne eigene Wahl.',

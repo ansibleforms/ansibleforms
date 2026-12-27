@@ -174,17 +174,27 @@ let timer = null;
 /**
  * Keeps how full the disk is and what the folders hold, every hour, once per process ; first a minute
  * after the start, once the tables are there. The folders are those last measured, FOLDERS_MS old at
- * most. Several nodes write the same day's row : they share the data folder, and so the disk.
+ * most. Several nodes write the same day's row : they share the data folder, and so the disk. The
+ * observability pages switched off (SHOW_OBSERVABILITY), nothing is measured nor kept, only the old days
+ * go ; switched on again, a minute later at most.
  */
 export function startDiskHistory() {
   if (timer) return;
+  let prunedAt = 0;
   const tick = async () => {
-    let next = HISTORY_MS;
+    const on = appConfig.showObservability;
+    let next = on ? HISTORY_MS : RETRY_MS;
     try {
-      const disk = await readDisk();
-      if (disk) await DiskUsage.keep(disk);
-      const { folders } = await measured(FOLDERS_MS);
-      await DiskUsage.keepFolders(folders);
+      if (on) {
+        const disk = await readDisk();
+        if (disk) await DiskUsage.keep(disk);
+        const { folders } = await measured(FOLDERS_MS);
+        await DiskUsage.keepFolders(folders);
+      }
+      if (Date.now() - prunedAt >= HISTORY_MS) {
+        await DiskUsage.prune();
+        prunedAt = Date.now();
+      }
     } catch (err) {
       next = RETRY_MS;
       logger.debug(`The disk's usage could not be kept: ${helpers.getError(err)}`);

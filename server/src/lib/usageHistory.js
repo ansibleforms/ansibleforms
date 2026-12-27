@@ -3,6 +3,10 @@
 // counted since the last one (lib/requestCounts.js) are added to the hour's rows. What the database did not
 // take is tried again with the next minute's : the requests are added up until then, a minute of the
 // processor is lost.
+//
+// Nothing is kept while the observability pages are switched off (SHOW_OBSERVABILITY, read every time) :
+// what was used meanwhile is not made up for afterwards. What was kept before still goes at its age.
+import appConfig from '../../config/app.config.js';
 import logger from './logger.js';
 import helpers from './common.js';
 import { nodeId } from './role.js';
@@ -35,7 +39,7 @@ export function averageOf(samples) {
 // one after the other : the requests taken by one are not another's
 let writing = Promise.resolve();
 /**
- * Writes the requests counted since the last time.
+ * Writes the requests counted since the last time ; the observability switched off, forgets them.
  *
  * Returns:
  *   Promise<void>: settles once they are kept.
@@ -46,6 +50,7 @@ let writing = Promise.resolve();
 export function keepRequests() {
   const write = writing.then(async () => {
     const counts = takeRequests();
+    if (!appConfig.showObservability) return;
     try {
       await UsageHour.addRequests(nodeId, counts);
     } catch (err) {
@@ -72,7 +77,7 @@ export function startUsageHistory() {
     const began = since;
     since = at;
     try {
-      if (minute) await UsageHour.addMinute(nodeId, { at: began, ...minute });
+      if (minute && appConfig.showObservability) await UsageHour.addMinute(nodeId, { at: began, ...minute });
       await keepRequests();
       if (at - prunedAt > PRUNE_MS) {
         await UsageHour.prune();

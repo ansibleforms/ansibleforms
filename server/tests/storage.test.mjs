@@ -1,6 +1,7 @@
 // The persistent folders and what they hold (lib/storage.js)
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { promises as fs } from "node:fs";
+import appConfig from "./__mocks__/app.config.js";
 import os from "node:os";
 import path from "node:path";
 
@@ -54,24 +55,37 @@ describe("the disk, day by day", () => {
       startDiskHistory();
       expect(db.do).not.toHaveBeenCalled();
       // the disk is kept, the folders not
-      db.do.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("gone"));
+      db.do.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("gone"));
       vi.advanceTimersByTime(60 * 1000);
-      await vi.waitFor(() => expect(db.do).toHaveBeenCalledTimes(3));
+      await vi.waitFor(() => expect(db.do).toHaveBeenCalledTimes(2));
       await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
-      const [[insert, values], [remove, keep]] = db.do.mock.calls;
+      const [[insert, values]] = db.do.mock.calls;
       expect(insert).toContain("`disk_usage`");
       expect(insert).toContain("ON DUPLICATE KEY UPDATE");
       expect(values[0]).toBeGreaterThan(values[1]);
       expect(values.slice(2)).toEqual(values.slice(0, 2));
-      expect(remove).toContain("DELETE");
-      expect(keep).toEqual([90]);
-      // a minute later, all of it
+      // a minute later, all of it, the old days removed
       vi.advanceTimersByTime(60 * 1000);
-      await vi.waitFor(() => expect(db.do).toHaveBeenCalledTimes(7));
-      const [sql, [folders]] = db.do.mock.calls[5];
+      await vi.waitFor(() => expect(db.do).toHaveBeenCalledTimes(6));
+      const [sql, [folders]] = db.do.mock.calls[3];
       expect(sql).toContain("`folder_usage`");
       expect(JSON.parse(folders)).toEqual((await describeStorage()).folders);
+      for (const [remove, keep] of db.do.mock.calls.slice(4, 6)) {
+        expect(remove).toContain("DELETE");
+        expect(keep).toEqual([90]);
+      }
+      // the observability switched off : nothing kept ; on again, a minute later
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+      db.do.mockClear();
+      appConfig.showObservability = false;
+      vi.advanceTimersByTime(60 * 60 * 1000);
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+      expect(db.do).not.toHaveBeenCalled();
+      appConfig.showObservability = true;
+      vi.advanceTimersByTime(60 * 1000);
+      await vi.waitFor(() => expect(db.do).toHaveBeenCalledTimes(2));
     } finally {
+      appConfig.showObservability = true;
       vi.useRealTimers();
     }
   });

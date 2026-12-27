@@ -1,9 +1,10 @@
 // The processor, the memory and the requests kept by the hour (lib/usageHistory.js, models/usageHour.model.js)
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import appConfig from "./__mocks__/app.config.js";
 
 const db = vi.hoisted(() => ({ do: vi.fn(async () => []) }));
 vi.mock("../src/models/db.model.js", () => ({ default: db }));
-const { averageOf, describeRequestHours, describeRequestNames, describeResourceHours, keepRequests } = await import("../src/lib/usageHistory.js");
+const { averageOf, describeRequestHours, describeRequestNames, describeResourceHours, keepRequests, startUsageHistory } = await import("../src/lib/usageHistory.js");
 const { createCounter, takeRequests } = await import("../src/lib/requestCounts.js");
 const { default: UsageHour, HOUR_MS } = await import("../src/models/usageHour.model.js");
 
@@ -90,6 +91,27 @@ describe("the requests by the hour", () => {
     const { from, names } = await describeRequestNames("2026-12-27T00:00:00Z", "2026-12-28T00:00:00Z");
     expect(from).toBe("2026-12-27T00:00:00Z");
     expect(names.map((n) => n.averageMs)).toEqual([25, null]);
+  });
+});
+
+describe("the observability switched off", () => {
+  it("nothing is kept, nor made up for once on again ; the old hours still go", async () => {
+    vi.useFakeTimers();
+    const counter = createCounter("in");
+    try {
+      appConfig.showObservability = false;
+      counter.begin({}, "/off");
+      startUsageHistory();
+      await vi.advanceTimersByTimeAsync(3 * 60 * 1000);
+      expect(db.do.mock.calls.map(([sql]) => sql.split(" ")[0])).toEqual(["DELETE", "DELETE"]);
+      appConfig.showObservability = true;
+      counter.begin({}, "/on");
+      await vi.advanceTimersByTimeAsync(60 * 1000);
+      expect(db.do.mock.calls.slice(2).map(([, values]) => values[2])).toEqual(["/on"]);
+    } finally {
+      appConfig.showObservability = true;
+      vi.useRealTimers();
+    }
   });
 });
 
