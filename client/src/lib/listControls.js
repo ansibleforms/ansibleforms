@@ -46,6 +46,13 @@ const LISTS = {
   stored: { buttons: [add('settings.storedJobs.label', 'storedJobs')] },
   // the system tasks : read only, nothing to add or tick
   system: { buttons: [], selectable: false },
+  // the Insights : their period (shown before the search) and Refresh
+  'host-changes': { buttons: ['period', 'refreshStatus'], selectable: false },
+  'host-failures': { buttons: ['period', 'refreshStatus'], selectable: false },
+  deliveries: { buttons: ['period', 'refreshStatus'], selectable: false },
+  statistics: { buttons: ['period', 'refreshStatus'], selectable: false },
+  // the persistent folders : read only
+  storage: { buttons: ['refreshStatus'], selectable: false },
   // the lists in a tab of a page : by the page's word and the tab's
   'ssh/known-hosts': { buttons: [add('settings.knownhosts.label', 'knownHosts')] },
 };

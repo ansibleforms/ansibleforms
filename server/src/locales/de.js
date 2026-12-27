@@ -74,6 +74,13 @@ export default {
   health: {
     failedCheck: "Systemzustand konnte nicht geprüft werden",
     failedResources: "Ressourcen des Servers konnten nicht gelesen werden",
+    failedCapacity: "Kapazität der Runner konnte nicht gelesen werden",
+    failedStatistics: "Statistik konnte nicht gelesen werden",
+    failedHostChanges: "Host-Änderungen konnten nicht gelesen werden",
+    failedHostFailures: "Host-Fehler konnten nicht gelesen werden",
+    failedDeliveries: "Zustellungen konnten nicht gelesen werden",
+    failedNetwork: "Anfragen konnten nicht gelesen werden",
+    failedStorage: "Ordner konnten nicht gemessen werden",
     failedTopology: "Topologie konnte nicht gelesen werden",
     failedSummary: "Zusammenfassung konnte nicht gelesen werden",
   },

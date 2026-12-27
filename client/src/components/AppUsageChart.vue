@@ -2,8 +2,8 @@
 /******************************************************************/
 /*                                                                */
 /*  AppUsageChart : how much of something was used over the last  */
-/*  minutes, as a line from 0 to 100 % (the Resources page's CPU  */
-/*  and memory). The line takes the whole width, from the oldest  */
+/*  minutes, as a line from 0 to 100 % (the Compute and the Memory */
+/*  pages). The line takes the whole width, from the oldest  */
 /*  sample to now, whose times are under it. The pointer over it, or the arrow keys, read a   */
 /*  moment : its time and its value.                              */
 /*                                                                */
@@ -11,6 +11,11 @@
 /*      points: Array - { at, value }, the oldest first : when    */
 /*             (ISO) and the percentage                           */
 /*      label: String - what it shows, for a screen reader        */
+/*      max: Number - the top of the chart, for values that are   */
+/*             no percentage (a runner's jobs)                    */
+/*      mark: Number - a value with a dashed line (the slots)     */
+/*      format: Function - a value as the tip says it ; none : a  */
+/*             percentage                                         */
 /*                                                                */
 /******************************************************************/
 import { computed, ref } from 'vue';
@@ -20,23 +25,33 @@ import Time from '@/lib/Time';
 const props = defineProps({
   points: { type: Array, default: () => [] },
   label: { type: String, default: '' },
+  max: { type: Number, default: null },
+  mark: { type: Number, default: null },
+  format: { type: Function, default: null },
 });
 const { t, locale } = useI18n();
 
 // ─── the line : in hundredths of the chart, so it takes any width ─────────────
 
+const top = computed(() => props.max ?? 100);
+const yOf = (value) => 100 - (value / top.value) * 100;
 const placed = computed(() => {
   const start = Date.parse(props.points[0]?.at);
   // one sample only : at the start, the line comes with the next
   const span = Date.parse(props.points.at(-1)?.at) - start || 1;
-  return props.points.map((p) => ({ ...p, x: ((Date.parse(p.at) - start) / span) * 100, y: 100 - p.value }));
+  return props.points.map((p) => ({ ...p, x: ((Date.parse(p.at) - start) / span) * 100, y: yOf(p.value) }));
 });
 const line = computed(() => placed.value.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(''));
 const area = computed(() => (placed.value.length ? `${line.value}L100 100L${placed.value[0].x.toFixed(2)} 100Z` : ''));
 
 // ─── the moment read ──────────────────────────────────────────────────────────
 
-const percent = (n) => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(n) + ' %';
+const number = (n) => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(n);
+const say = (n) => (props.format ? props.format(n) : number(n) + ' %');
+// the scale : its top, its middle (none between two whole numbers) and 0
+const ticks = computed(() =>
+  props.max === null ? ['100 %', '50', '0'] : [number(top.value), top.value % 2 ? '' : number(top.value / 2), '0'],
+);
 // the point read : its time, so it stays the same one as the chart moves on
 const readAt = ref(null);
 const read = computed(() => placed.value.find((p) => p.at === readAt.value) || null);
@@ -66,16 +81,18 @@ function readNext(by) {
 }
 // said by a screen reader : the moment read, else the last and the highest
 const spoken = computed(() => {
-  if (read.value) return `${props.label}: ${Time.format(read.value.at, 'HH:mm:ss')}, ${percent(read.value.value)}`;
+  if (read.value) return `${props.label}: ${Time.format(read.value.at, 'HH:mm:ss')}, ${say(read.value.value)}`;
   if (!placed.value.length) return props.label;
   const highest = Math.max(...placed.value.map((p) => p.value));
-  return `${props.label}: ${percent(placed.value.at(-1).value)}, ${t('resourcesPage.highest', { value: percent(highest) })}`;
+  return `${props.label}: ${say(placed.value.at(-1).value)}, ${t('resourcesPage.highest', { value: say(highest) })}`;
 });
 </script>
 
 <template>
   <div class="af-usage-chart">
-    <div class="af-usage-axis" aria-hidden="true"><span>100 %</span><span>50</span><span>0</span></div>
+    <div class="af-usage-axis" aria-hidden="true">
+      <span v-for="(tick, i) in ticks" :key="i">{{ tick }}</span>
+    </div>
     <div
       class="af-usage-plot"
       role="img"
@@ -89,6 +106,7 @@ const spoken = computed(() => {
     >
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <line v-for="y in [0, 50, 100]" :key="y" class="af-usage-grid" x1="0" x2="100" :y1="y" :y2="y" />
+        <line v-if="mark !== null" class="af-usage-mark" x1="0" x2="100" :y1="yOf(mark)" :y2="yOf(mark)" />
         <path class="af-usage-area" :d="area" />
         <path class="af-usage-line" :d="line" />
       </svg>
@@ -99,7 +117,7 @@ const spoken = computed(() => {
         <span class="af-usage-dot" :style="{ left: read.x + '%', top: read.y + '%' }"></span>
         <!-- on the side of the moment with room for it -->
         <span class="af-usage-tip" :style="read.x > 50 ? { right: 100 - read.x + '%' } : { left: read.x + '%' }"
-          ><strong>{{ percent(read.value) }}</strong> {{ Time.format(read.at, 'HH:mm:ss') }}</span
+          ><strong>{{ say(read.value) }}</strong> {{ Time.format(read.at, 'HH:mm:ss') }}</span
         >
       </template>
     </div>
@@ -149,6 +167,12 @@ svg {
 .af-usage-grid {
   stroke: var(--bs-border-color);
   stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.af-usage-mark {
+  stroke: var(--bs-secondary-color);
+  stroke-width: 1px;
+  stroke-dasharray: 4 4;
   vector-effect: non-scaling-stroke;
 }
 .af-usage-line {

@@ -68,16 +68,16 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
     { width: 56, kind: 'menu' },
   ],
-  // the Summary's tabs (pages/admin/summary.vue) : a number, a date never give way
+  // the tabs of today's jobs (pages/admin/today-jobs.vue) : a number, a date never give way
   // Form, Schedule, Next Run, -
-  'summary/scheduled': [
+  'today/scheduled': [
     { width: 248, head: 40, cell: 213 },
     { width: 155, head: 77, cell: 125 },
     { width: 236, head: 74, cell: 207, keep: true },
     { kind: 'spacer' },
   ],
   // ID, Form, Job Type, Start Time, Duration, Launched By, -
-  'summary/running': [
+  'today/running': [
     { width: 77, head: 18, cell: 26, align: 'end', keep: true },
     { width: 349, head: 40, cell: 268 },
     { width: 128, head: 62, cell: 64, keep: true },
@@ -86,7 +86,7 @@ export const LIST_COLUMNS = {
     { width: 170, head: 90, cell: 94 },
     { kind: 'spacer' },
   ],
-  'summary/paused': [
+  'today/paused': [
     { width: 77, head: 18, cell: 26, align: 'end', keep: true },
     { width: 349, head: 40, cell: 268 },
     { width: 128, head: 62, cell: 64, keep: true },
@@ -96,7 +96,7 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
   ],
   // ID, Form, Job Type, Start Time, Launched By, -
-  'summary/approve': [
+  'today/approve': [
     { width: 77, head: 18, cell: 26, align: 'end', keep: true },
     { width: 349, head: 40, cell: 268 },
     { width: 128, head: 62, cell: 64, keep: true },
@@ -105,7 +105,7 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
   ],
   // ID, Form, Job Type, Start Time, End Time, Duration, Launched By, -
-  'summary/success': [
+  'today/success': [
     { width: 77, head: 18, cell: 26, align: 'end', keep: true },
     { width: 349, head: 40, cell: 268 },
     { width: 128, head: 62, cell: 64, keep: true },
@@ -115,7 +115,7 @@ export const LIST_COLUMNS = {
     { width: 170, head: 90, cell: 94 },
     { kind: 'spacer' },
   ],
-  'summary/failed': [
+  'today/failed': [
     { width: 77, head: 18, cell: 26, align: 'end', keep: true },
     { width: 349, head: 40, cell: 268 },
     { width: 128, head: 62, cell: 64, keep: true },
@@ -123,6 +123,16 @@ export const LIST_COLUMNS = {
     { width: 246, head: 70, cell: 207, keep: true },
     { width: 135, head: 60, cell: 50, align: 'end', keep: true },
     { width: 170, head: 90, cell: 94 },
+    { kind: 'spacer' },
+  ],
+  // the Summary's failed jobs : Time, Form, Host, Error, Launched By, Job, -
+  'summary/failures': [
+    { width: 236, head: 33, cell: 207, keep: true },
+    { width: 260, head: 40, cell: 213 },
+    { width: 130, head: 32, cell: 80 },
+    { width: 480, head: 35, cell: 440 },
+    { width: 170, head: 90, cell: 94 },
+    { width: 77, head: 25, cell: 26, align: 'end', keep: true },
     { kind: 'spacer' },
   ],
   // -, Username, Source, Description, Email, Last Sign-In, Groups, Roles, -, -
@@ -348,6 +358,70 @@ export const LIST_COLUMNS = {
     { width: 160, head: 16, cell: 76, keep: true },
     { kind: 'spacer' },
   ],
+  // Time, -, Host, Changes, Tasks, Form, Launched By, Approved By, Job, -
+  'host-changes': [
+    { width: 256, head: 33, cell: 221, keep: true },
+    { width: 28, kind: 'empty' },
+    { width: 120, head: 34, cell: 60 },
+    { width: 118, head: 62, cell: 10, align: 'end', keep: true },
+    { width: 360, head: 40, cell: 320 },
+    { width: 240, head: 40, cell: 180 },
+    { width: 160, head: 90, cell: 94 },
+    { width: 160, head: 90, cell: 8 },
+    { width: 84, head: 24, cell: 26, align: 'end', keep: true },
+    { kind: 'spacer' },
+  ],
+  // Time, -, Host, Failures, Tasks, Error, Form, Launched By, Job, -
+  'host-failures': [
+    { width: 256, head: 33, cell: 221, keep: true },
+    { width: 28, kind: 'empty' },
+    { width: 150, head: 34, cell: 100 },
+    { width: 108, head: 56, cell: 10, align: 'end', keep: true },
+    { width: 260, head: 40, cell: 220 },
+    { width: 360, head: 34, cell: 320 },
+    { width: 200, head: 40, cell: 150 },
+    { width: 160, head: 90, cell: 94 },
+    { width: 84, head: 24, cell: 26, align: 'end', keep: true },
+    { kind: 'spacer' },
+  ],
+  // Time, Channel, Type, Event, Form, Recipients, Outcome, Reason, Job, -
+  deliveries: [
+    { width: 256, head: 33, cell: 221, keep: true },
+    { width: 140, head: 62, cell: 90 },
+    { width: 100, head: 34, cell: 40, keep: true },
+    { width: 130, head: 42, cell: 70 },
+    { width: 220, head: 40, cell: 170 },
+    { width: 220, head: 74, cell: 170 },
+    { width: 125, head: 72, kind: 'pill', cell: 70, keep: true },
+    { width: 160, head: 56, cell: 110 },
+    { width: 84, head: 24, cell: 26, align: 'end', keep: true },
+    { kind: 'spacer' },
+  ],
+  // Folder, Size, Share Of Disk, Free Space, Files, Last Change, Path, -
+  storage: [
+    { width: 190, head: 50, cell: 90 },
+    { width: 110, head: 32, cell: 70, align: 'end', keep: true },
+    { width: 142, head: 98, cell: 45, align: 'end', keep: true },
+    { width: 128, head: 84, cell: 75, align: 'end', keep: true },
+    { width: 84, head: 34, cell: 30, align: 'end', keep: true },
+    { width: 246, head: 88, cell: 207, keep: true },
+    { width: 420, head: 32, cell: 380 },
+    { kind: 'spacer' },
+  ],
+  // Form, Runs, Failed, Success Rate, Average Duration, Longest, Average Wait, Users, Most Run By, Last Run, -
+  statistics: [
+    { width: 260, head: 40, cell: 200 },
+    { width: 84, head: 34, cell: 18, align: 'end', keep: true },
+    { width: 96, head: 44, cell: 10, align: 'end', keep: true },
+    { width: 136, head: 92, cell: 40, align: 'end', keep: true },
+    { width: 172, head: 128, cell: 50, align: 'end', keep: true },
+    { width: 110, head: 60, cell: 50, align: 'end', keep: true },
+    { width: 140, head: 96, cell: 20, align: 'end', keep: true },
+    { width: 92, head: 42, cell: 10, align: 'end', keep: true },
+    { width: 150, head: 90, cell: 94 },
+    { width: 246, head: 62, cell: 207, keep: true },
+    { kind: 'spacer' },
+  ],
   // -, Enabled, Name, Form, Schedule, Last Run, Next Run, Status, -, -
   scheduled: [
     { width: 44, kind: 'check' },
@@ -404,6 +478,9 @@ const FIRST_TIME = {
   'topology/builders': 1,
   'topology/controllers': 1,
   'topology/runners': 3,
+  // the observability's Runners and Builders : a card for each one
+  'capacity-runners': 3,
+  'capacity-builders': 1,
   // the Summary : nothing to look at, its lists full
   tokens: 1,
   'ssh/known-hosts': Infinity,

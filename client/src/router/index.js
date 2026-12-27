@@ -62,7 +62,16 @@ const systemTask = () => import('@/pages/system-task.vue');
 const settings = () => import('@/pages/admin/settings.vue');
 const status = () => import('@/pages/admin/status.vue');
 const summary = () => import('@/pages/admin/summary.vue');
-const resources = () => import('@/pages/admin/resources.vue');
+const todayJobs = () => import('@/pages/admin/today-jobs.vue');
+const capacity = () => import('@/pages/admin/capacity.vue');
+const statistics = () => import('@/pages/admin/statistics.vue');
+const hostChanges = () => import('@/pages/admin/host-changes.vue');
+const hostFailures = () => import('@/pages/admin/host-failures.vue');
+const deliveries = () => import('@/pages/admin/deliveries.vue');
+const compute = () => import('@/pages/admin/compute.vue');
+const memory = () => import('@/pages/admin/memory.vue');
+const network = () => import('@/pages/admin/network.vue');
+const storage = () => import('@/pages/admin/storage.vue');
 const topology = () => import('@/pages/admin/topology.vue');
 const secretStores = () => import('@/pages/admin/secretStores.vue');
 const secretStore = () => import('@/pages/admin/secret-store.vue');
@@ -432,15 +441,78 @@ const routes = [
   // the observability's overview : its api is behind checkObservabilityMiddleware
   // (showSettings or showObservability), so the guard matches : any of the two
   {
-    path: '/observability/summary/:tab?',
+    path: '/observability/summary',
     name: '/observability/summary',
     component: summary,
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   {
-    path: '/observability/resources',
-    name: '/observability/resources',
-    component: resources,
+    path: '/observability/jobs/:tab?',
+    name: '/observability/jobs',
+    component: todayJobs,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/statistics',
+    name: '/observability/statistics',
+    component: statistics,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/host-changes',
+    name: '/observability/host-changes',
+    component: hostChanges,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/host-failures',
+    name: '/observability/host-failures',
+    component: hostFailures,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/deliveries',
+    name: '/observability/deliveries',
+    component: deliveries,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/compute',
+    name: '/observability/compute',
+    component: compute,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/memory',
+    name: '/observability/memory',
+    component: memory,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/network',
+    name: '/observability/network',
+    component: network,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/storage',
+    name: '/observability/storage',
+    component: storage,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  // whether they keep up : one page, of the runners or of the builders
+  {
+    path: '/observability/runners',
+    name: '/observability/runners',
+    component: capacity,
+    props: { kind: 'runners' },
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/builders',
+    name: '/observability/builders',
+    component: capacity,
+    props: { kind: 'builders' },
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   {

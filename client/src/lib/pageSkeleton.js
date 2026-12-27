@@ -66,6 +66,7 @@ const SETTINGS_LISTS = [
   'backups',
   'labels',
   'builders',
+  'storage',
 ];
 // the lists whose own address takes a word after it (their route's :tab?) : a record's address
 // only when that word is one of its records' (a disclaimer's number, a backup's 14 digits) ;
@@ -223,7 +224,13 @@ const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   status: ['search', 'refreshStatus'],
   summary: ['search', 'refreshStatus'],
-  resources: ['search', 'refreshStatus'],
+  // (its day and search at the row's left, as the server log's)
+  'today-jobs': ['refreshStatus'],
+  'capacity-runners': ['search', 'refreshStatus'],
+  'capacity-builders': ['search', 'refreshStatus'],
+  compute: ['search', 'refreshStatus'],
+  memory: ['search', 'refreshStatus'],
+  network: ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],
@@ -234,14 +241,26 @@ const SETTINGS_CONTROLS = {
   // the server log : Reset and Refresh (the view's), Download (pages/logs.vue)
   'server-log': ['resetAudit', 'refreshJobs', 'download'],
 };
+// the Insights pages : figures, a chart and a table (AppInsight)
+const INSIGHTS = ['statistics', 'host-changes', 'host-failures', 'deliveries'];
 // the fields of a settings page : as many as fill a usual window, each with its help line under it
 export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
 // the pages whose content is not fields : the checks' rows, the server log's lines
 const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },
   // its cards are its own, no card around them
-  summary: { shape: 'summary', bare: true, fill: true },
-  resources: { shape: 'gauges', count: 3, bare: true },
+  summary: { shape: 'summary', bare: true },
+  'today-jobs': { shape: 'today', bare: true, fill: true },
+  // a card per runner : as many as the last time
+  get 'capacity-runners'() {
+    return { shape: 'gauges', count: listSkeletonRows('capacity-runners'), charts: true, bare: true };
+  },
+  get 'capacity-builders'() {
+    return { shape: 'gauges', count: listSkeletonRows('capacity-builders'), charts: true, bare: true };
+  },
+  compute: { shape: 'gauges', count: 3, charts: true, facts: true, bare: true },
+  memory: { shape: 'gauges', count: 3, charts: true, facts: true, bare: true },
+  network: { shape: 'gauges', count: 2, charts: true, facts: true, bare: true },
   topology: { shape: 'topology', bare: true, fill: true },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
   'server-log': { shape: 'log', count: 60 },
@@ -281,7 +300,11 @@ function settingsPage(words, path, section, t, locale) {
   const entry = settingsEntry(path, t);
   if (!entry) return null;
   const own = { title: entry.title, icon: entry.icon, to: entry.link };
-  const [page, ...rest] = words;
+  const [first, ...rest] = words;
+  // the observability's Runners and Builders : cards, not the settings' lists of the same name ; its
+  // Jobs, those of today
+  const watched = { runners: 'capacity-runners', builders: 'capacity-builders', jobs: 'today-jobs' };
+  const page = (path.startsWith('/observability/') && watched[first]) || first;
   // a record of a list (/settings/users/3, /settings/roles/admin, /settings/users/ldap/jdoe) :
   // its name when the address carries it (not a number), then its tab ; its fields
   // (an SSO provider too : /settings/sso/2, beside the SSO page's tabs /settings/sso/providers)
@@ -316,8 +339,19 @@ function settingsPage(words, path, section, t, locale) {
       buttons: page === 'audit-log' ? AUDIT_BUTTONS : listControls(page),
       // the audit log's filters, at the row's left (af-filter-group)
       filters: page === 'audit-log' ? AUDIT_FILTERS : null,
+      // the Storage page's figures, a card each above its table
+      above: page === 'storage' ? { shape: 'figures', count: 4 } : null,
       // its own columns, as many rows as it had (lib/listSkeleton.js)
       parts: [listTable(page)],
+    };
+  }
+  if (INSIGHTS.includes(page)) {
+    return {
+      frame: 'settings',
+      crumbs: [section, own],
+      buttons: listControls(page),
+      parts: [{ shape: 'insight', list: page }],
+      bare: true,
     };
   }
   // its tabs, their icons and labels (config/settingsTabs.js) : the grey ones as wide as the real
@@ -337,12 +371,15 @@ function settingsPage(words, path, section, t, locale) {
     tabItems: tabs ? tabItems : null,
     tabActive: Math.max(0, openAt),
     buttons: tabList || SETTINGS_CONTROLS[page] || null,
-    // the server log's day and search, at the row's left
-    filters: !tabList && page === 'server-log' ? logFilters(typeof locale === 'string' ? locale : locale?.value) : null,
+    // the server log's day and search, and today's jobs', at the row's left
+    filters:
+      !tabList && ['server-log', 'today-jobs'].includes(page)
+        ? logFilters(typeof locale === 'string' ? locale : locale?.value)
+        : null,
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],
     bare: !!SETTINGS_SHAPES[page]?.bare,
     // the server log fills the window, its card the scrolling pane ; the topology, its graph,
-    // the summary, its tables
+    // today's jobs, their tables
     fill: page === 'server-log' || !!SETTINGS_SHAPES[page]?.fill,
   };
 }

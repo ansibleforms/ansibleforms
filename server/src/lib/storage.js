@@ -1,0 +1,163 @@
+// What each persistent folder holds, for the Storage page (Observability > Resources, GET
+// /api/v2/system/storage) : the folders of the data folder (persistent/), and those the environment
+// puts elsewhere (FORMS_FOLDER_PATH, LOG_PATH ...), with their size, their files and their disk.
+//
+// A folder is measured by walking it, which takes a while on a big or a remote one : a measure is kept
+// for KEEP_MS, two asked for at once are one, and Refresh measures again.
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { promises as fs } from 'fs';
+import appConfig from '../../config/app.config.js';
+import ansibleConfig from '../../config/ansible.config.js';
+import logConfig from '../../config/log.config.js';
+import { percentOf, readDisk } from './resources.js';
+
+const PERSISTENT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../persistent');
+export const KEEP_MS = 5 * 60 * 1000;
+// how many files are looked at together
+const TOGETHER = 32;
+
+/**
+ * The folders the configuration names, wherever they are.
+ *
+ * Returns:
+ *   string[]: their paths.
+ */
+function configured() {
+  return [
+    appConfig.formsFolderPath,
+    appConfig.formsStagingPath,
+    appConfig.formsBackupPath,
+    appConfig.uploadPath,
+    appConfig.varsFilesPath,
+    appConfig.inventoryPath,
+    appConfig.workflowsPath,
+    appConfig.rolesPath,
+    appConfig.categoriesPath,
+    appConfig.constantsPath,
+    appConfig.repoPath,
+    appConfig.backupPath,
+    ansibleConfig.path,
+    logConfig.path,
+  ].filter(Boolean);
+}
+
+/**
+ * The persistent folders : each folder in the data folder, then the configured ones outside it. One
+ * inside another is part of it, and hidden ones are left out.
+ *
+ * Args:
+ *   root (string): the data folder.
+ *   others (string[]): the configured folders.
+ *
+ * Returns:
+ *   Promise<object[]>: { name, path, real }, real where its links lead.
+ */
+export async function persistentFolders(root = PERSISTENT, others = configured()) {
+  const found = [];
+  const inside = (dir, of) => dir === of || dir.startsWith(of + path.sep);
+  const add = async (dir) => {
+    try {
+      const real = await fs.realpath(dir);
+      if (!(await fs.stat(real)).isDirectory() || found.some((f) => inside(real, f.real))) return;
+      found.push({ name: path.basename(dir), path: dir, real });
+    } catch {
+      // not there (a folder is made when it is first used)
+    }
+  };
+  const names = await fs.readdir(root).catch(() => []);
+  for (const name of names.sort()) if (!name.startsWith('.') && name !== 'lost+found') await add(path.join(root, name));
+  for (const dir of others) await add(path.resolve(dir));
+  return found;
+}
+
+/**
+ * Measures a folder and all in it. A link is not followed.
+ *
+ * Args:
+ *   dir (string): the folder.
+ *
+ * Returns:
+ *   Promise<object>: { bytes (on the disk, as du counts them), files, changedAt (its last changed file,
+ *     ISO, or null), partial (a part of it could not be read) }.
+ */
+export async function measureFolder(dir) {
+  const sum = { bytes: 0, files: 0, changedAt: null, partial: false };
+  let newest = 0;
+  const folders = [dir];
+  while (folders.length) {
+    const folder = folders.pop();
+    let entries;
+    try {
+      entries = await fs.readdir(folder, { withFileTypes: true });
+    } catch (err) {
+      // one removed meanwhile is not missed
+      if (err.code !== 'ENOENT') sum.partial = true;
+      continue;
+    }
+    const files = [];
+    for (const entry of entries) (entry.isDirectory() ? folders : files).push(path.join(folder, entry.name));
+    for (let i = 0; i < files.length; i += TOGETHER) {
+      const stats = await Promise.all(files.slice(i, i + TOGETHER).map((file) => fs.lstat(file).catch((err) => err)));
+      for (const stat of stats) {
+        if (stat instanceof Error) {
+          if (stat.code !== 'ENOENT') sum.partial = true;
+          continue;
+        }
+        sum.files += 1;
+        sum.bytes += Number.isFinite(stat.blocks) ? stat.blocks * 512 : stat.size;
+        newest = Math.max(newest, stat.mtimeMs);
+      }
+    }
+  }
+  if (newest) sum.changedAt = new Date(newest).toISOString();
+  return sum;
+}
+
+let kept = null;
+let measuring = null;
+
+/**
+ * Measures every persistent folder, one after the other.
+ *
+ * Returns:
+ *   Promise<object>: { measuredAt, folders }.
+ */
+async function measure() {
+  const folders = [];
+  for (const { name, path: dir, real } of await persistentFolders()) {
+    const size = await measureFolder(real);
+    const disk = await fs.statfs(real).catch(() => null);
+    folders.push({
+      name,
+      path: dir,
+      ...size,
+      diskBytes: disk ? disk.blocks * disk.bsize : null,
+      freeBytes: disk ? disk.bavail * disk.bsize : null,
+      diskPercent: disk ? percentOf(size.bytes, disk.blocks * disk.bsize) : null,
+    });
+  }
+  folders.sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name));
+  return { measuredAt: new Date().toISOString(), folders };
+}
+
+/**
+ * The persistent folders, the biggest first.
+ *
+ * Args:
+ *   fresh (boolean): measured again (the page's Refresh), else as measured in the last KEEP_MS.
+ *
+ * Returns:
+ *   Promise<object>: { disk (the one the app writes to, as readDisk, read each time), measuredAt, folders: [{ name, path, bytes, files, changedAt, partial, diskBytes,
+ *     freeBytes, diskPercent (its share of its disk) }] } ; a disk that cannot be read is null.
+ */
+export async function describeStorage(fresh = false) {
+  if (!fresh && kept && Date.now() - Date.parse(kept.measuredAt) < KEEP_MS) return { disk: await readDisk(), ...kept };
+  measuring ||= measure().finally(() => {
+    measuring = null;
+  });
+  kept = await measuring;
+  return { disk: await readDisk(), ...kept };
+}
+
+export default { describeStorage };

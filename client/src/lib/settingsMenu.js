@@ -113,13 +113,43 @@ export function settingsMenu(t) {
 export function observabilityMenu(t) {
   return [
     {
-      // How the instance does, seen at a glance : its jobs, its machines, what it uses, its health
+      // How the instance does, seen at a glance : its jobs, its machines, its health
       title: t('sidebar.sections.overview'),
       items: [
         { title: t('sidebar.summary'), icon: 'clipboard-list', link: '/observability/summary' },
+        // (today's : every job is under the header's Jobs)
+        { title: t('nav.jobs'), icon: 'calendar-day', link: '/observability/jobs' },
         { title: t('sidebar.topology'), icon: 'sitemap', link: '/observability/topology' },
-        { title: t('sidebar.resources'), icon: 'gauge-high', link: '/observability/resources' },
         { title: t('sidebar.status'), icon: 'heart-pulse', link: '/observability/status' },
+      ],
+    },
+    {
+      // What the last days come to : the runs, what they changed, what failed, the notifications sent
+      title: t('sidebar.sections.insights'),
+      items: [
+        { title: t('sidebar.statistics'), icon: 'chart-column', link: '/observability/statistics' },
+        { title: t('sidebar.hostChanges'), icon: 'server', link: '/observability/host-changes' },
+        { title: t('sidebar.hostFailures'), icon: 'circle-xmark', link: '/observability/host-failures' },
+        { title: t('sidebar.deliveries'), icon: 'paper-plane', link: '/observability/deliveries' },
+      ],
+    },
+    {
+      // What the server uses to do it : its processor and memory, its requests, its folders
+      title: t('sidebar.sections.resources'),
+      items: [
+        { title: t('sidebar.compute'), icon: 'microchip', link: '/observability/compute' },
+        { title: t('sidebar.memory'), icon: 'memory', link: '/observability/memory' },
+        { title: t('sidebar.network'), icon: 'network-wired', link: '/observability/network' },
+        { title: t('sidebar.storage'), icon: 'sd-card', link: '/observability/storage' },
+      ],
+    },
+    {
+      // What works for it : whether the runners and the builders keep up, their slots and the jobs
+      // waiting for one (they are set up under Settings > Connections)
+      title: t('sidebar.sections.connections'),
+      items: [
+        { title: t('sidebar.runners'), icon: 'rocket', link: '/observability/runners' },
+        { title: t('sidebar.builders'), icon: 'hammer', link: '/observability/builders' },
       ],
     },
     {

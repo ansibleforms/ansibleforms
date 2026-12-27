@@ -12,6 +12,7 @@ import { stripTrailingSlashes } from "../lib/url.js";
 // when a job runs, long after both modules have loaded
 import Job from "../models/job.model.js";
 import mysql from "../models/db.model.js";
+import logger from "../lib/logger.js";
 
 export function delay(t, v) {
   return new Promise((resolve) => setTimeout(resolve, t, v));
@@ -183,6 +184,48 @@ export async function lostContact(jobid, counter, line) {
 export async function jobStatus(jobId) {
   const rows = await mysql.do("SELECT status FROM AnsibleForms.`jobs` WHERE id=?", [jobId], true);
   return rows?.[0]?.status;
+}
+
+// ─── how long a job waits for its runner ─────────────────────────────────────
+// the Form runs page's average wait (lib/insights.js). Neither ever throws : a job never fails on it
+
+/**
+ * Notes that a job is handed to its runner : its wait counts from here. A job resumed keeps the
+ * first time.
+ *
+ * Args:
+ *   jobId (number): the job.
+ *
+ * Returns:
+ *   Promise<void>
+ */
+export async function noteQueued(jobId) {
+  try {
+    await mysql.do("UPDATE AnsibleForms.`jobs` SET queued_at=UTC_TIMESTAMP() WHERE id=? AND queued_at IS NULL", [jobId]);
+  } catch (err) {
+    logger.warning(`Job ${jobId}: when it was handed to its runner could not be noted: ${err.message}`);
+  }
+}
+
+/**
+ * Notes that a runner took a job : the seconds it waited, none when it was taken before it was noted
+ * as handed over. A job resumed keeps its first wait.
+ *
+ * Args:
+ *   jobId (number): the job.
+ *
+ * Returns:
+ *   Promise<void>
+ */
+export async function noteTaken(jobId) {
+  try {
+    await mysql.do(
+      "UPDATE AnsibleForms.`jobs` SET waited_seconds=GREATEST(0,TIMESTAMPDIFF(SECOND,COALESCE(queued_at,UTC_TIMESTAMP()),UTC_TIMESTAMP())) WHERE id=? AND waited_seconds IS NULL",
+      [jobId]
+    );
+  } catch (err) {
+    logger.warning(`Job ${jobId}: how long it waited for its runner could not be noted: ${err.message}`);
+  }
 }
 
 /**

@@ -15,6 +15,7 @@ import ApprovalVote, { voteLine, commentOf, timeoutLine } from "./approvalVote.m
 import { startApproval, currentOf, nextStage, passedRounds, mayApprove, isNamedApprover, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
 import ApprovalDelegation, { refOf, userRef } from "./approvalDelegation.model.js";
 import ApprovalMessage from "./approvalMessage.model.js";
+import NotificationDelivery from "./notificationDelivery.model.js";
 import { decideLink, decideLinks } from "../lib/approvalLinks.js";
 import Expression from "./expression.model.js";
 import Query from "./query.model.js";
@@ -1611,6 +1612,28 @@ async function approverCondition(user, alias = "") {
 }
 
 /**
+ * The condition the jobs a user may read meet : every job for who sees them all, else their own
+ * and those waiting for an approval they may give (Job.assertReadable's rule, for a list).
+ *
+ * Args:
+ *   user (object): the caller.
+ *   alias (string): the jobs table's alias with its dot ('j.'), or '' for none.
+ *
+ * Returns:
+ *   Promise<{sql: string, params: any[], all: boolean}>: the condition, the values of its
+ *     placeholders, and whether it is every job.
+ */
+export async function visibleJobs(user, alias = "") {
+  if (seesAllJobs(user)) return { sql: "1=1", params: [], all: true };
+  const approver = await approverCondition(user, alias);
+  return {
+    sql: `((${alias}user=? AND ${alias}user_type=?) OR ${approver.sql})`,
+    params: [user?.username || "", user?.type || "", ...approver.params],
+    all: false,
+  };
+}
+
+/**
  * Who a vote on a job counts for : the voter, when the stage running names them (or they are an
  * admin), else a user they stand in for today whom it names (models/approvalDelegation.model.js) -
  * never the job's launcher (unless the approval allows approving one's own job), never someone
@@ -1894,6 +1917,8 @@ Job.countPaused = async function (user) {
  * Args:
  *   user (object): the caller ; without seeing every job, their own and those they may approve.
  *   since (Date): when today started.
+ *   until (Date|null): when the day ended, for another one than today : only those that ended in it,
+ *     nothing runs or waits then.
  *
  * Returns:
  *   Promise<object>: { today, jobs } :
@@ -1902,28 +1927,27 @@ Job.countPaused = async function (user) {
  *     jobs, those counted, by status (warning aside), the last ones first : 100 of each at most,
  *     more than any window shows.
  */
-Job.summary = async function (user, since) {
-  let mine = "";
-  let vars = [];
-  if (!seesAllJobs(user)) {
-    const approver = await approverCondition(user);
-    mine = " AND ((user=? AND user_type=?) OR " + approver.sql + ")";
-    vars = [user.username || "", user.type || "", ...approver.params];
-  }
+Job.summary = async function (user, since, until = null) {
+  // when those that ended did : another day than today ends too, and has none open
+  const ended = until ? "end >= ? AND end < ?" : "end >= ?";
+  const day = until ? [since, until] : [since];
+  const visible = await visibleJobs(user);
+  const mine = " AND " + visible.sql;
+  const vars = visible.params;
   const from = "FROM AnsibleForms.`jobs` WHERE parent_id IS NULL";
   const counts = await mysql.do(
-    `SELECT status, COUNT(*) AS count ${from} AND (status IN ('running','paused','approve') OR (status IN ('success','warning','failed') AND end >= ?))${mine} GROUP BY status`,
-    [since, ...vars],
+    `SELECT status, COUNT(*) AS count ${from} AND (${until ? "" : "status IN ('running','paused','approve') OR "}(status IN ('success','warning','failed') AND ${ended}))${mine} GROUP BY status`,
+    [...day, ...vars],
     true
   );
   const today = { running: 0, paused: 0, approve: 0, success: 0, warning: 0, failed: 0 };
   for (const row of counts || []) today[row.status] = Number(row.count) || 0;
   // the jobs of each status that has some
-  const list = async (status, ended) => {
+  const list = async (status, closed) => {
     if (!today[status]) return [];
     return await mysql.do(
-      `SELECT id, form, status, start, end, user, user_type, job_type, runner_kind, check_mode, paused_seconds, TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause ${from} AND status=?${ended ? " AND end >= ?" : ""}${mine} ORDER BY ${ended ? "end DESC, " : ""}id DESC LIMIT 100`,
-      [status, ...(ended ? [since] : []), ...vars],
+      `SELECT id, form, status, start, end, user, user_type, job_type, runner_kind, check_mode, paused_seconds, TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause ${from} AND status=?${closed ? ` AND ${ended}` : ""}${mine} ORDER BY ${closed ? "end DESC, " : ""}id DESC LIMIT 100`,
+      [status, ...(closed ? day : []), ...vars],
       true
     ) || [];
   };
@@ -3575,8 +3599,21 @@ Job._buildAndSendEmail = async function ({
   templatePath,
   replacements = {},
   logContext = 'notification',
-  server = null
+  server = null,
+  event = null
 }) {
+  // what became of it, kept (Observability > Insights > Deliveries)
+  const keep = async (outcome, error = null) => {
+    let channel = server;
+    try {
+      channel = channel || (await NotificationChannel.findActive());
+    } catch (err) {
+      logger.debug(`The active mail channel could not be read: ${err.message}`);
+    }
+    // nothing sent and no error : no channel to send it with, or one without a server
+    const reason = outcome === "skipped" ? (channel ? "no mail server" : "no active mail channel") : error;
+    await NotificationDelivery.record({ channel: channel?.name, type: "mail", event, jobId: replacements.jobid, recipients, outcome, error: reason });
+  };
   try {
     const config = await Settings.findUrl();
     const url = config.url ? stripTrailingSlashes(config.url) : config.url;
@@ -3585,6 +3622,7 @@ Job._buildAndSendEmail = async function ({
       logger.warning(
         `Host URL is not set, no ${logContext} can be sent. Go to 'settings' to correct this.`
       );
+      await keep("failed", "Host URL is not set");
       return false;
     }
 
@@ -3632,13 +3670,16 @@ Job._buildAndSendEmail = async function ({
     
     if (!messageid) {
       logger.notice(`No ${logContext} sent`);
+      await keep("skipped");
       return false;
     } else {
       logger.notice(`${logContext} sent to ${recipients.join(",")} with id ${messageid}`);
+      await keep("sent");
       return true;
     }
   } catch (err) {
     logger.error(`Failed to send ${logContext}: `, err);
+    await keep("failed", err.message);
     return false;
   }
 };
@@ -3791,6 +3832,7 @@ Job.sendApprovalNotification = async function (approval, extravars, jobid) {
       approveLabel: i18n.t(null, 'notifications.approve'),
       rejectLabel: i18n.t(null, 'notifications.reject'),
     },
+    event: "approval",
     logContext: "Approval mail"
   });
   return viaMail || viaChannels;
@@ -3949,6 +3991,7 @@ Job.sendStatusNotification = async function (jobid) {
         runDetails: i18n.t(null, 'email.jobstatus.runDetails'),
         regards: i18n.t(null, 'email.jobstatus.regards'),
       },
+      event: "status",
       logContext: "Status mail"
     });
     return viaMail || viaChannels;
@@ -4027,6 +4070,7 @@ Job.sendEventNotification = async function (jobid, eventType, user = null, messa
         buttonLabel: i18n.t(null, 'email.jobevent.button'),
         regards: i18n.t(null, 'email.jobevent.regards'),
       },
+      event: eventType,
       logContext: `${eventType} notification`
     });
     return viaMail || viaChannels;

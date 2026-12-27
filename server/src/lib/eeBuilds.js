@@ -23,6 +23,7 @@ import { appVersion } from "./version.js";
 import { getImage, listImages } from "./eeImages.js";
 import { buildContextOf, imageRefOf, imageTagOf } from "./eeDockerfile.js";
 import { kick, socketState } from "../runners/rteHub.js";
+import { noteQueued } from "../runners/common.js";
 import { assertEnabled } from "./enabledRecords.js";
 
 // the job type of a build
@@ -113,6 +114,7 @@ export async function startBuild(name, user) {
   });
   await Job.printJobOutput(`ok: [Building execution environment ${name} as ${ref} on builder ${builder.name}]`, "stdout", jobId, 1);
   logger.notice(`Execution environment '${name}': build ${jobId} handed to builder '${builder.name}' (${ref})`);
+  await noteQueued(jobId);
   kick(jobId, builder);
   return { jobId, ref, builder: builder.name };
 }
