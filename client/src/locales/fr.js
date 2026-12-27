@@ -989,6 +989,20 @@ export default {
     checkStorage: 'Stockage des jobs',
     checkWritable: 'Dossiers accessibles en écriture',
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: 'Les jobs en cours de chaque runner, ses emplacements et les jobs en attente.',
+    builders: 'Les images que chaque builder construit, ses emplacements et celles en attente.',
+    noRunners: "Aucun runner n'est activé.",
+    noBuilders: "Aucun builder n'est activé.",
+    full: 'Complet',
+    disconnected: 'Déconnecté',
+    waiting: 'En attente : {n}',
+    failed: 'Échecs (24 h) : {n} / {total}',
+    history: 'En cours et en attente',
+    jobs: 'Jobs : {n}',
+    failedLoad: 'Échec du chargement de la capacité',
+  },
   logo: {
     title: 'Logo personnalisé',
     description: 'Remplacez le logo AnsibleForms dans la barre supérieure par votre propre image.',

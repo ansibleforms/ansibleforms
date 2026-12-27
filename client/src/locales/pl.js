@@ -987,6 +987,20 @@ export default {
     checkStorage: 'Magazyn zadań',
     checkWritable: 'Foldery z prawem zapisu',
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: 'Zadania uruchomione na każdym runnerze, jego miejsca i zadania oczekujące.',
+    builders: 'Obrazy budowane teraz przez każdy builder, jego miejsca i obrazy oczekujące.',
+    noRunners: 'Żaden runner nie jest włączony.',
+    noBuilders: 'Żaden builder nie jest włączony.',
+    full: 'Pełny',
+    disconnected: 'Rozłączony',
+    waiting: 'Oczekujące: {n}',
+    failed: 'Nieudane (24 h): {n} / {total}',
+    history: 'Uruchomione i oczekujące',
+    jobs: 'Zadania: {n}',
+    failedLoad: 'Nie udało się wczytać pojemności',
+  },
   logo: {
     title: 'Własne logo',
     description: 'Zastąp logo AnsibleForms na górnym pasku własnym obrazem.',

@@ -4420,6 +4420,125 @@
         ]
       }
     },
+    "/system/capacity": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The runners' capacity (Runners and Builders pages)",
+        "description": "The jobs each runner and builder runs now out of its slots, those waiting for one, and the last hour, a sample every 15 seconds. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fresh",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: every runner is asked again first, instead of its last answer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The runners turned on, and those turned off with jobs still on them",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "everySeconds": {
+                      "type": "integer",
+                      "description": "Seconds between two samples"
+                    },
+                    "runners": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "kind": {
+                            "type": "string",
+                            "description": "rte, builder, awx, jenkins ..."
+                          },
+                          "state": {
+                            "type": "string",
+                            "description": "connected, down, checking or off"
+                          },
+                          "maxJobs": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "Its slots; null without a limit or when not known"
+                          },
+                          "unlimited": {
+                            "type": "boolean",
+                            "description": "It runs any number of jobs at once"
+                          },
+                          "running": {
+                            "type": "integer",
+                            "description": "The jobs it runs now"
+                          },
+                          "waiting": {
+                            "type": "integer",
+                            "description": "The jobs waiting for it"
+                          },
+                          "full": {
+                            "type": "boolean",
+                            "description": "Every slot is in use"
+                          },
+                          "ended": {
+                            "type": "integer",
+                            "description": "The jobs that ended in the last 24 hours"
+                          },
+                          "failed": {
+                            "type": "integer",
+                            "description": "Those of them that failed"
+                          },
+                          "history": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "jobs": {
+                                  "type": "integer",
+                                  "description": "Running and waiting"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "The capacity could not be read"
+          }
+        }
+      }
+    },
     "/system/summary": {
       "get": {
         "tags": [

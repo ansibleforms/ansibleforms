@@ -75,6 +75,7 @@ export default {
   },
   health: {
     failedCheck: "Échec de la vérification de l'état du système",
+    failedCapacity: "Échec de la lecture de la capacité des runners",
     failedResources: "Échec de la lecture des ressources du serveur",
     failedTopology: "Échec de la lecture de la topologie",
     failedSummary: "Échec de la lecture du résumé",

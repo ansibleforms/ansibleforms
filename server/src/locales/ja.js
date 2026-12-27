@@ -71,6 +71,7 @@ export default {
   },
   health: {
     failedCheck: "システムの状態確認に失敗しました",
+    failedCapacity: "ランナーのキャパシティを読み取れませんでした",
     failedResources: "サーバーのリソースを読み取れませんでした",
     failedTopology: "トポロジーを読み取れませんでした",
     failedSummary: "概要を読み取れませんでした",

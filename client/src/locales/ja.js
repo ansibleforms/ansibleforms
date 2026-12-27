@@ -979,6 +979,20 @@ export default {
     checkStorage: 'ジョブストレージ',
     checkWritable: '書き込み可能なフォルダー',
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: '各ランナーで実行中のジョブ、スロット数、空き待ちのジョブを表示します。',
+    builders: '各ビルダーがビルド中のイメージ、そのスロット、待機中のイメージです。',
+    noRunners: '有効なランナーはありません。',
+    noBuilders: '有効なビルダーはありません。',
+    full: '満杯',
+    disconnected: '切断',
+    waiting: '待機中: {n}',
+    failed: '失敗 (24 時間): {n} / {total}',
+    history: '実行中と待機中',
+    jobs: 'ジョブ: {n}',
+    failedLoad: 'キャパシティを読み込めませんでした',
+  },
   logo: {
     title: 'カスタムロゴ',
     description: '上部バーの AnsibleForms ロゴを独自の画像に置き換えます。',

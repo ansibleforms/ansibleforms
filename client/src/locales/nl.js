@@ -987,6 +987,20 @@ export default {
     checkStorage: 'Joböpslag',
     checkWritable: 'Schrijfbare mappen',
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: 'De lopende jobs van elke runner, zijn plaatsen en de jobs die erop wachten.',
+    builders: 'De images die elke builder nu bouwt, zijn plaatsen en de wachtende.',
+    noRunners: 'Geen runner is ingeschakeld.',
+    noBuilders: 'Geen builder is ingeschakeld.',
+    full: 'Vol',
+    disconnected: 'Niet verbonden',
+    waiting: 'Wachtend: {n}',
+    failed: 'Mislukt (24 u): {n} / {total}',
+    history: 'Lopend en wachtend',
+    jobs: 'Jobs: {n}',
+    failedLoad: 'Kan de capaciteit niet laden',
+  },
   logo: {
     title: 'Eigen logo',
     description: 'Vervang het AnsibleForms logo in de bovenbalk door je eigen afbeelding.',

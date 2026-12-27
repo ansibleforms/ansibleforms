@@ -70,6 +70,7 @@ export default {
   },
   health: {
     failedCheck: "Controllo dello stato del sistema non riuscito",
+    failedCapacity: "Lettura della capacità dei runner non riuscita",
     failedResources: "Lettura delle risorse del server non riuscita",
     failedTopology: "Lettura della topologia non riuscita",
     failedSummary: "Lettura del riepilogo non riuscita",

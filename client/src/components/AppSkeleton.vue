@@ -49,9 +49,10 @@ function followsShown(path) {
 /*             'form'   fields : a label over each field (a form, */
 /*                      a record's tab, a settings page)          */
 /*             'detail' label and value rows (a profile, checks)  */
-/*             'gauges' a dashboard's cards (Resources) : each a */
-/*                      title, a number, a bar, then a chart ;   */
-/*                      the last one facts                       */
+/*             'gauges' a dashboard's cards (Compute) : each a   */
+/*                      title, a number, a bar, then a chart     */
+/*                      (charts), or the last one facts          */
+/*             'gauge'  one such card, alone (the Summary's)      */
 /*             'summary' the Summary : its lines that need        */
 /*                      attention, its numbers, its open table,   */
 /*                      as many rows as the last time             */
@@ -93,6 +94,7 @@ function followsShown(path) {
 /*      toolbar: Boolean - for 'section' : its toolbar's row of   */
 /*              buttons above (the designer's own while it reads  */
 /*              its configuration)                                */
+/*      charts: Boolean - for 'gauges' : a chart in every card    */
 /*      columns: String - for 'section' : its editor's, its line's */
 /*              and its explorer's widths (config/fileExplorer.js */
 /*              explorerColumns) ; none : as a section opens      */
@@ -174,6 +176,7 @@ const props = defineProps({
   height: { type: Number, default: 194 },
   widths: { type: Array, default: null },
   toolbar: { type: Boolean, default: false },
+  charts: { type: Boolean, default: false },
   columns: { type: String, default: '' },
   tableColumns: { type: Array, default: null },
   help: { type: Boolean, default: false },
@@ -619,17 +622,17 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         <div class="af-sk af-sk-cell af-sk-pair-value" :style="{ width: `calc(${share(i + 1)} * 0.6)` }"></div>
       </div>
     </div>
-    <!-- a dashboard's cards, as the Resources page's (pages/admin/resources.vue) : the same rows at
+    <!-- a dashboard's cards, as AppGaugeCard draws them : the same rows at
          the same heights, so nothing moves when they come -->
-    <div v-else-if="shape === 'gauges'" class="af-gauge-cards">
+    <div v-else-if="['gauges', 'gauge'].includes(shape)" :class="{ 'af-gauge-cards': shape === 'gauges' }">
       <div v-for="i in count" :key="i" class="card">
         <div class="card-body">
           <div class="af-sk af-sk-cell af-sk-gauge-title"></div>
           <div class="af-sk af-sk-gauge-value"></div>
           <div class="af-sk af-sk-gauge-bar"></div>
           <div class="af-sk af-sk-cell af-sk-gauge-detail"></div>
-          <div v-if="i < count" class="af-sk af-sk-gauge-chart"></div>
-          <template v-else>
+          <div v-if="charts || (shape === 'gauges' && i < count)" class="af-sk af-sk-gauge-chart"></div>
+          <template v-else-if="shape === 'gauges'">
             <div v-for="n in 3" :key="n" class="af-sk-gauge-fact">
               <div class="af-sk af-sk-cell" style="width: 5rem"></div>
               <div class="af-sk af-sk-cell" :style="{ width: share(n + 1) }"></div>
@@ -993,6 +996,10 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   width: 12rem;
   max-width: 100%;
   margin-top: 0.75rem;
+}
+/* (without a chart : the rest of its line) */
+.af-sk-gauge-detail:last-child {
+  margin-bottom: 1.25rem;
 }
 .af-sk-gauge-chart {
   height: 8.75rem;

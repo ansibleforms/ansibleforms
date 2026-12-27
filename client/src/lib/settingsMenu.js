@@ -123,6 +123,15 @@ export function observabilityMenu(t) {
       ],
     },
     {
+      // What works for it : whether the runners and the builders keep up, their slots and the jobs
+      // waiting for one (they are set up under Settings > Connections)
+      title: t('sidebar.sections.connections'),
+      items: [
+        { title: t('sidebar.runners'), icon: 'rocket', link: '/observability/runners' },
+        { title: t('sidebar.builders'), icon: 'hammer', link: '/observability/builders' },
+      ],
+    },
+    {
       // What happened on the instance : who changed what (the audit log), and what the server
       // itself reported (the server log, for troubleshooting)
       title: t('sidebar.sections.logs'),

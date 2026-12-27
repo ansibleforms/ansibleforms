@@ -65,6 +65,7 @@ const summary = () => import('@/pages/admin/summary.vue');
 const resources = () => import('@/pages/admin/resources.vue');
 const topology = () => import('@/pages/admin/topology.vue');
 const secretStores = () => import('@/pages/admin/secretStores.vue');
+const capacity = () => import('@/pages/admin/capacity.vue');
 const secretStore = () => import('@/pages/admin/secret-store.vue');
 const registries = () => import('@/pages/admin/registries.vue');
 const registry = () => import('@/pages/admin/registry.vue');
@@ -457,6 +458,21 @@ const routes = [
     path: '/observability/status/:tab?',
     name: '/observability/status',
     component: status,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  // whether they keep up : one page, of the runners or of the builders
+  {
+    path: '/observability/runners',
+    name: '/observability/runners',
+    component: capacity,
+    props: { kind: 'runners' },
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/builders',
+    name: '/observability/builders',
+    component: capacity,
+    props: { kind: 'builders' },
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   // /api/v2/secretstore is behind checkSettingsMiddleware, so the guard matches

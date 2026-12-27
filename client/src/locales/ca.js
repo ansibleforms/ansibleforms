@@ -987,6 +987,20 @@ export default {
     checkStorage: 'Emmagatzematge de tasques',
     checkWritable: "Carpetes amb permís d'escriptura",
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: 'Les tasques en curs de cada runner, les seves places i les que n’esperen una.',
+    builders: "Les imatges que construeix cada builder, les seves places i les que n'esperen una.",
+    noRunners: 'No hi ha cap runner activat.',
+    noBuilders: 'No hi ha cap builder activat.',
+    full: 'Ple',
+    disconnected: 'Desconnectat',
+    waiting: 'En espera: {n}',
+    failed: 'Fallides (24 h): {n} / {total}',
+    history: 'En curs i en espera',
+    jobs: 'Tasques: {n}',
+    failedLoad: "No s'ha pogut carregar la capacitat",
+  },
   logo: {
     title: 'Logotip personalitzat',
     description: "Substitueix el logotip d'AnsibleForms de la barra superior per una imatge pròpia.",

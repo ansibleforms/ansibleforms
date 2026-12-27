@@ -968,6 +968,20 @@ export default {
     checkStorage: '作业存储',
     checkWritable: '可写文件夹',
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: '每个运行器正在运行的作业、槽位数以及等待槽位的作业。',
+    builders: '每个构建器正在构建的镜像、其槽位以及等待中的镜像。',
+    noRunners: '没有已启用的运行器。',
+    noBuilders: '没有已启用的构建器。',
+    full: '已满',
+    disconnected: '已断开',
+    waiting: '等待中：{n}',
+    failed: '失败（24 小时）：{n} / {total}',
+    history: '运行中和等待中',
+    jobs: '作业：{n}',
+    failedLoad: '加载容量失败',
+  },
   logo: {
     title: '自定义徽标',
     description: '用您自己的图片替换顶栏中的 AnsibleForms 徽标。',

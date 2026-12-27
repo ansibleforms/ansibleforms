@@ -1,6 +1,7 @@
 import express from 'express';
 const router = express.Router();
 import resourcesController from '../../controllers/v2/resources.controller.js';
+import capacityController from '../../controllers/v2/capacity.controller.js';
 import topologyController from '../../controllers/v2/topology.controller.js';
 import summaryController from '../../controllers/v2/summary.controller.js';
 
@@ -12,6 +13,8 @@ import summaryController from '../../controllers/v2/summary.controller.js';
 router.get('/summary', summaryController.get);
 // what the server uses of its processor, memory and disk (Observability > Overview > Resources)
 router.get('/resources', resourcesController.get);
+// the jobs each runner runs out of its slots, and those waiting (the observability's runners)
+router.get('/capacity', capacityController.get);
 // the controller nodes, the runners and the builders (Observability > Overview > Topology)
 router.get('/topology', topologyController.get);
 

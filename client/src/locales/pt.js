@@ -987,6 +987,20 @@ export default {
     checkStorage: 'Armazenamento de tarefas',
     checkWritable: 'Pastas com permissão de escrita',
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: 'As tarefas em curso de cada runner, as suas vagas e as que esperam por uma.',
+    builders: 'As imagens que cada builder constrói agora, as suas vagas e as que esperam.',
+    noRunners: 'Nenhum runner está ativado.',
+    noBuilders: 'Nenhum builder está ativado.',
+    full: 'Cheio',
+    disconnected: 'Desligado',
+    waiting: 'Em espera: {n}',
+    failed: 'Falhadas (24 h): {n} / {total}',
+    history: 'Em curso e em espera',
+    jobs: 'Tarefas: {n}',
+    failedLoad: 'Falha ao carregar a capacidade',
+  },
   logo: {
     title: 'Logótipo personalizado',
     description: 'Substitua o logótipo do AnsibleForms na barra superior por uma imagem sua.',

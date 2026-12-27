@@ -404,6 +404,9 @@ const FIRST_TIME = {
   'topology/builders': 1,
   'topology/controllers': 1,
   'topology/runners': 3,
+  // the observability's Runners and Builders : a card for each one
+  'capacity-runners': 3,
+  'capacity-builders': 1,
   // the Summary : nothing to look at, its lists full
   tokens: 1,
   'ssh/known-hosts': Infinity,

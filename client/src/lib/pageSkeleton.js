@@ -225,6 +225,8 @@ const SETTINGS_CONTROLS = {
   summary: ['search', 'refreshStatus'],
   resources: ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
+  'observability/runners': ['search', 'refreshStatus'],
+  'observability/builders': ['search', 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],
   links: ['search', SAVE],
@@ -243,6 +245,13 @@ const SETTINGS_SHAPES = {
   summary: { shape: 'summary', bare: true, fill: true },
   resources: { shape: 'gauges', count: 3, bare: true },
   topology: { shape: 'topology', bare: true, fill: true },
+  // a card per runner : as many as the last time
+  get 'observability/runners'() {
+    return { shape: 'gauges', count: listSkeletonRows('capacity-runners'), charts: true, bare: true };
+  },
+  get 'observability/builders'() {
+    return { shape: 'gauges', count: listSkeletonRows('capacity-builders'), charts: true, bare: true };
+  },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
   'server-log': { shape: 'log', count: 60 },
 };
@@ -281,7 +290,10 @@ function settingsPage(words, path, section, t, locale) {
   const entry = settingsEntry(path, t);
   if (!entry) return null;
   const own = { title: entry.title, icon: entry.icon, to: entry.link };
-  const [page, ...rest] = words;
+  const [first, ...rest] = words;
+  // a page of the observability named as one of the settings (its runners) : its own look
+  const watched = `observability/${first}`;
+  const page = path.startsWith('/observability/') && SETTINGS_SHAPES[watched] ? watched : first;
   // a record of a list (/settings/users/3, /settings/roles/admin, /settings/users/ldap/jdoe) :
   // its name when the address carries it (not a number), then its tab ; its fields
   // (an SSO provider too : /settings/sso/2, beside the SSO page's tabs /settings/sso/providers)
