@@ -5735,6 +5735,299 @@
         }
       }
     },
+    "/system/resources/hours": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The processor and the memory by the hour (Compute and Memory pages)",
+        "description": "A row per hour and node, kept for 90 days. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The first hour, 92 days ago at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "node": {
+                            "type": "string"
+                          },
+                          "minutes": {
+                            "type": "integer",
+                            "description": "Those measured in the hour"
+                          },
+                          "busyMinutes": {
+                            "type": "integer",
+                            "description": "Those the processor was over 90 %"
+                          },
+                          "cpu": {
+                            "type": "object",
+                            "properties": {
+                              "average": {
+                                "type": "number",
+                                "description": "In percent"
+                              },
+                              "highest": {
+                                "type": "number",
+                                "description": "Its highest minute, in percent"
+                              },
+                              "highestAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "now": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Its last minute ; none for a node that no longer says"
+                              }
+                            }
+                          },
+                          "memory": {
+                            "type": "object",
+                            "properties": {
+                              "average": {
+                                "type": "number",
+                                "description": "In percent"
+                              },
+                              "highest": {
+                                "type": "number",
+                                "description": "Its highest minute, in percent"
+                              },
+                              "highestAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "now": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Its last minute ; none for a node that no longer says"
+                              }
+                            }
+                          },
+                          "appMemory": {
+                            "type": "number",
+                            "description": "What AnsibleForms took of the memory, on average"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/network/hours": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The HTTP requests by the hour (Network page)",
+        "description": "Those of every node, kept for 90 days. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The first hour, 92 days ago at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "way": {
+                            "type": "string",
+                            "enum": [
+                              "in",
+                              "out"
+                            ],
+                            "description": "in: the server got it, out: it made it"
+                          },
+                          "requests": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "ended": {
+                            "type": "integer",
+                            "description": "Those timed"
+                          },
+                          "ms": {
+                            "type": "integer",
+                            "description": "How long they took together"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/network/requests": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The paths and the hosts requested (Network page)",
+        "description": "Those of a period, the most requested first, 1000 at most. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The start of the period"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Its end ; now without one"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "names": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "way": {
+                            "type": "string",
+                            "enum": [
+                              "in",
+                              "out"
+                            ],
+                            "description": "in: the server got it, out: it made it"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The path, without its query and ids, or the host ; empty for those not told apart"
+                          },
+                          "requests": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "averageMs": {
+                            "type": "integer",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
     "/system/storage": {
       "get": {
         "tags": [

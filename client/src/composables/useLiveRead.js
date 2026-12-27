@@ -15,7 +15,7 @@ import Helpers from '@/lib/Helpers';
  * Reads a dashboard's data, again and again. Nothing is read while the page is in a hidden tab.
  *
  * Args:
- *   url (string): where it is read ; with ?fresh=true when asked for by Refresh.
+ *   url (string|Function): where it is read, or () => it when it changes ; with ?fresh=true when asked for by Refresh.
  *   options (object): { failedText, () => what is said when it cannot be read ; everyMs, (data) => how
  *     long until it is read again, none : only by Refresh }.
  *
@@ -43,7 +43,7 @@ export function useLiveRead(url, { failedText, everyMs = null }) {
     const mine = ++asked;
     if (!document.hidden || !everyMs) {
       try {
-        const res = await axios.get(url, { params: fresh ? { fresh: true } : {} });
+        const res = await axios.get(typeof url === 'function' ? url() : url, { params: fresh ? { fresh: true } : {} });
         if (mine !== asked || gone) return;
         data.value = res.data.result ?? res.data;
         failed.value = false;

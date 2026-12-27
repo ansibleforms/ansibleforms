@@ -41,6 +41,9 @@ const parts = ({ cpu, process }) => [
 
 <template>
   <AppUsageBoard
+    name="compute"
+    measure="cpu"
+    words="computePage"
     icon="microchip"
     :title="t('computePage.title')"
     :description="t('computePage.description')"

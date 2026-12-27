@@ -11,7 +11,8 @@
 /*             with the period before : now, before (numbers),    */
 /*             beforeText, rate, better, fine (figureChange) ;    */
 /*             beforeTitle, what the change's tip says when that  */
-/*             is no period                                       */
+/*             is no period ; count, how a change from none is    */
+/*             said when no plain number says it (a duration)     */
 /*      days: Number - the period, in days ; none with a note     */
 /*      compared: Boolean - whether the period before is known :  */
 /*             a dash with nothing to compare                     */
@@ -44,7 +45,9 @@ const versus = computed(() => {
     change:
       unit === 'points'
         ? t('insights.points', { n: signed() })
-        : signed(unit === 'percent' ? { style: 'percent', maximumFractionDigits: props.figure.fine ? 1 : 0 } : {}),
+        : unit === 'count' && props.figure.count
+          ? `+${props.figure.count}`
+          : signed(unit === 'percent' ? { style: 'percent', maximumFractionDigits: props.figure.fine ? 1 : 0 } : {}),
     tone: { good: 'text-success', bad: 'text-danger' }[tone],
     title: props.figure.beforeTitle || t('insights.before', { n: props.days, value: props.figure.beforeText }),
   };

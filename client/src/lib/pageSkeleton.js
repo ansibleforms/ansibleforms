@@ -228,9 +228,6 @@ const SETTINGS_CONTROLS = {
   'today-jobs': ['refreshStatus'],
   'capacity-runners': ['search', 'refreshStatus'],
   'capacity-builders': ['search', 'refreshStatus'],
-  compute: ['search', 'refreshStatus'],
-  memory: ['search', 'refreshStatus'],
-  network: ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],
@@ -258,9 +255,10 @@ const SETTINGS_SHAPES = {
   get 'capacity-builders'() {
     return { shape: 'gauges', count: listSkeletonRows('capacity-builders'), charts: true, bare: true };
   },
-  compute: { shape: 'gauges', count: 3, charts: true, facts: true, bare: true },
-  memory: { shape: 'gauges', count: 3, charts: true, facts: true, bare: true },
-  network: { shape: 'gauges', count: 2, charts: true, facts: true, bare: true },
+  // their last minutes and their last days (AppUsageHistory)
+  compute: { shape: 'usage', list: 'compute', count: 3, bare: true },
+  memory: { shape: 'usage', list: 'memory', count: 3, bare: true },
+  network: { shape: 'usage', list: 'network', count: 2, bare: true },
   topology: { shape: 'topology', bare: true, fill: true },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
   'server-log': { shape: 'log', count: 60 },
@@ -370,7 +368,7 @@ function settingsPage(words, path, section, t, locale) {
     tabs,
     tabItems: tabs ? tabItems : null,
     tabActive: Math.max(0, openAt),
-    buttons: tabList || SETTINGS_CONTROLS[page] || null,
+    buttons: tabList || SETTINGS_CONTROLS[page] || listControls(page),
     // the server log's day and search, and today's jobs', at the row's left
     filters:
       !tabList && ['server-log', 'today-jobs'].includes(page)

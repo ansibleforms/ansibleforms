@@ -267,6 +267,19 @@ async function measure() {
 }
 
 /**
+ * The samples taken since a moment, among those of the last HISTORY_MS.
+ *
+ * Args:
+ *   at (number): the moment, in milliseconds.
+ *
+ * Returns:
+ *   object[]: the samples, as in describeResources' history.
+ */
+export function samplesSince(at) {
+  return history.filter((s) => Date.parse(s.at) >= at);
+}
+
+/**
  * Starts the samples, once per process.
  */
 export function startResourceSamples() {

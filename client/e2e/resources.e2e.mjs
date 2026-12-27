@@ -45,22 +45,19 @@ test('the server measures its own, and Refresh measures again', async ({ page })
 });
 
 test('each card says how much is used, and when it is too much', async ({ page }) => {
-  await page.route('**/api/v2/system/resources*', (route) => route.fulfill({ json: resources() }));
+  await page.route(/\/system\/resources(\?|$)/, (route) => route.fulfill({ json: resources() }));
   await page.goto('/observability/compute');
   await expect(cards(page).nth(0)).toContainText('12 %');
   await expect(cards(page).nth(2)).toContainText('Very high');
   // the chart read under the pointer
   await page.locator('.af-usage-plot').first().hover();
   await expect(page.locator('.af-usage-tip')).toBeVisible();
-  // the search leaves the cards that have its text
-  await page.locator('.af-title-controls input').first().fill('node.js');
-  await expect(cards(page)).toHaveCount(1);
   await page.goto('/observability/memory');
   await expect(cards(page).nth(0)).toContainText('1 GB of 2 GB used');
 });
 
 test('a server just started', async ({ page }) => {
-  await page.route('**/api/v2/system/resources*', (route) => route.fulfill({ json: resources({ history: [] }) }));
+  await page.route(/\/system\/resources(\?|$)/, (route) => route.fulfill({ json: resources({ history: [] }) }));
   await page.goto('/observability/compute');
   await expect(cards(page).nth(0)).toContainText('Measuring…');
 });

@@ -7,7 +7,8 @@
 import { onBeforeUnmount, onMounted } from 'vue';
 
 // what a click on keeps the pick : the rows, and whatever does something of its own
-const KEEPS = '.af-table tbody tr[role="button"], a, button, input, select, label, th, .dropdown-menu, .pagination';
+const KEEPS =
+  '.af-table tbody tr[role="button"], a, button, input, select, label, th, .dropdown-menu, .pagination, .af-days-hours';
 
 /**
  * Undoes a pick when the click is on nothing of its own, for as long as the component is mounted.

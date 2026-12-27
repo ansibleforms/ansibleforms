@@ -40,6 +40,9 @@ const parts = ({ memory, process }) => [
 
 <template>
   <AppUsageBoard
+    name="memory"
+    measure="memory"
+    words="memoryPage"
     icon="memory"
     :title="t('memoryPage.title')"
     :description="t('memoryPage.description')"

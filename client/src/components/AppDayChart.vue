@@ -12,13 +12,17 @@
 /*             oldest first (lib/insights.js countsByDay)         */
 /*      parts: Array - { key, label, tone }, from the bottom of a */
 /*             bar to its top ; tone, its colour : a pill's       */
-/*             (lib/tableCells.js PILL), so as the badges         */
+/*             (lib/tableCells.js PILL), so as the badges ; says, */
+/*             the day's number it stands for when that is not    */
+/*             its height (the highest, over the average)         */
 /*      label: String - what it shows                             */
 /*      picked: Date - the day picked, the others dimmed          */
 /*      max: Number - the top of the chart (a disk's size) ; none */
 /*             a round number over the highest day                */
 /*      format: Function - a count as it is said (bytes) ; none : */
 /*             a number                                           */
+/*      hours: Boolean - the hours of a day rather than days :    */
+/*             only read, none is picked                          */
 /*                                                                */
 /*  @emits:                                                       */
 /*      pick (Date) - a day with a bar clicked, or Enter on it    */
@@ -36,21 +40,31 @@ const props = defineProps({
   picked: { type: Date, default: null },
   max: { type: Number, default: null },
   format: { type: Function, default: null },
+  hours: { type: Boolean, default: false },
 });
 const emit = defineEmits(['pick']);
 const { locale } = useI18n();
 
 const number = (n) => (props.format ? props.format(n) : new Intl.NumberFormat(locale.value).format(n));
 const top = computed(() => props.max || chartTop(Math.max(0, ...props.days.map((d) => d.total))));
-const day = computed(() => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }));
-const fullDay = computed(
-  () => new Intl.DateTimeFormat(locale.value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+const TIME = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+const day = computed(
+  () => new Intl.DateTimeFormat(locale.value, props.hours ? TIME : { day: 'numeric', month: 'short' }),
 );
-// the days named under the chart : seven at most, evenly apart, the last one (today) among them
+const fullDay = computed(
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      ...{ weekday: 'short', day: 'numeric', month: 'short' },
+      ...(props.hours ? TIME : { year: 'numeric' }),
+    }),
+);
+const countOf = (d, part) => number(d[part.says || part.key]);
+// the days named under the chart : seven at most, evenly apart, the last one (today) among them ; of the
+// hours, midnight
 const named = computed(() => {
   const every = Math.ceil(props.days.length / 7);
   const last = props.days.length - 1;
-  return props.days.map((d, i) => ({ ...d, i })).filter(({ i }) => (last - i) % every === 0);
+  return props.days.map((d, i) => ({ ...d, i })).filter(({ i }) => (props.hours ? i : last - i) % every === 0);
 });
 const middleOf = (i) => ((i + 0.5) / props.days.length) * 100;
 
@@ -86,13 +100,13 @@ function readNext(by) {
  *   event (Event): the click or the key ; a click on a day without a bar goes on, as one outside.
  */
 function pickRead(event) {
-  if (!read.value?.total) return;
+  if (props.hours || !read.value?.total) return;
   event.stopPropagation();
   emit('pick', read.value.at);
 }
 const spoken = computed(() =>
   read.value
-    ? `${fullDay.value.format(read.value.at)}: ${props.parts.map((p) => `${p.label} ${number(read.value[p.key])}`).join(', ')}`
+    ? `${fullDay.value.format(read.value.at)}: ${props.parts.map((p) => `${p.label} ${countOf(read.value, p)}`).join(', ')}`
     : props.label,
 );
 </script>
@@ -103,7 +117,7 @@ const spoken = computed(() =>
     <div v-if="parts.length > 1" class="af-days-legend" aria-hidden="true">
       <span v-for="part in parts" :key="part.key"><i :class="PILL[part.tone]"></i>{{ part.label }}</span>
     </div>
-    <div class="af-days-chart">
+    <div class="af-days-chart" :class="{ 'af-days-hours': hours }">
       <div class="af-days-axis" aria-hidden="true">
         <span>{{ number(top) }}</span><span>{{ number(top / 2) }}</span
         ><span>0</span>
@@ -128,7 +142,7 @@ const spoken = computed(() =>
           class="af-days-day"
           :class="{
             'af-days-read': i === readAt,
-            'af-days-some': d.total,
+            'af-days-some': d.total && !hours,
             'af-days-dimmed': picked && +picked !== +d.at,
           }"
         >
@@ -146,7 +160,7 @@ const spoken = computed(() =>
         >
           <strong>{{ fullDay.format(read.at) }}</strong>
           <div v-for="part in parts" :key="part.key">
-            <i :class="PILL[part.tone]"></i>{{ part.label }}<span>{{ number(read[part.key]) }}</span>
+            <i :class="PILL[part.tone]"></i>{{ part.label }}<span>{{ countOf(read, part) }}</span>
           </div>
         </div>
       </div>
@@ -171,7 +185,7 @@ const spoken = computed(() =>
         <tbody>
           <tr v-for="d in days" :key="+d.at">
             <th>{{ fullDay.format(d.at) }}</th>
-            <td v-for="part in parts" :key="part.key">{{ number(d[part.key]) }}</td>
+            <td v-for="part in parts" :key="part.key">{{ countOf(d, part) }}</td>
           </tr>
         </tbody>
       </table>

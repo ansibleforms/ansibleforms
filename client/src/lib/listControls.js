@@ -53,6 +53,9 @@ const LISTS = {
   statistics: { buttons: ['period', 'refreshStatus'], selectable: false },
   // the persistent folders : read only
   storage: { buttons: ['refreshStatus'], selectable: false },
+  compute: { buttons: ['refreshStatus'], selectable: false },
+  memory: { buttons: ['refreshStatus'], selectable: false },
+  network: { buttons: ['refreshStatus'], selectable: false },
   // the lists in a tab of a page : by the page's word and the tab's
   'ssh/known-hosts': { buttons: [add('settings.knownhosts.label', 'knownHosts')] },
 };

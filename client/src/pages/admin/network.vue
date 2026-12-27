@@ -4,24 +4,28 @@
 /*  Observability > Resources > Network : the HTTP requests the   */
 /*  server gets (incoming) and those it makes to the runners, the */
 /*  secret stores, the notification channels... (outgoing). Each  */
-/*  a card : how many a minute, how many failed, the last hour.   */
+/*  a card : how many a minute, how many failed, the last hour ;  */
+/*  then every node's of the last days, and what was requested    */
+/*  (AppUsageHistory).                                            */
 /*                                                                */
 /******************************************************************/
-import { computed, ref } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { chartTop } from '@/lib/insights';
-import { textsMatch } from '@/lib/recordSearch';
+import Time from '@/lib/Time';
+import { requestsIn } from '@/lib/usageDays';
 import { useLiveRead } from '@/composables/useLiveRead';
+import { HISTORY_READ_MS, useUsageDays } from '@/composables/useUsageDays';
 
 const { t, locale } = useI18n();
-const {
-  authenticated,
-  data: network,
-  load,
-} = useLiveRead('/api/v2/system/network', {
-  failedText: () => t('networkPage.failedLoad'),
+const failedText = () => t('networkPage.failedLoad');
+const live = useLiveRead('/api/v2/system/network', {
+  failedText,
   everyMs: (read) => (read?.everySeconds || 15) * 1000,
 });
+const network = live.data;
+const history = useUsageDays('/api/v2/system/network/hours', failedText);
+const { hours, before, beforeTitle, day } = history;
 
 const number = (n) => new Intl.NumberFormat(locale.value).format(n);
 const perMinute = (n) => t('networkPage.perMinute', { n: number(n) });
@@ -40,6 +44,8 @@ function time(ms) {
     ? `${number(ms)} ms`
     : `${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(ms / 1000)} s`;
 }
+
+// ─── the last hour ────────────────────────────────────────────────────────────
 
 const cards = computed(() =>
   [
@@ -69,38 +75,116 @@ const cards = computed(() =>
     };
   }),
 );
-// the search : a card stays when its title or one of its facts has the text typed
-const filter = ref('');
-const shownCards = computed(() => {
-  const q = filter.value.trim();
-  return q
-    ? cards.value.filter((card) => textsMatch(q, [card.title, ...card.facts.flatMap((f) => [f.label, f.value])]))
-    : cards.value;
+
+// ─── the day's figures and the days ───────────────────────────────────────────
+
+const figures = computed(() => {
+  const now = requestsIn(hours.value);
+  const last = before.value && requestsIn(before.value);
+  const figure = (label, of, text = number, more = {}) => ({
+    label,
+    value: text(of(now)),
+    now: of(now),
+    before: last && of(last),
+    beforeTitle: last && beforeTitle(text(of(last))),
+    ...more,
+  });
+  return [
+    figure(t('networkPage.incoming'), (r) => r.in.requests),
+    figure(t('networkPage.outgoing'), (r) => r.out.requests),
+    figure(t('networkPage.failedRequests'), (r) => r.failed, number, { better: 'down' }),
+    figure(t('networkPage.responseTime'), (r) => r.in.averageMs, time, { better: 'down' }),
+  ];
 });
+const parts = computed(() => [
+  { key: 'failed', label: t('networkPage.failedColumn'), tone: 'red' },
+  { key: 'succeeded', label: t('networkPage.succeeded'), tone: 'green' },
+]);
+/**
+ * A bar of the chart : the requests both ways, those that failed at its bottom.
+ *
+ * Args:
+ *   list (Array): the hours it stands for.
+ *
+ * Returns:
+ *   object: { failed, succeeded, total }.
+ */
+function bar(list) {
+  const { requests, failed } = requestsIn(list);
+  return { failed, succeeded: Math.max(0, requests - failed), total: requests };
+}
+
+// ─── what was requested, the day shown ────────────────────────────────────────
+
+// (its midnights, on the clock of the user's time zone)
+const momentOf = (wall) => Time.fromWallClock(wall, Time.zone());
+const shownFrom = computed(() => (history.shown.value ? momentOf(history.shown.value.at) : null));
+const {
+  data: requested,
+  failed: namesFailed,
+  load: loadNames,
+} = useLiveRead(
+  () => {
+    const at = day.value || Time.toWallClock(new Date(), Time.zone());
+    const [from, to] = [0, 1].map((n) => momentOf(new Date(at.getFullYear(), at.getMonth(), at.getDate() + n)));
+    return `/api/v2/system/network/requests?from=${from}&to=${to}`;
+  },
+  { failedText, everyMs: () => HISTORY_READ_MS },
+);
+watch(day, () => loadNames());
+// the last day's stay, dimmed, until those of the one picked are read
+const waiting = computed(() => !!requested.value && !namesFailed.value && requested.value.from !== shownFrom.value);
+const rows = computed(() => (requested.value?.names || []).map((r) => ({ ...r, key: `${r.way}/${r.name}` })));
+const count = (key, label, value) => ({
+  key,
+  label,
+  keep: true,
+  class: 'text-end',
+  value: (r) => value(r[key]),
+  sortValue: (r) => r[key] ?? -1,
+});
+const columns = computed(() => [
+  { key: 'name', label: t('networkPage.pathOrHost'), value: (r) => r.name || t('networkPage.others') },
+  {
+    key: 'way',
+    label: t('networkPage.direction'),
+    keep: true,
+    value: (r) => t(`networkPage.${r.way === 'in' ? 'in' : 'out'}`),
+  },
+  count('requests', t('networkPage.requests'), number),
+  count('failed', t('networkPage.failedColumn'), number),
+  count('averageMs', t('networkPage.averageTime'), time),
+]);
 </script>
 
 <template>
-  <AppSettingsPage>
-    <AppSettings
-      v-if="authenticated"
-      icon="network-wired"
-      :title="t('networkPage.title')"
-      :description="t('networkPage.description')"
-      bare
-    >
-      <template #headerActions>
-        <BsSearch v-model="filter" />
-      </template>
-      <template #actions>
-        <AppRefreshButton :action="() => load(true)" :label="t('health.refresh')" />
-      </template>
-      <AppSkeleton v-if="!network" shape="gauges" :count="2" charts facts />
-      <div v-else-if="!shownCards.length" class="text-body-secondary fst-italic py-2">
-        {{ t('search.noResults', { query: filter.trim() }) }}
-      </div>
-      <div v-else class="af-gauge-cards">
-        <AppGaugeCard v-for="{ key, ...card } in shownCards" :key="key" v-bind="card" />
-      </div>
-    </AppSettings>
-  </AppSettingsPage>
+  <AppUsageHistory
+    name="network"
+    icon="network-wired"
+    :title="t('networkPage.title')"
+    :description="t('networkPage.description')"
+    :history="history"
+    :live="live"
+    :cards="cards"
+    :count="2"
+    :figures="figures"
+    :parts="parts"
+    :bar="bar"
+    :perDay="t('networkPage.perDay')"
+    :perHour="t('networkPage.perHour')"
+    :rows="rows.length"
+    :tableRead="!!requested || namesFailed"
+    @refresh="loadNames(true)"
+  >
+    <template #failed>{{ failedText() }}</template>
+    <div :class="{ 'af-insight-loading': waiting }">
+      <AppLinkedTable
+        :columns="columns"
+        :rows="rows"
+        rowKey="key"
+        exportName="network"
+        :empty="t('usagePage.nothingYet')"
+      />
+    </div>
+  </AppUsageHistory>
 </template>

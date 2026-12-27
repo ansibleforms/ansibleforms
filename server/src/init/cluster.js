@@ -24,6 +24,7 @@ import { startResourceSamples } from "../lib/resources.js";
 import { startCapacitySamples } from "../lib/capacity.js";
 import { startRequestCounts } from "../lib/requestCounts.js";
 import { startDiskHistory } from "../lib/storage.js";
+import { startUsageHistory } from "../lib/usageHistory.js";
 
 let started = false;
 // the managed .env as this process last applied it
@@ -124,12 +125,14 @@ export async function startCluster() {
   await startTraceCollectors();
   startHeartbeat();
   startEpochs();
-  // the processor and memory measured for the Compute and Memory pages, on the nodes that serve it
-  if (runsWeb) startResourceSamples();
+  // the processor and memory measured for the Compute and Memory pages, on every node
+  startResourceSamples();
   // the jobs on each runner counted for the Runners and Builders pages, on the same nodes
   if (runsWeb) startCapacitySamples();
-  // the requests counted for the Network page
-  if (runsWeb) startRequestCounts();
+  // the requests counted for the Network page, on every node
+  startRequestCounts();
+  // both kept by the hour, for those pages' history
+  startUsageHistory();
   // the disk kept day by day for the Storage page
   if (runsWeb) startDiskHistory();
 }
