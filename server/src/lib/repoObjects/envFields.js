@@ -2,7 +2,7 @@
 // The environment settings among the fields of a type that holds a page's settings (lib/repoObjects
 // /appearanceType.js, chatAssistant.js) : a page that saves a settings row and, beside it, an
 // environment variable or two - the Defaults page's language (DEFAULT_LANGUAGE), the Links page's
-// Designer link (SHOW_DESIGNER), the Chat assistant page's switch (ENABLE_CHAT). Each is a field of
+// Observability and Designer links (SHOW_OBSERVABILITY, SHOW_DESIGNER), the Chat assistant page's switch (ENABLE_CHAT). Each is a field of
 // its page's map, named as its variable in lower case (default_language, show_designer,
 // enable_chat), read and saved as its page does (lib/envSave.js saveEnvValues : checked, written to
 // the managed file, the nodes told, applied at once or said to need a restart, audited). One way
@@ -19,6 +19,7 @@ import appConfig from "../../../config/app.config.js";
 // them now, and the value their page saves
 export const ENV_FIELDS = {
   default_language: { name: "DEFAULT_LANGUAGE", read: () => process.env.DEFAULT_LANGUAGE || null, write: (v) => v ?? "" },
+  show_observability: { name: "SHOW_OBSERVABILITY", read: () => !!appConfig.showObservability, write: (v) => (v ? "1" : "0") },
   show_designer: { name: "SHOW_DESIGNER", read: () => !!appConfig.showDesigner, write: (v) => (v ? "1" : "0") },
   // read as app.config reads it (off unless 1) : a save keeps process.env in step (applyLive)
   enable_chat: { name: "ENABLE_CHAT", read: () => String(process.env.ENABLE_CHAT ?? "0") === "1", write: (v) => (v ? "1" : "0") },

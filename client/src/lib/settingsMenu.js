@@ -148,6 +148,20 @@ export function isObservability(path) {
 }
 
 /**
+ * Whether an address is one of the logs (the audit log, the server log) : the observability pages that
+ * stay with the others switched off (SHOW_OBSERVABILITY).
+ *
+ * Args:
+ *   path (string): the page's address.
+ *
+ * Returns:
+ *   boolean: true for them.
+ */
+export function isLogPage(path) {
+  return /^\/observability\/(audit|server)-log(\/|$)/.test(path);
+}
+
+/**
  * The menu a page is in : the observability's for its pages, else the settings'.
  *
  * Args:

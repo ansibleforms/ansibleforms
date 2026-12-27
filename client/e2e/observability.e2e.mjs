@@ -68,3 +68,34 @@ test('none of it : no link in the header, and its pages lead home', async ({ pag
   await page.goto('/observability/summary');
   await expect(page).toHaveURL(/\/forms/);
 });
+
+test('switched off for the instance : its logs stay, under a link named Logs', async ({ page }) => {
+  let shown = false;
+  const config = await (await page.request.get('/api/v2/app/config')).json();
+  await page.route('**/api/v2/app/config', (route) =>
+    route.fulfill({ json: { ...config, observabilityEnabled: shown } }),
+  );
+  await signInWith(page, { showSettings: true, showObservability: true, showLogs: true, showAuditLog: true });
+  await expect(header(page).getByRole('link', { name: 'Observability', exact: true })).toHaveCount(0);
+  await header(page).getByRole('link', { name: 'Logs', exact: true }).click();
+  await expect(page).toHaveURL(/\/observability\/audit-log/);
+  await expect(menu(page)).toHaveText([/Audit log/, /Server log/]);
+  await expect(page.getByRole('heading', { name: 'Logs › Audit log', exact: true })).toBeVisible();
+  // its other addresses lead nowhere, a fresh tab's too, and are kept
+  await page.goto('/observability/summary');
+  await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+  await expect(page).toHaveURL(/\/observability\/summary$/);
+  shown = true;
+  await page.goto('/observability/summary');
+  await expect(menu(page).first()).toHaveText(/Summary/);
+});
+
+test('switched off, nothing for who may read no log', async ({ page }) => {
+  const config = await (await page.request.get('/api/v2/app/config')).json();
+  await page.route('**/api/v2/app/config', (route) =>
+    route.fulfill({ json: { ...config, observabilityEnabled: false } }),
+  );
+  await signInWith(page, { showObservability: true });
+  await expect(header(page).getByRole('link', { name: 'Forms', exact: true })).toBeVisible();
+  await expect(header(page).getByRole('link', { name: /^(Observability|Logs)$/ })).toHaveCount(0);
+});

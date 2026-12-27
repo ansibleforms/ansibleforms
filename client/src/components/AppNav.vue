@@ -9,6 +9,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useAppStore } from '@/stores/app';
 import { settingsMenu, observabilityMenu, SETTINGS_HOME, OBSERVABILITY_HOME } from '@/lib/settingsMenu';
+import { observabilityName } from '@/lib/sections';
 import { mayOpen } from '@/lib/routePermission';
 import { useI18n } from 'vue-i18n';
 import Theme from '@/lib/Theme';
@@ -236,11 +237,12 @@ function fitPrimaryNav() {
   }
 }
 const refit = () => nextTick(fitPrimaryNav);
-// what changes the room : the own links, the labels, the Designer link, the language, the logo
+// what changes the room : the own links, the labels, the links switched off, the language, the logo
 watch(
   () => [
     JSON.stringify(store.headerLinks || []),
     JSON.stringify(store.labels || []),
+    store.observabilityEnabled,
     store.designerEnabled,
     locale.value,
     store.customLogo,
@@ -322,8 +324,9 @@ watch(
 const menuOptions = computed(() => [
   // every job ; a status, a job, the scheduled and stored jobs are the jobs too : the link stays active on them
   { title: t('nav.jobs'), link: '/jobs/all', also: ['/jobs'], icon: 'history' },
-  // how the instance does and what happened : every page under /observability keeps it active
-  { title: t('nav.observability'), link: OBSERVABILITY_HOME, also: ['/observability'], icon: 'chart-line' },
+  // how the instance does and what happened : every page under /observability keeps it active ;
+  // Logs when it is switched off (Settings > Appearance > Links)
+  { ...observabilityName(t), link: OBSERVABILITY_HOME, also: ['/observability'] },
   // every settings page (all under /settings) keeps Settings active, not its General page alone
   { title: t('nav.settings'), link: SETTINGS_HOME, also: ['/settings'], icon: 'gear' },
   { title: t('nav.designer'), link: '/designer', icon: 'pen-to-square' },

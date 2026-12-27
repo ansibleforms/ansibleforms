@@ -1626,6 +1626,8 @@ export default {
         "Au plus {max} liens dans l'en-tête et {inside} dans chacun. Placez les autres dans l'un d'eux ou supprimez-les.",
       nameDescription: "Le nom de l'application, dans l'onglet du navigateur et sur la page de connexion.",
       announcementDescription: "Messages pour tous sous l'en-tête, comme une maintenance, affichés du début à la fin.",
+      observability: 'Observabilité',
+      observabilityHelp: "Afficher Observabilité dans l'en-tête. Désactivé, seuls les journaux restent.",
       designer: 'Designer',
       designerHelp: "Afficher le lien Designer dans l'en-tête.",
       languageHelp: "Définit la langue de l'application, pour les utilisateurs sans choix propre.",

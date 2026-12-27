@@ -1520,6 +1520,8 @@ export default {
         'At most {max} links in the header itself, and {inside} inside each. Put the others inside one, or remove them.',
       nameDescription: 'The name of the application, in the browser tab and on the sign-in page.',
       announcementDescription: 'Messages for everyone under the header, such as maintenance, shown from start to end.',
+      observability: 'Observability',
+      observabilityHelp: 'Show Observability in the header. Off, only its logs stay.',
       designer: 'Designer',
       designerHelp: 'Show the Designer link in the header.',
       languageHelp: 'Sets the language for the application, for users who have not picked their own.',

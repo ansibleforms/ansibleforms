@@ -1,4 +1,5 @@
 import { mayOpen } from '@/lib/routePermission';
+import { observabilityName } from '@/lib/sections';
 
 // The pages the header search finds, besides the forms.
 //
@@ -18,7 +19,7 @@ import { mayOpen } from '@/lib/routePermission';
  */
 export function searchPages(t, options) {
   const settings = t('nav.settings');
-  const observability = t('nav.observability');
+  const observability = observabilityName(t).title;
   const pages = [
     // ---------------------------------------------------------------
     // the header menu

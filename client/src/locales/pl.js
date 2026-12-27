@@ -1624,6 +1624,8 @@ export default {
         'Najwyżej {max} linków w nagłówku i {inside} w każdym. Umieść pozostałe w jednym z nich lub je usuń.',
       nameDescription: 'Nazwa aplikacji, na karcie przeglądarki i na stronie logowania.',
       announcementDescription: 'Komunikaty dla wszystkich pod nagłówkiem, np. serwis, widoczne od początku do końca.',
+      observability: 'Obserwowalność',
+      observabilityHelp: 'Pokaż Obserwowalność w nagłówku. Po wyłączeniu zostają tylko dzienniki.',
       designer: 'Projektant',
       designerHelp: 'Pokaż link Projektant w nagłówku.',
       languageHelp: 'Ustala język aplikacji dla użytkowników bez własnego wyboru.',
