@@ -29,3 +29,19 @@ export function diskByDay(history, disk, now = new Date()) {
     return { at, used: usedBytes, free: totalBytes - usedBytes, total: totalBytes, folders };
   });
 }
+
+/**
+ * The last day measured before another, to compare with : the day before, or the one before the app
+ * was off.
+ *
+ * Args:
+ *   days (Array): diskByDay's.
+ *   at (Date|null): the day ; null for today.
+ *
+ * Returns:
+ *   object|null: that day ; null with none.
+ */
+export function measuredBefore(days, at) {
+  const until = +(at || days.at(-1).at);
+  return days.findLast((d) => +d.at < until && d.total) || null;
+}

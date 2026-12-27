@@ -320,6 +320,25 @@ a.af-today-tile:hover {
   font-size: 0.8125rem;
   color: var(--bs-secondary-color);
 }
+// a note and how it moved, side by side ; under each other where a narrow card has no room for both, their
+// numbers without their words (each has its tip)
+.af-insight-noted {
+  display: flex;
+  gap: 0 0.5rem;
+  // a warning takes the room of the words
+  &:has(.af-insight-warning) > :last-child .af-insight-versus-words {
+    display: none;
+  }
+}
+@container (max-width: 18rem) {
+  .af-insight-noted {
+    flex-wrap: wrap;
+    height: auto;
+    .af-insight-versus-words {
+      display: none;
+    }
+  }
+}
 .af-insight-figure {
   display: flex;
   align-items: center;

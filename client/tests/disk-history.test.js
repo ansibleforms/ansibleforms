@@ -1,6 +1,6 @@
 // The disk's last days, as the Storage page's chart draws them
 import { describe, it, expect } from 'vitest';
-import { diskByDay } from '@/lib/diskHistory';
+import { diskByDay, measuredBefore } from '@/lib/diskHistory';
 
 describe('the disk by day', () => {
   const now = new Date(2026, 11, 27, 15);
@@ -24,5 +24,13 @@ describe('the disk by day', () => {
 
   it('a disk that cannot be read : what was kept, or nothing', () => {
     expect(diskByDay([], null, now).every((d) => d.total === 0)).toBe(true);
+  });
+
+  it('a day compares with the last one measured before it', () => {
+    const measured = (day) => ({ day, totalBytes: 100, usedBytes: 30 });
+    const days = diskByDay([measured('2026-12-23'), measured('2026-12-25')], { totalBytes: 100, usedBytes: 45 }, now);
+    expect(measuredBefore(days, null).at).toEqual(new Date(2026, 11, 25));
+    expect(measuredBefore(days, new Date(2026, 11, 25)).at).toEqual(new Date(2026, 11, 23));
+    expect(measuredBefore(days, new Date(2026, 11, 23))).toBeNull();
   });
 });

@@ -64,6 +64,8 @@ describe('the period before', () => {
       unit: 'points',
       tone: 'bad',
     });
+    expect(figureChange({ now: 1004, before: 1000 }).by).toBe(0);
+    expect(figureChange({ now: 1004, before: 1000, fine: true }).by).toBe(0.004);
     // from none : how many, as no share of nothing says it
     expect(figureChange({ now: 4, before: 0, better: 'down' })).toEqual({ by: 4, unit: 'count', tone: 'bad' });
     expect(figureChange({ now: 0, before: 0, better: 'down' })).toEqual({ by: 0, unit: 'percent', tone: '' });

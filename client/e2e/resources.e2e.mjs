@@ -83,10 +83,10 @@ test('the disk and what the folders take of it above them, and one not read', as
   const figures = page.locator('.af-insight-figures > .card');
   await page.goto('/observability/storage');
   await expect(figures).toHaveText([
-    /Total disk space\s*100 GB\s*100% of the disk/,
-    /Used space\s*96 GB\s*96% of the disk\s*Very high/,
-    /Free space\s*4 GB\s*4% of the disk/,
-    /All folders\s*2 GB\s*2% of the disk/,
+    /Total disk space\s*100 GB\s*100% of disk/,
+    /Used space\s*96 GB\s*96% of disk\s*Very high/,
+    /Free space\s*4 GB\s*4% of disk/,
+    /All folders\s*2 GB\s*2% of disk/,
   ]);
   disk = null;
   await page.reload();
@@ -133,12 +133,17 @@ test('the disk day by day : a day clicked shows its figures and its folders', as
   await expect(bars).toHaveCount(3);
   await expect(page.locator('.af-days-axis')).toHaveText(/100 GB\s*50 GB\s*0/);
   await expect(rows).toHaveCount(2);
+  // against yesterday, whose folders were not measured
+  await expect(used).toHaveText(/40% of disk\s*\+33\.3%/);
+  await expect(used.locator('[title*="30 GB"]')).toHaveCount(1);
+  await expect(all).toHaveText(/3% of disk\s*$/);
+  // the first day has none before it
   await bars.nth(0).click();
-  await expect(used).toContainText('20 GB');
+  await expect(used).toHaveText(/20 GB\s*20% of disk\s*$/);
   await expect(all).toContainText('1 GB');
   await expect(rows).toHaveText([/old-logs/]);
   await bars.nth(1).click();
-  await expect(used).toContainText('30 GB');
+  await expect(used).toHaveText(/30 GB\s*30% of disk\s*\+50%/);
   await expect(all).toContainText('–');
   await expect(rows).toHaveText([/The folders were not measured that day\./]);
   // a click beside : as it is now again

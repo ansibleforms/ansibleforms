@@ -1094,7 +1094,7 @@ export default {
     perDay: 'Disk space per day',
     used: 'Used space',
     folders: 'All folders',
-    ofDisk: '{share} of the disk',
+    ofDisk: '{share} of disk',
     folder: 'Folder',
     size: 'Size',
     share: 'Share of disk',

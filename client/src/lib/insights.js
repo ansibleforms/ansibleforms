@@ -157,13 +157,13 @@ export function periodBefore(days, now = new Date()) {
  *
  * Args:
  *   figure (object): { now, before (numbers, null for none), rate (a share, 0 to 1), better ('up' or
- *     'down', when one of them is) }.
+ *     'down', when one of them is), fine (a percentage to a tenth : a disk moves little in a day) }.
  *
  * Returns:
  *   object|null: { by, unit, tone } : by, as shown : 'points' of a share, 'percent' (0.12), or a
  *     'count' from none ; tone, 'good', 'bad' or '' ; null with nothing to compare.
  */
-export function figureChange({ now, before, rate = false, better = '' }) {
+export function figureChange({ now, before, rate = false, better = '', fine = false }) {
   if (now === null || now === undefined || before === null || before === undefined) return null;
   let by;
   let unit;
@@ -172,7 +172,8 @@ export function figureChange({ now, before, rate = false, better = '' }) {
     by = Math.round((now - before) * 1000) / 10;
   } else if (before) {
     unit = 'percent';
-    by = Math.round(((now - before) / before) * 100) / 100;
+    const steps = fine ? 1000 : 100;
+    by = Math.round(((now - before) / before) * steps) / steps;
   } else {
     unit = now ? 'count' : 'percent';
     by = now;

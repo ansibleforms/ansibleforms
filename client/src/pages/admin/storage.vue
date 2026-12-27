@@ -3,11 +3,11 @@
 /*                                                                */
 /*  Observability > Resources > Storage : the disk the app writes */
 /*  to in four figures (its size, used, free, what the folders    */
-/*  take) and in its last days, then the persistent folders, a    */
-/*  row each, the biggest                                        */
-/*  first : its size, its share of its disk and the room left     */
-/*  there, its files and when one last changed. Measured by the   */
-/*  server every few minutes at most, and again by Refresh.       */
+/*  take), each against the day before, and in its last days,     */
+/*  then the persistent folders, a row each, the biggest first :  */
+/*  its size, its share of its disk and the room left there, its  */
+/*  files and when one last changed. Measured by the server every */
+/*  few minutes at most, and again by Refresh.                    */
 /*                                                                */
 /******************************************************************/
 import { computed, ref, watch } from 'vue';
@@ -17,7 +17,7 @@ import Helpers from '@/lib/Helpers';
 import Time from '@/lib/Time';
 import { rememberListRows } from '@/lib/listSkeleton';
 import { tableSkeleton } from '@/lib/pageSkeleton';
-import { diskByDay } from '@/lib/diskHistory';
+import { diskByDay, measuredBefore } from '@/lib/diskHistory';
 import { usageLevel } from '@/lib/usage';
 import { useClickAway } from '@/composables/useClickAway';
 import { useLiveRead } from '@/composables/useLiveRead';
@@ -89,12 +89,16 @@ const shown = computed(() => {
 // ─── the figures ──────────────────────────────────────────────────────────────
 
 // the disk the app writes to, its room used and free, and what the folders take of it ; each with its
-// share of the disk, a dash for what the server cannot read
+// share of the disk, a dash for what the server cannot read, and how it moved since the last day measured
+// before
 const figures = computed(() => {
   const { disk, folders } = shown.value;
   const total = disk?.totalBytes ?? null;
+  const sumOf = (list) => list.reduce((sum, f) => sum + f.bytes, 0);
   // (not measured that day)
-  const taken = day.value && !folders.length ? null : folders.reduce((sum, f) => sum + f.bytes, 0);
+  const taken = day.value && !folders.length ? null : sumOf(folders);
+  const last = measuredBefore(days.value, day.value);
+  const before = last && { ...last, folders: last.folders.length ? sumOf(last.folders) : null };
   // folders on several disks have no share of one
   const oneDisk = total && taken !== null && folders.every((f) => f.diskBytes === total);
   const level = usageLevel(disk?.usedPercent ?? null);
@@ -103,6 +107,10 @@ const figures = computed(() => {
     label: t(`storagePage.${key}`),
     value: bytes === null ? '–' : Helpers.humanFileSize(bytes),
     share: shareOf({ bytes, diskPercent }),
+    now: bytes,
+    before: before?.[key] ?? null,
+    beforeTitle: before && `${Time.format(before.at, 'YYYY-MM-DD')}: ${size(before[key])}`,
+    fine: true,
     ...more,
   });
   return [
@@ -166,14 +174,16 @@ const columns = computed(() => [
             <div class="card-body">
               <AppInsightFigure :figure="f" :title="f.hint">
                 <template #note>
-                  <i18n-t v-if="f.share" keypath="storagePage.ofDisk" scope="global">
+                  <i18n-t v-if="f.share" keypath="storagePage.ofDisk" tag="span" scope="global">
                     <template #share
                       ><span class="fw-semibold" :class="f.tone">{{ f.share }}</span></template
                     >
                   </i18n-t>
-                  <template v-else>–</template>
-                  <span v-if="f.warning" class="fw-semibold ms-2" :class="f.tone"
-                    ><FaIcon icon="triangle-exclamation" class="me-1" />{{ f.warning }}</span
+                  <span v-else>–</span>
+                  <span v-if="f.warning" class="af-insight-warning fw-semibold" :class="f.tone" :title="f.warning"
+                    ><FaIcon icon="triangle-exclamation" /><span class="af-insight-versus-words ms-1">{{
+                      f.warning
+                    }}</span></span
                   >
                 </template>
               </AppInsightFigure>

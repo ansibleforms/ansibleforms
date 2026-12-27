@@ -3,12 +3,15 @@
 /*                                                                */
 /*  AppInsightFigure : a figure of a period (the Insights pages,  */
 /*  the Summary) : its label, its number, and how it moved since  */
-/*  the period before ; or one of now (Storage), with a note.     */
+/*  the period before ; or one of a day (Storage), with a note    */
+/*  before how it moved since the day before.                     */
 /*                                                                */
 /*  @props:                                                       */
 /*      figure: Object - { label, value } ; and what compares it  */
 /*             with the period before : now, before (numbers),    */
-/*             beforeText, rate, better (figureChange)            */
+/*             beforeText, rate, better, fine (figureChange) ;    */
+/*             beforeTitle, what the change's tip says when that  */
+/*             is no period                                       */
 /*      days: Number - the period, in days ; none with a note     */
 /*      compared: Boolean - whether the period before is known :  */
 /*             a dash with nothing to compare                     */
@@ -16,8 +19,8 @@
 /*             the dash says so                                   */
 /*                                                                */
 /*  @slots:                                                       */
-/*      note - the small line under the number, in place of how   */
-/*             it moved                                           */
+/*      note - on the small line under the number, before how it  */
+/*             moved ; each part of it an element                 */
 /*                                                                */
 /******************************************************************/
 import { computed } from 'vue';
@@ -41,9 +44,9 @@ const versus = computed(() => {
     change:
       unit === 'points'
         ? t('insights.points', { n: signed() })
-        : signed(unit === 'percent' ? { style: 'percent' } : {}),
+        : signed(unit === 'percent' ? { style: 'percent', maximumFractionDigits: props.figure.fine ? 1 : 0 } : {}),
     tone: { good: 'text-success', bad: 'text-danger' }[tone],
-    title: t('insights.before', { n: props.days, value: props.figure.beforeText }),
+    title: props.figure.beforeTitle || t('insights.before', { n: props.days, value: props.figure.beforeText }),
   };
 });
 </script>
@@ -52,7 +55,13 @@ const versus = computed(() => {
   <div>
     <div class="fw-bold text-truncate">{{ figure.label }}</div>
     <div class="af-insight-figure">{{ figure.value }}</div>
-    <div v-if="$slots.note" class="af-insight-versus text-truncate"><slot name="note"></slot></div>
+    <div v-if="$slots.note" class="af-insight-versus af-insight-noted text-truncate">
+      <slot name="note"></slot>
+      <span v-if="versus.change" :title="versus.title"
+        ><span class="fw-semibold" :class="versus.tone">{{ versus.change }}</span
+        ><span class="af-insight-versus-words ms-1">{{ t('insights.versus') }}</span></span
+      >
+    </div>
     <!-- since the period before ; a dash when not all of it is kept -->
     <div v-else class="af-insight-versus text-truncate" :title="versus.title">
       <template v-if="versus.change">
