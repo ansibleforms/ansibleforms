@@ -8,7 +8,7 @@ vi.mock("../src/lib/topology.js", () => ({ describeTopology: async () => topolog
 vi.mock("../src/models/db.model.js", () => ({
   default: { do: async () => open },
 }));
-const { describeCapacity, sample, samplesSince, KEPT_MS } = await import("../src/lib/capacity.js");
+const { describeCapacity } = await import("../src/lib/capacity.js");
 
 const runner = (name, more = {}) => ({
   id: name, name, description: null, kind: "rte", mode: "outbound", state: "connected", connection: "connected", enabled: true, maxJobs: 10, ...more,
@@ -51,22 +51,5 @@ describe("the runners' capacity", () => {
     topology.builders = [runner("b", { kind: "builder" })];
     const { runners } = await describeCapacity();
     assert.deepEqual(runners.map((r) => r.name), ["a", "b"]);
-  });
-
-  test("the samples since a moment ; the older ones gone", async () => {
-    vi.useFakeTimers();
-    try {
-      const start = Date.now();
-      open = [{ runner: "a", jobs: 4, unclaimed: "1" }];
-      await sample();
-      assert.deepEqual(samplesSince(start).map((s) => s.jobs.get("a")), [{ jobs: 4, unclaimed: 1 }]);
-      vi.advanceTimersByTime(KEPT_MS + 1000);
-      assert.deepEqual(samplesSince(Date.now()), []);
-      open = [];
-      await sample();
-      assert.equal(samplesSince(start).length, 1);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

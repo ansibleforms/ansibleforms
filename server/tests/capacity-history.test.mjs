@@ -97,6 +97,13 @@ describe("the observability switched off", () => {
       startCapacityHistory();
       await vi.advanceTimersByTimeAsync(3 * 60 * 1000);
       expect(db.do.mock.calls.map(([sql]) => sql.split(" ")[0])).toEqual(["DELETE"]);
+      // on again : counted four times a minute, kept once
+      db.do.mockClear();
+      delete appConfig.showObservability;
+      await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+      const said = db.do.mock.calls.map(([sql]) => sql.split(" ")[0]);
+      expect(said.filter((word) => word === "INSERT")).toHaveLength(2);
+      expect(said.filter((word) => word === "SELECT").length).toBeGreaterThanOrEqual(7);
     } finally {
       delete appConfig.showObservability;
       vi.useRealTimers();

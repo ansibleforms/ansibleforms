@@ -35,7 +35,6 @@ import { bump } from './lib/epochs.js';
 import { waitForDatabase } from './init/index.js';
 import { runWorker, stopLostWorker } from './init/worker.js';
 import { startCluster } from './init/cluster.js';
-import { startCapacitySamples } from './lib/capacity.js';
 import { startCapacityHistory } from './lib/capacityHistory.js';
 import Schema, { SCHEMA_MANIFEST } from './models/schema.model.js';
 import mysql from './models/db.model.js';
@@ -138,8 +137,7 @@ export async function startApp(){
   // the folder each repository reads as its root (models/repo.model.js folderOf), before a request
   // reads one : the worker read them already, an app node reads them here
   if (!worker) await (await import('./models/repository.model.js')).default.refreshPaths();
-  // the jobs on each runner counted for the observability : once the schema is there to read them from
-  startCapacitySamples();
+  // the jobs on each runner counted for the observability's history : once the schema is there to read them from
   startCapacityHistory();
   await ansibleforms.load(app);
 

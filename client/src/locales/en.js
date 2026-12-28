@@ -974,23 +974,6 @@ export default {
     perDay: 'Memory per day',
     perHour: 'Memory per hour',
   },
-  // the cards of both
-  usagePage: {
-    app: 'AnsibleForms',
-    thread: 'Main thread',
-    heap: 'JavaScript heap',
-    average: 'Average',
-    highest: 'Highest',
-    load: 'Load (1 / 5 / 15 min)',
-    since: 'Running since',
-    swap: 'Swap used',
-    busy: 'Time above 90%',
-    appShare: 'AnsibleForms share',
-    node: 'Node',
-    highestAt: 'Highest at',
-    allDays: 'All days',
-    nothingYet: 'Nothing has been measured yet.',
-  },
   networkPage: {
     title: 'Network',
     description: 'The HTTP requests the server gets and makes, kept for 90 days.',
@@ -1155,6 +1138,23 @@ export default {
     newVersionDismiss: 'Dismiss',
     cacheMismatchTitle: 'A newer version is deployed',
     cacheMismatchMsg: 'This page still runs an older build than the server. Reload the page to get the new version.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Main thread',
+    heap: 'JavaScript heap',
+    average: 'Average',
+    highest: 'Highest',
+    load: 'Load (1 / 5 / 15 min)',
+    since: 'Running since',
+    swap: 'Swap used',
+    busy: 'Time above 90%',
+    appShare: 'AnsibleForms share',
+    node: 'Node',
+    highestAt: 'Highest at',
+    allDays: 'All days',
+    nothingYet: 'Nothing has been measured yet.',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

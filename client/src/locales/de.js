@@ -985,23 +985,6 @@ export default {
     perDay: 'Speicher pro Tag',
     perHour: 'Speicher pro Stunde',
   },
-  // the cards of both
-  usagePage: {
-    app: 'AnsibleForms',
-    thread: 'Hauptthread',
-    heap: 'JavaScript-Heap',
-    average: 'Durchschnitt',
-    highest: 'Höchstwert',
-    load: 'Last (1 / 5 / 15 min)',
-    since: 'Läuft seit',
-    swap: 'Swap belegt',
-    busy: 'Zeit über 90 %',
-    appShare: 'Anteil AnsibleForms',
-    node: 'Knoten',
-    highestAt: 'Höchstwert um',
-    allDays: 'Alle Tage',
-    nothingYet: 'Noch nichts gemessen.',
-  },
   networkPage: {
     title: 'Netzwerk',
     description: 'Die HTTP-Anfragen an den Server und von ihm, 90 Tage aufbewahrt.',
@@ -1167,6 +1150,23 @@ export default {
     cacheMismatchTitle: 'Eine neuere Version ist bereitgestellt',
     cacheMismatchMsg:
       'Diese Seite läuft noch mit einem älteren Build als der Server. Laden Sie die Seite neu, um die neue Version zu erhalten.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Hauptthread',
+    heap: 'JavaScript-Heap',
+    average: 'Durchschnitt',
+    highest: 'Höchstwert',
+    load: 'Last (1 / 5 / 15 min)',
+    since: 'Läuft seit',
+    swap: 'Swap belegt',
+    busy: 'Zeit über 90 %',
+    appShare: 'Anteil AnsibleForms',
+    node: 'Knoten',
+    highestAt: 'Höchstwert um',
+    allDays: 'Alle Tage',
+    nothingYet: 'Noch nichts gemessen.',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

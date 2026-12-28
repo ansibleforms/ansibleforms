@@ -17,9 +17,9 @@
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Time from '@/lib/Time';
+import { capacityIn } from '@/lib/capacityDays';
 import { OUTCOMES, outcomeParts, successRate } from '@/lib/insights';
 import { formatDuration } from '@/lib/jobTime';
-import { capacityIn } from '@/lib/usageDays';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { useLiveRead } from '@/composables/useLiveRead';
 import { useUsageDays } from '@/composables/useUsageDays';

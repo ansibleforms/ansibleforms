@@ -983,23 +983,6 @@ export default {
     perDay: 'Geheugen per dag',
     perHour: 'Geheugen per uur',
   },
-  // the cards of both
-  usagePage: {
-    app: 'AnsibleForms',
-    thread: 'Hoofdthread',
-    heap: 'JavaScript-heap',
-    average: 'Gemiddelde',
-    highest: 'Hoogste',
-    load: 'Belasting (1 / 5 / 15 min)',
-    since: 'Actief sinds',
-    swap: 'Swap gebruikt',
-    busy: 'Tijd boven 90%',
-    appShare: 'Deel AnsibleForms',
-    node: 'Node',
-    highestAt: 'Hoogste om',
-    allDays: 'Alle dagen',
-    nothingYet: 'Er is nog niets gemeten.',
-  },
   networkPage: {
     title: 'Netwerk',
     description: 'De HTTP-verzoeken die de server krijgt en doet, 90 dagen bewaard.',
@@ -1165,6 +1148,23 @@ export default {
     cacheMismatchTitle: 'Er staat een nieuwere versie klaar',
     cacheMismatchMsg:
       'Deze pagina draait nog een oudere build dan de server. Herlaad de pagina om de nieuwe versie te krijgen.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Hoofdthread',
+    heap: 'JavaScript-heap',
+    average: 'Gemiddelde',
+    highest: 'Hoogste',
+    load: 'Belasting (1 / 5 / 15 min)',
+    since: 'Actief sinds',
+    swap: 'Swap gebruikt',
+    busy: 'Tijd boven 90%',
+    appShare: 'Deel AnsibleForms',
+    node: 'Node',
+    highestAt: 'Hoogste om',
+    allDays: 'Alle dagen',
+    nothingYet: 'Er is nog niets gemeten.',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

@@ -1,6 +1,6 @@
 // What the runners and the builders did, kept by the hour for the history of Observability > Connections >
-// Runners and Builders : every minute, the jobs counted in it (lib/capacity.js) and whether each one was
-// connected are added to the hour's rows. Every controller node that serves the pages counts the same, from
+// Runners and Builders : the jobs are counted every SAMPLE_MS, and every minute what was counted in it and
+// whether each one was connected are added to the hour's rows. Every controller node that serves the pages counts the same, from
 // the database : a minute is kept once, the first node's (models/runnerHour.model.js).
 //
 // Nothing is kept while the observability pages are switched off (SHOW_OBSERVABILITY, read every time).
@@ -8,10 +8,11 @@
 import appConfig from '../../config/app.config.js';
 import logger from './logger.js';
 import helpers from './common.js';
-import { samplesSince } from './capacity.js';
+import { openJobs } from './capacity.js';
 import { runnerStates } from './topology.js';
 import RunnerHour from '../models/runnerHour.model.js';
 
+const SAMPLE_MS = 15000;
 const MINUTE_MS = 60 * 1000;
 const PRUNE_MS = 24 * 60 * MINUTE_MS;
 // the days a page may ask for
@@ -53,7 +54,7 @@ function measured(samples, runners) {
  * each kind.
  *
  * Args:
- *   samples (object[]): the jobs counted in it (lib/capacity.js samplesSince).
+ *   samples (object[]): the jobs counted in it, { at, jobs (lib/capacity.js openJobs) }.
  *   at (number): its start, in milliseconds.
  *
  * Returns:
@@ -80,30 +81,36 @@ export async function keepMinute(samples, at) {
 
 let timer = null;
 /**
- * Keeps the runners' and the builders' use, once per process ; first a minute after the start.
+ * Keeps the runners' and the builders' use, once per process : counted from the start, first kept a minute
+ * after it.
  */
 export function startCapacityHistory() {
   if (timer) return;
-  let since = Date.now();
+  let samples = [];
+  let keptAt = Date.now();
   let prunedAt = 0;
   const tick = async () => {
     const now = Date.now();
-    const samples = samplesSince(since);
-    since = now;
     try {
-      if (appConfig.showObservability !== false) await keepMinute(samples, Math.floor(now / MINUTE_MS) * MINUTE_MS);
-      if (now - prunedAt > PRUNE_MS) {
-        await RunnerHour.prune();
-        prunedAt = now;
+      if (appConfig.showObservability !== false) samples.push({ at: new Date(now).toISOString(), jobs: await openJobs() });
+      if (now - keptAt >= MINUTE_MS) {
+        const minute = samples;
+        samples = [];
+        keptAt = now;
+        await keepMinute(minute, Math.floor(now / MINUTE_MS) * MINUTE_MS);
+        if (now - prunedAt > PRUNE_MS) {
+          await RunnerHour.prune();
+          prunedAt = now;
+        }
       }
     } catch (err) {
       logger.debug(`The runners' use could not be kept: ${helpers.getError(err)}`);
     }
-    timer = setTimeout(tick, MINUTE_MS);
+    timer = setTimeout(tick, SAMPLE_MS);
     timer.unref?.();
   };
-  timer = setTimeout(tick, MINUTE_MS);
-  timer.unref?.();
+  timer = true;
+  tick();
 }
 
 /**

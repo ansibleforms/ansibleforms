@@ -982,23 +982,6 @@ export default {
     perDay: 'Memoria al giorno',
     perHour: 'Memoria per ora',
   },
-  // the cards of both
-  usagePage: {
-    app: 'AnsibleForms',
-    thread: 'Thread principale',
-    heap: 'Heap JavaScript',
-    average: 'Media',
-    highest: 'Massimo',
-    load: 'Carico (1 / 5 / 15 min)',
-    since: 'Attivo dal',
-    swap: 'Swap usato',
-    busy: 'Tempo oltre il 90%',
-    appShare: 'Quota AnsibleForms',
-    node: 'Nodo',
-    highestAt: 'Massimo alle',
-    allDays: 'Tutti i giorni',
-    nothingYet: 'Ancora nessuna misura.',
-  },
   networkPage: {
     title: 'Rete',
     description: 'Le richieste HTTP ricevute e inviate dal server, conservate 90 giorni.',
@@ -1164,6 +1147,23 @@ export default {
     cacheMismatchTitle: 'È disponibile una versione più recente',
     cacheMismatchMsg:
       'Questa pagina usa ancora una build più vecchia del server. Ricarica la pagina per ottenere la nuova versione.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Thread principale',
+    heap: 'Heap JavaScript',
+    average: 'Media',
+    highest: 'Massimo',
+    load: 'Carico (1 / 5 / 15 min)',
+    since: 'Attivo dal',
+    swap: 'Swap usato',
+    busy: 'Tempo oltre il 90%',
+    appShare: 'Quota AnsibleForms',
+    node: 'Nodo',
+    highestAt: 'Massimo alle',
+    allDays: 'Tutti i giorni',
+    nothingYet: 'Ancora nessuna misura.',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

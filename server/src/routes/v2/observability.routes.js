@@ -1,4 +1,5 @@
 import express from 'express';
+import capacityHistoryController from '../../controllers/v2/capacityHistory.controller.js';
 const router = express.Router();
 import insightListsController from '../../controllers/v2/insightLists.controller.js';
 import resourcesController from '../../controllers/v2/resources.controller.js';
@@ -9,6 +10,9 @@ import summaryController from '../../controllers/v2/summary.controller.js';
 import networkController from '../../controllers/v2/network.controller.js';
 import storageController from '../../controllers/v2/storage.controller.js';
 import usageHistoryController from '../../controllers/v2/usageHistory.controller.js';
+
+// the runners and the builders by the hour (Observability > Connections)
+router.get('/capacity/hours', capacityHistoryController.hours);
 
 // The Observability pages' own reads, under /api/v2/system beside the maintenance tasks : the mount
 // applies authobj + checkObservabilityMiddleware (see app.js), as they only read ; the tasks, which are
@@ -22,8 +26,6 @@ router.get('/summary', summaryController.get);
 router.get('/resources', resourcesController.get);
 // the jobs each runner runs out of its slots, and those waiting (the observability's runners)
 router.get('/capacity', capacityController.get);
-// the same by the hour, for their last days
-router.get('/capacity/hours', capacityController.hours);
 // the controller nodes, the runners and the builders (Observability > Overview > Topology)
 router.get('/topology', topologyController.get);
 // what the jobs changed and what failed on which host, and the notifications sent (Observability >

@@ -4679,128 +4679,6 @@
         }
       }
     },
-    "/system/capacity/hours": {
-      "get": {
-        "tags": [
-          "system"
-        ],
-        "summary": "The runners by the hour (Runners and Builders pages)",
-        "description": "The jobs of each runner and builder, and of all of each kind together, kept for 90 days. Requires settings access or showObservability.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "from",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "The first hour, 92 days ago at most"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The hours, the oldest first",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "hours": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "kind": {
-                            "type": "string",
-                            "enum": [
-                              "runners",
-                              "builders"
-                            ]
-                          },
-                          "runner": {
-                            "type": "string",
-                            "description": "Its name; empty for all of the kind together"
-                          },
-                          "minutes": {
-                            "type": "integer",
-                            "description": "The minutes measured; 0 for an hour with only its jobs known"
-                          },
-                          "average": {
-                            "type": "number",
-                            "description": "The jobs that ran at once, on average"
-                          },
-                          "highest": {
-                            "type": "integer",
-                            "description": "The most that ran at once"
-                          },
-                          "highestAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          },
-                          "waiting": {
-                            "type": "integer",
-                            "description": "The most that waited for a slot at once"
-                          },
-                          "waitingMinutes": {
-                            "type": "integer",
-                            "description": "The minutes a job waited"
-                          },
-                          "downMinutes": {
-                            "type": "integer",
-                            "description": "The minutes it was disconnected; null when not known",
-                            "nullable": true
-                          },
-                          "maxJobs": {
-                            "type": "integer",
-                            "description": "Its slots; null without a limit or when not known",
-                            "nullable": true
-                          },
-                          "succeeded": {
-                            "type": "integer",
-                            "description": "The jobs that ended in the hour, by how they ended"
-                          },
-                          "failed": {
-                            "type": "integer"
-                          },
-                          "aborted": {
-                            "type": "integer"
-                          },
-                          "rejected": {
-                            "type": "integer"
-                          },
-                          "abandoned": {
-                            "type": "integer"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Not a valid period"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "500": {
-            "description": "It could not be read"
-          }
-        }
-      }
-    },
     "/system/summary": {
       "get": {
         "tags": [
@@ -6238,6 +6116,128 @@
           },
           "403": {
             "description": "No settings access"
+          }
+        }
+      }
+    },
+    "/system/capacity/hours": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The runners by the hour (Runners and Builders pages)",
+        "description": "The jobs of each runner and builder, and of all of each kind together, kept for 90 days. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The first hour, 92 days ago at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours, the oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "runners",
+                              "builders"
+                            ]
+                          },
+                          "runner": {
+                            "type": "string",
+                            "description": "Its name; empty for all of the kind together"
+                          },
+                          "minutes": {
+                            "type": "integer",
+                            "description": "The minutes measured; 0 for an hour with only its jobs known"
+                          },
+                          "average": {
+                            "type": "number",
+                            "description": "The jobs that ran at once, on average"
+                          },
+                          "highest": {
+                            "type": "integer",
+                            "description": "The most that ran at once"
+                          },
+                          "highestAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "waiting": {
+                            "type": "integer",
+                            "description": "The most that waited for a slot at once"
+                          },
+                          "waitingMinutes": {
+                            "type": "integer",
+                            "description": "The minutes a job waited"
+                          },
+                          "downMinutes": {
+                            "type": "integer",
+                            "description": "The minutes it was disconnected; null when not known",
+                            "nullable": true
+                          },
+                          "maxJobs": {
+                            "type": "integer",
+                            "description": "Its slots; null without a limit or when not known",
+                            "nullable": true
+                          },
+                          "succeeded": {
+                            "type": "integer",
+                            "description": "The jobs that ended in the hour, by how they ended"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "aborted": {
+                            "type": "integer"
+                          },
+                          "rejected": {
+                            "type": "integer"
+                          },
+                          "abandoned": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
           }
         }
       }

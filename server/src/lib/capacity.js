@@ -6,20 +6,9 @@
 // runner that takes a job writes its own there (runners/rteHub.js). Any other product (AWX, Jenkins ...)
 // has a queue of its own, which it does not tell : its jobs all count as running.
 //
-// They are counted all the time, every SAMPLE_MS, and kept in this process's memory until they are added
-// to the hour's (lib/capacityHistory.js).
+// How they did by the hour is kept apart (lib/capacityHistory.js).
 import mysql from "../models/db.model.js";
 import { describeTopology } from "./topology.js";
-import helpers from "./common.js";
-import logger from "./logger.js";
-
-export const SAMPLE_MS = 15000;
-// how long a sample is kept : longer than it takes to add it to its hour
-export const KEPT_MS = 5 * 60 * 1000;
-
-// { at, jobs : Map runner name -> { jobs (running and waiting), unclaimed } }, the oldest first
-const history = [];
-let timer = null;
 
 /**
  * The jobs on each runner now.
@@ -27,55 +16,13 @@ let timer = null;
  * Returns:
  *   Promise<Map<string, object>>: runner name -> { jobs, unclaimed }, unclaimed those no host took yet.
  */
-async function openJobs() {
+export async function openJobs() {
   const rows = await mysql.do(
     "SELECT runner, COUNT(*) AS jobs, SUM(host IS NULL) AS unclaimed FROM AnsibleForms.`jobs` WHERE status='running' AND runner IS NOT NULL GROUP BY runner",
     undefined,
     true
   );
   return new Map((rows || []).map((r) => [r.runner, { jobs: Number(r.jobs), unclaimed: Number(r.unclaimed) }]));
-}
-
-/**
- * Counts the jobs on each runner and adds them to the history ; what is older than KEPT_MS goes.
- *
- * Returns:
- *   Promise<void>
- */
-export async function sample() {
-  const jobs = await openJobs();
-  history.push({ at: new Date().toISOString(), jobs });
-  while (Date.now() - Date.parse(history[0].at) > KEPT_MS) history.shift();
-}
-
-/**
- * The samples taken since a moment, for the history by the hour (lib/capacityHistory.js).
- *
- * Args:
- *   since (number): the moment, in milliseconds.
- *
- * Returns:
- *   object[]: { at, jobs : Map runner name -> { jobs, unclaimed } }, the oldest first.
- */
-export function samplesSince(since) {
-  return history.filter((h) => Date.parse(h.at) >= since);
-}
-
-/**
- * Starts the samples, once per process.
- */
-export function startCapacitySamples() {
-  if (timer) return;
-  const tick = () => {
-    sample()
-      .catch((err) => logger.debug(`The runners' jobs could not be counted: ${helpers.getError(err)}`))
-      .finally(() => {
-        timer = setTimeout(tick, SAMPLE_MS);
-        timer.unref?.();
-      });
-  };
-  timer = true;
-  tick();
 }
 
 /**
@@ -114,4 +61,4 @@ export async function describeCapacity(fresh = false) {
   return { runners };
 }
 
-export default { describeCapacity, startCapacitySamples };
+export default { describeCapacity };
