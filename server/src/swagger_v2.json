@@ -4594,7 +4594,7 @@
           "system"
         ],
         "summary": "The runners' capacity (Runners and Builders pages)",
-        "description": "The jobs each runner and builder runs now out of its slots, those waiting for one, and the last hour, a sample every 15 seconds. Requires settings access or showObservability.",
+        "description": "The jobs each runner and builder runs now out of its slots, and those waiting for one. Requires settings access or showObservability.",
         "security": [
           {
             "bearerAuth": []
@@ -4618,10 +4618,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "everySeconds": {
-                      "type": "integer",
-                      "description": "Seconds between two samples"
-                    },
                     "runners": {
                       "type": "array",
                       "items": {
@@ -4665,30 +4661,6 @@
                           "full": {
                             "type": "boolean",
                             "description": "Every slot is in use"
-                          },
-                          "ended": {
-                            "type": "integer",
-                            "description": "The jobs that ended in the last 24 hours"
-                          },
-                          "failed": {
-                            "type": "integer",
-                            "description": "Those of them that failed"
-                          },
-                          "history": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "at": {
-                                  "type": "string",
-                                  "format": "date-time"
-                                },
-                                "jobs": {
-                                  "type": "integer",
-                                  "description": "Running and waiting"
-                                }
-                              }
-                            }
                           }
                         }
                       }
