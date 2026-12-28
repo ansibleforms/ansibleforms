@@ -1611,6 +1611,28 @@ async function approverCondition(user, alias = "") {
 }
 
 /**
+ * The condition the jobs a user may read meet : every job for who sees them all, else their own
+ * and those waiting for an approval they may give (Job.assertReadable's rule, for a list).
+ *
+ * Args:
+ *   user (object): the caller.
+ *   alias (string): the jobs table's alias with its dot ('j.'), or '' for none.
+ *
+ * Returns:
+ *   Promise<{sql: string, params: any[], all: boolean}>: the condition, the values of its
+ *     placeholders, and whether it is every job.
+ */
+export async function visibleJobs(user, alias = "") {
+  if (seesAllJobs(user)) return { sql: "1=1", params: [], all: true };
+  const approver = await approverCondition(user, alias);
+  return {
+    sql: `((${alias}user=? AND ${alias}user_type=?) OR ${approver.sql})`,
+    params: [user?.username || "", user?.type || "", ...approver.params],
+    all: false,
+  };
+}
+
+/**
  * Who a vote on a job counts for : the voter, when the stage running names them (or they are an
  * admin), else a user they stand in for today whom it names (models/approvalDelegation.model.js) -
  * never the job's launcher (unless the approval allows approving one's own job), never someone
