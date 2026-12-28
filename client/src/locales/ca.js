@@ -955,23 +955,6 @@ export default {
     perDay: 'Memòria per dia',
     perHour: 'Memòria per hora',
   },
-  // the cards of both
-  usagePage: {
-    app: 'AnsibleForms',
-    thread: 'Fil principal',
-    heap: 'Heap de JavaScript',
-    average: 'Mitjana',
-    highest: 'Màxim',
-    load: 'Càrrega (1 / 5 / 15 min)',
-    since: 'En marxa des de',
-    swap: 'Swap usat',
-    busy: 'Temps > 90 %',
-    appShare: "Part d'AnsibleForms",
-    node: 'Node',
-    highestAt: 'Màxim a les',
-    allDays: 'Tots els dies',
-    nothingYet: "Encara no s'ha mesurat res.",
-  },
   networkPage: {
     title: 'Xarxa',
     description: 'Les peticions HTTP que rep i fa el servidor, guardades 90 dies.',
@@ -1119,6 +1102,23 @@ export default {
     cacheMismatchTitle: "S'ha desplegat una versió més nova",
     cacheMismatchMsg:
       'Aquesta pàgina encara executa una compilació més antiga que la del servidor. Torna a carregar la pàgina per obtenir la versió nova.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Fil principal',
+    heap: 'Heap de JavaScript',
+    average: 'Mitjana',
+    highest: 'Màxim',
+    load: 'Càrrega (1 / 5 / 15 min)',
+    since: 'En marxa des de',
+    swap: 'Swap usat',
+    busy: 'Temps > 90 %',
+    appShare: "Part d'AnsibleForms",
+    node: 'Node',
+    highestAt: 'Màxim a les',
+    allDays: 'Tots els dies',
+    nothingYet: "Encara no s'ha mesurat res.",
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

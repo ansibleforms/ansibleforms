@@ -937,23 +937,6 @@ export default {
     perDay: '每日内存',
     perHour: '每小时内存',
   },
-  // the cards of both
-  usagePage: {
-    app: 'AnsibleForms',
-    thread: '主线程',
-    heap: 'JavaScript 堆',
-    average: '平均',
-    highest: '最高',
-    load: '负载（1 / 5 / 15 分钟）',
-    since: '启动时间',
-    swap: '已用交换空间',
-    busy: '超过 90% 的时间',
-    appShare: 'AnsibleForms 占比',
-    node: '节点',
-    highestAt: '最高时刻',
-    allDays: '所有日期',
-    nothingYet: '尚未测量任何数据。',
-  },
   networkPage: {
     title: '网络',
     description: '服务器收到和发出的 HTTP 请求，保留 90 天。',
@@ -1099,6 +1082,23 @@ export default {
     newVersionDismiss: '忽略',
     cacheMismatchTitle: '已部署新版本',
     cacheMismatchMsg: '此页面运行的构建仍比服务器的旧。请重新加载页面以获取新版本。',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: '主线程',
+    heap: 'JavaScript 堆',
+    average: '平均',
+    highest: '最高',
+    load: '负载（1 / 5 / 15 分钟）',
+    since: '启动时间',
+    swap: '已用交换空间',
+    busy: '超过 90% 的时间',
+    appShare: 'AnsibleForms 占比',
+    node: '节点',
+    highestAt: '最高时刻',
+    allDays: '所有日期',
+    nothingYet: '尚未测量任何数据。',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

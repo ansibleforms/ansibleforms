@@ -955,23 +955,6 @@ export default {
     perDay: 'Pamięć dziennie',
     perHour: 'Pamięć na godzinę',
   },
-  // the cards of both
-  usagePage: {
-    app: 'AnsibleForms',
-    thread: 'Główny wątek',
-    heap: 'Sterta JavaScript',
-    average: 'Średnia',
-    highest: 'Najwyższe',
-    load: 'Obciążenie (1 / 5 / 15 min)',
-    since: 'Działa od',
-    swap: 'Użyty swap',
-    busy: 'Czas powyżej 90%',
-    appShare: 'Udział AnsibleForms',
-    node: 'Węzeł',
-    highestAt: 'Najwyższe o',
-    allDays: 'Wszystkie dni',
-    nothingYet: 'Nic jeszcze nie zmierzono.',
-  },
   networkPage: {
     title: 'Sieć',
     description: 'Żądania HTTP odebrane i wysłane przez serwer, przechowywane 90 dni.',
@@ -1119,6 +1102,23 @@ export default {
     cacheMismatchTitle: 'Wdrożono nowszą wersję',
     cacheMismatchMsg:
       'Ta strona nadal działa na starszej kompilacji niż serwer. Przeładuj stronę, aby uzyskać nową wersję.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Główny wątek',
+    heap: 'Sterta JavaScript',
+    average: 'Średnia',
+    highest: 'Najwyższe',
+    load: 'Obciążenie (1 / 5 / 15 min)',
+    since: 'Działa od',
+    swap: 'Użyty swap',
+    busy: 'Czas powyżej 90%',
+    appShare: 'Udział AnsibleForms',
+    node: 'Węzeł',
+    highestAt: 'Najwyższe o',
+    allDays: 'Wszystkie dni',
+    nothingYet: 'Nic jeszcze nie zmierzono.',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

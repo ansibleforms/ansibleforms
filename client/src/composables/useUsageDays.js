@@ -1,8 +1,8 @@
 /******************************************************************/
 /*                                                                */
-/*  The history of a Resources page (AppUsageHistory) : its days  */
-/*  kept by the hour, read again every minute, and the day picked */
-/*  in its chart.                                                 */
+/*  The history of a page that keeps one (AppUsageHistory) : its  */
+/*  days kept by the hour, read again every minute, and the day   */
+/*  picked in its chart.                                          */
 /*                                                                */
 /******************************************************************/
 import { computed, ref } from 'vue';
@@ -22,6 +22,7 @@ export const HISTORY_READ_MS = 60000;
  * Args:
  *   url (string): where it is read, by the hour.
  *   failedText (Function): what is said when it cannot be read.
+ *   only (Function): (hour) => whether it is the page's (the runners', or the builders') ; none : all are.
  *
  * Returns:
  *   object: data (null until read), failed, load ; days (daysOf), chartDays (those of the chart) ; day
@@ -29,7 +30,7 @@ export const HISTORY_READ_MS = 60000;
  *     hours (its own), before (the hours of the day before to compare them with, null with none) ;
  *     dayText (the day in words), beforeTitle ((text) => what the day before's value is said with).
  */
-export function useUsageDays(url, failedText) {
+export function useUsageDays(url, failedText, { only = () => true } = {}) {
   const { locale } = useI18n();
   // (a day more : the first one's midnight is not the browser's in another time zone)
   const from = new Date(periodStart(DEFAULT_PERIOD + 1) - DAY_MS).toISOString();
@@ -40,7 +41,7 @@ export function useUsageDays(url, failedText) {
   const days = computed(() =>
     data.value
       ? daysOf(
-          data.value.hours.map((hour) => ({ ...hour, wall: wallOf(hour.at) })),
+          data.value.hours.filter(only).map((hour) => ({ ...hour, wall: wallOf(hour.at) })),
           now.value,
         )
       : [],

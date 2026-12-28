@@ -947,23 +947,6 @@ export default {
     perDay: '1 日ごとのメモリ',
     perHour: '1 時間ごとのメモリ',
   },
-  // the cards of both
-  usagePage: {
-    app: 'AnsibleForms',
-    thread: 'メインスレッド',
-    heap: 'JavaScript ヒープ',
-    average: '平均',
-    highest: '最大',
-    load: '負荷 (1 / 5 / 15 分)',
-    since: '起動日時',
-    swap: 'スワップ使用量',
-    busy: '90% 超の時間',
-    appShare: 'AnsibleForms の割合',
-    node: 'ノード',
-    highestAt: '最大の時刻',
-    allDays: 'すべての日',
-    nothingYet: 'まだ測定されていません。',
-  },
   networkPage: {
     title: 'ネットワーク',
     description: 'サーバーが受信および送信した HTTP リクエスト。90 日間保存します。',
@@ -1111,6 +1094,23 @@ export default {
     cacheMismatchTitle: '新しいバージョンがデプロイされています',
     cacheMismatchMsg:
       'このページはサーバーより古いビルドで動作しています。ページを再読み込みして新しいバージョンを取得してください。',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'メインスレッド',
+    heap: 'JavaScript ヒープ',
+    average: '平均',
+    highest: '最大',
+    load: '負荷 (1 / 5 / 15 分)',
+    since: '起動日時',
+    swap: 'スワップ使用量',
+    busy: '90% 超の時間',
+    appShare: 'AnsibleForms の割合',
+    node: 'ノード',
+    highestAt: '最大の時刻',
+    allDays: 'すべての日',
+    nothingYet: 'まだ測定されていません。',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
