@@ -241,8 +241,9 @@ const columnDefs = computed(() => [
   },
 ]);
 const hiddenColumns = ref(new Set());
-// the search on the title line : a job whose shown columns (or a step's id or target) hold it
-const search = ref('');
+// the search on the title line : a job whose shown columns (or a step's id or target) hold it ; from
+// a link that names what to find (a form's History), already typed
+const search = ref(String(route.query.search || ''));
 const sortKey = ref(null);
 const sortDir = ref(1); // 1 asc, -1 desc
 

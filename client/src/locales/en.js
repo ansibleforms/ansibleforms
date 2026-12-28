@@ -1387,9 +1387,9 @@ export default {
       certificate: 'Certificate',
       caBundle: 'CA bundle',
       schedule: 'Schedule',
-      extraVars: 'Extra vars (YAML)',
+      extraVars: 'Extravars (YAML)',
       // its column header in a table (Title Case in English)
-      extraVarsColumn: 'Extra Vars (YAML)',
+      extraVarsColumn: 'Extravars (YAML)',
       lastRun: 'Last run',
       // its column header in a table (Title Case in English)
       lastRunColumn: 'Last Run',
@@ -1843,7 +1843,7 @@ export default {
       labelPlural: 'Schedules',
       description: 'Automate form submissions on a recurring cron schedule or one-time run.',
       stepSchedule: 'Schedule',
-      stepExtraVars: 'Extra vars',
+      stepExtraVars: 'Extravars',
       nextRun: 'Next run',
       // its column header in a table (Title Case in English)
       nextRunColumn: 'Next Run',
@@ -1855,7 +1855,7 @@ export default {
       oneTimeRunColumn: 'One Time Run',
       runAt: 'Run at',
       runAtHelp: 'The date and time to run this job once.',
-      extraVarsHelp: 'No form fields to provide the extra vars, you must add them here.',
+      extraVarsHelp: 'No form fields to provide the extravars, you must add them here.',
       notFound: "There is no schedule with the id '{id}'.",
       fieldsRequired: 'Name and form are required.',
       lastLaunch: 'Last launch',
@@ -1891,7 +1891,7 @@ export default {
       enabledHelp: 'Turned off, it does not run on its schedule (Run now still runs it).',
       launchOptions: 'From the file',
       launchOptionsHelp:
-        "The file's prompts (limit, job_tags, inventory…), sent to the job as these extra vars. They are edited in the file.",
+        "The file's prompts (limit, job_tags, inventory…), sent to the job as these extravars. They are edited in the file.",
       deleteFileHint:
         'Its file {file} is deleted from repository {name} too: push the repository to remove it from git.',
     },
@@ -3910,6 +3910,23 @@ export default {
     },
     jobIdNote: '(job id {id})',
   },
+  // the History button of a form (AppFormHistory)
+  formHistory: {
+    title: 'History',
+    usual: 'Usually takes:',
+    lessThanMinute: '< 1 minute',
+    aboutMinutes: 'about {m} min',
+    aboutHours: 'about {h} h',
+    aboutTime: 'about {h} h {m} min',
+    success: 'Success rate:',
+    share: '{share}% ({succeeded} of {runs} runs succeeded in the last {n} days)',
+    // the jobs kept for ever (a retention of 0) : no days to name
+    shareEver: '{share}% ({succeeded} of {runs} runs succeeded)',
+    last: 'Last runs:',
+    empty: 'This form has not run yet.',
+    seeAll: 'See all runs in Jobs',
+    failedLoad: 'Failed to load the history',
+  },
   form: {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Delete {name}?',
@@ -3972,17 +3989,11 @@ export default {
     storedJobLoadFailed: 'The stored job could not be loaded.',
     showHelp: 'Show help',
     hideHelp: 'Hide help',
-    showExtravars: 'Show extravars',
-    hideExtravars: 'Hide extravars',
-    showParameters: 'Show parameters',
-    hideParameters: 'Hide parameters',
     parameters: 'Parameters',
-    showPayload: 'Show payload',
-    hidePayload: 'Hide payload',
     payload: 'Payload',
     showOutput: 'Show output',
     hideOutput: 'Hide output',
-    reloadForm: 'Reload this form',
+    reloadForm: 'Reload',
     loadFromStore: 'Load from store',
     saveToStore: 'Save to store',
     // a list's new row put in the list from its dialog (an edited one is applied)
@@ -4058,7 +4069,7 @@ export default {
     copiedToClipboard: 'Copied to clipboard',
     copiedYamlToClipboard: 'Copied modeled YAML to clipboard',
     subformOutput: 'Subform output',
-    extraVars: 'Extra vars',
+    extraVars: 'Extravars',
     next: 'Next',
     skip: 'Skip',
     summary: 'Summary',

@@ -1420,9 +1420,9 @@ export default {
       certificate: 'Certificaat',
       caBundle: 'CA-bundel',
       schedule: 'Schema',
-      extraVars: 'Extra vars (YAML)',
+      extraVars: 'Extravars (YAML)',
       // its column header in a table (Title Case in English)
-      extraVarsColumn: 'Extra vars (YAML)',
+      extraVarsColumn: 'Extravars (YAML)',
       lastRun: 'Laatste uitvoering',
       // its column header in a table (Title Case in English)
       lastRunColumn: 'Laatste uitvoering',
@@ -1884,7 +1884,7 @@ export default {
       labelPlural: 'Planners',
       description: 'Automatiseer formulierinzendingen met een terugkerend cron-schema of eenmalige uitvoering.',
       stepSchedule: 'Planning',
-      stepExtraVars: 'Extra vars',
+      stepExtraVars: 'Extravars',
       nextRun: 'Volgende run',
       // its column header in a table (Title Case in English)
       nextRunColumn: 'Volgende run',
@@ -1896,7 +1896,7 @@ export default {
       oneTimeRunColumn: 'Eenmalige uitvoering',
       runAt: 'Uitvoeren op',
       runAtHelp: 'De datum en tijd om deze job eenmalig uit te voeren.',
-      extraVarsHelp: 'Geen formuliervelden om de extra vars te voorzien, u moet ze hier toevoegen.',
+      extraVarsHelp: 'Geen formuliervelden om de extravars te voorzien, u moet ze hier toevoegen.',
       notFound: "Er is geen planning met id '{id}'.",
       fieldsRequired: 'Naam en formulier zijn verplicht.',
       lastLaunch: 'Laatste start',
@@ -1932,7 +1932,7 @@ export default {
       enabledHelp: 'Uitgeschakeld loopt hij niet volgens zijn planning (Nu uitvoeren start hem wel).',
       launchOptions: 'Uit het bestand',
       launchOptionsHelp:
-        'De prompts van het bestand (limit, job_tags, inventory…), als deze extra vars naar de job gestuurd. Ze worden in het bestand bewerkt.',
+        'De prompts van het bestand (limit, job_tags, inventory…), als deze extravars naar de job gestuurd. Ze worden in het bestand bewerkt.',
       deleteFileHint:
         'Zijn bestand {file} wordt ook uit repository {name} verwijderd: push de repository om het uit git te halen.',
     },
@@ -3969,6 +3969,23 @@ export default {
     },
     jobIdNote: '(job-id {id})',
   },
+  // the History button of a form (AppFormHistory)
+  formHistory: {
+    title: 'Geschiedenis',
+    usual: 'Duurt meestal:',
+    lessThanMinute: '< 1 minuut',
+    aboutMinutes: 'ongeveer {m} min',
+    aboutHours: 'ongeveer {h} u',
+    aboutTime: 'ongeveer {h} u {m} min',
+    success: 'Slagingspercentage:',
+    share: '{share}% ({succeeded} van {runs} uitvoeringen geslaagd in de laatste {n} dagen)',
+    // the jobs kept for ever (a retention of 0) : no days to name
+    shareEver: '{share}% ({succeeded} van {runs} uitvoeringen geslaagd)',
+    last: 'Laatste uitvoeringen:',
+    empty: 'Dit formulier is nog niet uitgevoerd.',
+    seeAll: 'Alle uitvoeringen bekijken in Jobs',
+    failedLoad: 'De geschiedenis kon niet worden geladen',
+  },
   form: {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: '{name} verwijderen?',
@@ -4032,17 +4049,11 @@ export default {
     storedJobLoadFailed: 'De opgeslagen job kon niet worden geladen.',
     showHelp: 'Toon hulp',
     hideHelp: 'Verberg hulp',
-    showExtravars: 'Toon extravars',
-    hideExtravars: 'Verberg extravars',
-    showParameters: 'Parameters tonen',
-    hideParameters: 'Parameters verbergen',
     parameters: 'Parameters',
-    showPayload: 'Payload tonen',
-    hidePayload: 'Payload verbergen',
     payload: 'Payload',
     showOutput: 'Toon output',
     hideOutput: 'Verberg output',
-    reloadForm: 'Formulier herladen',
+    reloadForm: 'Herladen',
     loadFromStore: 'Laden uit opslag',
     saveToStore: 'Opslaan in opslag',
     // a list's new row put in the list from its dialog (an edited one is applied)
@@ -4119,7 +4130,7 @@ export default {
     copiedToClipboard: 'Gekopieerd naar klembord',
     copiedYamlToClipboard: 'Gemodelleerde YAML gekopieerd naar klembord',
     subformOutput: 'Subform output',
-    extraVars: 'Extra vars',
+    extraVars: 'Extravars',
     next: 'Volgende',
     skip: 'Overslaan',
     summary: 'Overzicht',

@@ -1490,9 +1490,9 @@ export default {
       certificate: 'Certificat',
       caBundle: 'Paquet de CA',
       schedule: 'Programació',
-      extraVars: 'Extra vars (YAML)',
+      extraVars: 'Extravars (YAML)',
       // its column header in a table (Title Case in English)
-      extraVarsColumn: 'Extra vars (YAML)',
+      extraVarsColumn: 'Extravars (YAML)',
       lastRun: 'Darrera execució',
       // its column header in a table (Title Case in English)
       lastRunColumn: 'Darrera execució',
@@ -1959,7 +1959,7 @@ export default {
       labelPlural: 'Programacions',
       description: "Automatitza l'enviament de formularis amb una programació cron o una execució única.",
       stepSchedule: 'Programació',
-      stepExtraVars: 'Extra vars',
+      stepExtraVars: 'Extravars',
       nextRun: 'Propera execució',
       // its column header in a table (Title Case in English)
       nextRunColumn: 'Propera execució',
@@ -1972,7 +1972,7 @@ export default {
       oneTimeRunColumn: 'Execució única',
       runAt: 'Executa el',
       runAtHelp: "La data i l'hora per executar aquesta tasca una vegada.",
-      extraVarsHelp: "No hi ha cap camp de formulari que proporcioni les extra vars, les has d'afegir aquí.",
+      extraVarsHelp: "No hi ha cap camp de formulari que proporcioni les extravars, les has d'afegir aquí.",
       notFound: "No hi ha cap programació amb l'id '{id}'.",
       fieldsRequired: 'El nom i el formulari són obligatoris.',
       lastLaunch: 'Últim llançament',
@@ -2008,7 +2008,7 @@ export default {
       enabledHelp: "Desactivada, no s'executa segons la seva programació (Executa ara la llança igualment).",
       launchOptions: 'Del fitxer',
       launchOptionsHelp:
-        "Els prompts del fitxer (limit, job_tags, inventory…), enviats a la tasca com aquestes extra vars. S'editen al fitxer.",
+        "Els prompts del fitxer (limit, job_tags, inventory…), enviats a la tasca com aquestes extravars. S'editen al fitxer.",
       deleteFileHint:
         "El seu fitxer {file} també s'elimina del repositori {name}: fes push del repositori per treure'l de git.",
     },
@@ -4051,6 +4051,23 @@ export default {
     },
     jobIdNote: '(id de tasca {id})',
   },
+  // the History button of a form (AppFormHistory)
+  formHistory: {
+    title: 'Historial',
+    usual: 'Sol trigar:',
+    lessThanMinute: '< 1 minut',
+    aboutMinutes: 'uns {m} min',
+    aboutHours: 'unes {h} h',
+    aboutTime: 'unes {h} h {m} min',
+    success: "Taxa d'èxit:",
+    share: '{share} % ({succeeded} de {runs} execucions amb èxit en els últims {n} dies)',
+    // the jobs kept for ever (a retention of 0) : no days to name
+    shareEver: '{share} % ({succeeded} de {runs} execucions amb èxit)',
+    last: 'Últimes execucions:',
+    empty: "Aquest formulari encara no s'ha executat.",
+    seeAll: 'Mostra totes les execucions a Tasques',
+    failedLoad: "No s'ha pogut carregar l'historial",
+  },
   form: {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Voleu suprimir {name}?',
@@ -4114,17 +4131,11 @@ export default {
     storedJobLoadFailed: "No s'ha pogut carregar la tasca desada.",
     showHelp: "Mostra l'ajuda",
     hideHelp: "Amaga l'ajuda",
-    showExtravars: 'Mostra les extravars',
-    hideExtravars: 'Amaga les extravars',
-    showParameters: 'Mostra els paràmetres',
-    hideParameters: 'Amaga els paràmetres',
     parameters: 'Paràmetres',
-    showPayload: 'Mostra el payload',
-    hidePayload: 'Amaga el payload',
     payload: 'Payload',
     showOutput: 'Mostra la sortida',
     hideOutput: 'Amaga la sortida',
-    reloadForm: 'Torna a carregar aquest formulari',
+    reloadForm: 'Torna a carregar',
     loadFromStore: 'Carrega des de les desades',
     saveToStore: 'Desa a les desades',
     // a list's new row put in the list from its dialog (an edited one is applied)
@@ -4201,7 +4212,7 @@ export default {
     copiedToClipboard: "S'ha copiat al porta-retalls",
     copiedYamlToClipboard: "S'ha copiat el YAML modelat al porta-retalls",
     subformOutput: 'Sortida del subformulari',
-    extraVars: 'Extra vars',
+    extraVars: 'Extravars',
     next: 'Següent',
     skip: 'Omet',
     summary: 'Resum',

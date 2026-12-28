@@ -1929,7 +1929,7 @@ export default {
       enabledHelp: 'Disattivata, non viene eseguita secondo la pianificazione (Esegui ora la avvia comunque).',
       launchOptions: 'Dal file',
       launchOptionsHelp:
-        'I prompt del file (limit, job_tags, inventory…), inviati al job come queste extra vars. Si modificano nel file.',
+        'I prompt del file (limit, job_tags, inventory…), inviati al job come queste extravars. Si modificano nel file.',
       deleteFileHint:
         'Anche il suo file {file} viene eliminato dal repository {name}: esegui il push del repository per rimuoverlo da git.',
     },
@@ -3968,6 +3968,23 @@ export default {
     },
     jobIdNote: '(id job {id})',
   },
+  // the History button of a form (AppFormHistory)
+  formHistory: {
+    title: 'Cronologia',
+    usual: 'Durata abituale:',
+    lessThanMinute: '< 1 minuto',
+    aboutMinutes: 'circa {m} min',
+    aboutHours: 'circa {h} h',
+    aboutTime: 'circa {h} h {m} min',
+    success: 'Tasso di riuscita:',
+    share: '{share}% ({succeeded} esecuzioni riuscite su {runs} negli ultimi {n} giorni)',
+    // the jobs kept for ever (a retention of 0) : no days to name
+    shareEver: '{share}% ({succeeded} esecuzioni riuscite su {runs})',
+    last: 'Ultime esecuzioni:',
+    empty: 'Questo modulo non è ancora stato eseguito.',
+    seeAll: 'Vedi tutte le esecuzioni in Job',
+    failedLoad: 'Impossibile caricare la cronologia',
+  },
   form: {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Eliminare {name}?',
@@ -4032,17 +4049,11 @@ export default {
     storedJobLoadFailed: 'Impossibile caricare il job salvato.',
     showHelp: 'Mostra aiuto',
     hideHelp: 'Nascondi aiuto',
-    showExtravars: 'Mostra variabili extra',
-    hideExtravars: 'Nascondi variabili extra',
-    showParameters: 'Mostra i parametri',
-    hideParameters: 'Nascondi i parametri',
     parameters: 'Parametri',
-    showPayload: 'Mostra payload',
-    hidePayload: 'Nascondi payload',
     payload: 'Payload',
     showOutput: 'Mostra output',
     hideOutput: 'Nascondi output',
-    reloadForm: 'Ricarica questo modulo',
+    reloadForm: 'Ricarica',
     loadFromStore: 'Carica da archivio',
     saveToStore: 'Salva in archivio',
     // a list's new row put in the list from its dialog (an edited one is applied)
