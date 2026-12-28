@@ -995,7 +995,6 @@ export default {
     busy: 'Tempo oltre il 90%',
     appShare: 'Quota AnsibleForms',
     node: 'Nodo',
-    hour: 'Ora',
     highestAt: 'Massimo alle',
     allDays: 'Tutti i giorni',
     nothingYet: 'Ancora nessuna misura.',

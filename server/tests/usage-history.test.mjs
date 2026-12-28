@@ -85,12 +85,12 @@ describe("the requests by the hour", () => {
     db.do.mockResolvedValueOnce([{ hour, way: "in", requests: "5", failed: "1", ended: "4", ms: 100.4, highest_ms: 60.6 }]);
     expect((await describeRequestHours("2026-12-27T00:00:00Z")).hours).toEqual([{ at: hour.toISOString(), way: "in", requests: 5, failed: 1, ended: 4, ms: 100, highestMs: 61 }]);
     db.do.mockResolvedValueOnce([
-      { way: "in", name: "/x", requests: "5", failed: "0", ended: "4", ms: 100 },
-      { way: "out", name: "", requests: "1", failed: "1", ended: "0", ms: 0 },
+      { hour, way: "in", name: "/x", requests: "5", failed: "0", ended: "4", ms: 100 },
+      { hour, way: "out", name: "", requests: "1", failed: "1", ended: "0", ms: 0 },
     ]);
     const { from, names } = await describeRequestNames("2026-12-27T00:00:00Z", "2026-12-28T00:00:00Z");
     expect(from).toBe("2026-12-27T00:00:00Z");
-    expect(names.map((n) => n.averageMs)).toEqual([25, null]);
+    expect(names.map((n) => [n.at, n.averageMs])).toEqual([[hour.toISOString(), 25], [hour.toISOString(), null]]);
   });
 });
 

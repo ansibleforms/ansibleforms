@@ -49,7 +49,10 @@ test('a day of the processor : its figures, its hours, and back to today', async
   await expect(figure(page, 2)).toHaveText(/Highest CPU\s*95 %.*\+75 pts/);
   await expect(figure(page, 3)).toHaveText(/Time above 90%\s*3m 00s.*\+3m 00s/);
   await expect(page.locator('.af-days-day')).toHaveCount(24);
-  await expect(rows(page)).toHaveText([/^\s*10:00 UTC\s*40 %\s*95 %\s*10:15 UTC\s*3m 00s/, /^\s*09:00 UTC\s*20 %/]);
+  await expect(rows(page)).toHaveText([
+    /^\s*[\d-]{10} 10:00:00 UTC\s*40 %\s*95 %\s*[\d-]{10} 10:15:00 UTC\s*3m 00s/,
+    /^\s*[\d-]{10} 09:00:00 UTC\s*20 %/,
+  ]);
   // its hours are only read
   await page.locator('.af-days-plot').click({ position: { x: 5, y: 5 } });
   await expect(page.locator('.af-days-day')).toHaveCount(24);
@@ -75,26 +78,31 @@ test('a day of the requests : its figures and what was requested', async ({ page
     ...{ at: at(daysAgo, 9), way, requests, failed, ended: requests, ms: ms * requests, highestMs: ms * 4 },
   });
   const hours = [count(2, 'in', 100, 0, 20), count(1, 'in', 150, 5, 10), count(1, 'out', 10, 10, 5)];
-  const name = (way, text, requests, failed) => ({ way, name: text, requests, failed, averageMs: 12 });
+  const name = (way, text, requests, failed, daysAgo = 1) => ({
+    ...{ at: at(daysAgo, 9), way, name: text, requests, failed, averageMs: 12 },
+  });
   await serve(page, 'network/hours', () => ({ hours }));
   await serve(page, 'network/requests', (url) => {
     const from = url.searchParams.get('from');
     const picked = from === at(1, 0);
     return {
       from,
-      names: picked ? [name('in', '/api/v2/job', 150, 5), name('out', '', 10, 10)] : [name('in', '/today', 1, 0)],
+      names: picked ? [name('in', '/api/v2/job', 150, 5), name('out', '', 10, 10)] : [name('in', '/today', 1, 0, 0)],
     };
   });
   await page.goto('/observability/network');
   // what it does now, on today only
   await expect(figure(page, 0)).toHaveText(/Incoming requests.*Today.*\/ min/);
-  await expect(rows(page)).toHaveText([/\/today\s*Incoming\s*1\s*0\s*12 ms/]);
+  await expect(rows(page)).toHaveText([/^\s*[\d-]{10} 09:00:00 UTC\s*\/today\s*Incoming\s*1\s*0\s*12 ms/]);
   await bars(page).last().click();
   await expect(figure(page, 0)).toHaveText(/Incoming requests\s*150.*\+50%/);
   await expect(figure(page, 0)).not.toContainText('/ min');
   await expect(figure(page, 2)).toHaveText(/Failed requests\s*15.*\+15/);
   await expect(figure(page, 3)).toHaveText(/Average response\s*10 ms.*Highest: 40 ms.*-50%/);
-  await expect(rows(page)).toHaveText([/\/api\/v2\/job\s*Incoming\s*150\s*5/, /Others\s*Outgoing\s*10\s*10/]);
+  await expect(rows(page)).toHaveText([
+    /^\s*[\d-]{10} 09:00:00 UTC\s*\/api\/v2\/job\s*Incoming\s*150\s*5/,
+    /Others\s*Outgoing\s*10\s*10/,
+  ]);
   await page.locator('.af-title-controls input').first().fill('others');
   await expect(rows(page)).toHaveCount(1);
   // a click beside : today again

@@ -5,7 +5,7 @@
 /*  server gets (incoming) and those it makes to the runners, the */
 /*  secret stores, the notification channels... (outgoing) : how  */
 /*  many, how many failed, now, today and in the last days, and   */
-/*  what was requested (AppUsageHistory).                         */
+/*  what was requested in each hour (AppUsageHistory).            */
 /*                                                                */
 /******************************************************************/
 import { computed, watch } from 'vue';
@@ -115,7 +115,7 @@ const {
 watch(day, () => loadNames());
 // the last day's stay, dimmed, until those of the one picked are read
 const waiting = computed(() => !!requested.value && !namesFailed.value && requested.value.from !== shownFrom.value);
-const rows = computed(() => (requested.value?.names || []).map((r) => ({ ...r, key: `${r.way}/${r.name}` })));
+const rows = computed(() => (requested.value?.names || []).map((r) => ({ ...r, key: `${r.at}/${r.way}/${r.name}` })));
 const count = (key, label, value) => ({
   key,
   label,
@@ -125,6 +125,13 @@ const count = (key, label, value) => ({
   sortValue: (r) => r[key] ?? -1,
 });
 const columns = computed(() => [
+  {
+    key: 'at',
+    label: t('audit.time'),
+    keep: true,
+    value: (r) => Time.format(r.at),
+    sortValue: (r) => Date.parse(r.at),
+  },
   { key: 'name', label: t('networkPage.pathOrHost'), value: (r) => r.name || t('networkPage.others') },
   {
     key: 'way',

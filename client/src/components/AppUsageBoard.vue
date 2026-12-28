@@ -147,9 +147,9 @@ const columns = computed(() => [
     ? { key: 'key', label: t('usagePage.node') }
     : {
         key: 'key',
-        label: t('usagePage.hour'),
+        label: t('audit.time'),
         keep: true,
-        value: (r) => Time.format(r.key, 'HH:mm'),
+        value: (r) => Time.format(r.key),
         sortValue: (r) => Date.parse(r.key),
       },
   ...(several.value && !day.value ? [shareColumn('now', t(`${props.words}.now`))] : []),
@@ -159,7 +159,7 @@ const columns = computed(() => [
     key: 'highestAt',
     label: t('usagePage.highestAt'),
     keep: true,
-    value: (r) => Time.format(r.highestAt, 'HH:mm'),
+    value: (r) => Time.format(r.highestAt),
     sortValue: (r) => Date.parse(r.highestAt),
   },
   byCpu.value

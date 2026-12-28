@@ -988,7 +988,6 @@ export default {
     busy: '90% 超の時間',
     appShare: 'AnsibleForms の割合',
     node: 'ノード',
-    hour: '時間帯',
     highestAt: '最大の時刻',
     allDays: 'すべての日',
     nothingYet: 'まだ測定されていません。',

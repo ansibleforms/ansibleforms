@@ -18,8 +18,9 @@ export const KEEP_DAYS = 90;
 export const HOUR_MS = 60 * 60 * 1000;
 // from when the processor is busy, in percent
 export const BUSY_PERCENT = 90;
-// the most paths and hosts a period gives, the most requested first
-const MAX_NAMES = 1000;
+// the most rows of paths and hosts a period gives, the latest hours first : a node's whole day, with the
+// most told apart in each hour (lib/requestCounts.js)
+const MAX_NAMES = 5000;
 // the column's size of a path or a host
 const MAX_NAME = 250;
 // a node's last minute is its present for this long
@@ -154,26 +155,27 @@ const UsageHour = {
   },
 
   /**
-   * What was requested in a period : its paths and hosts, the most requested first.
+   * What was requested in a period, by the hour : its paths and hosts, every node's together.
    *
    * Args:
    *   from (Date): its start.
    *   to (Date): its end, not of it.
    *
    * Returns:
-   *   Promise<object[]>: { way, name (empty : the ones not told apart), requests, failed, averageMs (null
-   *     when none was timed) }.
+   *   Promise<object[]>: { at (the hour's start), way, name (empty : the ones not told apart), requests,
+   *     failed, averageMs (null when none was timed) }, the latest hour first, in it the most requested.
    *
    * Raises:
    *   Error: the database could not be read.
    */
   async listNames(from, to) {
     const rows = await mysql.do(
-      `SELECT way, name, SUM(requests) AS requests, SUM(failed) AS failed, SUM(ended) AS ended, SUM(ms) AS ms FROM ${REQUESTS} WHERE hour >= ? AND hour < ? GROUP BY way, name ORDER BY SUM(requests) DESC, name LIMIT ?`,
+      `SELECT hour, way, name, SUM(requests) AS requests, SUM(failed) AS failed, SUM(ended) AS ended, SUM(ms) AS ms FROM ${REQUESTS} WHERE hour >= ? AND hour < ? GROUP BY hour, way, name ORDER BY hour DESC, SUM(requests) DESC, name LIMIT ?`,
       [from, to, MAX_NAMES],
       true,
     );
     return (rows || []).map((r) => ({
+      at: iso(r.hour),
       way: r.way,
       name: r.name,
       requests: Number(r.requests),
