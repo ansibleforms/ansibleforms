@@ -60,6 +60,7 @@ const storedJob = () => import('@/pages/stored-job.vue');
 const systemTasks = () => import('@/pages/admin/system-tasks.vue');
 const systemTask = () => import('@/pages/system-task.vue');
 const settings = () => import('@/pages/admin/settings.vue');
+const security = () => import('@/pages/admin/security.vue');
 const status = () => import('@/pages/admin/status.vue');
 const todayJobs = () => import('@/pages/admin/today-jobs.vue');
 const summary = () => import('@/pages/admin/summary.vue');
@@ -384,6 +385,12 @@ const routes = [
     path: '/settings/general/:tab?',
     name: '/settings/general',
     component: settings,
+    meta: { permission: 'showSettings' },
+  },
+  {
+    path: '/settings/security/:tab?',
+    name: '/settings/security',
+    component: security,
     meta: { permission: 'showSettings' },
   },
   {

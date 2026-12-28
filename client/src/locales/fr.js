@@ -608,6 +608,7 @@ export default {
     roles: 'Rôles',
     constants: 'Constantes',
     backups: 'Sauvegardes',
+    security: 'Sécurité',
     notifications: 'Notifications',
     logo: 'Logo',
     icon: 'Icône',
@@ -2958,6 +2959,8 @@ export default {
     settingsPage: {
       label: 'Paramètres',
       description: "Paramètres généraux comme l'URL publique, la langue par défaut et la source de configuration.",
+      // Settings > System > Security, under its name
+      securityDescription: 'Les règles qui protègent cette instance, pour tous. Qui peut entrer se règle dans Accès.',
       configParseError:
         "Échec de l'analyse de la configuration des formulaires. Veuillez corriger l'erreur de syntaxe YAML avant d'effectuer des modifications.",
       configTemplated:
@@ -2999,13 +3002,17 @@ export default {
         "Nom de catégorie invalide à la ligne {row} : '{name}'. Un nom doit comporter de 2 à 50 caractères et ne peut pas contenir '/'.",
       envGroupDatabase: 'Base de données',
       envGroupServer: 'Serveur',
-      envGroupSecurity: 'Sécurité',
+      envGroupSignIn: 'Connexion',
+      envGroupSessions: 'Sessions',
+      envGroupWeb: 'Web',
+      envGroupExpressions: 'Expressions',
+      envGroupLaunches: 'Lancements',
+      envGroupSecrets: 'Secrets',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Journalisation',
       envGroupRetention: 'Conservation',
       envGroupBackups: 'Sauvegardes',
-      envGroupAuthentication: 'Authentification',
       envGroupJobs: 'Jobs',
       envOverridden: "Définie dans l'environnement, non modifiable ici.",
       envSecretUnchanged: 'Laisser vide pour conserver la valeur actuelle',

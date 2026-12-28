@@ -606,6 +606,7 @@ export default {
     roles: 'Role',
     constants: 'Stałe',
     backups: 'Kopie zapasowe',
+    security: 'Bezpieczeństwo',
     notifications: 'Powiadomienia',
     logo: 'Logo',
     icon: 'Ikona',
@@ -2938,6 +2939,9 @@ export default {
     settingsPage: {
       label: 'Ustawienia',
       description: 'Ogólne ustawienia aplikacji, takie jak publiczny adres URL, domyślny język i źródło konfiguracji.',
+      // Settings > System > Security, under its name
+      securityDescription:
+        'Reguły chroniące tę instancję, wspólne dla wszystkich. Kto ma dostęp, ustawia się w sekcji Dostęp.',
       configParseError:
         'Nie udało się przetworzyć konfiguracji formularzy. Popraw błąd składni YAML przed wprowadzeniem zmian.',
       configTemplated:
@@ -2979,13 +2983,17 @@ export default {
         "Nieprawidłowa nazwa kategorii w wierszu {row}: '{name}'. Nazwa musi mieć od 2 do 50 znaków i nie może zawierać '/'.",
       envGroupDatabase: 'Baza danych',
       envGroupServer: 'Serwer',
-      envGroupSecurity: 'Bezpieczeństwo',
+      envGroupSignIn: 'Logowanie',
+      envGroupSessions: 'Sesje',
+      envGroupWeb: 'Web',
+      envGroupExpressions: 'Wyrażenia',
+      envGroupLaunches: 'Uruchomienia',
+      envGroupSecrets: 'Sekrety',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Rejestrowanie',
       envGroupRetention: 'Przechowywanie',
       envGroupBackups: 'Kopie zapasowe',
-      envGroupAuthentication: 'Uwierzytelnianie',
       envGroupJobs: 'Zadania',
       envOverridden: 'Ustawione w środowisku, więc nie można tego tutaj zmienić.',
       envSecretUnchanged: 'Pozostaw puste, aby zachować bieżącą wartość',

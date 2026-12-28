@@ -222,6 +222,7 @@ function logFilters(locale) {
 }
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
+  security: ['search', SAVE],
   status: ['search', 'refreshStatus'],
   // the Jobs of today (its day and search at the row's left, as the server log's)
   'observability/jobs': ['refreshStatus'],

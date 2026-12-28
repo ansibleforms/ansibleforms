@@ -606,6 +606,7 @@ export default {
     roles: 'Roles',
     constants: 'Constantes',
     backups: 'Copias de seguridad',
+    security: 'Seguridad',
     notifications: 'Notificaciones',
     logo: 'Logo',
     icon: 'Icono',
@@ -2885,6 +2886,8 @@ export default {
       label: 'Configuración',
       description:
         'Configuración general como la URL pública, el idioma predeterminado y el origen de la configuración.',
+      // Settings > System > Security, under its name
+      securityDescription: 'Las reglas que protegen esta instancia, para todos. Quién entra se define en Acceso.',
       configParseError:
         'No se pudo analizar la configuración de los formularios. Corrija el error de sintaxis YAML antes de realizar cambios.',
       configTemplated:
@@ -2926,13 +2929,17 @@ export default {
         "Nombre de categoría no válido en la fila {row}: '{name}'. Un nombre debe tener entre 2 y 50 caracteres y no puede contener '/'.",
       envGroupDatabase: 'Base de datos',
       envGroupServer: 'Servidor',
-      envGroupSecurity: 'Seguridad',
+      envGroupSignIn: 'Inicio de sesión',
+      envGroupSessions: 'Sesiones',
+      envGroupWeb: 'Web',
+      envGroupExpressions: 'Expresiones',
+      envGroupLaunches: 'Lanzamientos',
+      envGroupSecrets: 'Secretos',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Registro',
       envGroupRetention: 'Retención',
       envGroupBackups: 'Copias de seguridad',
-      envGroupAuthentication: 'Autenticación',
       envGroupJobs: 'Trabajos',
       envOverridden: 'Definida en el entorno, no se puede cambiar aquí.',
       envSecretUnchanged: 'Déjelo en blanco para mantener el valor actual',

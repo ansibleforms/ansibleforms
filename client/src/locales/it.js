@@ -605,6 +605,7 @@ export default {
     roles: 'Ruoli',
     constants: 'Costanti',
     backups: 'Backup',
+    security: 'Sicurezza',
     notifications: 'Notifiche',
     logo: 'Logo',
     icon: 'Icona',
@@ -2877,6 +2878,8 @@ export default {
     settingsPage: {
       label: 'Impostazioni',
       description: 'Impostazioni generali come URL pubblica, lingua predefinita e origine della configurazione.',
+      // Settings > System > Security, under its name
+      securityDescription: 'Le regole che proteggono questa istanza, per tutti. Chi può entrare si imposta in Accesso.',
       configParseError:
         "Impossibile analizzare la configurazione dei moduli. Correggi l'errore di sintassi YAML prima di apportare modifiche.",
       configTemplated:
@@ -2918,13 +2921,17 @@ export default {
         "Nome categoria non valido alla riga {row}: '{name}'. Un nome deve contenere da 2 a 50 caratteri e non può contenere '/'.",
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
-      envGroupSecurity: 'Sicurezza',
+      envGroupSignIn: 'Accesso',
+      envGroupSessions: 'Sessioni',
+      envGroupWeb: 'Web',
+      envGroupExpressions: 'Espressioni',
+      envGroupLaunches: 'Avvii',
+      envGroupSecrets: 'Segreti',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Registrazione',
       envGroupRetention: 'Conservazione',
       envGroupBackups: 'Backup',
-      envGroupAuthentication: 'Autenticazione',
       envGroupJobs: 'Job',
       envOverridden: "Impostata nell'ambiente, non modificabile qui.",
       envSecretUnchanged: 'Lascia vuoto per mantenere il valore attuale',
