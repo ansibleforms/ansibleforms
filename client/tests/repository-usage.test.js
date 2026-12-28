@@ -471,7 +471,7 @@ describe('Pull all, and a linked object', () => {
       'pages/admin/ldap-directory.vue',
       'pages/admin/database.vue',
       'pages/admin/group.vue',
-      'pages/admin/settings.vue',
+      'components/AppEnvSettings.vue',
     ]) {
       expect(read(page), page).not.toContain('AppRepositorySource');
       expect(read(page), page).not.toContain('repositorySourceFields');
@@ -600,7 +600,7 @@ describe('the types the app has one of : the chat, the settings, the Appearance 
   it('their pages show no Source field : where a type comes from is in the lists only', () => {
     for (const page of [
       'pages/admin/chat.vue',
-      'pages/admin/settings.vue',
+      'components/AppEnvSettings.vue',
       'pages/admin/mcp.vue',
       'pages/admin/branding.vue',
       'components/AppBrandingName.vue',
@@ -616,7 +616,7 @@ describe('the types the app has one of : the chat, the settings, the Appearance 
   });
 
   it("the settings page shows what the server says is its own (one list, the server's)", () => {
-    const page = read('pages/admin/settings.vue');
+    const page = read('components/AppEnvSettings.vue');
     expect(page).toContain('if (matched.has(e.name) || e.ownedElsewhere) return false;');
     expect(page).not.toContain('const OWNED_ELSEWHERE');
   });

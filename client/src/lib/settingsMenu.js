@@ -33,6 +33,9 @@ export function settingsMenu(t) {
         { title: t('sidebar.ansibleForms'), icon: 'toolbox', link: '/settings/general' },
         // the database backups : the instance's own data, so with the instance
         { title: t('sidebar.backups'), icon: 'box-archive', link: '/settings/backups' },
+        // the rules for everyone (sign-in, sessions, https, expressions, launches, secrets) ; who gets
+        // in is Access's
+        { title: t('sidebar.security'), icon: 'shield-halved', link: '/settings/security' },
       ],
     },
     {

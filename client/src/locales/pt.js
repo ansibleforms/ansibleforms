@@ -597,6 +597,7 @@ export default {
     roles: 'Funções',
     constants: 'Constantes',
     backups: 'Cópias de segurança',
+    security: 'Segurança',
     notifications: 'Notificações',
     logo: 'Logótipo',
     icon: 'Ícone',
@@ -2672,6 +2673,8 @@ export default {
       label: 'Definições',
       description:
         'Definições gerais da aplicação, como o URL público, o idioma predefinido e a origem da configuração.',
+      // Settings > System > Security, under its name
+      securityDescription: 'As regras que protegem esta instância, para todos. Quem entra define-se em Acesso.',
       configParseError:
         'Falha ao analisar a configuração dos formulários. Corrija o erro de sintaxe YAML antes de fazer alterações.',
       configTemplated:
@@ -2713,13 +2716,17 @@ export default {
         "Nome de categoria inválido na linha {row}: '{name}'. Um nome tem de ter entre 2 e 50 caracteres e não pode conter '/'.",
       envGroupDatabase: 'Base de dados',
       envGroupServer: 'Servidor',
-      envGroupSecurity: 'Segurança',
+      envGroupSignIn: 'Início de sessão',
+      envGroupSessions: 'Sessões',
+      envGroupWeb: 'Web',
+      envGroupExpressions: 'Expressões',
+      envGroupLaunches: 'Lançamentos',
+      envGroupSecrets: 'Segredos',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Registo',
       envGroupRetention: 'Retenção',
       envGroupBackups: 'Cópias de segurança',
-      envGroupAuthentication: 'Autenticação',
       envGroupJobs: 'Tarefas',
       envOverridden: 'Definido no ambiente, por isso não pode ser alterado aqui.',
       envSecretUnchanged: 'Deixe em branco para manter o valor atual',

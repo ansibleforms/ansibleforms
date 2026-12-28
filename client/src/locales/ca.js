@@ -597,6 +597,7 @@ export default {
     roles: 'Rols',
     constants: 'Constants',
     backups: 'Còpies de seguretat',
+    security: 'Seguretat',
     notifications: 'Notificacions',
     logo: 'Logotip',
     icon: 'Icona',
@@ -2749,6 +2750,9 @@ export default {
       label: 'Configuració',
       description:
         "Configuració general de l'aplicació, com ara l'URL pública, l'idioma predeterminat i l'origen de la configuració.",
+      // Settings > System > Security, under its name
+      securityDescription:
+        'Les regles que protegeixen aquesta instància, per a tothom. Qui hi entra es defineix a Accés.',
       configParseError:
         "No s'ha pogut analitzar la configuració dels formularis. Corregeix l'error de sintaxi YAML abans de fer canvis.",
       configTemplated:
@@ -2790,13 +2794,17 @@ export default {
         "Nom de categoria no vàlid a la fila {row}: '{name}'. Un nom ha de tenir entre 2 i 50 caràcters i no pot contenir '/'.",
       envGroupDatabase: 'Base de dades',
       envGroupServer: 'Servidor',
-      envGroupSecurity: 'Seguretat',
+      envGroupSignIn: 'Inici de sessió',
+      envGroupSessions: 'Sessions',
+      envGroupWeb: 'Web',
+      envGroupExpressions: 'Expressions',
+      envGroupLaunches: 'Llançaments',
+      envGroupSecrets: 'Secrets',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Registre',
       envGroupRetention: 'Retenció',
       envGroupBackups: 'Còpies de seguretat',
-      envGroupAuthentication: 'Autenticació',
       envGroupJobs: 'Tasques',
       envOverridden: "Definit a l'entorn, així que no es pot canviar aquí.",
       envSecretUnchanged: 'Deixa-ho en blanc per mantenir el valor actual',

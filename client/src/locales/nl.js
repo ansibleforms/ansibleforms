@@ -597,6 +597,7 @@ export default {
     roles: 'Rollen',
     constants: 'Constanten',
     backups: 'Back-ups',
+    security: 'Beveiliging',
     notifications: 'Meldingen',
     logo: 'Logo',
     icon: 'Pictogram',
@@ -2667,6 +2668,9 @@ export default {
     settingsPage: {
       label: 'Instellingen',
       description: 'Algemene instellingen zoals de publieke URL, standaardtaal en configuratiebron.',
+      // Settings > System > Security, under its name
+      securityDescription:
+        'De regels die deze instantie veilig houden, voor iedereen. Wie erin mag, staat onder Toegang.',
       configParseError:
         'Kan de formulierconfiguratie niet verwerken. Los de YAML-syntaxfout op voordat u wijzigingen aanbrengt.',
       configTemplated:
@@ -2708,13 +2712,17 @@ export default {
         "Ongeldige categorienaam op rij {row}: '{name}'. Een naam moet 2 tot 50 tekens bevatten en mag geen '/' bevatten.",
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
-      envGroupSecurity: 'Beveiliging',
+      envGroupSignIn: 'Aanmelden',
+      envGroupSessions: 'Sessies',
+      envGroupWeb: 'Web',
+      envGroupExpressions: 'Expressies',
+      envGroupLaunches: 'Starts',
+      envGroupSecrets: 'Geheimen',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Logboek',
       envGroupRetention: 'Bewaartermijn',
       envGroupBackups: 'Back-ups',
-      envGroupAuthentication: 'Authenticatie',
       envGroupJobs: 'Jobs',
       envOverridden: 'Ingesteld in de omgeving en hier niet aanpasbaar.',
       envSecretUnchanged: 'Laat leeg om de huidige waarde te behouden',

@@ -221,6 +221,7 @@ function logFilters(locale) {
 }
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
+  security: ['search', SAVE],
   status: ['search', 'refreshStatus'],
   summary: ['search', 'refreshStatus'],
   resources: ['search', 'refreshStatus'],
