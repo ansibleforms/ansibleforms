@@ -5,9 +5,9 @@
  * Props
  * ─────
  *  items          Array   Full dataset
- *  columns        Array   [{ key, label, filterable?, sortable?, render?(val,row)→string,
+ *  columns        Array   [{ key, label, render?(val,row)→string,
  *                           sortValue?(row)→number|string,
- *                           filterType?: 'number' | 'boolean' | 'gt0',
+ *                           unit?: the unit its number is filtered in (lib/columnFilter.js),
  *                           align?: 'end' (numbers : header, filter and cells to the right),
  *                           width?: a CSS width for the column, or (tableWidth px) => a CSS
  *                             width, to follow the table's width ; without one the column is
@@ -56,7 +56,8 @@ import Helpers from '@/lib/Helpers';
 import BsPagination from './BsPagination.vue';
 import BsSearch from './BsSearch.vue';
 import BsColumnPicker from './BsColumnPicker.vue';
-import { parseNumberFilter, csvCell, htmlToText, isSortable, compareRows } from '@/lib/dataTable';
+import { useColumnMenus } from '@/composables/useColumnMenus';
+import { csvCell, htmlToText, isSortable, compareRows } from '@/lib/dataTable';
 import { headerWidth, widestCell, orEmpty, EMPTY_CELL } from '@/lib/tableCells';
 
 const { t } = useI18n();
@@ -171,7 +172,9 @@ const naturalWidths = computed(() => {
     );
     // its header in full : its label, its sort icon, a right-aligned column's wider padding
     const header = parseFloat(headerWidth(c.label, isSortable(c), '8rem', c.align === 'end')) || 0;
-    out[c.key] = Math.max(cells, header);
+    // (and its funnel, while it filters)
+    const funnel = isColumnFiltered(c) ? 14 : 0;
+    out[c.key] = Math.max(cells, header + funnel);
   });
   return out;
 });
@@ -190,22 +193,7 @@ function toggleColumn(key) {
   if (s.has(key)) s.delete(key);
   else s.add(key);
   hiddenColumns.value = s;
-  dropFiltersOfHidden(s);
   if (props.name) persistHiddenColumns(s);
-}
-
-// Drop the filter of every hidden column. The filter inputs are rendered only for VISIBLE
-// columns while filteredItems applies every entry in columnFilters, so hiding a column you
-// had filtered left the table filtered by an input that no longer existed - with the row
-// count and "Select all" still reduced and no control to clear it. Column visibility is
-// persisted in a cookie and the filters are not, so a reload silently changed the row
-// count too.
-function dropFiltersOfHidden(hiddenSet) {
-  const stale = Object.keys(columnFilters.value).filter((k) => hiddenSet.has(k) && columnFilters.value[k]);
-  if (!stale.length) return;
-  const next = { ...columnFilters.value };
-  stale.forEach((k) => delete next[k]);
-  columnFilters.value = next;
 }
 
 // Stored as { hidden, known } : `known` is every column key that existed when the choice
@@ -221,7 +209,6 @@ function persistHiddenColumns(hiddenSet) {
 // ─── Column presets (BsColumnPicker keeps them ; a chosen one lands here) ─────────
 function applyPreset(s) {
   hiddenColumns.value = s;
-  dropFiltersOfHidden(s);
   if (props.name) persistHiddenColumns(s);
 }
 
@@ -257,25 +244,23 @@ onMounted(() => {
   if (initial.size) hiddenColumns.value = initial;
 });
 
-// ─── Filter state (one per column + optional global) ─────────────────────────
+// ─── Filter state (the search ; each column's own is in its menu) ─────────────
 const globalFilter = ref(props.initialFilter || '');
-const columnFilters = ref({});
 
-// ─── Sort state ───────────────────────────────────────────────────────────────
-const sortKey = ref(null);
-const sortDir = ref(1); // 1 asc, -1 desc
-
-function toggleSort(key) {
-  if (sortKey.value === key) {
-    sortDir.value = -sortDir.value;
-  } else {
-    sortKey.value = key;
-    sortDir.value = 1;
-  }
-}
+// ─── The columns' menus : their order and their filters (composables/useColumnMenus.js) ──────────
+const {
+  sortKey,
+  sortDir,
+  filters: columnFilters,
+  menu: columnMenu,
+  headOf,
+  filterRows,
+  isColumnFiltered,
+} = useColumnMenus({ columns: () => visibleColumns.value, rows: () => searchedItems.value, textOf: cellText });
 
 // ─── Filtered + sorted full list ─────────────────────────────────────────────
-const filteredItems = computed(() => {
+// the rows the search keeps, then those the columns' filters do, in the order asked
+const searchedItems = computed(() => {
   let list = props.items;
 
   const filterText = props.search ?? globalFilter.value;
@@ -289,23 +274,10 @@ const filteredItems = computed(() => {
     );
   }
 
-  for (const [key, val] of Object.entries(columnFilters.value)) {
-    if (val == null || val === '') continue;
-    const col = props.columns.find((c) => c.key === key);
-    if (!col) continue;
-    if (col.filterType === 'boolean') {
-      const want = val === 'yes';
-      list = list.filter((item) => Boolean(item[col.key]) === want);
-    } else if (col.filterType === 'gt0') {
-      list = list.filter((item) => Number(item[col.key]) > 0);
-    } else if (col.filterType === 'number' && parseNumberFilter(val)) {
-      const test = parseNumberFilter(val);
-      list = list.filter((item) => test(Number(item[col.key])));
-    } else if (String(val).trim()) {
-      const q = String(val).trim().toLowerCase();
-      list = list.filter((item) => cellText(item, col).toLowerCase().includes(q));
-    }
-  }
+  return list;
+});
+const filteredItems = computed(() => {
+  let list = filterRows(searchedItems.value);
 
   if (sortKey.value) {
     const key = sortKey.value;
@@ -680,21 +652,18 @@ function exportCsv() {
             <th
               v-for="col in visibleColumns"
               :key="col.key"
-              :class="{ 'bs-dt-sortable': isSortable(col), 'text-end': col.align === 'end' }"
-              @click="isSortable(col) ? toggleSort(col.key) : undefined"
+              v-bind="headOf(col)"
+              :class="{ 'text-end': col.align === 'end' }"
               :data-fit-keep="colWidth(col)"
               :data-fit-natural="colWidth(col) ? null : naturalWidths[col.key]"
               :style="{ userSelect: 'none', whiteSpace: 'nowrap' }"
             >
               {{ col.label }}
-              <span v-if="isSortable(col)" class="text-muted ms-1" style="font-size: 0.7em">
-                <template v-if="sortKey === col.key">
-                  <font-awesome-icon :icon="sortDir === 1 ? 'sort-up' : 'sort-down'" />
-                </template>
-                <template v-else>
-                  <font-awesome-icon icon="sort" class="opacity-25" />
-                </template>
-              </span>
+              <AppColumnIcons
+                v-if="isSortable(col)"
+                :dir="sortKey === col.key ? sortDir : 0"
+                :filtered="isColumnFiltered(col)"
+              />
             </th>
             <!-- Row actions header -->
             <th v-if="spacer" class="bs-dt-spacer af-fit-spacer"></th>
@@ -757,6 +726,9 @@ function exportCsv() {
       </table>
     </div>
 
+    <!-- the menu of the column whose header was clicked -->
+    <AppColumnMenu v-if="columnMenu" v-bind="columnMenu" />
+
     <!-- The pager : the rows shown on the left, the page size and boxes on the right ; under
          the page's card with pagerTo (styles/tables.scss, .af-table-pager), else under the table -->
     <Teleport defer :to="pagerTo || 'body'" :disabled="!pagerTo">
@@ -803,12 +775,6 @@ function exportCsv() {
 .af-table th:first-child,
 .af-table td:first-child {
   padding-left: 1.25rem;
-}
-.bs-dt-sortable {
-  cursor: pointer;
-}
-.bs-dt-sortable:hover {
-  background: var(--bs-tertiary-bg);
 }
 .bs-dt-table {
   /* Slightly more breathing room than table-sm provides. */

@@ -45,10 +45,13 @@ import { useRouteTab } from '@/composables/useRouteTab';
 import { endOf, endError, endPayload } from '@/lib/scheduleEnd';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
+import { UNITS } from '@/lib/columnFilter';
+import { useStatusText } from '@/composables/useStatusText';
 import { tableMatches } from '@/lib/recordSearch';
 import BsSwitch from '@/components/BsSwitch.vue';
 
 const { t } = useI18n();
+const statusText = useStatusText();
 const route = useRoute();
 const router = useRouter();
 const authenticated = ref(false);
@@ -255,7 +258,14 @@ onBeforeUnmount(() => clearInterval(poll));
 const RUNS_SHOWN = 100;
 const runs = ref([]);
 const runColumns = computed(() => [
-  { key: 'id', label: t('settings.linked.job'), keep: true, class: 'text-end', value: (j) => `#${j.id}` },
+  {
+    key: 'id',
+    label: t('settings.linked.job'),
+    keep: true,
+    class: 'text-end',
+    value: (j) => `#${j.id}`,
+    unit: UNITS.plain,
+  },
   // who it ran as : the Schedule Service, or the user who planned it
   { key: 'user', label: t('jobs.launchedBy') },
   // its times as the jobs page shows them (the server sends them in its own zone)
@@ -269,8 +279,10 @@ const runColumns = computed(() => [
     keep: true,
     class: 'text-end',
     value: (j) => formatDuration(durationSeconds(j)),
+    sortValue: (j) => durationSeconds(j) ?? -1,
+    unit: UNITS.minutes,
   },
-  { key: 'status', label: t('settings.linked.status'), keep: true },
+  { key: 'status', label: t('settings.linked.status'), keep: true, filterText: (j) => statusText(j.status) },
 ]);
 
 /**

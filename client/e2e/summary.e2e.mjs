@@ -293,14 +293,18 @@ test('a header sorts all the rows read, not only those shown', async ({ page }) 
   await serve(page, summary({ jobs: { ...summary().jobs, success } }));
   await page.goto('/observability/summary/success');
   const header = (name) => page.locator('.af-summary-tables th', { hasText: name });
-  await expect(page.locator('.af-summary-tables th .af-sort-icon')).toHaveCount(7);
+  await expect(page.locator('.af-summary-tables th .af-col-icons')).toHaveCount(7);
   const first = rowsOf(page).first().locator('td').nth(1);
   await expect(first).toHaveText('Form 0');
-  await header('Duration').click();
+  const sort = async (name, order) => {
+    await header(name).click();
+    await page.getByRole('button', { name: order }).click();
+  };
+  await sort('Duration', 'Smallest first');
   await expect(first).toHaveText('Form 59');
-  await header('ID').click();
+  await sort('ID', 'Smallest first');
   await expect(first).toHaveText('Form 59');
-  await header('ID').click();
+  await sort('ID', 'Largest first');
   await expect(first).toHaveText('Form 0');
 });
 

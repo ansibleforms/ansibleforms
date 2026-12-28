@@ -20,6 +20,7 @@ import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
+import { UNITS } from '@/lib/columnFilter';
 import { jobTypeText, launchedByText } from '@/lib/jobTypes';
 import { SUMMARY_TABS, firstSummaryTab } from '@/config/settingsTabs';
 import { jobsPath } from '@/lib/jobsPath';
@@ -282,6 +283,7 @@ const jobColumns = (status) =>
       class: 'text-end',
       value: (j) => formatDuration(durationSeconds(j, now.value)),
       sortValue: (j) => durationSeconds(j, now.value) ?? -1,
+      unit: UNITS.minutes,
     },
     { key: 'user', label: t('jobs.launchedBy'), value: launchedByText },
   ].filter(Boolean);

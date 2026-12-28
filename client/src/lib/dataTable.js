@@ -1,35 +1,5 @@
 // Pure helpers of BsDataTable, here so they can be tested without mounting it.
 
-// Numeric column filter : ">50", "<=20", "=0", "36", "10-50" (comma decimals ok).
-// Returns a predicate, or null when the input is not a numeric expression - the caller
-// then falls back to the plain "contains" text filter.
-export function parseNumberFilter(raw) {
-  const s = String(raw || '')
-    .trim()
-    .replace(/,/g, '.')
-    .replace(/\s+/g, '');
-  if (!s) return null;
-  const range = s.match(/^(-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)$/);
-  if (range) {
-    const a = Number(range[1]),
-      b = Number(range[2]);
-    const lo = Math.min(a, b),
-      hi = Math.max(a, b);
-    return (v) => v >= lo && v <= hi;
-  }
-  // a bare number means "equals" ("36,00" is 36)
-  const op = s.match(/^(>=|<=|>|<|=)?(-?\d+(?:\.\d+)?)$/);
-  if (!op) return null;
-  const n = Number(op[2]);
-  return {
-    '>': (v) => v > n,
-    '>=': (v) => v >= n,
-    '<': (v) => v < n,
-    '<=': (v) => v <= n,
-    '=': (v) => Math.abs(v - n) < 0.005,
-  }[op[1] || '='];
-}
-
 // The plain text of render() HTML, for filtering, sorting, tooltips and export. A tag-stripping
 // regex is not enough : "<scr<script>ipt>" leaves "<script>" behind. DOMParser builds an inert
 // document - no script runs, no image loads - and textContent is text, never markup, so callers
@@ -63,9 +33,13 @@ export function isSortable(col) {
   return !!col && String(col.label ?? '').trim() !== '';
 }
 
+// a date and time as the server sends it, in ms ; null for anything else
+const momentOf = (value) =>
+  (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(value) && Date.parse(value)) || null;
+
 /**
  * Two rows in a column's order : by its sortValue(row) when it has one (a date), else by its raw
- * value when both are numbers or yes / no, else by their text, alphabetically - case aside, and
+ * value when both are numbers, yes / no or moments, else by their text, alphabetically - case aside, and
  * "file2" before "file10".
  *
  * Args:
@@ -85,6 +59,10 @@ export function compareRows(a, b, col, dir, textOf) {
   if (typeof ra === 'boolean') ra = Number(ra);
   if (typeof rb === 'boolean') rb = Number(rb);
   if (typeof ra === 'number' && typeof rb === 'number') return (ra - rb) * dir;
+  // moments, whatever the date format shown (28/12 is not after 03/01) ; none comes first
+  const ma = momentOf(ra);
+  const mb = momentOf(rb);
+  if (ma !== null || mb !== null) return ((ma ?? 0) - (mb ?? 0)) * dir;
   const ta = String(textOf(a, col) ?? '');
   const tb = String(textOf(b, col) ?? '');
   return ta.localeCompare(tb, undefined, { numeric: true, sensitivity: 'base' }) * dir;
@@ -138,7 +116,6 @@ export function fieldColumns(fields, { selectRender } = {}) {
         // a column may have a shorter title than its field in the dialog (Forms, not Use for forms ?)
         label: f.columnLabel || f.label,
         sortable: f.sortable !== false,
-        filterable: f.filterable || false,
         mobileHidden: f.mobileHidden || false,
         // a field flagged hidden keeps that as the default visibility, but stays in the column
         // picker so users can show it when wanted
@@ -150,11 +127,8 @@ export function fieldColumns(fields, { selectRender } = {}) {
       if (f.hideBelow) col.hideBelow = f.hideBelow;
       // and its alignment (a count : to the right)
       if (f.align) col.align = f.align;
-      // how the column filters and sorts : a field can say so itself, and a checkbox or number
-      // field gets the matching filter by default
-      const filterType =
-        f.filterType || (f.type === 'checkbox' ? 'boolean' : f.type === 'number' ? 'number' : undefined);
-      if (filterType) col.filterType = filterType;
+      // the unit its number is filtered in, and what the column sorts by
+      if (f.unit) col.unit = f.unit;
       if (typeof f.sortValue === 'function') col.sortValue = f.sortValue;
       // a field may bring its own cell renderer (see config/settings.js) : without it a datetime
       // column shows the raw value it was sent
