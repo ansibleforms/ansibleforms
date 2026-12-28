@@ -968,7 +968,6 @@ export default {
     busy: 'Tijd boven 90%',
     appShare: 'Deel AnsibleForms',
     node: 'Node',
-    hour: 'Uur',
     highestAt: 'Hoogste om',
     allDays: 'Alle dagen',
     nothingYet: 'Er is nog niets gemeten.',

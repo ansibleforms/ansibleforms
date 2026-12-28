@@ -968,7 +968,6 @@ export default {
     busy: 'Tiempo > 90 %',
     appShare: 'Parte AnsibleForms',
     node: 'Nodo',
-    hour: 'Hora',
     highestAt: 'Máximo a las',
     allDays: 'Todos los días',
     nothingYet: 'Aún no se ha medido nada.',

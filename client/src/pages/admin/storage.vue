@@ -134,12 +134,6 @@ const figure = (key, label, value) => ({
   sortValue: (f) => f[key] ?? -1,
 });
 const columns = computed(() => [
-  { key: 'name', label: t('storagePage.folder') },
-  figure('bytes', t('storagePage.size'), (f) => Helpers.humanFileSize(f.bytes)),
-  // (sorted by the bytes, finer than its tenths)
-  { ...figure('diskPercent', t('storagePage.share'), shareOf), sortValue: (f) => f.bytes / (f.diskBytes || Infinity) },
-  figure('freeBytes', t('storagePage.free'), (f) => Helpers.humanFileSize(f.freeBytes)),
-  figure('files', t('storagePage.files'), (f) => number(f.files)),
   {
     key: 'changedAt',
     label: t('storagePage.changed'),
@@ -147,6 +141,12 @@ const columns = computed(() => [
     value: (f) => f.changedAt && Time.format(f.changedAt),
     sortValue: (f) => Date.parse(f.changedAt) || 0,
   },
+  { key: 'name', label: t('storagePage.folder') },
+  figure('bytes', t('storagePage.size'), (f) => Helpers.humanFileSize(f.bytes)),
+  // (sorted by the bytes, finer than its tenths)
+  { ...figure('diskPercent', t('storagePage.share'), shareOf), sortValue: (f) => f.bytes / (f.diskBytes || Infinity) },
+  figure('freeBytes', t('storagePage.free'), (f) => Helpers.humanFileSize(f.freeBytes)),
+  figure('files', t('storagePage.files'), (f) => number(f.files)),
   { key: 'path', label: t('storagePage.path') },
 ]);
 </script>

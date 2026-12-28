@@ -950,7 +950,6 @@ export default {
     busy: '超过 90% 的时间',
     appShare: 'AnsibleForms 占比',
     node: '节点',
-    hour: '小时',
     highestAt: '最高时刻',
     allDays: '所有日期',
     nothingYet: '尚未测量任何数据。',

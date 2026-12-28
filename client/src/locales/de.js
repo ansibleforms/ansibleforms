@@ -970,7 +970,6 @@ export default {
     busy: 'Zeit über 90 %',
     appShare: 'Anteil AnsibleForms',
     node: 'Knoten',
-    hour: 'Stunde',
     highestAt: 'Höchstwert um',
     allDays: 'Alle Tage',
     nothingYet: 'Noch nichts gemessen.',

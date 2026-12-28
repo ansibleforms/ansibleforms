@@ -6222,7 +6222,7 @@
           "system"
         ],
         "summary": "The paths and the hosts requested (Network page)",
-        "description": "Those of a period, the most requested first, 1000 at most. Requires settings access or showObservability.",
+        "description": "Those of a period by the hour, the latest first and in it the most requested, 5000 at most. Requires settings access or showObservability.",
         "security": [
           {
             "bearerAuth": []
@@ -6266,6 +6266,11 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The hour's start"
+                          },
                           "way": {
                             "type": "string",
                             "enum": [

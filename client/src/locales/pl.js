@@ -968,7 +968,6 @@ export default {
     busy: 'Czas powyżej 90%',
     appShare: 'Udział AnsibleForms',
     node: 'Węzeł',
-    hour: 'Godzina',
     highestAt: 'Najwyższe o',
     allDays: 'Wszystkie dni',
     nothingYet: 'Nic jeszcze nie zmierzono.',
