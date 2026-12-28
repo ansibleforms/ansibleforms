@@ -36,6 +36,7 @@ import { waitForDatabase } from './init/index.js';
 import { runWorker, stopLostWorker } from './init/worker.js';
 import { startCluster } from './init/cluster.js';
 import { startCapacitySamples } from './lib/capacity.js';
+import { startCapacityHistory } from './lib/capacityHistory.js';
 import Schema, { SCHEMA_MANIFEST } from './models/schema.model.js';
 import mysql from './models/db.model.js';
 import { missingFromManifest } from './lib/schemaCompleteness.js';
@@ -139,6 +140,7 @@ export async function startApp(){
   if (!worker) await (await import('./models/repository.model.js')).default.refreshPaths();
   // the jobs on each runner counted for the observability : once the schema is there to read them from
   startCapacitySamples();
+  startCapacityHistory();
   await ansibleforms.load(app);
 
   if (getExpressionMode() === 'legacy') {

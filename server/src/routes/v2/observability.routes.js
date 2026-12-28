@@ -22,6 +22,8 @@ router.get('/summary', summaryController.get);
 router.get('/resources', resourcesController.get);
 // the jobs each runner runs out of its slots, and those waiting (the observability's runners)
 router.get('/capacity', capacityController.get);
+// the same by the hour, for their last days
+router.get('/capacity/hours', capacityController.hours);
 // the controller nodes, the runners and the builders (Observability > Overview > Topology)
 router.get('/topology', topologyController.get);
 // what the jobs changed and what failed on which host, and the notifications sent (Observability >

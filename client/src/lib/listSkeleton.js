@@ -447,26 +447,27 @@ export const LIST_COLUMNS = {
     { width: 125, head: 54, kind: 'pill', cell: 91 },
     { kind: 'spacer' },
   ],
-  // Hour, Average, Highest, Highest At, Time Above 90%, - (the Resources pages with one node)
+  // Time, Average, Highest, Highest At, Time Above 90%, - (the Resources pages with one node)
   compute: [
-    { width: 118, head: 44, cell: 83, keep: true },
+    { width: 242, head: 33, cell: 207, keep: true },
     { width: 122, head: 71, cell: 46, align: 'end', keep: true },
     { width: 138, head: 67, cell: 46, align: 'end', keep: true },
-    { width: 153, head: 92, cell: 83, keep: true },
+    { width: 246, head: 92, cell: 207, keep: true },
     { width: 194, head: 133, cell: 19, align: 'end', keep: true },
     { kind: 'spacer' },
   ],
   // the same, AnsibleForms Share last
   memory: [
-    { width: 118, head: 44, cell: 83, keep: true },
+    { width: 242, head: 33, cell: 207, keep: true },
     { width: 122, head: 71, cell: 56, align: 'end', keep: true },
     { width: 138, head: 67, cell: 56, align: 'end', keep: true },
-    { width: 153, head: 92, cell: 83, keep: true },
+    { width: 246, head: 92, cell: 207, keep: true },
     { width: 239, head: 178, cell: 30, align: 'end', keep: true },
     { kind: 'spacer' },
   ],
-  // Path Or Host, Direction, Requests, Failed, Average Time, -
+  // Time, Path Or Host, Direction, Requests, Failed, Average Time, -
   network: [
+    { width: 242, head: 33, cell: 207, keep: true },
     { width: 420, head: 114, cell: 260 },
     { width: 135, head: 84, cell: 66, keep: true },
     { width: 132, head: 81, cell: 30, align: 'end', keep: true },
@@ -474,15 +475,37 @@ export const LIST_COLUMNS = {
     { width: 185, head: 114, cell: 40, align: 'end', keep: true },
     { kind: 'spacer' },
   ],
-  // Folder, Size, Share Of Disk, Free Space, Files, Last Change, Path, -
+  // Last Change, Folder, Size, Share Of Disk, Free Space, Files, Path, -
   storage: [
+    { width: 246, head: 88, cell: 207, keep: true },
     { width: 190, head: 50, cell: 90 },
     { width: 110, head: 32, cell: 70, align: 'end', keep: true },
     { width: 142, head: 98, cell: 45, align: 'end', keep: true },
     { width: 128, head: 84, cell: 75, align: 'end', keep: true },
     { width: 84, head: 34, cell: 30, align: 'end', keep: true },
-    { width: 246, head: 88, cell: 207, keep: true },
     { width: 420, head: 32, cell: 380 },
+    { kind: 'spacer' },
+  ],
+  // Time, Runner, Most At Once, Time With Jobs Waiting, Time Disconnected, Finished Jobs, Failed, -
+  'runner-hours': [
+    { width: 242, head: 33, cell: 207, keep: true },
+    { width: 130, head: 55, cell: 70 },
+    { width: 167, head: 112, cell: 46, align: 'end', keep: true },
+    { width: 261, head: 196, cell: 19, align: 'end', keep: true },
+    { width: 225, head: 160, cell: 19, align: 'end', keep: true },
+    { width: 177, head: 112, cell: 10, align: 'end', keep: true },
+    { width: 114, head: 53, cell: 10, align: 'end', keep: true },
+    { kind: 'spacer' },
+  ],
+  // Time, Builder, Most At Once, Time With Jobs Waiting, Time Disconnected, Finished Jobs, Failed, -
+  'builder-hours': [
+    { width: 242, head: 33, cell: 207, keep: true },
+    { width: 130, head: 60, cell: 90 },
+    { width: 167, head: 112, cell: 46, align: 'end', keep: true },
+    { width: 261, head: 196, cell: 19, align: 'end', keep: true },
+    { width: 225, head: 160, cell: 19, align: 'end', keep: true },
+    { width: 177, head: 112, cell: 10, align: 'end', keep: true },
+    { width: 114, head: 53, cell: 10, align: 'end', keep: true },
     { kind: 'spacer' },
   ],
   // -, Host Entry, -, -
@@ -505,9 +528,6 @@ const FIRST_TIME = {
   'topology/builders': 1,
   'topology/controllers': 1,
   'topology/runners': 3,
-  // the observability's Runners and Builders : a card for each one
-  'capacity-runners': 3,
-  'capacity-builders': 1,
   // the Summary : nothing to look at, its lists full
   tokens: 1,
   'ssh/known-hosts': Infinity,

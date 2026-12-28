@@ -1,8 +1,9 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  AppUsageHistory : a page of Observability > Resources with    */
-/*  what is kept (Compute, Memory, Network) : what is used now    */
+/*  AppUsageHistory : a page of Observability > Resources or      */
+/*  Connections with what is kept (Compute, Memory, Network,      */
+/*  Runners, Builders) : what is used now                         */
 /*  and today's figures against the day before, the last days as  */
 /*  a chart and a table of the day. A day clicked shows its own   */
 /*  figures, hours and table, the one of now dimmed ; All days,   */
