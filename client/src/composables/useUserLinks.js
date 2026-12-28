@@ -21,6 +21,8 @@ import { PILL, pill } from '@/lib/tableCells';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
 import { scheduleCell } from '@/lib/scheduleCell';
+import { UNITS } from '@/lib/columnFilter';
+import { useStatusText } from '@/composables/useStatusText';
 
 // the latest jobs and audit entries a tab shows
 const JOBS_SHOWN = 100;
@@ -43,6 +45,7 @@ const OUTCOME_PILLS = { success: PILL.green, failure: PILL.red, denied: PILL.amb
  */
 export function useUserLinks(who) {
   const { t, te } = useI18n();
+  const statusText = useStatusText();
   const allJobs = ref([]);
   const allStoredJobs = ref([]);
   const allSchedules = ref([]);
@@ -136,12 +139,19 @@ export function useUserLinks(who) {
   }
 
   const jobColumns = computed(() => [
-    { key: 'id', label: t('settings.linked.job'), keep: true, class: 'text-end', value: (j) => `#${j.id}` },
+    {
+      key: 'id',
+      label: t('settings.linked.job'),
+      keep: true,
+      class: 'text-end',
+      value: (j) => `#${j.id}`,
+      unit: UNITS.plain,
+    },
     // a step : its own name, as the jobs list shows its steps under their job
     { key: 'form', label: t('settings.fields.form'), value: (j) => (j.parent_id ? j.target : j.form) },
     // its type, as the jobs list shows it (a job without one is a playbook's : ansible)
     { key: 'job_type', label: t('jobs.jobType'), keep: true, value: (j) => j.job_type || 'ansible' },
-    { key: 'status', label: t('settings.linked.status'), keep: true },
+    { key: 'status', label: t('settings.linked.status'), keep: true, filterText: (j) => statusText(j.status) },
     { key: 'start', label: t('jobs.startTime'), keep: true, value: (j) => j.start && Time.format(j.start) },
     { key: 'end', label: t('jobs.endTime'), keep: true, value: (j) => j.end && Time.format(j.end) },
     // how long it ran, as the jobs page says it (a running one : until the tab was loaded), to the
@@ -152,6 +162,8 @@ export function useUserLinks(who) {
       keep: true,
       class: 'text-end',
       value: (j) => formatDuration(durationSeconds(j)),
+      sortValue: (j) => durationSeconds(j) ?? -1,
+      unit: UNITS.minutes,
     },
   ]);
   const storedJobColumns = computed(() => [
@@ -180,6 +192,7 @@ export function useUserLinks(who) {
       key: 'next_run',
       label: t('settings.schedules.nextRunColumn'),
       value: (s) => nextRunOf(s) && Helpers.formatServerDate(nextRunOf(s)),
+      sortValue: nextRunOf,
     },
   ]);
   const activityColumns = computed(() => [

@@ -140,7 +140,8 @@ test('a day picked in the chart and a row picked in the table', async ({ page })
   await expect(page.locator('.af-days-bar')).toHaveCount(1);
   await expect(rows).toHaveCount(2);
   // a sort keeps it
-  await page.getByRole('button', { name: 'Host', exact: true }).click();
+  await page.locator('th.af-col-head', { hasText: 'Host' }).first().click();
+  await page.getByRole('button', { name: 'Sort A to Z' }).click();
   await expect(figures).toHaveText(['1', '1', '1', '1']);
   await page.keyboard.press('Escape');
   await expect(page.locator('.af-days-bar')).toHaveCount(2);

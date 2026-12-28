@@ -28,8 +28,11 @@ import { useRouteTab } from '@/composables/useRouteTab';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useAppStore } from '@/stores/app';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
+import { UNITS } from '@/lib/columnFilter';
+import { useStatusText } from '@/composables/useStatusText';
 
 const { t } = useI18n();
+const statusText = useStatusText();
 const route = useRoute();
 const router = useRouter();
 const store = useAppStore();
@@ -161,10 +164,16 @@ const builds = computed(() =>
 const buildColumns = computed(() => [
   { key: 'image', label: t('settings.builders.image') },
   { key: 'ref', label: t('settings.builders.reference') },
-  { key: 'started', label: t('jobs.startTime') },
-  { key: 'ended', label: t('jobs.endTime') },
-  { key: 'duration', label: t('jobs.duration'), class: 'text-end' },
-  { key: 'status', label: t('jobs.status') },
+  { key: 'started', label: t('jobs.startTime'), sortValue: (b) => b.start || '' },
+  { key: 'ended', label: t('jobs.endTime'), sortValue: (b) => b.end || '' },
+  {
+    key: 'duration',
+    label: t('jobs.duration'),
+    class: 'text-end',
+    sortValue: (b) => durationSeconds(b) ?? -1,
+    unit: UNITS.minutes,
+  },
+  { key: 'status', label: t('jobs.status'), filterText: (b) => statusText(b.status) },
 ]);
 
 /** Reads the builds (jobs of type build) : a failure leaves the tab empty. */

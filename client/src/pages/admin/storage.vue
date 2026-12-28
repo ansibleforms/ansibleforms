@@ -15,6 +15,7 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import Helpers from '@/lib/Helpers';
 import Time from '@/lib/Time';
+import { UNITS } from '@/lib/columnFilter';
 import { rememberListRows } from '@/lib/listSkeleton';
 import { tableSkeleton } from '@/lib/pageSkeleton';
 import { diskByDay, measuredBefore } from '@/lib/diskHistory';
@@ -125,13 +126,14 @@ const figures = computed(() => {
 // ─── the folders ──────────────────────────────────────────────────────────────
 
 // a column of numbers : shown in words, sorted by the number
-const figure = (key, label, value) => ({
+const figure = (key, label, value, unit) => ({
   key,
   label,
   keep: true,
   class: 'text-end',
   value: (f) => (f[key] === null ? '' : value(f)),
   sortValue: (f) => f[key] ?? -1,
+  unit,
 });
 const columns = computed(() => [
   {
@@ -142,11 +144,14 @@ const columns = computed(() => [
     sortValue: (f) => Date.parse(f.changedAt) || 0,
   },
   { key: 'name', label: t('storagePage.folder') },
-  figure('bytes', t('storagePage.size'), (f) => Helpers.humanFileSize(f.bytes)),
+  figure('bytes', t('storagePage.size'), (f) => Helpers.humanFileSize(f.bytes), UNITS.megabytes),
   // (sorted by the bytes, finer than its tenths)
-  { ...figure('diskPercent', t('storagePage.share'), shareOf), sortValue: (f) => f.bytes / (f.diskBytes || Infinity) },
-  figure('freeBytes', t('storagePage.free'), (f) => Helpers.humanFileSize(f.freeBytes)),
-  figure('files', t('storagePage.files'), (f) => number(f.files)),
+  {
+    ...figure('diskPercent', t('storagePage.share'), shareOf, UNITS.ratio),
+    sortValue: (f) => f.bytes / (f.diskBytes || Infinity),
+  },
+  figure('freeBytes', t('storagePage.free'), (f) => Helpers.humanFileSize(f.freeBytes), UNITS.megabytes),
+  figure('files', t('storagePage.files'), (f) => number(f.files), UNITS.plain),
   { key: 'path', label: t('storagePage.path') },
 ]);
 </script>

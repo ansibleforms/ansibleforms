@@ -47,9 +47,12 @@ import { cronValidationMessage } from '@/config/cron';
 import { tableMatches } from '@/lib/recordSearch';
 import { statusPill } from '@/config/settings';
 import { taskName, taskDescription, taskTiming, runDuration, runLauncher } from '@/lib/systemTasks';
+import { UNITS } from '@/lib/columnFilter';
+import { useStatusText } from '@/composables/useStatusText';
 import BsSwitch from '@/components/BsSwitch.vue';
 
 const { t, locale } = useI18n();
+const statusText = useStatusText();
 const route = useRoute();
 const router = useRouter();
 const authenticated = ref(false);
@@ -326,8 +329,10 @@ const runColumns = computed(() => [
     keep: true,
     class: 'text-end',
     value: (r) => runDuration(r.duration_ms),
+    sortValue: (r) => r.duration_ms ?? -1,
+    unit: UNITS.seconds,
   },
-  { key: 'outcome', label: t('settings.fields.status'), keep: true },
+  { key: 'outcome', label: t('settings.fields.status'), keep: true, filterText: (r) => statusText(r.outcome) },
   { key: 'result', label: t('jobs.system.result') },
   { key: 'node', label: t('jobs.system.node') },
 ]);

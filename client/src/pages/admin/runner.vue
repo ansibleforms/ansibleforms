@@ -41,12 +41,15 @@ import { useFormLinks } from '@/composables/useFormLinks';
 import { formPath } from '@/lib/formsPath';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
+import { UNITS } from '@/lib/columnFilter';
+import { useStatusText } from '@/composables/useStatusText';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { reloadKeepingEdits } from '@/lib/keepEdits';
 import { askConfirm } from '@/lib/confirmPrompt';
 import BsSwitch from '@/components/BsSwitch.vue';
 
 const { t } = useI18n();
+const statusText = useStatusText();
 
 /** Copies the runner's image, to start it from it where it runs. */
 async function copyImage() {
@@ -264,7 +267,14 @@ const JOBS_SHOWN = 100;
 const jobs = ref([]);
 const runnerJobs = computed(() => jobs.value.filter((j) => !j.parent_id));
 const jobColumns = computed(() => [
-  { key: 'id', label: t('settings.linked.job'), keep: true, class: 'text-end', value: (j) => `#${j.id}` },
+  {
+    key: 'id',
+    label: t('settings.linked.job'),
+    keep: true,
+    class: 'text-end',
+    value: (j) => `#${j.id}`,
+    unit: UNITS.plain,
+  },
   { key: 'form', label: t('settings.fields.form') },
   // its times as the jobs page shows them (the server sends them in its own zone)
   { key: 'start', label: t('jobs.startTime'), keep: true, value: (j) => j.start && Time.format(j.start) },
@@ -277,8 +287,10 @@ const jobColumns = computed(() => [
     keep: true,
     class: 'text-end',
     value: (j) => formatDuration(durationSeconds(j)),
+    sortValue: (j) => durationSeconds(j) ?? -1,
+    unit: UNITS.minutes,
   },
-  { key: 'status', label: t('settings.linked.status'), keep: true },
+  { key: 'status', label: t('settings.linked.status'), keep: true, filterText: (j) => statusText(j.status) },
 ]);
 
 /**

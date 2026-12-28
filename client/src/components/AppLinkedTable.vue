@@ -53,6 +53,7 @@ import { ref, computed, inject, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useCellPopovers } from '@/composables/useCellPopovers';
+import { useColumnMenus } from '@/composables/useColumnMenus';
 import { csvCell, isSortable, compareRows } from '@/lib/dataTable';
 import { cellText } from '@/lib/recordSearch';
 import { EMPTY_CELL, orEmpty } from '@/lib/tableCells';
@@ -90,28 +91,28 @@ const endFrom = computed(() => shownColumns.value.find((c) => c.end)?.key || nul
 // a cell's plain text : its column's html() without the tags, its value(), or its field ; the
 // record pages' search reads the same (lib/recordSearch.js), so a tab matches by what it shows
 const plain = cellText;
-// the order : a named column's header clicked sorts by it, A to Z, again Z to A (lib/dataTable.js)
-const sortKey = ref(null);
-const sortDir = ref(1);
-/**
- * Sorts by a column : the same one again turns the order round.
- *
- * Args:
- *   col (object): the column whose header was clicked.
- */
-function toggleSort(col) {
-  if (!isSortable(col)) return;
-  if (sortKey.value === col.key) sortDir.value = -sortDir.value;
-  else {
-    sortKey.value = col.key;
-    sortDir.value = 1;
-  }
-}
-const filteredRows = computed(() => {
+// each column's menu, opened by its header : its order and its filter (composables/useColumnMenus.js)
+const {
+  sortKey,
+  sortDir,
+  menu: columnMenu,
+  headOf,
+  filterRows,
+  isColumnFiltered,
+} = useColumnMenus({
+  columns: () => shownColumns.value,
+  rows: () => searchedRows.value,
+  textOf: (row, col) => plain(col, row),
+});
+// the rows the search keeps, then those the columns' filters do, in the order asked
+const searchedRows = computed(() => {
   const q = (props.search ?? filter.value).trim().toLowerCase();
-  const rows = q
+  return q
     ? props.rows.filter((row) => props.columns.some((col) => plain(col, row).toLowerCase().includes(q)))
     : props.rows;
+});
+const filteredRows = computed(() => {
+  const rows = filterRows(searchedRows.value);
   const col = props.columns.find((c) => c.key === sortKey.value);
   return col ? [...rows].sort((a, b) => compareRows(a, b, col, sortDir.value, (r, c) => plain(c, r))) : rows;
 });
@@ -335,6 +336,8 @@ function text(col, row) {
       </div>
     </div>
   </Teleport>
+  <!-- the menu of the column whose header was clicked -->
+  <AppColumnMenu v-if="columnMenu" v-bind="columnMenu" />
   <!-- always a table, as every list : none linked, its note in it -->
   <div class="af-table-frame">
     <table v-fit-columns class="table af-table" @mouseover="onCellHover">
@@ -355,21 +358,13 @@ function text(col, row) {
             <th v-if="children && col.key === childrenBefore" class="af-expand-col"></th>
             <!-- the room left, before the columns held at the right edge (end) -->
             <th v-if="col.key === endFrom" class="af-fit-spacer"></th>
-            <th
-              :class="[col.class, { 'bs-dt-sortable': isSortable(col) }]"
-              :data-fit-keep="col.keep ? '' : null"
-              :role="isSortable(col) ? 'button' : null"
-              @click="toggleSort(col)"
-            >
+            <th v-bind="headOf(col)" :class="col.class" :data-fit-keep="col.keep ? '' : null">
               {{ col.label }}
-              <!-- its order : the arrow of the one sorted by, the pair greyed on the others -->
-              <span v-if="isSortable(col)" class="text-muted ms-1 af-sort-icon">
-                <FaIcon v-if="sortKey === col.key" :icon="sortDir === 1 ? 'sort-up' : 'sort-down'" /><FaIcon
-                  v-else
-                  icon="sort"
-                  class="opacity-25"
-                />
-              </span>
+              <AppColumnIcons
+                v-if="isSortable(col)"
+                :dir="sortKey === col.key ? sortDir : 0"
+                :filtered="isColumnFiltered(col)"
+              />
             </th>
           </template>
           <!-- the room left, after the last column (v-fit-columns) ; before the end ones, if any -->
@@ -485,13 +480,5 @@ function text(col, row) {
 .af-table tbody tr.af-row-picked > td,
 .af-table tbody tr.af-row-picked:hover > td {
   background: color-mix(in srgb, var(--bs-body-color) 15%, var(--bs-body-bg)) !important;
-}
-/* a header that sorts : the pointer, and its arrows small as every list's */
-.bs-dt-sortable {
-  cursor: pointer;
-  user-select: none;
-}
-.af-sort-icon {
-  font-size: 0.7em;
 }
 </style>

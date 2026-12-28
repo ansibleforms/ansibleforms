@@ -17,6 +17,7 @@
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Time from '@/lib/Time';
+import { UNITS } from '@/lib/columnFilter';
 import { capacityIn } from '@/lib/capacityDays';
 import { OUTCOMES, outcomeParts, successRate } from '@/lib/insights';
 import { formatDuration } from '@/lib/jobTime';
@@ -155,13 +156,14 @@ const rows = computed(() =>
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.runner.localeCompare(b.runner)),
 );
 // a column of numbers : empty when it is not known
-const count = (key, label, text, known = () => true) => ({
+const count = (key, label, text, known = () => true, unit = UNITS.plain) => ({
   key,
   label,
   keep: true,
   class: 'text-end',
   value: (r) => (known(r) ? text(r[key], r) : ''),
   sortValue: (r) => (known(r) ? r[key] : -1),
+  unit,
 });
 const columns = computed(() => [
   {
@@ -178,8 +180,8 @@ const columns = computed(() => [
     (n, r) => outOf(n, r.maxJobs),
     (r) => r.minutes,
   ),
-  count('waitingMinutes', t('capacityPage.waited'), minutes, (r) => r.minutes),
-  count('downMinutes', t('capacityPage.down'), minutes, (r) => r.downMinutes !== null),
+  count('waitingMinutes', t('capacityPage.waited'), minutes, (r) => r.minutes, UNITS.wholeMinutes),
+  count('downMinutes', t('capacityPage.down'), minutes, (r) => r.downMinutes !== null, UNITS.wholeMinutes),
   count('finished', t('capacityPage.finished'), number),
   count('failed', t('statisticsPage.failed'), number),
 ]);
