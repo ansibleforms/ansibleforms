@@ -996,10 +996,14 @@ export default {
     full: 'Vol',
     disconnected: 'Niet verbonden',
     waiting: 'Wachtend: {n}',
-    failed: 'Mislukt (24 u): {n} / {total}',
-    history: 'Lopend en wachtend',
-    jobs: 'Jobs: {n}',
     failedLoad: 'Kan de capaciteit niet laden',
+    now: 'Nu lopend',
+    most: 'Hoogste tegelijk',
+    finished: 'Voltooide jobs',
+    waited: 'Tijd met wachtende jobs',
+    down: 'Tijd niet verbonden',
+    perDay: 'Voltooide jobs per dag',
+    perHour: 'Voltooide jobs per uur',
   },
   logo: {
     title: 'Eigen logo',
@@ -1036,6 +1040,19 @@ export default {
     invalidType: 'Niet-ondersteund afbeeldingstype, gebruik PNG, ICO, SVG, WEBP, GIF of JPEG.',
     tooLarge: 'Afbeelding te groot, maximaal 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Periode',
+    lastDays: 'Laatste {n} dagen',
+    lastRows: 'Alleen de laatste {n} worden getoond. Kies een kortere periode voor de andere.',
+    hosts: 'Hosts',
+    jobs: 'Jobs',
+    forms: 'Formulieren',
+    versus: 't.o.v. vorige',
+    points: '{n} ptn',
+    before: 'Vorige {n} dagen: {value}',
+    noPrevious: 'De vorige periode is niet volledig bewaard',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1049,6 +1066,23 @@ export default {
     cacheMismatchTitle: 'Er staat een nieuwere versie klaar',
     cacheMismatchMsg:
       'Deze pagina draait nog een oudere build dan de server. Herlaad de pagina om de nieuwe versie te krijgen.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Hoofdthread',
+    heap: 'JavaScript-heap',
+    average: 'Gemiddelde',
+    highest: 'Hoogste',
+    load: 'Belasting (1 / 5 / 15 min)',
+    since: 'Actief sinds',
+    swap: 'Swap gebruikt',
+    busy: 'Tijd boven 90%',
+    appShare: 'Deel AnsibleForms',
+    node: 'Node',
+    highestAt: 'Hoogste om',
+    allDays: 'Alle dagen',
+    nothingYet: 'Er is nog niets gemeten.',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
@@ -1105,6 +1139,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'Gekopieerd naar het klembord',
     copyFailed: 'Kopiëren naar het klembord is mislukt: {error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Formulierruns',
+    description: 'Hoe vaak elk formulier draait, hoeveel runs slagen en hoe lang ze duren.',
+    runs: 'Runs',
+    successRate: 'Slagingspercentage',
+    failedRuns: 'Mislukte runs',
+    averageDuration: 'Gemiddelde duur',
+    averageWait: 'Gemiddelde wachttijd',
+    perDay: 'Runs per dag',
+    succeeded: 'Geslaagd',
+    failed: 'Mislukt',
+    longest: 'Langste',
+    users: 'Gebruikers',
+    topUser: 'Meest gestart door',
+    lastRun: 'Laatste run',
+    empty: 'Er is geen job geëindigd in deze periode.',
+    failedLoad: 'Kan de statistieken niet laden',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

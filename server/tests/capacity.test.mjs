@@ -4,12 +4,11 @@ import assert from "node:assert/strict";
 
 let topology;
 let open;
-let ended;
 vi.mock("../src/lib/topology.js", () => ({ describeTopology: async () => topology }));
 vi.mock("../src/models/db.model.js", () => ({
-  default: { do: async (sql) => (/status='running'/.test(sql) ? open : ended) },
+  default: { do: async () => open },
 }));
-const { describeCapacity, sample, HISTORY_MS } = await import("../src/lib/capacity.js");
+const { describeCapacity } = await import("../src/lib/capacity.js");
 
 const runner = (name, more = {}) => ({
   id: name, name, description: null, kind: "rte", mode: "outbound", state: "connected", connection: "connected", enabled: true, maxJobs: 10, ...more,
@@ -20,7 +19,6 @@ describe("the runners' capacity", () => {
   beforeEach(() => {
     topology = { runners: [runner("a")], builders: [] };
     open = [];
-    ended = [];
   });
 
   test("12 jobs on 10 slots : 10 running, 2 waiting, full", async () => {
@@ -49,25 +47,9 @@ describe("the runners' capacity", () => {
     assert.deepEqual((await describeCapacity()).runners.map((r) => r.name), ["off"]);
   });
 
-  test("the builders after the runners, the last day's failures counted", async () => {
+  test("the builders after the runners", async () => {
     topology.builders = [runner("b", { kind: "builder" })];
-    ended = [{ runner: "a", jobs: 42, failed: "3" }];
     const { runners } = await describeCapacity();
-    assert.deepEqual(runners.map((r) => [r.name, r.ended, r.failed]), [["a", 42, 3], ["b", 0, 0]]);
-  });
-
-  test("the last hour : the samples, then now ; the older ones gone", async () => {
-    vi.useFakeTimers();
-    try {
-      open = [{ runner: "a", jobs: 4, unclaimed: "0" }];
-      await sample();
-      open = [];
-      assert.deepEqual((await one("a")).history.map((h) => h.jobs), [4, 0]);
-      vi.advanceTimersByTime(HISTORY_MS + 1000);
-      await sample();
-      assert.deepEqual((await one("a")).history.map((h) => h.jobs), [0, 0]);
-    } finally {
-      vi.useRealTimers();
-    }
+    assert.deepEqual(runners.map((r) => r.name), ["a", "b"]);
   });
 });

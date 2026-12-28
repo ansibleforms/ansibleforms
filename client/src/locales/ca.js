@@ -996,10 +996,14 @@ export default {
     full: 'Ple',
     disconnected: 'Desconnectat',
     waiting: 'En espera: {n}',
-    failed: 'Fallides (24 h): {n} / {total}',
-    history: 'En curs i en espera',
-    jobs: 'Tasques: {n}',
     failedLoad: "No s'ha pogut carregar la capacitat",
+    now: 'En curs',
+    most: 'Màxim alhora',
+    finished: 'Tasques acabades',
+    waited: 'Temps amb espera',
+    down: 'Temps desconnectat',
+    perDay: 'Tasques acabades per dia',
+    perHour: 'Tasques acabades per hora',
   },
   logo: {
     title: 'Logotip personalitzat',
@@ -1036,6 +1040,19 @@ export default {
     invalidType: "Tipus d'imatge no compatible, utilitza PNG, ICO, SVG, WEBP, GIF o JPEG.",
     tooLarge: 'Imatge massa gran, la mida màxima és 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Període',
+    lastDays: 'Últims {n} dies',
+    lastRows: 'Només es mostren els últims {n}. Trieu un període més curt per veure els altres.',
+    hosts: 'Hosts',
+    jobs: 'Tasques',
+    forms: 'Formularis',
+    versus: 'vs anterior',
+    points: '{n} pts',
+    before: '{n} dies anteriors: {value}',
+    noPrevious: 'El període anterior no es conserva sencer',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1049,6 +1066,23 @@ export default {
     cacheMismatchTitle: "S'ha desplegat una versió més nova",
     cacheMismatchMsg:
       'Aquesta pàgina encara executa una compilació més antiga que la del servidor. Torna a carregar la pàgina per obtenir la versió nova.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Fil principal',
+    heap: 'Heap de JavaScript',
+    average: 'Mitjana',
+    highest: 'Màxim',
+    load: 'Càrrega (1 / 5 / 15 min)',
+    since: 'En marxa des de',
+    swap: 'Swap usat',
+    busy: 'Temps > 90 %',
+    appShare: "Part d'AnsibleForms",
+    node: 'Node',
+    highestAt: 'Màxim a les',
+    allDays: 'Tots els dies',
+    nothingYet: "Encara no s'ha mesurat res.",
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
@@ -1105,6 +1139,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'Copiat al porta-retalls',
     copyFailed: "No s'ha pogut copiar al porta-retalls: {error}",
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Execucions de formularis',
+    description: "Quantes vegades s'executa cada formulari, quantes acaba bé i quant triga.",
+    runs: 'Execucions',
+    successRate: "Taxa d'èxit",
+    failedRuns: 'Execucions fallides',
+    averageDuration: 'Durada mitjana',
+    averageWait: 'Espera mitjana',
+    perDay: 'Execucions per dia',
+    succeeded: 'Correctes',
+    failed: 'Fallides',
+    longest: 'La més llarga',
+    users: 'Usuaris',
+    topUser: 'Més llançat per',
+    lastRun: 'Última execució',
+    empty: 'Cap tasca ha acabat en aquest període.',
+    failedLoad: "No s'han pogut carregar les estadístiques",
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

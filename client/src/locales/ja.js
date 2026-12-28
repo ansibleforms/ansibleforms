@@ -988,10 +988,14 @@ export default {
     full: '満杯',
     disconnected: '切断',
     waiting: '待機中: {n}',
-    failed: '失敗 (24 時間): {n} / {total}',
-    history: '実行中と待機中',
-    jobs: 'ジョブ: {n}',
     failedLoad: 'キャパシティを読み込めませんでした',
+    now: '実行中',
+    most: '最大同時実行数',
+    finished: '終了したジョブ',
+    waited: '待機が発生した時間',
+    down: '切断時間',
+    perDay: '1日ごとの終了ジョブ',
+    perHour: '1時間ごとの終了ジョブ',
   },
   logo: {
     title: 'カスタムロゴ',
@@ -1028,6 +1032,19 @@ export default {
     invalidType: 'サポートされていない画像形式です。PNG、ICO、SVG、WEBP、GIF、JPEG を使用してください。',
     tooLarge: '画像が大きすぎます。最大 256 KB です。',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: '期間',
+    lastDays: '過去 {n} 日間',
+    lastRows: '最新の {n} 件のみ表示しています。残りは短い期間を選んでください。',
+    hosts: 'ホスト',
+    jobs: 'ジョブ',
+    forms: 'フォーム',
+    versus: '前期間比',
+    points: '{n} ポイント',
+    before: '前の {n} 日間: {value}',
+    noPrevious: '前の期間のデータがすべては残っていません',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1041,6 +1058,23 @@ export default {
     cacheMismatchTitle: '新しいバージョンがデプロイされています',
     cacheMismatchMsg:
       'このページはサーバーより古いビルドで動作しています。ページを再読み込みして新しいバージョンを取得してください。',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'メインスレッド',
+    heap: 'JavaScript ヒープ',
+    average: '平均',
+    highest: '最大',
+    load: '負荷 (1 / 5 / 15 分)',
+    since: '起動日時',
+    swap: 'スワップ使用量',
+    busy: '90% 超の時間',
+    appShare: 'AnsibleForms の割合',
+    node: 'ノード',
+    highestAt: '最大の時刻',
+    allDays: 'すべての日',
+    nothingYet: 'まだ測定されていません。',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
@@ -1097,6 +1131,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'クリップボードにコピーしました',
     copyFailed: 'クリップボードにコピーできませんでした: {error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'フォームの実行',
+    description: '各フォームの実行回数、成功率、所要時間を表示します。',
+    runs: '実行回数',
+    successRate: '成功率',
+    failedRuns: '失敗した実行',
+    averageDuration: '平均所要時間',
+    averageWait: '平均待ち時間',
+    perDay: '1 日あたりの実行回数',
+    succeeded: '成功',
+    failed: '失敗',
+    longest: '最長',
+    users: 'ユーザー数',
+    topUser: '最多の実行者',
+    lastRun: '最終実行',
+    empty: 'この期間に終了したジョブはありません。',
+    failedLoad: '統計を読み込めませんでした',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

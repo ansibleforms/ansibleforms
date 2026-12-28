@@ -998,10 +998,14 @@ export default {
     full: 'Complet',
     disconnected: 'Déconnecté',
     waiting: 'En attente : {n}',
-    failed: 'Échecs (24 h) : {n} / {total}',
-    history: 'En cours et en attente',
-    jobs: 'Jobs : {n}',
     failedLoad: 'Échec du chargement de la capacité',
+    now: 'En cours',
+    most: 'Maximum simultané',
+    finished: 'Jobs terminés',
+    waited: 'Temps avec attente',
+    down: 'Temps déconnecté',
+    perDay: 'Jobs terminés par jour',
+    perHour: 'Jobs terminés par heure',
   },
   logo: {
     title: 'Logo personnalisé',
@@ -1038,6 +1042,19 @@ export default {
     invalidType: "Type d'image non pris en charge, utilisez PNG, ICO, SVG, WEBP, GIF ou JPEG.",
     tooLarge: 'Image trop grande, 256 Ko au maximum.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Période',
+    lastDays: '{n} derniers jours',
+    lastRows: 'Seuls les {n} derniers sont affichés. Choisissez une période plus courte pour les autres.',
+    hosts: 'Hôtes',
+    jobs: 'Jobs',
+    forms: 'Formulaires',
+    versus: 'vs précédent',
+    points: '{n} pts',
+    before: '{n} jours précédents : {value}',
+    noPrevious: "La période précédente n'est pas conservée en entier",
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1051,6 +1068,23 @@ export default {
     cacheMismatchTitle: 'Une version plus récente est déployée',
     cacheMismatchMsg:
       'Cette page utilise encore une build plus ancienne que le serveur. Rechargez la page pour obtenir la nouvelle version.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Thread principal',
+    heap: 'Tas JavaScript',
+    average: 'Moyenne',
+    highest: 'Maximum',
+    load: 'Charge (1 / 5 / 15 min)',
+    since: 'Démarré le',
+    swap: 'Swap utilisé',
+    busy: 'Temps > 90 %',
+    appShare: "Part d'AnsibleForms",
+    node: 'Nœud',
+    highestAt: 'Maximum à',
+    allDays: 'Tous les jours',
+    nothingYet: "Rien n'a encore été mesuré.",
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
@@ -1107,6 +1141,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: 'Copié dans le presse-papiers',
     copyFailed: 'Impossible de copier dans le presse-papiers : {error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Exécutions de formulaires',
+    description: "Combien de fois chaque formulaire s'exécute, ses réussites et sa durée.",
+    runs: 'Exécutions',
+    successRate: 'Taux de réussite',
+    failedRuns: 'Exécutions en échec',
+    averageDuration: 'Durée moyenne',
+    averageWait: 'Attente moyenne',
+    perDay: 'Exécutions par jour',
+    succeeded: 'Réussies',
+    failed: 'En échec',
+    longest: 'La plus longue',
+    users: 'Utilisateurs',
+    topUser: 'Surtout lancé par',
+    lastRun: 'Dernière exécution',
+    empty: "Aucun job ne s'est terminé sur cette période.",
+    failedLoad: 'Échec du chargement des statistiques',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {

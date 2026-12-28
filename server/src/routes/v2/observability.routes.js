@@ -1,9 +1,13 @@
 import express from 'express';
+import capacityHistoryController from '../../controllers/v2/capacityHistory.controller.js';
 const router = express.Router();
 import resourcesController from '../../controllers/v2/resources.controller.js';
 import capacityController from '../../controllers/v2/capacity.controller.js';
 import topologyController from '../../controllers/v2/topology.controller.js';
 import summaryController from '../../controllers/v2/summary.controller.js';
+
+// the runners and the builders by the hour (Observability > Connections)
+router.get('/capacity/hours', capacityHistoryController.hours);
 
 // The Observability pages' own reads, under /api/v2/system beside the maintenance tasks : the mount
 // applies authobj + checkObservabilityMiddleware (see app.js), as they only read ; the tasks, which are

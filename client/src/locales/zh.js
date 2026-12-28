@@ -977,10 +977,14 @@ export default {
     full: '已满',
     disconnected: '已断开',
     waiting: '等待中：{n}',
-    failed: '失败（24 小时）：{n} / {total}',
-    history: '运行中和等待中',
-    jobs: '作业：{n}',
     failedLoad: '加载容量失败',
+    now: '正在运行',
+    most: '最大同时数',
+    finished: '已结束的作业',
+    waited: '有作业等待的时间',
+    down: '断开时间',
+    perDay: '每天结束的作业',
+    perHour: '每小时结束的作业',
   },
   logo: {
     title: '自定义徽标',
@@ -1017,6 +1021,19 @@ export default {
     invalidType: '不支持的图像类型，请使用 PNG、ICO、SVG、WEBP、GIF 或 JPEG。',
     tooLarge: '图像过大，最大 256 KB。',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: '时段',
+    lastDays: '最近 {n} 天',
+    lastRows: '仅显示最近的 {n} 条。要查看其余内容，请选择更短的时段。',
+    hosts: '主机',
+    jobs: '作业',
+    forms: '表单',
+    versus: '较上期',
+    points: '{n} 个百分点',
+    before: '前 {n} 天：{value}',
+    noPrevious: '上一时段的数据未完整保留',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1029,6 +1046,23 @@ export default {
     newVersionDismiss: '忽略',
     cacheMismatchTitle: '已部署新版本',
     cacheMismatchMsg: '此页面运行的构建仍比服务器的旧。请重新加载页面以获取新版本。',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: '主线程',
+    heap: 'JavaScript 堆',
+    average: '平均',
+    highest: '最高',
+    load: '负载（1 / 5 / 15 分钟）',
+    since: '启动时间',
+    swap: '已用交换空间',
+    busy: '超过 90% 的时间',
+    appShare: 'AnsibleForms 占比',
+    node: '节点',
+    highestAt: '最高时刻',
+    allDays: '所有日期',
+    nothingYet: '尚未测量任何数据。',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)
@@ -1085,6 +1119,25 @@ export default {
     // copying to the clipboard, and a record saved by its name
     copied: '已复制到剪贴板',
     copyFailed: '无法复制到剪贴板：{error}',
+  },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: '表单运行',
+    description: '每个表单的运行次数、成功率以及耗时。',
+    runs: '运行次数',
+    successRate: '成功率',
+    failedRuns: '失败的运行',
+    averageDuration: '平均耗时',
+    averageWait: '平均等待',
+    perDay: '每日运行次数',
+    succeeded: '成功',
+    failed: '失败',
+    longest: '最长耗时',
+    users: '用户数',
+    topUser: '主要启动者',
+    lastRun: '上次运行',
+    empty: '此时段内没有结束的作业。',
+    failedLoad: '加载统计信息失败',
   },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {
