@@ -219,6 +219,71 @@ test('a slow answer holds up only what reads it, without a warning', async ({ pa
   await expectRows(page, 3, ['dbn1']);
 });
 
+/**
+ * Opens a stored wizard and stops while it is being restored : the first step's slow answers are held.
+ *
+ * Args:
+ *   page (Page): the page.
+ *
+ * Returns:
+ *   function: lets the slow answers through.
+ */
+async function openHalfRestored(page) {
+  await serveWizard(page);
+  const mine = [{ host: 'mine' }];
+  const drafts = {
+    topology: { prefix: 'db', note: 'n1', hosts: [{ host: 'old1' }], slow: [{ host: 'old' }] },
+    middle: { hosts: [{ host: 'old1' }] },
+    review: { direct: mine, bydefault: mine, chained: mine, slowly: mine, queried: mine },
+  };
+  await page.route('**/api/v2/stored-jobs/7', (route) =>
+    route.fulfill({
+      json: { id: 7, name: 'kept', form_name: NAME, form_data: JSON.stringify({ __wizard__: true, drafts }) },
+    }),
+  );
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  await page.route('**/api/v2/expression*', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto('/form/e2e-wizard?storedJob=7');
+  await expect(input(page, 'Prefix')).toHaveValue('db');
+  return release;
+}
+
+test('a stored wizard follows a change made while it is still restored', async ({ page }) => {
+  const release = await openHalfRestored(page);
+  await input(page, 'Prefix').fill('app');
+  await step(page, 'Review');
+  release();
+  // every table reads the prefix : straight, through another step or through a slow answer
+  for (const index of [0, 1, 2]) await expectRows(page, index, ['app1', 'app2']);
+  await expectRows(page, 3, ['appn1']);
+  await expectRows(page, 5, ['q1', 'q2']);
+});
+
+test('a stored wizard keeps the rows a change made meanwhile does not reach', async ({ page }) => {
+  const release = await openHalfRestored(page);
+  // looked at only : still what was stored
+  await input(page, 'Prefix').click();
+  await input(page, 'Note').fill('n2');
+  await step(page, 'Review');
+  release();
+  // the slow table reads the note ; the hosts of the others come out the same
+  await expectRows(page, 3, ['dbn2']);
+  for (const index of [0, 1, 2]) await expectRows(page, index, ['mine']);
+});
+
+test('a stored wizard opened and only looked at keeps all its rows', async ({ page }) => {
+  const release = await openHalfRestored(page);
+  await input(page, 'Prefix').click();
+  await step(page, 'Review');
+  release();
+  await page.waitForTimeout(SLOW + 1500);
+  for (const index of [0, 1, 2, 3, 5]) await expectRows(page, index, ['mine']);
+});
+
 test('a stored wizard keeps its rows when the earlier step now gives others', async ({ page }) => {
   await serveWizard(page);
   const rows = (...names) => names.map((host) => ({ host }));

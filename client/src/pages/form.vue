@@ -272,7 +272,8 @@ const wizardParentData = computed(() => {
 });
 
 // what each step's AppForm knows of the steps before it (its earlierSteps prop), by step name : their
-// names, and whether what it reads there, or every expression and query of theirs, has its answer
+// names, whether what it reads there, or every expression and query of theirs, has its answer, and whether
+// what it reads comes from a change of the user
 const wizardEarlierSteps = computed(() => {
   const names = wizardSteps.value.filter((step) => !step.isSummary).map((step) => step.name);
   return Object.fromEntries(
@@ -286,6 +287,8 @@ const wizardEarlierSteps = computed(() => {
             paths
               ? paths.map(targetOf).every(({ step, field }) => wizardRefs.value[step]?.isFieldAnswered(field))
               : before.every((step) => wizardRefs.value[step]?.isAnswered),
+          changed: (paths) =>
+            paths.map(targetOf).some(({ step, field }) => !!wizardRefs.value[step]?.isUserChanged(field)),
         },
       ];
     }),
