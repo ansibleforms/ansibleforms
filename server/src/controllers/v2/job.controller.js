@@ -6,6 +6,7 @@ import { workflowNodeData } from '../../lib/workflowNodeData.js';
 import { addRunnerJobLinks } from '../../lib/runnerJobLinks.js';
 import { storedJobOfJob } from '../../lib/storedJobUse.js';
 import { checkAvailability } from '../../lib/checkAvailability.js';
+import { describeFormHistory } from '../../lib/formHistory.js';
 import Form from '../../models/form.model.js';
 import RestResultv2 from '../../models/restResult.model.v2.js';
 import logger from "../../lib/logger.js";
@@ -370,6 +371,29 @@ const getCheckMode = async function(req, res) {
       res.status(status).json(RestResultv2.error(status === 500 ? publicMessage(req, err) : err.message));
     }
 };
+/**
+ * GET /api/v2/job/form-history?form=<name> : how long the form usually takes, how often it succeeds
+ * and its last runs (lib/formHistory.js), for who may open the form.
+ *
+ * Args:
+ *   req (object): the request (query.form, the user).
+ *   res (object): the response : describeFormHistory's answer.
+ */
+const getFormHistory = async function(req, res) {
+    const user = req?.user?.user || {};
+    try {
+      const form = (await Form.load(user.roles, String(req.query.form || ''))).forms?.[0];
+      if (!form) {
+        res.status(404).json(RestResultv2.error('Form not found'));
+        return;
+      }
+      res.status(200).json(RestResultv2.single(await describeFormHistory(user, form.name)));
+    } catch (err) {
+      const status = err.name === 'AccessDeniedError' ? 403 : err.name === 'NotFoundError' ? 404 : 500;
+      if (status === 500) logger.error(`Error reading the history of form ${req.query.form}: ${err.toString()}`);
+      res.status(status).json(RestResultv2.error(status === 500 ? publicMessage(req, err) : err.message));
+    }
+};
 const relaunchJob = async function(req, res) {
 
     // get the form data
@@ -602,6 +626,7 @@ export default {
   relaunchJob,
   getRelaunchOptions,
   getCheckMode,
+  getFormHistory,
   approveJob,
   rejectJob,
   getJobVotes

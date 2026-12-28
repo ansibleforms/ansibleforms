@@ -4208,6 +4208,23 @@ export default {
     },
     jobIdNote: '(Job-ID {id})',
   },
+  // the History button of a form (AppFormHistory)
+  formHistory: {
+    title: 'Verlauf',
+    usual: 'Dauert meist:',
+    lessThanMinute: '< 1 Minute',
+    aboutMinutes: 'etwa {m} min',
+    aboutHours: 'etwa {h} h',
+    aboutTime: 'etwa {h} h {m} min',
+    success: 'Erfolgsquote:',
+    share: '{share} % ({succeeded} von {runs} Ausführungen in den letzten {n} Tagen erfolgreich)',
+    // the jobs kept for ever (a retention of 0) : no days to name
+    shareEver: '{share} % ({succeeded} von {runs} Ausführungen erfolgreich)',
+    last: 'Letzte Ausführungen:',
+    empty: 'Dieses Formular wurde noch nicht ausgeführt.',
+    seeAll: 'Alle Ausführungen in Jobs anzeigen',
+    failedLoad: 'Der Verlauf konnte nicht geladen werden',
+  },
   form: {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: '{name} löschen?',
@@ -4273,17 +4290,11 @@ export default {
     storedJobLoadFailed: 'Der gespeicherte Job konnte nicht geladen werden.',
     showHelp: 'Hilfe anzeigen',
     hideHelp: 'Hilfe ausblenden',
-    showExtravars: 'Extra-Variablen anzeigen',
-    hideExtravars: 'Extra-Variablen ausblenden',
-    showParameters: 'Parameter anzeigen',
-    hideParameters: 'Parameter ausblenden',
     parameters: 'Parameter',
-    showPayload: 'Payload anzeigen',
-    hidePayload: 'Payload ausblenden',
     payload: 'Payload',
     showOutput: 'Ausgabe anzeigen',
     hideOutput: 'Ausgabe ausblenden',
-    reloadForm: 'Dieses Formular neu laden',
+    reloadForm: 'Neu laden',
     loadFromStore: 'Aus Speicher laden',
     saveToStore: 'Im Speicher sichern',
     // a list's new row put in the list from its dialog (an edited one is applied)

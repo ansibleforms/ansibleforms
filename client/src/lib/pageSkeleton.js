@@ -556,8 +556,8 @@ function designerSection(words, section, t, locale, shape) {
 }
 
 /**
- * A form's title line (pages/form.vue) : its search, its star, Show extravars and Load from store
- * when the user's options give them, Reload.
+ * A form's title line (pages/form.vue) : its search, its star, History, Reload, and
+ * Extravars and Load from store when the user's options give them.
  *
  * Args:
  *   options (object): the user's role options.
@@ -569,6 +569,7 @@ export function formButtons(options) {
   return [
     'search',
     'favourite',
+    'history',
     ...(options?.showExtraVars ? ['showExtravars'] : []),
     'reloadForm',
     ...(options?.allowStoredJobs ? ['loadFromStore'] : []),
@@ -851,7 +852,7 @@ function addressLook(path, { t, te, locale }, options) {
       frame: 'form',
       // the form's title has no icon of its own (pages/form.vue)
       crumbs: [forms, { title: null, icon: null }],
-      // its search, its star, Show extravars, Reload, Load from store (pages/form.vue), those the
+      // its search, its star, History, Extravars, Reload, Load from store (pages/form.vue), those the
       // user's options give
       buttons: formButtons(options),
       parts: [{ shape: 'form', count: 5, wide: true }],

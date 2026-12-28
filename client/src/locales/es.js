@@ -2146,7 +2146,7 @@ export default {
       enabledHelp: 'Desactivada, no se ejecuta según su programación (Ejecutar ahora la lanza igualmente).',
       launchOptions: 'Del archivo',
       launchOptionsHelp:
-        'Los prompts del archivo (limit, job_tags, inventory…), enviados al job como estas extra vars. Se editan en el archivo.',
+        'Los prompts del archivo (limit, job_tags, inventory…), enviados al job como estas extravars. Se editan en el archivo.',
       deleteFileHint:
         'Su archivo {file} también se elimina del repositorio {name}: haga push del repositorio para quitarlo de git.',
     },
@@ -4187,6 +4187,23 @@ export default {
     },
     jobIdNote: '(id de trabajo {id})',
   },
+  // the History button of a form (AppFormHistory)
+  formHistory: {
+    title: 'Historial',
+    usual: 'Suele tardar:',
+    lessThanMinute: '< 1 minuto',
+    aboutMinutes: 'unos {m} min',
+    aboutHours: 'unas {h} h',
+    aboutTime: 'unas {h} h {m} min',
+    success: 'Tasa de éxito:',
+    share: '{share} % ({succeeded} de {runs} ejecuciones con éxito en los últimos {n} días)',
+    // the jobs kept for ever (a retention of 0) : no days to name
+    shareEver: '{share} % ({succeeded} de {runs} ejecuciones con éxito)',
+    last: 'Últimas ejecuciones:',
+    empty: 'Este formulario aún no se ha ejecutado.',
+    seeAll: 'Ver todas las ejecuciones en Trabajos',
+    failedLoad: 'No se pudo cargar el historial',
+  },
   form: {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: '¿Eliminar {name}?',
@@ -4249,17 +4266,11 @@ export default {
     storedJobLoadFailed: 'No se pudo cargar el job guardado.',
     showHelp: 'Mostrar ayuda',
     hideHelp: 'Ocultar ayuda',
-    showExtravars: 'Mostrar variables extra',
-    hideExtravars: 'Ocultar variables extra',
-    showParameters: 'Mostrar parámetros',
-    hideParameters: 'Ocultar parámetros',
     parameters: 'Parámetros',
-    showPayload: 'Mostrar payload',
-    hidePayload: 'Ocultar payload',
     payload: 'Payload',
     showOutput: 'Mostrar salida',
     hideOutput: 'Ocultar salida',
-    reloadForm: 'Recargar este formulario',
+    reloadForm: 'Recargar',
     loadFromStore: 'Cargar desde almacén',
     saveToStore: 'Guardar en almacén',
     // a list's new row put in the list from its dialog (an edited one is applied)
