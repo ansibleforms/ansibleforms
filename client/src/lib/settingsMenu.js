@@ -136,6 +136,16 @@ export function observabilityMenu(t) {
         { title: t('sidebar.hostFailures'), icon: 'circle-xmark', link: '/observability/host-failures' },
       ],
     },
+    // What the server uses to do it : its processor and memory, its requests, its folders
+    {
+      title: t('sidebar.sections.resources'),
+      items: [
+        { title: t('sidebar.compute'), icon: 'microchip', link: '/observability/compute' },
+        { title: t('sidebar.memory'), icon: 'memory', link: '/observability/memory' },
+        { title: t('sidebar.network'), icon: 'network-wired', link: '/observability/network' },
+        { title: t('sidebar.storage'), icon: 'sd-card', link: '/observability/storage' },
+      ],
+    },
     {
       // What it reaches, each as it is set up under Settings > Connections : the pulls and pushes of the
       // repositories, whether the runners and the builders keep up, their slots and the jobs waiting for
@@ -147,16 +157,6 @@ export function observabilityMenu(t) {
         { title: t('sidebar.builders'), icon: 'hammer', link: '/observability/builders' },
         // sent, or not and why
         { title: t('sidebar.deliveries'), icon: 'bell', link: '/observability/notifications' },
-      ],
-    },
-    // What the server uses to do it : its processor and memory, its requests, its folders
-    {
-      title: t('sidebar.sections.resources'),
-      items: [
-        { title: t('sidebar.compute'), icon: 'microchip', link: '/observability/compute' },
-        { title: t('sidebar.memory'), icon: 'memory', link: '/observability/memory' },
-        { title: t('sidebar.network'), icon: 'network-wired', link: '/observability/network' },
-        { title: t('sidebar.storage'), icon: 'sd-card', link: '/observability/storage' },
       ],
     },
     {
