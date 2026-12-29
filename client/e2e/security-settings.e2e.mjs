@@ -18,7 +18,7 @@ test('its tabs, each with its settings, and General without them', async ({ page
 
   // the two backup retentions, told apart : one in days, one a number of backups
   await tabs.filter({ hasText: 'Retention' }).click();
-  await expect(page.getByText('Config and forms backups kept (days)')).toBeVisible();
+  await expect(page.getByText('Designer backups kept (days)')).toBeVisible();
   await expect(page.getByText('Nightly backups kept (number)')).toBeVisible();
 
   // the log's time zone is picked, not typed

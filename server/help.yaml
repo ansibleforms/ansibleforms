@@ -363,8 +363,8 @@
     version: 4.0.3
     type: string
     allowed: a valid directory path
-    short: Config and forms backups folder
-    hint: The folder for the copies of config.yaml and the forms made before a change.
+    short: Designer backups folder
+    hint: The folder for the copies the Designer makes before a save.
     default: "%PERSISTENT_FOLDER%/forms_backups"
     description: | 
       When backups are made, they end up in this path    
@@ -372,12 +372,13 @@
     version: 4.0.3
     type: number
     allowed: a whole number where 0 disables the cleanup
-    short: Config and forms backups kept (days)
-    hint: The copies of config.yaml and the forms made before a change. 0 keeps them all.
+    short: Designer backups kept (days)
+    hint: The forms, roles, categories and constants as they were before a save. 0 keeps them all.
     default: "60"
     description: |
       When backups are made, they are kept for this many days before being removed.
-      This applies to form backups made through the designer (not database backups).
+      This applies to the copies the Designer makes before a save: the forms, roles, categories and
+      constants as they were (not the nightly backups). Forms kept in git have its history instead.
 
       0 keeps every restore point, matching AUDIT_RETENTION_DAYS, JOB_RETENTION_DAYS and
       NIGHTLY_BACKUP_RETENTION. It used to mean the opposite here - everything older than a
