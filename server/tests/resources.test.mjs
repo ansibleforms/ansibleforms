@@ -14,7 +14,7 @@ vi.spyOn(fs, "readFile").mockImplementation(async (file, ...rest) => {
   if (cgroup[name] === undefined) throw new Error("ENOENT");
   return cgroup[name];
 });
-const { counterOf, cpuLimit, percentOf, readMemory, readDisk, sample, describeResources, HISTORY_MS, SAMPLE_MS } = await import(
+const { counterOf, cpuLimit, percentOf, readMemory, readDisk, readSwap, sample, describeResources, HISTORY_MS, SAMPLE_MS } = await import(
   "../src/lib/resources.js"
 );
 const GB = 1073741824;
@@ -55,6 +55,16 @@ describe("the server's resources", () => {
     assert.deepEqual(await readMemory(), { usedBytes: GB, totalBytes: 2 * GB, usedPercent: 50, limited: true });
   });
 
+  test("the container's swap is its own ; AnsibleForms' own use comes with it", async () => {
+    assert.equal(await readSwap(true), null);
+    cgroup = { "memory.swap.current": "4096" };
+    assert.equal(await readSwap(true), 4096);
+    const { process: own, cpu } = await describeResources();
+    assert.equal(cpu.load.length, 3);
+    assert.ok(own.heapUsedBytes > 0 && own.heapUsedBytes < own.heapLimitBytes && own.usedBytes > own.heapUsedBytes);
+    assert.equal(own.node, process.version);
+  });
+
   test("the disk's used and free are its size", async () => {
     const disk = await readDisk();
     assert.equal(disk.usedBytes + disk.freeBytes, disk.totalBytes);
@@ -87,6 +97,7 @@ describe("the server's resources", () => {
       const [one, two] = await Promise.all([describeResources(true), describeResources(true)]);
       assert.equal(one.cpu.usedPercent, 100);
       assert.equal(two.history.length, 2);
+      for (const key of ["appCpu", "thread", "appMemory", "heap"]) assert.ok(two.history[1][key] >= 0 && two.history[1][key] <= 100, key);
       // again at once : too short to say anything, the last one holds
       pass(200);
       assert.equal((await describeResources(true)).history.length, 2);

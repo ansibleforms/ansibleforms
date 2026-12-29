@@ -83,6 +83,8 @@ export default {
     failedHostFailures: "Échec de la lecture des échecs des hôtes",
     failedDeliveries: "Échec de la lecture des envois",
     failedSummary: "Échec de la lecture du résumé",
+    failedNetwork: "Échec de la lecture des requêtes",
+    failedStorage: "Échec de la mesure des dossiers",
   },
   config: {
     failedGetFormsList: "Echec de la recuperation de la liste des formulaires",

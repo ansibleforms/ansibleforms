@@ -82,6 +82,8 @@ export default {
     failedHostFailures: "Nie udało się odczytać błędów na hostach",
     failedDeliveries: "Nie udało się odczytać wysyłek",
     failedSummary: "Nie udało się odczytać podsumowania",
+    failedNetwork: "Nie udało się odczytać żądań",
+    failedStorage: "Nie udało się zmierzyć folderów",
   },
   config: {
     failedGetFormsList: "Nie udało się pobrać listy formularzy",

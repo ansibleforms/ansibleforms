@@ -79,6 +79,8 @@ export default {
     failedHostFailures: "No se pudieron leer los fallos en los hosts",
     failedDeliveries: "No se pudieron leer los envíos",
     failedSummary: "No se pudo leer el resumen",
+    failedNetwork: "No se pudieron leer las peticiones",
+    failedStorage: "No se pudieron medir las carpetas",
   },
   config: {
     failedGetFormsList: "Error al obtener la lista de formularios",

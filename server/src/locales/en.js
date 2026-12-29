@@ -78,6 +78,8 @@ export default {
     failedHostFailures: "Failed to read the host failures",
     failedDeliveries: "Failed to read the deliveries",
     failedSummary: "Failed to read the summary",
+    failedNetwork: "Failed to read the requests",
+    failedStorage: "Failed to measure the folders",
   },
   config: {
     failedGetFormsList: "Failed to get forms list",

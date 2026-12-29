@@ -213,7 +213,7 @@ const attention = computed(() => {
       key: 'disk',
       text: t('summaryPage.diskFull'),
       detail: `${number(Math.round(disk.usedPercent))} %`,
-      to: '/observability/resources',
+      to: '/observability/storage',
     },
     // the other checks of the Status page : a line for each problem, one for all the warnings
     ...errors.map((c) => ({
@@ -421,6 +421,7 @@ watch(
     >
       <!-- the search and Refresh, as on the Resources page -->
       <template #headerActions>
+        <AppPeriodSelect v-model="periodKey" :kept="keptDays" />
         <BsSearch v-model="filter" />
       </template>
       <template #actions>

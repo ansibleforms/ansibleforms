@@ -79,6 +79,8 @@ export default {
     failedHostFailures: "ホストの失敗を読み取れませんでした",
     failedDeliveries: "配信を読み取れませんでした",
     failedSummary: "概要を読み取れませんでした",
+    failedNetwork: "リクエストを読み取れませんでした",
+    failedStorage: "フォルダーを測定できませんでした",
   },
   config: {
     failedGetFormsList: "フォーム一覧の取得に失敗しました",

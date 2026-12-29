@@ -75,6 +75,8 @@ export default {
     failedHostFailures: "读取主机失败记录失败",
     failedDeliveries: "读取发送记录失败",
     failedSummary: "读取摘要失败",
+    failedNetwork: "读取请求失败",
+    failedStorage: "测量文件夹失败",
   },
   config: {
     failedGetFormsList: "获取表单列表失败",
