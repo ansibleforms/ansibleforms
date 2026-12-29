@@ -5,7 +5,8 @@ import { nextTick, ref } from 'vue';
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k) => k }) }));
 
 import Time from '@/lib/Time';
-import { filterKind, isFiltered, noFilter, passes, UNITS } from '@/lib/columnFilter';
+import { PILL, pill } from '@/lib/tableCells';
+import { filterKind, isFiltered, noFilter, passes, statusPillFilter, UNITS } from '@/lib/columnFilter';
 import { useColumnMenus } from '@/composables/useColumnMenus';
 
 const yesNo = { yes: 'Yes', no: 'No' };
@@ -87,7 +88,11 @@ describe('the menus of a table', () => {
   it('open by their header, close by it again ; none for a column without a name', () => {
     expect(table.headOf(all[3])).toEqual({});
     click('host');
-    expect(table.menu.value).toMatchObject({ kind: 'values', label: 'Host', values: ['db1', 'web1', 'web2'] });
+    expect(table.menu.value).toMatchObject({
+      kind: 'values',
+      label: 'Host',
+      values: [{ value: 'db1' }, { value: 'web1' }, { value: 'web2' }],
+    });
     expect(table.headOf(all[0])['aria-expanded']).toBe('true');
     click('n');
     expect(table.menu.value.kind).toBe('number');
@@ -99,7 +104,7 @@ describe('the menus of a table', () => {
     click('state');
     table.menu.value.onFilter({ ...noFilter(), hidden: new Set(['failed']) });
     click('host');
-    expect(table.menu.value.values).toEqual(['db1', 'web1']);
+    expect(table.menu.value.values.map((v) => v.value)).toEqual(['db1', 'web1']);
     table.menu.value.onFilter({ ...noFilter(), text: 'web' });
     expect(table.filterRows(rows)).toEqual([rows[0]]);
     expect(table.isColumnFiltered(all[1])).toBe(true);
@@ -118,6 +123,23 @@ describe('the menus of a table', () => {
     expect(table.menu.value.dir).toBe(-1);
     table.menu.value.onSort(-1);
     expect(table.sortKey.value).toBeNull();
+  });
+
+  it('a value that is a pill in the table is the same pill in the menu', () => {
+    const rows = [{ s: 'failed' }, { s: 'success' }, { s: '' }];
+    const cell = { failed: pill(PILL.red, 'Failed', 'a <tip>'), success: `${pill(PILL.green, 'Done')} <b>now</b>` };
+    const pillsOf = (col, htmlOf) => {
+      const table = useColumnMenus({ columns: () => [col], rows: () => rows, textOf, htmlOf });
+      table.headOf(col).onClick({ currentTarget: {} });
+      return table.menu.value.values.map((v) => [v.value, v.pill]);
+    };
+    // read from the cell's markup ; one among other words is none
+    const html = (row) => cell[row.s] || '';
+    const none = ['–', ''];
+    expect(pillsOf({ key: 's', label: 'S' }, html)).toEqual([none, ['failed', PILL.red], ['success', '']]);
+    // drawn by a component : the column says it
+    const col = { key: 's', label: 'S', ...statusPillFilter((s) => s.toUpperCase(), 's') };
+    expect(pillsOf(col)).toEqual([none, ['FAILED', PILL.red], ['SUCCESS', PILL.green]]);
   });
 
   it('a column the server filters by says its menu itself', () => {

@@ -45,7 +45,7 @@ import { useRouteTab } from '@/composables/useRouteTab';
 import { endOf, endError, endPayload } from '@/lib/scheduleEnd';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
-import { UNITS } from '@/lib/columnFilter';
+import { statusPillFilter, UNITS } from '@/lib/columnFilter';
 import { useStatusText } from '@/composables/useStatusText';
 import { tableMatches } from '@/lib/recordSearch';
 import BsSwitch from '@/components/BsSwitch.vue';
@@ -282,7 +282,7 @@ const runColumns = computed(() => [
     sortValue: (j) => durationSeconds(j) ?? -1,
     unit: UNITS.minutes,
   },
-  { key: 'status', label: t('settings.linked.status'), keep: true, filterText: (j) => statusText(j.status) },
+  { key: 'status', label: t('settings.linked.status'), keep: true, ...statusPillFilter(statusText) },
 ]);
 
 /**

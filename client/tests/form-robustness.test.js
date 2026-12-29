@@ -217,7 +217,7 @@ describe('the data table paginator', () => {
 
   it('a hidden column does not filter', () => {
     // its filter has no control left to clear it : it waits until the column shows again
-    expect(src).toMatch(/useColumnMenus\(\{ columns: \(\) => visibleColumns\.value,/);
+    expect(src).toMatch(/useColumnMenus\(\{\s+columns: \(\) => visibleColumns\.value,/);
   });
 });
 

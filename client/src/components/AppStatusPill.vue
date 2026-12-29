@@ -18,7 +18,7 @@
 /******************************************************************/
 import { computed } from 'vue';
 import { useStatusText } from '@/composables/useStatusText';
-import { PILL, STATUS_TONE } from '@/lib/tableCells';
+import { PILL, statusColour } from '@/lib/tableCells';
 
 const props = defineProps({
   status: { type: String, default: '' },
@@ -27,7 +27,7 @@ const props = defineProps({
 });
 const statusText = useStatusText();
 
-const colour = computed(() => PILL[props.tone || STATUS_TONE[props.status] || 'grey']);
+const colour = computed(() => PILL[props.tone] || statusColour(props.status));
 const text = computed(() => props.label || statusText(props.status));
 </script>
 

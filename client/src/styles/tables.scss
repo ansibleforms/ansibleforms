@@ -354,6 +354,10 @@ button.bs-dt-row-menu {
   cursor: help;
 }
 
+/* a table whose cells wrap, for the instant its rows are counted (lib/tableFit.js) : on one line */
+.af-table.af-one-line td {
+  white-space: nowrap !important;
+}
 /* a record page's tables (v-fit-columns, directives/fitColumns.js) : one line per row, a cell too
    long for its column ends in "…" ; a checkbox or a row menu is never cut */
 .af-fit th,
@@ -486,7 +490,7 @@ table td.af-child-row {
     flex-shrink: 0;
     margin: 0;
   }
-  span {
+  > span:not(.af-pill) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

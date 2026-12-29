@@ -29,7 +29,7 @@ import { formPath } from '@/lib/formsPath';
 import { useAppStore } from '@/stores/app';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
-import { UNITS } from '@/lib/columnFilter';
+import { statusPillFilter, UNITS } from '@/lib/columnFilter';
 import { useStatusText } from '@/composables/useStatusText';
 import { tableMatches } from '@/lib/recordSearch';
 import { unusedDaysWarning, removalOf, removalError, removalPayload } from '@/lib/storedJobUnused';
@@ -154,7 +154,7 @@ const runColumns = computed(() => [
     sortValue: (j) => durationSeconds(j) ?? -1,
     unit: UNITS.minutes,
   },
-  { key: 'status', label: t('settings.linked.status'), keep: true, filterText: (j) => statusText(j.status) },
+  { key: 'status', label: t('settings.linked.status'), keep: true, ...statusPillFilter(statusText) },
 ]);
 
 /**
