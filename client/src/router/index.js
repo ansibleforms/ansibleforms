@@ -491,8 +491,8 @@ const routes = [
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   {
-    path: '/observability/statistics',
-    name: '/observability/statistics',
+    path: '/observability/form-runs',
+    name: '/observability/form-runs',
     component: statistics,
     meta: { permission: ['showSettings', 'showObservability'] },
   },
@@ -509,8 +509,8 @@ const routes = [
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   {
-    path: '/observability/deliveries',
-    name: '/observability/deliveries',
+    path: '/observability/notifications',
+    name: '/observability/notifications',
     component: deliveries,
     meta: { permission: ['showSettings', 'showObservability'] },
   },

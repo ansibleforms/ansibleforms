@@ -11,8 +11,8 @@
 /*      name: String - its address, compute or memory             */
 /*      measure: String - what is kept of it : cpu or memory      */
 /*      icon, title, description: String - the page's             */
-/*      words: String - its texts (now, average, highest, perDay, */
-/*             perHour), a key of the locales                     */
+/*      words: String - its texts (now, average, highest, chart), */
+/*             a key of the locales                               */
 /*      details: Function - (resources, percent) => what the      */
 /*             figure of now says more : { notes, hint }          */
 /*                                                                */
@@ -44,7 +44,7 @@ const live = useLiveRead('/api/v2/system/resources', {
 });
 const resources = live.data;
 const history = useUsageDays('/api/v2/system/resources/hours', failedText);
-const { hours, before, beforeTitle, day } = history;
+const { hours, before, beforeTitle, past } = history;
 
 const percent = (n) =>
   n === null || n === undefined
@@ -68,7 +68,7 @@ const figures = computed(() => {
     rate: true,
     percent: now && of(now),
   });
-  const present = day.value ? null : (resources.value?.history.at(-1)?.[props.measure] ?? null);
+  const present = past.value ? null : (resources.value?.history.at(-1)?.[props.measure] ?? null);
   return [
     {
       label: t(`${props.words}.now`),
@@ -154,7 +154,7 @@ const columns = computed(() => [
         value: (r) => Time.format(r.key),
         sortValue: (r) => Date.parse(r.key),
       },
-  ...(several.value && !day.value ? [shareColumn('now', t(`${props.words}.now`))] : []),
+  ...(several.value && !past.value ? [shareColumn('now', t(`${props.words}.now`))] : []),
   shareColumn('average', t('usagePage.average')),
   shareColumn('highest', t('usagePage.highest')),
   {
@@ -191,8 +191,7 @@ const columns = computed(() => [
     :max="100"
     :format="axisOrTip"
     :bar="bar"
-    :perDay="t(`${words}.perDay`)"
-    :perHour="t(`${words}.perHour`)"
+    :chart="t(`${words}.chart`)"
     :rows="rows.length"
   >
     <template #failed>{{ failedText() }}</template>

@@ -201,8 +201,8 @@ export async function deliveriesKeptSince(user) {
  *   to (string|undefined): the moment it ends, ISO ; now without one.
  *
  * Returns:
- *   Promise<object>: { from, more, deliveries } : more, whether there are more than MAX_ROWS ;
- *     deliveries, { id, created_at, channel, type, event, job_id, form, recipients, outcome,
+ *   Promise<object>: { from, more, notifications } : more, whether there are more than MAX_ROWS ;
+ *     notifications, { id, created_at, channel, type, event, job_id, form, recipients, outcome,
  *     error, job_exists }.
  *
  * Raises:
@@ -215,6 +215,6 @@ export async function describeDeliveries(user, from, to) {
   return {
     from: start.toISOString(),
     more: rows.length > MAX_ROWS,
-    deliveries: rows.slice(0, MAX_ROWS).map((row) => ({ ...row, job_exists: !!row.job_exists })),
+    notifications: rows.slice(0, MAX_ROWS).map((row) => ({ ...row, job_exists: !!row.job_exists })),
   };
 }

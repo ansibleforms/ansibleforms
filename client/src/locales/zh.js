@@ -840,28 +840,23 @@ export default {
     time: '时间',
     actor: '用户',
     action: '操作',
-    target: '目标',
+    actionOn: '{action}：{target}',
+    entries: '条目',
+    chart: '条目',
     outcome: '结果',
     ip: 'IP',
     system: '系统',
     outcomeSuccess: '成功',
     outcomeFailure: '失败',
     outcomeDenied: '已拒绝',
-    allUsers: '所有用户',
-    allActions: '所有操作',
-    allOutcomes: '所有结果',
-    reset: '重置选择',
-    resetHint: '恢复为所有时段、用户、操作和结果，最新的在前',
     empty: '暂无审计条目',
-    noEntriesFor: '{period} 没有审计条目',
     emptyHint: '审计记录从安装此版本时开始，因此不包含之前的任何内容。',
-    refresh: '刷新',
     failedLoad: '加载审计日志失败',
   },
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: '摘要',
-    description: '需要关注的事项、今日作业、最近几天的运行以及系统状态一览。',
+    description: '需要关注的事项、所选时段的作业以及系统状态一览。',
     attention: '需要关注',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: '今日计划的作业',
@@ -886,13 +881,12 @@ export default {
     diskFull: '磁盘即将用满',
     checksWarning: '有警告的检查',
     failures: '最近的失败',
-    noFailures: '没有失败的作业。',
     failedLoad: '加载摘要失败',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: '某一天的作业：已计划的、正在运行的以及已结束作业的结果。',
-    // the cards of another day than today
+    description: '某一时段的作业：已计划的、正在运行的以及已结束作业的结果。',
+    // the cards of another period than today
     succeeded: '成功的作业',
     failed: '失败的作业',
     // the line of a tab with nothing in it, by tab
@@ -904,9 +898,9 @@ export default {
       success: '今天没有成功的作业。',
       failed: '今天没有失败的作业。',
     },
-    emptyDay: {
-      success: '当天没有成功的作业。',
-      failed: '当天没有失败的作业。',
+    emptyPeriod: {
+      success: '该时段没有成功的作业。',
+      failed: '该时段没有失败的作业。',
     },
     failedLoad: '加载作业失败',
   },
@@ -954,8 +948,7 @@ export default {
     now: '当前 CPU',
     average: '平均 CPU',
     highest: '最高 CPU',
-    perDay: '每日 CPU',
-    perHour: '每小时 CPU',
+    chart: 'CPU',
   },
   memoryPage: {
     title: '内存',
@@ -963,8 +956,7 @@ export default {
     now: '当前内存',
     average: '平均内存',
     highest: '最高内存',
-    perDay: '每日内存',
-    perHour: '每小时内存',
+    chart: '内存',
   },
   networkPage: {
     title: '网络',
@@ -978,8 +970,7 @@ export default {
     responseTime: '平均响应时间',
     succeeded: '成功',
     failedColumn: '失败',
-    perDay: '每日请求数',
-    perHour: '每小时请求数',
+    chart: '请求数',
     pathOrHost: '路径或主机',
     others: '其他',
     direction: '方向',
@@ -991,7 +982,7 @@ export default {
     title: '存储',
     description: '每个持久文件夹的大小，最多每 5 分钟测量一次。',
     total: '磁盘总空间',
-    perDay: '每日磁盘空间',
+    chart: '磁盘空间',
     used: '已用空间',
     folders: '所有文件夹',
     ofDisk: '占磁盘的 {share}',
@@ -1003,7 +994,7 @@ export default {
     changed: '上次更改',
     path: '路径',
     none: '没有持久文件夹。',
-    noneDay: '当天未测量文件夹。',
+    noneDay: '该时段未测量文件夹。',
     failedLoad: '加载文件夹失败',
   },
   health: {
@@ -1066,8 +1057,7 @@ export default {
     finished: '已结束的作业',
     waited: '有作业等待的时间',
     down: '断开时间',
-    perDay: '每天结束的作业',
-    perHour: '每小时结束的作业',
+    chart: '已结束的作业',
   },
   logo: {
     title: '自定义徽标',
@@ -1112,9 +1102,18 @@ export default {
     hosts: '主机',
     jobs: '作业',
     forms: '表单',
-    versus: '较上期',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '较昨天',
+      week: '较上周',
+      'last-week': '较前一周',
+      month: '较上月',
+      'last-month': '较前一个月',
+      day: '较{date}',
+    },
     points: '{n} 个百分点',
-    before: '前 {n} 天：{value}',
     noPrevious: '上一时段的数据未完整保留',
   },
   version: {
@@ -1212,7 +1211,7 @@ export default {
     failedRuns: '失败的运行',
     averageDuration: '平均耗时',
     averageWait: '平均等待',
-    perDay: '每日运行次数',
+    chart: '运行次数',
     succeeded: '成功',
     failed: '失败',
     longest: '最长耗时',
@@ -1239,7 +1238,7 @@ export default {
     noItems: '没有项目',
     subformMissing: '未找到字段 {field} 引用的子表单 {subform}。',
   },
-  // Observability > Insights > Host changes, Host failures, Notifications
+  // Observability > Insights > Host changes and Host failures ; Connections > Notifications
   hostChangesPage: {
     title: '主机变更',
     description: '作业在每台主机上的变更，以及启动者和批准者。',
@@ -1250,7 +1249,7 @@ export default {
     job: '作业',
     empty: '此时段内没有作业变更主机。',
     failedLoad: '加载主机变更失败',
-    perDay: '每日变更数',
+    chart: '变更数',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1260,7 +1259,7 @@ export default {
     error: '错误',
     empty: '此时段内没有作业在主机上失败。',
     failedLoad: '加载主机失败记录失败',
-    perDay: '每日失败数',
+    chart: '失败数',
     unreachable: '无法访问',
   },
   deliveriesPage: {
@@ -1295,7 +1294,7 @@ export default {
       noActive: '没有启用的邮件渠道',
       noServer: '没有邮件服务器',
     },
-    perDay: '每日通知数',
+    chart: '通知数',
   },
   dataTable: {
     // the menu of a column, opened by its header
@@ -4220,10 +4219,26 @@ export default {
   },
   logs: {
     title: '服务器日志',
-    description: '服务器自身的日志：登录、请求和错误。显示所选日期的最后几行，最新的在底部；下载可获取全天日志。',
-    download: '下载',
-    noLog: '{date} 没有服务器日志',
-    resetHint: '回到今天的日志，跟随新行，并清除搜索',
+    description: '服务器自身的日志：登录、请求和错误。显示所选时段的最后几行，最新的在顶部。',
+    chart: '条目',
+    failedLoad: '加载服务器日志失败',
+    errors: '错误',
+    warnings: '警告',
+    others: '其他',
+    level: '级别',
+    message: '消息',
+    request: '请求',
+    levels: {
+      emerg: '紧急',
+      alert: '警报',
+      crit: '严重',
+      error: '错误',
+      warning: '警告',
+      deprecated: '已弃用',
+      notice: '通知',
+      info: '信息',
+      debug: '调试',
+    },
   },
   changePassword: {
     title: '请修改密码',
@@ -4253,13 +4268,5 @@ export default {
     version: 'REST API 为 {version}（API v1 已在 7.0.0 中移除）。',
     endpoint: 'API 文档端点：',
     hint: '点击上面的链接或在浏览器中输入它，即可打开交互式 Swagger UI。',
-  },
-  datePick: {
-    year: '年',
-    month: '月',
-    day: '日',
-    allYears: '所有年份',
-    allMonths: '所有月份',
-    allDays: '所有日期',
   },
 };

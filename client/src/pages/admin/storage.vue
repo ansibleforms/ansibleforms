@@ -3,7 +3,8 @@
 /*                                                                */
 /*  Observability > Resources > Storage : the disk the app writes */
 /*  to in four figures (its size, used, free, what the folders    */
-/*  take), each against the day before, and in its last days,     */
+/*  take), each against what it was before the period picked, and */
+/*  day by day in it (as it was at the end of one that is over), */
 /*  then the persistent folders, a row each, the biggest first :  */
 /*  its size, its share of its disk and the room left there, its  */
 /*  files and when one last changed. Measured by the server every */
@@ -19,11 +20,14 @@ import { UNITS } from '@/lib/columnFilter';
 import { rememberListRows } from '@/lib/listSkeleton';
 import { tableSkeleton } from '@/lib/pageSkeleton';
 import { diskByDay, measuredBefore } from '@/lib/diskHistory';
+import { chartTitle, versusText } from '@/lib/period';
 import { levelFigure } from '@/lib/usage';
 import { useClickAway } from '@/composables/useClickAway';
 import { useLiveRead } from '@/composables/useLiveRead';
+import { usePeriod } from '@/composables/usePeriod';
 
 const { t, locale } = useI18n();
+const { periodKey, period, keptDays } = usePeriod('usage');
 const route = useRoute();
 const {
   authenticated,
@@ -59,10 +63,11 @@ const parts = computed(() => [
   { key: 'used', label: t('storagePage.used'), tone: 'blue' },
   { key: 'free', label: t('storagePage.free'), tone: 'grey' },
 ]);
-const days = computed(() => {
+const allDays = computed(() => {
   const { history, disk, folders } = storage.value;
-  return diskByDay(history, disk && { ...disk, folders });
+  return diskByDay(history, disk && { ...disk, folders }, keptDays.value);
 });
+const days = computed(() => allDays.value.filter((d) => d.at >= period.value.from && d.at < period.value.until));
 const highest = computed(() => Math.max(...days.value.map((d) => d.total)) || null);
 const size = (bytes) => (bytes ? Helpers.humanFileSize(bytes) : '0');
 // the day clicked : the figures and the table are that day's ; the same again, or a click beside, now's
@@ -72,10 +77,19 @@ useClickAway(
   () => day.value,
   () => (day.value = null),
 );
-// what is shown, { disk, folders } : now, or the day's
+watch(period, () => (day.value = null));
+const title = computed(() =>
+  chartTitle(
+    t('storagePage.chart'),
+    { key: period.value.key, kept: keptDays.value, day: day.value },
+    { t, locale: locale.value },
+  ),
+);
+// what is shown, { disk, folders } : now, or the day's, or the last day measured of a period that is over
 const shown = computed(() => {
-  const of = day.value && days.value.find((d) => +d.at === +day.value);
-  if (!of) return storage.value;
+  if (!day.value && period.value.current) return storage.value;
+  const of = day.value ? days.value.find((d) => +d.at === +day.value) : days.value.findLast((d) => d.total);
+  if (!of) return { disk: null, folders: [] };
   const usedPercent = Math.round((of.used / of.total) * 1000) / 10;
   const disk = {
     path: storage.value.disk?.path,
@@ -92,13 +106,19 @@ const shown = computed(() => {
 // the disk the app writes to, its room used and free, and what the folders take of it ; each with its
 // share of the disk, a dash for what the server cannot read, and how it moved since the last day measured
 // before
+const lastBefore = computed(() => measuredBefore(allDays.value, day.value || period.value.from));
+const versusWords = computed(() =>
+  lastBefore.value
+    ? versusText(day.value ? null : period.value.key, lastBefore.value.at, { t, locale: locale.value })
+    : '',
+);
 const figures = computed(() => {
   const { disk, folders } = shown.value;
   const total = disk?.totalBytes ?? null;
   const sumOf = (list) => list.reduce((sum, f) => sum + f.bytes, 0);
   // (not measured that day)
-  const taken = day.value && !folders.length ? null : sumOf(folders);
-  const last = measuredBefore(days.value, day.value);
+  const taken = shown.value !== storage.value && !folders.length ? null : sumOf(folders);
+  const last = lastBefore.value;
   const before = last && { ...last, folders: last.folders.length ? sumOf(last.folders) : null };
   // folders on several disks have no share of one
   const oneDisk = total && taken !== null && folders.every((f) => f.diskBytes === total);
@@ -164,6 +184,9 @@ const columns = computed(() => [
       :title="t('storagePage.title')"
       :description="t('storagePage.description')"
     >
+      <template #headerActions>
+        <AppPeriodSelect v-model="periodKey" :kept="keptDays" />
+      </template>
       <template #actions>
         <AppRefreshButton :action="() => load(true)" :label="t('health.refresh')" />
       </template>
@@ -175,7 +198,7 @@ const columns = computed(() => [
         <div v-else class="af-insight-figures mb-3">
           <div v-for="f in figures" :key="f.key" class="card">
             <div class="card-body">
-              <AppInsightFigure :figure="f" :title="f.hint">
+              <AppInsightFigure :figure="f" :title="f.hint" :versusWords="versusWords">
                 <template #note>
                   <i18n-t v-if="f.share" keypath="storagePage.ofDisk" tag="span" scope="global">
                     <template #share
@@ -190,11 +213,11 @@ const columns = computed(() => [
         </div>
         <div v-if="storage" class="card mb-3">
           <div class="card-body">
-            <h6 class="fw-bold">{{ t('storagePage.perDay') }}</h6>
+            <h6 class="fw-bold">{{ title }}</h6>
             <AppDayChart
               :days="days"
               :parts="parts"
-              :label="t('storagePage.perDay')"
+              :label="title"
               :max="highest"
               :format="size"
               :picked="day"
@@ -210,7 +233,7 @@ const columns = computed(() => [
         :rows="shown.folders"
         rowKey="path"
         exportName="storage"
-        :empty="t(day ? 'storagePage.noneDay' : 'storagePage.none')"
+        :empty="t(shown !== storage ? 'storagePage.noneDay' : 'storagePage.none')"
       />
     </AppSettings>
   </AppSettingsPage>

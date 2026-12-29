@@ -19,7 +19,7 @@ router.get('/capacity/hours', capacityHistoryController.hours);
 // changed too, keep the settings' guard (system.routes.js).
 
 // the runs of the last days and how they ended, by hour and form
-router.get('/statistics', insightsController.statistics);
+router.get('/form-runs', insightsController.formRuns);
 // the instance at a glance (Observability > Overview > Summary)
 router.get('/summary', summaryController.get);
 // what the server uses of its processor and memory (Observability > Resources > Compute, Memory)
@@ -32,7 +32,7 @@ router.get('/topology', topologyController.get);
 // Insights)
 router.get('/host-changes', insightListsController.hostChanges);
 router.get('/host-failures', insightListsController.hostFailures);
-router.get('/deliveries', insightListsController.deliveries);
+router.get('/notifications', insightListsController.notifications);
 
 // the hours of the processor and the memory, the HTTP requests the server gets and makes, and what
 // each persistent folder holds (Observability > Resources)

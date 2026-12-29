@@ -121,20 +121,19 @@ export function observabilityMenu(t) {
       items: [
         { title: t('sidebar.summary'), icon: 'clipboard-list', link: '/observability/summary' },
         // (today's : every job is under the header's Jobs)
-        { title: t('nav.jobs'), icon: 'calendar-day', link: '/observability/jobs' },
+        { title: t('nav.jobs'), icon: 'history', link: '/observability/jobs' },
         { title: t('sidebar.topology'), icon: 'sitemap', link: '/observability/topology' },
         { title: t('sidebar.status'), icon: 'heart-pulse', link: '/observability/status' },
       ],
       // (how it did over the last days : the Insights, under it)
     },
     {
-      // What the last days come to : the runs, what they changed, what failed, the notifications sent
+      // What the last days come to : the runs, what they changed, what failed
       title: t('sidebar.sections.insights'),
       items: [
-        { title: t('sidebar.statistics'), icon: 'chart-column', link: '/observability/statistics' },
+        { title: t('sidebar.statistics'), icon: 'chart-column', link: '/observability/form-runs' },
         { title: t('sidebar.hostChanges'), icon: 'server', link: '/observability/host-changes' },
         { title: t('sidebar.hostFailures'), icon: 'circle-xmark', link: '/observability/host-failures' },
-        { title: t('sidebar.deliveries'), icon: 'paper-plane', link: '/observability/deliveries' },
       ],
     },
     // What the server uses to do it : its processor and memory, its requests, its folders
@@ -148,12 +147,14 @@ export function observabilityMenu(t) {
       ],
     },
     {
-      // What works for it : whether the runners and the builders keep up, their slots and the jobs
-      // waiting for one (they are set up under Settings > Connections)
+      // What it reaches, each as it is set up under Settings > Connections : whether the runners and the
+      // builders keep up, their slots and the jobs waiting for one ; the notifications
       title: t('sidebar.sections.connections'),
       items: [
         { title: t('sidebar.runners'), icon: 'rocket', link: '/observability/runners' },
         { title: t('sidebar.builders'), icon: 'hammer', link: '/observability/builders' },
+        // sent, or not and why
+        { title: t('sidebar.deliveries'), icon: 'bell', link: '/observability/notifications' },
       ],
     },
     {

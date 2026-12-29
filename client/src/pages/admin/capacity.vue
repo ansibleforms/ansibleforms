@@ -4,9 +4,9 @@
 /*  Observability > Connections > Runners, and Builders : whether */
 /*  they keep up. All of them together : the jobs that run now    */
 /*  out of their slots, the most at once, those that ended and    */
-/*  how long some waited, today against the day before            */
-/*  (AppUsageHistory). Then the last days as a chart, and a table */
-/*  of the day : a row per hour and runner. What is of now is     */
+/*  how long some waited, in the period picked, against the one   */
+/*  before (AppUsageHistory). Then its days as a chart, and its   */
+/*  table : a row per hour and runner. What is of now is     */
 /*  read again every few seconds while the page is seen, and at   */
 /*  once when a job or a runner changes.                          */
 /*                                                                */
@@ -36,13 +36,13 @@ const live = useLiveRead('/api/v2/system/capacity', { failedText, everyMs: () =>
 const { authenticated, data: capacity, load } = live;
 // (the runners' hours, or the builders')
 const history = useUsageDays('/api/v2/system/capacity/hours', failedText, { only: (hour) => hour.kind === props.kind });
-const { hours, before, beforeTitle, day, clearDay } = history;
+const { hours, before, beforeTitle, past, clearDay } = history;
 const builders = computed(() => props.kind === 'builders');
 const shown = computed(() => (capacity.value?.runners || []).filter((r) => (r.kind === 'builder') === builders.value));
 useLiveEvent('runners', () => authenticated.value && load());
 useLiveEvent('jobs', () => authenticated.value && load());
 
-// from one of the two pages to the other : today again
+// from one of the two pages to the other : no day picked
 watch(() => props.kind, clearDay);
 
 const number = (n) => new Intl.NumberFormat(locale.value).format(n);
@@ -60,7 +60,7 @@ const minutes = (n) => formatDuration(n * 60);
  */
 function presentFigure() {
   const figure = { label: t('capacityPage.now'), present: true };
-  if (day.value) return { ...figure, value: '–', percent: null };
+  if (past.value) return { ...figure, value: '–', percent: null };
   const sum = (key) => shown.value.reduce((all, r) => all + r[key], 0);
   const running = sum('running');
   const slots = shown.value.length && shown.value.every((r) => r.maxJobs) ? sum('maxJobs') : null;
@@ -199,8 +199,7 @@ const columns = computed(() => [
     :figures="figures"
     :parts="parts"
     :bar="bar"
-    :perDay="t('capacityPage.perDay')"
-    :perHour="t('capacityPage.perHour')"
+    :chart="t('capacityPage.chart')"
     :rows="rows.length"
   >
     <template #failed>{{ failedText() }}</template>

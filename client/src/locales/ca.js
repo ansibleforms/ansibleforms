@@ -858,28 +858,23 @@ export default {
     time: 'Hora',
     actor: 'Usuari',
     action: 'Acció',
-    target: 'Objectiu',
+    actionOn: '{action}: {target}',
+    entries: 'Entrades',
+    chart: 'Entrades',
     outcome: 'Resultat',
     ip: 'IP',
     system: 'sistema',
     outcomeSuccess: 'èxit',
     outcomeFailure: 'error',
     outcomeDenied: 'denegat',
-    allUsers: 'Tots els usuaris',
-    allActions: 'Totes les accions',
-    allOutcomes: 'Tots els resultats',
-    reset: 'Restableix la selecció',
-    resetHint: 'Tots els períodes, usuaris, accions i resultats de nou, els recents primer',
     empty: "Encara no hi ha entrades d'auditoria",
-    noEntriesFor: "No hi ha entrades d'auditoria per a {period}",
     emptyHint: "El registre comença quan s'instal·la aquesta versió, així que no conté res d'abans.",
-    refresh: 'Actualitza',
     failedLoad: "No s'ha pogut carregar el registre d'auditoria",
   },
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resum',
-    description: "El que requereix atenció, les tasques d'avui, els últims dies i el sistema.",
+    description: "El que requereix atenció, les tasques d'un període i el sistema.",
     attention: 'Cal atenció',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Tasques per avui',
@@ -904,13 +899,12 @@ export default {
     diskFull: 'Disc gairebé ple',
     checksWarning: 'Comprovacions amb avís',
     failures: 'Últims errors',
-    noFailures: 'Cap tasca ha fallat.',
     failedLoad: "No s'ha pogut carregar el resum",
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: "Les tasques d'un dia: programades, en curs i com han anat les acabades.",
-    // the cards of another day than today
+    description: "Les tasques d'un període: programades, en curs i com han anat les acabades.",
+    // the cards of another period than today
     succeeded: 'Tasques correctes',
     failed: 'Tasques fallides',
     // the line of a tab with nothing in it, by tab
@@ -922,9 +916,9 @@ export default {
       success: 'Avui no ha acabat bé cap tasca.',
       failed: 'Avui no ha fallat cap tasca.',
     },
-    emptyDay: {
-      success: 'Aquell dia no va acabar bé cap tasca.',
-      failed: 'Aquell dia no va fallar cap tasca.',
+    emptyPeriod: {
+      success: 'En aquest període no va acabar bé cap tasca.',
+      failed: 'En aquest període no va fallar cap tasca.',
     },
     failedLoad: "No s'han pogut carregar les tasques",
   },
@@ -972,8 +966,7 @@ export default {
     now: 'CPU ara',
     average: 'CPU mitjana',
     highest: 'CPU màxima',
-    perDay: 'CPU per dia',
-    perHour: 'CPU per hora',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Memòria',
@@ -981,8 +974,7 @@ export default {
     now: 'Memòria ara',
     average: 'Memòria mitjana',
     highest: 'Memòria màxima',
-    perDay: 'Memòria per dia',
-    perHour: 'Memòria per hora',
+    chart: 'Memòria',
   },
   networkPage: {
     title: 'Xarxa',
@@ -996,8 +988,7 @@ export default {
     responseTime: 'Resposta mitjana',
     succeeded: 'Correctes',
     failedColumn: 'Fallides',
-    perDay: 'Peticions per dia',
-    perHour: 'Peticions per hora',
+    chart: 'Peticions',
     pathOrHost: 'Camí o host',
     others: 'Altres',
     direction: 'Direcció',
@@ -1009,7 +1000,7 @@ export default {
     title: 'Emmagatzematge',
     description: 'La mida de cada carpeta persistent, mesurada cada 5 minuts com a màxim.',
     total: 'Espai total al disc',
-    perDay: 'Espai al disc per dia',
+    chart: 'Espai al disc',
     used: 'Espai usat',
     folders: 'Totes les carpetes',
     ofDisk: '{share} del disc',
@@ -1021,7 +1012,7 @@ export default {
     changed: 'Últim canvi',
     path: 'Camí',
     none: 'No hi ha carpetes persistents.',
-    noneDay: 'Les carpetes no es van mesurar aquell dia.',
+    noneDay: 'Les carpetes no es van mesurar llavors.',
     failedLoad: "No s'han pogut carregar les carpetes",
   },
   health: {
@@ -1085,8 +1076,7 @@ export default {
     finished: 'Tasques acabades',
     waited: 'Temps amb espera',
     down: 'Temps desconnectat',
-    perDay: 'Tasques acabades per dia',
-    perHour: 'Tasques acabades per hora',
+    chart: 'Tasques acabades',
   },
   logo: {
     title: 'Logotip personalitzat',
@@ -1131,9 +1121,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Tasques',
     forms: 'Formularis',
-    versus: 'vs anterior',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ahir',
+      week: 'vs setmana passada',
+      'last-week': 'vs setmana anterior',
+      month: 'vs mes passat',
+      'last-month': 'vs mes anterior',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: '{n} dies anteriors: {value}',
     noPrevious: 'El període anterior no es conserva sencer',
   },
   version: {
@@ -1232,7 +1231,7 @@ export default {
     failedRuns: 'Execucions fallides',
     averageDuration: 'Durada mitjana',
     averageWait: 'Espera mitjana',
-    perDay: 'Execucions per dia',
+    chart: 'Execucions',
     succeeded: 'Correctes',
     failed: 'Fallides',
     longest: 'La més llarga',
@@ -1259,7 +1258,7 @@ export default {
     noItems: 'Cap element',
     subformMissing: "No s'ha trobat el subformulari {subform} al qual fa referència el camp {field}.",
   },
-  // Observability > Insights > Host changes, Host failures, Notifications
+  // Observability > Insights > Host changes and Host failures ; Connections > Notifications
   hostChangesPage: {
     title: 'Canvis als hosts',
     description: 'Què han canviat les tasques a cada host, qui les va llançar i aprovar.',
@@ -1270,7 +1269,7 @@ export default {
     job: 'Tasca',
     empty: 'Cap tasca ha canviat un host en aquest període.',
     failedLoad: "No s'han pogut carregar els canvis als hosts",
-    perDay: 'Canvis per dia',
+    chart: 'Canvis',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1280,7 +1279,7 @@ export default {
     error: 'Missatge',
     empty: 'Cap tasca ha fallat en un host en aquest període.',
     failedLoad: "No s'han pogut carregar els errors als hosts",
-    perDay: 'Errors per dia',
+    chart: 'Errors',
     unreachable: 'Inaccessible',
   },
   deliveriesPage: {
@@ -1315,7 +1314,7 @@ export default {
       noActive: 'Cap canal de correu actiu',
       noServer: 'Sense servidor de correu',
     },
-    perDay: 'Notificacions per dia',
+    chart: 'Notificacions',
   },
   dataTable: {
     // the menu of a column, opened by its header
@@ -4497,10 +4496,26 @@ export default {
   logs: {
     title: 'Registre del servidor',
     description:
-      'El registre del servidor: sessions, peticions i errors. Últimes línies del dia triat, les noves a baix; Baixa: el dia sencer.',
-    download: 'Baixa',
-    noLog: 'No hi ha registre del servidor del {date}',
-    resetHint: "El registre d'avui de nou, seguint les línies noves, sense cerca",
+      'El registre del servidor: sessions, peticions i errors. Últimes línies del període triat, les noves a dalt.',
+    chart: 'Entrades',
+    failedLoad: "No s'ha pogut carregar el registre del servidor",
+    errors: 'Errors',
+    warnings: 'Advertències',
+    others: 'Altres',
+    level: 'Nivell',
+    message: 'Missatge',
+    request: 'Petició',
+    levels: {
+      emerg: 'Emergència',
+      alert: 'Alerta',
+      crit: 'Crític',
+      error: 'Error',
+      warning: 'Advertència',
+      deprecated: 'Obsolet',
+      notice: 'Avís',
+      info: 'Informació',
+      debug: 'Depuració',
+    },
   },
   changePassword: {
     title: 'Canvia la contrasenya',
@@ -4532,13 +4547,5 @@ export default {
     version: "L'API REST és la {version} (l'API v1 es va eliminar a la 7.0.0).",
     endpoint: "Endpoint de la documentació de l'API:",
     hint: "Fes clic a l'enllaç de dalt o introdueix-lo al navegador per obrir la interfície interactiva Swagger UI.",
-  },
-  datePick: {
-    year: 'Any',
-    month: 'Mes',
-    day: 'Dia',
-    allYears: 'Tots els anys',
-    allMonths: 'Tots els mesos',
-    allDays: 'Tots els dies',
   },
 };

@@ -7,6 +7,7 @@ import ChatSettings from "../../models/chatSettings.model.js";
 import { onLive } from "../../lib/liveEvents.js";
 import { isRunning } from "../../models/announcement.model.js";
 import { settingDays } from "../../lib/storedJobExpiry.js";
+import { KEEP_DAYS } from "../../models/usageHour.model.js";
 const router = express.Router();
 
 // /config is an unauthenticated bootstrap endpoint the SPA hits on every load,
@@ -123,6 +124,14 @@ router.get("/config", async (req, res) => {
     // STORED_JOB_UNUSED_DAYS : the Store dialog starts a stored job's days unused at it, and
     // offers no more (lib/storedJobExpiry.js) ; 0 never removes one
     storedJobUnusedDays: settingDays(appConfig.storedJobUnusedDays),
+    // how many days the jobs, the audit log, the server log and the rest are kept, 0 for ever : the
+    // longest period the Observability pages offer
+    keptDays: {
+      jobs: settingDays(appConfig.jobRetentionDays),
+      audit: settingDays(appConfig.auditRetentionDays),
+      log: settingDays(logConfig.retentionDays),
+      usage: KEEP_DAYS,
+    },
   });
 });
 

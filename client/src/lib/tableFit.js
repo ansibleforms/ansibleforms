@@ -138,7 +138,12 @@ export function measureFit(pager) {
   if (!rows.length) return null;
   // the usual height of the first rows (their median) : one row whose text wraps (a note under it)
   // does not halve the page, as the others' height is what most of the page holds
+  // ; a table whose cells wrap (data-fit-one-line : the server log's messages) is measured with its
+  // rows on one line (styles/tables.scss), so it shows as many as the others whatever they say
+  const wraps = table.hasAttribute('data-fit-one-line');
+  if (wraps) table.classList.add('af-one-line');
   const rowHeight = typicalHeight(rows.map((r) => r.getBoundingClientRect().height));
+  if (wraps) table.classList.remove('af-one-line');
   const scroller = scrollParent(table);
   const box = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
   const scrolled = scroller ? scroller.scrollTop : window.scrollY;

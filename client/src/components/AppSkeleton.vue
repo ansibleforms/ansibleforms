@@ -169,7 +169,8 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EXPLORER_WIDTH, explorerColumns, explorerFolded } from '@/config/fileExplorer';
 import { pageShape } from '@/lib/pageShape';
-import { firstTodayTab, tabsOfDay } from '@/config/settingsTabs';
+import { firstTodayTab, tabsOfPeriod } from '@/config/settingsTabs';
+import { periodFrom } from '@/lib/period';
 import { resolveButton } from '@/lib/titleButtons';
 import { fitListColumns, listColumns, listIsEmpty, listSkeletonRows, listTotal } from '@/lib/listSkeleton';
 import { openingView } from '@/lib/topologyGraph';
@@ -211,9 +212,10 @@ const props = defineProps({
 const todayLook = computed(() => {
   if (!['today', 'summary'].includes(props.shape)) return null;
   const known = listTotal('today/running') !== null;
-  // (another day picked : its counts not known)
-  const isToday = props.shape === 'summary' || !new URLSearchParams(window.location.search).get('day');
-  const tabs = tabsOfDay(isToday)
+  // (another period picked : its counts not known)
+  const key = periodFrom(new URLSearchParams(window.location.search).get('period'));
+  const isToday = key === 'today';
+  const tabs = tabsOfPeriod({ key, current: !key.startsWith('last-') })
     .map((tab) => ({ ...tab, label: t(tab.label), count: isToday ? listTotal(`today/${tab.key}`) : null }))
     .filter((tab) => tab.key !== 'scheduled' || tab.count !== null || !known)
     .map((tab) => ({ ...tab, count: tab.count ?? undefined }));
@@ -316,7 +318,7 @@ const label = (i) => LABELS[i % LABELS.length];
 // a tab's word : its width in pixels when given (widths, as its label makes it), else a usual one
 const tabWidth = (i) => (props.widths?.[i - 1] ? `${props.widths[i - 1]}px` : label(i + 5));
 // an Insights page's figures : the runs' have one more (their wait for a runner)
-const insightFigures = computed(() => (props.list === 'statistics' ? 5 : 4));
+const insightFigures = computed(() => (props.list === 'form-runs' ? 5 : 4));
 // a title line's buttons : Save last, Delete before it, the page's own actions first (Test
 // connection, Change password) wider
 const button = (i) => (i === props.count ? '5.5rem' : i === props.count - 1 ? '6.5rem' : '10.5rem');
@@ -874,17 +876,6 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
       </div>
     </div>
     <!-- code : a gutter of line numbers, the lines indented as yaml nests -->
-    <!-- a log (the server log) : its lines as the page draws them, each its number at the right of
-         the grey column, its text after it (pages/logs.vue) -->
-    <div v-else-if="shape === 'log'" class="af-sk-log">
-      <div v-for="i in count" :key="i" class="af-sk-log-line">
-        <!-- its number : as wide as its digits (1 to 9, then 10 ...) -->
-        <div class="af-line-no af-sk-log-no">
-          <span class="af-sk af-sk-log-number" :style="{ width: `${String(i).length * 0.5}rem` }"></span>
-        </div>
-        <div class="af-sk af-sk-mono" :style="{ width: `calc(${share(i * 5)} * 0.55)` }"></div>
-      </div>
-    </div>
     <div v-else-if="shape === 'editor'" class="af-sk-editor af-sk-lines">
       <div v-for="i in count" :key="i" class="af-sk-code">
         <div class="af-sk-gutter"><div class="af-sk af-sk-number"></div></div>
@@ -1594,44 +1585,6 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   padding: 0 1rem;
   border-bottom: 1px solid var(--bs-border-color);
   background: var(--bs-tertiary-bg);
-}
-/* a log's lines (pages/logs.vue) : 24px each, the number's grey column 40px at the card's left
-   edge, the text 16px after it ; straight in a card's body, its padding taken back as the log's
-   (#scroller) */
-.af-sk-log-line {
-  display: flex;
-  align-items: center;
-  height: 1.5rem;
-}
-.af-sk-log-no {
-  flex: 0 0 40px;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 0.25rem;
-  margin-right: 1rem;
-}
-:global(.card-body:has(.af-skeleton-log)) {
-  position: relative;
-}
-/* the log's room : the whole card body, its padding included, to its bottom whatever the window's
-   height (its lines cut there, as a long log's) */
-:global(.af-skeleton.af-skeleton-log) {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-/* a line's number : a grey a step darker than its column's, so it shows on it */
-.af-sk-log-number {
-  height: 0.6rem;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--bs-secondary-color) 30%, var(--bs-secondary-bg)) 0%,
-    color-mix(in srgb, var(--bs-secondary-color) 15%, var(--bs-secondary-bg)) 40%,
-    color-mix(in srgb, var(--bs-secondary-color) 30%, var(--bs-secondary-bg)) 80%
-  );
-  background-size: 300% 100%;
 }
 /* a select's placeholder : its choices in one grid cell, so the box is as wide as the longest */
 .af-sk-select {

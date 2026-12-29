@@ -860,28 +860,23 @@ export default {
     time: 'Zeit',
     actor: 'Benutzer',
     action: 'Aktion',
-    target: 'Ziel',
+    actionOn: '{action}: {target}',
+    entries: 'Einträge',
+    chart: 'Einträge',
     outcome: 'Ergebnis',
     ip: 'IP',
     system: 'System',
     outcomeSuccess: 'erfolgreich',
     outcomeFailure: 'fehlgeschlagen',
     outcomeDenied: 'verweigert',
-    allUsers: 'Alle Benutzer',
-    allActions: 'Alle Aktionen',
-    allOutcomes: 'Alle Ergebnisse',
-    reset: 'Auswahl zurücksetzen',
-    resetHint: 'Wieder alle Zeiträume, Benutzer, Aktionen und Ergebnisse, neueste zuerst',
     empty: 'Noch keine Audit-Einträge',
-    noEntriesFor: 'Keine Audit-Einträge für {period}',
     emptyHint: 'Das Protokoll beginnt mit der Installation dieser Version und enthält nichts von davor.',
-    refresh: 'Aktualisieren',
     failedLoad: 'Audit-Protokoll konnte nicht geladen werden',
   },
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Zusammenfassung',
-    description: 'Was Aufmerksamkeit braucht, die Jobs von heute, die letzten Tage und das System.',
+    description: 'Was Aufmerksamkeit braucht, die Jobs eines Zeitraums und das System.',
     attention: 'Erfordert Aufmerksamkeit',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Für heute geplante Jobs',
@@ -906,13 +901,12 @@ export default {
     diskFull: 'Festplatte fast voll',
     checksWarning: 'Prüfungen mit Warnung',
     failures: 'Letzte Fehlschläge',
-    noFailures: 'Kein Job ist fehlgeschlagen.',
     failedLoad: 'Die Zusammenfassung konnte nicht geladen werden',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: 'Die Jobs eines Tages: geplant, laufend und wie die beendeten ausgingen.',
-    // the cards of another day than today
+    description: 'Die Jobs eines Zeitraums: geplant, laufend und wie die beendeten ausgingen.',
+    // the cards of another period than today
     succeeded: 'Erfolgreiche Jobs',
     failed: 'Fehlgeschlagene Jobs',
     // the line of a tab with nothing in it, by tab
@@ -924,9 +918,9 @@ export default {
       success: 'Heute war kein Job erfolgreich.',
       failed: 'Heute ist kein Job fehlgeschlagen.',
     },
-    emptyDay: {
-      success: 'An diesem Tag war kein Job erfolgreich.',
-      failed: 'An diesem Tag ist kein Job fehlgeschlagen.',
+    emptyPeriod: {
+      success: 'In diesem Zeitraum war kein Job erfolgreich.',
+      failed: 'In diesem Zeitraum ist kein Job fehlgeschlagen.',
     },
     failedLoad: 'Die Jobs konnten nicht geladen werden',
   },
@@ -974,8 +968,7 @@ export default {
     now: 'CPU jetzt',
     average: 'Mittlere CPU',
     highest: 'CPU-Höchstwert',
-    perDay: 'CPU pro Tag',
-    perHour: 'CPU pro Stunde',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Arbeitsspeicher',
@@ -983,8 +976,7 @@ export default {
     now: 'Speicher jetzt',
     average: 'Mittlerer Speicher',
     highest: 'Speicher-Höchstwert',
-    perDay: 'Speicher pro Tag',
-    perHour: 'Speicher pro Stunde',
+    chart: 'Speicher',
   },
   networkPage: {
     title: 'Netzwerk',
@@ -998,8 +990,7 @@ export default {
     responseTime: 'Mittlere Antwortzeit',
     succeeded: 'Erfolgreich',
     failedColumn: 'Fehlgeschlagen',
-    perDay: 'Anfragen pro Tag',
-    perHour: 'Anfragen pro Stunde',
+    chart: 'Anfragen',
     pathOrHost: 'Pfad oder Host',
     others: 'Andere',
     direction: 'Richtung',
@@ -1011,7 +1002,7 @@ export default {
     title: 'Speicher',
     description: 'Die Größe jedes persistenten Ordners, höchstens alle 5 Minuten gemessen.',
     total: 'Gesamter Speicherplatz',
-    perDay: 'Speicherplatz pro Tag',
+    chart: 'Speicherplatz',
     used: 'Belegter Platz',
     folders: 'Alle Ordner',
     ofDisk: '{share} der Festplatte',
@@ -1023,7 +1014,7 @@ export default {
     changed: 'Letzte Änderung',
     path: 'Pfad',
     none: 'Es gibt keine persistenten Ordner.',
-    noneDay: 'Die Ordner wurden an diesem Tag nicht gemessen.',
+    noneDay: 'Die Ordner wurden damals nicht gemessen.',
     failedLoad: 'Ordner konnten nicht geladen werden',
   },
   health: {
@@ -1087,8 +1078,7 @@ export default {
     finished: 'Beendete Jobs',
     waited: 'Zeit mit wartenden Jobs',
     down: 'Zeit getrennt',
-    perDay: 'Beendete Jobs pro Tag',
-    perHour: 'Beendete Jobs pro Stunde',
+    chart: 'Beendete Jobs',
   },
   logo: {
     title: 'Eigenes Logo',
@@ -1133,9 +1123,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Formulare',
-    versus: 'ggü. vorher',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'ggü. gestern',
+      week: 'ggü. Vorwoche',
+      'last-week': 'ggü. Woche davor',
+      month: 'ggü. Vormonat',
+      'last-month': 'ggü. Monat davor',
+      day: 'ggü. {date}',
+    },
     points: '{n} PP',
-    before: 'Vorige {n} Tage: {value}',
     noPrevious: 'Der vorige Zeitraum ist nicht vollständig erhalten',
   },
   version: {
@@ -1234,7 +1233,7 @@ export default {
     failedRuns: 'Fehlgeschlagene Läufe',
     averageDuration: 'Mittlere Dauer',
     averageWait: 'Mittlere Wartezeit',
-    perDay: 'Läufe pro Tag',
+    chart: 'Läufe',
     succeeded: 'Erfolgreich',
     failed: 'Fehlgeschlagen',
     longest: 'Längste',
@@ -1261,7 +1260,7 @@ export default {
     noItems: 'Keine Einträge',
     subformMissing: 'Das Unterformular {subform}, auf das das Feld {field} verweist, wurde nicht gefunden.',
   },
-  // Observability > Insights > Host changes, Host failures, Notifications
+  // Observability > Insights > Host changes and Host failures ; Connections > Notifications
   hostChangesPage: {
     title: 'Host-Änderungen',
     description: 'Was die Jobs auf jedem Host geändert haben, wer sie startete und genehmigte.',
@@ -1272,7 +1271,7 @@ export default {
     job: 'Job',
     empty: 'In diesem Zeitraum hat kein Job einen Host geändert.',
     failedLoad: 'Host-Änderungen konnten nicht geladen werden',
-    perDay: 'Änderungen pro Tag',
+    chart: 'Änderungen',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1282,7 +1281,7 @@ export default {
     error: 'Meldung',
     empty: 'In diesem Zeitraum ist kein Job auf einem Host fehlgeschlagen.',
     failedLoad: 'Host-Fehler konnten nicht geladen werden',
-    perDay: 'Fehler pro Tag',
+    chart: 'Fehler',
     unreachable: 'Nicht erreichbar',
   },
   deliveriesPage: {
@@ -1317,7 +1316,7 @@ export default {
       noActive: 'Kein aktiver Mailkanal',
       noServer: 'Kein Mailserver',
     },
-    perDay: 'Benachrichtigungen pro Tag',
+    chart: 'Benachrichtigungen',
   },
   dataTable: {
     // the menu of a column, opened by its header
@@ -4446,10 +4445,26 @@ export default {
   logs: {
     title: 'Serverprotokoll',
     description:
-      'Das Serverprotokoll: Anmeldungen, Anfragen, Fehler. Die letzten Zeilen des gewählten Tages, neueste unten; Herunterladen: der ganze Tag.',
-    download: 'Herunterladen',
-    noLog: 'Kein Serverprotokoll für {date}',
-    resetHint: 'Wieder das heutige Protokoll, mit neuen Zeilen, ohne Suche',
+      'Das Serverprotokoll: Anmeldungen, Anfragen, Fehler. Die letzten Zeilen des gewählten Zeitraums, neueste zuerst.',
+    chart: 'Einträge',
+    failedLoad: 'Das Serverprotokoll konnte nicht geladen werden',
+    errors: 'Fehler',
+    warnings: 'Warnungen',
+    others: 'Andere',
+    level: 'Stufe',
+    message: 'Meldung',
+    request: 'Anfrage',
+    levels: {
+      emerg: 'Notfall',
+      alert: 'Alarm',
+      crit: 'Kritisch',
+      error: 'Fehler',
+      warning: 'Warnung',
+      deprecated: 'Veraltet',
+      notice: 'Hinweis',
+      info: 'Info',
+      debug: 'Debug',
+    },
   },
   changePassword: {
     title: 'Ändern Sie Ihr Passwort',
@@ -4482,13 +4497,5 @@ export default {
     version: 'Die REST-API ist {version} (API v1 wurde in 7.0.0 entfernt).',
     endpoint: 'Endpunkt der API-Dokumentation:',
     hint: 'Klicken Sie auf den Link oben oder geben Sie ihn im Browser ein, um die interaktive Swagger UI zu öffnen.',
-  },
-  datePick: {
-    year: 'Jahr',
-    month: 'Monat',
-    day: 'Tag',
-    allYears: 'Alle Jahre',
-    allMonths: 'Alle Monate',
-    allDays: 'Alle Tage',
   },
 };

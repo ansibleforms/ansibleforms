@@ -3,11 +3,13 @@
 /*                                                                */
 /*  AppUsageHistory : a page of Observability > Resources or      */
 /*  Connections with what is kept (Compute, Memory, Network,      */
-/*  Runners, Builders) : what is used now                         */
-/*  and today's figures against the day before, the last days as  */
-/*  a chart and a table of the day. A day clicked shows its own   */
-/*  figures, hours and table, the one of now dimmed ; All days,   */
-/*  Escape or a click beside shows today again.                   */
+/*  Runners, Builders) : what is used now and the figures of the  */
+/*  period picked against the one before, its days (or the hours  */
+/*  of a single one) as a chart and its table. A day clicked      */
+/*  shows its own figures, hours and table, and an hour clicked   */
+/*  only that one ; All days, Escape or                           */
+/*  a click beside shows the period again. The one of now is      */
+/*  dimmed on days that are over.                                 */
 /*                                                                */
 /*  @props:                                                       */
 /*      name: String - its address and its list                   */
@@ -16,13 +18,13 @@
 /*      history: Object - its days (useUsageDays)                 */
 /*      live: Object - what it uses now, as read (useLiveRead)    */
 /*      figures: Array - as AppInsightFigure's ; notes, what its  */
-/*             small line says of now, none on a day picked ;     */
-/*             fact, what it says of the day shown ;              */
+/*             small line says of now, none on days that are over */
+/*             ; fact, what it says of the days shown ;           */
 /*             present, one of now only ; hint, its tooltip       */
 /*      parts, max, format: the chart's (AppDayChart)             */
 /*      bar: Function - (hours) => a bar of the chart : a number  */
 /*             for each part, and total                           */
-/*      perDay, perHour: String - the chart's title               */
+/*      chart: String - what the chart shows, for its title       */
 /*      rows: Number - the table's rows                           */
 /*      tableRead: Boolean - whether those are read, when the     */
 /*             page reads them by itself                          */
@@ -52,15 +54,15 @@ const props = defineProps({
   max: { type: Number, default: null },
   format: { type: Function, default: null },
   bar: { type: Function, required: true },
-  perDay: { type: String, required: true },
-  perHour: { type: String, required: true },
+  chart: { type: String, required: true },
   rows: { type: Number, required: true },
   tableRead: { type: Boolean, default: true },
 });
 const emit = defineEmits(['refresh']);
 const { t } = useI18n();
 // (the same ones as long as the page is open)
-const { data, failed, load, chartDays, day, pickDay, clearDay, shown, dayText } = props.history;
+const { data, failed, load, periodKey, keptDays, waiting, chartDays } = props.history;
+const { day, hour, pickDay, clearDay, whole, titleOf, byHour, past, shownText, versusWords } = props.history;
 const { authenticated, data: now, failed: liveFailed, load: loadLive } = props.live;
 
 const ready = computed(() => !!data.value && !!now.value && props.tableRead);
@@ -70,9 +72,9 @@ const refresh = () => {
 };
 // ─── the chart : the days, or the hours of the one picked ─────────────────────
 const bars = computed(() =>
-  (day.value ? hoursOf(shown.value) : chartDays.value).map((d) => ({ at: d.at, ...props.bar(d.hours) })),
+  (byHour.value ? hoursOf(whole.value) : chartDays.value).map((d) => ({ at: d.at, ...props.bar(d.hours) })),
 );
-const chartTitle = computed(() => (day.value ? `${props.perHour}, ${dayText.value}` : props.perDay));
+const chartTitle = computed(() => titleOf(props.chart));
 // its grey rows the next time : as many as now
 watch(
   () => ready.value && props.rows,
@@ -84,6 +86,7 @@ watch(
   <AppSettingsPage>
     <AppSettings v-if="authenticated" :icon="icon" :title="title" :description="description" bare>
       <template #headerActions>
+        <AppPeriodSelect v-model="periodKey" :kept="keptDays" />
         <!-- the table's own controls come with it : their grey ones until then -->
         <AppSkeleton
           v-if="!ready && !failed && !liveFailed"
@@ -99,15 +102,17 @@ watch(
         <slot name="failed"></slot>
       </div>
       <AppSkeleton v-else-if="!ready" shape="usage" :list="name" />
-      <div v-else class="af-insight">
+      <!-- the last ones stay, dimmed, while another period is read -->
+      <div v-else class="af-insight" :class="{ 'af-insight-loading': waiting }">
         <div class="af-insight-figures" :style="{ '--af-figures': figures.length }">
-          <div v-for="f in figures" :key="f.label" class="card" :class="{ 'af-usage-past': f.present && day }">
+          <div v-for="f in figures" :key="f.label" class="card" :class="{ 'af-usage-past': f.present && past }">
             <div class="card-body">
-              <AppInsightFigure :figure="f" :title="f.hint">
+              <AppInsightFigure :figure="f" :title="f.hint" :versusWords="versusWords">
                 <template #note>
-                  <span v-if="!f.present">{{ dayText }}</span>
+                  <!-- (beside a fact, only what the dropdown does not say : one line for both) -->
+                  <span v-if="!f.present && (day || hour || !f.fact)">{{ shownText }}</span>
                   <span v-if="f.fact">{{ f.fact }}</span>
-                  <template v-if="!day">
+                  <template v-if="!past">
                     <span v-for="note in f.notes" :key="note">{{ note }}</span>
                   </template>
                 </template>
@@ -129,7 +134,8 @@ watch(
               :label="chartTitle"
               :max="max"
               :format="format"
-              :hours="!!day"
+              :hours="byHour"
+              :picked="hour"
               @pick="pickDay"
             />
           </div>
@@ -143,7 +149,7 @@ watch(
 </template>
 
 <style scoped>
-/* what is of now only, on a day picked */
+/* what is of now only, on days that are over */
 .af-usage-past {
   opacity: 0.5;
 }

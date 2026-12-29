@@ -112,7 +112,7 @@ describe("the deliveries", () => {
 
   it("of a job that is gone are for who sees every job only", async () => {
     answers = [["notification_deliveries", [{ id: 1, job_exists: 0 }]]];
-    expect((await describeDeliveries({}, undefined)).deliveries).toEqual([{ id: 1, job_exists: false }]);
+    expect((await describeDeliveries({}, undefined)).notifications).toEqual([{ id: 1, job_exists: false }]);
     expect(queries[0].sql).not.toContain("1=1");
     Object.assign(visible, { sql: "(j.user=?)", params: ["ann"], all: false });
     await describeDeliveries({}, undefined);

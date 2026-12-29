@@ -850,28 +850,23 @@ export default {
     time: '時刻',
     actor: 'ユーザー',
     action: '操作',
-    target: '対象',
+    actionOn: '{action}：{target}',
+    entries: 'エントリ',
+    chart: 'エントリ',
     outcome: '結果',
     ip: 'IP',
     system: 'システム',
     outcomeSuccess: '成功',
     outcomeFailure: '失敗',
     outcomeDenied: '拒否',
-    allUsers: 'すべてのユーザー',
-    allActions: 'すべての操作',
-    allOutcomes: 'すべての結果',
-    reset: '選択をリセット',
-    resetHint: 'すべての期間、ユーザー、操作、結果に戻し、新しい順にします',
     empty: '監査エントリはまだありません',
-    noEntriesFor: '{period} の監査エントリはありません',
     emptyHint: '記録はこのバージョンのインストール時から始まるため、それ以前の内容は含まれません。',
-    refresh: '更新',
     failedLoad: '監査ログの読み込みに失敗しました',
   },
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: '概要',
-    description: '要対応の項目、今日のジョブ、直近の実行、システムの状態を一覧できます。',
+    description: '要対応の項目、期間内のジョブ、システムの状態を一覧できます。',
     attention: '要対応',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: '今日の予定ジョブ',
@@ -896,13 +891,12 @@ export default {
     diskFull: 'ディスクの空きがわずかです',
     checksWarning: '警告のあるチェック',
     failures: '最近の失敗',
-    noFailures: '失敗したジョブはありません。',
     failedLoad: '概要を読み込めませんでした',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: '1 日のジョブの予定、実行状況、終了したジョブの結果です。',
-    // the cards of another day than today
+    description: '期間内のジョブの予定、実行状況、終了したジョブの結果です。',
+    // the cards of another period than today
     succeeded: '成功したジョブ',
     failed: '失敗したジョブ',
     // the line of a tab with nothing in it, by tab
@@ -914,9 +908,9 @@ export default {
       success: '今日成功したジョブはありません。',
       failed: '今日失敗したジョブはありません。',
     },
-    emptyDay: {
-      success: 'この日に成功したジョブはありません。',
-      failed: 'この日に失敗したジョブはありません。',
+    emptyPeriod: {
+      success: 'この期間に成功したジョブはありません。',
+      failed: 'この期間に失敗したジョブはありません。',
     },
     failedLoad: 'ジョブを読み込めませんでした',
   },
@@ -964,8 +958,7 @@ export default {
     now: '現在の CPU',
     average: '平均 CPU',
     highest: '最大 CPU',
-    perDay: '1 日ごとの CPU',
-    perHour: '1 時間ごとの CPU',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'メモリ',
@@ -973,8 +966,7 @@ export default {
     now: '現在のメモリ',
     average: '平均メモリ',
     highest: '最大メモリ',
-    perDay: '1 日ごとのメモリ',
-    perHour: '1 時間ごとのメモリ',
+    chart: 'メモリ',
   },
   networkPage: {
     title: 'ネットワーク',
@@ -988,8 +980,7 @@ export default {
     responseTime: '平均応答時間',
     succeeded: '成功',
     failedColumn: '失敗',
-    perDay: '1 日ごとのリクエスト数',
-    perHour: '1 時間ごとのリクエスト数',
+    chart: 'リクエスト数',
     pathOrHost: 'パスまたはホスト',
     others: 'その他',
     direction: '方向',
@@ -1001,7 +992,7 @@ export default {
     title: 'ストレージ',
     description: '各永続フォルダーのサイズ。最短 5 分間隔で測定します。',
     total: 'ディスクの総容量',
-    perDay: '1 日ごとのディスク容量',
+    chart: 'ディスク容量',
     used: '使用容量',
     folders: '全フォルダー',
     ofDisk: 'ディスクの {share}',
@@ -1013,7 +1004,7 @@ export default {
     changed: '最終変更',
     path: 'パス',
     none: '永続フォルダーはありません。',
-    noneDay: 'この日のフォルダーは測定されていません。',
+    noneDay: 'この期間のフォルダーは測定されていません。',
     failedLoad: 'フォルダーを読み込めませんでした',
   },
   health: {
@@ -1077,8 +1068,7 @@ export default {
     finished: '終了したジョブ',
     waited: '待機が発生した時間',
     down: '切断時間',
-    perDay: '1日ごとの終了ジョブ',
-    perHour: '1時間ごとの終了ジョブ',
+    chart: '終了ジョブ',
   },
   logo: {
     title: 'カスタムロゴ',
@@ -1123,9 +1113,18 @@ export default {
     hosts: 'ホスト',
     jobs: 'ジョブ',
     forms: 'フォーム',
-    versus: '前期間比',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '昨日比',
+      week: '先週比',
+      'last-week': '前の週比',
+      month: '先月比',
+      'last-month': '前の月比',
+      day: '{date}比',
+    },
     points: '{n} ポイント',
-    before: '前の {n} 日間: {value}',
     noPrevious: '前の期間のデータがすべては残っていません',
   },
   version: {
@@ -1224,7 +1223,7 @@ export default {
     failedRuns: '失敗した実行',
     averageDuration: '平均所要時間',
     averageWait: '平均待ち時間',
-    perDay: '1 日あたりの実行回数',
+    chart: '実行回数',
     succeeded: '成功',
     failed: '失敗',
     longest: '最長',
@@ -1251,7 +1250,7 @@ export default {
     noItems: '項目がありません',
     subformMissing: 'フィールド {field} が参照するサブフォーム {subform} が見つかりません。',
   },
-  // Observability > Insights > Host changes, Host failures, Notifications
+  // Observability > Insights > Host changes and Host failures ; Connections > Notifications
   hostChangesPage: {
     title: 'ホストの変更',
     description: 'ジョブが各ホストで変更した内容と、実行者、承認者を表示します。',
@@ -1262,7 +1261,7 @@ export default {
     job: 'ジョブ',
     empty: 'この期間にホストを変更したジョブはありません。',
     failedLoad: 'ホストの変更を読み込めませんでした',
-    perDay: '1 日あたりの変更数',
+    chart: '変更数',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1272,7 +1271,7 @@ export default {
     error: 'エラー',
     empty: 'この期間にホストで失敗したジョブはありません。',
     failedLoad: 'ホストの失敗を読み込めませんでした',
-    perDay: '1 日あたりの失敗数',
+    chart: '失敗数',
     unreachable: '到達不能',
   },
   deliveriesPage: {
@@ -1307,7 +1306,7 @@ export default {
       noActive: '有効なメールチャンネルなし',
       noServer: 'メールサーバーなし',
     },
-    perDay: '1 日あたりの通知数',
+    chart: '通知数',
   },
   dataTable: {
     // the menu of a column, opened by its header
@@ -4341,11 +4340,26 @@ export default {
   },
   logs: {
     title: 'サーバーログ',
-    description:
-      'サーバー自身のログ (ログイン、リクエスト、エラー)。選んだ日の最後の行で、最新は一番下。ダウンロードで一日分を取得。',
-    download: 'ダウンロード',
-    noLog: '{date} のサーバーログはありません',
-    resetHint: '今日のログに戻り、新しい行を追い、検索を消します',
+    description: 'サーバー自身のログ (ログイン、リクエスト、エラー)。選んだ期間の最後の行で、最新は一番上。',
+    chart: 'エントリ',
+    failedLoad: 'サーバーログの読み込みに失敗しました',
+    errors: 'エラー',
+    warnings: '警告',
+    others: 'その他',
+    level: 'レベル',
+    message: 'メッセージ',
+    request: 'リクエスト',
+    levels: {
+      emerg: '緊急',
+      alert: '警報',
+      crit: '重大',
+      error: 'エラー',
+      warning: '警告',
+      deprecated: '非推奨',
+      notice: '通知',
+      info: '情報',
+      debug: 'デバッグ',
+    },
   },
   changePassword: {
     title: 'パスワードを変更してください',
@@ -4375,13 +4389,5 @@ export default {
     version: 'REST API は {version} です (API v1 は 7.0.0 で削除されました)。',
     endpoint: 'API ドキュメントのエンドポイント:',
     hint: '上のリンクをクリックするか、ブラウザーに入力して、対話型の Swagger UI を開いてください。',
-  },
-  datePick: {
-    year: '年',
-    month: '月',
-    day: '日',
-    allYears: 'すべての年',
-    allMonths: 'すべての月',
-    allDays: 'すべての日',
   },
 };

@@ -858,28 +858,23 @@ export default {
     time: 'Tijd',
     actor: 'Gebruiker',
     action: 'Actie',
-    target: 'Doel',
+    actionOn: '{action}: {target}',
+    entries: 'Vermeldingen',
+    chart: 'Vermeldingen',
     outcome: 'Resultaat',
     ip: 'IP',
     system: 'systeem',
     outcomeSuccess: 'gelukt',
     outcomeFailure: 'mislukt',
     outcomeDenied: 'geweigerd',
-    allUsers: 'Alle gebruikers',
-    allActions: 'Alle acties',
-    allOutcomes: 'Alle resultaten',
-    reset: 'Selectie herstellen',
-    resetHint: 'Weer alle perioden, gebruikers, acties en uitkomsten, nieuwste eerst',
     empty: 'Nog geen auditvermeldingen',
-    noEntriesFor: 'Geen auditvermeldingen voor {period}',
     emptyHint: 'Het logboek begint bij de installatie van deze versie en bevat dus niets van daarvoor.',
-    refresh: 'Vernieuwen',
     failedLoad: 'Kan het auditlogboek niet laden',
   },
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Samenvatting',
-    description: 'Wat aandacht vraagt, de jobs van vandaag, de laatste dagen en het systeem.',
+    description: 'Wat aandacht vraagt, de jobs van een periode en het systeem.',
     attention: 'Vraagt aandacht',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Geplande jobs vandaag',
@@ -904,13 +899,12 @@ export default {
     diskFull: 'Schijf bijna vol',
     checksWarning: 'Controles met waarschuwing',
     failures: 'Laatste fouten',
-    noFailures: 'Er is geen job mislukt.',
     failedLoad: 'Kan de samenvatting niet laden',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: 'De jobs van een dag: gepland, bezig en hoe de beëindigde afliepen.',
-    // the cards of another day than today
+    description: 'De jobs van een periode: gepland, bezig en hoe de beëindigde afliepen.',
+    // the cards of another period than today
     succeeded: 'Geslaagde jobs',
     failed: 'Mislukte jobs',
     // the line of a tab with nothing in it, by tab
@@ -922,9 +916,9 @@ export default {
       success: 'Er zijn vandaag geen jobs geslaagd.',
       failed: 'Er zijn vandaag geen jobs mislukt.',
     },
-    emptyDay: {
-      success: 'Er is die dag geen job geslaagd.',
-      failed: 'Er is die dag geen job mislukt.',
+    emptyPeriod: {
+      success: 'Er is in deze periode geen job geslaagd.',
+      failed: 'Er is in deze periode geen job mislukt.',
     },
     failedLoad: 'Kan de jobs niet laden',
   },
@@ -972,8 +966,7 @@ export default {
     now: 'CPU nu',
     average: 'Gemiddelde CPU',
     highest: 'Hoogste CPU',
-    perDay: 'CPU per dag',
-    perHour: 'CPU per uur',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Geheugen',
@@ -981,8 +974,7 @@ export default {
     now: 'Geheugen nu',
     average: 'Gemiddeld geheugen',
     highest: 'Hoogste geheugen',
-    perDay: 'Geheugen per dag',
-    perHour: 'Geheugen per uur',
+    chart: 'Geheugen',
   },
   networkPage: {
     title: 'Netwerk',
@@ -996,8 +988,7 @@ export default {
     responseTime: 'Antwoordtijd',
     succeeded: 'Geslaagd',
     failedColumn: 'Mislukt',
-    perDay: 'Verzoeken per dag',
-    perHour: 'Verzoeken per uur',
+    chart: 'Verzoeken',
     pathOrHost: 'Pad of host',
     others: 'Overige',
     direction: 'Richting',
@@ -1009,7 +1000,7 @@ export default {
     title: 'Opslag',
     description: 'De grootte van elke permanente map, hooguit elke 5 minuten gemeten.',
     total: 'Totale schijfruimte',
-    perDay: 'Schijfruimte per dag',
+    chart: 'Schijfruimte',
     used: 'Gebruikte ruimte',
     folders: 'Alle mappen',
     ofDisk: '{share} van de schijf',
@@ -1021,7 +1012,7 @@ export default {
     changed: 'Laatste wijziging',
     path: 'Pad',
     none: 'Er zijn geen permanente mappen.',
-    noneDay: 'De mappen zijn die dag niet gemeten.',
+    noneDay: 'De mappen zijn toen niet gemeten.',
     failedLoad: 'Kan de mappen niet laden',
   },
   health: {
@@ -1085,8 +1076,7 @@ export default {
     finished: 'Voltooide jobs',
     waited: 'Tijd met wachtende jobs',
     down: 'Tijd niet verbonden',
-    perDay: 'Voltooide jobs per dag',
-    perHour: 'Voltooide jobs per uur',
+    chart: 'Voltooide jobs',
   },
   logo: {
     title: 'Eigen logo',
@@ -1131,9 +1121,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Formulieren',
-    versus: 't.o.v. vorige',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 't.o.v. gisteren',
+      week: 't.o.v. vorige week',
+      'last-week': 't.o.v. de week ervoor',
+      month: 't.o.v. vorige maand',
+      'last-month': 't.o.v. de maand ervoor',
+      day: 't.o.v. {date}',
+    },
     points: '{n} ptn',
-    before: 'Vorige {n} dagen: {value}',
     noPrevious: 'De vorige periode is niet volledig bewaard',
   },
   version: {
@@ -1232,7 +1231,7 @@ export default {
     failedRuns: 'Mislukte runs',
     averageDuration: 'Gemiddelde duur',
     averageWait: 'Gemiddelde wachttijd',
-    perDay: 'Runs per dag',
+    chart: 'Runs',
     succeeded: 'Geslaagd',
     failed: 'Mislukt',
     longest: 'Langste',
@@ -1259,7 +1258,7 @@ export default {
     noItems: 'Geen items',
     subformMissing: 'Het subformulier {subform} waarnaar veld {field} verwijst, is niet gevonden.',
   },
-  // Observability > Insights > Host changes, Host failures, Notifications
+  // Observability > Insights > Host changes and Host failures ; Connections > Notifications
   hostChangesPage: {
     title: 'Hostwijzigingen',
     description: 'Wat de jobs op elke host wijzigden, wie ze startte en wie ze goedkeurde.',
@@ -1270,7 +1269,7 @@ export default {
     job: 'Job',
     empty: 'Geen job heeft een host gewijzigd in deze periode.',
     failedLoad: 'Kan de hostwijzigingen niet laden',
-    perDay: 'Wijzigingen per dag',
+    chart: 'Wijzigingen',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1280,7 +1279,7 @@ export default {
     error: 'Melding',
     empty: 'Geen job is op een host mislukt in deze periode.',
     failedLoad: 'Kan de hostfouten niet laden',
-    perDay: 'Fouten per dag',
+    chart: 'Fouten',
     unreachable: 'Onbereikbaar',
   },
   deliveriesPage: {
@@ -1315,7 +1314,7 @@ export default {
       noActive: 'Geen actief mailkanaal',
       noServer: 'Geen mailserver',
     },
-    perDay: 'Meldingen per dag',
+    chart: 'Meldingen',
   },
   dataTable: {
     // the menu of a column, opened by its header
@@ -4415,10 +4414,26 @@ export default {
   logs: {
     title: 'Serverlog',
     description:
-      'Het serverlog: aanmeldingen, verzoeken en fouten. Laatste regels van de gekozen dag, nieuwste onderaan; Downloaden: de hele dag.',
-    download: 'Downloaden',
-    noLog: 'Geen serverlog voor {date}',
-    resetHint: 'Weer het log van vandaag, dat nieuwe regels volgt, zonder zoekopdracht',
+      'Het serverlog: aanmeldingen, verzoeken en fouten. De laatste regels van de gekozen periode, nieuwste eerst.',
+    chart: 'Vermeldingen',
+    failedLoad: 'Het serverlog kon niet worden geladen',
+    errors: 'Fouten',
+    warnings: 'Waarschuwingen',
+    others: 'Overige',
+    level: 'Niveau',
+    message: 'Bericht',
+    request: 'Verzoek',
+    levels: {
+      emerg: 'Noodgeval',
+      alert: 'Alarm',
+      crit: 'Kritiek',
+      error: 'Fout',
+      warning: 'Waarschuwing',
+      deprecated: 'Verouderd',
+      notice: 'Melding',
+      info: 'Info',
+      debug: 'Debug',
+    },
   },
   changePassword: {
     title: 'Wijzig uw wachtwoord',
@@ -4449,13 +4464,5 @@ export default {
     version: 'De REST API is {version} (API v1 is verwijderd in 7.0.0).',
     endpoint: 'Endpoint van de API-documentatie:',
     hint: 'Klik op de link hierboven of voer hem in uw browser in om de interactieve Swagger UI te openen.',
-  },
-  datePick: {
-    year: 'Jaar',
-    month: 'Maand',
-    day: 'Dag',
-    allYears: 'Alle jaren',
-    allMonths: 'Alle maanden',
-    allDays: 'Alle dagen',
   },
 };

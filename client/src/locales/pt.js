@@ -858,28 +858,23 @@ export default {
     time: 'Hora',
     actor: 'Utilizador',
     action: 'Ação',
-    target: 'Alvo',
+    actionOn: '{action}: {target}',
+    entries: 'Entradas',
+    chart: 'Entradas',
     outcome: 'Resultado',
     ip: 'IP',
     system: 'sistema',
     outcomeSuccess: 'sucesso',
     outcomeFailure: 'falha',
     outcomeDenied: 'negado',
-    allUsers: 'Todos os utilizadores',
-    allActions: 'Todas as ações',
-    allOutcomes: 'Todos os resultados',
-    reset: 'Repor a seleção',
-    resetHint: 'De novo todos os períodos, utilizadores, ações e resultados, recentes primeiro',
     empty: 'Ainda não há entradas de auditoria',
-    noEntriesFor: 'Não há entradas de auditoria para {period}',
     emptyHint: 'O registo começa quando esta versão é instalada, por isso não contém nada anterior a isso.',
-    refresh: 'Atualizar',
     failedLoad: 'Falha ao carregar o registo de auditoria',
   },
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resumo',
-    description: 'O que requer atenção, as tarefas de hoje, os últimos dias e o sistema.',
+    description: 'O que requer atenção, as tarefas de um período e o sistema.',
     attention: 'Requer atenção',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Tarefas previstas hoje',
@@ -904,13 +899,12 @@ export default {
     diskFull: 'Disco quase cheio',
     checksWarning: 'Verificações com aviso',
     failures: 'Últimas falhas',
-    noFailures: 'Nenhuma tarefa falhou.',
     failedLoad: 'Falha ao carregar o resumo',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: 'As tarefas de um dia: previstas, em curso e como correram as terminadas.',
-    // the cards of another day than today
+    description: 'As tarefas de um período: previstas, em curso e como correram as terminadas.',
+    // the cards of another period than today
     succeeded: 'Tarefas concluídas',
     failed: 'Tarefas falhadas',
     // the line of a tab with nothing in it, by tab
@@ -922,9 +916,9 @@ export default {
       success: 'Nenhuma tarefa foi bem-sucedida hoje.',
       failed: 'Nenhuma tarefa falhou hoje.',
     },
-    emptyDay: {
-      success: 'Nenhuma tarefa foi bem-sucedida nesse dia.',
-      failed: 'Nenhuma tarefa falhou nesse dia.',
+    emptyPeriod: {
+      success: 'Nenhuma tarefa foi bem-sucedida neste período.',
+      failed: 'Nenhuma tarefa falhou neste período.',
     },
     failedLoad: 'Falha ao carregar as tarefas',
   },
@@ -972,8 +966,7 @@ export default {
     now: 'CPU agora',
     average: 'CPU média',
     highest: 'CPU máxima',
-    perDay: 'CPU por dia',
-    perHour: 'CPU por hora',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Memória',
@@ -981,8 +974,7 @@ export default {
     now: 'Memória agora',
     average: 'Memória média',
     highest: 'Memória máxima',
-    perDay: 'Memória por dia',
-    perHour: 'Memória por hora',
+    chart: 'Memória',
   },
   networkPage: {
     title: 'Rede',
@@ -996,8 +988,7 @@ export default {
     responseTime: 'Resposta média',
     succeeded: 'Com sucesso',
     failedColumn: 'Falhados',
-    perDay: 'Pedidos por dia',
-    perHour: 'Pedidos por hora',
+    chart: 'Pedidos',
     pathOrHost: 'Caminho ou host',
     others: 'Outros',
     direction: 'Direção',
@@ -1009,7 +1000,7 @@ export default {
     title: 'Armazenamento',
     description: 'O tamanho de cada pasta persistente, medido a cada 5 minutos no máximo.',
     total: 'Espaço total em disco',
-    perDay: 'Espaço em disco por dia',
+    chart: 'Espaço em disco',
     used: 'Espaço usado',
     folders: 'Todas as pastas',
     ofDisk: '{share} do disco',
@@ -1021,7 +1012,7 @@ export default {
     changed: 'Última alteração',
     path: 'Caminho',
     none: 'Não há pastas persistentes.',
-    noneDay: 'As pastas não foram medidas nesse dia.',
+    noneDay: 'As pastas não foram medidas nessa altura.',
     failedLoad: 'Falha ao carregar as pastas',
   },
   health: {
@@ -1085,8 +1076,7 @@ export default {
     finished: 'Tarefas terminadas',
     waited: 'Tempo com espera',
     down: 'Tempo desligado',
-    perDay: 'Tarefas terminadas por dia',
-    perHour: 'Tarefas terminadas por hora',
+    chart: 'Tarefas terminadas',
   },
   logo: {
     title: 'Logótipo personalizado',
@@ -1131,9 +1121,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Tarefas',
     forms: 'Formulários',
-    versus: 'vs anterior',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ontem',
+      week: 'vs semana passada',
+      'last-week': 'vs semana anterior',
+      month: 'vs mês passado',
+      'last-month': 'vs mês anterior',
+      day: 'vs {date}',
+    },
     points: '{n} pp',
-    before: '{n} dias anteriores: {value}',
     noPrevious: 'O período anterior não está totalmente guardado',
   },
   version: {
@@ -1232,7 +1231,7 @@ export default {
     failedRuns: 'Execuções falhadas',
     averageDuration: 'Duração média',
     averageWait: 'Espera média',
-    perDay: 'Execuções por dia',
+    chart: 'Execuções',
     succeeded: 'Com êxito',
     failed: 'Falhadas',
     longest: 'A mais longa',
@@ -1259,7 +1258,7 @@ export default {
     noItems: 'Sem itens',
     subformMissing: 'O subformulário {subform} referido pelo campo {field} não foi encontrado.',
   },
-  // Observability > Insights > Host changes, Host failures, Notifications
+  // Observability > Insights > Host changes and Host failures ; Connections > Notifications
   hostChangesPage: {
     title: 'Alterações nos hosts',
     description: 'O que as tarefas alteraram em cada host, quem as iniciou e quem as aprovou.',
@@ -1270,7 +1269,7 @@ export default {
     job: 'Tarefa',
     empty: 'Nenhuma tarefa alterou um host neste período.',
     failedLoad: 'Falha ao carregar as alterações nos hosts',
-    perDay: 'Alterações por dia',
+    chart: 'Alterações',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1280,7 +1279,7 @@ export default {
     error: 'Erro',
     empty: 'Nenhuma tarefa falhou num host neste período.',
     failedLoad: 'Falha ao carregar as falhas nos hosts',
-    perDay: 'Falhas por dia',
+    chart: 'Falhas',
     unreachable: 'Inacessível',
   },
   deliveriesPage: {
@@ -1315,7 +1314,7 @@ export default {
       noActive: 'Nenhum canal de email ativo',
       noServer: 'Sem servidor de email',
     },
-    perDay: 'Notificações por dia',
+    chart: 'Notificações',
   },
   dataTable: {
     // the menu of a column, opened by its header
@@ -4419,10 +4418,26 @@ export default {
   logs: {
     title: 'Registo do servidor',
     description:
-      'O registo do servidor: sessões, pedidos e erros. Últimas linhas do dia escolhido, as novas no fundo; Transferir: o dia inteiro.',
-    download: 'Transferir',
-    noLog: 'Não há registo do servidor de {date}',
-    resetHint: 'De novo o registo de hoje, a seguir as novas linhas, sem pesquisa',
+      'O registo do servidor: sessões, pedidos e erros. As últimas linhas do período escolhido, as novas no topo.',
+    chart: 'Entradas',
+    failedLoad: 'Falha ao carregar o registo do servidor',
+    errors: 'Erros',
+    warnings: 'Avisos',
+    others: 'Outros',
+    level: 'Nível',
+    message: 'Mensagem',
+    request: 'Pedido',
+    levels: {
+      emerg: 'Emergência',
+      alert: 'Alerta',
+      crit: 'Crítico',
+      error: 'Erro',
+      warning: 'Aviso',
+      deprecated: 'Obsoleto',
+      notice: 'Nota',
+      info: 'Informação',
+      debug: 'Depuração',
+    },
   },
   changePassword: {
     title: 'Altere a sua palavra-passe',
@@ -4454,13 +4469,5 @@ export default {
     version: 'A API REST é a {version} (a API v1 foi removida na 7.0.0).',
     endpoint: 'Endpoint da documentação da API:',
     hint: 'Clique na ligação acima ou introduza-a no navegador para abrir a interface interativa Swagger UI.',
-  },
-  datePick: {
-    year: 'Ano',
-    month: 'Mês',
-    day: 'Dia',
-    allYears: 'Todos os anos',
-    allMonths: 'Todos os meses',
-    allDays: 'Todos os dias',
   },
 };

@@ -369,15 +369,21 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
     { width: 56, kind: 'menu' },
   ],
-  // Time, -, User, Action, Target, Outcome, Ip, -
+  // Time, -, User, Action, Outcome, Ip, -
   'audit-log': [
     { width: 256, head: 33, cell: 221, keep: true },
     { width: 28, kind: 'empty' },
     { width: 91, head: 36, cell: 50 },
-    { width: 212, head: 54, cell: 55 },
-    { width: 110, head: 55, cell: 50 },
+    { width: 322, head: 54, cell: 140 },
     { width: 144, head: 72, kind: 'pill', cell: 70, keep: true },
     { width: 160, head: 16, cell: 76, keep: true },
+    { kind: 'spacer' },
+  ],
+  // Time, Level, Message, -
+  'server-log': [
+    { width: 256, head: 33, cell: 221, keep: true },
+    { width: 144, head: 40, kind: 'pill', cell: 64, keep: true },
+    { width: 904, head: 62, cell: 520 },
     { kind: 'spacer' },
   ],
   // Time, -, Host, Changes, Tasks, Form, Launched By, Approved By, Job, -
@@ -407,7 +413,7 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
   ],
   // Time, Channel, Type, Event, Form, Recipients, Outcome, Reason, Job, -
-  deliveries: [
+  'observability/notifications': [
     { width: 256, head: 33, cell: 221, keep: true },
     { width: 140, head: 62, cell: 90 },
     { width: 100, head: 34, cell: 40, keep: true },
@@ -420,7 +426,7 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
   ],
   // Form, Runs, Failed, Success Rate, Average Duration, Longest, Average Wait, Users, Most Run By, Last Run, -
-  statistics: [
+  'form-runs': [
     { width: 260, head: 40, cell: 200 },
     { width: 84, head: 34, cell: 18, align: 'end', keep: true },
     { width: 96, head: 44, cell: 10, align: 'end', keep: true },
@@ -532,6 +538,7 @@ const FIRST_TIME = {
   tokens: 1,
   'ssh/known-hosts': Infinity,
   'audit-log': Infinity,
+  'server-log': Infinity,
 };
 // a row's height and where the rows start on a usual window (measured : the header, the title
 // line, the table's head), and the room under them (the range and the pager)

@@ -19,13 +19,12 @@ import { ADD_BUILDER, ADD_RUNNER, listControls } from '@/lib/listControls';
 import { jobsListControls, JOBS_COLUMNS, jobsSkeletonRows } from '@/lib/jobsTableSkeleton';
 import { profileViews, profileMenuViews } from '@/config/profileViews';
 import { wasHeld } from '@/lib/designerHeld';
-import { monthNames } from '@/lib/datePick';
 import { designerViews } from '@/config/designerViews';
 import { slugOf } from '@/lib/formsPath';
 import { settingsTabs } from '@/config/settingsTabs';
 import { profileButtons } from '@/lib/titleButtons';
 import { delegationTabs } from '@/lib/delegations';
-import { pageShape, shapeKey } from '@/lib/pageShape';
+import { pageShape } from '@/lib/pageShape';
 import {
   preferenceTabs,
   permissionGroups,
@@ -62,7 +61,6 @@ const SETTINGS_LISTS = [
   'notifications',
   'syslog',
   'tracing',
-  'audit-log',
   'backups',
   'labels',
   'builders',
@@ -70,12 +68,11 @@ const SETTINGS_LISTS = [
 ];
 // the lists whose own address takes a word after it (their route's :tab?) : a record's address
 // only when that word is one of its records' (a disclaimer's number, a backup's 14 digits) ;
-// /settings/disclaimer/versions is the list itself. The audit log has no record page.
+// /settings/disclaimer/versions is the list itself.
 const RECORD_WORDS = {
   disclaimer: /^\d+$/,
   sso: /^\d+$/,
   backups: /^\d{14}$/,
-  'audit-log': null,
 };
 
 /**
@@ -195,67 +192,43 @@ function listTable(kind) {
 // the controls on their title line : the search, then Save (89px measured) or Refresh (110px) ;
 // Branding has no search
 const SAVE = 'save';
-// the audit log's : its filters at the row's left (selects as wide as their choices make them,
-// measured), then Reset selection, Refresh and Download
-const AUDIT_FILTERS = [119, 139, 113, 224, 224, 154];
-const AUDIT_BUTTONS = ['resetAudit', 'refreshAudit', 'download'];
-/**
- * The server log's filters (pages/logs.vue, AppDatePick) : today's year, month and day, each select
- * drawn with its choices (as wide as its longest, in the user's language), then the search.
- *
- * Args:
- *   locale (string): the user's language.
- *
- * Returns:
- *   Array: the placeholders, { select: { options, value } } and 'search'.
- */
-function logFilters(locale) {
-  const today = new Date();
-  const months = monthNames(locale);
-  const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
-  return [
-    { select: { options: [String(today.getFullYear())], value: String(today.getFullYear()) } },
-    { select: { options: months, value: months[today.getMonth()] } },
-    { select: { options: days, value: String(today.getDate()) } },
-    'search',
-  ];
-}
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   security: ['search', SAVE],
   status: ['search', 'refreshStatus'],
-  // the Jobs of today (its day and search at the row's left, as the server log's)
-  'observability/jobs': ['refreshStatus'],
-  summary: ['search', 'refreshStatus'],
+  'observability/jobs': ['period:jobs', 'search', 'refreshStatus'],
+  summary: ['period:jobs', 'search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
-  'observability/runners': ['search', 'columns', 'export', 'refreshStatus'],
-  'observability/builders': ['search', 'columns', 'export', 'refreshStatus'],
+  'observability/runners': ['period:usage', 'search', 'columns', 'export', 'refreshStatus'],
+  'observability/builders': ['period:usage', 'search', 'columns', 'export', 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],
   links: ['search', SAVE],
   ssh: ['search', SAVE],
   chat: ['search', SAVE],
   mcp: ['search', SAVE],
-  // the server log : Reset and Refresh (the view's), Download (pages/logs.vue)
-  'server-log': ['resetAudit', 'refreshJobs', 'download'],
 };
-// the Insights pages : figures, a chart and a table (AppInsight)
-const INSIGHTS = ['statistics', 'host-changes', 'host-failures', 'deliveries'];
+// the Insights pages and the logs : figures, a chart and a table (AppInsight)
+const INSIGHTS = [
+  'form-runs',
+  'host-changes',
+  'host-failures',
+  'observability/notifications',
+  'audit-log',
+  'server-log',
+];
 // the fields of a settings page : as many as fill a usual window, each with its help line under it
 export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
-// the pages whose content is not fields : the checks' rows, the server log's lines
+// the pages whose content is not fields : the checks' rows, the figures
 const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },
   // its cards are its own, no card around them
   summary: { shape: 'summary', bare: true },
   'observability/jobs': { shape: 'today', bare: true, fill: true },
-  resources: { shape: 'gauges', count: 3, bare: true },
   topology: { shape: 'topology', bare: true, fill: true },
   // the same as Compute's
   'observability/runners': { shape: 'usage', list: 'runner-hours', bare: true },
   'observability/builders': { shape: 'usage', list: 'builder-hours', bare: true },
-  // the server log : its lines, each its number in the grey column (pages/logs.vue)
-  'server-log': { shape: 'log', count: 60 },
   // now, today and their last days (AppUsageHistory)
   compute: { shape: 'usage', list: 'compute', bare: true },
   memory: { shape: 'usage', list: 'memory', bare: true },
@@ -297,9 +270,10 @@ function settingsPage(words, path, section, t, locale) {
   if (!entry) return null;
   const own = { title: entry.title, icon: entry.icon, to: entry.link };
   const [first, ...rest] = words;
-  // a page of the observability named as one of the settings (its runners) : its own look
+  // a page of the observability named as one of the settings (its runners, its notifications) : its own look
   const watched = `observability/${first}`;
-  const page = path.startsWith('/observability/') && SETTINGS_SHAPES[watched] ? watched : first;
+  const page =
+    path.startsWith('/observability/') && (SETTINGS_SHAPES[watched] || INSIGHTS.includes(watched)) ? watched : first;
   // a record of a list (/settings/users/3, /settings/roles/admin, /settings/users/ldap/jdoe) :
   // its name when the address carries it (not a number), then its tab ; its fields
   // (an SSO provider too : /settings/sso/2, beside the SSO page's tabs /settings/sso/providers)
@@ -329,11 +303,8 @@ function settingsPage(words, path, section, t, locale) {
     return {
       frame: 'settings',
       crumbs: [section, own],
-      // the table's controls and the page's buttons on the title line (lib/listControls.js) ; the
-      // audit log's filters (actors, actions, outcomes) and Refresh
-      buttons: page === 'audit-log' ? AUDIT_BUTTONS : listControls(page),
-      // the audit log's filters, at the row's left (af-filter-group)
-      filters: page === 'audit-log' ? AUDIT_FILTERS : null,
+      // the table's controls and the page's buttons on the title line (lib/listControls.js)
+      buttons: listControls(page),
       // the Storage page's figures and its chart, above its table
       above: page === 'storage' ? [{ shape: 'figures', count: 4, bars: true }, { shape: 'days' }] : null,
       // its own columns, as many rows as it had (lib/listSkeleton.js)
@@ -366,16 +337,10 @@ function settingsPage(words, path, section, t, locale) {
     tabItems: tabs ? tabItems : null,
     tabActive: Math.max(0, openAt),
     buttons: tabList || SETTINGS_CONTROLS[page] || listControls(page),
-    // the server log's day and search, at the row's left
-    filters:
-      !tabList && ['server-log', 'observability/jobs'].includes(page)
-        ? logFilters(typeof locale === 'string' ? locale : locale?.value)
-        : null,
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],
     bare: !!SETTINGS_SHAPES[page]?.bare,
-    // the server log fills the window, its card the scrolling pane ; the topology, its graph,
-    // today's jobs, their tables
-    fill: page === 'server-log' || !!SETTINGS_SHAPES[page]?.fill,
+    // filling the window : the topology, its graph, today's jobs, their tables
+    fill: !!SETTINGS_SHAPES[page]?.fill,
   };
 }
 
@@ -605,25 +570,7 @@ export function pageSkeleton(path, i18n, options) {
   const shaped = withPager(shapedLook(look, shape), shape);
   // its title's info (its "?") as it was ; never seen : every page has one but a form
   const info = typeof shape?.info === 'boolean' ? shape.info : look.frame !== 'form';
-  // its filters as wide as they were (the audit log's, as wide as their choices made them)
-  return { ...shaped, info, ...(shaped.filters && shape?.filters ? { filters: shape.filters } : {}) };
-}
-
-/**
- * A page's filters drawn grey, as wide as they were when it was last left (lib/pageShape.js), else
- * the usual widths : shown by a page until their choices are read, so a select does not show
- * narrow first, then widen.
- *
- * Args:
- *   path (string): the page's address.
- *
- * Returns:
- *   Array: AppSkeleton's buttons widths.
- */
-export function filtersSkeleton(path) {
-  return (
-    (path && pageShape(path)?.filters) || (shapeKey(path) === shapeKey('/observability/audit-log') ? AUDIT_FILTERS : [])
-  );
+  return { ...shaped, info };
 }
 
 /**

@@ -848,28 +848,23 @@ export default {
     time: 'Time',
     actor: 'User',
     action: 'Action',
-    target: 'Target',
+    actionOn: '{action}: {target}',
+    entries: 'Entries',
+    chart: 'Entries',
     outcome: 'Outcome',
     ip: 'IP',
     system: 'system',
     outcomeSuccess: 'success',
     outcomeFailure: 'failure',
     outcomeDenied: 'denied',
-    allUsers: 'All users',
-    allActions: 'All actions',
-    allOutcomes: 'All outcomes',
-    reset: 'Reset selection',
-    resetHint: 'Every period, user, action and outcome again, newest first',
     empty: 'No audit entries yet',
-    noEntriesFor: 'No audit entries for {period}',
     emptyHint: 'The trail starts when this version is installed, so it holds nothing from before that.',
-    refresh: 'Refresh',
     failedLoad: 'Failed to load the audit log',
   },
   // Observability > Overview > Summary (pages/admin/summary.vue)
   summaryPage: {
     title: 'Summary',
-    description: "What needs attention, today's jobs, the last days and the system at a glance.",
+    description: 'What needs attention, the jobs of a period and the system at a glance.',
     attention: 'Needs attention',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Jobs scheduled for today',
@@ -894,13 +889,12 @@ export default {
     diskFull: 'Disk almost full',
     checksWarning: 'Checks with a warning',
     failures: 'Latest failures',
-    noFailures: 'No job has failed.',
     failedLoad: 'Failed to load the summary',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: 'The jobs of a day: scheduled, running now, and how those that ended went.',
-    // the cards of another day than today
+    description: 'The jobs of a period: scheduled, running now, and how those that ended went.',
+    // the cards of another period than today
     succeeded: 'Successful jobs',
     failed: 'Failed jobs',
     // the line of a tab with nothing in it, by tab
@@ -912,9 +906,9 @@ export default {
       success: 'No jobs have succeeded today.',
       failed: 'No jobs have failed today.',
     },
-    emptyDay: {
-      success: 'No jobs succeeded that day.',
-      failed: 'No jobs failed that day.',
+    emptyPeriod: {
+      success: 'No jobs succeeded in this period.',
+      failed: 'No jobs failed in this period.',
     },
     failedLoad: 'Failed to load the jobs',
   },
@@ -963,8 +957,7 @@ export default {
     now: 'CPU now',
     average: 'Average CPU',
     highest: 'Highest CPU',
-    perDay: 'CPU per day',
-    perHour: 'CPU per hour',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Memory',
@@ -972,8 +965,7 @@ export default {
     now: 'Memory now',
     average: 'Average memory',
     highest: 'Highest memory',
-    perDay: 'Memory per day',
-    perHour: 'Memory per hour',
+    chart: 'Memory',
   },
   networkPage: {
     title: 'Network',
@@ -987,8 +979,7 @@ export default {
     responseTime: 'Average response',
     succeeded: 'Successful',
     failedColumn: 'Failed',
-    perDay: 'Requests per day',
-    perHour: 'Requests per hour',
+    chart: 'Requests',
     pathOrHost: 'Path or host',
     others: 'Others',
     direction: 'Direction',
@@ -1000,7 +991,7 @@ export default {
     title: 'Storage',
     description: 'The size of each persistent folder, measured every 5 minutes at most.',
     total: 'Total disk space',
-    perDay: 'Disk space per day',
+    chart: 'Disk space',
     used: 'Used space',
     folders: 'All folders',
     ofDisk: '{share} of disk',
@@ -1012,7 +1003,7 @@ export default {
     changed: 'Last change',
     path: 'Path',
     none: 'There are no persistent folders.',
-    noneDay: 'The folders were not measured that day.',
+    noneDay: 'The folders were not measured then.',
     failedLoad: 'Failed to load the folders',
   },
   health: {
@@ -1076,8 +1067,7 @@ export default {
     finished: 'Finished jobs',
     waited: 'Time with jobs waiting',
     down: 'Time disconnected',
-    perDay: 'Finished jobs per day',
-    perHour: 'Finished jobs per hour',
+    chart: 'Finished jobs',
   },
   logo: {
     title: 'Custom logo',
@@ -1122,9 +1112,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Forms',
-    versus: 'vs previous',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs yesterday',
+      week: 'vs last week',
+      'last-week': 'vs the week before',
+      month: 'vs last month',
+      'last-month': 'vs the month before',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: 'Previous {n} days: {value}',
     noPrevious: 'The previous period is not fully kept',
   },
   version: {
@@ -1222,7 +1221,7 @@ export default {
     failedRuns: 'Failed runs',
     averageDuration: 'Average duration',
     averageWait: 'Average wait',
-    perDay: 'Runs per day',
+    chart: 'Runs',
     succeeded: 'Succeeded',
     failed: 'Failed',
     longest: 'Longest',
@@ -1249,7 +1248,7 @@ export default {
     noItems: 'No items',
     subformMissing: 'Subform {subform} referenced by field {field} was not found.',
   },
-  // Observability > Insights > Host changes, Host failures, Notifications
+  // Observability > Insights > Host changes and Host failures ; Connections > Notifications
   hostChangesPage: {
     title: 'Host changes',
     description: 'What the jobs changed on each host, who ran them and who approved them.',
@@ -1260,7 +1259,7 @@ export default {
     job: 'Job',
     empty: 'No job has changed a host in this period.',
     failedLoad: 'Failed to load the host changes',
-    perDay: 'Changes per day',
+    chart: 'Changes',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1270,7 +1269,7 @@ export default {
     error: 'Error',
     empty: 'No job has failed on a host in this period.',
     failedLoad: 'Failed to load the host failures',
-    perDay: 'Failures per day',
+    chart: 'Failures',
     unreachable: 'Unreachable',
   },
   deliveriesPage: {
@@ -1305,7 +1304,7 @@ export default {
       noActive: 'No active mail channel',
       noServer: 'No mail server',
     },
-    perDay: 'Notifications per day',
+    chart: 'Notifications',
   },
   dataTable: {
     // the menu of a column, opened by its header
@@ -4353,10 +4352,26 @@ export default {
   logs: {
     title: 'Server log',
     description:
-      "The server's own log: logins, requests and errors. The chosen day's last lines, newest at the bottom; Download has that whole day.",
-    download: 'Download',
-    noLog: 'No server log for {date}',
-    resetHint: "Today's log again, following its new lines, with no search",
+      "The server's own log: logins, requests and errors. Its last lines in the period picked, the newest first.",
+    chart: 'Entries',
+    failedLoad: 'Failed to load the server log',
+    errors: 'Errors',
+    warnings: 'Warnings',
+    others: 'Others',
+    level: 'Level',
+    message: 'Message',
+    request: 'Request',
+    levels: {
+      emerg: 'Emergency',
+      alert: 'Alert',
+      crit: 'Critical',
+      error: 'Error',
+      warning: 'Warning',
+      deprecated: 'Deprecated',
+      notice: 'Notice',
+      info: 'Info',
+      debug: 'Debug',
+    },
   },
   changePassword: {
     title: 'Change your password',
@@ -4387,13 +4402,5 @@ export default {
     version: 'The REST API is {version} (API v1 was removed in 7.0.0).',
     endpoint: 'API Docs Endpoint:',
     hint: 'Click the link above or enter it in your browser to access the interactive Swagger UI.',
-  },
-  datePick: {
-    year: 'Year',
-    month: 'Month',
-    day: 'Day',
-    allYears: 'All years',
-    allMonths: 'All months',
-    allDays: 'All days',
   },
 };

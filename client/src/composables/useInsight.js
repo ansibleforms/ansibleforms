@@ -1,19 +1,19 @@
 /******************************************************************/
 /*                                                                */
-/*  What an Insights page shows (Statistics, Host changes,        */
-/*  Deliveries) : read for the period picked, which the address   */
-/*  keeps (?days=7), and read again when it changes. A day picked */
+/*  What an Insights page or a log shows : read for the period    */
+/*  picked (usePeriod), and again when it changes. A day picked   */
 /*  in its chart narrows its figures and its table, a row picked  */
 /*  in its table its figures and its chart.                       */
 /*                                                                */
 /******************************************************************/
-import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import axios from 'axios';
 import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
-import { DEFAULT_PERIOD, periodBefore, periodFrom, periodStart } from '@/lib/insights';
+import { chartTitle, periodBefore, versusText } from '@/lib/period';
+import { usePeriod } from '@/composables/usePeriod';
 
 /**
  * Reads an Insights page's data.
@@ -23,39 +23,55 @@ import { DEFAULT_PERIOD, periodBefore, periodFrom, periodStart } from '@/lib/ins
  *   failedText (Function): () => what is said when it cannot be.
  *   readsDay (boolean): a day picked is read by itself : what is read for the period cannot tell it
  *     (a form's users, the statistics').
- *   period (number): a period of its own, not the address's (the Summary's) ; null, the address's.
+ *   written (Function): (Date) => how a moment is asked for ; ISO without it.
+ *   kept (string): what it shows, for the days it is kept (lib/period.js keptDaysOf).
+ *   zone (Function): () => the time zone its days are of ; none, the browser's.
  *
  * Returns:
- *   object: authenticated, data (null until read), days (the period, to be set), shownDays (the
- *     period of the data shown), loading, failed, load (reads it again) ; day (the day
- *     picked, its midnight, or null), row (the key of the row picked, or null), dayData (the day's
+ *   object: authenticated, data (null until read), periodKey (the period, to be set), period (periodAt),
+ *     keptDays, clock (usePeriod), shownPeriod (the period of the data shown), loading, failed, load (reads it again) ; day (the day
+ *     picked, its midnight, or the hour of a single one ; or null), dayRange (it as { from, to }), row (the key of the row picked, or null), dayData (the day's
  *     own data, with readsDay), inDay ((at) => whether a moment is of the day picked, any when none),
- *     clearPicks (all shown again) ; previous (the period before's data, null until read or when not
- *     all of it is kept), compared (whether that is known).
+ *     titleOf ((what) => the title of its chart, for the period or the day picked), clearPicks (all shown again) ; previous (the period before's data, null until read or when not
+ *     all of it is kept), compared (whether that is known), before (the days
+ *     it is of, { from, to }), versusWords (the same in words).
  */
-export function useInsight(url, failedText, { readsDay = false, period: own = null } = {}) {
-  const route = useRoute();
-  const router = useRouter();
+export function useInsight(
+  url,
+  failedText,
+  { readsDay = false, kept = 'jobs', zone, written = (at) => at.toISOString() } = {},
+) {
+  const { t, locale } = useI18n();
+  const { periodKey, period, keptDays, clock } = usePeriod(kept, zone);
   const authenticated = ref(false);
   const data = ref(null);
   const loading = ref(false);
   const failed = ref(false);
-  // back to the first page of the table : the rows are others
-  const days = computed({
-    get: () => own ?? periodFrom(route.query.days),
-    set: (value) =>
-      router.replace({
-        path: route.path,
-        query: { ...route.query, page: undefined, days: value === DEFAULT_PERIOD ? undefined : value },
-      }),
-  });
-  const shownDays = ref(days.value);
+  const shownPeriod = shallowRef(period.value);
 
   // ─── the day and the row picked ───
   const day = ref(null);
   const row = ref(null);
   const dayData = ref(null);
-  const inDay = (at) => !day.value || new Date(at).toDateString() === day.value.toDateString();
+  // the day picked, or the hour when the chart has those of a single day
+  const dayRange = computed(() => {
+    if (!day.value) return null;
+    const from = day.value;
+    const to =
+      shownPeriod.value.days === 1
+        ? new Date(+from + 60 * 60 * 1000)
+        : new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1);
+    return { from, to };
+  });
+  const inDay = (at) => {
+    const range = dayRange.value;
+    return !range || (new Date(at) >= range.from && new Date(at) < range.to);
+  };
+  const titleOf = (what) => {
+    const { key, days } = shownPeriod.value;
+    const picked = days === 1 ? { hour: day.value } : { day: day.value };
+    return chartTitle(what, { key, kept: keptDays.value, ...picked }, { t, locale: locale.value }, clock());
+  };
   function clearPicks() {
     day.value = null;
     row.value = null;
@@ -64,14 +80,13 @@ export function useInsight(url, failedText, { readsDay = false, period: own = nu
   /** Reads the day picked by itself ; none, the period's data shows. */
   async function loadDay() {
     const mine = ++dayAsked;
-    const from = day.value;
-    if (!from) {
+    const range = dayRange.value;
+    if (!range) {
       dayData.value = null;
       return;
     }
     try {
-      const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1);
-      const res = await axios.get(url, { params: { from: from.toISOString(), to: to.toISOString() } });
+      const res = await axios.get(url, { params: { from: written(range.from), to: written(range.to) } });
       if (mine === dayAsked) dayData.value = res.data.result ?? res.data;
     } catch (err) {
       if (mine !== dayAsked) return;
@@ -83,29 +98,34 @@ export function useInsight(url, failedText, { readsDay = false, period: own = nu
 
   // ─── the period before, for the figures to be compared with ───
   const previous = ref(null);
+  const before = shallowRef(null);
+  const versusWords = computed(() =>
+    before.value ? versusText(shownPeriod.value.key, before.value.from, { t, locale: locale.value }, clock()) : '',
+  );
   const compared = ref(false);
   /**
    * Reads the period before the one shown ; not all of it kept, or more than a list gives : none.
    *
    * Args:
-   *   period (number): the days shown.
+   *   shown (object): the period shown (periodAt).
    *   mine (number): the reading it goes with.
    */
-  async function loadPrevious(period, mine) {
+  async function loadPrevious(shown, mine) {
     let found = null;
-    const { from, to } = periodBefore(period);
+    const range = periodBefore(shown, clock());
     const { since, more } = data.value;
-    if (since && new Date(since) <= from && !more) {
+    if (range && since && new Date(since) <= range.from && !more) {
       try {
-        const res = await axios.get(url, { params: { from: from.toISOString(), to: to.toISOString() } });
-        const before = res.data.result ?? res.data;
-        if (!before.more) found = before;
+        const res = await axios.get(url, { params: { from: written(range.from), to: written(range.to) } });
+        const read = res.data.result ?? res.data;
+        if (!read.more) found = read;
       } catch {
         // the page has its own data : without the comparison, no more
       }
     }
     if (mine !== asked) return;
     previous.value = found;
+    before.value = range;
     compared.value = true;
   }
 
@@ -119,20 +139,22 @@ export function useInsight(url, failedText, { readsDay = false, period: own = nu
    */
   async function load(quiet = false) {
     const mine = ++asked;
-    const period = days.value;
+    const wanted = period.value;
     loading.value = true;
     if (readsDay && day.value) loadDay();
     try {
-      const res = await axios.get(url, { params: { from: periodStart(period).toISOString() } });
+      // (one not over yet : up to now)
+      const to = wanted.current ? undefined : written(wanted.until);
+      const res = await axios.get(url, { params: { from: written(wanted.from), to } });
       if (mine !== asked) return;
       data.value = res.data.result ?? res.data;
       // (another period's, no longer)
-      if (shownDays.value !== period) {
+      if (shownPeriod.value !== wanted) {
         previous.value = null;
         compared.value = false;
       }
-      shownDays.value = period;
-      loadPrevious(period, mine);
+      shownPeriod.value = wanted;
+      loadPrevious(wanted, mine);
       failed.value = false;
     } catch (err) {
       if (mine !== asked) return;
@@ -145,7 +167,7 @@ export function useInsight(url, failedText, { readsDay = false, period: own = nu
     authenticated.value = !!(await Profile.load());
     if (authenticated.value) await load();
   });
-  watch(days, () => {
+  watch(period, () => {
     clearPicks();
     if (authenticated.value) load();
   });
@@ -153,17 +175,24 @@ export function useInsight(url, failedText, { readsDay = false, period: own = nu
   return {
     authenticated,
     data,
-    days,
-    shownDays,
+    periodKey,
+    period,
+    keptDays,
+    clock,
+    shownPeriod,
     loading,
     failed,
     load,
     day,
     row,
+    dayRange,
     dayData,
     inDay,
+    titleOf,
     clearPicks,
     previous,
     compared,
+    before,
+    versusWords,
   };
 }

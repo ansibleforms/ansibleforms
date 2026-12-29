@@ -12,7 +12,7 @@ import helpers from './common.js';
 import { nodeId } from './role.js';
 import { samplesSince } from './resources.js';
 import { giveBackRequests, takeRequests } from './requestCounts.js';
-import UsageHour from '../models/usageHour.model.js';
+import UsageHour, { MAX_NAMES } from '../models/usageHour.model.js';
 
 const MINUTE_MS = 60 * 1000;
 const PRUNE_MS = 24 * 60 * MINUTE_MS;
@@ -150,14 +150,16 @@ export async function describeRequestHours(from) {
  *   to (string|undefined): its end, ISO ; now without one.
  *
  * Returns:
- *   Promise<object>: { from (as asked : whose they are), names (UsageHour.listNames) }.
+ *   Promise<object>: { from (as asked : whose they are), more (whether these are the last ones only),
+ *     names (UsageHour.listNames) }.
  *
  * Raises:
  *   Error: the database could not be read.
  */
 export async function describeRequestNames(from, to) {
   await keepRequests();
-  return { from: from || null, names: await UsageHour.listNames(since(from), to ? new Date(to) : new Date()) };
+  const names = await UsageHour.listNames(since(from), to ? new Date(to) : new Date());
+  return { from: from || null, more: names.length === MAX_NAMES, names };
 }
 
 export default { startUsageHistory, describeResourceHours, describeRequestHours, describeRequestNames };

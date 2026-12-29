@@ -2,11 +2,12 @@
 /******************************************************************/
 /*                                                                */
 /*  Observability > Overview > Summary : the instance at a        */
-/*  glance. What needs attention (only when something does),      */
-/*  today's jobs in numbers, the runs of the last seven days, the */
-/*  runners and what the server uses, and the last jobs that      */
-/*  failed. Each part leads to the page that says more. Read      */
-/*  again as things change, while the page is seen (useToday).    */
+/*  glance. What needs attention (only when something does), the  */
+/*  jobs of the period picked in numbers, its runs by day, the    */
+/*  runners and what the server uses, and the last jobs of it     */
+/*  that failed. A day clicked in the chart shows only its own.   */
+/*  Each part leads to the page that says more. Read again as     */
+/*  things change, while the page is seen (useToday).             */
 /*                                                                */
 /******************************************************************/
 import { computed, ref, watch } from 'vue';
@@ -15,15 +16,17 @@ import { useRouter } from 'vue-router';
 import axios from 'axios';
 import Helpers from '@/lib/Helpers';
 import Time from '@/lib/Time';
-import { countsByDay, OUTCOMES, outcomeParts, successRate, totalOf } from '@/lib/insights';
+import { OUTCOMES, outcomeParts, successRate, totalOf } from '@/lib/insights';
 import { launchedByText } from '@/lib/jobTypes';
 import { jobsPath } from '@/lib/jobsPath';
 import { rememberListRows } from '@/lib/listSkeleton';
 import { checkLabel, checksToSay, checkValue } from '@/lib/healthChecks';
 import { remembered } from '@/lib/menuMemory';
+import { countsIn, DEFAULT_PERIOD, periodAt } from '@/lib/period';
 import { cellText, textsMatch } from '@/lib/recordSearch';
 import { mayOpen } from '@/lib/routePermission';
 import { usageLevel } from '@/lib/usage';
+import { useClickAway } from '@/composables/useClickAway';
 import { useInsight } from '@/composables/useInsight';
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { useLiveRead } from '@/composables/useLiveRead';
@@ -36,6 +39,26 @@ const store = useAppStore();
 
 // ─── reading ──────────────────────────────────────────────────────────────────
 
+// the runs of the period : again every minute at most
+const RUNS_MS = 60000;
+const runs = useInsight('/api/v2/system/form-runs', () => t('statisticsPage.failedLoad'), { readsDay: true });
+const { periodKey, keptDays, shownPeriod, day } = runs;
+const pickDay = (at) => (day.value = +at === +(day.value || 0) ? null : at);
+useClickAway(() => day.value, runs.clearPicks);
+// what the numbers and the last failures are of : the day picked in the chart (or the hour), else the period
+const period = computed(() => {
+  const range = runs.dayRange.value;
+  if (!range) return runs.period.value;
+  const today = periodAt('today', keptDays.value);
+  if (+range.from === +today.from && +range.to === +today.until) return today;
+  return {
+    key: 'day',
+    from: range.from,
+    until: range.to,
+    days: 1,
+    current: range.to > new Date() && range.from <= new Date(),
+  };
+});
 const {
   authenticated,
   summary,
@@ -44,27 +67,24 @@ const {
   load,
 } = useToday({
   failedText: () => t('summaryPage.failedLoad'),
+  period,
   onRead: (refresh) => {
     loadChecks(refresh);
-    loadWeek(refresh);
+    loadRuns(refresh);
   },
 });
 
-// the runs of the last seven days : again every minute at most
-const WEEK_DAYS = 7;
-const WEEK_MS = 60000;
-const week = useInsight('/api/v2/system/statistics', () => t('statisticsPage.failedLoad'), { period: WEEK_DAYS });
-let weekAt = Date.now();
+let runsAt = Date.now();
 /**
  * Reads the runs again, when it is time to (useInsight reads them the first time).
  *
  * Args:
  *   refresh (boolean): now, however recent the last reading.
  */
-function loadWeek(refresh = false) {
-  if (!refresh && Date.now() - weekAt < WEEK_MS) return;
-  weekAt = Date.now();
-  week.load(!refresh);
+function loadRuns(refresh = false) {
+  if (!refresh && Date.now() - runsAt < RUNS_MS) return;
+  runsAt = Date.now();
+  runs.load(!refresh);
 }
 
 // the runners, and what the server uses
@@ -108,25 +128,15 @@ async function loadChecks(now = false) {
 
 // drawn once every part is read, or could not be, so nothing moves
 const read = ({ data, failed }) => !!data.value || failed.value;
-const ready = computed(() => todayReady.value && read(week) && read(capacity) && read(resources));
+const ready = computed(() => todayReady.value && read(runs) && read(capacity) && read(resources));
 
 // ─── what needs attention ─────────────────────────────────────────────────────
 
 const number = (n) => new Intl.NumberFormat(locale.value).format(n);
 const percent = (share) =>
   new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 }).format(share);
-// a page is a link only for who may open it ; the page that says it where one of its own is not there
-const INSTEAD = {
-  '/observability/runners': '/observability/topology',
-  '/observability/compute': '/observability/resources',
-  '/observability/memory': '/observability/resources',
-  '/observability/storage': '/observability/resources',
-};
-const isPage = (path) => router.resolve(path).name !== '/unknown';
-const linkTo = (path) => {
-  const to = isPage(path) ? path : INSTEAD[path];
-  return to && isPage(to) && mayOpen(to, store.profile?.options) ? to : null;
-};
+// a page is a link only for who may open it
+const linkTo = (path) => (mayOpen(path, store.profile?.options) ? path : null);
 
 // (the jobs waiting for approval have their own number, under it)
 const attention = computed(() => {
@@ -203,15 +213,20 @@ function openAttention(item) {
 // closed with its × : until the page is entered or loaded again
 const noticeClosed = ref(false);
 
-// ─── the last seven days ──────────────────────────────────────────────────────
+// ─── the runs of the period ───────────────────────────────────────────────────
 
-const weekPage = computed(() => linkTo('/observability/statistics') && `/observability/statistics?days=${WEEK_DAYS}`);
-const failuresPage = computed(() => linkTo('/observability/host-failures'));
+// (those pages, for the same period)
+const samePeriod = (path) =>
+  linkTo(path) && { path, query: periodKey.value === DEFAULT_PERIOD ? {} : { period: periodKey.value } };
+const runsPage = computed(() => samePeriod('/observability/form-runs'));
+const failuresPage = computed(() => samePeriod('/observability/host-failures'));
 const parts = computed(() => outcomeParts(t));
-const byDay = computed(() => countsByDay(week.data.value?.hours || [], OUTCOMES, WEEK_DAYS));
+const bars = computed(() => countsIn(runs.data.value?.hours || [], OUTCOMES, shownPeriod.value));
+const byHour = computed(() => shownPeriod.value.days === 1);
+const runsTitle = computed(() => runs.titleOf(''));
 const figures = computed(() => {
-  const total = totalOf(week.data.value?.forms || []);
-  const before = week.previous.value && totalOf(week.previous.value.forms);
+  const total = totalOf((runs.dayData.value || runs.data.value)?.forms || []);
+  const before = !day.value && runs.previous.value && totalOf(runs.previous.value.forms);
   const figure = (label, of, text, more) => ({
     label,
     value: text(of(total)),
@@ -327,7 +342,7 @@ const shown = computed(() => ({
   attention: attention.value.filter((item) => has(item.text, item.detail)),
   tiles: tiles.value.filter((x) => has(x.label)),
   // (a chart is whole or not there)
-  week: has(t('insights.lastDays', { n: number(WEEK_DAYS) }), ...figures.value.map((f) => f.label)),
+  runs: has(runsTitle.value, ...figures.value.map((f) => f.label)),
   system: system.value.filter((card) => has(card.title, card.value, card.detail, card.detailEnd)),
   failures: (summary.value.failures || []).filter((j) =>
     has(...failureColumns.value.map((column) => cellText(column, j))),
@@ -357,6 +372,7 @@ watch(
       bare
     >
       <template #headerActions>
+        <AppPeriodSelect v-model="periodKey" :kept="keptDays" />
         <BsSearch v-model="filter" />
       </template>
       <template #actions>
@@ -384,29 +400,30 @@ watch(
           <template #detail="{ item }">{{ item.detail }}</template>
         </AppNotice>
         <AppTodayTiles v-if="shown.tiles.length" :tiles="shown.tiles" />
-        <div v-if="shown.week" class="card">
+        <div v-if="shown.runs" class="card">
           <div class="card-body">
             <h6 class="fw-bold">
-              <router-link v-if="weekPage" :to="weekPage">{{
-                t('insights.lastDays', { n: number(WEEK_DAYS) })
-              }}</router-link>
-              <template v-else>{{ t('insights.lastDays', { n: number(WEEK_DAYS) }) }}</template>
+              <router-link v-if="runsPage" :to="runsPage">{{ runsTitle }}</router-link>
+              <template v-else>{{ runsTitle }}</template>
             </h6>
             <div class="af-summary-week">
               <AppDayChart
-                :days="byDay"
+                :days="bars"
                 :parts="parts"
-                :label="t('statisticsPage.perDay')"
-                @pick="weekPage && router.push(weekPage)"
+                :label="runs.titleOf(t('statisticsPage.chart'))"
+                :hours="byHour"
+                :picked="day"
+                @pick="pickDay"
               />
               <div class="af-summary-figures">
                 <AppInsightFigure
                   v-for="f in figures"
                   :key="f.label"
                   :figure="f"
-                  :days="WEEK_DAYS"
-                  :compared="week.compared.value"
-                  :kept="!!week.previous.value"
+                  :range="runs.before.value"
+                  :versusWords="runs.versusWords.value"
+                  :compared="runs.compared.value && !day"
+                  :kept="!!runs.previous.value"
                 />
               </div>
             </div>
@@ -426,7 +443,7 @@ watch(
               :columns="failureColumns"
               :rows="shown.failures"
               :to="(j) => linkTo(`/jobs/${j.id}`)"
-              :empty="t('summaryPage.noFailures')"
+              :empty="t('todayPage.emptyPeriod.failed')"
             />
           </div>
         </div>

@@ -20,7 +20,7 @@ export const HOUR_MS = 60 * 60 * 1000;
 export const BUSY_PERCENT = 90;
 // the most rows of paths and hosts a period gives, the latest hours first : a node's whole day, with the
 // most told apart in each hour (lib/requestCounts.js)
-const MAX_NAMES = 5000;
+export const MAX_NAMES = 5000;
 // the column's size of a path or a host
 const MAX_NAME = 250;
 // a node's last minute is its present for this long

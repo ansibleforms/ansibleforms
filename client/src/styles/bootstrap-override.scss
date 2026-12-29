@@ -671,29 +671,11 @@ textarea:focus::placeholder {
 .af-title-controls > :has(> .form-select) {
   margin-right: auto;
 }
-// a page's filters as one group (af-filter-group, the Audit log's) : it takes the room the buttons
-// leave and wraps within itself, so a narrow row puts filters on a second line, never a button
-.af-title-controls > .af-filter-group {
-  flex: 1 1 0;
-  min-width: 0;
-}
-// a year / month / day pick beside a page's search (the Server log's) : before it, at the row's
-// left (the search is ordered first of all, so the pick goes one place earlier still)
-.af-title-controls > :has(.af-search) > .af-date-pick {
-  order: -2;
-}
-// the Insights' period (AppPeriodSelect), and its placeholder : before the search too
+// an Observability page's period (AppPeriodSelect), and its placeholder : before the search
 .af-title-controls .af-period {
   order: -2;
   flex: 0 0 auto;
 }
-// a page's filters drawn grey (AppPageSkeleton, the Server log's day then its search) : in their
-// order, the search where it is among them, not first nor pushing the rest away
-.af-title-controls .af-filter-group .af-sk-search {
-  order: 0;
-  margin-right: 0 !important;
-}
-
 // the Required badge of an item the config must keep (the admin and default roles) : a border and
 // darker text, so it reads on a white row as on a hovered one
 .af-required-badge {
