@@ -267,3 +267,14 @@ test('a dropdown list opens as wide as its field, from edge to edge', async ({ p
     expect(Math.abs(list.x + list.width - field.x - field.width), label).toBeLessThan(2);
   }
 });
+
+test('SSH is in the System section, under Security', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/security');
+  const links = await page
+    .locator('.af-sidebar a[href*="/settings/"]')
+    .evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+  expect(links.indexOf('/settings/ssh')).toBe(links.indexOf('/settings/security') + 1);
+  await page.locator('.af-sidebar a[href$="/settings/ssh"]').click();
+  await expect(page.getByText('Known hosts').first()).toBeVisible();
+});

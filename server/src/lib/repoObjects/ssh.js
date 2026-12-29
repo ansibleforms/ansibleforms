@@ -1,6 +1,6 @@
 'use strict';
 // The SSH type of the repository-backed objects (lib/repoObjects/singleType.js) : Settings >
-// Connections > SSH under the controller_ssh: key of a repository's file - the app's private key
+// System > SSH under the controller_ssh: key of a repository's file - the app's private key
 // (an ${ENV} reference only, never written to the file ; its public key made from it, as the page
 // makes it) and the known hosts, the servers the app trusts, one known_hosts line each. A file
 // leaving one out leaves it as the app has it ; an empty known_hosts list clears them. The config

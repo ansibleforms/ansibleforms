@@ -8435,7 +8435,7 @@
         mcp_chat_forms_only: false
       ```
 
-      **SSH** (`controller_ssh:`): Settings > Connections > SSH, the app's private key and its known hosts. The
+      **SSH** (`controller_ssh:`): Settings > System > SSH, the app's private key and its known hosts. The
       `private_key` only as `${ENV}`, never written to git: left out, the app keeps its own, and its public key is
       made from a new one as the page makes it. `known_hosts` is the list of the servers the app trusts, one
       known_hosts line each (the hosts, the key type and the key), written in the order ssh reads them; a page's

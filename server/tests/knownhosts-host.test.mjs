@@ -1,4 +1,4 @@
-// Settings > Connections > SSH : a host's keys are scanned with ssh-keyscan. The host was put in a
+// Settings > System > SSH : a host's keys are scanned with ssh-keyscan. The host was put in a
 // shell command as typed, so a role with the connections settings could run any command on the
 // server through it. It is now checked, and ssh-keyscan runs without a shell.
 import { test, describe } from "vitest";

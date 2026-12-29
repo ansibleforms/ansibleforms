@@ -1,7 +1,7 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  Settings > Connections > SSH, in two tabs, the tab kept in    */
+/*  Settings > System > SSH, in two tabs, the tab kept in         */
 /*  the url : the app's own ssh, its ~/.ssh                       */
 /*  Key         - the key pair the app connects with (git over    */
 /*                ssh : a repository at git@host:org/repo.git)    */

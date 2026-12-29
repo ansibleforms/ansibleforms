@@ -35,9 +35,11 @@ export function settingsMenu(t) {
         { title: t('nav.jobs'), icon: 'history', link: '/settings/jobs' },
         // the database backups : the instance's own data, so with the instance
         { title: t('sidebar.backups'), icon: 'box-archive', link: '/settings/backups' },
-        // the rules for everyone (sign-in, tokens, https, headers, expressions, secrets) ; who gets
+        // the rules for everyone (sign-in, tokens, https, headers, expressions) ; who gets
         // in is Access's
         { title: t('sidebar.security'), icon: 'shield-halved', link: '/settings/security' },
+        // the app's own private key, and the servers it trusts
+        { title: t('sidebar.ssh'), icon: 'key', link: '/settings/ssh' },
       ],
     },
     {
@@ -93,7 +95,6 @@ export function settingsMenu(t) {
         { title: t('sidebar.runners'), icon: 'rocket', link: '/settings/runners' },
         // the RTE builders, runners of another kind : they build the EE images, run no job
         { title: t('sidebar.builders'), icon: 'hammer', link: '/settings/builders' },
-        { title: t('sidebar.ssh'), icon: 'key', link: '/settings/ssh' },
         { title: t('sidebar.notifications'), icon: 'bell', link: '/settings/notifications' },
         { title: t('sidebar.chat'), icon: 'comments', link: '/settings/chat' },
         { title: t('sidebar.mcp'), icon: 'robot', link: '/settings/mcp' },

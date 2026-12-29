@@ -89,6 +89,13 @@ export function searchPages(t, options) {
     },
     { title: t('nav.jobs'), section: settings, icon: 'history', link: '/settings/jobs' },
     { title: t('sidebar.security'), section: settings, icon: 'shield-halved', link: '/settings/security' },
+    { title: t('sidebar.ssh'), section: settings, icon: 'key', link: '/settings/ssh' },
+    {
+      title: t('sidebar.knownHosts'),
+      section: settings,
+      icon: 'server',
+      link: '/settings/ssh/known-hosts',
+    },
     // edited in the designer (its Visual tab), no longer a settings page
     {
       title: t('sidebar.categories'),
@@ -177,13 +184,6 @@ export function searchPages(t, options) {
       link: '/settings/runners',
     },
     { title: t('sidebar.builders'), section: settings, icon: 'hammer', link: '/settings/builders' },
-    { title: t('sidebar.ssh'), section: settings, icon: 'key', link: '/settings/ssh' },
-    {
-      title: t('sidebar.knownHosts'),
-      section: settings,
-      icon: 'server',
-      link: '/settings/ssh/known-hosts',
-    },
     {
       title: t('sidebar.notifications'),
       section: settings,
