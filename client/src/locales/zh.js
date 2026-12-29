@@ -2863,7 +2863,7 @@ export default {
       envGroupSignIn: '登录',
       envGroupTokens: '令牌',
       envGroupHttps: 'HTTPS',
-      envGroupHeaders: '请求头',
+      envGroupHeaders: '标头',
       envGroupExpressions: '表达式',
       envGroupLaunches: '启动',
       envGroupSecrets: '机密',
