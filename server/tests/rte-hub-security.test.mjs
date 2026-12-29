@@ -237,6 +237,25 @@ describe("an RTE's hello", () => {
     assert.ok(!writes.some((q) => q.sql.includes("ON DUPLICATE KEY")), "never an upsert over another node");
   });
 
+  test("why it cannot use its engine is kept on its lease as soon as it changes", async () => {
+    const session = new FakeSession();
+    hub.adopt(session, runners["dmz-1"], "outbound");
+    hello(session);
+    await settle();
+    const kept = async (engineError) => {
+      queries.length = 0;
+      session.emit("m:health", { t: "health", settings: {}, engineError });
+      await settle();
+      return queries.filter((q) => q.sql.includes("rte_id=?, info=?")).map((q) => JSON.parse(q.params[2]).engineError);
+    };
+    // an older runner says nothing of it
+    assert.deepEqual(await kept(undefined), [null]);
+    assert.deepEqual(await kept("permission denied"), ["permission denied"]);
+    assert.deepEqual(await kept("permission denied"), []);
+    assert.deepEqual(await kept(null), [null]);
+    assert.deepEqual(await kept({ odd: true }), []);
+  });
+
   test("a runner waiting for approval : no heartbeat, and the jobs of its id are not abandoned", async () => {
     runners["dmz-1"].pending = 1;
     const session = new FakeSession();
