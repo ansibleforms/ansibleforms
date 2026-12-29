@@ -71,7 +71,7 @@ test('the user fields sent to a playbook are ticked in a dropdown, All first', a
   await field.getByLabel('groups', { exact: true }).uncheck();
   // the menu stays open for the next one
   await field.getByLabel('options', { exact: true }).uncheck();
-  await expect(button).toHaveText('id, username, email, type, roles');
+  await expect(button).toHaveText('id, username, displayName, email, type, directory, roles');
   await field.getByLabel('All', { exact: true }).check();
   await expect(button).toHaveText('All');
   await field.getByLabel('All', { exact: true }).uncheck();

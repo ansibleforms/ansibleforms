@@ -2195,13 +2195,17 @@
     multiple: true
     choices:
     - name: id
-      description: The user's number, a local user's only
+      description: The user's id, a local or a Microsoft Entra ID user's only
     - name: username
-      description: Their name
+      description: The name they sign in with
+    - name: displayName
+      description: Their full name, a directory or single sign-on user's only
     - name: email
       description: Their email address, when they have one
     - name: type
       description: Where they sign in, for example local or ldap
+    - name: directory
+      description: The LDAP directory they are in, an LDAP user's only
     - name: groups
       description: Every group they are in
     - name: roles
