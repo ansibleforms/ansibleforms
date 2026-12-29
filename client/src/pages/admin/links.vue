@@ -581,7 +581,9 @@ onMounted(async () => {
 <style scoped>
 /* the card ends at its own padding : no margin of the last field under it */
 :deep(.card-body > .mb-3:last-child),
-:deep(.card-body > :last-child > .mb-3:last-child) {
+:deep(.card-body > :last-child > .mb-3:last-child),
+/* the built-in ones, each in a fieldset of its own */
+:deep(.card-body > div > fieldset:last-child > .mb-3:last-child) {
   margin-bottom: 0 !important;
 }
 /* the own links : one row each, the same columns for the header line ; a card narrower than
