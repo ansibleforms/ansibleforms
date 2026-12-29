@@ -2865,6 +2865,8 @@ export default {
       envGroupHttps: 'HTTPS',
       envGroupHeaders: '标头',
       envGroupExpressions: '表达式',
+      pickAll: '全部',
+      pickNone: '无',
       envGroupLimits: '限制',
       envGroupSecrets: '机密',
       envGroupGit: 'Git',

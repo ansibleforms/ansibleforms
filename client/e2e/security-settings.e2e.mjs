@@ -60,3 +60,26 @@ test('the search finds a setting in every tab', async ({ page }) => {
   await expect(page.getByText('Extravars to mask (regex)')).toBeVisible();
   await expect(page.getByText('Forms folder', { exact: true })).toHaveCount(0);
 });
+
+test('the user fields sent to a playbook are ticked in a dropdown, All first', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/jobs');
+  const field = page.locator('.af-env-field', { hasText: 'User fields in the extravars' });
+  const button = field.locator('button.form-select');
+  await expect(button).toHaveText('All');
+  await button.click();
+  await field.getByLabel('groups', { exact: true }).uncheck();
+  // the menu stays open for the next one
+  await field.getByLabel('options', { exact: true }).uncheck();
+  await expect(button).toHaveText('id, username, email, type, roles');
+  await field.getByLabel('All', { exact: true }).check();
+  await expect(button).toHaveText('All');
+  await field.getByLabel('All', { exact: true }).uncheck();
+  await expect(button).toHaveText('None');
+  await field.getByLabel('username', { exact: true }).check();
+  // saved, and there after a reload
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
+  await page.reload();
+  await expect(button).toHaveText('username');
+});

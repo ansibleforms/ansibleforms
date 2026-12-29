@@ -451,8 +451,19 @@ onMounted(async () => {
                   <!-- an editable variable gets a real BsInput, so it is identical to the
                      Settings tab. One that cannot be written keeps the read-only box and
                      says why, rather than offering an edit that would not take. -->
+                  <!-- a list of a few known names : ticked in a dropdown, All first -->
+                  <BsPickList
+                    v-if="e.pick && !e.secret"
+                    :options="e.pick"
+                    :icon="envEditable(e) ? undefined : e.editable === 'refused' ? 'lock' : 'shield-halved'"
+                    :label="e.short || e.name"
+                    :help="envHelp(e)"
+                    :disabled="!envEditable(e) || envOff(e)"
+                    :modelValue="String((envEditable(e) ? envEdits[e.name] : e.value) ?? '')"
+                    @update:modelValue="envEdits[e.name] = $event"
+                  />
                   <BsInput
-                    v-if="envEditable(e)"
+                    v-else-if="envEditable(e)"
                     :isFloating="false"
                     :icon="envIsZone(e) ? 'clock' : e.type === 'number' ? 'hashtag' : 'font'"
                     :type="envOptions(e) ? 'select' : e.secret ? 'password' : e.type === 'number' ? 'number' : 'text'"
@@ -513,6 +524,9 @@ onMounted(async () => {
                       {{ e.overridden ? t('settings.settingsPage.envOverridden') : e.refusedReason || '' }}
                     </div>
                   </template>
+                  <div v-if="e.pick && !envEditable(e)" class="form-text env-locked">
+                    {{ e.overridden ? t('settings.settingsPage.envOverridden') : e.refusedReason || '' }}
+                  </div>
                   <!-- read by an RTE from its own environment : this page cannot reach it -->
                   <div v-if="envEditable(e) && e.editable === 'rte'" class="form-text env-restart">
                     {{ t('settings.settingsPage.envRteOnly') }}

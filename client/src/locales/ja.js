@@ -2926,6 +2926,8 @@ export default {
       envGroupHttps: 'HTTPS',
       envGroupHeaders: 'ヘッダー',
       envGroupExpressions: '式',
+      pickAll: 'すべて',
+      pickNone: 'なし',
       envGroupLimits: '制限',
       envGroupSecrets: 'シークレット',
       envGroupGit: 'Git',

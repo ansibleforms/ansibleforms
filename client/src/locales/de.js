@@ -3003,6 +3003,8 @@ export default {
       envGroupHttps: 'HTTPS',
       envGroupHeaders: 'Header',
       envGroupExpressions: 'Ausdrücke',
+      pickAll: 'Alle',
+      pickNone: 'Keine',
       envGroupLimits: 'Grenzen',
       envGroupSecrets: 'Geheimnisse',
       envGroupGit: 'Git',

@@ -2192,8 +2192,24 @@
   - name: EXTRAVARS_USER_FIELDS
     type: string
     allowed: empty, all, none, or a comma separated list of keys
+    multiple: true
+    choices:
+    - name: id
+      description: The user's number, a local user's only
+    - name: username
+      description: Their name
+    - name: email
+      description: Their email address, when they have one
+    - name: type
+      description: Where they sign in, for example local or ldap
+    - name: groups
+      description: Every group they are in
+    - name: roles
+      description: Their roles
+    - name: options
+      description: What their roles allow
     short: User fields in the extravars
-    hint: Trims the user object sent to the playbook (__ansibleforms__.user).
+    hint: The fields of the user sent to the playbook, in __ansibleforms__.user.
     default: ""
     description: |
       Every job carries the launching user as `__ansibleforms__.user` in its extravars (and as `ansibleforms_user`, deprecated).  With an LDAP or Microsoft Entra ID login that is the user's full group membership plus every resolved role option, which for a directory user in a hundred groups is a hundred lines of extravars the playbook never reads - stored in the AWX job and in `jobs.extravars`, readable by anyone with access to the job.
