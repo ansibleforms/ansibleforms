@@ -181,8 +181,8 @@ test('the hosts of REST expressions are lists too, empty : all allowed, none blo
 test('a field its switch turns off is not shown, but found by the search', async ({ page }) => {
   await signIn(page);
   await page.goto('/settings/jobs/awx');
-  const websocket = page.locator('.af-env-field', { hasText: 'Follow AWX jobs through the websocket' });
-  const downtime = page.getByText('AWX websocket downtime before polling (seconds)');
+  const websocket = page.locator('.af-env-field', { hasText: 'Follow jobs through the websocket' });
+  const downtime = page.getByText('Websocket downtime before polling (seconds)');
   await expect(websocket).toBeVisible();
   await expect(downtime).toHaveCount(0);
   await websocket.locator('select').selectOption('1');

@@ -2344,7 +2344,7 @@
     type: number
     allowed: a positive number
     default: 5
-    short: AWX contact time limit (minutes)
+    short: Contact time limit (minutes)
     hint: A job whose AWX does not answer for this long is given up; it may still run there.
     description: |
       While an AWX job runs, the app asks AWX for its status and output every second. When AWX
@@ -2356,7 +2356,7 @@
     type: string
     version: 5.0.9
     allowed: a relative url path
-    short: AWX API prefix
+    short: API prefix
     hint: Added to the address of an AWX runner that has no API path of its own.
     default: /api/v2
     description: |
@@ -2368,7 +2368,7 @@
     version: 7.9.1
     allowed: 1 to 300
     default: 15
-    short: AWX workflow poll interval limit (seconds)
+    short: Workflow poll interval limit (seconds)
     hint: The longest wait between two checks of a running AWX workflow without news.
     description: |
       A running AWX / AAP workflow is polled every second while its nodes change, and less often
@@ -2380,7 +2380,7 @@
     version: 7.12.0
     allowed: 0, 1
     default: 0
-    short: Follow AWX jobs through the websocket
+    short: Follow jobs through the websocket
     hint: AWX pushes each change; polling stays the fallback.
     description: |
       Follows the running AWX / AAP / Ascender jobs and workflows through the websocket of their
@@ -2402,7 +2402,7 @@
     version: 7.12.0
     allowed: 0 to 600
     default: 30
-    short: AWX websocket downtime before polling (seconds)
+    short: Websocket downtime before polling (seconds)
     hint: Seconds the AWX websocket may be down before its workflows are polled.
     description: |
       With `AWX_WEBSOCKET` on, how long the websocket of a runner may stay down (while it
