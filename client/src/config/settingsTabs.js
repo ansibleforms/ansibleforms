@@ -14,17 +14,22 @@
 // each page's tabs, by its word in the address : key, label (its translation key) and icon
 // ------------------------------------------------------------------
 const TABS = {
-  // Settings > General and Security : the server's environment variables, by group (AppEnvSettings ;
+  // Settings > General, Jobs and Security : the server's environment variables, by group (AppEnvSettings ;
   // which are in each, config/envGroups.js)
   general: [
     { key: 'server', label: 'settings.settingsPage.envGroupServer', icon: 'globe' },
     { key: 'database', label: 'settings.settingsPage.envGroupDatabase', icon: 'database' },
     { key: 'retention', label: 'settings.settingsPage.envGroupRetention', icon: 'clock-rotate-left' },
     { key: 'backups', label: 'settings.settingsPage.envGroupBackups', icon: 'box-archive' },
-    { key: 'jobs', label: 'settings.settingsPage.envGroupJobs', icon: 'fac,ansible' },
     { key: 'git', label: 'settings.settingsPage.envGroupGit', icon: 'fab,git' },
     { key: 'ytt', label: 'settings.settingsPage.envGroupYtt', icon: 'code' },
     { key: 'logging', label: 'settings.settingsPage.envGroupLogging', icon: 'file-alt' },
+  ],
+  jobs: [
+    { key: 'runs', label: 'settings.settingsPage.envGroupRuns', icon: 'fac,ansible' },
+    { key: 'folders', label: 'settings.settingsPage.envGroupFolders', icon: 'folder-open' },
+    { key: 'uploads', label: 'settings.settingsPage.envGroupUploads', icon: 'upload' },
+    { key: 'awx', label: 'settings.settingsPage.envGroupAwx', icon: 'rocket' },
   ],
   security: [
     { key: 'sign-in', label: 'settings.settingsPage.envGroupSignIn', icon: 'right-to-bracket' },

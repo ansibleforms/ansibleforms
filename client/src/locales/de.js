@@ -2952,6 +2952,7 @@ export default {
     settingsPage: {
       label: 'Einstellungen',
       description: 'Allgemeine Einstellungen wie öffentliche URL, Standardsprache und Konfigurationsquelle.',
+      jobsDescription: 'Wie die Jobs laufen, die Ordner, aus denen sie lesen, die Uploads und AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'Die Regeln, die diese Instanz für alle schützen. Wer hineinkommt, steht unter Zugriff.',
       configParseError:
@@ -3007,8 +3008,11 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Protokollierung',
       envGroupRetention: 'Aufbewahrung',
-      envGroupBackups: 'Backups',
-      envGroupJobs: 'Jobs',
+      envGroupBackups: 'Backup-Optionen',
+      envGroupRuns: 'Läufe',
+      envGroupFolders: 'Ordner',
+      envGroupUploads: 'Uploads',
+      envGroupAwx: 'AWX',
       envOverridden: 'In der Umgebung gesetzt und hier nicht änderbar.',
       envSecretUnchanged: 'Leer lassen, um den aktuellen Wert zu behalten',
       envRestartRequired: 'Gespeicherte Änderungen gelten nach einem Neustart.',

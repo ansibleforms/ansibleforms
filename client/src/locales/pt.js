@@ -2937,6 +2937,7 @@ export default {
       label: 'Definições',
       description:
         'Definições gerais da aplicação, como o URL público, o idioma predefinido e a origem da configuração.',
+      jobsDescription: 'Como correm as tarefas, as pastas que leem, os carregamentos e o AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'As regras que protegem esta instância, para todos. Quem entra define-se em Acesso.',
       configParseError:
@@ -2990,8 +2991,11 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Registo',
       envGroupRetention: 'Retenção',
-      envGroupBackups: 'Cópias de segurança',
-      envGroupJobs: 'Tarefas',
+      envGroupBackups: 'Opções de cópia',
+      envGroupRuns: 'Execuções',
+      envGroupFolders: 'Pastas',
+      envGroupUploads: 'Carregamentos',
+      envGroupAwx: 'AWX',
       envOverridden: 'Definido no ambiente, por isso não pode ser alterado aqui.',
       envSecretUnchanged: 'Deixe em branco para manter o valor atual',
       envRestartRequired: 'As alterações guardadas têm efeito após um reinício.',

@@ -2885,6 +2885,7 @@ export default {
     settingsPage: {
       label: 'Settings',
       description: 'General application settings like the public URL, default language, and configuration source.',
+      jobsDescription: 'How the jobs run, the folders they read, the uploads and AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'The rules that keep this instance safe, for everyone. Who gets in is set under Access.',
       configParseError:
@@ -2937,8 +2938,11 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Logging',
       envGroupRetention: 'Retention',
-      envGroupBackups: 'Backups',
-      envGroupJobs: 'Jobs',
+      envGroupBackups: 'Backup options',
+      envGroupRuns: 'Runs',
+      envGroupFolders: 'Folders',
+      envGroupUploads: 'Uploads',
+      envGroupAwx: 'AWX',
       envOverridden: 'Set in the environment, so it cannot be changed here.',
       envSecretUnchanged: 'Leave blank to keep the current value',
       envRestartRequired: 'Saved changes take effect after a restart.',

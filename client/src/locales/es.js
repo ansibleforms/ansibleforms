@@ -2941,6 +2941,7 @@ export default {
       label: 'Configuración',
       description:
         'Configuración general como la URL pública, el idioma predeterminado y el origen de la configuración.',
+      jobsDescription: 'Cómo se ejecutan los trabajos, las carpetas que leen, las subidas y AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'Las reglas que protegen esta instancia, para todos. Quién entra se define en Acceso.',
       configParseError:
@@ -2994,8 +2995,11 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Registro',
       envGroupRetention: 'Retención',
-      envGroupBackups: 'Copias de seguridad',
-      envGroupJobs: 'Trabajos',
+      envGroupBackups: 'Opciones de copia',
+      envGroupRuns: 'Ejecuciones',
+      envGroupFolders: 'Carpetas',
+      envGroupUploads: 'Subidas',
+      envGroupAwx: 'AWX',
       envOverridden: 'Definida en el entorno, no se puede cambiar aquí.',
       envSecretUnchanged: 'Déjelo en blanco para mantener el valor actual',
       envRestartRequired: 'Los cambios guardados se aplican tras un reinicio.',

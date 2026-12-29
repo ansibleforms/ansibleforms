@@ -194,6 +194,7 @@ function listTable(kind) {
 const SAVE = 'save';
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
+  jobs: ['search', SAVE],
   security: ['search', SAVE],
   status: ['search', 'refreshStatus'],
   'observability/jobs': ['period:jobs', 'search', 'refreshStatus'],

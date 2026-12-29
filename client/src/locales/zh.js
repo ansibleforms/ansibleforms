@@ -2821,6 +2821,7 @@ export default {
     settingsPage: {
       label: '设置',
       description: '常规应用设置，例如公共 URL、默认语言和配置来源。',
+      jobsDescription: '作业的运行方式、读取的文件夹、上传和 AWX。',
       // Settings > System > Security, under its name
       securityDescription: '保护此实例的规则，适用于所有人。谁可以进入在“访问”中设置。',
       configParseError: '解析表单配置失败。请先修复 YAML 语法错误，再进行更改。',
@@ -2869,8 +2870,11 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: '日志',
       envGroupRetention: '保留期限',
-      envGroupBackups: '备份',
-      envGroupJobs: '作业',
+      envGroupBackups: '备份选项',
+      envGroupRuns: '运行',
+      envGroupFolders: '文件夹',
+      envGroupUploads: '上传',
+      envGroupAwx: 'AWX',
       envOverridden: '已在环境变量中设置，因此无法在此处更改。',
       envSecretUnchanged: '留空则保留当前值',
       envRestartRequired: '保存的更改在重启后生效。',

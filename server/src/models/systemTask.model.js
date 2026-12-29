@@ -25,8 +25,8 @@ import { readManaged, isOverridden } from '../lib/envSettings.js';
 // the runs one task's page lists, its latest first
 export const RECENT_RUNS = 100;
 
-// where each tab of Settings > System > General is, in words, for a reader of the API
-const TAB_NAMES = { retention: 'Retention', configuration: 'Configuration' };
+// where each tab of Settings > System is, in words, for a reader of the API
+const TAB_NAMES = { 'general/retention': 'General > Retention', 'jobs/runs': 'Jobs > Runs' };
 
 /**
  * A run as the API answers it.
@@ -157,7 +157,7 @@ export function scheduleDeprecatedOf(task) {
 
 /**
  * The setting a task applies : its variable, its value now, and whether it is changed in the app
- * (Settings > System > General, at its tab) or only in the environment (ALLOW_ENV_EDIT=0, or the
+ * (Settings > System, at its page and tab) or only in the environment (ALLOW_ENV_EDIT=0, or the
  * variable set in the process's own environment, which the settings file cannot override).
  *
  * Args:
@@ -176,8 +176,8 @@ export function settingOf(task, managed) {
     env: setting.env,
     value: appConfig[setting.config] ?? null,
     editable,
-    link: editable ? `/settings/general/${setting.tab}` : null,
-    where: editable ? `Settings > System > General > ${TAB_NAMES[setting.tab] || setting.tab}` : null,
+    link: editable ? `/settings/${setting.tab}` : null,
+    where: editable ? `Settings > System > ${TAB_NAMES[setting.tab] || setting.tab}` : null,
   };
 }
 

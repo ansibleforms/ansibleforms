@@ -3014,6 +3014,7 @@ export default {
     settingsPage: {
       label: 'Paramètres',
       description: "Paramètres généraux comme l'URL publique, la langue par défaut et la source de configuration.",
+      jobsDescription: "L'exécution des jobs, les dossiers qu'ils lisent, les envois de fichiers et AWX.",
       // Settings > System > Security, under its name
       securityDescription: 'Les règles qui protègent cette instance, pour tous. Qui peut entrer se règle dans Accès.',
       configParseError:
@@ -3067,8 +3068,11 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Journalisation',
       envGroupRetention: 'Conservation',
-      envGroupBackups: 'Sauvegardes',
-      envGroupJobs: 'Jobs',
+      envGroupBackups: 'Options de sauvegarde',
+      envGroupRuns: 'Exécutions',
+      envGroupFolders: 'Dossiers',
+      envGroupUploads: 'Envois',
+      envGroupAwx: 'AWX',
       envOverridden: "Définie dans l'environnement, non modifiable ici.",
       envSecretUnchanged: 'Laisser vide pour conserver la valeur actuelle',
       envRestartRequired: 'Les modifications prennent effet après un redémarrage.',

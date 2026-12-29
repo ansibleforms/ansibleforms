@@ -2,13 +2,13 @@
 /******************************************************************/
 /*                                                                */
 /*  A settings page of the server's environment variables, in     */
-/*  tabs : Settings > System > General and Security. Which it     */
-/*  shows, and in which tab, is config/envGroups.js's. General    */
+/*  tabs : Settings > System > General, Jobs and Security. Which  */
+/*  it shows, and in which tab, is config/envGroups.js's. General */
 /*  also has the public root url, a setting of the database.      */
 /*                                                                */
 /*  @props:                                                       */
 /*      page: String - the page, its word in the address :        */
-/*            general or security                                 */
+/*            general, jobs or security                           */
 /*      title: String - its name, as in the menu                  */
 /*      icon: String - its icon, as in the menu                   */
 /*      description: String - the line under its name             */

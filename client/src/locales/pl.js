@@ -2994,6 +2994,7 @@ export default {
     settingsPage: {
       label: 'Ustawienia',
       description: 'Ogólne ustawienia aplikacji, takie jak publiczny adres URL, domyślny język i źródło konfiguracji.',
+      jobsDescription: 'Jak działają zadania, z jakich folderów czytają, przesyłanie plików i AWX.',
       // Settings > System > Security, under its name
       securityDescription:
         'Reguły chroniące tę instancję, wspólne dla wszystkich. Kto ma dostęp, ustawia się w sekcji Dostęp.',
@@ -3048,8 +3049,11 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Rejestrowanie',
       envGroupRetention: 'Przechowywanie',
-      envGroupBackups: 'Kopie zapasowe',
-      envGroupJobs: 'Zadania',
+      envGroupBackups: 'Opcje kopii zapasowych',
+      envGroupRuns: 'Uruchomienia zadań',
+      envGroupFolders: 'Foldery',
+      envGroupUploads: 'Przesyłanie',
+      envGroupAwx: 'AWX',
       envOverridden: 'Ustawione w środowisku, więc nie można tego tutaj zmienić.',
       envSecretUnchanged: 'Pozostaw puste, aby zachować bieżącą wartość',
       envRestartRequired: 'Zapisane zmiany zaczną obowiązywać po ponownym uruchomieniu.',

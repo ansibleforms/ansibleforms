@@ -1,9 +1,9 @@
 /******************************************************************/
 /*                                                                */
-/*  The environment variables of the two pages that edit them,    */
-/*  Settings > System > General and Security, by tab. The tabs'   */
-/*  labels and icons are config/settingsTabs.js's, under the same */
-/*  keys ; the page itself is AppEnvSettings.                     */
+/*  The environment variables of the pages that edit them,        */
+/*  Settings > System > General, Jobs and Security, by tab. The   */
+/*  tabs' labels and icons are config/settingsTabs.js's, under    */
+/*  the same keys ; the page itself is AppEnvSettings.            */
 /*                                                                */
 /******************************************************************/
 
@@ -59,32 +59,6 @@ const GENERAL = [
     ],
   },
   {
-    key: 'jobs',
-    // the forms' folders with the jobs' : where the forms that launch them live
-    exact: [
-      'FORMS_FOLDER_PATH',
-      'FORMS_STAGING_PATH',
-      'JOBS_LIST_SIZE',
-      'JOB_PAUSE_MAX_HOURS',
-      'RTE_QUEUE_MINUTES',
-      'RTE_FILES_MAX_MB',
-      'REGEX_FILTER_JOB_OUTPUT',
-      'UPLOAD_PATH',
-      'UPLOAD_MAX_GB',
-      'VARS_FILES_PATH',
-      'INVENTORY_PATH',
-      'WORKFLOWS_PATH',
-      'ROLES_PATH',
-      'CATEGORIES_PATH',
-      'CONSTANTS_PATH',
-      'AWX_API_PREFIX',
-      'AWX_LOST_MINUTES',
-      'AWX_WORKFLOW_POLL_MAX_SECONDS',
-      'AWX_WEBSOCKET',
-      'AWX_WEBSOCKET_FALLBACK_SECONDS',
-    ],
-  },
-  {
     key: 'git',
     prefix: ['GIT_'],
     exact: ['REPO_PATH', 'HOME_PATH'],
@@ -123,6 +97,51 @@ const GENERAL = [
     ],
   },
 ];
+
+// ------------------------------------------------------------------
+// Settings > System > Jobs : how the jobs run, and the folders of what they run. How long they are
+// kept is General's (Retention), what a launch may do Security's (Launches).
+// ------------------------------------------------------------------
+const JOBS = [
+  {
+    key: 'runs',
+    exact: [
+      'JOBS_LIST_SIZE',
+      'JOB_PAUSE_MAX_HOURS',
+      'RTE_QUEUE_MINUTES',
+      'RTE_FILES_MAX_MB',
+      'REGEX_FILTER_JOB_OUTPUT',
+    ],
+  },
+  {
+    // the forms' folders with the jobs' : where the forms that launch them live
+    key: 'folders',
+    exact: [
+      'FORMS_FOLDER_PATH',
+      'FORMS_STAGING_PATH',
+      'VARS_FILES_PATH',
+      'INVENTORY_PATH',
+      'WORKFLOWS_PATH',
+      'ROLES_PATH',
+      'CATEGORIES_PATH',
+      'CONSTANTS_PATH',
+    ],
+  },
+  {
+    key: 'uploads',
+    exact: ['UPLOAD_PATH', 'UPLOAD_MAX_GB'],
+  },
+  {
+    key: 'awx',
+    exact: [
+      'AWX_API_PREFIX',
+      'AWX_LOST_MINUTES',
+      'AWX_WORKFLOW_POLL_MAX_SECONDS',
+      'AWX_WEBSOCKET',
+      'AWX_WEBSOCKET_FALLBACK_SECONDS',
+    ],
+  },
+].map((group) => ({ ...group, ordered: true }));
 
 // ------------------------------------------------------------------
 // Settings > System > Security : who gets in and with what, how the app is reached, what a form's
@@ -165,7 +184,7 @@ const SECURITY = [
     ],
   },
   {
-    // not Jobs : General has that tab
+    // not Jobs : that is a page of its own
     key: 'launches',
     exact: ['LAUNCH_VALIDATION', 'MASK_EXTRAVARS_REGEX', 'EXTRAVARS_USER_FIELDS'],
   },
@@ -176,7 +195,7 @@ const SECURITY = [
 ].map((group) => ({ ...group, ordered: true }));
 
 // each page's tabs, by its word in the address
-export const ENV_GROUPS = { general: GENERAL, security: SECURITY };
+export const ENV_GROUPS = { general: GENERAL, jobs: JOBS, security: SECURITY };
 
 /**
  * Whether a variable is a tab's : by its exact name or a declared prefix - no regex, so no anchor to

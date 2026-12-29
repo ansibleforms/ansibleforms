@@ -28,7 +28,7 @@ function documentedVariables() {
   return section.items.map((i) => i.name);
 }
 
-/** The tabs of both pages, each { page, key, exact, prefix, except }. */
+/** The tabs of every page, each { page, key, exact, prefix, except }. */
 const groups = Object.entries(ENV_GROUPS).flatMap(([page, list]) => list.map((g) => ({ ...g, page })));
 
 /** The exclusion regex, read from the server (the page shows what it says) rather than restated. */
@@ -78,7 +78,7 @@ describe('the environment settings tabs', () => {
     ).toEqual([]);
   });
 
-  it('has each tab once in the two pages, under the keys their labels have', () => {
+  it('has each tab once in the pages, under the keys their labels have', () => {
     const keys = groups.map((g) => g.key);
     expect(new Set(keys).size).toBe(keys.length);
     for (const [page, list] of Object.entries(ENV_GROUPS)) {
@@ -86,13 +86,26 @@ describe('the environment settings tabs', () => {
     }
   });
 
-  it('names only documented variables on Security', () => {
-    expect(ENV_GROUPS.security.flatMap((g) => g.exact).filter((n) => !variables.includes(n))).toEqual([]);
+  it('names only documented variables on Jobs and Security', () => {
+    expect(
+      [...ENV_GROUPS.jobs, ...ENV_GROUPS.security].flatMap((g) => g.exact).filter((n) => !variables.includes(n)),
+    ).toEqual([]);
   });
 
   it('keeps the two former Other variables with the feature they serve', () => {
-    expect(groupsOf(groups, 'FORMS_STAGING_PATH')).toEqual(['jobs']);
+    expect(groupsOf(groups, 'FORMS_STAGING_PATH')).toEqual(['folders']);
     expect(groupsOf(groups, 'BACKUP_COMMAND_TIMEOUT_SECONDS')).toEqual(['backups']);
+  });
+
+  it("has each system task's setting on the tab its link opens", () => {
+    const src = readFileSync(path.join(repoRoot, 'server/src/lib/systemTasks.js'), 'utf8');
+    const tabs = Object.fromEntries([...src.matchAll(/^const (\w+_TAB) = '(.+)';$/gm)].map((m) => [m[1], m[2]]));
+    const settings = [...src.matchAll(/setting: \{ env: '(\w+)'.*tab: (\w+) \}/g)];
+    expect(settings.length).toBeGreaterThan(4);
+    for (const [, name, tab] of settings) {
+      const [page, key] = tabs[tab].split('/');
+      expect(groupsOf(ENV_GROUPS[page], name), name).toEqual([key]);
+    }
   });
 
   it('shows the config seed on Server, and no Configuration tab', () => {
@@ -101,7 +114,7 @@ describe('the environment settings tabs', () => {
   });
 
   it("shows the roles folder with the other Designer folders, and none of config.yaml's", () => {
-    expect(groupsOf(groups, 'ROLES_PATH')).toEqual(['jobs']);
+    expect(groupsOf(groups, 'ROLES_PATH')).toEqual(['folders']);
     // deprecated since 7.11.0, read until 8.0
     for (const n of ['CONFIG_PATH', 'ENABLE_CONFIG_IN_DATABASE']) {
       expect(owned.test(n), n).toBe(true);

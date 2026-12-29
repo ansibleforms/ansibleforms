@@ -2879,6 +2879,7 @@ export default {
     settingsPage: {
       label: '設定',
       description: '公開 URL、既定の言語、設定のソースなど、アプリケーションの全般的な設定です。',
+      jobsDescription: 'ジョブの実行方法、読み取るフォルダー、アップロード、AWX の設定です。',
       // Settings > System > Security, under its name
       securityDescription: 'このインスタンスを守る、全員に共通のルールです。誰が入れるかは「アクセス」で設定します。',
       configParseError: 'フォーム設定の解析に失敗しました。変更する前に YAML の構文エラーを修正してください。',
@@ -2930,8 +2931,11 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'ロギング',
       envGroupRetention: '保持期間',
-      envGroupBackups: 'バックアップ',
-      envGroupJobs: 'ジョブ',
+      envGroupBackups: 'バックアップオプション',
+      envGroupRuns: '実行',
+      envGroupFolders: 'フォルダー',
+      envGroupUploads: 'アップロード',
+      envGroupAwx: 'AWX',
       envOverridden: '環境で設定されているため、ここでは変更できません。',
       envSecretUnchanged: '現在の値を維持する場合は空欄のままにしてください',
       envRestartRequired: '保存した変更は再起動後に反映されます。',

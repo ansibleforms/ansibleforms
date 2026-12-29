@@ -87,6 +87,7 @@ export function searchPages(t, options) {
       icon: 'box-archive',
       link: '/settings/backups',
     },
+    { title: t('nav.jobs'), section: settings, icon: 'history', link: '/settings/jobs' },
     { title: t('sidebar.security'), section: settings, icon: 'shield-halved', link: '/settings/security' },
     // edited in the designer (its Visual tab), no longer a settings page
     {
