@@ -119,17 +119,18 @@ const JOBS = [
     exact: ['APPROVAL_MAX_HOURS', 'JOB_PAUSE_MAX_HOURS', 'RTE_QUEUE_MINUTES'],
   },
   {
-    // the forms' folders with the jobs' : where the forms that launch them live
+    // the forms' folders with the jobs' : where the forms that launch them live ; by their titles,
+    // in alphabetical order
     key: 'folders',
     exact: [
-      'FORMS_FOLDER_PATH',
-      'FORMS_STAGING_PATH',
-      'VARS_FILES_PATH',
-      'INVENTORY_PATH',
-      'WORKFLOWS_PATH',
-      'ROLES_PATH',
       'CATEGORIES_PATH',
       'CONSTANTS_PATH',
+      'FORMS_FOLDER_PATH',
+      'FORMS_STAGING_PATH',
+      'INVENTORY_PATH',
+      'ROLES_PATH',
+      'VARS_FILES_PATH',
+      'WORKFLOWS_PATH',
     ],
   },
   {
