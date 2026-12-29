@@ -120,12 +120,7 @@ const JOBS = [
   {
     // what a launch may send and what of it is kept, then the run itself
     key: 'runs',
-    exact: [
-      'LAUNCH_VALIDATION',
-      'MASK_EXTRAVARS_REGEX',
-      'EXTRAVARS_USER_FIELDS',
-      'REGEX_FILTER_JOB_OUTPUT',
-    ],
+    exact: ['LAUNCH_VALIDATION', 'MASK_EXTRAVARS_REGEX', 'EXTRAVARS_USER_FIELDS', 'REGEX_FILTER_JOB_OUTPUT'],
   },
   {
     // how long a job may wait : for someone, or for its runner

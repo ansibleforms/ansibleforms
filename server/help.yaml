@@ -2222,8 +2222,9 @@
     allowed: a valid path
     short: Uploads folder
     default: "%PERSISTENT_FOLDER%/uploads"
+    hint: The files uploaded in a form's file fields are kept here.
     description: |
-      Since 4.0.16, a new field type is introduced that allows file uploads.  The files are uploaded in this path.
+      The files uploaded in a form's `file` fields are kept in this folder.
   - name: AWX_LOST_MINUTES
     version: 7.0.0
     type: number
