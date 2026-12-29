@@ -117,7 +117,7 @@ test('a day of the requests : its figures and what was requested', async ({ page
 
 test('each period, opened by its address', async ({ page }) => {
   // (an error of the page fails the test : fixtures.mjs)
-  for (const path of ['compute', 'network', 'runners'])
+  for (const path of ['compute', 'memory', 'network'])
     for (const period of ['week', 'last-week', 'month', 'last-month', 'kept']) {
       await page.goto(`/observability/${path}?period=${period}`);
       await expect(page.locator('select.af-period')).toHaveValue(period);

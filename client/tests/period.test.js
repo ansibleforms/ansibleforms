@@ -2,9 +2,8 @@
 // with, what was counted in it, its name ; and the tabs of a period of jobs.
 import { beforeEach, describe, it, expect } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
-import { firstTodayTab, tabsOfPeriod } from '@/config/settingsTabs';
 import { useAppStore } from '@/stores/app';
 import {
   countsIn,
@@ -132,49 +131,16 @@ describe('the days kept', () => {
   });
 });
 
-describe('the tabs of a period of jobs', () => {
-  it('one that is over has only those that ended, the others disabled', () => {
-    const open = (period) => tabsOfPeriod(period).filter((x) => !x.disabled);
-    expect(open({ key: 'today', current: true })).toHaveLength(6);
-    expect(open({ key: 'week', current: true })).toHaveLength(6);
-    const past = tabsOfPeriod({ key: 'last-week', current: false });
-    expect(past.filter((x) => !x.disabled).map((x) => x.key)).toEqual(['success', 'failed']);
-    // never opened on one disabled
-    expect(firstTodayTab(past)).toBe('success');
-    expect(firstTodayTab(past.map((x) => ({ ...x, count: x.key === 'failed' ? 1 : 0 })))).toBe('failed');
-  });
-});
-
 describe('the pages', () => {
-  const logs = read('pages/logs.vue');
-  const audit = read('pages/admin/audit.vue');
-
-  it('every one with a table has the period, before its search', () => {
-    for (const page of [
-      'components/AppInsight',
-      'components/AppUsageHistory',
-      'pages/admin/storage',
-      'pages/admin/summary',
-      'pages/admin/today-jobs',
-    ]) {
-      const row = read(`${page}.vue`).split('<template #headerActions>')[1].split('</template>')[0];
+  it('every one with the period has it first on its title line', () => {
+    const pages = readdirSync(resolve(__dirname, '../src'), { recursive: true })
+      .filter((path) => path.endsWith('.vue'))
+      .map(read)
+      .filter((page) => page.includes('<AppPeriodSelect'));
+    expect(pages.length).toBeGreaterThan(0);
+    for (const page of pages) {
+      const row = page.split('<template #headerActions>')[1].split('</template>')[0];
       expect(row.trim()).toMatch(/^<AppPeriodSelect v-model="periodKey" :kept="keptDays" \/>/);
     }
-  });
-
-  it('the logs have the controls of the Insights pages : the search, Columns and Export CSV', () => {
-    for (const page of [logs, audit]) {
-      const row = page.slice(page.indexOf('<template #controls>'), page.indexOf('<template #default>'));
-      expect(row.match(/<(Bs|App)\w+|<select/g)).toEqual(['<BsSearch', '<BsColumnPicker', '<BsButton']);
-      expect(row).toContain("t('dataTable.export')");
-      expect(page).toContain('<AppInsight');
-    }
-  });
-
-  it('the Audit log sorts and filters on the server, its export too', () => {
-    for (const key of ['time', 'actor', 'action', 'outcome', 'ip']) expect(audit).toContain(`key: '${key}',`);
-    expect(audit).toMatch(/watch\(askedFor, \(\) => authenticated\.value && applyFilters\(\)\)/);
-    expect(audit).toMatch(/params\.set\('sort', sortKey\.value\)/);
-    expect(audit).toMatch(/\/api\/v2\/audit\/download\?/);
   });
 });

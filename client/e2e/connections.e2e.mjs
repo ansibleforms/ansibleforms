@@ -97,3 +97,13 @@ test('their last days : a day clicked shows its figures and its hours', async ({
   await expect(figure(2)).toHaveText(/Finished jobs\s*7/);
   await expect(rows).toHaveText([/forge/]);
 });
+
+test('each period, opened by its address', async ({ page }) => {
+  // (an error of the page fails the test : fixtures.mjs)
+  for (const path of ['runners', 'builders'])
+    for (const period of ['week', 'last-week', 'month', 'last-month', 'kept']) {
+      await page.goto(`/observability/${path}?period=${period}`);
+      await expect(page.locator('select.af-period')).toHaveValue(period);
+      await expect(page.locator('.af-insight-figures > .card')).toHaveCount(4);
+    }
+});
