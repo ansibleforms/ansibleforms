@@ -372,8 +372,8 @@
     version: 4.0.3
     type: number
     allowed: a whole number where 0 disables the cleanup
-    short: Backup retention (days)
-    hint: How long a config restore point is kept. 0 keeps them for ever.
+    short: Form backups kept (days)
+    hint: The copies of the forms and configuration made before a change. 0 keeps them all.
     default: "60"
     description: |
       When backups are made, they are kept for this many days before being removed.
@@ -386,7 +386,8 @@
     version: 6.1.0
     type: number
     allowed: a whole number where 0 disables the cleanup
-    short: Nightly backups kept
+    short: Nightly backups kept (number)
+    hint: The full backups made every night; older ones are deleted. 0 keeps them all.
     default: "30"
     description: | 
       Number of automated nightly backups to retain.
