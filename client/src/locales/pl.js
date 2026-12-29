@@ -2738,7 +2738,7 @@ export default {
       maxTurns: 'Wiadomości na rozmowę',
       maxTurnsHelp: 'Potem nowa rozmowa.',
       maxToolRounds: 'Rundy narzędzi na wiadomość',
-      maxToolRoundsHelp: 'Najwięcej wywołań modelu na jedną wiadomość; po przekroczeniu kończy się błędem (1 do 20).',
+      maxToolRoundsHelp: 'Maksymalna liczba wywołań modelu na wiadomość; po przekroczeniu kończy się błędem (1 do 20).',
       timeout: 'Limit czasu (sekundy)',
       timeoutHelp: 'Jak długo czekać na odpowiedź modelu.',
       allowJobStatus: 'Pozwól asystentowi śledzić jego joby',

@@ -2754,7 +2754,7 @@ export default {
       maxTurns: 'Missatges per conversa',
       maxTurnsHelp: 'Després, una conversa nova.',
       maxToolRounds: "Rondes d'eines per missatge",
-      maxToolRoundsHelp: "Màxim de crides al model per respondre un missatge; si se supera, falla (d'1 a 20).",
+      maxToolRoundsHelp: "Nombre màxim de crides al model per missatge; si se supera, falla (d'1 a 20).",
       timeout: "Temps d'espera (segons)",
       timeoutHelp: "Quant s'espera la resposta del model.",
       allowJobStatus: "Deixa que l'assistent segueixi les seves tasques",

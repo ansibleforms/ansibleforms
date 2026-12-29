@@ -2825,7 +2825,7 @@ export default {
       maxTurns: 'Berichten per gesprek',
       maxTurnsHelp: 'Daarna een nieuw gesprek.',
       maxToolRounds: 'Tool-rondes per bericht',
-      maxToolRoundsHelp: 'Hoogstens zoveel aanroepen van het model per bericht; daarna mislukt het (1 tot 20).',
+      maxToolRoundsHelp: 'Maximaal aantal aanroepen van het model per bericht; daarboven mislukt het (1 tot 20).',
       timeout: 'Timeout (seconden)',
       timeoutHelp: 'Hoe lang op het antwoord van het model wordt gewacht.',
       allowJobStatus: 'De assistent zijn jobs laten volgen',
