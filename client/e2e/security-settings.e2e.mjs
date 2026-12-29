@@ -321,19 +321,19 @@ test('leaving MCP or the chat assistant with its switch changed asks to save it'
     await away.click();
     const dialog = page.locator('.modal.show, .modal-dialog:visible').first();
     await expect(dialog).toContainText('Unsaved changes');
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.locator('button', { hasText: 'Cancel' }).click();
     await expect(page).toHaveURL(new RegExp(address + '$'));
     await expect(toggle).toBeChecked();
     // left without saving : still off
     await away.click();
-    await dialog.getByRole('button', { name: 'Leave without saving' }).click();
+    await dialog.locator('button', { hasText: 'Leave without saving' }).click();
     await expect(page).toHaveURL(/settings.security$/);
     await page.goto(address);
     await expect(toggle).not.toBeChecked();
     // saved and left : on, then off again as it was
     await toggle.check();
     await away.click();
-    await dialog.getByRole('button', { name: 'Save and leave' }).click();
+    await dialog.locator('button', { hasText: 'Save and leave' }).click();
     await expect(page).toHaveURL(/settings.security$/);
     await page.goto(address);
     await expect(toggle).toBeChecked();
