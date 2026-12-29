@@ -180,7 +180,7 @@ const prefillFlagged = ref({}); // name -> reason; terminal, never applied
 const prefillApplyCount = ref({}); // name -> how many times we actually had to WRITE it
 // what each field held when the user first went into it, as text, by its name (noteTouched)
 let touchedAt = {};
-// name -> true : worked out from something the user changed, no longer from what is restored (followUser)
+// name -> what it held before, as text : a field worked out from something the user changed (followUser)
 let followsUser = {};
 const waitingFields = ref({}); // name -> true while its dependencies are not evaluated yet
 const cycleFields = ref({}); // name -> true; in a dependency cycle or force-released, exempt from the gate
@@ -1111,7 +1111,8 @@ function noteTouched(fieldname) {
 }
 
 /**
- * Whether a field's value comes from the user : changed by hand, or worked out from one that was.
+ * Whether a field's value comes from the user : changed by hand, or worked out from one that was. One
+ * worked out again that comes out the same is not : what reads it keeps its restored value.
  *
  * Args:
  *   fieldname (string): the field's name.
@@ -1120,7 +1121,7 @@ function noteTouched(fieldname) {
  *   boolean: false for one that holds what was restored, or what the form gave it.
  */
 function isUserChanged(fieldname) {
-  if (followsUser[fieldname]) return true;
+  if (fieldname in followsUser) return JSON.stringify(form.value[fieldname]) !== followsUser[fieldname];
   if (!(fieldname in touchedAt)) return false;
   const before =
     fieldname in prefillValues.value ? JSON.stringify(prefillValues.value[fieldname]) : touchedAt[fieldname];
@@ -1136,7 +1137,9 @@ function isUserChanged(fieldname) {
  *   fieldname (string): the field's name.
  */
 function followUser(fieldname) {
-  followsUser[fieldname] = true;
+  // what it held : its value, or the stored one while it has not been worked out yet
+  if (!(fieldname in followsUser))
+    followsUser[fieldname] = JSON.stringify((isUnanswered(fieldname) ? prefillValues : form).value[fieldname]);
   if (isInitializing.value) delete prefillValues.value[fieldname];
 }
 
