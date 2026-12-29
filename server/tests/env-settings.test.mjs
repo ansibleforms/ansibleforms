@@ -89,7 +89,7 @@ describe("editing environment variables", () => {
 
   test("a log level is refused unless winston knows it, warn taken as warning", async () => {
     // winston logs nothing at all for a level it does not know : refused where it is typed
-    for (const name of ["LOG_LEVEL", "LOG_CONSOLE_LEVEL", "LOG_SYSLOG_LEVEL"]) {
+    for (const name of ["LOG_LEVEL", "LOG_SYSLOG_LEVEL"]) {
       assert.match(Env.validate(name, "loud", {}), /must be one of/);
       assert.equal(Env.validate(name, "warn", {}), null);
       assert.equal(Env.validate(name, "WARN", {}), null);
@@ -98,17 +98,13 @@ describe("editing environment variables", () => {
     }
     // a warn saved before is applied as the level it means
     const { default: logConfig } = await import("../config/log.config.js");
-    const before = { level: logConfig.level, consolelevel: logConfig.consolelevel };
+    const before = logConfig.level;
     try {
       assert.equal(Env.applyLive("LOG_LEVEL", "warn"), true);
       assert.equal(logConfig.level, "warning");
-      Env.applyLive("LOG_CONSOLE_LEVEL", "WARN");
-      assert.equal(logConfig.consolelevel, "warning");
     } finally {
-      Env.applyLive("LOG_LEVEL", before.level);
-      Env.applyLive("LOG_CONSOLE_LEVEL", before.consolelevel);
+      Env.applyLive("LOG_LEVEL", before);
       delete process.env.LOG_LEVEL;
-      delete process.env.LOG_CONSOLE_LEVEL;
     }
   });
 

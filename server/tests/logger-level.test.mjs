@@ -9,10 +9,9 @@ process.env.DB_PORT ||= "3306";
 process.env.DB_USER ||= "test";
 process.env.DB_PASSWORD ||= "test";
 delete process.env.LOG_SYSLOG_HOST;
-// the three ways a level variable can be set : the old spelling, the old spelling shouting,
-// and a value that names no level at all
-process.env.LOG_LEVEL = "warn";
-process.env.LOG_CONSOLE_LEVEL = " WARN ";
+// the ways a level variable can be set wrong : the old spelling, shouting, and a value that names no
+// level at all
+process.env.LOG_LEVEL = " WARN ";
 process.env.LOG_SYSLOG_LEVEL = "loud";
 
 // Stand-ins that record their level, and a logger that records what it warns : this is about
@@ -59,14 +58,18 @@ const { logLevelOf, setLogLevel } = await import("../src/lib/logger.js");
 // the main log file : the rotating transport that is not the errors one
 const mainFile = () => built.file.find((t) => t.level !== "error" || !String(t.opts.filename).includes("errors"));
 
-test("LOG_LEVEL=warn logs at warning", () => {
+test("LOG_LEVEL=WARN, in capitals and spaces, logs at warning, in the files and on the console", () => {
   expect(logConfig.level).toBe("warning");
   expect(mainFile().level).toBe("warning");
+  expect(built.console[0].level).toBe("warning");
 });
 
-test("LOG_CONSOLE_LEVEL=WARN, in capitals and spaces, logs at warning", () => {
-  expect(logConfig.consolelevel).toBe("warning");
-  expect(built.console[0].level).toBe("warning");
+test("changed on the settings page, the files and the console follow", async () => {
+  const { default: Env } = await import("../src/lib/envSettings.js");
+  Env.applyLive("LOG_LEVEL", "debug");
+  expect(mainFile().level).toBe("debug");
+  expect(built.console[0].level).toBe("debug");
+  Env.applyLive("LOG_LEVEL", "warn");
 });
 
 test("an unknown level falls back to the documented default", () => {
@@ -79,12 +82,12 @@ test("an unknown level is said once at start, naming the variable and its value"
   expect(said[0]).toContain("LOG_SYSLOG_LEVEL=loud");
   expect(said[0]).toContain("using debug");
   // warn is a known spelling : nothing to say about it
-  expect(warnings.some((w) => w.startsWith("LOG_LEVEL=") || w.startsWith("LOG_CONSOLE_LEVEL="))).toBe(false);
+  expect(warnings.some((w) => w.startsWith("LOG_LEVEL="))).toBe(false);
 });
 
 test("unset, each level variable takes its documented default", () => {
   expect(parseLogLevel("LOG_LEVEL", undefined)).toBe("notice");
-  expect(parseLogLevel("LOG_CONSOLE_LEVEL", "")).toBe("notice");
+  expect(parseLogLevel("LOG_LEVEL", "")).toBe("notice");
   expect(parseLogLevel("LOG_SYSLOG_LEVEL", "  ")).toBe("debug");
 });
 

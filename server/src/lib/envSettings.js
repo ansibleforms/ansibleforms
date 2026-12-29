@@ -384,8 +384,7 @@ const LIVE_CUSTOM = {
   // the level changes while the page keeps claiming the old one.
   // the value as a level (logLevelOf) : `warn` is `warning`, and one winston does not know
   // would have it log nothing at all, so the documented default is used instead
-  LOG_LEVEL: (v) => { const level = logLevelOf('LOG_LEVEL', v); logger.level = level; setLogLevel('file', level); logConfig.level = level; },
-  LOG_CONSOLE_LEVEL: (v) => { const level = logLevelOf('LOG_CONSOLE_LEVEL', v); setLogLevel('console', level); logConfig.consolelevel = level; },
+  LOG_LEVEL: (v) => { const level = logLevelOf('LOG_LEVEL', v); logger.level = level; setLogLevel('file', level); setLogLevel('console', level); logConfig.level = level; },
   // the LOG_SYSLOG_* variables of before 7 : imported once as the syslog server `syslog`
   // (lib/syslogServers.js) - until then they still drive the transport they built
   LOG_SYSLOG_LEVEL: (v) => { const level = logLevelOf('LOG_SYSLOG_LEVEL', v); setLogLevel('syslog', level); logConfig.sysloglevel = level; importSyslogSoon(); },

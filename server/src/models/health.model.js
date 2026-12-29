@@ -1037,7 +1037,6 @@ Health.check = async function () {
   add('logs', `${logConfig.level} \u00b7 ${logConfig.path}`, {
     level: logConfig.level,
     path: logConfig.path,
-    consoleLevel: logConfig.consolelevel,
   });
   add('uptime', `up ${uptimeText()}`, { seconds: Math.round(process.uptime()) });
   add('timezone', logConfig.tz, { note: 'LOG_TZ decides how stored timestamps are rendered' });

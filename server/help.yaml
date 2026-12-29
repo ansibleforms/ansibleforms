@@ -1810,9 +1810,12 @@
       description: Debug message, if you really want to know more details
     default: notice    
     short: Log level
-    description: | 
-      AnsibleForms logs to a log file a day, called `ansibleforms.<date>.log`.  
-      It does so in multiple levels.  
+    hint: The least severe lines kept, in the log files and on the console.
+    description: |
+      AnsibleForms logs to a log file a day, called `ansibleforms.<date>.log`, and to the console
+      (what `docker logs` or `kubectl logs` show), both from this level up. A syslog server has its
+      own (Settings > Connections > Syslog).
+
       `warn` is read as `warning`, in any case. A value that names no level falls back to the default, with one warning in the log naming it.
   - name: LOG_RETENTION_DAYS
     version: 7.0.0
@@ -1837,27 +1840,6 @@
       - version: 4.0.0
         type: added
         description: Make the logfiles rotating with daily timestamp.  30 days of logs were kept, LOG_RETENTION_DAYS says how many since 7.0.0.
-  - name: LOG_CONSOLE_LEVEL
-    type: string
-    allowed: emerg, alert, crit, error, warning, notice, info, debug
-    choices:
-    - name: error
-      description: Error message, something is wrong
-    - name: warning
-      description: Warning message, something is off, but acceptable; what is deprecated too
-    - name: notice
-      description: Notice message, something happened worth mentioning
-    - name: info
-      description: Info message, just saying, nothing fancy
-    - name: debug
-      description: Debug message, if you really want to know more details
-    default: notice
-    short: Console log level
-    description: | 
-      When you run ansibleforms, by default the application also logs to the console.  
-      For example with docker you can use the command docker logs to access this console log.  
-      This console log has a separate loglevel.  
-      `warn` is read as `warning`, in any case. A value that names no level falls back to the default, with one warning in the log naming it.
   - name: LOG_TZ
     type: string
     allowed: a valid timezone string

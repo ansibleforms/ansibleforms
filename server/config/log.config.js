@@ -29,7 +29,6 @@ export const LOG_LEVELS = ['emerg', 'alert', 'crit', 'error', 'warning', 'notice
 // each level variable with its documented default (help.yaml), used when it is unset or unknown
 export const LOG_LEVEL_DEFAULTS = {
   LOG_LEVEL: 'notice',
-  LOG_CONSOLE_LEVEL: 'notice',
   LOG_SYSLOG_LEVEL: 'debug',
 };
 
@@ -54,7 +53,7 @@ export function knownLogLevel(value) {
  * it is unset or names none (logger.js says which, once, at start).
  *
  * Args:
- *   name (string): the variable (LOG_LEVEL, LOG_CONSOLE_LEVEL, LOG_SYSLOG_LEVEL).
+ *   name (string): the variable (LOG_LEVEL, LOG_SYSLOG_LEVEL).
  *   value (string|undefined): its value.
  *
  * Returns:
@@ -65,9 +64,9 @@ export function parseLogLevel(name, value) {
 }
 
 var log_config = {
+  // of the log files and of the console
   level: parseLogLevel('LOG_LEVEL', process.env.LOG_LEVEL),
   path: process.env.LOG_PATH || path.resolve(__dirname + '/../persistent/logs'),
-  consolelevel: parseLogLevel('LOG_CONSOLE_LEVEL', process.env.LOG_CONSOLE_LEVEL),
   sysloglevel: parseLogLevel('LOG_SYSLOG_LEVEL', process.env.LOG_SYSLOG_LEVEL),
   // no default host : syslog is off until LOG_SYSLOG_HOST names one (logger.js only builds
   // the transport for a host). A "localhost" default sent every install's logs to udp 514.
