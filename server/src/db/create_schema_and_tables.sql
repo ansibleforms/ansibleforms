@@ -497,6 +497,10 @@ CREATE TABLE `jobs` (
   `paused_at` datetime DEFAULT NULL,
   -- the seconds it was paused before it ran again : left out of its duration
   `paused_seconds` int(11) NOT NULL DEFAULT 0,
+  -- when it was handed to its AnsibleForms runner or builder (UTC), and the seconds until one took it
+  -- (runners/common.js) ; NULL for the others, and until one takes it
+  `queued_at` datetime DEFAULT NULL,
+  `waited_seconds` int(11) DEFAULT NULL,
   -- a paused workflow job : who launched it and what of its form its run reads, so a resume on
   -- any node runs it on (models/workflowRun.js) : JSON
   `pause_state` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -1113,6 +1117,32 @@ CREATE TABLE `system_task_runs` (
   PRIMARY KEY (`id`),
   KEY `idx_system_task_runs_task` (`task_key`, `started_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- the notifications sent, and those that were not (models/notificationDelivery.model.js ; keep in
+-- sync with src/db/create_notification_deliveries_table.sql)
+DROP TABLE IF EXISTS `notification_deliveries`;
+CREATE TABLE `notification_deliveries` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  -- when it was sent, or given up, at the database's clock
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  -- the channel by its name (Connections > Notifications), as it was named then ; NULL without one
+  `channel` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  -- mail, slack, teams, telegram or webhook ; NULL for a channel not found
+  `type` varchar(20) DEFAULT NULL,
+  -- what it said : status, approval, or the job's event (launch, relaunch, delete ...)
+  `event` varchar(50) DEFAULT NULL,
+  -- the job it is about, and its form : no foreign key, so it outlives the job's cleanup
+  `job_id` int(11) DEFAULT NULL,
+  `form` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  -- a mail's addresses ; never the message itself
+  `recipients` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  -- sent, failed or skipped (its channel turned off, no active mail channel)
+  `outcome` varchar(10) NOT NULL,
+  -- why it was not sent
+  `error` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_notification_deliveries_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- the forms each user starred (the forms page's Favourites) : one row per user and form
 -- (models/favouriteForm.model.js ; keep in sync with src/db/create_favourite_forms_table.sql)

@@ -581,6 +581,7 @@ export default {
   sidebar: {
     sections: {
       overview: 'Overzicht',
+      insights: 'Inzichten',
       forms: 'Formulieren',
       access: 'Toegang',
       connections: 'Verbindingen',
@@ -590,6 +591,10 @@ export default {
       logs: 'Logboeken',
     },
     summary: 'Samenvatting',
+    statistics: 'Formulierruns',
+    hostChanges: 'Hostwijzigingen',
+    hostFailures: 'Hostfouten',
+    deliveries: 'Meldingen',
     topology: 'Topologie',
     resources: 'Resources',
     ansibleForms: 'Algemeen',
@@ -1023,6 +1028,28 @@ export default {
     invalidType: 'Niet-ondersteund afbeeldingstype, gebruik PNG, ICO, SVG, WEBP, GIF of JPEG.',
     tooLarge: 'Afbeelding te groot, maximaal 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Periode',
+    lastDays: 'Laatste {n} dagen',
+    lastRows: 'Alleen de laatste {n} worden getoond. Kies een kortere periode voor de andere.',
+    hosts: 'Hosts',
+    jobs: 'Jobs',
+    forms: 'Formulieren',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 't.o.v. gisteren',
+      week: 't.o.v. vorige week',
+      'last-week': 't.o.v. de week ervoor',
+      month: 't.o.v. vorige maand',
+      'last-month': 't.o.v. de maand ervoor',
+      day: 't.o.v. {date}',
+    },
+    points: '{n} ptn',
+    noPrevious: 'De vorige periode is niet volledig bewaard',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1093,6 +1120,25 @@ export default {
     copied: 'Gekopieerd naar het klembord',
     copyFailed: 'Kopiëren naar het klembord is mislukt: {error}',
   },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Formulierruns',
+    description: 'Hoe vaak elk formulier draait, hoeveel runs slagen en hoe lang ze duren.',
+    runs: 'Runs',
+    successRate: 'Slagingspercentage',
+    failedRuns: 'Mislukte runs',
+    averageDuration: 'Gemiddelde duur',
+    averageWait: 'Gemiddelde wachttijd',
+    chart: 'Runs',
+    succeeded: 'Geslaagd',
+    failed: 'Mislukt',
+    longest: 'Langste',
+    users: 'Gebruikers',
+    topUser: 'Meest gestart door',
+    lastRun: 'Laatste run',
+    empty: 'Er is geen job geëindigd in deze periode.',
+    failedLoad: 'Kan de statistieken niet laden',
+  },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {
     load: 'YAML laden',
@@ -1109,6 +1155,64 @@ export default {
     firstItemLoaded: 'Eerste item van de lijst geladen',
     noItems: 'Geen items',
     subformMissing: 'Het subformulier {subform} waarnaar veld {field} verwijst, is niet gevonden.',
+  },
+  // Observability > Insights > Host changes, Host failures, Notifications
+  hostChangesPage: {
+    title: 'Hostwijzigingen',
+    description: 'Wat de jobs op elke host wijzigden, wie ze startte en wie ze goedkeurde.',
+    host: 'Host',
+    changes: 'Wijzigingen',
+    tasks: 'Taken',
+    approvedBy: 'Goedgekeurd door',
+    job: 'Job',
+    empty: 'Geen job heeft een host gewijzigd in deze periode.',
+    failedLoad: 'Kan de hostwijzigingen niet laden',
+    chart: 'Wijzigingen',
+  },
+  // (the words it shares with the host changes are theirs)
+  hostFailuresPage: {
+    title: 'Hostfouten',
+    description: 'Wat op elke host mislukte, waarom, en wie de job startte.',
+    failures: 'Fouten',
+    error: 'Melding',
+    empty: 'Geen job is op een host mislukt in deze periode.',
+    failedLoad: 'Kan de hostfouten niet laden',
+    chart: 'Fouten',
+    unreachable: 'Onbereikbaar',
+  },
+  deliveriesPage: {
+    title: 'Meldingen',
+    description: 'De verzonden meldingen, de niet verzonden meldingen en waarom. 90 dagen bewaard.',
+    channel: 'Kanaal',
+    type: 'Type',
+    event: 'Gebeurtenis',
+    recipients: 'Ontvangers',
+    reason: 'Reden',
+    sent: 'Verzonden',
+    failed: 'Mislukt',
+    skipped: 'Overgeslagen',
+    empty: 'Er is geen melding verzonden in deze periode.',
+    failedLoad: 'Kan de verzendingen niet laden',
+    // what it was about, by event
+    events: {
+      status: 'Job geëindigd',
+      approval: 'Goedkeuring',
+      launch: 'Start',
+      relaunch: 'Herstart',
+      delete: 'Verwijdering',
+      approve: 'Goedgekeurd',
+      reject: 'Afgewezen',
+      timeout: 'Goedkeuring verlopen',
+    },
+    // why it was not sent, when the app itself says it
+    reasons: {
+      noChannel: 'Kanaal niet gevonden',
+      turnedOff: 'Kanaal uitgeschakeld',
+      noUrl: 'Host-URL niet ingesteld',
+      noActive: 'Geen actief mailkanaal',
+      noServer: 'Geen mailserver',
+    },
+    chart: 'Meldingen',
   },
   dataTable: {
     rangeOf: '{from}–{to} van {total}',

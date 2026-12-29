@@ -15,6 +15,7 @@ import ApprovalVote, { voteLine, commentOf, timeoutLine } from "./approvalVote.m
 import { startApproval, currentOf, nextStage, passedRounds, mayApprove, isNamedApprover, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
 import ApprovalDelegation, { refOf, userRef } from "./approvalDelegation.model.js";
 import ApprovalMessage from "./approvalMessage.model.js";
+import NotificationDelivery from "./notificationDelivery.model.js";
 import { decideLink, decideLinks } from "../lib/approvalLinks.js";
 import Expression from "./expression.model.js";
 import Query from "./query.model.js";
@@ -3680,8 +3681,21 @@ Job._buildAndSendEmail = async function ({
   templatePath,
   replacements = {},
   logContext = 'notification',
-  server = null
+  server = null,
+  event = null
 }) {
+  // what became of it, kept (Observability > Insights > Deliveries)
+  const keep = async (outcome, error = null) => {
+    let channel = server;
+    try {
+      channel = channel || (await NotificationChannel.findActive());
+    } catch (err) {
+      logger.debug(`The active mail channel could not be read: ${err.message}`);
+    }
+    // nothing sent and no error : no channel to send it with, or one without a server
+    const reason = outcome === "skipped" ? (channel ? "no mail server" : "no active mail channel") : error;
+    await NotificationDelivery.record({ channel: channel?.name, type: "mail", event, jobId: replacements.jobid, recipients, outcome, error: reason });
+  };
   try {
     const config = await Settings.findUrl();
     const url = config.url ? stripTrailingSlashes(config.url) : config.url;
@@ -3690,6 +3704,7 @@ Job._buildAndSendEmail = async function ({
       logger.warning(
         `Host URL is not set, no ${logContext} can be sent. Go to 'settings' to correct this.`
       );
+      await keep("failed", "Host URL is not set");
       return false;
     }
 
@@ -3737,13 +3752,16 @@ Job._buildAndSendEmail = async function ({
     
     if (!messageid) {
       logger.notice(`No ${logContext} sent`);
+      await keep("skipped");
       return false;
     } else {
       logger.notice(`${logContext} sent to ${recipients.join(",")} with id ${messageid}`);
+      await keep("sent");
       return true;
     }
   } catch (err) {
     logger.error(`Failed to send ${logContext}: `, err);
+    await keep("failed", err.message);
     return false;
   }
 };
@@ -3896,6 +3914,7 @@ Job.sendApprovalNotification = async function (approval, extravars, jobid) {
       approveLabel: i18n.t(null, 'notifications.approve'),
       rejectLabel: i18n.t(null, 'notifications.reject'),
     },
+    event: "approval",
     logContext: "Approval mail"
   });
   return viaMail || viaChannels;
@@ -4054,6 +4073,7 @@ Job.sendStatusNotification = async function (jobid) {
         runDetails: i18n.t(null, 'email.jobstatus.runDetails'),
         regards: i18n.t(null, 'email.jobstatus.regards'),
       },
+      event: "status",
       logContext: "Status mail"
     });
     return viaMail || viaChannels;
@@ -4132,6 +4152,7 @@ Job.sendEventNotification = async function (jobid, eventType, user = null, messa
         buttonLabel: i18n.t(null, 'email.jobevent.button'),
         regards: i18n.t(null, 'email.jobevent.regards'),
       },
+      event: eventType,
       logContext: `${eventType} notification`
     });
     return viaMail || viaChannels;

@@ -581,6 +581,7 @@ export default {
   sidebar: {
     sections: {
       overview: 'Przegląd',
+      insights: 'Analizy',
       forms: 'Formularze',
       access: 'Dostęp',
       connections: 'Połączenia',
@@ -590,6 +591,10 @@ export default {
       logs: 'Dzienniki',
     },
     summary: 'Podsumowanie',
+    statistics: 'Uruchomienia formularzy',
+    hostChanges: 'Zmiany na hostach',
+    hostFailures: 'Błędy na hostach',
+    deliveries: 'Powiadomienia',
     topology: 'Topologia',
     resources: 'Zasoby',
     ansibleForms: 'Ogólne',
@@ -1023,6 +1028,28 @@ export default {
     invalidType: 'Nieobsługiwany typ obrazu, użyj PNG, ICO, SVG, WEBP, GIF lub JPEG.',
     tooLarge: 'Obraz jest za duży, maksymalnie 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Okres',
+    lastDays: 'Ostatnie {n} dni',
+    lastRows: 'Widać tylko ostatnie {n}. Aby zobaczyć pozostałe, wybierz krótszy okres.',
+    hosts: 'Hosty',
+    jobs: 'Zadania',
+    forms: 'Formularze',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs wczoraj',
+      week: 'vs zeszły tydzień',
+      'last-week': 'vs tydzień wcześniej',
+      month: 'vs zeszły miesiąc',
+      'last-month': 'vs miesiąc wcześniej',
+      day: 'vs {date}',
+    },
+    points: '{n} pkt',
+    noPrevious: 'Poprzedni okres nie jest w pełni zachowany',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1093,6 +1120,25 @@ export default {
     copied: 'Skopiowano do schowka',
     copyFailed: 'Nie udało się skopiować do schowka: {error}',
   },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Uruchomienia formularzy',
+    description: 'Jak często działa każdy formularz, ile uruchomień się udaje i ile trwają.',
+    runs: 'Uruchomienia',
+    successRate: 'Wskaźnik sukcesu',
+    failedRuns: 'Nieudane uruchomienia',
+    averageDuration: 'Średni czas trwania',
+    averageWait: 'Średnie oczekiwanie',
+    chart: 'Uruchomienia',
+    succeeded: 'Udane',
+    failed: 'Nieudane',
+    longest: 'Najdłuższe',
+    users: 'Użytkownicy',
+    topUser: 'Najczęściej uruchamia',
+    lastRun: 'Ostatnie uruchomienie',
+    empty: 'W tym okresie nie zakończyło się żadne zadanie.',
+    failedLoad: 'Nie udało się wczytać statystyk',
+  },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {
     load: 'Wczytaj YAML',
@@ -1109,6 +1155,64 @@ export default {
     firstItemLoaded: 'Wczytano pierwszy element listy',
     noItems: 'Brak elementów',
     subformMissing: 'Nie znaleziono podformularza {subform}, do którego odwołuje się pole {field}.',
+  },
+  // Observability > Insights > Host changes, Host failures, Notifications
+  hostChangesPage: {
+    title: 'Zmiany na hostach',
+    description: 'Co zadania zmieniły na każdym hoście, kto je uruchomił i kto zatwierdził.',
+    host: 'Host',
+    changes: 'Zmiany',
+    tasks: 'Kroki',
+    approvedBy: 'Zatwierdzone przez',
+    job: 'Zadanie',
+    empty: 'W tym okresie żadne zadanie nie zmieniło hosta.',
+    failedLoad: 'Nie udało się wczytać zmian na hostach',
+    chart: 'Zmiany',
+  },
+  // (the words it shares with the host changes are theirs)
+  hostFailuresPage: {
+    title: 'Błędy na hostach',
+    description: 'Co nie powiodło się na każdym hoście, dlaczego i kto uruchomił zadanie.',
+    failures: 'Błędy',
+    error: 'Komunikat',
+    empty: 'W tym okresie żadne zadanie nie zawiodło na hoście.',
+    failedLoad: 'Nie udało się wczytać błędów na hostach',
+    chart: 'Błędy',
+    unreachable: 'Nieosiągalny',
+  },
+  deliveriesPage: {
+    title: 'Powiadomienia',
+    description: 'Powiadomienia wysłane, niewysłane i przyczyny. Przechowywane przez 90 dni.',
+    channel: 'Kanał',
+    type: 'Typ',
+    event: 'Zdarzenie',
+    recipients: 'Odbiorcy',
+    reason: 'Przyczyna',
+    sent: 'Wysłane',
+    failed: 'Nieudane',
+    skipped: 'Pominięte',
+    empty: 'W tym okresie nie wysłano żadnego powiadomienia.',
+    failedLoad: 'Nie udało się wczytać wysyłek',
+    // what it was about, by event
+    events: {
+      status: 'Zadanie zakończone',
+      approval: 'Zatwierdzenie',
+      launch: 'Uruchomienie',
+      relaunch: 'Ponowienie',
+      delete: 'Usunięcie',
+      approve: 'Zatwierdzone',
+      reject: 'Odrzucone',
+      timeout: 'Zatwierdzenie wygasło',
+    },
+    // why it was not sent, when the app itself says it
+    reasons: {
+      noChannel: 'Nie znaleziono kanału',
+      turnedOff: 'Kanał wyłączony',
+      noUrl: 'Brak adresu URL hosta',
+      noActive: 'Brak aktywnego kanału poczty',
+      noServer: 'Brak serwera poczty',
+    },
+    chart: 'Powiadomienia',
   },
   dataTable: {
     rangeOf: '{from}–{to} z {total}',

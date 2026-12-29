@@ -16,7 +16,7 @@ import Job from "../models/job.model.js";
 import { safeParse } from "../lib/safejson.js";
 import { NODE_DEAD_SECONDS } from "../lib/role.js";
 import { SOCKET_CONTRACT, SOCKET_MODES, queueMinutes, RETRY_MS } from "../rte/socket/protocol.js";
-import { getHttpsAgent, jobStatus, failRteJob, abortWhileWaiting, sayWaitingForSlot } from "./common.js";
+import { getHttpsAgent, jobStatus, failRteJob, abortWhileWaiting, sayWaitingForSlot, noteQueued, noteTaken } from "./common.js";
 
 // the hub (rteHub.js imports the runner model, which imports this : loaded when used)
 const isSocket = (runner) => SOCKET_MODES.includes(runner?.rte_mode);
@@ -268,6 +268,7 @@ export default {
   check,
   async launch(ctx) {
     const { jobId, runner } = ctx;
+    await noteQueued(jobId);
     if (isSocket(runner)) {
       await Job.printJobOutput(`ok: [Running on runner ${runner.name} (${runner.rte_mode})]`, "stdout", jobId, (await Job.lastOrder(jobId)) + 1);
       // the node holding its socket sends it : this one at once, another within seconds
@@ -307,6 +308,7 @@ export default {
       }
       logger.warning(`Job ${jobId}: no answer from the runner at ${rte.url}, but it claimed the job: following it`);
     }
+    await noteTaken(jobId);
     await markJob(jobId, "started");
     return track(jobId, rte);
   },

@@ -4182,6 +4182,174 @@
         }
       }
     },
+    "/system/form-runs": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The runs of a period (Form runs page)",
+        "description": "The main jobs that ended: by hour and form, and by form. Only the jobs the caller may see count. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's start: 30 days ago without it, a year ago at most"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's end: now without it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The runs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Everything after it is kept: a period that starts before it may miss some"
+                    },
+                    "hours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "form": {
+                            "type": "string"
+                          },
+                          "succeeded": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "aborted": {
+                            "type": "integer"
+                          },
+                          "rejected": {
+                            "type": "integer"
+                          },
+                          "abandoned": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "forms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "form": {
+                            "type": "string"
+                          },
+                          "runs": {
+                            "type": "integer"
+                          },
+                          "succeeded": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "aborted": {
+                            "type": "integer"
+                          },
+                          "rejected": {
+                            "type": "integer"
+                          },
+                          "abandoned": {
+                            "type": "integer"
+                          },
+                          "seconds": {
+                            "type": "integer",
+                            "description": "How long the succeeded runs took, together"
+                          },
+                          "timed": {
+                            "type": "integer",
+                            "description": "How many runs that is"
+                          },
+                          "longest": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "waited": {
+                            "type": "integer",
+                            "description": "How long its jobs waited for a runner, together, in seconds"
+                          },
+                          "waits": {
+                            "type": "integer",
+                            "description": "How many jobs that is, those taken at once among them"
+                          },
+                          "users": {
+                            "type": "integer"
+                          },
+                          "topUser": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "user": {
+                                "type": "string"
+                              },
+                              "user_type": {
+                                "type": "string"
+                              },
+                              "runs": {
+                                "type": "integer"
+                              }
+                            }
+                          },
+                          "last": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "from is not an ISO date"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
     "/system/topology": {
       "get": {
         "tags": [
@@ -5129,6 +5297,381 @@
           },
           "500": {
             "description": "Failed to run the health check"
+          }
+        }
+      }
+    },
+    "/system/host-changes": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "What the jobs changed (Host changes page)",
+        "description": "A row per job and host with a changed task, the last 1000 at most; jobs in check mode are left out. Only the jobs the caller may see count. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's start: 30 days ago without it, a year ago at most"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's end: now without it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The changes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Everything after it is kept: a period that starts before it may miss some"
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "There are more than these"
+                    },
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "job_id": {
+                            "type": "integer"
+                          },
+                          "host": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "form": {
+                            "type": "string"
+                          },
+                          "user": {
+                            "type": "string"
+                          },
+                          "user_type": {
+                            "type": "string"
+                          },
+                          "approvers": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "tasks": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "task": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "from is not an ISO date"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/host-failures": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "What failed on the hosts (Host failures page)",
+        "description": "A row per job and host with a failed or unreachable task, the last 1000 at most; failures the playbook ignored or rescued are left out. Only the jobs the caller may see count. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's start: 30 days ago without it, a year ago at most"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's end: now without it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The failures",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Everything after it is kept: a period that starts before it may miss some"
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "There are more than these"
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "job_id": {
+                            "type": "integer"
+                          },
+                          "host": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "form": {
+                            "type": "string"
+                          },
+                          "user": {
+                            "type": "string"
+                          },
+                          "user_type": {
+                            "type": "string"
+                          },
+                          "tasks": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "task": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "error": {
+                                  "type": "string",
+                                  "description": "Why it failed"
+                                },
+                                "unreachable": {
+                                  "type": "boolean",
+                                  "description": "The host could not be reached"
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "from is not an ISO date"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/notifications": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The notifications sent (Notifications page)",
+        "description": "Those sent and those that were not, the last 1000 at most, kept for 90 days. Only the jobs the caller may see count. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's start: 30 days ago without it, a year ago at most"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's end: now without it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The notifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Everything after it is kept: a period that starts before it may miss some"
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "There are more than these"
+                    },
+                    "notifications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "channel": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "event": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "job_id": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "form": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "recipients": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "description": "sent, failed or skipped"
+                          },
+                          "error": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "job_exists": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "from is not an ISO date"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
           }
         }
       }
@@ -6777,6 +7320,16 @@
                     "logTz": {
                       "type": "string",
                       "description": "Application timezone (LOG_TZ)"
+                    },
+                    "keptDays": {
+                      "type": "object",
+                      "description": "How many days the Observability pages have something of : the jobs, the audit log, the server log and the usage ; 0 is for ever",
+                      "properties": {
+                        "jobs": { "type": "integer" },
+                        "audit": { "type": "integer" },
+                        "log": { "type": "integer" },
+                        "usage": { "type": "integer" }
+                      }
                     },
                     "storedJobUnusedDays": {
                       "type": "integer",

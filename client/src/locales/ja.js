@@ -573,6 +573,7 @@ export default {
   sidebar: {
     sections: {
       overview: '概要',
+      insights: '分析',
       forms: 'フォーム',
       access: 'アクセス',
       connections: '接続',
@@ -582,6 +583,10 @@ export default {
       logs: 'ログ',
     },
     summary: '概要',
+    statistics: 'フォームの実行',
+    hostChanges: 'ホストの変更',
+    hostFailures: 'ホストの失敗',
+    deliveries: '通知',
     topology: 'トポロジー',
     resources: 'リソース',
     ansibleForms: '全般',
@@ -1015,6 +1020,28 @@ export default {
     invalidType: 'サポートされていない画像形式です。PNG、ICO、SVG、WEBP、GIF、JPEG を使用してください。',
     tooLarge: '画像が大きすぎます。最大 256 KB です。',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: '期間',
+    lastDays: '過去 {n} 日間',
+    lastRows: '最新の {n} 件のみ表示しています。残りは短い期間を選んでください。',
+    hosts: 'ホスト',
+    jobs: 'ジョブ',
+    forms: 'フォーム',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '昨日比',
+      week: '先週比',
+      'last-week': '前の週比',
+      month: '先月比',
+      'last-month': '前の月比',
+      day: '{date}比',
+    },
+    points: '{n} ポイント',
+    noPrevious: '前の期間のデータがすべては残っていません',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1085,6 +1112,25 @@ export default {
     copied: 'クリップボードにコピーしました',
     copyFailed: 'クリップボードにコピーできませんでした: {error}',
   },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'フォームの実行',
+    description: '各フォームの実行回数、成功率、所要時間を表示します。',
+    runs: '実行回数',
+    successRate: '成功率',
+    failedRuns: '失敗した実行',
+    averageDuration: '平均所要時間',
+    averageWait: '平均待ち時間',
+    chart: '実行回数',
+    succeeded: '成功',
+    failed: '失敗',
+    longest: '最長',
+    users: 'ユーザー数',
+    topUser: '最多の実行者',
+    lastRun: '最終実行',
+    empty: 'この期間に終了したジョブはありません。',
+    failedLoad: '統計を読み込めませんでした',
+  },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {
     load: 'YAML を読み込む',
@@ -1101,6 +1147,64 @@ export default {
     firstItemLoaded: 'リストの最初の項目を読み込みました',
     noItems: '項目がありません',
     subformMissing: 'フィールド {field} が参照するサブフォーム {subform} が見つかりません。',
+  },
+  // Observability > Insights > Host changes, Host failures, Notifications
+  hostChangesPage: {
+    title: 'ホストの変更',
+    description: 'ジョブが各ホストで変更した内容と、実行者、承認者を表示します。',
+    host: 'ホスト',
+    changes: '変更数',
+    tasks: 'タスク',
+    approvedBy: '承認者',
+    job: 'ジョブ',
+    empty: 'この期間にホストを変更したジョブはありません。',
+    failedLoad: 'ホストの変更を読み込めませんでした',
+    chart: '変更数',
+  },
+  // (the words it shares with the host changes are theirs)
+  hostFailuresPage: {
+    title: 'ホストの失敗',
+    description: '各ホストで失敗した内容とその理由、ジョブの実行者を表示します。',
+    failures: '失敗数',
+    error: 'エラー',
+    empty: 'この期間にホストで失敗したジョブはありません。',
+    failedLoad: 'ホストの失敗を読み込めませんでした',
+    chart: '失敗数',
+    unreachable: '到達不能',
+  },
+  deliveriesPage: {
+    title: '通知',
+    description: '送信された通知と、送信されなかった通知とその理由。90 日間保存されます。',
+    channel: 'チャンネル',
+    type: '種類',
+    event: 'イベント',
+    recipients: '宛先',
+    reason: '理由',
+    sent: '送信済み',
+    failed: '失敗',
+    skipped: 'スキップ',
+    empty: 'この期間に送信された通知はありません。',
+    failedLoad: '配信を読み込めませんでした',
+    // what it was about, by event
+    events: {
+      status: 'ジョブ終了',
+      approval: '承認依頼',
+      launch: '実行',
+      relaunch: '再実行',
+      delete: '削除',
+      approve: '承認済み',
+      reject: '却下',
+      timeout: '承認期限切れ',
+    },
+    // why it was not sent, when the app itself says it
+    reasons: {
+      noChannel: 'チャンネルが見つかりません',
+      turnedOff: 'チャンネルが無効',
+      noUrl: 'ホスト URL 未設定',
+      noActive: '有効なメールチャンネルなし',
+      noServer: 'メールサーバーなし',
+    },
+    chart: '通知数',
   },
   dataTable: {
     rangeOf: '{total} 件中 {from}–{to}',

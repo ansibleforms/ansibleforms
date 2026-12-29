@@ -1,3 +1,4 @@
+import { observabilityMenu } from '@/lib/settingsMenu';
 import { mayOpen } from '@/lib/routePermission';
 import { observabilityName } from '@/lib/sections';
 
@@ -56,12 +57,10 @@ export function searchPages(t, options) {
     // ---------------------------------------------------------------
     // the observability menu
     // ---------------------------------------------------------------
-    { title: t('sidebar.summary'), section: observability, icon: 'clipboard-list', link: '/observability/summary' },
-    { title: t('sidebar.topology'), section: observability, icon: 'sitemap', link: '/observability/topology' },
-    { title: t('sidebar.resources'), section: observability, icon: 'gauge-high', link: '/observability/resources' },
-    { title: t('sidebar.status'), section: observability, icon: 'heart-pulse', link: '/observability/status' },
-    { title: t('sidebar.audit'), section: observability, icon: 'clipboard-list', link: '/observability/audit-log' },
-    { title: t('sidebar.logs'), section: observability, icon: 'file-lines', link: '/observability/server-log' },
+    // every page of its menu, in its order
+    ...observabilityMenu(t)
+      .flatMap((part) => part.items)
+      .map((page) => ({ ...page, section: observability })),
 
     // ---------------------------------------------------------------
     // the settings menu
