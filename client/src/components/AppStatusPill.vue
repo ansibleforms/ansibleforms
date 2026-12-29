@@ -18,7 +18,7 @@
 /******************************************************************/
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { PILL } from '@/lib/tableCells';
+import { PILL, STATUS_TONE } from '@/lib/tableCells';
 
 const props = defineProps({
   status: { type: String, default: '' },
@@ -27,26 +27,6 @@ const props = defineProps({
 });
 const { t, te } = useI18n();
 
-// the colour of each status : the app's, and AWX's own words for the same
-const STATUS_TONE = {
-  running: 'blue',
-  pending: 'blue',
-  waiting: 'blue',
-  success: 'green',
-  successful: 'green',
-  failed: 'red',
-  error: 'red',
-  // waiting on a person, not stopped : its own colour, apart from aborted's amber
-  approve: 'orange',
-  // paused after a step, waiting for Resume or Abort : a person's turn as well
-  paused: 'orange',
-  warning: 'amber',
-  aborted: 'amber',
-  rejected: 'amber',
-  // nobody stopped it : what ran it is gone (a restarted or dead RTE or node), apart from aborted
-  abandoned: 'grey',
-  canceled: 'amber',
-};
 const colour = computed(() => PILL[props.tone || STATUS_TONE[props.status] || 'grey']);
 const text = computed(() => {
   if (props.label) return props.label;

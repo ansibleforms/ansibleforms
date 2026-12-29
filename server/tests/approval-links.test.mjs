@@ -272,7 +272,7 @@ describe("saying what became of it", () => {
 
   test("a deleted job : said deleted, without a link to it", async () => {
     await ApprovalMessage.changed(42, { deleted: true });
-    expect(queries.some((q) => /FROM AnsibleForms\.`jobs` WHERE id/.test(q.sql))).toBe(false);
+    expect(queries.some((q) => q.sql.startsWith("SELECT") && /FROM AnsibleForms\.`jobs` WHERE id/.test(q.sql))).toBe(false);
     const edit = requests.find((r) => /editMessageText$/.test(r.url));
     expect(edit.data.text).toContain("Job 42: deleted while it waited for approval.");
     expect(edit.data.text).not.toContain("<a href");

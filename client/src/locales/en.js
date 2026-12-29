@@ -571,6 +571,7 @@ export default {
   sidebar: {
     sections: {
       overview: 'Overview',
+      insights: 'Insights',
       forms: 'Forms',
       access: 'Access',
       connections: 'Connections',
@@ -580,6 +581,10 @@ export default {
       logs: 'Logs',
     },
     summary: 'Summary',
+    statistics: 'Form runs',
+    hostChanges: 'Host changes',
+    hostFailures: 'Host failures',
+    deliveries: 'Notifications',
     topology: 'Topology',
     resources: 'Resources',
     ansibleForms: 'General',
@@ -1013,6 +1018,28 @@ export default {
     invalidType: 'Unsupported image type, use PNG, ICO, SVG, WEBP, GIF or JPEG.',
     tooLarge: 'Image too large, maximum size is 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Period',
+    lastDays: 'Last {n} days',
+    lastRows: 'Only the last {n} are shown. Pick a shorter period for the others.',
+    hosts: 'Hosts',
+    jobs: 'Jobs',
+    forms: 'Forms',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs yesterday',
+      week: 'vs last week',
+      'last-week': 'vs the week before',
+      month: 'vs last month',
+      'last-month': 'vs the month before',
+      day: 'vs {date}',
+    },
+    points: '{n} pts',
+    noPrevious: 'The previous period is not fully kept',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1082,6 +1109,25 @@ export default {
     copied: 'Copied to clipboard',
     copyFailed: 'Could not copy to clipboard: {error}',
   },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Form runs',
+    description: 'How often each form runs, how many runs succeed and how long they take.',
+    runs: 'Runs',
+    successRate: 'Success rate',
+    failedRuns: 'Failed runs',
+    averageDuration: 'Average duration',
+    averageWait: 'Average wait',
+    chart: 'Runs',
+    succeeded: 'Succeeded',
+    failed: 'Failed',
+    longest: 'Longest',
+    users: 'Users',
+    topUser: 'Most run by',
+    lastRun: 'Last run',
+    empty: 'No job has ended in this period.',
+    failedLoad: 'Failed to load the statistics',
+  },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {
     load: 'Load YAML',
@@ -1098,6 +1144,64 @@ export default {
     firstItemLoaded: 'First list item loaded',
     noItems: 'No items',
     subformMissing: 'Subform {subform} referenced by field {field} was not found.',
+  },
+  // Observability > Insights > Host changes, Host failures, Notifications
+  hostChangesPage: {
+    title: 'Host changes',
+    description: 'What the jobs changed on each host, who ran them and who approved them.',
+    host: 'Host',
+    changes: 'Changes',
+    tasks: 'Tasks',
+    approvedBy: 'Approved by',
+    job: 'Job',
+    empty: 'No job has changed a host in this period.',
+    failedLoad: 'Failed to load the host changes',
+    chart: 'Changes',
+  },
+  // (the words it shares with the host changes are theirs)
+  hostFailuresPage: {
+    title: 'Host failures',
+    description: 'What failed on each host, why, and who ran the job.',
+    failures: 'Failures',
+    error: 'Error',
+    empty: 'No job has failed on a host in this period.',
+    failedLoad: 'Failed to load the host failures',
+    chart: 'Failures',
+    unreachable: 'Unreachable',
+  },
+  deliveriesPage: {
+    title: 'Notifications',
+    description: 'The notifications sent, those that were not, and why. Kept for 90 days.',
+    channel: 'Channel',
+    type: 'Type',
+    event: 'Event',
+    recipients: 'Recipients',
+    reason: 'Reason',
+    sent: 'Sent',
+    failed: 'Failed',
+    skipped: 'Skipped',
+    empty: 'No notification was sent in this period.',
+    failedLoad: 'Failed to load the deliveries',
+    // what it was about, by event
+    events: {
+      status: 'Job ended',
+      approval: 'Approval',
+      launch: 'Launch',
+      relaunch: 'Relaunch',
+      delete: 'Delete',
+      approve: 'Approved',
+      reject: 'Rejected',
+      timeout: 'Approval timeout',
+    },
+    // why it was not sent, when the app itself says it
+    reasons: {
+      noChannel: 'Channel not found',
+      turnedOff: 'Channel turned off',
+      noUrl: 'Host URL not set',
+      noActive: 'No active mail channel',
+      noServer: 'No mail server',
+    },
+    chart: 'Notifications',
   },
   dataTable: {
     rangeOf: '{from}–{to} of {total}',

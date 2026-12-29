@@ -28,6 +28,7 @@
 import https from "https";
 import axios from "axios";
 import logger from "./logger.js";
+import NotificationDelivery from "../models/notificationDelivery.model.js";
 import NotificationChannel, { renderPayload, isSlackApp } from "../models/notificationChannel.model.js";
 import Settings from "../models/settings.model.js";
 import i18n from "./i18n.js";
@@ -447,17 +448,31 @@ export async function send(channel, message, recipients = [], sink = null) {
  */
 export async function sendToChannels(names, message, recipients = [], context = "Notification") {
   const results = [];
+  // each kept with what became of it (Observability > Insights > Deliveries)
+  const keep = (channel, outcome, error = null) =>
+    NotificationDelivery.record({
+      channel: channel.name,
+      type: channel.type,
+      event: message.event,
+      jobId: message.job?.id,
+      recipients: channel.type === "mail" ? recipients : [],
+      outcome,
+      error,
+    });
   for (const name of [...new Set((Array.isArray(names) ? names : [names]).filter(Boolean).map(String))]) {
+    let channel = null;
     try {
-      const channel = await NotificationChannel.findByName(name);
+      channel = await NotificationChannel.findByName(name);
       if (!channel) {
         logger.warning(`${context}: there is no notification channel named '${name}' (Connections > Notifications), skipped`);
         results.push({ name, ok: false, error: "no such channel" });
+        await keep({ name }, "failed", "no such channel");
         continue;
       }
       if (!channel.enabled) {
         logger.notice(`${context}: the notification channel '${name}' is turned off, skipped`);
         results.push({ name, ok: false, error: "turned off" });
+        await keep(channel, "skipped", "turned off");
         continue;
       }
       const sink = {};
@@ -465,9 +480,11 @@ export async function sendToChannels(names, message, recipients = [], context = 
       logger.notice(`${context} sent to the ${channel.type} channel '${name}'${channel.type === "mail" ? ` (${id})` : ""}`);
       // its type and, for Telegram, where the message is (an approval's, edited as it is decided)
       results.push({ name, ok: true, type: channel.type, ref: sink.ref || null });
+      await keep(channel, "sent");
     } catch (err) {
       logger.error(`${context} could not be sent to the channel '${name}': ${err.message}`);
       results.push({ name, ok: false, error: err.message });
+      await keep(channel || { name }, "failed", err.message);
     }
   }
   return results;

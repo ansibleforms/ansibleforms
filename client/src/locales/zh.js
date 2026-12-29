@@ -564,6 +564,7 @@ export default {
   sidebar: {
     sections: {
       overview: '概览',
+      insights: '洞察',
       forms: '表单',
       access: '访问',
       connections: '连接',
@@ -573,6 +574,10 @@ export default {
       logs: '日志',
     },
     summary: '摘要',
+    statistics: '表单运行',
+    hostChanges: '主机变更',
+    hostFailures: '主机失败',
+    deliveries: '通知',
     topology: '拓扑',
     resources: '资源',
     ansibleForms: '常规',
@@ -1003,6 +1008,28 @@ export default {
     invalidType: '不支持的图像类型，请使用 PNG、ICO、SVG、WEBP、GIF 或 JPEG。',
     tooLarge: '图像过大，最大 256 KB。',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: '时段',
+    lastDays: '最近 {n} 天',
+    lastRows: '仅显示最近的 {n} 条。要查看其余内容，请选择更短的时段。',
+    hosts: '主机',
+    jobs: '作业',
+    forms: '表单',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '较昨天',
+      week: '较上周',
+      'last-week': '较前一周',
+      month: '较上月',
+      'last-month': '较前一个月',
+      day: '较{date}',
+    },
+    points: '{n} 个百分点',
+    noPrevious: '上一时段的数据未完整保留',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1072,6 +1099,25 @@ export default {
     copied: '已复制到剪贴板',
     copyFailed: '无法复制到剪贴板：{error}',
   },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: '表单运行',
+    description: '每个表单的运行次数、成功率以及耗时。',
+    runs: '运行次数',
+    successRate: '成功率',
+    failedRuns: '失败的运行',
+    averageDuration: '平均耗时',
+    averageWait: '平均等待',
+    chart: '运行次数',
+    succeeded: '成功',
+    failed: '失败',
+    longest: '最长耗时',
+    users: '用户数',
+    topUser: '主要启动者',
+    lastRun: '上次运行',
+    empty: '此时段内没有结束的作业。',
+    failedLoad: '加载统计信息失败',
+  },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {
     load: '加载 YAML',
@@ -1088,6 +1134,64 @@ export default {
     firstItemLoaded: '已加载列表的第一项',
     noItems: '没有项目',
     subformMissing: '未找到字段 {field} 引用的子表单 {subform}。',
+  },
+  // Observability > Insights > Host changes, Host failures, Notifications
+  hostChangesPage: {
+    title: '主机变更',
+    description: '作业在每台主机上的变更，以及启动者和批准者。',
+    host: '主机',
+    changes: '变更数',
+    tasks: '任务',
+    approvedBy: '批准者',
+    job: '作业',
+    empty: '此时段内没有作业变更主机。',
+    failedLoad: '加载主机变更失败',
+    chart: '变更数',
+  },
+  // (the words it shares with the host changes are theirs)
+  hostFailuresPage: {
+    title: '主机失败',
+    description: '每台主机上失败的内容、原因以及作业的启动者。',
+    failures: '失败数',
+    error: '错误',
+    empty: '此时段内没有作业在主机上失败。',
+    failedLoad: '加载主机失败记录失败',
+    chart: '失败数',
+    unreachable: '无法访问',
+  },
+  deliveriesPage: {
+    title: '通知',
+    description: '已发送和未发送的通知及其原因。保留 90 天。',
+    channel: '渠道',
+    type: '类型',
+    event: '事件',
+    recipients: '收件人',
+    reason: '原因',
+    sent: '已发送',
+    failed: '失败',
+    skipped: '已跳过',
+    empty: '此时段内没有发送通知。',
+    failedLoad: '加载发送记录失败',
+    // what it was about, by event
+    events: {
+      status: '作业结束',
+      approval: '审批',
+      launch: '启动',
+      relaunch: '重新启动',
+      delete: '删除',
+      approve: '已批准',
+      reject: '已拒绝',
+      timeout: '审批超时',
+    },
+    // why it was not sent, when the app itself says it
+    reasons: {
+      noChannel: '未找到渠道',
+      turnedOff: '渠道已关闭',
+      noUrl: '未设置主机 URL',
+      noActive: '没有启用的邮件渠道',
+      noServer: '没有邮件服务器',
+    },
+    chart: '通知数',
   },
   dataTable: {
     rangeOf: '第 {from}–{to} 项，共 {total} 项',

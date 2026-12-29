@@ -72,7 +72,11 @@ export default {
   health: {
     failedCheck: "No se pudo comprobar el estado del sistema",
     failedResources: "No se pudieron leer los recursos del servidor",
+    failedStatistics: "No se pudieron leer las estadísticas",
     failedTopology: "No se pudo leer la topología",
+    failedHostChanges: "No se pudieron leer los cambios en los hosts",
+    failedHostFailures: "No se pudieron leer los fallos en los hosts",
+    failedDeliveries: "No se pudieron leer los envíos",
     failedSummary: "No se pudo leer el resumen",
   },
   config: {
