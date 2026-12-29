@@ -943,8 +943,7 @@ export default {
     now: 'CPU ara',
     average: 'CPU mitjana',
     highest: 'CPU màxima',
-    perDay: 'CPU per dia',
-    perHour: 'CPU per hora',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Memòria',
@@ -952,8 +951,7 @@ export default {
     now: 'Memòria ara',
     average: 'Memòria mitjana',
     highest: 'Memòria màxima',
-    perDay: 'Memòria per dia',
-    perHour: 'Memòria per hora',
+    chart: 'Memòria',
   },
   networkPage: {
     title: 'Xarxa',
@@ -967,8 +965,7 @@ export default {
     responseTime: 'Resposta mitjana',
     succeeded: 'Correctes',
     failedColumn: 'Fallides',
-    perDay: 'Peticions per dia',
-    perHour: 'Peticions per hora',
+    chart: 'Peticions',
     pathOrHost: 'Camí o host',
     others: 'Altres',
     direction: 'Direcció',
@@ -980,7 +977,7 @@ export default {
     title: 'Emmagatzematge',
     description: 'La mida de cada carpeta persistent, mesurada cada 5 minuts com a màxim.',
     total: 'Espai total al disc',
-    perDay: 'Espai al disc per dia',
+    chart: 'Espai al disc',
     used: 'Espai usat',
     folders: 'Totes les carpetes',
     ofDisk: '{share} del disc',
@@ -992,7 +989,7 @@ export default {
     changed: 'Últim canvi',
     path: 'Camí',
     none: 'No hi ha carpetes persistents.',
-    noneDay: 'Les carpetes no es van mesurar aquell dia.',
+    noneDay: 'Les carpetes no es van mesurar llavors.',
     failedLoad: "No s'han pogut carregar les carpetes",
   },
   health: {
@@ -1084,9 +1081,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Tasques',
     forms: 'Formularis',
-    versus: 'vs anterior',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ahir',
+      week: 'vs setmana passada',
+      'last-week': 'vs setmana anterior',
+      month: 'vs mes passat',
+      'last-month': 'vs mes anterior',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: '{n} dies anteriors: {value}',
     noPrevious: 'El període anterior no es conserva sencer',
   },
   version: {

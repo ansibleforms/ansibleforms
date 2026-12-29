@@ -934,8 +934,7 @@ export default {
     now: 'CPU now',
     average: 'Average CPU',
     highest: 'Highest CPU',
-    perDay: 'CPU per day',
-    perHour: 'CPU per hour',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Memory',
@@ -943,8 +942,7 @@ export default {
     now: 'Memory now',
     average: 'Average memory',
     highest: 'Highest memory',
-    perDay: 'Memory per day',
-    perHour: 'Memory per hour',
+    chart: 'Memory',
   },
   networkPage: {
     title: 'Network',
@@ -958,8 +956,7 @@ export default {
     responseTime: 'Average response',
     succeeded: 'Successful',
     failedColumn: 'Failed',
-    perDay: 'Requests per day',
-    perHour: 'Requests per hour',
+    chart: 'Requests',
     pathOrHost: 'Path or host',
     others: 'Others',
     direction: 'Direction',
@@ -971,7 +968,7 @@ export default {
     title: 'Storage',
     description: 'The size of each persistent folder, measured every 5 minutes at most.',
     total: 'Total disk space',
-    perDay: 'Disk space per day',
+    chart: 'Disk space',
     used: 'Used space',
     folders: 'All folders',
     ofDisk: '{share} of disk',
@@ -983,7 +980,7 @@ export default {
     changed: 'Last change',
     path: 'Path',
     none: 'There are no persistent folders.',
-    noneDay: 'The folders were not measured that day.',
+    noneDay: 'The folders were not measured then.',
     failedLoad: 'Failed to load the folders',
   },
   health: {
@@ -1075,9 +1072,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Forms',
-    versus: 'vs previous',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs yesterday',
+      week: 'vs last week',
+      'last-week': 'vs the week before',
+      month: 'vs last month',
+      'last-month': 'vs the month before',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: 'Previous {n} days: {value}',
     noPrevious: 'The previous period is not fully kept',
   },
   version: {

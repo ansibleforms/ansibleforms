@@ -224,6 +224,7 @@ const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   status: ['search', 'refreshStatus'],
   summary: ['search', 'refreshStatus'],
+  resources: ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],

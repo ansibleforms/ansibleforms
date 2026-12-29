@@ -945,8 +945,7 @@ export default {
     now: 'CPU jetzt',
     average: 'Mittlere CPU',
     highest: 'CPU-Höchstwert',
-    perDay: 'CPU pro Tag',
-    perHour: 'CPU pro Stunde',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Arbeitsspeicher',
@@ -954,8 +953,7 @@ export default {
     now: 'Speicher jetzt',
     average: 'Mittlerer Speicher',
     highest: 'Speicher-Höchstwert',
-    perDay: 'Speicher pro Tag',
-    perHour: 'Speicher pro Stunde',
+    chart: 'Speicher',
   },
   networkPage: {
     title: 'Netzwerk',
@@ -969,8 +967,7 @@ export default {
     responseTime: 'Mittlere Antwortzeit',
     succeeded: 'Erfolgreich',
     failedColumn: 'Fehlgeschlagen',
-    perDay: 'Anfragen pro Tag',
-    perHour: 'Anfragen pro Stunde',
+    chart: 'Anfragen',
     pathOrHost: 'Pfad oder Host',
     others: 'Andere',
     direction: 'Richtung',
@@ -982,7 +979,7 @@ export default {
     title: 'Speicher',
     description: 'Die Größe jedes persistenten Ordners, höchstens alle 5 Minuten gemessen.',
     total: 'Gesamter Speicherplatz',
-    perDay: 'Speicherplatz pro Tag',
+    chart: 'Speicherplatz',
     used: 'Belegter Platz',
     folders: 'Alle Ordner',
     ofDisk: '{share} der Festplatte',
@@ -994,7 +991,7 @@ export default {
     changed: 'Letzte Änderung',
     path: 'Pfad',
     none: 'Es gibt keine persistenten Ordner.',
-    noneDay: 'Die Ordner wurden an diesem Tag nicht gemessen.',
+    noneDay: 'Die Ordner wurden damals nicht gemessen.',
     failedLoad: 'Ordner konnten nicht geladen werden',
   },
   health: {
@@ -1086,9 +1083,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Formulare',
-    versus: 'ggü. vorher',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'ggü. gestern',
+      week: 'ggü. Vorwoche',
+      'last-week': 'ggü. Woche davor',
+      month: 'ggü. Vormonat',
+      'last-month': 'ggü. Monat davor',
+      day: 'ggü. {date}',
+    },
     points: '{n} PP',
-    before: 'Vorige {n} Tage: {value}',
     noPrevious: 'Der vorige Zeitraum ist nicht vollständig erhalten',
   },
   version: {

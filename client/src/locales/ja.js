@@ -935,8 +935,7 @@ export default {
     now: '現在の CPU',
     average: '平均 CPU',
     highest: '最大 CPU',
-    perDay: '1 日ごとの CPU',
-    perHour: '1 時間ごとの CPU',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'メモリ',
@@ -944,8 +943,7 @@ export default {
     now: '現在のメモリ',
     average: '平均メモリ',
     highest: '最大メモリ',
-    perDay: '1 日ごとのメモリ',
-    perHour: '1 時間ごとのメモリ',
+    chart: 'メモリ',
   },
   networkPage: {
     title: 'ネットワーク',
@@ -959,8 +957,7 @@ export default {
     responseTime: '平均応答時間',
     succeeded: '成功',
     failedColumn: '失敗',
-    perDay: '1 日ごとのリクエスト数',
-    perHour: '1 時間ごとのリクエスト数',
+    chart: 'リクエスト数',
     pathOrHost: 'パスまたはホスト',
     others: 'その他',
     direction: '方向',
@@ -972,7 +969,7 @@ export default {
     title: 'ストレージ',
     description: '各永続フォルダーのサイズ。最短 5 分間隔で測定します。',
     total: 'ディスクの総容量',
-    perDay: '1 日ごとのディスク容量',
+    chart: 'ディスク容量',
     used: '使用容量',
     folders: '全フォルダー',
     ofDisk: 'ディスクの {share}',
@@ -984,7 +981,7 @@ export default {
     changed: '最終変更',
     path: 'パス',
     none: '永続フォルダーはありません。',
-    noneDay: 'この日のフォルダーは測定されていません。',
+    noneDay: 'この期間のフォルダーは測定されていません。',
     failedLoad: 'フォルダーを読み込めませんでした',
   },
   health: {
@@ -1076,9 +1073,18 @@ export default {
     hosts: 'ホスト',
     jobs: 'ジョブ',
     forms: 'フォーム',
-    versus: '前期間比',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '昨日比',
+      week: '先週比',
+      'last-week': '前の週比',
+      month: '先月比',
+      'last-month': '前の月比',
+      day: '{date}比',
+    },
     points: '{n} ポイント',
-    before: '前の {n} 日間: {value}',
     noPrevious: '前の期間のデータがすべては残っていません',
   },
   version: {

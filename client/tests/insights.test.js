@@ -1,61 +1,8 @@
-// Observability > Insights (lib/insights.js) : the period an address asks for and when it starts, the
-// runs added up by the browser's days, the chart's scale and the success rate.
+// Observability > Insights (lib/insights.js) : how a figure moved, the chart's scale and the success rate.
 import { describe, it, expect } from 'vitest';
-import {
-  OUTCOMES,
-  chartTop,
-  figureChange,
-  periodBefore,
-  periodFrom,
-  periodStart,
-  countsByDay,
-  successRate,
-} from '@/lib/insights';
+import { chartTop, figureChange, successRate } from '@/lib/insights';
 
-const now = new Date(2026, 11, 27, 15, 30);
-
-describe('the period', () => {
-  it('is one of those offered, 30 days for any other', () => {
-    expect(periodFrom('7')).toBe(7);
-    expect(periodFrom(undefined)).toBe(30);
-    expect(periodFrom('12')).toBe(30);
-  });
-
-  it('starts at midnight, today among its days', () => {
-    expect(periodStart(7, now)).toEqual(new Date(2026, 11, 21));
-  });
-});
-
-describe('what a period counted by day', () => {
-  it('has every day, each with the counts of its hours', () => {
-    const at = (day, hour) => new Date(2026, 11, day, hour).toISOString();
-    const none = { succeeded: 0, failed: 0, aborted: 0, rejected: 0, abandoned: 0 };
-    const days = countsByDay(
-      [
-        { at: at(21, 0), ...none, succeeded: 2 },
-        { at: at(21, 23), ...none, succeeded: 1, failed: 1, aborted: 1 },
-        { at: at(27, 15), ...none, failed: 3 },
-        // before the period : left out
-        { at: at(20, 23), ...none, succeeded: 9 },
-      ],
-      OUTCOMES,
-      7,
-      now,
-    );
-    expect(days).toHaveLength(7);
-    expect(days[0]).toMatchObject({ succeeded: 3, failed: 1, aborted: 1, abandoned: 0, total: 5 });
-    expect(days[1].total).toBe(0);
-    expect(days[6]).toMatchObject({ failed: 3, total: 3 });
-  });
-});
-
-describe('the period before', () => {
-  it('is as long, up to the same time of its last day', () => {
-    const { from, to } = periodBefore(7, new Date(2026, 11, 27, 15, 30));
-    expect(from).toEqual(new Date(2026, 11, 14));
-    expect(to).toEqual(new Date(2026, 11, 20, 15, 30));
-  });
-
+describe('a figure', () => {
   it('says how a figure moved, and whether that is good', () => {
     expect(figureChange({ now: 356, before: 318 })).toEqual({ by: 0.12, unit: 'percent', tone: '' });
     expect(figureChange({ now: 5, before: 10, better: 'down' })).toEqual({ by: -0.5, unit: 'percent', tone: 'good' });

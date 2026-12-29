@@ -11,7 +11,7 @@ import appConfig from '../../config/app.config.js';
 import ansibleConfig from '../../config/ansible.config.js';
 import logConfig from '../../config/log.config.js';
 import { percentOf, readDisk } from './resources.js';
-import DiskUsage from '../models/diskUsage.model.js';
+import DiskUsage, { KEEP_DAYS } from '../models/diskUsage.model.js';
 import helpers from './common.js';
 import logger from './logger.js';
 
@@ -22,7 +22,7 @@ const HISTORY_MS = 60 * 60 * 1000;
 const RETRY_MS = 60 * 1000;
 // the folders less often : a big or a remote one takes a while to walk
 const FOLDERS_MS = 6 * 60 * 60 * 1000;
-export const HISTORY_DAYS = 30;
+export const HISTORY_DAYS = KEEP_DAYS;
 // how many files are looked at together
 const TOGETHER = 32;
 

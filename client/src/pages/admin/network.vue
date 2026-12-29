@@ -8,7 +8,7 @@
 /*  what was requested in each hour (AppUsageHistory).            */
 /*                                                                */
 /******************************************************************/
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Time from '@/lib/Time';
 import { requestsIn } from '@/lib/usageDays';
@@ -23,7 +23,7 @@ const live = useLiveRead('/api/v2/system/network', {
 });
 const network = live.data;
 const history = useUsageDays('/api/v2/system/network/hours', failedText);
-const { hours, before, beforeTitle, day } = history;
+const { hours, before, beforeTitle, shown } = history;
 
 const number = (n) => new Intl.NumberFormat(locale.value).format(n);
 const perMinute = (n) => t('networkPage.perMinute', { n: number(n) });
@@ -95,26 +95,29 @@ function bar(list) {
   return { failed, succeeded: Math.max(0, requests - failed), total: requests };
 }
 
-// ─── what was requested, the day shown ────────────────────────────────────────
+// ─── what was requested, the days shown ───────────────────────────────────────
 
-// (its midnights, on the clock of the user's time zone)
+// (their midnights, on the clock of the user's time zone ; '' until the history says which they are)
 const momentOf = (wall) => Time.fromWallClock(wall, Time.zone());
-const shownFrom = computed(() => (history.shown.value ? momentOf(history.shown.value.at) : null));
+const range = computed(() => (shown.value ? `from=${momentOf(shown.value.at)}&to=${momentOf(shown.value.end)}` : ''));
+// the days last asked for, and those of the rows
+let asked = '';
+const readRange = ref('');
 const {
   data: requested,
   failed: namesFailed,
   load: loadNames,
 } = useLiveRead(
   () => {
-    const at = day.value || Time.toWallClock(new Date(), Time.zone());
-    const [from, to] = [0, 1].map((n) => momentOf(new Date(at.getFullYear(), at.getMonth(), at.getDate() + n)));
-    return `/api/v2/system/network/requests?from=${from}&to=${to}`;
+    asked = range.value;
+    return `/api/v2/system/network/requests?${asked || `from=${new Date().toISOString()}`}`;
   },
   { failedText, everyMs: () => HISTORY_READ_MS },
 );
-watch(day, () => loadNames());
-// the last day's stay, dimmed, until those of the one picked are read
-const waiting = computed(() => !!requested.value && !namesFailed.value && requested.value.from !== shownFrom.value);
+watch(requested, () => (readRange.value = asked), { flush: 'sync' });
+watch(range, () => loadNames());
+// the last ones stay, dimmed, until those of the days shown are read
+const waiting = computed(() => !!requested.value && !namesFailed.value && readRange.value !== range.value);
 const rows = computed(() => (requested.value?.names || []).map((r) => ({ ...r, key: `${r.at}/${r.way}/${r.name}` })));
 const count = (key, label, value) => ({
   key,
@@ -156,14 +159,17 @@ const columns = computed(() => [
     :figures="figures"
     :parts="parts"
     :bar="bar"
-    :perDay="t('networkPage.perDay')"
-    :perHour="t('networkPage.perHour')"
+    :chart="t('networkPage.chart')"
     :rows="rows.length"
-    :tableRead="!!requested || namesFailed"
+    :tableRead="!!readRange || namesFailed"
     @refresh="loadNames(true)"
   >
     <template #failed>{{ failedText() }}</template>
     <div :class="{ 'af-insight-loading': waiting }">
+      <!-- the last ones only -->
+      <div v-if="requested?.more" class="alert alert-info py-2">
+        {{ t('insights.lastRows', { n: number(rows.length) }) }}
+      </div>
       <AppLinkedTable
         :columns="columns"
         :rows="rows"

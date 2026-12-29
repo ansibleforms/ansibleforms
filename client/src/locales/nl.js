@@ -943,8 +943,7 @@ export default {
     now: 'CPU nu',
     average: 'Gemiddelde CPU',
     highest: 'Hoogste CPU',
-    perDay: 'CPU per dag',
-    perHour: 'CPU per uur',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Geheugen',
@@ -952,8 +951,7 @@ export default {
     now: 'Geheugen nu',
     average: 'Gemiddeld geheugen',
     highest: 'Hoogste geheugen',
-    perDay: 'Geheugen per dag',
-    perHour: 'Geheugen per uur',
+    chart: 'Geheugen',
   },
   networkPage: {
     title: 'Netwerk',
@@ -967,8 +965,7 @@ export default {
     responseTime: 'Antwoordtijd',
     succeeded: 'Geslaagd',
     failedColumn: 'Mislukt',
-    perDay: 'Verzoeken per dag',
-    perHour: 'Verzoeken per uur',
+    chart: 'Verzoeken',
     pathOrHost: 'Pad of host',
     others: 'Overige',
     direction: 'Richting',
@@ -980,7 +977,7 @@ export default {
     title: 'Opslag',
     description: 'De grootte van elke permanente map, hooguit elke 5 minuten gemeten.',
     total: 'Totale schijfruimte',
-    perDay: 'Schijfruimte per dag',
+    chart: 'Schijfruimte',
     used: 'Gebruikte ruimte',
     folders: 'Alle mappen',
     ofDisk: '{share} van de schijf',
@@ -992,7 +989,7 @@ export default {
     changed: 'Laatste wijziging',
     path: 'Pad',
     none: 'Er zijn geen permanente mappen.',
-    noneDay: 'De mappen zijn die dag niet gemeten.',
+    noneDay: 'De mappen zijn toen niet gemeten.',
     failedLoad: 'Kan de mappen niet laden',
   },
   health: {
@@ -1084,9 +1081,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Formulieren',
-    versus: 't.o.v. vorige',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 't.o.v. gisteren',
+      week: 't.o.v. vorige week',
+      'last-week': 't.o.v. de week ervoor',
+      month: 't.o.v. vorige maand',
+      'last-month': 't.o.v. de maand ervoor',
+      day: 't.o.v. {date}',
+    },
     points: '{n} ptn',
-    before: 'Vorige {n} dagen: {value}',
     noPrevious: 'De vorige periode is niet volledig bewaard',
   },
   version: {

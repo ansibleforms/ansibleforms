@@ -6261,6 +6261,10 @@
                       "format": "date-time",
                       "nullable": true
                     },
+                    "more": {
+                      "type": "boolean",
+                      "description": "Whether the period has more than those given"
+                    },
                     "names": {
                       "type": "array",
                       "items": {
@@ -6371,7 +6375,7 @@
                     },
                     "history": {
                       "type": "array",
-                      "description": "The disk in the last 30 days, the oldest first, as last measured in each ; a day the app was off has none",
+                      "description": "The disk in the last 90 days, the oldest first, as last measured in each ; a day the app was off has none",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -7402,6 +7406,16 @@
                     "logTz": {
                       "type": "string",
                       "description": "Application timezone (LOG_TZ)"
+                    },
+                    "keptDays": {
+                      "type": "object",
+                      "description": "How many days the Observability pages have something of : the jobs, the audit log, the server log and the usage ; 0 is for ever",
+                      "properties": {
+                        "jobs": { "type": "integer" },
+                        "audit": { "type": "integer" },
+                        "log": { "type": "integer" },
+                        "usage": { "type": "integer" }
+                      }
                     },
                     "storedJobUnusedDays": {
                       "type": "integer",

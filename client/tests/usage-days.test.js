@@ -6,9 +6,12 @@ const now = new Date(2026, 11, 27, 15, 30);
 const wall = (day, hour) => new Date(2026, 11, day, hour);
 
 describe('the days', () => {
-  const days = daysOf([{ wall: wall(24, 9) }, { wall: wall(27, 0) }, { wall: wall(27, 14) }], now);
+  const days = daysOf([{ wall: wall(24, 9) }, { wall: wall(27, 0) }, { wall: wall(27, 14) }], {
+    from: new Date(2026, 10, 27),
+    until: wall(28, 0),
+  });
 
-  it('are those of the period and the one before, each with its hours', () => {
+  it('are those asked for, each with its hours', () => {
     expect(days).toHaveLength(31);
     expect(days.at(-1).at).toEqual(wall(27, 0));
     expect(days.at(-1).hours).toHaveLength(2);

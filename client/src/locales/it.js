@@ -942,8 +942,7 @@ export default {
     now: 'CPU adesso',
     average: 'CPU media',
     highest: 'CPU massima',
-    perDay: 'CPU al giorno',
-    perHour: 'CPU per ora',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Memoria',
@@ -951,8 +950,7 @@ export default {
     now: 'Memoria adesso',
     average: 'Memoria media',
     highest: 'Memoria massima',
-    perDay: 'Memoria al giorno',
-    perHour: 'Memoria per ora',
+    chart: 'Memoria',
   },
   networkPage: {
     title: 'Rete',
@@ -966,8 +964,7 @@ export default {
     responseTime: 'Risposta media',
     succeeded: 'Riuscite',
     failedColumn: 'Fallite',
-    perDay: 'Richieste al giorno',
-    perHour: 'Richieste per ora',
+    chart: 'Richieste',
     pathOrHost: 'Percorso o host',
     others: 'Altri',
     direction: 'Direzione',
@@ -979,7 +976,7 @@ export default {
     title: 'Archiviazione',
     description: 'La dimensione di ogni cartella persistente, misurata ogni 5 minuti al massimo.',
     total: 'Spazio totale su disco',
-    perDay: 'Spazio su disco al giorno',
+    chart: 'Spazio su disco',
     used: 'Spazio usato',
     folders: 'Tutte le cartelle',
     ofDisk: '{share} del disco',
@@ -991,7 +988,7 @@ export default {
     changed: 'Ultima modifica',
     path: 'Percorso',
     none: 'Non ci sono cartelle persistenti.',
-    noneDay: 'Le cartelle non sono state misurate quel giorno.',
+    noneDay: 'Le cartelle non sono state misurate allora.',
     failedLoad: 'Impossibile caricare le cartelle',
   },
   health: {
@@ -1083,9 +1080,18 @@ export default {
     hosts: 'Host',
     jobs: 'Job',
     forms: 'Moduli',
-    versus: 'vs precedente',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ieri',
+      week: 'vs settimana scorsa',
+      'last-week': 'vs settimana prima',
+      month: 'vs mese scorso',
+      'last-month': 'vs mese prima',
+      day: 'vs {date}',
+    },
     points: '{n} pt',
-    before: '{n} giorni precedenti: {value}',
     noPrevious: 'Il periodo precedente non è conservato per intero',
   },
   version: {

@@ -268,7 +268,7 @@ a.af-summary-tile:hover {
 .af-insight-figures > .card > .card-body {
   container-type: inline-size;
 }
-@container (max-width: 9rem) {
+@container (max-width: 12rem) {
   .af-insight-versus-words {
     display: none;
   }

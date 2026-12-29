@@ -421,6 +421,7 @@ watch(
     >
       <!-- the search and Refresh, as on the Resources page -->
       <template #headerActions>
+        <AppPeriodSelect v-model="periodKey" :kept="keptDays" />
         <BsSearch v-model="filter" />
       </template>
       <template #actions>

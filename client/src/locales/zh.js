@@ -925,8 +925,7 @@ export default {
     now: '当前 CPU',
     average: '平均 CPU',
     highest: '最高 CPU',
-    perDay: '每日 CPU',
-    perHour: '每小时 CPU',
+    chart: 'CPU',
   },
   memoryPage: {
     title: '内存',
@@ -934,8 +933,7 @@ export default {
     now: '当前内存',
     average: '平均内存',
     highest: '最高内存',
-    perDay: '每日内存',
-    perHour: '每小时内存',
+    chart: '内存',
   },
   networkPage: {
     title: '网络',
@@ -949,8 +947,7 @@ export default {
     responseTime: '平均响应时间',
     succeeded: '成功',
     failedColumn: '失败',
-    perDay: '每日请求数',
-    perHour: '每小时请求数',
+    chart: '请求数',
     pathOrHost: '路径或主机',
     others: '其他',
     direction: '方向',
@@ -962,7 +959,7 @@ export default {
     title: '存储',
     description: '每个持久文件夹的大小，最多每 5 分钟测量一次。',
     total: '磁盘总空间',
-    perDay: '每日磁盘空间',
+    chart: '磁盘空间',
     used: '已用空间',
     folders: '所有文件夹',
     ofDisk: '占磁盘的 {share}',
@@ -974,7 +971,7 @@ export default {
     changed: '上次更改',
     path: '路径',
     none: '没有持久文件夹。',
-    noneDay: '当天未测量文件夹。',
+    noneDay: '该时段未测量文件夹。',
     failedLoad: '加载文件夹失败',
   },
   health: {
@@ -1065,9 +1062,18 @@ export default {
     hosts: '主机',
     jobs: '作业',
     forms: '表单',
-    versus: '较上期',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '较昨天',
+      week: '较上周',
+      'last-week': '较前一周',
+      month: '较上月',
+      'last-month': '较前一个月',
+      day: '较{date}',
+    },
     points: '{n} 个百分点',
-    before: '前 {n} 天：{value}',
     noPrevious: '上一时段的数据未完整保留',
   },
   version: {

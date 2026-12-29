@@ -943,8 +943,7 @@ export default {
     now: 'CPU teraz',
     average: 'Średnie CPU',
     highest: 'Najwyższe CPU',
-    perDay: 'CPU dziennie',
-    perHour: 'CPU na godzinę',
+    chart: 'CPU',
   },
   memoryPage: {
     title: 'Pamięć',
@@ -952,8 +951,7 @@ export default {
     now: 'Pamięć teraz',
     average: 'Średnia pamięć',
     highest: 'Najwyższa pamięć',
-    perDay: 'Pamięć dziennie',
-    perHour: 'Pamięć na godzinę',
+    chart: 'Pamięć',
   },
   networkPage: {
     title: 'Sieć',
@@ -967,8 +965,7 @@ export default {
     responseTime: 'Średnia odpowiedź',
     succeeded: 'Udane',
     failedColumn: 'Nieudane',
-    perDay: 'Żądania dziennie',
-    perHour: 'Żądania na godzinę',
+    chart: 'Żądania',
     pathOrHost: 'Ścieżka lub host',
     others: 'Inne',
     direction: 'Kierunek',
@@ -980,7 +977,7 @@ export default {
     title: 'Pamięć masowa',
     description: 'Rozmiar każdego trwałego folderu, mierzony najwyżej co 5 minut.',
     total: 'Całe miejsce na dysku',
-    perDay: 'Miejsce na dysku dziennie',
+    chart: 'Miejsce na dysku',
     used: 'Zajęte miejsce',
     folders: 'Wszystkie foldery',
     ofDisk: '{share} dysku',
@@ -992,7 +989,7 @@ export default {
     changed: 'Ostatnia zmiana',
     path: 'Ścieżka',
     none: 'Brak trwałych folderów.',
-    noneDay: 'Tego dnia foldery nie zostały zmierzone.',
+    noneDay: 'Foldery nie zostały wtedy zmierzone.',
     failedLoad: 'Nie udało się wczytać folderów',
   },
   health: {
@@ -1084,9 +1081,18 @@ export default {
     hosts: 'Hosty',
     jobs: 'Zadania',
     forms: 'Formularze',
-    versus: 'vs poprzednio',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs wczoraj',
+      week: 'vs zeszły tydzień',
+      'last-week': 'vs tydzień wcześniej',
+      month: 'vs zeszły miesiąc',
+      'last-month': 'vs miesiąc wcześniej',
+      day: 'vs {date}',
+    },
     points: '{n} pkt',
-    before: 'Poprzednie {n} dni: {value}',
     noPrevious: 'Poprzedni okres nie jest w pełni zachowany',
   },
   version: {
