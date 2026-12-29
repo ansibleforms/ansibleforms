@@ -19,7 +19,7 @@ const TABS = {
   general: [
     { key: 'server', label: 'settings.settingsPage.envGroupServer', icon: 'globe' },
     { key: 'database', label: 'settings.settingsPage.envGroupDatabase', icon: 'database' },
-    { key: 'retention', label: 'settings.settingsPage.envGroupRetention', icon: 'clock-rotate-left' },
+    { key: 'retention', label: 'settings.settingsPage.envGroupRetention', icon: 'calendar-xmark' },
     { key: 'backups', label: 'settings.settingsPage.envGroupBackups', icon: 'box-archive' },
     { key: 'git', label: 'settings.settingsPage.envGroupGit', icon: 'fab,git' },
     { key: 'ytt', label: 'settings.settingsPage.envGroupYtt', icon: 'code' },
