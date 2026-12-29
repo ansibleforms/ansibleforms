@@ -135,18 +135,8 @@ const ready = computed(() => todayReady.value && read(runs) && read(capacity) &&
 const number = (n) => new Intl.NumberFormat(locale.value).format(n);
 const percent = (share) =>
   new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 }).format(share);
-// a page is a link only for who may open it ; the page that says it where one of its own is not there
-const INSTEAD = {
-  '/observability/runners': '/observability/topology',
-  '/observability/compute': '/observability/resources',
-  '/observability/memory': '/observability/resources',
-  '/observability/storage': '/observability/resources',
-};
-const isPage = (path) => router.resolve(path).name !== '/unknown';
-const linkTo = (path) => {
-  const to = isPage(path) ? path : INSTEAD[path];
-  return to && isPage(to) && mayOpen(to, store.profile?.options) ? to : null;
-};
+// a page is a link only for who may open it
+const linkTo = (path) => (mayOpen(path, store.profile?.options) ? path : null);
 
 // (the jobs waiting for approval have their own number, under it)
 const attention = computed(() => {

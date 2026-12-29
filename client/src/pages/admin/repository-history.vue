@@ -10,6 +10,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Time from '@/lib/Time';
+import { UNITS } from '@/lib/columnFilter';
 import { formatMilliseconds } from '@/lib/milliseconds';
 import { EMPTY_CELL, PILL, pill } from '@/lib/tableCells';
 import { useInsight } from '@/composables/useInsight';
@@ -107,6 +108,7 @@ const columns = computed(() => [
     class: 'text-end',
     value: (o) => time(o.duration_ms),
     sortValue: (o) => o.duration_ms ?? -1,
+    unit: UNITS.seconds,
   },
   {
     key: 'status',

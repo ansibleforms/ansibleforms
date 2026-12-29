@@ -12,6 +12,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatMilliseconds } from '@/lib/milliseconds';
 import Time from '@/lib/Time';
+import { UNITS } from '@/lib/columnFilter';
 import { requestsIn } from '@/lib/usageDays';
 import { useLiveRead } from '@/composables/useLiveRead';
 import { HISTORY_READ_MS, useUsageDays } from '@/composables/useUsageDays';
@@ -106,13 +107,14 @@ watch(range, () => loadNames());
 // the last ones stay, dimmed, until those of the days shown are read
 const waiting = computed(() => !!requested.value && !namesFailed.value && readRange.value !== range.value);
 const rows = computed(() => (requested.value?.names || []).map((r) => ({ ...r, key: `${r.at}/${r.way}/${r.name}` })));
-const count = (key, label, value) => ({
+const count = (key, label, value, unit = UNITS.plain) => ({
   key,
   label,
   keep: true,
   class: 'text-end',
   value: (r) => value(r[key]),
   sortValue: (r) => r[key] ?? -1,
+  unit,
 });
 const columns = computed(() => [
   {
@@ -131,7 +133,7 @@ const columns = computed(() => [
   },
   count('requests', t('networkPage.requests'), number),
   count('failed', t('networkPage.failedColumn'), number),
-  count('averageMs', t('networkPage.averageTime'), time),
+  count('averageMs', t('networkPage.averageTime'), time, UNITS.milliseconds),
 ]);
 </script>
 

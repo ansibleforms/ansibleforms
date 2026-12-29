@@ -434,3 +434,65 @@ table td.af-expand-col:hover svg {
 table td.af-child-row {
   background-color: var(--bs-info-bg-subtle) !important;
 }
+
+/* the menu of a column (AppColumnMenu), opened by a click on its header */
+.af-col-head {
+  cursor: pointer;
+  user-select: none;
+}
+.af-table thead tr:first-child th.af-col-head:hover,
+.bs-dt-table thead th.af-col-head:hover,
+.af-table thead tr:first-child th.af-col-head[aria-expanded='true'] {
+  background: var(--bs-secondary-bg);
+}
+.af-col-head:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -2px;
+}
+.af-col-icons {
+  font-size: 0.7em;
+  white-space: nowrap;
+}
+/* on the page's body, over a dialog too */
+.af-col-menu {
+  position: fixed;
+  z-index: 1060;
+  width: 16rem;
+  max-width: calc(100vw - 1rem);
+  overflow-y: auto;
+
+  /* the date fields come with a space above them, for a form */
+  .input-group {
+    margin-top: 0 !important;
+  }
+}
+/* its values : a list scrolled on its own */
+.af-col-values {
+  max-height: 15rem;
+  margin-top: 0.5rem;
+  overflow-y: auto;
+}
+.af-col-value {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 1rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bs-dropdown-link-hover-bg);
+  }
+  .form-check-input {
+    flex-shrink: 0;
+    margin: 0;
+  }
+  > span:not(.af-pill) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.af-col-note {
+  padding: 0.25rem 1rem;
+  color: var(--bs-secondary-color);
+}

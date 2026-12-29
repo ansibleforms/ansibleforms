@@ -20,6 +20,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Time from '@/lib/Time';
+import { UNITS } from '@/lib/columnFilter';
 import { formatDuration } from '@/lib/jobTime';
 import { levelFigure } from '@/lib/usage';
 import { usageIn } from '@/lib/usageDays';
@@ -141,6 +142,7 @@ const shareColumn = (key, label) => ({
   class: 'text-end',
   value: (r) => percent(r[key]),
   sortValue: (r) => r[key] ?? -1,
+  unit: UNITS.percent,
 });
 const columns = computed(() => [
   several.value
@@ -170,6 +172,7 @@ const columns = computed(() => [
         class: 'text-end',
         value: (r) => minutes(r.busyMinutes),
         sortValue: (r) => r.busyMinutes,
+        unit: UNITS.wholeMinutes,
       }
     : shareColumn('app', t('usagePage.appShare')),
 ]);

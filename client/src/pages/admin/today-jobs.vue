@@ -12,6 +12,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Time from '@/lib/Time';
+import { UNITS } from '@/lib/columnFilter';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
 import { jobTypeText, launchedByText } from '@/lib/jobTypes';
 import { TODAY_TABS, firstTodayTab } from '@/config/settingsTabs';
@@ -76,6 +77,7 @@ const jobColumns = (status) =>
       class: 'text-end',
       value: (j) => formatDuration(durationSeconds(j, now.value)),
       sortValue: (j) => durationSeconds(j, now.value) ?? -1,
+      unit: UNITS.minutes,
     },
     { key: 'user', label: t('jobs.launchedBy'), value: launchedByText },
   ].filter(Boolean);

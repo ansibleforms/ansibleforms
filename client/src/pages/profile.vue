@@ -19,6 +19,7 @@ import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter, onBeforeRouteUpdate } from 'vue-router';
 import { askToLeave } from '@/lib/unsavedPrompt';
+import { PILL } from '@/lib/tableCells';
 import { useAppStore } from '@/stores/app';
 import Theme from '@/lib/Theme';
 import Helpers from '@/lib/Helpers';
@@ -115,10 +116,18 @@ const view = computed(() => VIEWS.find((v) => v.name === currentView.value));
 const prefTabs = computed(() => preferenceTabs(t, locale.value));
 // a permission group's table : the option, what it allows (and why it applies or not), whether the
 // user has it ; the description searched with its note
+const accessColour = (allowed) => (allowed ? PILL.green : PILL.grey);
 const permissionColumns = computed(() => [
   { key: 'key', label: t('profilePage.columnSetting'), keep: true },
   { key: 'description', label: t('profilePage.columnDescription'), value: (o) => `${o.description} ${o.note}` },
-  { key: 'access', label: t('profilePage.columnAccess'), keep: true, end: true, class: 'text-end' },
+  {
+    key: 'access',
+    label: t('profilePage.columnAccess'),
+    keep: true,
+    end: true,
+    class: 'text-end',
+    filterPill: (o) => accessColour(o.value),
+  },
 ]);
 // the Approvals view's tabs : how many rows each holds, once read (AppProfileDelegations)
 const delegationCounts = ref({});
@@ -925,7 +934,7 @@ async function changePassword() {
                   <div v-if="row.note" class="small text-body-secondary">{{ row.note }}</div>
                 </template>
                 <template #cell-access="{ row }">
-                  <span class="badge rounded-pill af-pill" :class="row.value ? 'af-pill-green' : 'af-pill-grey'">
+                  <span class="badge rounded-pill af-pill" :class="accessColour(row.value)">
                     <FaIcon :icon="row.value ? 'check' : 'xmark'" class="me-1" />{{ row.access }}
                   </span>
                 </template>

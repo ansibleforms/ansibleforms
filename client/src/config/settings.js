@@ -968,7 +968,6 @@ export default function getSettings(t) {
           label: t('settings.fields.id'),
           sortable: false,
           required: false,
-          filterable: false,
           noInput: true,
           hidden: true,
           icon: 'key',
@@ -978,7 +977,6 @@ export default function getSettings(t) {
           label: t('settings.fields.username'),
           sortable: true,
           required: true,
-          filterable: true,
           icon: 'user',
         },
         // where the user comes from : local, or its directory (LDAP, Entra ID, OIDC) ; an LDAP or
@@ -988,7 +986,6 @@ export default function getSettings(t) {
           label: t('settings.directory.source'),
           noInput: true,
           sortable: true,
-          filterable: true,
           render: (v, row) =>
             escapeHtml(sourceLabel(t, v || 'local')) +
             (row?.blocked
@@ -1003,7 +1000,6 @@ export default function getSettings(t) {
           label: t('settings.fields.description'),
           sortable: true,
           required: false,
-          filterable: true,
           icon: 'info-circle',
         },
         {
@@ -1015,7 +1011,6 @@ export default function getSettings(t) {
           type: 'password',
           sortable: false,
           required: true,
-          filterable: false,
           hidden: true,
           icon: 'lock',
         },
@@ -1037,7 +1032,6 @@ export default function getSettings(t) {
           type: 'email',
           sortable: false,
           required: false,
-          filterable: true,
           icon: 'envelope',
         },
         {
@@ -1049,7 +1043,6 @@ export default function getSettings(t) {
           type: 'select',
           sortable: false,
           required: true,
-          filterable: true,
           icon: 'users',
           parent: 'group',
           values: 'group',
@@ -1084,7 +1077,6 @@ export default function getSettings(t) {
           label: t('settings.directory.lastLogin'),
           noInput: true,
           sortable: true,
-          filterable: false,
           type: 'datetime',
           render: (v) => (v ? Helpers.formatServerDate(v) : '–'),
         },
@@ -1094,8 +1086,6 @@ export default function getSettings(t) {
           label: t('sidebar.groups'),
           noInput: true,
           align: 'end',
-          filterable: false,
-          filterType: 'number',
           sortValue: (row) => (row.group_ids || []).length,
           render: (v) => String((v || []).length),
         },
@@ -1105,8 +1095,6 @@ export default function getSettings(t) {
           label: t('settings.settingsPage.roles'),
           noInput: true,
           align: 'end',
-          filterable: false,
-          filterType: 'number',
           render: (v) => (v ? String(v) : '–'),
         },
         // how many stored jobs it keeps, and how many jobs it planned with Run later (the server
@@ -1117,8 +1105,6 @@ export default function getSettings(t) {
           noInput: true,
           hidden: true,
           align: 'end',
-          filterable: false,
-          filterType: 'number',
           render: (v) => (v ? String(v) : '–'),
         },
         {
@@ -1127,8 +1113,6 @@ export default function getSettings(t) {
           noInput: true,
           hidden: true,
           align: 'end',
-          filterable: false,
-          filterType: 'number',
           render: (v) => (v ? String(v) : '–'),
         },
       ],
@@ -1195,7 +1179,6 @@ export default function getSettings(t) {
           label: t('settings.fields.id'),
           sortable: false,
           required: false,
-          filterable: false,
           noInput: true,
           hidden: true,
           icon: 'key',
@@ -1206,7 +1189,6 @@ export default function getSettings(t) {
           label: t('settings.fields.name'),
           sortable: true,
           required: true,
-          filterable: true,
           icon: 'heading',
         },
         // where the group comes from : local, or its directory (LDAP, Entra ID, OIDC)
@@ -1215,7 +1197,6 @@ export default function getSettings(t) {
           label: t('settings.directory.source'),
           noInput: true,
           sortable: true,
-          filterable: true,
           render: (v) => escapeHtml(sourceLabel(t, v || 'local')),
         },
         // what the group is for, or who owns it
@@ -1224,7 +1205,6 @@ export default function getSettings(t) {
           label: t('settings.fields.description'),
           sortable: true,
           required: false,
-          filterable: true,
           icon: 'info-circle',
         },
         // the New wizard's Users step : the local users to put in the group, each in its dropdown
@@ -1274,8 +1254,6 @@ export default function getSettings(t) {
           label: t('settings.users.labelPlural'),
           noInput: true,
           align: 'end',
-          filterable: false,
-          filterType: 'number',
           // none : an en dash, as the other empty cells
           render: (v) => (v ? String(v) : '–'),
         },
@@ -1285,8 +1263,6 @@ export default function getSettings(t) {
           label: t('settings.settingsPage.roles'),
           noInput: true,
           align: 'end',
-          filterable: false,
-          filterType: 'number',
           render: (v) => (v ? String(v) : '–'),
         },
       ],
@@ -2150,7 +2126,6 @@ export default function getSettings(t) {
           key: 'last_used_at',
           noInput: true,
           sortable: true,
-          filterable: false,
           icon: 'clock-rotate-left',
           label: t('settings.storedJobs.lastUsed'),
           type: 'datetime',
@@ -2255,13 +2230,12 @@ export default function getSettings(t) {
         { name: 'delete', title: t('common.delete'), icon: 'trash', color: 'delete' },
       ],
       fields: [
-        { key: 'id', label: t('settings.knownhosts.hostEntry'), filterable: true, hidden: true, noInput: true },
-        { key: 'name', label: t('settings.knownhosts.hostEntry'), required: false, filterable: true, noInput: true },
+        { key: 'id', label: t('settings.knownhosts.hostEntry'), hidden: true, noInput: true },
+        { key: 'name', label: t('settings.knownhosts.hostEntry'), required: false, noInput: true },
         {
           key: 'host',
           label: t('settings.fields.host'),
           required: true,
-          filterable: true,
           hidden: true,
           icon: 'server',
         },
@@ -2339,7 +2313,6 @@ export default function getSettings(t) {
           label: t('settings.fields.id'),
           sortable: false,
           required: false,
-          filterable: false,
           noInput: true,
           hidden: true,
           icon: 'key',
@@ -2389,7 +2362,6 @@ export default function getSettings(t) {
           label: t('settings.fields.name'),
           sortable: true,
           required: true,
-          filterable: true,
           icon: 'heading',
           isKey: true,
         },
@@ -2420,13 +2392,11 @@ export default function getSettings(t) {
               ),
             ),
           sortable: true,
-          filterable: true,
         },
         {
           key: 'description',
           label: t('settings.fields.description'),
           sortable: false,
-          filterable: false,
           icon: 'info-circle',
         },
         {
@@ -2436,8 +2406,6 @@ export default function getSettings(t) {
           label: t('settings.linked.usedBy'),
           noInput: true,
           align: 'end',
-          filterable: false,
-          filterType: 'number',
           // none : an en dash, as the other empty cells
           render: (v) => (v ? String(v) : '–'),
         },
@@ -2455,7 +2423,6 @@ export default function getSettings(t) {
           values: DATABASE_TYPES,
           labelKey: 'label',
           valueKey: 'value',
-          filterable: true,
           icon: 'database',
           dependency: 'credential_type',
           dependencyValues: ['database'],
@@ -2485,7 +2452,6 @@ export default function getSettings(t) {
           noTable: true,
           sortable: true,
           required: false,
-          filterable: true,
           icon: 'server',
         },
         {
@@ -2504,7 +2470,6 @@ export default function getSettings(t) {
           type: 'number',
           sortable: true,
           required: false,
-          filterable: false,
           icon: 'arrows-alt-v',
         },
         {
@@ -2521,7 +2486,6 @@ export default function getSettings(t) {
           noTable: true,
           hidden: true,
           required: false,
-          filterable: false,
         },
         {
           key: 'db_name',
@@ -2530,7 +2494,6 @@ export default function getSettings(t) {
           sortable: false,
           hidden: true,
           required: false,
-          filterable: false,
           icon: 'database',
           dependency: 'credential_type',
           dependencyValues: ['database'],
@@ -2696,7 +2659,6 @@ export default function getSettings(t) {
           noTable: true,
           sortable: true,
           required: false,
-          filterable: true,
           icon: 'user',
         },
         {
@@ -2745,7 +2707,6 @@ export default function getSettings(t) {
           type: 'password',
           sortable: false,
           required: false,
-          filterable: false,
           icon: 'lock',
           hidden: true,
           // an ldap credential's password is the bind password, an entraid or oidc one's the client
@@ -2859,7 +2820,6 @@ export default function getSettings(t) {
           noTable: true,
           hidden: true,
           required: false,
-          filterable: false,
           showWhen: (r) => (r.credential_type === 'ldap' && !!r.secure) || credentialServer(r),
         },
         {
@@ -2996,7 +2956,6 @@ export default function getSettings(t) {
           clearable: true,
           sortable: false,
           required: false,
-          filterable: false,
           icon: 'vault',
           hidden: true,
         },
@@ -3010,7 +2969,6 @@ export default function getSettings(t) {
           help: (r, _config, lists) => secretRefText(t, storeTypeOf(r, lists), 'help'),
           sortable: false,
           required: false,
-          filterable: false,
           icon: 'shield-alt',
           hidden: true,
           step: 'store',
@@ -3492,7 +3450,6 @@ export default function getSettings(t) {
           label: t('settings.fields.id'),
           sortable: false,
           required: false,
-          filterable: false,
           noInput: true,
           hidden: true,
           icon: 'key',
@@ -3521,7 +3478,6 @@ export default function getSettings(t) {
           line: 0,
           label: t('settings.fields.name'),
           required: true,
-          filterable: true,
           help: t('settings.runners.nameHelp'),
         },
         {
@@ -3614,7 +3570,6 @@ export default function getSettings(t) {
           noInput: true,
           // in Columns, off at first : the list shows default, enabled, name, type and description
           hidden: true,
-          filterable: true,
           render: (_, r) => rteModePill(t, r),
           sortValue: (r) => (r?.type === 'rte' ? r.rte_mode || 'database' : ''),
         },
@@ -3632,7 +3587,6 @@ export default function getSettings(t) {
           key: 'type',
           label: t('settings.runners.type'),
           noInput: true,
-          filterable: true,
           render: (_, r) => escapeHtml(t(`settings.runners.kind_${runnerKind(r)}`)) + defaultNote(t, !!r?.is_default),
           sortValue: (r) => runnerKind(r),
         },
@@ -4658,7 +4612,6 @@ export default function getSettings(t) {
           label: t('settings.fields.id'),
           sortable: false,
           required: false,
-          filterable: false,
           noInput: true,
           hidden: true,
           icon: 'key',
@@ -4671,7 +4624,6 @@ export default function getSettings(t) {
           line: 0,
           label: t('settings.fields.name'),
           required: true,
-          filterable: true,
           help: t('settings.secretStores.nameHelp'),
         },
         {
@@ -4680,7 +4632,6 @@ export default function getSettings(t) {
           step: 'type',
           label: t('settings.secretStores.type'),
           required: true,
-          filterable: true,
           type: 'radio',
           // a short name beside the radio, the rest in its hint ; Vault last, its Vault Enterprise
           // switch right under it
@@ -5648,7 +5599,7 @@ function ldapDirectories(t, ldap) {
   // so the list is always in the lookup order
   const column = {
     // the default directory (named default) : "(default)" after its name (defaultNote)
-    name: { sortable: false, filterable: true, render: (v) => esc(v ?? '') + defaultNote(t, v === LDAP_DEFAULT) },
+    name: { sortable: false, render: (v) => esc(v ?? '') + defaultNote(t, v === LDAP_DEFAULT) },
     description: { sortable: false, filterable: true },
     // a ✓ as every list's Enabled, first as theirs
     enable: { sortable: false, label: t('settings.ldap.enabled'), type: 'checkbox' },
@@ -5813,7 +5764,6 @@ function builderSettings(t) {
         icon: 'heading',
         label: t('settings.fields.name'),
         required: true,
-        filterable: true,
         help: t('settings.builders.nameHelp'),
         step: 'builder',
       },
@@ -5821,7 +5771,6 @@ function builderSettings(t) {
         key: 'description',
         icon: 'info-circle',
         label: t('settings.fields.description'),
-        filterable: true,
         step: 'builder',
       },
       {
@@ -5893,7 +5842,6 @@ function databaseSettings(t) {
         label: t('settings.fields.id'),
         sortable: false,
         required: false,
-        filterable: false,
         noInput: true,
         hidden: true,
         icon: 'key',
@@ -5909,7 +5857,6 @@ function databaseSettings(t) {
         help: t('settings.databases.nameHelp'),
         sortable: true,
         required: true,
-        filterable: true,
         icon: 'heading',
         isKey: true,
       },
@@ -5920,7 +5867,6 @@ function databaseSettings(t) {
         label: t('settings.fields.description'),
         sortable: true,
         required: false,
-        filterable: true,
         icon: 'info-circle',
       },
       {
@@ -5957,7 +5903,6 @@ function databaseSettings(t) {
         columnLabel: t('settings.databases.typeColumn'),
         noInput: true,
         sortable: true,
-        filterable: true,
         render: (v) => esc(DATABASE_TYPES.find((d) => d.value === v)?.label || v || ''),
       },
       {
@@ -5966,7 +5911,6 @@ function databaseSettings(t) {
         label: t('settings.credentials.database'),
         noInput: true,
         sortable: true,
-        filterable: true,
         render: (v) => esc(v || ''),
       },
       {
@@ -5977,7 +5921,6 @@ function databaseSettings(t) {
         noInput: true,
         hidden: true,
         sortable: true,
-        filterable: true,
         render: (v, r) => esc(v ? (r?.port ? `${v}:${r.port}` : v) : ''),
       },
       {
@@ -5988,8 +5931,6 @@ function databaseSettings(t) {
         noInput: true,
         hidden: true,
         align: 'end',
-        filterable: false,
-        filterType: 'number',
         // none : an en dash, as the other empty cells
         render: (v) => (v ? String(v) : '–'),
       },
@@ -6071,7 +6012,6 @@ function registrySettings(t) {
         label: t('settings.fields.id'),
         sortable: false,
         required: false,
-        filterable: false,
         noInput: true,
         hidden: true,
         icon: 'key',
@@ -6088,7 +6028,6 @@ function registrySettings(t) {
         help: t('settings.registries.nameHelp'),
         sortable: true,
         required: true,
-        filterable: true,
         icon: 'heading',
         isKey: true,
       },
@@ -6100,7 +6039,6 @@ function registrySettings(t) {
         label: t('settings.fields.description'),
         sortable: true,
         required: false,
-        filterable: true,
         icon: 'info-circle',
       },
       {
@@ -6114,7 +6052,6 @@ function registrySettings(t) {
         placeholder: 'registry.example.com',
         sortable: true,
         required: true,
-        filterable: true,
         icon: 'globe',
         render: (v) => esc(v || ''),
       },
@@ -6133,7 +6070,6 @@ function registrySettings(t) {
         noTable: true,
         hidden: true,
         required: false,
-        filterable: false,
       },
       {
         // what it signs in with : a credential of Connections > Credentials of type registry (a
@@ -6160,7 +6096,6 @@ function registrySettings(t) {
         createDefaults: { credential_type: 'registry' },
         // a column : which login it pushes and pulls with, none for a public registry
         sortable: true,
-        filterable: true,
         // not a column of the list : on the registry's Credentials tab
         noTable: true,
       },
@@ -6172,8 +6107,6 @@ function registrySettings(t) {
         noInput: true,
         hidden: true,
         align: 'end',
-        filterable: false,
-        filterType: 'number',
         // none : an en dash, as the other empty cells
         render: (v) => (v ? String(v) : '–'),
       },

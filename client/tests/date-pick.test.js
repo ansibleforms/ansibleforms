@@ -133,10 +133,9 @@ describe('the pages', () => {
   });
 
   it('the Audit log sorts its headers on the server, as the Job history does', () => {
-    for (const key of ['time', 'actor', 'action', 'target', 'outcome', 'ip']) {
-      expect(audit).toContain(`@click="toggleSort('${key}')"`);
-      expect(audit).toContain(`:aria-sort="ariaSort('${key}')"`);
-    }
+    for (const key of ['time', 'actor', 'action', 'target', 'outcome', 'ip']) expect(audit).toContain(`key: '${key}',`);
+    expect(audit).toMatch(/v-bind="headOf\(col\)"/);
+    expect(audit).toMatch(/onSorted: \(\) => applyFilters\(\)/);
     expect(audit).toMatch(/params\.set\('sort', sortKey\.value\)/);
     expect(audit).toMatch(/params\.set\('dir', sortDir\.value === 1 \? 'asc' : 'desc'\)/);
   });

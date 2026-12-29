@@ -11,6 +11,8 @@ import { rememberListRows, pagedRows } from '@/lib/listSkeleton';
 import { startPageSize, PAGE_SIZES } from '@/lib/tableFit';
 import { tableSkeleton, pagerSkeleton, filtersSkeleton } from '@/lib/pageSkeleton';
 import { useRoute } from 'vue-router';
+import { useColumnMenus } from '@/composables/useColumnMenus';
+import { isFiltered, noFilter } from '@/lib/columnFilter';
 
 const { t, te, locale } = useI18n();
 const route = useRoute();
@@ -50,6 +52,8 @@ const filterOutcome = ref('');
 // the period, first of the filters : a year, a month of it, a day of that (AppDatePick), All by
 // default. The browser's own calendar : its first and next first moments are sent as [from, to).
 const period = ref({ year: null, month: null, day: null });
+// or the days of the Time column's menu, a first and a last : one takes the other's place
+const days = ref(noFilter('date'));
 // the period in words of the page's language, for the empty table : November 2026
 const periodLabel = computed(() => pickLabel(period.value, locale.value));
 // the years offered : from the oldest entry's (facets) to this one, the newest first
@@ -60,42 +64,75 @@ const years = computed(() => {
 });
 
 // ─── sorting ──────────────────────────────────────────────────────────────────
-// The headers sort as the Job history's do : a first click sorts up, the next one down, and so
-// on ; no column sorted is the newest first, as always. The table is paged on the server, so the
-// server sorts (sort, dir), on its whitelist of columns with the id as the tiebreaker, and the
-// download follows the same order.
-const sortKey = ref(null);
-const sortDir = ref(1); // 1 asc, -1 desc
+// Each header opens its column's menu, as every table's (composables/useColumnMenus.js) : its order
+// and, for the columns the server filters by, the filter - the same as the title line's. No column
+// sorted is the newest first, as always. The table is paged on the server, so the server sorts
+// (sort, dir), on its whitelist of columns with the id as the tiebreaker, and filters ; the
+// download follows both.
 
 /**
- * Sorts on a column : up on a first click, then the other way on each next one. Back to page 1.
+ * The menu of a column with one value picked, as its dropdown on the title line.
  *
  * Args:
- *   key (string): the column, as the server takes it : time, actor, action, target, outcome, ip.
- */
-function toggleSort(key) {
-  if (sortKey.value === key) {
-    sortDir.value = -sortDir.value;
-  } else {
-    sortKey.value = key;
-    sortDir.value = 1;
-  }
-  applyFilters();
-}
-
-/**
- * A column's aria-sort : how it is sorted, for a screen reader.
- *
- * Args:
- *   key (string): the column.
+ *   pick (Ref): the value picked, '' for all.
+ *   values (object[]): those offered, { value, label }.
  *
  * Returns:
- *   string: ascending, descending or none.
+ *   object: the column's menu.
  */
-function ariaSort(key) {
-  if (sortKey.value !== key) return 'none';
-  return sortDir.value === 1 ? 'ascending' : 'descending';
-}
+const choiceMenu = (pick, values) => ({
+  kind: 'choice',
+  filtered: !!pick.value,
+  chosen: pick.value,
+  values,
+  onChoose: (value) => {
+    pick.value = value;
+    applyFilters();
+  },
+});
+// the columns, keyed as the server sorts by them ; keep : their width (the time never cut)
+const columns = computed(() => [
+  {
+    key: 'time',
+    label: t('audit.time'),
+    keep: '',
+    menu: { kind: 'date', filtered: isFiltered(days.value), filter: days.value, onFilter: onDays },
+  },
+  {
+    key: 'actor',
+    label: t('audit.actor'),
+    menu: choiceMenu(
+      filterActor,
+      facets.value.actors.map((a) => ({ value: a, label: a })),
+    ),
+  },
+  {
+    key: 'action',
+    label: t('audit.action'),
+    menu: choiceMenu(
+      filterAction,
+      facets.value.actions.map((a) => ({ value: a, label: actionLabel(a) })),
+    ),
+  },
+  { key: 'target', label: t('audit.target'), menu: { kind: 'none' } },
+  {
+    key: 'outcome',
+    label: t('audit.outcome'),
+    keep: '9rem',
+    menu: choiceMenu(
+      filterOutcome,
+      Object.keys(outcomeLabelKey).map((o) => ({ value: o, label: outcomeText(o), pill: badgeClass(o) })),
+    ),
+  },
+  { key: 'ip', label: t('audit.ip'), keep: '10rem', menu: { kind: 'none' } },
+]);
+const {
+  sortKey,
+  sortDir,
+  menu: columnMenu,
+  headOf,
+  isColumnFiltered,
+} = useColumnMenus({ columns: () => columns.value, rows: () => [], textOf: () => '', onSorted: () => applyFilters() });
 
 // Null-prototype maps with explicit fallbacks. A plain object literal resolves
 // `constructor` and `__proto__` to inherited members, which are truthy - so a row with
@@ -168,6 +205,21 @@ async function onPageChange(slice, meta) {
 }
 
 /**
+ * A day of the Time column's menu as a period.
+ *
+ * Args:
+ *   day (string): YYYY-MM-DD, '' for none.
+ *
+ * Returns:
+ *   object|null: its first moment and the next day's (periodOf), null for none.
+ */
+function dayPeriod(day) {
+  if (!day) return null;
+  const [year, month, date] = day.split('-').map(Number);
+  return periodOf({ year, month, day: date });
+}
+
+/**
  * The filters, the period and the order as the server takes them : the same for a page and for
  * the download, so the file holds what the table shows, all of it.
  *
@@ -179,12 +231,12 @@ function filterParams() {
   if (filterActor.value) params.set('actor', filterActor.value);
   if (filterAction.value) params.set('action', filterAction.value);
   if (filterOutcome.value) params.set('outcome', filterOutcome.value);
-  // the period as instants, [from, to)
+  // the period as instants, [from, to) ; or the days, the last one whole
   const range = periodOf(period.value);
-  if (range) {
-    params.set('from', range.from);
-    params.set('to', range.to);
-  }
+  const from = range?.from || dayPeriod(days.value.from)?.from;
+  const to = range?.to || dayPeriod(days.value.to)?.to;
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
   if (sortKey.value) {
     params.set('sort', sortKey.value);
     params.set('dir', sortDir.value === 1 ? 'asc' : 'desc');
@@ -244,6 +296,19 @@ async function loadFacets() {
  */
 async function onPeriod(value) {
   period.value = value;
+  days.value = noFilter('date');
+  await applyFilters();
+}
+
+/**
+ * Picks the days, in the Time column's menu : in the period's place.
+ *
+ * Args:
+ *   value (object): the filter, its from and to.
+ */
+async function onDays(value) {
+  days.value = value;
+  period.value = { year: null, month: null, day: null };
   await applyFilters();
 }
 
@@ -280,6 +345,7 @@ const filtered = computed(
   () =>
     !!(filterActor.value || filterAction.value || filterOutcome.value) ||
     period.value.year !== null ||
+    isFiltered(days.value) ||
     sortKey.value !== null,
 );
 async function resetFilters() {
@@ -287,6 +353,7 @@ async function resetFilters() {
   filterAction.value = '';
   filterOutcome.value = '';
   period.value = { year: null, month: null, day: null };
+  days.value = noFilter('date');
   sortKey.value = null;
   sortDir.value = 1;
   await applyFilters();
@@ -371,120 +438,50 @@ onMounted(async () => {
       <template #default>
         <!-- the first load : the table's rows as grey placeholders (a reload keeps them shown) -->
         <AppSkeleton
-          v-if="loading && records.length === 0"
+          v-if="loading && records.length === 0 && !filtered"
           shape="table"
           v-bind="tableSkeleton(route.path, 'audit-log')"
         />
         <div v-else-if="loadFailed" class="text-center text-muted py-4">
           <div class="fw-bold">{{ t('audit.failedLoad') }}</div>
         </div>
-        <!-- a period without entries is said by its name ; without a period, the trail's start -->
-        <div v-else-if="records.length === 0 && periodLabel" class="text-center text-muted py-4">
-          <div class="fw-bold">{{ t('audit.noEntriesFor', { period: periodLabel }) }}</div>
-        </div>
-        <div v-else-if="records.length === 0" class="text-center text-muted py-4">
+        <!-- nothing recorded ; nothing the filters keep is said in the table, under its headers -->
+        <div v-else-if="records.length === 0 && !filtered" class="text-center text-muted py-4">
           <div class="fw-bold">{{ t('audit.empty') }}</div>
           <small>{{ t('audit.emptyHint') }}</small>
         </div>
         <template v-else>
           <!-- the shared look of the tables (styles/tables.scss) : running to the card's
              edges, a grey header bar, the pager in a footer bar -->
+          <!-- the menu of the column whose header was clicked -->
+          <AppColumnMenu v-if="columnMenu" v-bind="columnMenu" />
           <div class="af-table-frame">
             <div class="table-responsive" style="overflow: visible">
               <table v-fit-columns class="table table-sm table-hover mb-0 af-table audit-table">
                 <thead>
                   <tr>
-                    <!-- the time in full, its zone included : its own width, never cut -->
-                    <th
-                      class="is-clickable"
-                      data-fit-keep
-                      :aria-sort="ariaSort('time')"
-                      :style="{ userSelect: 'none', whiteSpace: 'nowrap' }"
-                      @click="toggleSort('time')"
-                    >
-                      {{ t('audit.time') }}
-                      <span class="text-muted ms-1" style="font-size: 0.7em">
-                        <font-awesome-icon v-if="sortKey === 'time'" :icon="sortDir === 1 ? 'sort-up' : 'sort-down'" />
-                        <font-awesome-icon v-else icon="sort" class="opacity-25" />
-                      </span>
-                    </th>
-                    <!-- the row's detail unfolds : its caret after the time, as the jobs list's (styles/tables.scss) -->
-                    <th class="af-expand-col"></th>
-                    <th
-                      class="is-clickable"
-                      :aria-sort="ariaSort('actor')"
-                      :style="{ userSelect: 'none', whiteSpace: 'nowrap' }"
-                      @click="toggleSort('actor')"
-                    >
-                      {{ t('audit.actor') }}
-                      <span class="text-muted ms-1" style="font-size: 0.7em">
-                        <font-awesome-icon v-if="sortKey === 'actor'" :icon="sortDir === 1 ? 'sort-up' : 'sort-down'" />
-                        <font-awesome-icon v-else icon="sort" class="opacity-25" />
-                      </span>
-                    </th>
-                    <th
-                      class="is-clickable"
-                      :aria-sort="ariaSort('action')"
-                      :style="{ userSelect: 'none', whiteSpace: 'nowrap' }"
-                      @click="toggleSort('action')"
-                    >
-                      {{ t('audit.action') }}
-                      <span class="text-muted ms-1" style="font-size: 0.7em">
-                        <font-awesome-icon
-                          v-if="sortKey === 'action'"
-                          :icon="sortDir === 1 ? 'sort-up' : 'sort-down'"
-                        />
-                        <font-awesome-icon v-else icon="sort" class="opacity-25" />
-                      </span>
-                    </th>
-                    <th
-                      class="is-clickable"
-                      :aria-sort="ariaSort('target')"
-                      :style="{ userSelect: 'none', whiteSpace: 'nowrap' }"
-                      @click="toggleSort('target')"
-                    >
-                      {{ t('audit.target') }}
-                      <span class="text-muted ms-1" style="font-size: 0.7em">
-                        <font-awesome-icon
-                          v-if="sortKey === 'target'"
-                          :icon="sortDir === 1 ? 'sort-up' : 'sort-down'"
-                        />
-                        <font-awesome-icon v-else icon="sort" class="opacity-25" />
-                      </span>
-                    </th>
-                    <th
-                      class="is-clickable"
-                      data-fit-keep="9rem"
-                      :aria-sort="ariaSort('outcome')"
-                      :style="{ userSelect: 'none', whiteSpace: 'nowrap' }"
-                      @click="toggleSort('outcome')"
-                    >
-                      {{ t('audit.outcome') }}
-                      <span class="text-muted ms-1" style="font-size: 0.7em">
-                        <font-awesome-icon
-                          v-if="sortKey === 'outcome'"
-                          :icon="sortDir === 1 ? 'sort-up' : 'sort-down'"
-                        />
-                        <font-awesome-icon v-else icon="sort" class="opacity-25" />
-                      </span>
-                    </th>
-                    <th
-                      class="is-clickable"
-                      data-fit-keep="10rem"
-                      :aria-sort="ariaSort('ip')"
-                      :style="{ userSelect: 'none', whiteSpace: 'nowrap' }"
-                      @click="toggleSort('ip')"
-                    >
-                      {{ t('audit.ip') }}
-                      <span class="text-muted ms-1" style="font-size: 0.7em">
-                        <font-awesome-icon v-if="sortKey === 'ip'" :icon="sortDir === 1 ? 'sort-up' : 'sort-down'" />
-                        <font-awesome-icon v-else icon="sort" class="opacity-25" />
-                      </span>
-                    </th>
+                    <template v-for="col in columns" :key="col.key">
+                      <th
+                        v-bind="headOf(col)"
+                        :data-fit-keep="col.keep ?? null"
+                        :style="{ userSelect: 'none', whiteSpace: 'nowrap' }"
+                      >
+                        {{ col.label }}
+                        <AppColumnIcons :dir="sortKey === col.key ? sortDir : 0" :filtered="isColumnFiltered(col)" />
+                      </th>
+                      <!-- the row's detail unfolds : its caret after the time, as the jobs list's (styles/tables.scss) -->
+                      <th v-if="col.key === 'time'" class="af-expand-col"></th>
+                    </template>
                     <th class="af-fit-spacer"></th>
                   </tr>
                 </thead>
                 <tbody>
+                  <!-- a period without entries is said by its name -->
+                  <tr v-if="!records.length">
+                    <td colspan="8" class="text-center text-muted py-4">
+                      {{ periodLabel ? t('audit.noEntriesFor', { period: periodLabel }) : t('common.noData') }}
+                    </td>
+                  </tr>
                   <template v-for="r in records" :key="r.id">
                     <tr class="audit-row">
                       <td class="font-monospace">{{ Helpers.formatServerDate(r.created_at) }}</td>

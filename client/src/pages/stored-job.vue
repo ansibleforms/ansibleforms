@@ -29,10 +29,13 @@ import { formPath } from '@/lib/formsPath';
 import { useAppStore } from '@/stores/app';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
+import { statusPillFilter, UNITS } from '@/lib/columnFilter';
+import { useStatusText } from '@/composables/useStatusText';
 import { tableMatches } from '@/lib/recordSearch';
 import { unusedDaysWarning, removalOf, removalError, removalPayload } from '@/lib/storedJobUnused';
 
 const { t } = useI18n();
+const statusText = useStatusText();
 const route = useRoute();
 const router = useRouter();
 const authenticated = ref(false);
@@ -127,7 +130,14 @@ async function load() {
 const RUNS_SHOWN = 100;
 const runs = ref([]);
 const runColumns = computed(() => [
-  { key: 'id', label: t('settings.linked.job'), keep: true, class: 'text-end', value: (j) => `#${j.id}` },
+  {
+    key: 'id',
+    label: t('settings.linked.job'),
+    keep: true,
+    class: 'text-end',
+    value: (j) => `#${j.id}`,
+    unit: UNITS.plain,
+  },
   // who launched it : a shared stored job is launched by other users too
   { key: 'user', label: t('jobs.launchedBy') },
   // its times as the jobs page shows them (the server sends them in its own zone)
@@ -141,8 +151,10 @@ const runColumns = computed(() => [
     keep: true,
     class: 'text-end',
     value: (j) => formatDuration(durationSeconds(j)),
+    sortValue: (j) => durationSeconds(j) ?? -1,
+    unit: UNITS.minutes,
   },
-  { key: 'status', label: t('settings.linked.status'), keep: true },
+  { key: 'status', label: t('settings.linked.status'), keep: true, ...statusPillFilter(statusText) },
 ]);
 
 /**

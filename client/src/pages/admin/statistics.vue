@@ -10,6 +10,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Time from '@/lib/Time';
+import { UNITS } from '@/lib/columnFilter';
 import { formatDuration } from '@/lib/jobTime';
 import { launchedByText } from '@/lib/jobTypes';
 import { outcomeParts, successRate, totalOf } from '@/lib/insights';
@@ -69,6 +70,7 @@ const count = (key, label) => ({
   class: 'text-end',
   value: (f) => number(f[key]),
   sortValue: (f) => f[key],
+  unit: UNITS.plain,
 });
 const time = (key, label, seconds) => ({
   key,
@@ -77,6 +79,7 @@ const time = (key, label, seconds) => ({
   class: 'text-end',
   value: (f) => formatDuration(seconds(f)),
   sortValue: (f) => seconds(f) ?? -1,
+  unit: UNITS.minutes,
 });
 const columns = computed(() => [
   { key: 'form', label: t('summaryPage.form') },
@@ -89,6 +92,7 @@ const columns = computed(() => [
     class: 'text-end',
     value: rate,
     sortValue: (f) => successRate(f) ?? -1,
+    unit: UNITS.ratio,
   },
   time('average', t('statisticsPage.averageDuration'), average),
   time('longest', t('statisticsPage.longest'), (f) => f.longest),

@@ -1,35 +1,19 @@
-// The pure parts of BsDataTable : the number filter, the HTML-to-text helper and the CSV cells.
+// The pure parts of BsDataTable : the HTML-to-text helper and the CSV cells.
 import { describe, it, expect } from 'vitest';
-import { parseNumberFilter, csvCell, htmlToText, inColumnOrder } from '../src/lib/dataTable.js';
+import { compareRows, csvCell, htmlToText, inColumnOrder } from '../src/lib/dataTable.js';
 
-describe('the number filter', () => {
-  const pass = (expr, v) => parseNumberFilter(expr)(v);
-
-  it('compares', () => {
-    expect(pass('>50', 51)).toBe(true);
-    expect(pass('>50', 50)).toBe(false);
-    expect(pass('>=50', 50)).toBe(true);
-    expect(pass('<20', 19)).toBe(true);
-    expect(pass('<=20', 21)).toBe(false);
-  });
-
-  it('a bare number means equals, comma decimals included', () => {
-    expect(pass('36', 36)).toBe(true);
-    expect(pass('36,00', 36)).toBe(true);
-    expect(pass('=0', 0)).toBe(true);
-    expect(pass('36', 37)).toBe(false);
-  });
-
-  it('a range, in either order', () => {
-    expect(pass('10-50', 10)).toBe(true);
-    expect(pass('50-10', 30)).toBe(true);
-    expect(pass('10-50', 51)).toBe(false);
-  });
-
-  it('anything else is not a number filter, so the text filter applies', () => {
-    expect(parseNumberFilter('abc')).toBe(null);
-    expect(parseNumberFilter('')).toBe(null);
-    expect(parseNumberFilter('>')).toBe(null);
+describe('the order of two rows', () => {
+  it('moments by their time, whatever the format shown, none first', () => {
+    const shown = { a: '28/12/2026 10:00 UTC', b: '03/01/2027 10:00 UTC', none: '' };
+    const rows = [
+      { at: '2027-01-03T10:00:00Z', k: 'b' },
+      { at: '2026-12-28T10:00:00Z', k: 'a' },
+      { at: null, k: 'none' },
+    ];
+    const order = (dir) =>
+      [...rows].sort((x, y) => compareRows(x, y, { key: 'at' }, dir, (r) => shown[r.k])).map((r) => r.k);
+    expect(order(1)).toEqual(['none', 'a', 'b']);
+    expect(order(-1)).toEqual(['b', 'a', 'none']);
   });
 });
 
