@@ -30,11 +30,15 @@ test('its tabs, each with its settings, and General without them', async ({ page
   await expect(page.getByText('Forms folder', { exact: true })).toBeVisible();
 
   await page.locator('a[href$="/settings/security"]').first().click();
-  await expect(tabs).toHaveText(['Sign-in', 'Tokens', 'Web', 'Expressions', 'Secrets']);
+  await expect(tabs).toHaveText(['Sign-in', 'Tokens', 'HTTPS', 'Headers', 'Expressions', 'Secrets']);
   await expect(page.getByText('Minimum password length')).toBeVisible();
-  await tabs.filter({ hasText: 'Web' }).click();
-  await expect(page).toHaveURL(/\/settings\/security\/web$/);
+  await tabs.filter({ hasText: 'HTTPS' }).click();
+  await expect(page).toHaveURL(/\/settings\/security\/https$/);
   await expect(page.getByText('Enable HTTPS')).toBeVisible();
+  await expect(page.getByText('Trusted reverse proxies')).toBeHidden();
+  await tabs.filter({ hasText: 'Headers' }).click();
+  await expect(page).toHaveURL(/\/settings\/security\/headers$/);
+  await expect(page.getByText('Trusted reverse proxies')).toBeVisible();
   await expect(page.getByText('Minimum password length')).toBeHidden();
 });
 

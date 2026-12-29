@@ -35,7 +35,8 @@ const TABS = {
   security: [
     { key: 'sign-in', label: 'settings.settingsPage.envGroupSignIn', icon: 'right-to-bracket' },
     { key: 'tokens', label: 'settings.settingsPage.envGroupTokens', icon: 'hourglass-half' },
-    { key: 'web', label: 'settings.settingsPage.envGroupWeb', icon: 'globe' },
+    { key: 'https', label: 'settings.settingsPage.envGroupHttps', icon: 'lock' },
+    { key: 'headers', label: 'settings.settingsPage.envGroupHeaders', icon: 'globe' },
     { key: 'expressions', label: 'settings.settingsPage.envGroupExpressions', icon: 'code' },
     { key: 'secrets', label: 'settings.settingsPage.envGroupSecrets', icon: 'key' },
   ],

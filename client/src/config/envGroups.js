@@ -174,8 +174,13 @@ const SECURITY = [
     exact: ['ACCESS_TOKEN_EXPIRATION', 'ACCESS_TOKEN_REFRESH_EXPIRATION', 'ACCESS_TOKEN_ISSUER', 'API_TOKEN_MAX_DAYS'],
   },
   {
-    key: 'web',
-    exact: ['HTTPS', 'HTTPS_KEY', 'HTTPS_KEY_PASSPHRASE', 'HTTPS_CERT', 'TRUST_PROXY', 'CONTENT_SECURITY_POLICY'],
+    key: 'https',
+    exact: ['HTTPS', 'HTTPS_KEY', 'HTTPS_KEY_PASSPHRASE', 'HTTPS_CERT'],
+  },
+  {
+    // the ones a request brings (a proxy's, with the client's address) and the one each answer has
+    key: 'headers',
+    exact: ['TRUST_PROXY', 'CONTENT_SECURITY_POLICY'],
   },
   {
     key: 'expressions',

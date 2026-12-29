@@ -22,7 +22,7 @@ describe('the settings pages placeholders', () => {
     expect(look('/settings/jobs').tabItems).toEqual(settingsTabs('jobs', i18n.t));
     expect(look('/settings/jobs').tabs).toBe(5);
     expect(look('/settings/security').tabItems).toEqual(settingsTabs('security', i18n.t));
-    expect(look('/settings/security').tabs).toBe(5);
+    expect(look('/settings/security').tabs).toBe(6);
     expect(look('/settings/defaults').tabs).toBe(4);
     expect(look('/settings/branding').tabs).toBe(3);
   });

@@ -35,7 +35,7 @@ export function settingsMenu(t) {
         { title: t('nav.jobs'), icon: 'history', link: '/settings/jobs' },
         // the database backups : the instance's own data, so with the instance
         { title: t('sidebar.backups'), icon: 'box-archive', link: '/settings/backups' },
-        // the rules for everyone (sign-in, tokens, https, expressions, secrets) ; who gets
+        // the rules for everyone (sign-in, tokens, https, headers, expressions, secrets) ; who gets
         // in is Access's
         { title: t('sidebar.security'), icon: 'shield-halved', link: '/settings/security' },
       ],
