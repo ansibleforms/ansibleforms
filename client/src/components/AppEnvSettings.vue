@@ -27,6 +27,7 @@ import { useRouteTab } from '@/composables/useRouteTab';
 import { SETTINGS_FIELDS } from '@/lib/pageSkeleton';
 import { ENV_GROUPS, envInGroup } from '@/config/envGroups';
 import { settingsTab, settingsTabs } from '@/config/settingsTabs';
+import AppLinkedText from '@/components/AppLinkedText.vue';
 
 const props = defineProps({
   page: { type: String, required: true },
@@ -445,6 +446,7 @@ onMounted(async () => {
                     :placeholder="e.secret && e.set ? t('settings.settingsPage.envSecretUnchanged') : ''"
                     :label="e.short || e.name"
                     :help="envHelp(e)"
+                    helpLinks
                     :disabled="envOff(e)"
                     v-model="envEdits[e.name]"
                   />
@@ -461,6 +463,7 @@ onMounted(async () => {
                       labelKey="label"
                       :label="e.short || e.name"
                       :help="envHelp(e)"
+                      helpLinks
                       :disabled="true"
                       :modelValue="e.value === null || e.value === undefined ? '' : String(e.value)"
                     />
@@ -489,7 +492,7 @@ onMounted(async () => {
                         </div>
                       </div>
                     </div>
-                    <div v-if="envHelp(e)" class="form-text">{{ envHelp(e) }}</div>
+                    <div v-if="envHelp(e)" class="form-text"><AppLinkedText :text="envHelp(e)" /></div>
                     <div class="form-text env-locked">
                       {{ e.overridden ? t('settings.settingsPage.envOverridden') : e.refusedReason || '' }}
                     </div>

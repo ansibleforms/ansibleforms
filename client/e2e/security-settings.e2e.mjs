@@ -9,6 +9,12 @@ test('its tabs, each with its settings, and General without them', async ({ page
   await expect(page.getByText('HTTP port')).toBeVisible();
   await expect(page.getByText('Enable HTTPS')).toHaveCount(0);
 
+  // ytt's help : its project's address is a link, in a new tab
+  await tabs.filter({ hasText: 'YTT' }).click();
+  const project = page.getByRole('link', { name: 'https://github.com/carvel-dev/ytt' });
+  await expect(project).toBeVisible();
+  await expect(project).toHaveAttribute('target', '_blank');
+
   // from one to the other by the menu : each its own tabs
   await page.locator('.af-sidebar a[href$="/settings/jobs"]').click();
   await expect(tabs).toHaveText(['Runs', 'Folders', 'Uploads', 'AWX']);

@@ -14,6 +14,8 @@
 /*      inline: inside something that is a link already (a form's */
 /*              tile) : spans standing for links, opened here     */
 /*              without the click reaching the link around them   */
+/*      links: false : its addresses stay text (a help whose      */
+/*             addresses are examples)                            */
 /*                                                                */
 /******************************************************************/
 
@@ -23,11 +25,12 @@ import { linkify, hasLink, openInlineLink } from '@/lib/linkify';
 const props = defineProps({
   text: { type: [String, Number], default: '' },
   inline: { type: Boolean, default: false },
+  links: { type: Boolean, default: true },
 });
 
 const source = computed(() => String(props.text ?? ''));
 // a text with a link : linkify's sanitized HTML ; without one, the text itself
-const withLinks = computed(() => hasLink(source.value));
+const withLinks = computed(() => props.links && hasLink(source.value));
 const html = computed(() => linkify(source.value, { inline: props.inline }));
 </script>
 

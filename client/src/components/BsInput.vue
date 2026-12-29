@@ -20,6 +20,7 @@
 /********************************************************/
 
 import { getCurrentInstance } from 'vue';
+import AppLinkedText from '@/components/AppLinkedText.vue';
 import ace from 'ace-builds';
 import 'ace-builds/src-noconflict/mode-yaml'; // Load the language definition file used below
 import 'ace-builds/src-noconflict/theme-monokai';
@@ -42,6 +43,7 @@ defineProps({
   icon: { type: String }, // Icon name
   label: { type: String, default: '' }, // Label text
   help: { type: String, default: '' }, // Help text
+  helpLinks: { type: Boolean, default: false }, // the help's addresses as links ; off, as most are examples
   description: { type: String, default: '' }, // Description text
   placeholder: { type: String, default: '' }, // Placeholder text
   suffix: { type: String, default: '' }, // a fixed text after the input (not typed, not in the value)
@@ -182,7 +184,7 @@ defineProps({
         {{ errors[0].$message || errors[0] }}
       </div>
       <div class="form-text" v-if="help">
-        {{ help }}
+        <AppLinkedText :text="help" :links="helpLinks" />
       </div>
     </div>
   </template>
@@ -219,7 +221,7 @@ defineProps({
         {{ errors[0].$message || errors[0] }}
       </div>
       <div class="form-text" v-if="help">
-        {{ help }}
+        <AppLinkedText :text="help" :links="helpLinks" />
       </div>
     </div>
   </template>
@@ -285,7 +287,7 @@ defineProps({
           </div>
         </div>
         <div class="form-text" v-if="help">
-          {{ help }}
+          <AppLinkedText :text="help" :links="helpLinks" />
         </div>
       </div>
       <div
@@ -330,7 +332,7 @@ defineProps({
           {{ errors[0].$message || errors[0] }}
         </div>
         <div class="form-text" v-if="help">
-          {{ help }}
+          <AppLinkedText :text="help" :links="helpLinks" />
         </div>
       </div>
       <div v-else class="col-sm-10">
@@ -403,7 +405,7 @@ defineProps({
           {{ errors[0].$message || errors[0] }}
         </div>
         <div class="form-text" v-if="help">
-          {{ help }}
+          <AppLinkedText :text="help" :links="helpLinks" />
         </div>
       </div>
     </div>
@@ -578,7 +580,7 @@ defineProps({
         {{ errors[0].$message || errors[0] }}
       </div>
       <div class="form-text" v-if="help">
-        {{ help }}
+        <AppLinkedText :text="help" :links="helpLinks" />
       </div>
     </div>
   </template>
