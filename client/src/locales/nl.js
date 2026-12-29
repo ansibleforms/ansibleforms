@@ -2997,7 +2997,7 @@ export default {
       envGroupOutput: 'Uitvoer',
       envGroupFolders: 'Mappen',
       envGroupUploads: 'Uploads',
-      envGroupAwx: 'AWX',
+      envGroupAwx: 'AWX / Ascender',
       envOverridden: 'Ingesteld in de omgeving en hier niet aanpasbaar.',
       envSecretUnchanged: 'Laat leeg om de huidige waarde te behouden',
       envRestartRequired: 'Opgeslagen wijzigingen gelden na een herstart.',

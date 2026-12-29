@@ -3001,7 +3001,7 @@ export default {
       envGroupOutput: 'Saída',
       envGroupFolders: 'Pastas',
       envGroupUploads: 'Carregamentos',
-      envGroupAwx: 'AWX',
+      envGroupAwx: 'AWX / Ascender',
       envOverridden: 'Definido no ambiente, por isso não pode ser alterado aqui.',
       envSecretUnchanged: 'Deixe em branco para manter o valor atual',
       envRestartRequired: 'As alterações guardadas têm efeito após um reinício.',

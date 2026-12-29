@@ -2941,7 +2941,7 @@ export default {
       envGroupOutput: '出力',
       envGroupFolders: 'フォルダー',
       envGroupUploads: 'アップロード',
-      envGroupAwx: 'AWX',
+      envGroupAwx: 'AWX / Ascender',
       envOverridden: '環境で設定されているため、ここでは変更できません。',
       envSecretUnchanged: '現在の値を維持する場合は空欄のままにしてください',
       envRestartRequired: '保存した変更は再起動後に反映されます。',

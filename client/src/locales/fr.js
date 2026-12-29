@@ -3078,7 +3078,7 @@ export default {
       envGroupOutput: 'Sortie',
       envGroupFolders: 'Dossiers',
       envGroupUploads: 'Envois',
-      envGroupAwx: 'AWX',
+      envGroupAwx: 'AWX / Ascender',
       envOverridden: "Définie dans l'environnement, non modifiable ici.",
       envSecretUnchanged: 'Laisser vide pour conserver la valeur actuelle',
       envRestartRequired: 'Les modifications prennent effet après un redémarrage.',

@@ -2997,7 +2997,7 @@ export default {
       envGroupOutput: 'Output',
       envGroupFolders: 'Cartelle',
       envGroupUploads: 'Caricamenti',
-      envGroupAwx: 'AWX',
+      envGroupAwx: 'AWX / Ascender',
       envOverridden: "Impostata nell'ambiente, non modificabile qui.",
       envSecretUnchanged: 'Lascia vuoto per mantenere il valore attuale',
       envRestartRequired: 'Le modifiche salvate si applicano dopo un riavvio.',

@@ -3059,7 +3059,7 @@ export default {
       envGroupOutput: 'Wyjście',
       envGroupFolders: 'Foldery',
       envGroupUploads: 'Przesyłanie',
-      envGroupAwx: 'AWX',
+      envGroupAwx: 'AWX / Ascender',
       envOverridden: 'Ustawione w środowisku, więc nie można tego tutaj zmienić.',
       envSecretUnchanged: 'Pozostaw puste, aby zachować bieżącą wartość',
       envRestartRequired: 'Zapisane zmiany zaczną obowiązywać po ponownym uruchomieniu.',

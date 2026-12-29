@@ -3005,7 +3005,7 @@ export default {
       envGroupOutput: 'Salida',
       envGroupFolders: 'Carpetas',
       envGroupUploads: 'Subidas',
-      envGroupAwx: 'AWX',
+      envGroupAwx: 'AWX / Ascender',
       envOverridden: 'Definida en el entorno, no se puede cambiar aquí.',
       envSecretUnchanged: 'Déjelo en blanco para mantener el valor actual',
       envRestartRequired: 'Los cambios guardados se aplican tras un reinicio.',

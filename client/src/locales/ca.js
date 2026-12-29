@@ -3079,7 +3079,7 @@ export default {
       envGroupOutput: 'Sortida',
       envGroupFolders: 'Carpetes',
       envGroupUploads: 'Pujades',
-      envGroupAwx: 'AWX',
+      envGroupAwx: 'AWX / Ascender',
       envOverridden: "Definit a l'entorn, així que no es pot canviar aquí.",
       envSecretUnchanged: 'Deixa-ho en blanc per mantenir el valor actual',
       envRestartRequired: "Els canvis desats tenen efecte després d'un reinici.",

@@ -34,7 +34,7 @@ test('its tabs, each with its settings, and General without them', async ({ page
 
   // from one to the other by the menu : each its own tabs
   await page.locator('.af-sidebar a[href$="/settings/jobs"]').click();
-  await expect(tabs).toHaveText(['Launch', 'Output', 'Limits', 'Uploads', 'AWX']);
+  await expect(tabs).toHaveText(['Launch', 'Output', 'Limits', 'Uploads', 'AWX / Ascender']);
   await expect(page.locator('h1, h2, h3, h4').first()).toContainText('Jobs');
   // how long a job may wait, for someone or for its runner
   await tabs.filter({ hasText: 'Limits' }).click();

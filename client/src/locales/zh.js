@@ -2880,7 +2880,7 @@ export default {
       envGroupOutput: '输出',
       envGroupFolders: '文件夹',
       envGroupUploads: '上传',
-      envGroupAwx: 'AWX',
+      envGroupAwx: 'AWX / Ascender',
       envOverridden: '已在环境变量中设置，因此无法在此处更改。',
       envSecretUnchanged: '留空则保留当前值',
       envRestartRequired: '保存的更改在重启后生效。',
