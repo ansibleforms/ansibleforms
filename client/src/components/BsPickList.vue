@@ -99,11 +99,12 @@ function remove(name) {
     <div class="input-group">
       <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" :icon="icon" /></span>
       <!-- rounded at its right : its menu comes after it in the group, which Bootstrap takes for a field
-           after it and squares its corners off -->
+           after it and squares its corners off. The menu under the whole field, its icon included -->
       <button
         class="form-select text-start text-truncate rounded-end"
         type="button"
         data-bs-toggle="dropdown"
+        data-bs-reference="parent"
         data-bs-auto-close="outside"
         aria-expanded="false"
         :aria-label="label"

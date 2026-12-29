@@ -247,3 +247,23 @@ test('the trusted proxies are a list : none is 0', async ({ page }) => {
   await save.click();
   await expect(save).toBeDisabled();
 });
+
+test('a dropdown list opens as wide as its field, from edge to edge', async ({ page }) => {
+  await signIn(page);
+  for (const [address, label] of [
+    ['/settings/jobs/output', 'Extravars to mask'],
+    ['/settings/jobs/launch', 'User fields in the extravars'],
+    ['/settings/defaults/language', 'Default language'],
+    ['/profile/preferences/language', 'Language'],
+  ]) {
+    await page.goto(address);
+    const group = page.locator('main .input-group', { has: page.locator('button.form-select') }).first();
+    await expect(group, label).toBeVisible();
+    await group.locator('button.form-select').click();
+    const menu = group.locator('.dropdown-menu');
+    await expect(menu).toBeVisible();
+    const [field, list] = [await group.boundingBox(), await menu.boundingBox()];
+    expect(Math.abs(list.x - field.x), label).toBeLessThan(2);
+    expect(Math.abs(list.x + list.width - field.x - field.width), label).toBeLessThan(2);
+  }
+});

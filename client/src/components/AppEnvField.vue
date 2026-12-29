@@ -101,6 +101,7 @@ function envHelp(e) {
           class="form-select d-flex align-items-center gap-2 text-start rounded-end"
           type="button"
           data-bs-toggle="dropdown"
+          data-bs-reference="parent"
           aria-expanded="false"
           :aria-label="e.short || e.name"
         >
