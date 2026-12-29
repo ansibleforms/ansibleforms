@@ -272,7 +272,8 @@ const wizardParentData = computed(() => {
 });
 
 // what each step's AppForm knows of the steps before it (its earlierSteps prop), by step name : their
-// names, and whether what it reads there, or every expression and query of theirs, has its answer
+// names, whether what it reads there, or every expression and query of theirs, has its answer, and whether
+// what it reads comes from a change of the user
 const wizardEarlierSteps = computed(() => {
   const names = wizardSteps.value.filter((step) => !step.isSummary).map((step) => step.name);
   return Object.fromEntries(
@@ -286,6 +287,8 @@ const wizardEarlierSteps = computed(() => {
             paths
               ? paths.map(targetOf).every(({ step, field }) => wizardRefs.value[step]?.isFieldAnswered(field))
               : before.every((step) => wizardRefs.value[step]?.isAnswered),
+          changed: (paths) =>
+            paths.map(targetOf).some(({ step, field }) => !!wizardRefs.value[step]?.isUserChanged(field)),
         },
       ];
     }),
@@ -677,6 +680,7 @@ async function toggleFormStar() {
 const hideForm = ref(false); // possible action to hide form onsubmit for example
 const formdata = ref({}); // the eventual object sent to the api in the correct hierarchy
 const showExtraVars = ref(false); // flag to show/hide extravars
+const showHistory = ref(false); // the form's history shown over it (AppFormHistory)
 // a job's structured events, read with the job : its output's result lines open their details
 const { jobEvents, loadEvents } = useJobEvents();
 // the run's artifacts shown over its output (its toolbar's Show artifacts)
@@ -2311,19 +2315,27 @@ onBeforeUnmount(() => {
                 >
                   <FaIcon :icon="starred ? 'star' : 'far,star'" class="af-form-star me-1" />{{ t('forms.favourite') }}
                 </BsButton>
+                <!-- its usual time, its success rate and its last runs ; this one and the extravars'
+                     keep their name, pressed while their card is shown -->
+                <BsButton
+                  v-if="!isEmbedded && !isPreview"
+                  cssClass="text-nowrap"
+                  :class="{ active: showHistory }"
+                  icon="clock-rotate-left"
+                  :aria-pressed="showHistory ? 'true' : 'false'"
+                  @click="showHistory = !showHistory"
+                >
+                  {{ t('formHistory.title') }}
+                </BsButton>
                 <BsButton
                   v-if="store.profile.options?.showExtraVars"
                   cssClass="text-nowrap"
-                  cssClassToggle="text-nowrap"
+                  :class="{ active: showExtraVars }"
                   icon="eye"
-                  iconToggle="eye-slash"
-                  :toggle="showExtraVars"
+                  :aria-pressed="showExtraVars ? 'true' : 'false'"
                   @click="toggleShowExtraVars()"
-                  >{{
-                    t(saysPayload ? 'form.showPayload' : saysParameters ? 'form.showParameters' : 'form.showExtravars')
-                  }}<template #toggle>{{
-                    t(saysPayload ? 'form.hidePayload' : saysParameters ? 'form.hideParameters' : 'form.hideExtravars')
-                  }}</template>
+                >
+                  {{ t(saysPayload ? 'form.payload' : saysParameters ? 'form.parameters' : 'form.extraVars') }}
                 </BsButton>
                 <BsButton v-if="!isEmbedded" cssClass="text-nowrap" icon="redo" @click="reloadForm">
                   {{ t('form.reloadForm') }}
@@ -2342,6 +2354,13 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </div>
+          <!-- the form's history : a card under the divider, as its extravars -->
+          <AppFormHistory
+            v-if="showHistory && !isEmbedded && !isPreview"
+            :form="currentForm.name"
+            :status="job.status || ''"
+            @close="showHistory = false"
+          />
           <!-- the extravars the form makes (a subform's or a wizard step's while on one) : a card
                under the divider, over the form's toolbar row - JSON or YAML, copy, close -->
           <div v-if="showExtraVars" class="af-output-panel af-form-extravars">
@@ -2795,7 +2814,7 @@ onBeforeUnmount(() => {
               <FaIcon icon="play"></FaIcon><span class="ms-3">{{ t('form.resume') }}</span>
             </button>
             <button
-              v-if="formStatus.abort && jobId && !abortTriggered && currentForm.abortable !== false"
+              v-if="formStatus.abort && jobId && !abortTriggered && (currentForm.abortable !== false || store.isAdmin)"
               type="button"
               class="btn btn-danger text-white flex-fill"
               @click="abortJob(jobId)"

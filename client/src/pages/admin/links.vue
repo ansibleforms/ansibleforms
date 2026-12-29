@@ -3,10 +3,11 @@
 /*                                                                */
 /*  Settings > Appearance > Links : the links of the header, in   */
 /*  tabs (the tab kept in the address) :                          */
-/*    Built-in : the Designer's, shown or not (SHOW_DESIGNER, an  */
-/*      environment variable applied without a restart).          */
-/*      Switched off, the designer is gone for everyone : its     */
-/*      link, its page, its api.                                  */
+/*    Built-in : Observability's and the Designer's, shown or not */
+/*      (SHOW_OBSERVABILITY, SHOW_DESIGNER, environment variables */
+/*      applied without a restart). Switched off, it is gone for  */
+/*      everyone : its pages, the designer's api too ; of the     */
+/*      observability its logs stay, under a link named Logs.     */
 /*    Custom : the instance's own links (a wiki, a runbook, a     */
 /*      support portal) - a label, an address, an icon, a new tab */
 /*      or not. An outline, as the designer's categories : → puts */
@@ -56,21 +57,23 @@ const description = computed(() =>
     : t('settings.interface.linksDescription'),
 );
 
-// ─── Built-in : the Designer's link, an environment variable ─────────────────
+// ─── Built-in : Observability's and the Designer's links, environment variables ──
+// the words of each, in the header's order
+const BUILTIN = { SHOW_OBSERVABILITY: 'observability', SHOW_DESIGNER: 'designer' };
 const { envItems, envEdits, envDirty, envRestartPending, loadEnvironmentVariables, saveEnvironmentVariables } =
-  useEnvVars(['SHOW_DESIGNER']);
-// said as the header shows it : the designer's link, there or not
+  useEnvVars(Object.keys(BUILTIN));
+// said as the header shows them : each link, there or not
 const builtin = computed(() =>
   envItems.value.map((e) => ({
     ...e,
-    short: t('settings.interface.designer'),
-    hint: t('settings.interface.designerHelp'),
+    short: t(`settings.interface.${BUILTIN[e.name]}`),
+    hint: t(`settings.interface.${BUILTIN[e.name]}Help`),
   })),
 );
 
 // ─── search ──────────────────────────────────────────────────────────────────
 // A word typed in the title line's search narrows both tabs at once, as Settings > General's :
-// the Designer's switch when it matches (its name, its help), the own links whose label or
+// a built-in link's switch when it matches (its name, its help), the own links whose label or
 // address match (and a link holding one that does, so a link inside keeps its place), each
 // under its tab's name, the tabs set aside meanwhile.
 const { search, searching, matches, shownTabs, tabShown, searchHead } = useRecordSearch({
@@ -407,7 +410,7 @@ onMounted(async () => {
         <!-- the first load : the fields as grey placeholders, in their place -->
         <AppSkeleton v-if="!loaded" shape="form" :count="4" />
         <template v-else>
-          <AppSeedNotice v-if="seeded('header_links', 'show_designer')" />
+          <AppSeedNotice v-if="seeded('header_links', 'show_observability', 'show_designer')" />
           <div v-if="envRestartPending.length" class="alert alert-warning py-2">
             <FaIcon icon="triangle-exclamation" class="me-2" />
             {{ t('settings.settingsPage.envRestartPending', { names: envRestartPending.join(', ') }) }}
@@ -415,7 +418,7 @@ onMounted(async () => {
           <div v-if="searching && !shownTabs.length" class="text-body-secondary fst-italic">
             {{ t('settings.settingsPage.searchNone') }}
           </div>
-          <!-- Built-in : the Designer's link -->
+          <!-- Built-in : Observability's and the Designer's -->
           <div v-show="tabShown('builtin')">
             <h6
               v-if="searching && searchHead('builtin')"
@@ -424,8 +427,8 @@ onMounted(async () => {
             >
               <FaIcon :icon="searchHead('builtin').tab.icon" class="me-1" />{{ searchHead('builtin').tab.label }}
             </h6>
-            <fieldset :disabled="seeded('show_designer')">
-              <AppEnvField v-for="e in shownBuiltin" :key="e.name" v-model="envEdits[e.name]" :e="e" :asSwitch="true" />
+            <fieldset v-for="e in shownBuiltin" :key="e.name" :disabled="seeded(e.name.toLowerCase())">
+              <AppEnvField v-model="envEdits[e.name]" :e="e" :asSwitch="true" />
             </fieldset>
           </div>
           <!-- Custom : the instance's own links, in the header's order -->

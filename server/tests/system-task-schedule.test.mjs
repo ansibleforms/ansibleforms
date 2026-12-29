@@ -506,7 +506,7 @@ describe("the config seed reload", () => {
   test("its variables are not on Settings > System > General : the task's page is the place", () => {
     assert.ok(EnvSettings.OWNED_ELSEWHERE.test("CONFIG_SEED_RELOAD_CRON"));
     assert.ok(EnvSettings.OWNED_ELSEWHERE.test("CONFIG_SEED_RELOAD_SECONDS"));
-    assert.doesNotMatch(read("../client/src/pages/admin/settings.vue"), /'CONFIG_SEED_RELOAD_SECONDS'/);
+    assert.doesNotMatch(read("../client/src/config/envGroups.js"), /'CONFIG_SEED_RELOAD_SECONDS'/);
     assert.equal(EnvSettings.validate("CONFIG_SEED_RELOAD_CRON", "*/30 * * * * *").includes("5 fields"), true);
   });
 

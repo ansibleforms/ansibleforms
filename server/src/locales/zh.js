@@ -67,9 +67,17 @@ export default {
   },
   health: {
     failedCheck: "检查系统健康状况失败",
+    failedCapacity: "读取运行器容量失败",
     failedResources: "读取服务器资源失败",
+    failedStatistics: "读取统计信息失败",
     failedTopology: "读取拓扑失败",
+    failedHostChanges: "读取主机变更失败",
+    failedHostFailures: "读取主机失败记录失败",
+    failedDeliveries: "读取发送记录失败",
+    failedRepositories: "读取仓库历史记录失败",
     failedSummary: "读取摘要失败",
+    failedNetwork: "读取请求失败",
+    failedStorage: "测量文件夹失败",
   },
   config: {
     failedGetFormsList: "获取表单列表失败",

@@ -111,6 +111,7 @@ var app_config = {
   // normalized to "" for root hosting, or "/subpath" (leading slash, no trailing slash)
   baseUrl: normalizeBaseUrl(process.env.BASE_URL),
   nodeEnvironment: process.env.NODE_ENV || "production",
+  showObservability: (process.env.SHOW_OBSERVABILITY ?? 1) == 1,
   showDesigner: (process.env.SHOW_DESIGNER ?? 1) == 1,
   allowSchemaCreation: (process.env.ALLOW_SCHEMA_CREATION ?? 1) == 1,
   configPath: process.env.CONFIG_PATH || path.resolve(__dirname + "/../persistent/config.yaml"),

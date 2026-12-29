@@ -124,12 +124,12 @@ const props = defineProps({
     type: Object,
     default: () => null,
   },
-  // The steps before this one, in wizard mode : { names, answered(paths) }, their names and whether what
-  // some paths read there (everything by default) has its answer. Fields reading them are worked out
-  // again as they change.
+  // The steps before this one, in wizard mode : { names, answered(paths), changed(paths) }, their names,
+  // whether what some paths read there (everything by default) has its answer, and whether it comes from
+  // a change of the user. Fields reading them are worked out again as they change.
   earlierSteps: {
     type: Object,
-    default: () => ({ names: [], answered: () => true }),
+    default: () => ({ names: [], answered: () => true, changed: () => false }),
   },
   // Name of the ROOT form when `currentForm` is a subform (a wizard step or a
   // list row being edited). Empty when this component IS the root form.
@@ -174,9 +174,16 @@ const isInitializing = ref(false); // flag set during pre-fill initialization to
 // default (typically the `__auto__` sentinel) straight over the restored value, with no
 // way back. Retention makes a reset cost a re-evaluation instead of the value.
 const prefillValues = ref({}); // the restored values, field-filtered; never deleted from during init
+// (but for a field the user's own change reaches meanwhile : followUser)
 const prefillApplied = ref({}); // name -> true once applied and still matching
 const prefillFlagged = ref({}); // name -> reason; terminal, never applied
 const prefillApplyCount = ref({}); // name -> how many times we actually had to WRITE it
+// what each field held when the user first went into it, as text, by its name (noteTouched)
+let touchedAt = {};
+// the fields with no answer yet when the user last went into a field (noteTouched)
+let unansweredThen = new Set();
+// name -> what it held before, as text : a field worked out from something the user changed (followUser)
+let followsUser = {};
 const waitingFields = ref({}); // name -> true while its dependencies are not evaluated yet
 const cycleFields = ref({}); // name -> true; in a dependency cycle or force-released, exempt from the gate
 const warnedOnce = ref({}); // dedup key -> true, for warnings raised from inside the loop
@@ -1094,13 +1101,62 @@ function depsReady(fieldname) {
   return (dynamicFieldDependentOf.value[fieldname] || []).every(isReadyDependency);
 }
 
+/**
+ * Notes that the user went into a field, by the mouse or the keyboard. Its component also writes its
+ * value on its own, once its options are loaded : only a field gone into can be one the user changed.
+ *
+ * Args:
+ *   fieldname (string): the field's name.
+ */
+function noteTouched(fieldname) {
+  if (!(fieldname in touchedAt)) touchedAt[fieldname] = JSON.stringify(form.value[fieldname]);
+  unansweredThen = new Set(Object.keys(fieldOptions.value).filter(isUnanswered));
+}
+
+/**
+ * Whether a field's value comes from the user : changed by hand, or worked out from one that was. One
+ * worked out again that comes out the same is not : what reads it keeps its restored value.
+ *
+ * Args:
+ *   fieldname (string): the field's name.
+ *
+ * Returns:
+ *   boolean: false for one that holds what was restored, or what the form gave it.
+ */
+function isUserChanged(fieldname) {
+  if (fieldname in followsUser) return JSON.stringify(form.value[fieldname]) !== followsUser[fieldname];
+  if (!(fieldname in touchedAt)) return false;
+  const before =
+    fieldname in prefillValues.value ? JSON.stringify(prefillValues.value[fieldname]) : touchedAt[fieldname];
+  return JSON.stringify(form.value[fieldname]) !== before;
+}
+
+/**
+ * Lets a field follow the user's change, its restored value given up. Without it, a change made while the
+ * form was still restoring its values was undone : the field took its stored value back, and a job
+ * launched with it.
+ *
+ * Args:
+ *   fieldname (string): the field's name.
+ */
+function followUser(fieldname) {
+  // what it held : its value, or the stored one when it was not worked out before the user's change (its
+  // first answer may already be of what is being typed)
+  const held = isUnanswered(fieldname) || unansweredThen.has(fieldname) ? prefillValues : form;
+  if (!(fieldname in followsUser)) followsUser[fieldname] = JSON.stringify(held.value[fieldname]);
+  if (isInitializing.value) delete prefillValues.value[fieldname];
+}
+
 function resetField(fieldname) {
   // reset to default value
   // reset this field status
   // console.log(`[${fieldname}] reset`)
   // While initialising, a reset means this field has to be restored again once its
   // options have reloaded - initiateDefaults below hands the prefilled value back as the
-  // default, so the value survives, but it has to be re-confirmed as applied.
+  // default, so the value survives, but it has to be re-confirmed as applied. Unless what it reads
+  // of an earlier step was changed by the user : it is worked out from that instead.
+  if (fieldname in earlierPaths.value && props.earlierSteps.changed(earlierPaths.value[fieldname]))
+    followUser(fieldname);
   if (isInitializing.value && fieldname in prefillValues.value) {
     prefillApplied.value[fieldname] = false;
   }
@@ -1757,7 +1813,8 @@ function stopLoop(error) {
 // initialising, so a cascade during prefill costs a re-evaluation, not the value. Guards
 // that skipped protected/pending fields here were removed with the gate: with retention,
 // every prefilled field is protected AND pending for the whole init phase, so those guards
-// would have blocked every system cascade and frozen the chain.
+// would have blocked every system cascade and frozen the chain. What the user changes is
+// passed on (followUser) : a dependent then follows it instead of its restored value.
 function evaluateDynamicFields(fieldname) {
   // console.log(`${fieldname} changed`)
   // if this field is dependency
@@ -1769,6 +1826,7 @@ function evaluateDynamicFields(fieldname) {
       // loop all dynamic fields and reset them
       // set all variable fields blank and re-evaluate
       if (!fieldOptions.value[item].editable) {
+        if (isUserChanged(fieldname)) followUser(item);
         resetField(item);
       }
     });
@@ -2044,6 +2102,9 @@ function initForm() {
   prefillApplyCount.value = {};
   waitingFields.value = {};
   earlierUsed.value = {};
+  touchedAt = {};
+  followsUser = {};
+  unansweredThen = new Set();
   cycleFields.value = {};
   warnedOnce.value = {};
 
@@ -2702,6 +2763,8 @@ defineExpose({
   // every expression and query has its answer, or can have none (what they read is empty)
   isAnswered,
   isFieldAnswered,
+  // a field's value comes from the user, for the steps after this one
+  isUserChanged,
   // which fields are still unsettled, for the parent's "took too long" toast
   unevaluatedFieldsWarning,
   // a subform's row saved from its dialog's footer (pages/form.vue) : checked, then emitted
@@ -2802,7 +2865,13 @@ defineExpose({
         <div :key="line" v-for="line in fieldLines" class="row">
           <!-- FIELDS -->
           <template :key="field.name" v-for="field in filterfieldsByGroupAndLine(group, line)">
-            <div class="col py-0" v-if="visibility[field.name]" :class="field.width">
+            <div
+              class="col py-0"
+              v-if="visibility[field.name]"
+              :class="field.width"
+              @focusin="noteTouched(field.name)"
+              @pointerdown.capture="noteTouched(field.name)"
+            >
               <!-- TYPE = HTML (separate rendering, optional label) -->
               <div class="mt-3" v-if="field.type == 'html'">
                 <!-- FIELD LABEL (only if label is explicitly set and different from field name) -->

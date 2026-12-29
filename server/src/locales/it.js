@@ -70,9 +70,17 @@ export default {
   },
   health: {
     failedCheck: "Controllo dello stato del sistema non riuscito",
+    failedCapacity: "Lettura della capacità dei runner non riuscita",
     failedResources: "Lettura delle risorse del server non riuscita",
+    failedStatistics: "Impossibile leggere le statistiche",
     failedTopology: "Lettura della topologia non riuscita",
+    failedHostChanges: "Impossibile leggere le modifiche agli host",
+    failedHostFailures: "Impossibile leggere gli errori degli host",
+    failedDeliveries: "Impossibile leggere gli invii",
+    failedRepositories: "Impossibile leggere la cronologia dei repository",
     failedSummary: "Lettura del riepilogo non riuscita",
+    failedNetwork: "Impossibile leggere le richieste",
+    failedStorage: "Impossibile misurare le cartelle",
   },
   config: {
     failedGetFormsList: "Impossibile ottenere l'elenco dei moduli",

@@ -1,5 +1,5 @@
-// What the server uses of its machine : processor, memory and disk, for the Resources page (Observability >
-// Dashboards, GET /api/v2/system/resources) and the Status page's disk check.
+// What the server uses of its machine : processor, memory and disk, for the Resources, Compute and
+// Memory pages (Observability, GET /api/v2/system/resources) and the Status page's disk check.
 //
 // The processor's use is what it did between two moments, so it is measured all the time : every
 // SAMPLE_MS a sample of the processor and the memory, those of the last HISTORY_MS kept in memory. The
@@ -10,6 +10,8 @@
 // pod's limits), the container's, against those limits. Without them the machine's, as its containers
 // share it. Each process measures its own machine : with several app nodes, the one that answers.
 import os from 'os';
+import v8 from 'v8';
+import { performance as meter } from 'node:perf_hooks';
 import path from 'path';
 import { promises as fs } from 'fs';
 import appConfig from '../../config/app.config.js';
@@ -134,6 +136,56 @@ export async function readMemory() {
 }
 
 /**
+ * The swap used now : what the system moved from the memory to the disk.
+ *
+ * Args:
+ *   limited (boolean): the memory is the container's (readMemory), so its swap is too.
+ *
+ * Returns:
+ *   Promise<number|null>: the bytes ; null when the system does not say.
+ */
+export async function readSwap(limited) {
+  if (limited) {
+    const text = await cgroupFile('memory.swap.current');
+    return text ? Number(text) : null;
+  }
+  const text = await fs.readFile('/proc/meminfo', 'utf8').catch(() => '');
+  const kilobytes = (key) => Number(text.match(new RegExp(`^${key}:\\s+(\\d+) kB`, 'm'))?.[1] ?? NaN);
+  const used = (kilobytes('SwapTotal') - kilobytes('SwapFree')) * 1024;
+  return Number.isFinite(used) ? used : null;
+}
+
+/**
+ * What this process, AnsibleForms itself, has used since it started : counted up, for a share between
+ * two moments.
+ *
+ * Returns:
+ *   object: { cpuMs (of one processor), loop (how long its main thread worked and waited) }.
+ */
+function readProcess() {
+  const { user, system } = process.cpuUsage();
+  return { cpuMs: (user + system) / 1000, loop: meter.eventLoopUtilization() };
+}
+
+/**
+ * The memory of this process, and of its JavaScript heap : at its limit, Node stops.
+ *
+ * Returns:
+ *   object: { usedBytes, externalBytes (its buffers, outside the heap), heapUsedBytes, heapTotalBytes (what
+ *     the heap has reserved), heapLimitBytes }.
+ */
+export function readProcessMemory() {
+  const { rss, external, heapUsed, heapTotal } = process.memoryUsage();
+  return {
+    usedBytes: rss,
+    externalBytes: external,
+    heapUsedBytes: heapUsed,
+    heapTotalBytes: heapTotal,
+    heapLimitBytes: v8.getHeapStatistics().heap_size_limit,
+  };
+}
+
+/**
  * The disk the app writes to : the one its data folder is on. Everything it writes is under it - the
  * backups, the logs, the uploads, the forms, the repositories.
  *
@@ -175,20 +227,56 @@ export function sample() {
 }
 
 /**
+ * The memory of this process as shares.
+ *
+ * Args:
+ *   memory (object): the server's (readMemory).
+ *
+ * Returns:
+ *   object: { appMemory, heap } : of the server's memory, and of the heap's limit.
+ */
+function processPercents(memory) {
+  const own = readProcessMemory();
+  return {
+    appMemory: percentOf(own.usedBytes, memory.totalBytes),
+    heap: percentOf(own.heapUsedBytes, own.heapLimitBytes),
+  };
+}
+
+/**
  * Measures the processor and the memory, and adds them to the history.
  */
 async function measure() {
   const [cpu, memory] = await Promise.all([readCpu(), readMemory()]);
+  const own = readProcess();
+  const at = performance.now();
   // the container's limit changed meanwhile : its counts do not compare, the next sample's do
   if (last && last.limited === cpu.limited && last.cores === cpu.cores && cpu.total > last.total) {
     history.push({
       at: new Date().toISOString(),
       cpu: percentOf(cpu.busy - last.busy, cpu.total - last.total),
       memory: memory.usedPercent,
+      // AnsibleForms itself : its share of the processors, how busy its main thread was, its memory
+      appCpu: percentOf(own.cpuMs - last.cpuMs, (at - last.at) * cpu.cores),
+      thread: percentOf(meter.eventLoopUtilization(own.loop, last.loop).utilization, 1),
+      ...processPercents(memory),
     });
     while (Date.now() - Date.parse(history[0].at) > HISTORY_MS) history.shift();
   }
-  last = { ...cpu, at: performance.now() };
+  last = { ...cpu, ...own, at };
+}
+
+/**
+ * The samples taken since a moment, among those of the last HISTORY_MS.
+ *
+ * Args:
+ *   at (number): the moment, in milliseconds.
+ *
+ * Returns:
+ *   object[]: the samples, as in describeResources' history.
+ */
+export function samplesSince(at) {
+  return history.filter((s) => Date.parse(s.at) >= at);
 }
 
 /**
@@ -215,9 +303,11 @@ export function startResourceSamples() {
  *   fresh (boolean): the processor measured again first (the page's Refresh), else as last sampled.
  *
  * Returns:
- *   Promise<object>: { everySeconds, cpu, memory, disk, history } : cpu { usedPercent, cores,
- *     limited }, its usedPercent null until the second sample ; memory as readMemory, disk as readDisk ;
- *     history the samples, the oldest first ({ at, cpu, memory }).
+ *   Promise<object>: { everySeconds, cpu, memory, disk, process, history } : cpu { usedPercent, cores,
+ *     limited, load (the load average of 1, 5 and 15 minutes) }, its usedPercent null until the second
+ *     sample ; memory as readMemory with its swapBytes, disk as readDisk ; process, AnsibleForms itself, as
+ *     readProcessMemory with startedAt and node (Node's version) ; history the samples, the oldest first
+ *     ({ at, cpu, memory, appCpu, thread, appMemory, heap }).
  */
 export async function describeResources(fresh = false) {
   if (fresh) await sample();
@@ -228,9 +318,15 @@ export async function describeResources(fresh = false) {
       usedPercent: history.at(-1)?.cpu ?? null,
       cores: last?.cores ?? os.cpus().length,
       limited: last?.limited ?? false,
+      load: os.loadavg(),
     },
-    memory,
+    memory: { ...memory, swapBytes: await readSwap(memory.limited) },
     disk,
+    process: {
+      ...readProcessMemory(),
+      startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString(),
+      node: process.version,
+    },
     history: [...history],
   };
 }

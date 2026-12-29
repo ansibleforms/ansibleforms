@@ -307,7 +307,7 @@ describe('admin list pages: dialogs and dependent defaults', () => {
 });
 
 describe('the settings page saves both halves or neither', () => {
-  const src = read('src/pages/admin/settings.vue');
+  const src = read('src/components/AppEnvSettings.vue');
 
   it('an invalid settings half stops the combined save', () => {
     const fn = src.slice(

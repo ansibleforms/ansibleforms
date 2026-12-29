@@ -1,4 +1,6 @@
+import { observabilityMenu } from '@/lib/settingsMenu';
 import { mayOpen } from '@/lib/routePermission';
+import { observabilityName } from '@/lib/sections';
 
 // The pages the header search finds, besides the forms.
 //
@@ -18,7 +20,7 @@ import { mayOpen } from '@/lib/routePermission';
  */
 export function searchPages(t, options) {
   const settings = t('nav.settings');
-  const observability = t('nav.observability');
+  const observability = observabilityName(t).title;
   const pages = [
     // ---------------------------------------------------------------
     // the header menu
@@ -55,12 +57,10 @@ export function searchPages(t, options) {
     // ---------------------------------------------------------------
     // the observability menu
     // ---------------------------------------------------------------
-    { title: t('sidebar.summary'), section: observability, icon: 'clipboard-list', link: '/observability/summary' },
-    { title: t('sidebar.topology'), section: observability, icon: 'sitemap', link: '/observability/topology' },
-    { title: t('sidebar.resources'), section: observability, icon: 'gauge-high', link: '/observability/resources' },
-    { title: t('sidebar.status'), section: observability, icon: 'heart-pulse', link: '/observability/status' },
-    { title: t('sidebar.audit'), section: observability, icon: 'clipboard-list', link: '/observability/audit-log' },
-    { title: t('sidebar.logs'), section: observability, icon: 'file-lines', link: '/observability/server-log' },
+    // every page of its menu, in its order
+    ...observabilityMenu(t)
+      .flatMap((part) => part.items)
+      .map((page) => ({ ...page, section: observability })),
 
     // ---------------------------------------------------------------
     // the settings menu
@@ -87,6 +87,7 @@ export function searchPages(t, options) {
       icon: 'box-archive',
       link: '/settings/backups',
     },
+    { title: t('sidebar.security'), section: settings, icon: 'shield-halved', link: '/settings/security' },
     // edited in the designer (its Visual tab), no longer a settings page
     {
       title: t('sidebar.categories'),

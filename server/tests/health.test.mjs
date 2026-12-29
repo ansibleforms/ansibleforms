@@ -36,7 +36,7 @@ vi.mock("../src/models/secretStore.model.js", () => ({
 vi.mock("../src/models/runner.model.js", () => ({
   default: {
     findAll: async () => runnerState.runners,
-    check: async (runner) => { if (runnerState.error) throw new Error(runnerState.error); return { version: "7.3.0", name: runner.name }; },
+    check: async (runner) => { if (runnerState.error) throw Object.assign(new Error(runnerState.error), { connected: runnerState.connected }); return { version: "7.3.0", name: runner.name }; },
   },
 }));
 vi.mock("../src/secrets/providers/index.js", () => ({
@@ -389,6 +389,12 @@ describe("health reports problems, not just ok", () => {
     const r = await Health.check();
     assert.equal(statusOf(r, "runners"), "error");
     assert.match(checkOf(r, "runners").value, /2 of 2 runner\(s\) need attention: rte-1, aap/);
+  });
+
+  test("runners: one connected that cannot use its engine is not called unreachable", async () => {
+    runnerState = { runners: [{ name: "rte-1", type: "rte" }], error: "cannot use its engine", connected: true };
+    const c = checkOf(await Health.check(), "runners");
+    assert.deepEqual([c.status, c.value, c.detail.reason], ["error", "cannot run jobs", "cannot use its engine"]);
   });
 
   // Since 7 the app runs no playbook itself (an RTE does), so it never asks for an ansible

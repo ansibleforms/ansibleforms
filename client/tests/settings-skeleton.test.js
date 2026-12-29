@@ -16,15 +16,18 @@ const look = (address) => pageSkeleton(address, i18n, {});
 describe('the settings pages placeholders', () => {
   it('draw the tabs of each page with their real icons and labels', () => {
     const general = look('/settings/general');
-    expect(general.tabs).toBe(10);
+    expect(general.tabs).toBe(8);
     expect(general.tabItems).toEqual(settingsTabs('general', i18n.t));
     expect(general.tabItems[0]).toMatchObject({ key: 'server', icon: 'globe' });
+    expect(look('/settings/security').tabItems).toEqual(settingsTabs('security', i18n.t));
+    expect(look('/settings/security').tabs).toBe(6);
     expect(look('/settings/defaults').tabs).toBe(4);
     expect(look('/settings/branding').tabs).toBe(3);
   });
 
   it('draw the search and Save, Refresh on the Status page, Save alone on Branding', () => {
     expect(look('/settings/general').buttons).toEqual(['search', 'save']);
+    expect(look('/settings/security').buttons).toEqual(['search', 'save']);
     expect(look('/observability/status').buttons).toEqual(['search', 'refreshStatus']);
     expect(look('/settings/branding').buttons).toEqual(['save']);
   });
@@ -42,9 +45,9 @@ describe('the settings pages placeholders', () => {
     expect(look('/settings/builders').parts[0].shape).toBe('table');
   });
 
-  it('are the same on the General page while it reads its settings', () => {
-    const page = read('pages/admin/settings.vue');
-    expect(page).toMatch(/<AppSkeleton shape="tabs" :tabs="settingsTabs\('general', t\)" \/>/);
+  it('are the same on the General and Security pages while they read their settings', () => {
+    const page = read('components/AppEnvSettings.vue');
+    expect(page).toMatch(/<AppSkeleton shape="tabs" :tabs="settingsTabs\(page, t\)" \/>/);
     expect(page).toMatch(/shape="form" :count="SETTINGS_FIELDS.count" help/);
   });
 });
@@ -54,7 +57,7 @@ describe('the settings pages tabs', () => {
     for (const page of ['chat', 'branding', 'links', 'ssh', 'defaults', 'mcp', 'status']) {
       expect(read(`pages/admin/${page}.vue`)).toMatch(new RegExp(`settingsTabs\\('${page}', t`));
     }
-    expect(read('pages/admin/settings.vue')).toMatch(/settingsTab\('general', g.key\)/);
+    expect(read('components/AppEnvSettings.vue')).toMatch(/settingsTab\(props.page, g.key\)/);
   });
 
   it('sort the defaults page tabs after the first, in the user language', () => {

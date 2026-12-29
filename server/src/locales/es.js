@@ -71,9 +71,17 @@ export default {
   },
   health: {
     failedCheck: "No se pudo comprobar el estado del sistema",
+    failedCapacity: "No se pudo leer la capacidad de los runners",
     failedResources: "No se pudieron leer los recursos del servidor",
+    failedStatistics: "No se pudieron leer las estadísticas",
     failedTopology: "No se pudo leer la topología",
+    failedHostChanges: "No se pudieron leer los cambios en los hosts",
+    failedHostFailures: "No se pudieron leer los fallos en los hosts",
+    failedDeliveries: "No se pudieron leer los envíos",
+    failedRepositories: "No se pudo leer el historial de los repositorios",
     failedSummary: "No se pudo leer el resumen",
+    failedNetwork: "No se pudieron leer las peticiones",
+    failedStorage: "No se pudieron medir las carpetas",
   },
   config: {
     failedGetFormsList: "Error al obtener la lista de formularios",

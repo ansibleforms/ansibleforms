@@ -1,4 +1,4 @@
-// Every environment variable must be claimed by exactly one tab on the settings page.
+// Every environment variable must be claimed by exactly one tab of Settings > General and Security.
 //
 // This test exists because the 'Other' catch-all was removed. While it was there, a
 // variable matching no group still appeared - untidily, but editable. Without it the
@@ -8,14 +8,14 @@
 // group here is a one-line mistake with a completely silent outcome.
 //
 // help.yaml is the single source of truth for which variables exist (Helpers.envAllowedOptions
-// and the whole tab rendering read it), so it is the right side to enumerate from. Both
-// sides are read as the REAL files rather than restated here, or the test would only be
-// checking a copy of itself against another copy.
+// and the whole tab rendering read it), so it is the right side to enumerate from.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import yaml from 'yaml';
+import { ENV_GROUPS, envInGroup } from '@/config/envGroups';
+import { settingsTabs } from '@/config/settingsTabs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(here, '../..');
@@ -28,23 +28,8 @@ function documentedVariables() {
   return section.items.map((i) => i.name);
 }
 
-/** The group table as the page actually declares it, parsed from the source. */
-function envGroups() {
-  const src = readFileSync(path.join(repoRoot, 'client/src/pages/admin/settings.vue'), 'utf8');
-  const block = /const envGroupVariables = \[([\s\S]*?)\n\];/.exec(src);
-  expect(block, 'envGroupVariables moved or changed shape').toBeTruthy();
-  const list = (chunk, key) => {
-    const m = new RegExp(`${key}:\\s*\\[([^\\]]*)\\]`).exec(chunk);
-    return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : [];
-  };
-  // chunk on the key: boundaries - the entries close with `] },` on one line, so matching
-  // a balanced brace is more trouble than slicing between keys
-  const marks = [...block[1].matchAll(/key:\s*'([^']+)'/g)];
-  return marks.map((m, i) => {
-    const chunk = block[1].slice(m.index, i + 1 < marks.length ? marks[i + 1].index : undefined);
-    return { key: m[1], exact: list(chunk, 'exact'), prefix: list(chunk, 'prefix'), except: list(chunk, 'except') };
-  });
-}
+/** The tabs of both pages, each { page, key, exact, prefix, except }. */
+const groups = Object.entries(ENV_GROUPS).flatMap(([page, list]) => list.map((g) => ({ ...g, page })));
 
 /** The exclusion regex, read from the server (the page shows what it says) rather than restated. */
 function ownedElsewhere() {
@@ -54,25 +39,20 @@ function ownedElsewhere() {
   return new RegExp(m[1]);
 }
 
-// as envInGroup : a name a prefix group leaves to another (except) is not that group's
-const groupsOf = (groups, name) =>
-  groups
-    .filter((g) => !g.except.includes(name) && (g.exact.includes(name) || g.prefix.some((p) => name.startsWith(p))))
-    .map((g) => g.key);
+const groupsOf = (list, name) => list.filter((g) => envInGroup(g, name)).map((g) => g.key);
 
 describe('the environment settings tabs', () => {
   const variables = documentedVariables();
-  const groups = envGroups();
   const owned = ownedElsewhere();
 
   it('parsed both sides, so the assertions below are not vacuous', () => {
     expect(variables.length).toBeGreaterThan(50);
     expect(groups.length).toBeGreaterThan(8);
-    expect(groups.every((g) => g.exact.length || g.prefix.length)).toBe(true);
+    expect(groups.every((g) => g.exact?.length || g.prefix?.length)).toBe(true);
   });
 
   it('has no Other catch-all left', () => {
-    const src = readFileSync(path.join(repoRoot, 'client/src/pages/admin/settings.vue'), 'utf8');
+    const src = readFileSync(path.join(repoRoot, 'client/src/components/AppEnvSettings.vue'), 'utf8');
     expect(src).not.toContain('envGroupOther');
     expect(groups.map((g) => g.key)).not.toContain('other');
   });
@@ -96,6 +76,18 @@ describe('the environment settings tabs', () => {
       doubled,
       'claimed by more than one tab: ' + doubled.map((x) => `${x.n} (${x.keys.join(', ')})`).join('; '),
     ).toEqual([]);
+  });
+
+  it('has each tab once in the two pages, under the keys their labels have', () => {
+    const keys = groups.map((g) => g.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const [page, list] of Object.entries(ENV_GROUPS)) {
+      expect(settingsTabs(page, (k) => k).map((x) => x.key)).toEqual(list.map((g) => g.key));
+    }
+  });
+
+  it('names only documented variables on Security', () => {
+    expect(ENV_GROUPS.security.flatMap((g) => g.exact).filter((n) => !variables.includes(n))).toEqual([]);
   });
 
   it('keeps the two former Other variables with the feature they serve', () => {

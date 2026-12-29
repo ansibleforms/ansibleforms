@@ -16,9 +16,8 @@
 /*         job's type : grey)                                     */
 /*                                                                */
 /******************************************************************/
-import { statusWords } from '@/composables/useStatusText';
 import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { useStatusText } from '@/composables/useStatusText';
 import { PILL, statusColour } from '@/lib/tableCells';
 
 const props = defineProps({
@@ -26,10 +25,10 @@ const props = defineProps({
   label: { type: String, default: '' },
   tone: { type: String, default: '' },
 });
-const { t, te } = useI18n();
+const statusText = useStatusText();
 
 const colour = computed(() => PILL[props.tone] || statusColour(props.status));
-const text = computed(() => props.label || statusWords(props.status, { t, te }));
+const text = computed(() => props.label || statusText(props.status));
 </script>
 
 <template>

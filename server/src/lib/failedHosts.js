@@ -25,7 +25,7 @@
 
 // ansible's colours in the stored output (the RTE keeps them, the job page renders them)
 // eslint-disable-next-line no-control-regex
-const ANSI = /\x1b\[[0-9;]*[A-Za-z]/g;
+export const ANSI = /\x1b\[[0-9;]*[A-Za-z]/g;
 
 // a recap line : `web07   : ok=3 changed=1 unreachable=0 failed=1 skipped=0 rescued=0 ignored=0`.
 // Its counts as one run of `name=number` pairs, each after a blank : no nested quantifier, so a

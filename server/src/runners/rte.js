@@ -16,7 +16,7 @@ import Job from "../models/job.model.js";
 import { safeParse } from "../lib/safejson.js";
 import { NODE_DEAD_SECONDS } from "../lib/role.js";
 import { SOCKET_CONTRACT, SOCKET_MODES, queueMinutes, RETRY_MS } from "../rte/socket/protocol.js";
-import { getHttpsAgent, jobStatus, failRteJob, abortWhileWaiting, sayWaitingForSlot } from "./common.js";
+import { getHttpsAgent, jobStatus, failRteJob, abortWhileWaiting, sayWaitingForSlot, noteQueued, noteTaken } from "./common.js";
 
 // the hub (rteHub.js imports the runner model, which imports this : loaded when used)
 const isSocket = (runner) => SOCKET_MODES.includes(runner?.rte_mode);
@@ -165,7 +165,8 @@ async function check(runner) {
  *   Promise<object>: its details, as check() returns them.
  *
  * Raises:
- *   BadRequestError: no controller node holds its socket.
+ *   BadRequestError: no controller node holds its socket, or it cannot use its engine (connected
+ *     is true on the error then).
  */
 async function checkSocket(runner) {
   const kind = runner.type === "builder" ? "builder" : "runner";
@@ -180,6 +181,10 @@ async function checkSocket(runner) {
   const info = state.info || {};
   if (info.contract !== undefined && info.contract !== SOCKET_CONTRACT) {
     throw new Errors.BadRequestError(`the ${kind} '${runner.name}' (${info.version}) speaks contract ${info.contract}, this app (${appVersion}) needs contract ${SOCKET_CONTRACT}`);
+  }
+  // connected, but every job would fail : its engine (Docker, Podman, Kubernetes) refuses it
+  if (info.engineError) {
+    throw Object.assign(new Errors.BadRequestError(`the ${kind} '${runner.name}' is connected but cannot use its engine, so no job can run: ${info.engineError}`), { connected: true });
   }
   return {
     id: state.rte_id, version: info.version, contract: info.contract, ansible: info.ansible,
@@ -263,6 +268,7 @@ export default {
   check,
   async launch(ctx) {
     const { jobId, runner } = ctx;
+    await noteQueued(jobId);
     if (isSocket(runner)) {
       await Job.printJobOutput(`ok: [Running on runner ${runner.name} (${runner.rte_mode})]`, "stdout", jobId, (await Job.lastOrder(jobId)) + 1);
       // the node holding its socket sends it : this one at once, another within seconds
@@ -302,6 +308,7 @@ export default {
       }
       logger.warning(`Job ${jobId}: no answer from the runner at ${rte.url}, but it claimed the job: following it`);
     }
+    await noteTaken(jobId);
     await markJob(jobId, "started");
     return track(jobId, rte);
   },

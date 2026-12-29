@@ -18,6 +18,9 @@
 /*  rows: the items ; rowKey: the field that keys a row (id)      */
 /*  to: (row) => an address, or null for a row that opens nothing */
 /*    (such a row has no hover, unless it ticks or unfolds)       */
+/*  pickable: a click picks its row rather than opens it : pick   */
+/*    (its key, or null for the one picked already) ; picked, the */
+/*    key of the row that stays marked (the Insights)             */
 /*  empty: the note shown with no rows                            */
 /*  children: (row) => its rows, or null - a row that has some    */
 /*    unfolds them under it with a caret (a multistep job's       */
@@ -62,6 +65,8 @@ const props = defineProps({
   rows: { type: Array, required: true },
   rowKey: { type: String, default: 'id' },
   to: { type: Function, default: null },
+  pickable: { type: Boolean, default: false },
+  picked: { type: [String, Number], default: null },
   empty: { type: String, default: '' },
   children: { type: Function, default: null },
   childrenBefore: { type: String, default: '' },
@@ -71,6 +76,7 @@ const props = defineProps({
   search: { type: String, default: null },
   max: { type: Number, default: null },
 });
+const emit = defineEmits(['pick']);
 const { t } = useI18n();
 
 // ─── the controls : on the page's title line, as a list's ─────────────────────
@@ -263,12 +269,17 @@ function target(row) {
 }
 
 /**
- * Opens a row's item.
+ * Opens a row's item, or picks the row.
  *
  * Args:
  *   row (object): the item.
  */
 function open(row) {
+  if (props.pickable) {
+    const key = row[props.rowKey];
+    emit('pick', key === props.picked ? null : key);
+    return;
+  }
   const to = target(row);
   if (to) router.push(to);
 }
@@ -368,10 +379,12 @@ function text(col, row) {
         <tr
           v-for="{ row, child } in drawnRows"
           :key="(child ? 'c/' : '') + row[rowKey]"
-          :role="target(row) ? 'button' : null"
+          :role="target(row) || pickable ? 'button' : null"
+          :aria-selected="pickable ? row[rowKey] === picked : null"
           :class="{
+            'af-row-picked': pickable && row[rowKey] === picked,
             'bs-dt-selected': !child && selected.has(row[rowKey]),
-            'af-row-static': !target(row) && !selectable && !foldable(row),
+            'af-row-static': !target(row) && !pickable && !selectable && !foldable(row),
           }"
           @click="open(row)"
         >
@@ -464,12 +477,9 @@ function text(col, row) {
 .af-table tbody tr.af-row-static:hover > td {
   background: none;
 }
-/* a header that sorts : the pointer, and its arrows small as every list's */
-.bs-dt-sortable {
-  cursor: pointer;
-  user-select: none;
-}
-.af-sort-icon {
-  font-size: 0.7em;
+/* the row picked : a darker grey than the hover's, also while hovered */
+.af-table tbody tr.af-row-picked > td,
+.af-table tbody tr.af-row-picked:hover > td {
+  background: color-mix(in srgb, var(--bs-body-color) 15%, var(--bs-body-bg)) !important;
 }
 </style>
