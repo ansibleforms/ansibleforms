@@ -21,14 +21,13 @@ const audit = read(describeAudit, 'audit.failedGet', auditKeptSince);
  */
 const log = async function (req, res) {
   const { from, to } = req.query;
-  const valid = (value) => Log.isDate(LOCAL_TIME.exec(value)?.[1]);
   // (one given twice is a list)
-  const texts = typeof from === 'string' && (to === undefined || typeof to === 'string');
-  if (!texts || !valid(from) || (to !== undefined && !valid(to))) {
+  const valid = (value) => typeof value === 'string' && Log.isDate(LOCAL_TIME.exec(value)?.[1]);
+  if (!valid(from) || (to !== undefined && !valid(to))) {
     return res.status(400).json(RestResult.error(i18n.t(req, 'audit.invalidPeriod')));
   }
   try {
-    res.json(RestResult.single(await describeLog(from.slice(0, 10), to)));
+    res.json(RestResult.single(await describeLog(String(from).slice(0, 10), to && String(to))));
   } catch (err) {
     res.status(500).json(RestResult.error(i18n.t(req, 'resources.failedGetLog'), helpers.getError(err)));
   }
