@@ -411,7 +411,7 @@ const initOnce = async function({ boot = false } = {}){
   .then((repositories)=>{
     repositories.map((repo)=>{
       logger.info("Pulling " + repo.name)
-      Repository.clone(repo.name).catch((e)=>{
+      Repository.clone(repo.name, false, { by: 'start' }).catch((e)=>{
         logger.warning(`Failed to pull repository ${repo.name}: ${e.message || e}`)
       })
     })

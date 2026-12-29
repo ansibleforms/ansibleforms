@@ -214,13 +214,14 @@ const INSIGHTS = [
   'host-changes',
   'host-failures',
   'observability/notifications',
+  'observability/repositories',
   'audit-log',
   'server-log',
 ];
 // the fields of a settings page : as many as fill a usual window, each with its help line under it
 export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
 // the pages of the observability named as one of the settings : each has its own look
-const WATCHED = ['runners', 'builders', 'notifications', 'jobs'];
+const WATCHED = ['runners', 'builders', 'notifications', 'repositories', 'jobs'];
 // the pages whose content is not fields : the checks' rows, the figures
 const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },

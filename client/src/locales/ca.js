@@ -1316,6 +1316,33 @@ export default {
     },
     chart: 'Notificacions',
   },
+  repositoryHistoryPage: {
+    title: 'Repositoris',
+    description: 'Els pulls i pushes dels repositoris i per què alguns van fallar. Es guarden 90 dies.',
+    chart: 'Pulls i pushes',
+    pulls: 'Pulls',
+    pushes: 'Pushes',
+    averageTime: 'Temps mitjà',
+    repository: 'Repositori',
+    startedBy: 'Iniciat per',
+    empty: 'No hi ha hagut cap pull ni push en aquest període.',
+    failedLoad: "No s'ha pogut carregar l'historial dels repositoris",
+    // of one whose node went away
+    interrupted: 'Interromput',
+    actions: {
+      pull: 'Pull',
+      clone: 'Clon',
+      reset: 'Restabliment',
+      push: 'Push',
+    },
+    // what started one, when no user did
+    sources: {
+      schedule: 'Programació',
+      start: 'Inici del servidor',
+      workflow: 'Workflow',
+      settings: 'Ajust canviat',
+    },
+  },
   dataTable: {
     // the menu of a column, opened by its header
     sortTextUp: 'Ordena de la A a la Z',

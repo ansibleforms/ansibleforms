@@ -33,6 +33,8 @@ router.get('/topology', topologyController.get);
 router.get('/host-changes', insightListsController.hostChanges);
 router.get('/host-failures', insightListsController.hostFailures);
 router.get('/notifications', insightListsController.notifications);
+// the pulls and pushes of the repositories (Observability > Connections)
+router.get('/repositories', insightListsController.repositories);
 
 // the hours of the processor and the memory, the HTTP requests the server gets and makes, and what
 // each persistent folder holds (Observability > Resources)

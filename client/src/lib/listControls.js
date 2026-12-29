@@ -48,6 +48,7 @@ const LISTS = {
   'host-changes': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
   'host-failures': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
   'observability/notifications': { buttons: ['period:usage', 'refreshStatus'], selectable: false },
+  'observability/repositories': { buttons: ['period:usage', 'refreshStatus'], selectable: false },
   'form-runs': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
   // the system tasks : read only, nothing to add or tick
   system: { buttons: [], selectable: false },

@@ -425,6 +425,17 @@ export const LIST_COLUMNS = {
     { width: 84, head: 24, cell: 26, align: 'end', keep: true },
     { kind: 'spacer' },
   ],
+  // Time, Repository, Action, Started By, Duration, Status, Reason, -
+  'observability/repositories': [
+    { width: 256, head: 33, cell: 221, keep: true },
+    { width: 180, head: 74, cell: 110 },
+    { width: 100, head: 46, cell: 32, keep: true },
+    { width: 160, head: 74, cell: 60 },
+    { width: 118, head: 62, cell: 36, align: 'end', keep: true },
+    { width: 125, head: 44, kind: 'pill', cell: 76, keep: true },
+    { width: 360, head: 52, cell: 200 },
+    { kind: 'spacer' },
+  ],
   // Form, Runs, Failed, Success Rate, Average Duration, Longest, Average Wait, Users, Most Run By, Last Run, -
   'form-runs': [
     { width: 260, head: 40, cell: 200 },

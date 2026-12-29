@@ -147,10 +147,12 @@ export function observabilityMenu(t) {
       ],
     },
     {
-      // What it reaches, each as it is set up under Settings > Connections : whether the runners and the
-      // builders keep up, their slots and the jobs waiting for one ; the notifications
+      // What it reaches, each as it is set up under Settings > Connections : the pulls and pushes of the
+      // repositories, whether the runners and the builders keep up, their slots and the jobs waiting for
+      // one ; the notifications
       title: t('sidebar.sections.connections'),
       items: [
+        { title: t('sidebar.repositories'), icon: 'fab,git', link: '/observability/repositories' },
         { title: t('sidebar.runners'), icon: 'rocket', link: '/observability/runners' },
         { title: t('sidebar.builders'), icon: 'hammer', link: '/observability/builders' },
         // sent, or not and why

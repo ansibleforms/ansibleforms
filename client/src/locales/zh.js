@@ -1296,6 +1296,33 @@ export default {
     },
     chart: '通知数',
   },
+  repositoryHistoryPage: {
+    title: '仓库',
+    description: '仓库的拉取和推送，以及失败的原因。保留 90 天。',
+    chart: '拉取和推送',
+    pulls: '拉取',
+    pushes: '推送',
+    averageTime: '平均时间',
+    repository: '仓库',
+    startedBy: '启动者',
+    empty: '此时段内没有拉取或推送。',
+    failedLoad: '加载仓库历史记录失败',
+    // of one whose node went away
+    interrupted: '已中断',
+    actions: {
+      pull: '拉取',
+      clone: '克隆',
+      reset: '重置',
+      push: '推送',
+    },
+    // what started one, when no user did
+    sources: {
+      schedule: '调度',
+      start: '服务器启动',
+      workflow: '工作流',
+      settings: '设置更改',
+    },
+  },
   dataTable: {
     // the menu of a column, opened by its header
     sortTextUp: '按 A 到 Z 排序',

@@ -74,6 +74,7 @@ export default {
     failedHostChanges: "读取主机变更失败",
     failedHostFailures: "读取主机失败记录失败",
     failedDeliveries: "读取发送记录失败",
+    failedRepositories: "读取仓库历史记录失败",
     failedSummary: "读取摘要失败",
     failedNetwork: "读取请求失败",
     failedStorage: "测量文件夹失败",

@@ -1318,6 +1318,33 @@ export default {
     },
     chart: 'Notifications',
   },
+  repositoryHistoryPage: {
+    title: 'Dépôts',
+    description: 'Les pulls et pushs des dépôts, et pourquoi certains ont échoué. Conservés 90 jours.',
+    chart: 'Pulls et pushs',
+    pulls: 'Pulls',
+    pushes: 'Pushs',
+    averageTime: 'Durée moyenne',
+    repository: 'Dépôt',
+    startedBy: 'Lancé par',
+    empty: 'Aucun pull ni push de dépôt sur cette période.',
+    failedLoad: "Échec du chargement de l'historique des dépôts",
+    // of one whose node went away
+    interrupted: 'Interrompu',
+    actions: {
+      pull: 'Pull',
+      clone: 'Clone',
+      reset: 'Réinitialisation',
+      push: 'Push',
+    },
+    // what started one, when no user did
+    sources: {
+      schedule: 'Planification',
+      start: 'Démarrage',
+      workflow: 'Workflow',
+      settings: 'Paramètre modifié',
+    },
+  },
   dataTable: {
     // the menu of a column, opened by its header
     sortTextUp: 'Trier de A à Z',

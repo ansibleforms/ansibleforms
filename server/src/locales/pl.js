@@ -81,6 +81,7 @@ export default {
     failedHostChanges: "Nie udało się odczytać zmian na hostach",
     failedHostFailures: "Nie udało się odczytać błędów na hostach",
     failedDeliveries: "Nie udało się odczytać wysyłek",
+    failedRepositories: "Nie udało się odczytać historii repozytoriów",
     failedSummary: "Nie udało się odczytać podsumowania",
     failedNetwork: "Nie udało się odczytać żądań",
     failedStorage: "Nie udało się zmierzyć folderów",
