@@ -10,6 +10,7 @@
 /******************************************************************/
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { formatMilliseconds } from '@/lib/milliseconds';
 import Time from '@/lib/Time';
 import { requestsIn } from '@/lib/usageDays';
 import { useLiveRead } from '@/composables/useLiveRead';
@@ -27,21 +28,7 @@ const { hours, before, beforeTitle, shown } = history;
 
 const number = (n) => new Intl.NumberFormat(locale.value).format(n);
 const perMinute = (n) => t('networkPage.perMinute', { n: number(n) });
-/**
- * How long the requests took.
- *
- * Args:
- *   ms (number|null): the average, in milliseconds.
- *
- * Returns:
- *   string: 45 ms, 1.2 s, or an en dash when none ended.
- */
-function time(ms) {
-  if (ms === null) return '–';
-  return ms < 1000
-    ? `${number(ms)} ms`
-    : `${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(ms / 1000)} s`;
-}
+const time = (ms) => formatMilliseconds(ms, locale.value);
 
 // ─── the day's figures and the days ───────────────────────────────────────────
 
