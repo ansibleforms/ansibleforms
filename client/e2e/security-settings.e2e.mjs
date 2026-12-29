@@ -15,6 +15,12 @@ test('its tabs, each with its settings, and General without them', async ({ page
   await expect(project).toBeVisible();
   await expect(project).toHaveAttribute('target', '_blank');
 
+  // the log's time zone is picked, not typed
+  await tabs.filter({ hasText: 'Logging' }).click();
+  const zone = page.locator('.af-env-field', { hasText: 'Log time zone' }).locator('select');
+  await expect(zone).toHaveValue('UTC');
+  await expect(zone.locator('option[value="Europe/Madrid"]')).toHaveCount(1);
+
   // from one to the other by the menu : each its own tabs
   await page.locator('.af-sidebar a[href$="/settings/jobs"]').click();
   await expect(tabs).toHaveText(['Runs', 'Launches', 'Folders', 'Uploads', 'AWX']);

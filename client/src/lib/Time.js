@@ -143,6 +143,20 @@ const Time = {
     }
   },
   /**
+   * The zones as a dropdown's options : UTC first, then every zone this browser knows.
+   *
+   * Args:
+   *   saved (string): the zone saved ; one this browser does not list (an old name, CET) is offered
+   *     too, so that the dropdown shows it rather than nothing.
+   *
+   * Returns:
+   *   Array: the options, { value, label }.
+   */
+  zoneOptions(saved = '') {
+    const names = ['UTC', saved, ...this.zones()].filter(Boolean);
+    return [...new Set(names)].map((z) => ({ value: z, label: z }));
+  },
+  /**
    * The short name of a zone at a moment : CEST, BST, IST, EDT, UTC, or GMT+9 for a zone no
    * locale names. The moment matters : summer and winter have different names.
    *

@@ -21,6 +21,7 @@ import Profile from '@/lib/Profile';
 import axios from 'axios';
 import { toast } from 'vue-sonner';
 import Helpers from '@/lib/Helpers';
+import Time from '@/lib/Time';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useI18n } from 'vue-i18n';
 import { useRouteTab } from '@/composables/useRouteTab';
@@ -140,8 +141,23 @@ function envOff(e) {
   return false;
 }
 
-// a documented enum becomes a dropdown ; a yes / no reads so, and still sends its own value
+/**
+ * Whether a variable is a time zone, as its documentation says (LOG_TZ).
+ *
+ * Args:
+ *   e (object): the variable.
+ *
+ * Returns:
+ *   boolean: true for a time zone.
+ */
+function envIsZone(e) {
+  return /timezone/i.test(e?.allowed || '');
+}
+
+// a documented enum becomes a dropdown, a time zone one of the zones ; a yes / no reads so, and still
+// sends its own value
 function envOptions(e) {
+  if (envIsZone(e)) return Time.zoneOptions(String(e.value ?? ''));
   const options = Helpers.envAllowedOptions(e?.allowed);
   return (
     options?.map((o) => (o.boolean ? { ...o, label: o.label === 'yes' ? t('common.yes') : t('common.no') } : o)) || null
@@ -438,7 +454,7 @@ onMounted(async () => {
                   <BsInput
                     v-if="envEditable(e)"
                     :isFloating="false"
-                    :icon="e.type === 'number' ? 'hashtag' : 'font'"
+                    :icon="envIsZone(e) ? 'clock' : e.type === 'number' ? 'hashtag' : 'font'"
                     :type="envOptions(e) ? 'select' : e.secret ? 'password' : e.type === 'number' ? 'number' : 'text'"
                     :values="envOptions(e) || []"
                     valueKey="value"
