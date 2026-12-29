@@ -128,7 +128,7 @@ describe("the job files", () => {
     fs.writeFileSync(path.join(root, "site.yml"), "- hosts: web\n");
     const c = await bundleOf(root);
     assert.notEqual(c.hash, a.hash);
-    assert.equal(bundleByHash(c.hash).sha256, c.sha256);
+    assert.equal((await bundleByHash(c.hash)).sha256, c.sha256);
     assert.equal(await bundleOf(path.join(dir, "none")), null);
   });
 

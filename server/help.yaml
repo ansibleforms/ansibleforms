@@ -562,16 +562,6 @@
       database-mode runner - mount the playbooks (`ANSIBLE_PATH`) and repositories (`REPO_PATH`).
       It can be set on the runner page (Connections > Runners > the runner > Settings) ; a value
       there wins over this one.
-  - name: RTE_FILES_MAX_MB
-    version: 7.3.0
-    type: number
-    allowed: a positive integer
-    default: 512
-    short: The largest folder the controller sends a runner
-    hint: "Read by the controller: a bigger playbooks or inventory folder must be mounted on the runner."
-    description: |
-      Read by the controller: a playbooks or inventory folder bigger than this is not sent to a runner
-      with `RTE_FILES=transfer` ; the job fails and says to mount the folder on the runner instead.
   - name: RTE_SPOOL_PATH
     version: 7.3.0
     type: string

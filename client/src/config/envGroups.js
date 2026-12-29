@@ -110,7 +110,6 @@ const JOBS = [
       'LAUNCH_VALIDATION',
       'MASK_EXTRAVARS_REGEX',
       'EXTRAVARS_USER_FIELDS',
-      'RTE_FILES_MAX_MB',
       'REGEX_FILTER_JOB_OUTPUT',
     ],
   },

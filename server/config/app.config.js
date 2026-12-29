@@ -8,23 +8,6 @@ import { normalizeBaseUrl } from "../src/lib/baseurl.js";
 export const DEFAULT_ADMIN_PASSWORD = "AnsibleForms!123";
 
 /**
- * RTE_FILES_MAX_MB : the biggest folder sent to an RTE that has no files of its own
- * (RTE_FILES=transfer), in MB. 512 when unset, not a number, or not above 0 : a typo must never
- * switch the limit off (Number("abc") is NaN, and any size compared with NaN passes).
- *
- * Args:
- *   value (string): the variable.
- *
- * Returns:
- *   number: the limit, in MB.
- */
-export function rteFilesMaxMb(value) {
-  const n = Number(value);
-  if (value === undefined || value === null || String(value).trim() === "" || !Number.isFinite(n) || n <= 0) return 512;
-  return n;
-}
-
-/**
  * AWX_WORKFLOW_POLL_MAX_SECONDS : the longest wait between two polls of a running AWX workflow
  * while none of its nodes changes. 15 when unset or not a number ; at least 1 (every second, the
  * tracker's pace before 7.9.1), at most 300, so a node's end is never seen minutes late.
@@ -250,8 +233,6 @@ var app_config = {
   enableConfigInDatabase: (process.env.ENABLE_CONFIG_IN_DATABASE ?? 0) == 1,
   // the playbook output an RTE stores per stream at most ; the playbook goes on past it
   processMaxBuffer: parseInt(process.env.PROCESS_MAX_BUFFER, 10) || 50 * 1024 * 1024,
-  // the biggest folder (MB) packed for an RTE with RTE_FILES=transfer (lib/jobFiles.js)
-  rteFilesMaxMb: rteFilesMaxMb(process.env.RTE_FILES_MAX_MB),
   adminUsername: process.env.ADMIN_USERNAME || "admin",
   adminPassword: process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD,
   awxApiPrefix: process.env.AWX_API_PREFIX || "/api/v2",

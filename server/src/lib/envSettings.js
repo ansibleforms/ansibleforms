@@ -67,8 +67,7 @@ export const REFUSED = {
 // reported as a fact on the Status page instead.
 // AF_ROLE and RTE_* describe which process this is and where its RTE lives : set in
 // the environment of the container, not edited from inside the app - but RTE_QUEUE_MINUTES, how
-// long the controller's job waits for a busy RTE, and RTE_FILES_MAX_MB, the largest folder it sends
-// an RTE, which the controller reads (Jobs). ANSIBLE_PATH, PROCESS_MAX_BUFFER, CONTROLLER_URL,
+// long the controller's job waits for a busy RTE, which the controller reads (Jobs). ANSIBLE_PATH, PROCESS_MAX_BUFFER, CONTROLLER_URL,
 // CONTROLLER_TLS_VERIFY (APP_URL, APP_TLS_VERIFY before 7.8) and LISTEN_HOST are read by an RTE
 // only : since 7 the controller runs no playbook itself.
 // the MCP server's switch and options (Settings > Connections > MCP) and the chat assistant's
@@ -156,7 +155,6 @@ const LIVE = {
   REST_TIMEOUT_SECONDS: { key: 'restTimeoutSeconds', parse: v => (parseInt(v, 10) > 0 ? parseInt(v, 10) : 60) },
   JQ_TIMEOUT_SECONDS: { key: 'jqTimeoutSeconds', parse: v => (parseInt(v, 10) > 0 ? parseInt(v, 10) : 30) },
   // lib/jobFiles.js reads it on each job it packs files for ; the same fallback as app.config
-  RTE_FILES_MAX_MB: { key: 'rteFilesMaxMb', parse: v => (String(v ?? '').trim() !== '' && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 512) },
   REST_IGNORE_CERTS: { key: 'restIgnoreCerts', parse: v => ['1', 'true', 'yes'].includes(String(v || '').trim().toLowerCase()) },
   // backup.model passes it to every dump and restore it runs ; the same fallback as app.config
   BACKUP_COMMAND_TIMEOUT_SECONDS: { key: 'backupCommandTimeoutSeconds', parse: v => (parseInt(v, 10) > 0 ? parseInt(v, 10) : 3600) },

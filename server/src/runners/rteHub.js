@@ -2178,7 +2178,7 @@ function onFetch(entry, msg) {
  *   Promise<void>
  */
 async function sendFiles(entry, hash) {
-  const b = bundleByHash(hash);
+  const b = await bundleByHash(hash);
   if (!b) {
     entry.session.send({ t: "file", hash, error: "this controller node does not have these files (they changed since): the job is sent again" });
     return;
