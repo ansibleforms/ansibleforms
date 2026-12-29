@@ -15,7 +15,7 @@ test('its tabs, each with its settings, and General without them', async ({ page
   await expect(page.locator('h1, h2, h3, h4').first()).toContainText('Jobs');
   await tabs.filter({ hasText: 'Folders' }).click();
   await expect(page).toHaveURL(/\/settings\/jobs\/folders$/);
-  await expect(page.getByText('FORMS_FOLDER_PATH')).toBeVisible();
+  await expect(page.getByText('Forms folder', { exact: true })).toBeVisible();
 
   await page.locator('a[href$="/settings/security"]').first().click();
   await expect(tabs).toHaveText(['Sign-in', 'Sessions', 'Web', 'Expressions', 'Launches', 'Secrets']);
