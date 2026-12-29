@@ -159,7 +159,8 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EXPLORER_WIDTH, explorerColumns, explorerFolded } from '@/config/fileExplorer';
 import { pageShape } from '@/lib/pageShape';
-import { firstTodayTab, tabsOfDay } from '@/config/settingsTabs';
+import { firstTodayTab, tabsOfPeriod } from '@/config/settingsTabs';
+import { periodFrom } from '@/lib/period';
 import { resolveButton } from '@/lib/titleButtons';
 import { fitListColumns, listColumns, listIsEmpty, listSkeletonRows, listTotal } from '@/lib/listSkeleton';
 import { openingView } from '@/lib/topologyGraph';
@@ -199,9 +200,10 @@ const props = defineProps({
 const todayLook = computed(() => {
   if (!['today', 'summary'].includes(props.shape)) return null;
   const known = listTotal('today/running') !== null;
-  // (another day picked : its counts not known)
-  const isToday = props.shape === 'summary' || !new URLSearchParams(window.location.search).get('day');
-  const tabs = tabsOfDay(isToday)
+  // (another period picked : its counts not known)
+  const key = periodFrom(new URLSearchParams(window.location.search).get('period'));
+  const isToday = key === 'today';
+  const tabs = tabsOfPeriod({ key, current: !key.startsWith('last-') })
     .map((tab) => ({ ...tab, label: t(tab.label), count: isToday ? listTotal(`today/${tab.key}`) : null }))
     .filter((tab) => tab.key !== 'scheduled' || tab.count !== null || !known)
     .map((tab) => ({ ...tab, count: tab.count ?? undefined }));

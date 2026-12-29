@@ -869,7 +869,7 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Samenvatting',
-    description: 'Wat aandacht vraagt, de jobs van vandaag, de laatste dagen en het systeem.',
+    description: 'Wat aandacht vraagt, de jobs van een periode en het systeem.',
     attention: 'Vraagt aandacht',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Geplande jobs vandaag',
@@ -894,13 +894,12 @@ export default {
     diskFull: 'Schijf bijna vol',
     checksWarning: 'Controles met waarschuwing',
     failures: 'Laatste fouten',
-    noFailures: 'Er is geen job mislukt.',
     failedLoad: 'Kan de samenvatting niet laden',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: 'De jobs van een dag: gepland, bezig en hoe de beëindigde afliepen.',
-    // the cards of another day than today
+    description: 'De jobs van een periode: gepland, bezig en hoe de beëindigde afliepen.',
+    // the cards of another period than today
     succeeded: 'Geslaagde jobs',
     failed: 'Mislukte jobs',
     // the line of a tab with nothing in it, by tab
@@ -912,9 +911,9 @@ export default {
       success: 'Er zijn vandaag geen jobs geslaagd.',
       failed: 'Er zijn vandaag geen jobs mislukt.',
     },
-    emptyDay: {
-      success: 'Er is die dag geen job geslaagd.',
-      failed: 'Er is die dag geen job mislukt.',
+    emptyPeriod: {
+      success: 'Er is in deze periode geen job geslaagd.',
+      failed: 'Er is in deze periode geen job mislukt.',
     },
     failedLoad: 'Kan de jobs niet laden',
   },
@@ -1053,9 +1052,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Formulieren',
-    versus: 't.o.v. vorige',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 't.o.v. gisteren',
+      week: 't.o.v. vorige week',
+      'last-week': 't.o.v. de week ervoor',
+      month: 't.o.v. vorige maand',
+      'last-month': 't.o.v. de maand ervoor',
+      day: 't.o.v. {date}',
+    },
     points: '{n} ptn',
-    before: 'Vorige {n} dagen: {value}',
     noPrevious: 'De vorige periode is niet volledig bewaard',
   },
   version: {
@@ -1137,7 +1145,7 @@ export default {
     failedRuns: 'Mislukte runs',
     averageDuration: 'Gemiddelde duur',
     averageWait: 'Gemiddelde wachttijd',
-    perDay: 'Runs per dag',
+    chart: 'Runs',
     succeeded: 'Geslaagd',
     failed: 'Mislukt',
     longest: 'Langste',

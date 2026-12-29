@@ -16,16 +16,17 @@
 /*             the day's number it stands for when that is not    */
 /*             its height (the highest, over the average)         */
 /*      label: String - what it shows                             */
-/*      picked: Date - the day picked, the others dimmed          */
+/*      picked: Date - the day (or hour) picked, the others       */
+/*             dimmed                                             */
 /*      max: Number - the top of the chart (a disk's size) ; none */
 /*             a round number over the highest day                */
 /*      format: Function - a count as it is said (bytes) ; none : */
 /*             a number                                           */
-/*      hours: Boolean - the hours of a day rather than days :    */
-/*             only read, none is picked                          */
+/*      hours: Boolean - the hours of a day rather than days      */
 /*                                                                */
 /*  @emits:                                                       */
-/*      pick (Date) - a day with a bar clicked, or Enter on it    */
+/*      pick (Date) - a day (or an hour) clicked, with a bar or   */
+/*             not, or Enter on it                                */
 /*                                                                */
 /******************************************************************/
 import { computed, ref } from 'vue';
@@ -84,23 +85,26 @@ function readUnder(event) {
   readAt.value = Math.min(props.days.length - 1, Math.max(0, at));
 }
 /**
- * Reads the day before or after the one read ; from none, the last.
+ * Reads the day before or after the one read ; from none, the last with a bar (of today's hours, not
+ * one still to come).
  *
  * Args:
  *   by (number): -1 or 1.
  */
 function readNext(by) {
   const last = props.days.length - 1;
-  readAt.value = readAt.value === null ? last : Math.min(last, Math.max(0, readAt.value + by));
+  const lastBar = props.days.findLastIndex((d) => d.total);
+  readAt.value =
+    readAt.value === null ? (lastBar < 0 ? last : lastBar) : Math.min(last, Math.max(0, readAt.value + by));
 }
 /**
- * Picks the day read, when it has a bar.
+ * Picks the day read : one with nothing too, which the page then says.
  *
  * Args:
- *   event (Event): the click or the key ; a click on a day without a bar goes on, as one outside.
+ *   event (Event): the click or the key ; it goes no further, as one outside undoes the pick.
  */
 function pickRead(event) {
-  if (props.hours || !read.value?.total) return;
+  if (!read.value) return;
   event.stopPropagation();
   emit('pick', read.value.at);
 }
@@ -117,13 +121,14 @@ const spoken = computed(() =>
     <div v-if="parts.length > 1" class="af-days-legend" aria-hidden="true">
       <span v-for="part in parts" :key="part.key"><i :class="PILL[part.tone]"></i>{{ part.label }}</span>
     </div>
-    <div class="af-days-chart" :class="{ 'af-days-hours': hours }">
+    <div class="af-days-chart">
       <div class="af-days-axis" aria-hidden="true">
         <span>{{ number(top) }}</span><span>{{ number(top / 2) }}</span
         ><span>0</span>
       </div>
       <div
         class="af-days-plot"
+        :class="{ 'af-days-many': days.length > 92 }"
         role="group"
         tabindex="0"
         :aria-label="spoken"
@@ -142,7 +147,8 @@ const spoken = computed(() =>
           class="af-days-day"
           :class="{
             'af-days-read': i === readAt,
-            'af-days-some': d.total && !hours,
+            'af-days-some': d.total,
+            'af-days-picked': picked && +picked === +d.at,
             'af-days-dimmed': picked && +picked !== +d.at,
           }"
         >
@@ -229,6 +235,7 @@ i {
 .af-days-plot {
   position: relative;
   display: flex;
+  cursor: pointer;
   border-block: 1px solid var(--bs-border-color);
   background: linear-gradient(var(--bs-border-color), var(--bs-border-color)) center / 100% 1px no-repeat;
 }
@@ -240,13 +247,11 @@ i {
   min-width: 0;
   padding: 0 1px;
 }
-.af-days-some {
-  cursor: pointer;
-}
 .af-days-dimmed .af-days-bar {
   opacity: 0.3;
 }
-.af-days-read {
+.af-days-read,
+.af-days-picked {
   background: color-mix(in srgb, var(--bs-secondary-color) 12%, transparent);
 }
 .af-days-bar {
@@ -255,6 +260,13 @@ i {
   gap: 2px;
   width: 70%;
   max-width: 1.5rem;
+}
+/* (many days : their bars side by side, or none would be seen) */
+.af-days-many .af-days-day {
+  padding: 0;
+}
+.af-days-many .af-days-bar {
+  width: 100%;
 }
 .af-days-bar > div {
   flex-basis: 0;

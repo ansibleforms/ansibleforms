@@ -16,7 +16,10 @@
 /*             percent, for a bar under the number (AppUsageBar), */
 /*             null an empty one, and its level ; warning, what a */
 /*             high one says beside the note, in tone (a class)   */
-/*      days: Number - the period, in days ; none with a note     */
+/*      range: Object - the days it is compared with, { from, to } */
+/*             (lib/period.js periodBefore) ; none with a note    */
+/*      versusWords: String - what it is compared with, in words  */
+/*             (lib/period.js versusText)                         */
 /*      compared: Boolean - whether the period before is known :  */
 /*             a dash with nothing to compare                     */
 /*      kept: Boolean - whether all of that period is kept ; not, */
@@ -30,10 +33,12 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { figureChange } from '@/lib/insights';
+import { rangeText } from '@/lib/period';
 
 const props = defineProps({
   figure: { type: Object, required: true },
-  days: { type: Number, default: 0 },
+  range: { type: Object, default: null },
+  versusWords: { type: String, default: '' },
   compared: { type: Boolean, default: false },
   kept: { type: Boolean, default: false },
 });
@@ -52,7 +57,9 @@ const versus = computed(() => {
           ? `+${props.figure.count}`
           : signed(unit === 'percent' ? { style: 'percent', maximumFractionDigits: props.figure.fine ? 1 : 0 } : {}),
     tone: { good: 'text-success', bad: 'text-danger' }[tone],
-    title: props.figure.beforeTitle || t('insights.before', { n: props.days, value: props.figure.beforeText }),
+    title:
+      props.figure.beforeTitle ||
+      (props.range ? `${rangeText(props.range, locale.value)}: ${props.figure.beforeText}` : null),
   };
 });
 </script>
@@ -79,14 +86,14 @@ const versus = computed(() => {
       >
       <span v-if="versus.change" :title="versus.title"
         ><span class="fw-semibold" :class="versus.tone">{{ versus.change }}</span
-        ><span class="af-insight-versus-words ms-1">{{ t('insights.versus') }}</span></span
+        ><span class="af-insight-versus-words ms-1">{{ versusWords }}</span></span
       >
     </div>
     <!-- since the period before ; a dash when not all of it is kept -->
     <div v-else class="af-insight-versus text-truncate" :title="versus.title">
       <template v-if="versus.change">
         <span class="fw-semibold" :class="versus.tone">{{ versus.change }}</span>
-        <span class="af-insight-versus-words ms-1">{{ t('insights.versus') }}</span>
+        <span class="af-insight-versus-words ms-1">{{ versusWords }}</span>
       </template>
       <span v-else-if="compared" :title="kept ? null : t('insights.noPrevious')">–</span>
     </div>

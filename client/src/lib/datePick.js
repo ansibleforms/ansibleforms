@@ -106,22 +106,6 @@ export function isoDay(pick) {
 }
 
 /**
- * The pick of a day written as isoDay does.
- *
- * Args:
- *   day (string): YYYY-MM-DD.
- *
- * Returns:
- *   object|null: { year, month, day }, null when it is no such day.
- */
-export function pickOfDay(day) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
-  if (!m) return null;
-  const pick = { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
-  return pick.month >= 1 && pick.month <= 12 && samePick(pick, clampPick(pick)) ? pick : null;
-}
-
-/**
  * The period of a pick in the browser's calendar : a year, a month or a day from its first
  * moment to the first moment of the next one, as the instants the server filters on
  * ([from, to)), and its name for a file (2026, 2026-11, 2026-11-14). The local midnights are

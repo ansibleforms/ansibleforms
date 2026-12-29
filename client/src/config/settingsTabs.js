@@ -77,19 +77,18 @@ export const TODAY_TABS = [
 ];
 
 /**
- * The tabs of a day : of another day than today, those of the jobs that ended in it ; the others are
+ * The tabs of a period : of one that is over, those of the jobs that ended in it ; the others are
  * disabled, as what is scheduled, runs or waits is so now.
  *
  * Args:
- *   today (boolean): whether it is today.
+ *   period (object): { key, current } (lib/period.js periodAt).
  *
  * Returns:
  *   Array: the tabs, { key, label, icon, disabled }.
  */
-export function tabsOfDay(today) {
-  return today
-    ? TODAY_TABS
-    : TODAY_TABS.map((x) => (x.dayLabel ? { ...x, label: x.dayLabel } : { ...x, disabled: true }));
+export function tabsOfPeriod({ key, current }) {
+  if (key === 'today') return TODAY_TABS;
+  return TODAY_TABS.map((x) => (x.dayLabel ? { ...x, label: x.dayLabel } : { ...x, disabled: !current }));
 }
 
 /**

@@ -159,13 +159,13 @@ test("a number opens its tab of the day's jobs, and Back returns", async ({ page
   await expect(page).toHaveURL(/\/observability\/summary$/);
 });
 
-test('the last seven days : the chart, the figures against the seven before', async ({ page }) => {
+test('the runs of the period : the chart, the figures against the one before', async ({ page }) => {
   const day = 24 * 60;
   const form = (succeeded, failed) => ({
     ...{ form: 'Deploy', runs: succeeded + failed, succeeded, failed, aborted: 0, rejected: 0, abandoned: 0 },
     ...{ seconds: 60, timed: 1, longest: 60, waited: 0, waits: 0, users: 1, topUser: null, last: ago(60) },
   });
-  await page.route('**/api/v2/system/statistics*', (route) => {
+  await page.route('**/api/v2/system/form-runs*', (route) => {
     const previous = new URL(route.request().url()).searchParams.has('to');
     const hour = { at: new Date().toISOString(), form: 'Deploy', succeeded: 9, failed: 1 };
     return route.fulfill({
@@ -183,11 +183,27 @@ test('the last seven days : the chart, the figures against the seven before', as
     /Success rate\s*90%\s*\+10 pts/,
     /Failed runs\s*1\s*0%/,
   ]);
-  await expect(page.locator('.af-summary .af-days-day')).toHaveCount(7);
-  // a day leads where its title does, to the runs of the same seven days ; nowhere without that page
-  const linked = await page.locator('.af-summary h6 a', { hasText: 'Last 7 days' }).count();
-  await page.locator('.af-summary .af-days-some').click();
-  await expect(page).toHaveURL(linked ? /\/observability\/statistics\?days=7$/ : /\/observability\/summary$/);
+  // today by its hours
+  await expect(page.locator('.af-summary .af-days-day')).toHaveCount(24);
+  await page.locator('select.af-period').selectOption('kept');
+  await expect(page.locator('.af-summary .af-days-day')).not.toHaveCount(24);
+  // a day shows its own numbers and its own failures : read for that day alone
+  const read = page.waitForRequest((r) => /\/system\/summary\?since=/.test(r.url()));
+  await page.locator('.af-summary .af-days-day').last().click();
+  const today = new Date();
+  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString();
+  expect(new URL((await read).url()).searchParams.get('since')).toBe(midnight);
+  await expect(page.locator('.af-summary .af-days-picked')).toHaveCount(1);
+  // another click beside : the period again
+  const again = page.waitForRequest((r) => /\/system\/summary\?since=/.test(r.url()));
+  await page.locator('.af-summary-figures').click();
+  expect(new URL((await again).url()).searchParams.get('since')).not.toBe(midnight);
+  // its title leads to the runs of the same period ; nowhere without that page
+  const title = page.locator('.af-summary h6 a', { hasText: /^\s*Last \d+ days\s*$/ });
+  if (await title.count()) {
+    await title.click();
+    await expect(page).toHaveURL(/\/observability\/form-runs\?period=kept$/);
+  }
 });
 
 test('the runners and the server : a card each, leading to its page', async ({ page }) => {
@@ -257,7 +273,7 @@ test('the last failures : when, which form, why, and their job', async ({ page }
   await expect(page).toHaveURL(/\/jobs\/11$/);
   await serve(page, summary({ failures: [] }));
   await page.goto('/observability/summary');
-  await expect(failures(page)).toHaveText([/No job has failed\./]);
+  await expect(failures(page)).toHaveText([/No jobs failed in this period\./]);
 });
 
 test('the search keeps what has the text typed, in every part', async ({ page }) => {

@@ -1,20 +1,20 @@
 /******************************************************************/
 /*                                                                */
-/*  Today's jobs, as the Summary and the Jobs page of the         */
-/*  Observability show them : how many are scheduled for the rest */
-/*  of the day, run, are paused or wait for approval now, and     */
-/*  ended well or not. Read as the page opens, again when a job,  */
+/*  The jobs of a period, today's first, as the Summary and the   */
+/*  Jobs page of the Observability show them : how many are       */
+/*  scheduled for the rest of today, run, are paused or wait for  */
+/*  approval now, and ended well or not. Read as the page opens, again when a job,  */
 /*  a runner or a repository changes, and every half a minute     */
 /*  while the page is seen.                                       */
 /*                                                                */
 /******************************************************************/
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import axios from 'axios';
 import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
-import { tabsOfDay } from '@/config/settingsTabs';
+import { tabsOfPeriod } from '@/config/settingsTabs';
 import { rememberListTotal } from '@/lib/listSkeleton';
 import { mayOpen } from '@/lib/routePermission';
 import { useLiveEvent } from '@/composables/useLiveEvent';
@@ -27,26 +27,25 @@ const CHECKING_MS = 2000;
 const JUST_READ_MS = 5000;
 
 /**
- * Reads today's jobs and the summary they come with.
+ * Reads the jobs of a period and the summary they come with.
  *
  * Args:
  *   options (object): { failedText, () => what is said when it cannot be read ; onRead, (refresh) =>
- *     what else the page reads at each reading, not waited for ; day, a ref : another day than today, as
- *     { from, to } (ISO), null for today }.
+ *     what else the page reads at each reading, not waited for ; period, a ref : the one shown (usePeriod) }.
  *
  * Returns:
  *   object: authenticated ; summary (GET /api/v2/system/summary, null until read) ; now (when that
  *     was) ; scheduled (the runs ahead, one each) ; tiles (a card each : { key, label, icon, total, disabled }, those
  *     disabled without a total) ;
- *     ready (all of it read) ; isToday (whether what is shown is today's) ; load (refresh => reads it again now).
+ *     ready (all of it read) ; shownPeriod (the one what is shown is of) ; load (refresh => reads it again now).
  */
-export function useToday({ failedText, onRead = () => {}, day = ref(null) }) {
+export function useToday({ failedText, onRead = () => {}, period }) {
   const { t } = useI18n();
   const store = useAppStore();
   const authenticated = ref(false);
   const summary = ref(null);
-  // of the day shown : another one picked, the last one's stay until it is read
-  const isToday = ref(!day.value);
+  // another one picked, the last one's stay until it is read
+  const shownPeriod = shallowRef(period.value);
   // when it was last read : the runs ahead are those after it
   const now = ref(new Date());
 
@@ -63,27 +62,26 @@ export function useToday({ failedText, onRead = () => {}, day = ref(null) }) {
    *
    * Args:
    *   refresh (boolean): asked with the Refresh button : a failure is said again.
+   *   other (boolean): another period is, which the page's own reads follow by themselves.
    */
-  async function load(refresh = false) {
+  async function load(refresh = false, other = false) {
     clearTimeout(timer);
     const mine = ++asked;
     if (!document.hidden) {
       readAt = Date.now();
       // the schedules and the page's own beside it : not waited for
-      const other = day.value;
-      const schedules = other ? null : loadSchedules(refresh);
-      onRead(refresh);
+      const wanted = period.value;
+      const schedules = wanted.current ? loadSchedules(refresh) : null;
+      if (!other) onRead(refresh);
       try {
-        // today as the user's clock has it
-        const since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
-        const res = await axios.get('/api/v2/system/summary', {
-          params: other ? { since: other.from, until: other.to } : { since },
-        });
-        // (back to today : its cards all at once)
-        if (!other && !isToday.value) await schedules;
+        // the days as the user's clock has them ; one that is over has an end
+        const until = wanted.current ? undefined : wanted.until.toISOString();
+        const res = await axios.get('/api/v2/system/summary', { params: { since: wanted.from.toISOString(), until } });
+        // (back from one that is over : its cards all at once)
+        if (wanted.current && !shownPeriod.value.current) await schedules;
         if (mine !== asked || gone) return;
         summary.value = res.data.result ?? res.data;
-        isToday.value = !other;
+        shownPeriod.value = wanted;
         now.value = new Date();
         failed = false;
       } catch (err) {
@@ -93,8 +91,8 @@ export function useToday({ failedText, onRead = () => {}, day = ref(null) }) {
       }
     }
     if (gone || mine !== asked) return;
-    // (another day is over : read once)
-    if (day.value) return;
+    // (one that is over : read once)
+    if (!period.value.current) return;
     timer = setTimeout(() => load(), summary.value?.runners?.checking ? CHECKING_MS : READ_MS);
   }
 
@@ -131,7 +129,7 @@ export function useToday({ failedText, onRead = () => {}, day = ref(null) }) {
   // that one will do ────
   let soon = null;
   function changed() {
-    if (!summary.value || soon || day.value) return;
+    if (!summary.value || soon || !period.value.current) return;
     soon = setTimeout(() => {
       soon = null;
       load();
@@ -146,7 +144,7 @@ export function useToday({ failedText, onRead = () => {}, day = ref(null) }) {
     authenticated.value = !!(await Profile.load());
     if (authenticated.value && !gone) await load();
   });
-  watch(day, () => authenticated.value && load(true));
+  watch(period, () => authenticated.value && load(true, true));
   onBeforeUnmount(() => {
     gone = true;
     clearTimeout(timer);
@@ -157,7 +155,7 @@ export function useToday({ failedText, onRead = () => {}, day = ref(null) }) {
   // (the schedules only for who may see them)
   const tiles = computed(() =>
     summary.value
-      ? tabsOfDay(isToday.value)
+      ? tabsOfPeriod(shownPeriod.value)
           .filter((x) => x.key !== 'scheduled' || seesSchedules.value)
           .map((x) => ({
             ...x,
@@ -167,12 +165,14 @@ export function useToday({ failedText, onRead = () => {}, day = ref(null) }) {
       : [],
   );
   // drawn once the schedules are read too, so no card moves
-  const ready = computed(() => !!summary.value && (!isToday.value || !seesSchedules.value || !!runsAhead.value));
+  const ready = computed(
+    () => !!summary.value && (!shownPeriod.value.current || !seesSchedules.value || !!runsAhead.value),
+  );
   // their grey copy the next time (AppSkeleton) : those shown, each with its count
   watch(
-    () => ready.value && isToday.value && tiles.value.map((x) => [x.key, x.total]),
+    () => ready.value && shownPeriod.value.key === 'today' && tiles.value.map((x) => [x.key, x.total]),
     (counts) => counts && counts.forEach(([key, total]) => rememberListTotal(`today/${key}`, total)),
   );
 
-  return { authenticated, summary, now, scheduled, tiles, ready, isToday, load };
+  return { authenticated, summary, now, scheduled, tiles, ready, shownPeriod, load };
 }

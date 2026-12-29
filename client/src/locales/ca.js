@@ -869,7 +869,7 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resum',
-    description: "El que requereix atenció, les tasques d'avui, els últims dies i el sistema.",
+    description: "El que requereix atenció, les tasques d'un període i el sistema.",
     attention: 'Cal atenció',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Tasques per avui',
@@ -894,13 +894,12 @@ export default {
     diskFull: 'Disc gairebé ple',
     checksWarning: 'Comprovacions amb avís',
     failures: 'Últims errors',
-    noFailures: 'Cap tasca ha fallat.',
     failedLoad: "No s'ha pogut carregar el resum",
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: "Les tasques d'un dia: programades, en curs i com han anat les acabades.",
-    // the cards of another day than today
+    description: "Les tasques d'un període: programades, en curs i com han anat les acabades.",
+    // the cards of another period than today
     succeeded: 'Tasques correctes',
     failed: 'Tasques fallides',
     // the line of a tab with nothing in it, by tab
@@ -912,9 +911,9 @@ export default {
       success: 'Avui no ha acabat bé cap tasca.',
       failed: 'Avui no ha fallat cap tasca.',
     },
-    emptyDay: {
-      success: 'Aquell dia no va acabar bé cap tasca.',
-      failed: 'Aquell dia no va fallar cap tasca.',
+    emptyPeriod: {
+      success: 'En aquest període no va acabar bé cap tasca.',
+      failed: 'En aquest període no va fallar cap tasca.',
     },
     failedLoad: "No s'han pogut carregar les tasques",
   },
@@ -1053,9 +1052,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Tasques',
     forms: 'Formularis',
-    versus: 'vs anterior',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ahir',
+      week: 'vs setmana passada',
+      'last-week': 'vs setmana anterior',
+      month: 'vs mes passat',
+      'last-month': 'vs mes anterior',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: '{n} dies anteriors: {value}',
     noPrevious: 'El període anterior no es conserva sencer',
   },
   version: {
@@ -1137,7 +1145,7 @@ export default {
     failedRuns: 'Execucions fallides',
     averageDuration: 'Durada mitjana',
     averageWait: 'Espera mitjana',
-    perDay: 'Execucions per dia',
+    chart: 'Execucions',
     succeeded: 'Correctes',
     failed: 'Fallides',
     longest: 'La més llarga',

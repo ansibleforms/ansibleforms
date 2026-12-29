@@ -284,7 +284,7 @@ for (const [path, open] of [
     expect(Math.max(...moved)).toBeLessThanOrEqual(2);
   });
 
-test('another day : its jobs that ended, the cards of today only disabled', async ({ page }) => {
+test('last week : its jobs that ended, the cards of the present disabled', async ({ page }) => {
   const asked = [];
   await page.route('**/api/v2/system/summary*', (route) => {
     const query = new URL(route.request().url()).searchParams;
@@ -302,15 +302,13 @@ test('another day : its jobs that ended, the cards of today only disabled', asyn
   });
   await page.goto('/observability/jobs');
   await expect(page.locator('a.af-today-tile')).toHaveCount(6);
-  // the years since the oldest job
-  const year = page.getByLabel('Year');
-  const now = new Date().getFullYear();
-  await expect(year.locator('option')).toHaveText(Array.from({ length: now - 2023 }, (_, i) => String(now - i)));
-  await year.selectOption('2025');
-  await page.getByLabel('Month').selectOption({ label: 'March' });
-  await page.getByLabel('Day', { exact: true }).selectOption('9');
-  await expect(page).toHaveURL(/\/observability\/jobs\?day=2025-03-09$/);
-  expect(asked.at(-1)).toEqual([new Date(2025, 2, 9).toISOString(), new Date(2025, 2, 10).toISOString()]);
+  await page.locator('select.af-period').selectOption('last-week');
+  await expect(page).toHaveURL(/\/observability\/jobs\?period=last-week$/);
+  // from its Monday to this week's
+  const now = new Date();
+  const monday = (weeks) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) - 7 * weeks).toISOString();
+  await expect.poll(() => asked.at(-1)).toEqual([monday(1), monday(0)]);
   await expect(page.locator('.af-today-tile')).toHaveText([
     /scheduled for today\s*–/,
     /Running jobs\s*–/,
@@ -321,26 +319,23 @@ test('another day : its jobs that ended, the cards of today only disabled', asyn
   ]);
   await expect(page.locator('.af-today-disabled')).toHaveCount(4);
   await expect(page.locator('.af-today-tables a.nav-link.disabled')).toHaveCount(4);
-  // a card keeps the day, so does a reload
+  // a card keeps the period, so does a reload
   await tile(page, 'Failed jobs').click();
-  await expect(page).toHaveURL(/\/jobs\/failed\?day=2025-03-09$/);
+  await expect(page).toHaveURL(/\/jobs\/failed\?period=last-week$/);
   await page.reload();
   await expect(rowsOf(page)).toHaveText([/Old one/]);
   await tab(page, 'Successful jobs').click();
-  await expect(page.locator('.af-today-tables')).toContainText('No jobs succeeded that day.');
+  await expect(page.locator('.af-today-tables')).toContainText('No jobs succeeded in this period.');
   // the address of a tab it does not have : the first it has
-  await page.goto('/observability/jobs/running?day=2025-03-09');
+  await page.goto('/observability/jobs/running?period=last-week');
   await expect(page.locator('.af-today-tile.active')).toContainText('Successful jobs');
 });
 
 test('back to today : all its cards again', async ({ page }) => {
   await serve(page, summary());
-  await page.goto('/observability/jobs?day=2020-02-01');
+  await page.goto('/observability/jobs?period=last-month');
   await expect(page.locator('.af-today-disabled')).toHaveCount(4);
-  const today = new Date();
-  await page.getByLabel('Year').selectOption(String(today.getFullYear()));
-  await page.getByLabel('Month').selectOption(String(today.getMonth() + 1));
-  await page.getByLabel('Day', { exact: true }).selectOption(String(today.getDate()));
+  await page.locator('select.af-period').selectOption('today');
   await expect(page).toHaveURL(/\/observability\/jobs$/);
   await expect(page.locator('a.af-today-tile')).toHaveCount(6);
   await expect(tile(page, 'Jobs scheduled for today')).toContainText('2');

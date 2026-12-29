@@ -1,7 +1,7 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  AppTodayTiles : today's jobs in numbers, a card for each      */
+/*  AppTodayTiles : a period's jobs in numbers, a card for each   */
 /*  thing followed, in its status's colour. Each opens its tab of */
 /*  the Jobs page of the Observability.                           */
 /*                                                                */
@@ -15,14 +15,14 @@
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute } from 'vue-router';
 
-const props = defineProps({
+defineProps({
   tiles: { type: Array, required: true },
   active: { type: String, default: '' },
 });
 const route = useRoute();
 const { locale } = useI18n();
 /**
- * Where a card leads : its tab, of the day picked when on that page.
+ * Where a card leads : its tab, of the same period.
  *
  * Args:
  *   x (object): the card.
@@ -32,14 +32,14 @@ const { locale } = useI18n();
  */
 const linkOf = (x) => ({
   path: `/observability/jobs/${x.key}`,
-  query: props.active ? { day: route.query.day } : {},
+  query: { period: route.query.period },
 });
 const number = (n) => new Intl.NumberFormat(locale.value).format(n);
 </script>
 
 <template>
   <div class="af-today-tiles">
-    <!-- (from one tab to another the address is replaced : back leaves the page ; the day picked stays) -->
+    <!-- (from one tab to another the address is replaced : back leaves the page ; the period stays) -->
     <component
       :is="x.disabled ? 'div' : RouterLink"
       v-for="x in tiles"

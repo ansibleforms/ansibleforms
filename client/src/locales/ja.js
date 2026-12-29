@@ -861,7 +861,7 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: '概要',
-    description: '要対応の項目、今日のジョブ、直近の実行、システムの状態を一覧できます。',
+    description: '要対応の項目、期間内のジョブ、システムの状態を一覧できます。',
     attention: '要対応',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: '今日の予定ジョブ',
@@ -886,13 +886,12 @@ export default {
     diskFull: 'ディスクの空きがわずかです',
     checksWarning: '警告のあるチェック',
     failures: '最近の失敗',
-    noFailures: '失敗したジョブはありません。',
     failedLoad: '概要を読み込めませんでした',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: '1 日のジョブの予定、実行状況、終了したジョブの結果です。',
-    // the cards of another day than today
+    description: '期間内のジョブの予定、実行状況、終了したジョブの結果です。',
+    // the cards of another period than today
     succeeded: '成功したジョブ',
     failed: '失敗したジョブ',
     // the line of a tab with nothing in it, by tab
@@ -904,9 +903,9 @@ export default {
       success: '今日成功したジョブはありません。',
       failed: '今日失敗したジョブはありません。',
     },
-    emptyDay: {
-      success: 'この日に成功したジョブはありません。',
-      failed: 'この日に失敗したジョブはありません。',
+    emptyPeriod: {
+      success: 'この期間に成功したジョブはありません。',
+      failed: 'この期間に失敗したジョブはありません。',
     },
     failedLoad: 'ジョブを読み込めませんでした',
   },
@@ -1045,9 +1044,18 @@ export default {
     hosts: 'ホスト',
     jobs: 'ジョブ',
     forms: 'フォーム',
-    versus: '前期間比',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '昨日比',
+      week: '先週比',
+      'last-week': '前の週比',
+      month: '先月比',
+      'last-month': '前の月比',
+      day: '{date}比',
+    },
     points: '{n} ポイント',
-    before: '前の {n} 日間: {value}',
     noPrevious: '前の期間のデータがすべては残っていません',
   },
   version: {
@@ -1129,7 +1137,7 @@ export default {
     failedRuns: '失敗した実行',
     averageDuration: '平均所要時間',
     averageWait: '平均待ち時間',
-    perDay: '1 日あたりの実行回数',
+    chart: '実行回数',
     succeeded: '成功',
     failed: '失敗',
     longest: '最長',

@@ -11,7 +11,7 @@ import summaryController from '../../controllers/v2/summary.controller.js';
 // changed too, keep the settings' guard (system.routes.js).
 
 // the runs of the last days and how they ended, by hour and form
-router.get('/statistics', insightsController.statistics);
+router.get('/form-runs', insightsController.formRuns);
 // the instance at a glance (Observability > Overview > Summary)
 router.get('/summary', summaryController.get);
 // what the server uses of its processor, memory and disk (Observability > Overview > Resources)

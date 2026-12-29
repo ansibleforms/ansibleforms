@@ -869,7 +869,7 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resumen',
-    description: 'Lo que requiere atención, los jobs de hoy, los últimos días y el sistema.',
+    description: 'Lo que requiere atención, los jobs de un periodo y el sistema.',
     attention: 'Requiere atención',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Jobs previstos para hoy',
@@ -894,13 +894,12 @@ export default {
     diskFull: 'Disco casi lleno',
     checksWarning: 'Comprobaciones con aviso',
     failures: 'Últimos fallos',
-    noFailures: 'Ningún job ha fallado.',
     failedLoad: 'No se pudo cargar el resumen',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: 'Los jobs de un día: programados, en curso y cómo acabaron los terminados.',
-    // the cards of another day than today
+    description: 'Los jobs de un periodo: programados, en curso y cómo acabaron los terminados.',
+    // the cards of another period than today
     succeeded: 'Jobs correctos',
     failed: 'Jobs fallidos',
     // the line of a tab with nothing in it, by tab
@@ -912,9 +911,9 @@ export default {
       success: 'Hoy no ha terminado bien ningún job.',
       failed: 'Hoy no ha fallado ningún job.',
     },
-    emptyDay: {
-      success: 'Ningún job terminó bien ese día.',
-      failed: 'Ningún job falló ese día.',
+    emptyPeriod: {
+      success: 'Ningún job terminó bien en este periodo.',
+      failed: 'Ningún job falló en este periodo.',
     },
     failedLoad: 'No se pudieron cargar los jobs',
   },
@@ -1053,9 +1052,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Trabajos',
     forms: 'Formularios',
-    versus: 'vs anterior',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ayer',
+      week: 'vs semana pasada',
+      'last-week': 'vs semana anterior',
+      month: 'vs mes pasado',
+      'last-month': 'vs mes anterior',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: '{n} días anteriores: {value}',
     noPrevious: 'El período anterior no se conserva completo',
   },
   version: {
@@ -1137,7 +1145,7 @@ export default {
     failedRuns: 'Ejecuciones fallidas',
     averageDuration: 'Duración media',
     averageWait: 'Espera media',
-    perDay: 'Ejecuciones por día',
+    chart: 'Ejecuciones',
     succeeded: 'Correctas',
     failed: 'Fallidas',
     longest: 'La más larga',

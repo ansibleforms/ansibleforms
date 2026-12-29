@@ -869,7 +869,7 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Podsumowanie',
-    description: 'Co wymaga uwagi, dzisiejsze zadania, ostatnie dni i stan systemu.',
+    description: 'Co wymaga uwagi, zadania z danego okresu i stan systemu.',
     attention: 'Wymaga uwagi',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Zadania na dziś',
@@ -894,13 +894,12 @@ export default {
     diskFull: 'Dysk prawie pełny',
     checksWarning: 'Kontrole z ostrzeżeniem',
     failures: 'Ostatnie błędy',
-    noFailures: 'Żadne zadanie nie zakończyło się błędem.',
     failedLoad: 'Nie udało się wczytać podsumowania',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: 'Zadania z danego dnia: zaplanowane, w toku i wyniki zakończonych.',
-    // the cards of another day than today
+    description: 'Zadania z danego okresu: zaplanowane, w toku i wyniki zakończonych.',
+    // the cards of another period than today
     succeeded: 'Udane zadania',
     failed: 'Nieudane zadania',
     // the line of a tab with nothing in it, by tab
@@ -912,9 +911,9 @@ export default {
       success: 'Dzisiaj żadne zadanie nie zakończyło się pomyślnie.',
       failed: 'Dzisiaj żadne zadanie nie zakończyło się błędem.',
     },
-    emptyDay: {
-      success: 'Tego dnia żadne zadanie się nie powiodło.',
-      failed: 'Tego dnia żadne zadanie nie zakończyło się błędem.',
+    emptyPeriod: {
+      success: 'W tym okresie żadne zadanie się nie powiodło.',
+      failed: 'W tym okresie żadne zadanie nie zakończyło się błędem.',
     },
     failedLoad: 'Nie udało się wczytać zadań',
   },
@@ -1053,9 +1052,18 @@ export default {
     hosts: 'Hosty',
     jobs: 'Zadania',
     forms: 'Formularze',
-    versus: 'vs poprzednio',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs wczoraj',
+      week: 'vs zeszły tydzień',
+      'last-week': 'vs tydzień wcześniej',
+      month: 'vs zeszły miesiąc',
+      'last-month': 'vs miesiąc wcześniej',
+      day: 'vs {date}',
+    },
     points: '{n} pkt',
-    before: 'Poprzednie {n} dni: {value}',
     noPrevious: 'Poprzedni okres nie jest w pełni zachowany',
   },
   version: {
@@ -1137,7 +1145,7 @@ export default {
     failedRuns: 'Nieudane uruchomienia',
     averageDuration: 'Średni czas trwania',
     averageWait: 'Średnie oczekiwanie',
-    perDay: 'Uruchomienia dziennie',
+    chart: 'Uruchomienia',
     succeeded: 'Udane',
     failed: 'Nieudane',
     longest: 'Najdłuższe',

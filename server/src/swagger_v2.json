@@ -4168,12 +4168,12 @@
         }
       }
     },
-    "/system/statistics": {
+    "/system/form-runs": {
       "get": {
         "tags": [
           "system"
         ],
-        "summary": "The runs of a period (Statistics page)",
+        "summary": "The runs of a period (Form runs page)",
         "description": "The main jobs that ended: by hour and form, and by form. Only the jobs the caller may see count. Requires settings access or showObservability.",
         "security": [
           {
@@ -4685,7 +4685,7 @@
           "system"
         ],
         "summary": "The instance at a glance (Summary page)",
-        "description": "The jobs of today, the last jobs that failed, and the runners, the repositories and the disk when they need attention. The jobs are those the caller may see. Requires settings access or showObservability.",
+        "description": "The jobs of today or of a period, the last of them that failed, and the runners, the repositories and the disk when they need attention. The jobs are those the caller may see. Requires settings access or showObservability.",
         "security": [
           {
             "bearerAuth": []
@@ -4699,7 +4699,7 @@
               "type": "string",
               "format": "date-time"
             },
-            "description": "When the day of the user started ; the last 24 hours without it, or when it is not within the last day"
+            "description": "When the period starts (the user's day, or a longer one) ; the last 24 hours without it, or when it is not within the last year"
           },
           {
             "in": "query",
@@ -4708,7 +4708,7 @@
               "type": "string",
               "format": "date-time"
             },
-            "description": "When that day ended, for another day than today (since is required then, a day before it at most) : only the jobs that ended in it, the other parts null"
+            "description": "When a period that is over ended (since is required then, a year before it at most) : only the jobs that ended in it, none running, paused or waiting"
           }
         ],
         "responses": {
@@ -4722,7 +4722,7 @@
                     "since": {
                       "type": "string",
                       "format": "date-time",
-                      "description": "When today starts"
+                      "description": "When the period starts"
                     },
                     "kept": {
                       "type": "string",
@@ -7076,6 +7076,16 @@
                     "logTz": {
                       "type": "string",
                       "description": "Application timezone (LOG_TZ)"
+                    },
+                    "keptDays": {
+                      "type": "object",
+                      "description": "How many days the Observability pages have something of : the jobs, the audit log, the server log and the usage ; 0 is for ever",
+                      "properties": {
+                        "jobs": { "type": "integer" },
+                        "audit": { "type": "integer" },
+                        "log": { "type": "integer" },
+                        "usage": { "type": "integer" }
+                      }
                     },
                     "storedJobUnusedDays": {
                       "type": "integer",

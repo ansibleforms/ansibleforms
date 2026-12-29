@@ -871,7 +871,7 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Résumé',
-    description: 'Ce qui demande votre attention, les jobs du jour, les derniers jours et le système.',
+    description: "Ce qui demande votre attention, les jobs d'une période et le système.",
     attention: 'Requiert une attention',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: "Jobs prévus aujourd'hui",
@@ -896,13 +896,12 @@ export default {
     diskFull: 'Disque presque plein',
     checksWarning: 'Vérifications avec avertissement',
     failures: 'Derniers échecs',
-    noFailures: "Aucun job n'a échoué.",
     failedLoad: 'Impossible de charger le résumé',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: "Les jobs d'un jour : planifiés, en cours, et le résultat de ceux terminés.",
-    // the cards of another day than today
+    description: "Les jobs d'une période : planifiés, en cours, et le résultat de ceux terminés.",
+    // the cards of another period than today
     succeeded: 'Jobs réussis',
     failed: 'Jobs en échec',
     // the line of a tab with nothing in it, by tab
@@ -914,9 +913,9 @@ export default {
       success: "Aucun job n'a réussi aujourd'hui.",
       failed: "Aucun job n'a échoué aujourd'hui.",
     },
-    emptyDay: {
-      success: "Aucun job n'a réussi ce jour-là.",
-      failed: "Aucun job n'a échoué ce jour-là.",
+    emptyPeriod: {
+      success: "Aucun job n'a réussi sur cette période.",
+      failed: "Aucun job n'a échoué sur cette période.",
     },
     failedLoad: 'Échec du chargement des jobs',
   },
@@ -1055,9 +1054,18 @@ export default {
     hosts: 'Hôtes',
     jobs: 'Jobs',
     forms: 'Formulaires',
-    versus: 'vs précédent',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what} : {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs hier',
+      week: 'vs semaine passée',
+      'last-week': "vs semaine d'avant",
+      month: 'vs mois passé',
+      'last-month': "vs mois d'avant",
+      day: 'vs le {date}',
+    },
     points: '{n} pts',
-    before: '{n} jours précédents : {value}',
     noPrevious: "La période précédente n'est pas conservée en entier",
   },
   version: {
@@ -1139,7 +1147,7 @@ export default {
     failedRuns: 'Exécutions en échec',
     averageDuration: 'Durée moyenne',
     averageWait: 'Attente moyenne',
-    perDay: 'Exécutions par jour',
+    chart: 'Exécutions',
     succeeded: 'Réussies',
     failed: 'En échec',
     longest: 'La plus longue',

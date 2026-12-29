@@ -851,7 +851,7 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: '摘要',
-    description: '需要关注的事项、今日作业、最近几天的运行以及系统状态一览。',
+    description: '需要关注的事项、所选时段的作业以及系统状态一览。',
     attention: '需要关注',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: '今日计划的作业',
@@ -876,13 +876,12 @@ export default {
     diskFull: '磁盘即将用满',
     checksWarning: '有警告的检查',
     failures: '最近的失败',
-    noFailures: '没有失败的作业。',
     failedLoad: '加载摘要失败',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: '某一天的作业：已计划的、正在运行的以及已结束作业的结果。',
-    // the cards of another day than today
+    description: '某一时段的作业：已计划的、正在运行的以及已结束作业的结果。',
+    // the cards of another period than today
     succeeded: '成功的作业',
     failed: '失败的作业',
     // the line of a tab with nothing in it, by tab
@@ -894,9 +893,9 @@ export default {
       success: '今天没有成功的作业。',
       failed: '今天没有失败的作业。',
     },
-    emptyDay: {
-      success: '当天没有成功的作业。',
-      failed: '当天没有失败的作业。',
+    emptyPeriod: {
+      success: '该时段没有成功的作业。',
+      failed: '该时段没有失败的作业。',
     },
     failedLoad: '加载作业失败',
   },
@@ -1034,9 +1033,18 @@ export default {
     hosts: '主机',
     jobs: '作业',
     forms: '表单',
-    versus: '较上期',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '较昨天',
+      week: '较上周',
+      'last-week': '较前一周',
+      month: '较上月',
+      'last-month': '较前一个月',
+      day: '较{date}',
+    },
     points: '{n} 个百分点',
-    before: '前 {n} 天：{value}',
     noPrevious: '上一时段的数据未完整保留',
   },
   version: {
@@ -1117,7 +1125,7 @@ export default {
     failedRuns: '失败的运行',
     averageDuration: '平均耗时',
     averageWait: '平均等待',
-    perDay: '每日运行次数',
+    chart: '运行次数',
     succeeded: '成功',
     failed: '失败',
     longest: '最长耗时',

@@ -871,7 +871,7 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Zusammenfassung',
-    description: 'Was Aufmerksamkeit braucht, die Jobs von heute, die letzten Tage und das System.',
+    description: 'Was Aufmerksamkeit braucht, die Jobs eines Zeitraums und das System.',
     attention: 'Erfordert Aufmerksamkeit',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Für heute geplante Jobs',
@@ -896,13 +896,12 @@ export default {
     diskFull: 'Festplatte fast voll',
     checksWarning: 'Prüfungen mit Warnung',
     failures: 'Letzte Fehlschläge',
-    noFailures: 'Kein Job ist fehlgeschlagen.',
     failedLoad: 'Die Zusammenfassung konnte nicht geladen werden',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: 'Die Jobs eines Tages: geplant, laufend und wie die beendeten ausgingen.',
-    // the cards of another day than today
+    description: 'Die Jobs eines Zeitraums: geplant, laufend und wie die beendeten ausgingen.',
+    // the cards of another period than today
     succeeded: 'Erfolgreiche Jobs',
     failed: 'Fehlgeschlagene Jobs',
     // the line of a tab with nothing in it, by tab
@@ -914,9 +913,9 @@ export default {
       success: 'Heute war kein Job erfolgreich.',
       failed: 'Heute ist kein Job fehlgeschlagen.',
     },
-    emptyDay: {
-      success: 'An diesem Tag war kein Job erfolgreich.',
-      failed: 'An diesem Tag ist kein Job fehlgeschlagen.',
+    emptyPeriod: {
+      success: 'In diesem Zeitraum war kein Job erfolgreich.',
+      failed: 'In diesem Zeitraum ist kein Job fehlgeschlagen.',
     },
     failedLoad: 'Die Jobs konnten nicht geladen werden',
   },
@@ -1055,9 +1054,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Formulare',
-    versus: 'ggü. vorher',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'ggü. gestern',
+      week: 'ggü. Vorwoche',
+      'last-week': 'ggü. Woche davor',
+      month: 'ggü. Vormonat',
+      'last-month': 'ggü. Monat davor',
+      day: 'ggü. {date}',
+    },
     points: '{n} PP',
-    before: 'Vorige {n} Tage: {value}',
     noPrevious: 'Der vorige Zeitraum ist nicht vollständig erhalten',
   },
   version: {
@@ -1139,7 +1147,7 @@ export default {
     failedRuns: 'Fehlgeschlagene Läufe',
     averageDuration: 'Mittlere Dauer',
     averageWait: 'Mittlere Wartezeit',
-    perDay: 'Läufe pro Tag',
+    chart: 'Läufe',
     succeeded: 'Erfolgreich',
     failed: 'Fehlgeschlagen',
     longest: 'Längste',

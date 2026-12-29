@@ -28,7 +28,7 @@ export const read = (describe, failed, kept = keptSince) => async function (req,
   }
 };
 
-// GET /api/v2/system/statistics : the runs, how many succeeded and how long they took, by form
-const statistics = read(describeStatistics, 'health.failedStatistics');
+// GET /api/v2/system/form-runs : the runs, how many succeeded and how long they took, by form
+const formRuns = read(describeStatistics, 'health.failedStatistics');
 
-export default { statistics };
+export default { formRuns };

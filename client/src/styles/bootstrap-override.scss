@@ -682,6 +682,11 @@ textarea:focus::placeholder {
 .af-title-controls > :has(.af-search) > .af-date-pick {
   order: -2;
 }
+// an Observability page's period (AppPeriodSelect), and its placeholder : before the search
+.af-title-controls .af-period {
+  order: -2;
+  flex: 0 0 auto;
+}
 // a page's filters drawn grey (AppPageSkeleton, the Server log's day then its search) : in their
 // order, the search where it is among them, not first nor pushing the rest away
 .af-title-controls .af-filter-group .af-sk-search {

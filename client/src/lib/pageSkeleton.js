@@ -222,9 +222,8 @@ function logFilters(locale) {
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   status: ['search', 'refreshStatus'],
-  // the Jobs of today (its day and search at the row's left, as the server log's)
-  'observability/jobs': ['refreshStatus'],
-  summary: ['search', 'refreshStatus'],
+  'observability/jobs': ['period:jobs', 'search', 'refreshStatus'],
+  summary: ['period:jobs', 'search', 'refreshStatus'],
   resources: ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
   defaults: ['search', SAVE],
@@ -344,10 +343,7 @@ function settingsPage(words, path, section, t, locale) {
     tabActive: Math.max(0, openAt),
     buttons: tabList || SETTINGS_CONTROLS[page] || null,
     // the server log's day and search, at the row's left
-    filters:
-      !tabList && ['server-log', 'observability/jobs'].includes(page)
-        ? logFilters(typeof locale === 'string' ? locale : locale?.value)
-        : null,
+    filters: !tabList && page === 'server-log' ? logFilters(typeof locale === 'string' ? locale : locale?.value) : null,
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],
     bare: !!SETTINGS_SHAPES[page]?.bare,
     // the server log fills the window, its card the scrolling pane ; the topology, its graph,

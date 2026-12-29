@@ -859,7 +859,7 @@ export default {
   // Observability > Overview > Summary (pages/admin/summary.vue)
   summaryPage: {
     title: 'Summary',
-    description: "What needs attention, today's jobs, the last days and the system at a glance.",
+    description: 'What needs attention, the jobs of a period and the system at a glance.',
     attention: 'Needs attention',
     // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Jobs scheduled for today',
@@ -884,13 +884,12 @@ export default {
     diskFull: 'Disk almost full',
     checksWarning: 'Checks with a warning',
     failures: 'Latest failures',
-    noFailures: 'No job has failed.',
     failedLoad: 'Failed to load the summary',
   },
   // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
   todayPage: {
-    description: 'The jobs of a day: scheduled, running now, and how those that ended went.',
-    // the cards of another day than today
+    description: 'The jobs of a period: scheduled, running now, and how those that ended went.',
+    // the cards of another period than today
     succeeded: 'Successful jobs',
     failed: 'Failed jobs',
     // the line of a tab with nothing in it, by tab
@@ -902,9 +901,9 @@ export default {
       success: 'No jobs have succeeded today.',
       failed: 'No jobs have failed today.',
     },
-    emptyDay: {
-      success: 'No jobs succeeded that day.',
-      failed: 'No jobs failed that day.',
+    emptyPeriod: {
+      success: 'No jobs succeeded in this period.',
+      failed: 'No jobs failed in this period.',
     },
     failedLoad: 'Failed to load the jobs',
   },
@@ -1044,9 +1043,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Forms',
-    versus: 'vs previous',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs yesterday',
+      week: 'vs last week',
+      'last-week': 'vs the week before',
+      month: 'vs last month',
+      'last-month': 'vs the month before',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: 'Previous {n} days: {value}',
     noPrevious: 'The previous period is not fully kept',
   },
   version: {
@@ -1127,7 +1135,7 @@ export default {
     failedRuns: 'Failed runs',
     averageDuration: 'Average duration',
     averageWait: 'Average wait',
-    perDay: 'Runs per day',
+    chart: 'Runs',
     succeeded: 'Succeeded',
     failed: 'Failed',
     longest: 'Longest',

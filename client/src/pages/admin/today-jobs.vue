@@ -1,9 +1,9 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  Observability > Overview > Jobs : the jobs of a day, today    */
-/*  first : a card for each thing followed : the runs scheduled for the rest of  */
-/*  it, the jobs running, paused or waiting for approval now,     */
+/*  Observability > Overview > Jobs : the jobs of a period, today */
+/*  first : a card for each thing followed : the runs scheduled   */
+/*  for the rest of today, the jobs running, paused or waiting for approval now,     */
 /*  those that succeeded and that failed. Each card opens its tab */
 /*  under them, with as many of its rows as the window holds.     */
 /*  (Every job, of any day : the Jobs section.)                   */
@@ -11,7 +11,6 @@
 /******************************************************************/
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
 import { jobTypeText, launchedByText } from '@/lib/jobTypes';
@@ -19,46 +18,18 @@ import { TODAY_TABS, firstTodayTab } from '@/config/settingsTabs';
 import { rememberListRows } from '@/lib/listSkeleton';
 import { cellText, textsMatch } from '@/lib/recordSearch';
 import { typicalHeight } from '@/lib/tableFit';
-import { isoDay, periodOf, pickOfDay, samePick, todayPick, yearRange } from '@/lib/datePick';
 import { mayOpen } from '@/lib/routePermission';
+import { usePeriod } from '@/composables/usePeriod';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useToday } from '@/composables/useToday';
 import { useAppStore } from '@/stores/app';
 
 const { t, locale } = useI18n();
 const store = useAppStore();
-// ─── the day shown : today, or the one the address names (?day=2026-12-24) ───────────────────
-
-const route = useRoute();
-const router = useRouter();
-const picked = computed(() => {
-  const pick = pickOfDay(route.query.day);
-  return pick && !samePick(pick, todayPick()) ? pick : null;
-});
-// (the same object while the day is the same : another is read again)
-const day = computed((was) => {
-  const next = picked.value && periodOf(picked.value);
-  return next && next.name === was?.name ? was : next;
-});
-/**
- * Shows the day picked ; today has no word in the address.
- *
- * Args:
- *   pick (object): { year, month, day }.
- */
-const showDay = (pick) =>
-  router.replace({
-    path: route.path,
-    query: { ...route.query, day: samePick(pick, todayPick()) ? undefined : isoDay(pick) },
-  });
-const { authenticated, summary, now, scheduled, tiles, ready, isToday, load } = useToday({
+const { periodKey, period, keptDays } = usePeriod('jobs');
+const { authenticated, summary, now, scheduled, tiles, ready, shownPeriod, load } = useToday({
   failedText: () => t('todayPage.failedLoad'),
-  day,
-});
-// the years offered : from the oldest job kept
-const years = computed(() => {
-  const thisYear = new Date().getFullYear();
-  return yearRange([thisYear, summary.value?.kept ? new Date(summary.value.kept).getFullYear() : thisYear]);
+  period,
 });
 
 // ─── what it shows ────────────────────────────────────────────────────────────
@@ -149,7 +120,7 @@ const tabs = computed(() => {
           to: (j) => linkTo(`/jobs/${j.id}`),
         };
   return tiles.value.map((x) => {
-    // (not one of that day)
+    // (none of a period that is over)
     if (x.disabled) return { ...x, rows: [], count: null };
     const own = table(x.key);
     const rows = matching(own.rows, own.columns);
@@ -157,7 +128,7 @@ const tabs = computed(() => {
     return {
       ...x,
       ...own,
-      empty: t(`todayPage.${isToday.value ? 'empty' : 'emptyDay'}.${x.key}`),
+      empty: t(`todayPage.${x.dayLabel && shownPeriod.value.key !== 'today' ? 'emptyPeriod' : 'empty'}.${x.key}`),
       rows,
       count: query.value ? rows.length : x.total,
     };
@@ -167,7 +138,7 @@ const { activeTab } = useRouteTab('', (key) => TODAY_TABS.some((x) => x.key === 
 // none in the address : the first that had something as the page opened, kept while it is read again
 const opened = ref('');
 watch(ready, (is) => is && (opened.value = firstTodayTab(tabs.value)), { flush: 'sync' });
-// (one disabled, that day's address or the day's first : the first of those it has)
+// (one disabled, the address's or the first of today : the first of those there are)
 const tab = computed(() => {
   const open = tabs.value.filter((x) => !x.disabled);
   return open.find((x) => x.key === (activeTab.value || opened.value)) || open[0];
@@ -225,7 +196,7 @@ watch(
 );
 // its grey copy the next time (AppSkeleton 'today') : the rows that fit as now, the search aside
 watch(
-  () => ready.value && isToday.value && !query.value && fit.value,
+  () => ready.value && shownPeriod.value.key === 'today' && !query.value && fit.value,
   (rows) => rows && rememberListRows('today/fit', rows, rows),
 );
 </script>
@@ -234,17 +205,15 @@ watch(
   <AppSettingsPage fill>
     <AppSettings
       v-if="authenticated"
-      icon="calendar-day"
+      icon="history"
       :title="t('nav.jobs')"
       :description="t('todayPage.description')"
       bare
     >
-      <!-- the search and Refresh, as on the Status page -->
+      <!-- the period, the search and Refresh -->
       <template #headerActions>
-        <div class="ms-2">
-          <AppDatePick :model-value="picked || todayPick()" :years="years" @change="showDay" />
-          <BsSearch v-model="filter" style="width: 16rem" />
-        </div>
+        <AppPeriodSelect v-model="periodKey" :kept="keptDays" />
+        <BsSearch v-model="filter" />
       </template>
       <template #actions>
         <AppRefreshButton :action="() => load(true)" :label="t('health.refresh')" />
