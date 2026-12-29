@@ -992,6 +992,23 @@ export default {
     checkStorage: 'Emmagatzematge de tasques',
     checkWritable: "Carpetes amb permís d'escriptura",
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: 'Les tasques en curs de cada runner, les seves places i les que n’esperen una.',
+    builders: "Les imatges que construeix cada builder, les seves places i les que n'esperen una.",
+    noRunners: 'No hi ha cap runner activat.',
+    noBuilders: 'No hi ha cap builder activat.',
+    full: 'Ple',
+    disconnected: 'Desconnectat',
+    waiting: 'En espera: {n}',
+    failedLoad: "No s'ha pogut carregar la capacitat",
+    now: 'En curs',
+    most: 'Màxim alhora',
+    finished: 'Tasques acabades',
+    waited: 'Temps amb espera',
+    down: 'Temps desconnectat',
+    chart: 'Tasques acabades',
+  },
   logo: {
     title: 'Logotip personalitzat',
     description: "Substitueix el logotip d'AnsibleForms de la barra superior per una imatge pròpia.",
@@ -1062,6 +1079,23 @@ export default {
     cacheMismatchTitle: "S'ha desplegat una versió més nova",
     cacheMismatchMsg:
       'Aquesta pàgina encara executa una compilació més antiga que la del servidor. Torna a carregar la pàgina per obtenir la versió nova.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Fil principal',
+    heap: 'Heap de JavaScript',
+    average: 'Mitjana',
+    highest: 'Màxim',
+    load: 'Càrrega (1 / 5 / 15 min)',
+    since: 'En marxa des de',
+    swap: 'Swap usat',
+    busy: 'Temps > 90 %',
+    appShare: "Part d'AnsibleForms",
+    node: 'Node',
+    highestAt: 'Màxim a les',
+    allDays: 'Tots els dies',
+    nothingYet: "Encara no s'ha mesurat res.",
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

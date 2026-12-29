@@ -992,6 +992,23 @@ export default {
     checkStorage: 'Magazyn zadań',
     checkWritable: 'Foldery z prawem zapisu',
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: 'Zadania uruchomione na każdym runnerze, jego miejsca i zadania oczekujące.',
+    builders: 'Obrazy budowane teraz przez każdy builder, jego miejsca i obrazy oczekujące.',
+    noRunners: 'Żaden runner nie jest włączony.',
+    noBuilders: 'Żaden builder nie jest włączony.',
+    full: 'Pełny',
+    disconnected: 'Rozłączony',
+    waiting: 'Oczekujące: {n}',
+    failedLoad: 'Nie udało się wczytać pojemności',
+    now: 'Uruchomione teraz',
+    most: 'Najwięcej naraz',
+    finished: 'Zakończone zadania',
+    waited: 'Czas z oczekującymi',
+    down: 'Czas rozłączenia',
+    chart: 'Zakończone zadania',
+  },
   logo: {
     title: 'Własne logo',
     description: 'Zastąp logo AnsibleForms na górnym pasku własnym obrazem.',
@@ -1062,6 +1079,23 @@ export default {
     cacheMismatchTitle: 'Wdrożono nowszą wersję',
     cacheMismatchMsg:
       'Ta strona nadal działa na starszej kompilacji niż serwer. Przeładuj stronę, aby uzyskać nową wersję.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Główny wątek',
+    heap: 'Sterta JavaScript',
+    average: 'Średnia',
+    highest: 'Najwyższe',
+    load: 'Obciążenie (1 / 5 / 15 min)',
+    since: 'Działa od',
+    swap: 'Użyty swap',
+    busy: 'Czas powyżej 90%',
+    appShare: 'Udział AnsibleForms',
+    node: 'Węzeł',
+    highestAt: 'Najwyższe o',
+    allDays: 'Wszystkie dni',
+    nothingYet: 'Nic jeszcze nie zmierzono.',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

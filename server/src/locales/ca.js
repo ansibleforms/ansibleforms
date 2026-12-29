@@ -71,6 +71,7 @@ export default {
   },
   health: {
     failedCheck: "No s'ha pogut comprovar l'estat del sistema",
+    failedCapacity: "No s'ha pogut llegir la capacitat dels runners",
     failedResources: "No s'han pogut llegir els recursos del servidor",
     failedStatistics: "No s'han pogut llegir les estadístiques",
     failedTopology: "No s'ha pogut llegir la topologia",

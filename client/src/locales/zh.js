@@ -973,6 +973,23 @@ export default {
     checkStorage: '作业存储',
     checkWritable: '可写文件夹',
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: '每个运行器正在运行的作业、槽位数以及等待槽位的作业。',
+    builders: '每个构建器正在构建的镜像、其槽位以及等待中的镜像。',
+    noRunners: '没有已启用的运行器。',
+    noBuilders: '没有已启用的构建器。',
+    full: '已满',
+    disconnected: '已断开',
+    waiting: '等待中：{n}',
+    failedLoad: '加载容量失败',
+    now: '正在运行',
+    most: '最大同时数',
+    finished: '已结束的作业',
+    waited: '有作业等待的时间',
+    down: '断开时间',
+    chart: '已结束的作业',
+  },
   logo: {
     title: '自定义徽标',
     description: '用您自己的图片替换顶栏中的 AnsibleForms 徽标。',
@@ -1042,6 +1059,23 @@ export default {
     newVersionDismiss: '忽略',
     cacheMismatchTitle: '已部署新版本',
     cacheMismatchMsg: '此页面运行的构建仍比服务器的旧。请重新加载页面以获取新版本。',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: '主线程',
+    heap: 'JavaScript 堆',
+    average: '平均',
+    highest: '最高',
+    load: '负载（1 / 5 / 15 分钟）',
+    since: '启动时间',
+    swap: '已用交换空间',
+    busy: '超过 90% 的时间',
+    appShare: 'AnsibleForms 占比',
+    node: '节点',
+    highestAt: '最高时刻',
+    allDays: '所有日期',
+    nothingYet: '尚未测量任何数据。',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

@@ -225,6 +225,28 @@ export const LIST_COLUMNS = {
     { kind: 'spacer' },
     { width: 56, kind: 'menu' },
   ],
+  // Time, Runner, Most At Once, Time With Jobs Waiting, Time Disconnected, Finished Jobs, Failed, -
+  'runner-hours': [
+    { width: 242, head: 33, cell: 207, keep: true },
+    { width: 130, head: 55, cell: 70 },
+    { width: 167, head: 112, cell: 46, align: 'end', keep: true },
+    { width: 261, head: 196, cell: 19, align: 'end', keep: true },
+    { width: 225, head: 160, cell: 19, align: 'end', keep: true },
+    { width: 177, head: 112, cell: 10, align: 'end', keep: true },
+    { width: 114, head: 53, cell: 10, align: 'end', keep: true },
+    { kind: 'spacer' },
+  ],
+  // Time, Builder, Most At Once, Time With Jobs Waiting, Time Disconnected, Finished Jobs, Failed, -
+  'builder-hours': [
+    { width: 242, head: 33, cell: 207, keep: true },
+    { width: 130, head: 60, cell: 90 },
+    { width: 167, head: 112, cell: 46, align: 'end', keep: true },
+    { width: 261, head: 196, cell: 19, align: 'end', keep: true },
+    { width: 225, head: 160, cell: 19, align: 'end', keep: true },
+    { width: 177, head: 112, cell: 10, align: 'end', keep: true },
+    { width: 114, head: 53, cell: 10, align: 'end', keep: true },
+    { kind: 'spacer' },
+  ],
   // -, Enabled, Name, Type, Description, -, -
   runners: [
     { width: 44, kind: 'check' },
