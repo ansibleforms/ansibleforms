@@ -2725,6 +2725,7 @@ export default {
       description: 'Dostawca AI asystenta czatu; wymaga też ENABLE_CHAT=1 i enableForChat: true.',
       provider: 'Dostawca',
       providerHelp: 'Usługa, która uruchamia model AI; wybranie jej wpisuje jej adres.',
+      offNote: 'Asystent czatu jest wyłączony: włącz go na karcie Ogólne, aby go używać.',
       providerNone: 'Brak - czat wyłączony',
       model: 'Model',
       modelHelp: 'Tak, jak nazywa go dostawca.',

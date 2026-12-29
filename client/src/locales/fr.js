@@ -2897,6 +2897,7 @@ export default {
       description: 'Le fournisseur IA du chat ; il faut aussi ENABLE_CHAT=1 et enableForChat: true.',
       provider: 'Fournisseur',
       providerHelp: "Le service qui exécute le modèle d'IA ; le choisir remplit son adresse.",
+      offNote: "L'assistant de chat est désactivé : activez-le dans Général pour l'utiliser.",
       providerNone: 'Aucun - chat désactivé',
       model: 'Modèle',
       modelHelp: 'Tel que le fournisseur le nomme.',

@@ -2615,6 +2615,7 @@ export default {
       description: 'チャットの AI プロバイダー。ENABLE_CHAT=1 と enableForChat: true も必要です。',
       provider: 'プロバイダー',
       providerHelp: 'AI モデルを実行するサービスです。選ぶとアドレスが入力されます。',
+      offNote: 'チャットアシスタントはオフです。使うには一般タブでオンにしてください。',
       providerNone: 'なし - チャット無効',
       model: 'モデル',
       modelHelp: 'プロバイダーでの名前。',

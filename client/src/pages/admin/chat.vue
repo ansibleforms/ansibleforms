@@ -22,7 +22,7 @@ const tabs = computed(() => settingsTabs('chat', t));
 // the switch of the chat assistant : an environment variable, applied without a restart
 const { envItems, envEdits, envDirty, envRestartPending, loadEnvironmentVariables, saveEnvironmentVariables } =
   useEnvVars(['ENABLE_CHAT']);
-// switched on, as the page shows it (before Save too) : the settings below wait for it
+// switched on, as the page shows it (before Save too) : the settings show only then
 const chatOn = computed(() => String(envEdits.value.ENABLE_CHAT ?? '0') === '1');
 
 // the search of the title line (AppAdminSingle searchable) : the switch matches as a field does,
@@ -73,6 +73,7 @@ onMounted(async () => {
       :settings="settings.chat"
       :tabs="tabs"
       :locked="!chatOn"
+      :lockedNote="t('settings.chat.offNote')"
       :extraDirty="envDirty"
       searchable
       v-model:search="search"
@@ -81,7 +82,7 @@ onMounted(async () => {
       @saved="State.loadAppConfig()"
       @saveExtra="saveSwitch()"
     >
-      <!-- General : the switch first, as on the MCP page ; the settings wait for it -->
+      <!-- General : the switch first, as on the MCP page ; the settings while it is on -->
       <template #tab-top-general>
         <div v-if="envRestartPending.length" class="alert alert-warning py-2">
           <FaIcon icon="triangle-exclamation" class="me-2" />

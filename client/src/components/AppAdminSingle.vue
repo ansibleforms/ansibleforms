@@ -21,8 +21,11 @@
 /*            tab's fields (searching, matches and active : that  */
 /*            tab is the one shown). The tab is kept in the       */
 /*            address                                             */
-/*      locked: Boolean - every field read only (the feature the  */
-/*            form configures is switched off)                    */
+/*      locked: Boolean - the feature the form configures is      */
+/*            switched off : its fields are not shown, only the   */
+/*            tab-top slot of the first tab (its switch) ; a      */
+/*            search finds them, read only                        */
+/*      lockedNote: String - what the other tabs say meanwhile    */
 /*      extraDirty: Boolean - more to save with the form (the     */
 /*            page's own fields, in a tab-top slot) : Save emits  */
 /*            saveExtra as well                                   */
@@ -80,6 +83,10 @@ const props = defineProps({
   locked: {
     type: Boolean,
     default: false,
+  },
+  lockedNote: {
+    type: String,
+    default: '',
   },
   extraDirty: {
     type: Boolean,
@@ -321,6 +328,9 @@ const disabledFields = computed(() => {
   return disabledFields;
 });
 
+// switched off (locked) : its fields set aside, but in a search, which finds them greyed out
+const setAside = computed(() => props.locked && !searching.value);
+
 // the rows of a tab (or of the whole form, without tabs)
 function rowsOf(tab) {
   const rows = [];
@@ -454,7 +464,7 @@ defineExpose({
       <!-- Add credential, first as every page's Add, while the tab of its credential dropdown is
            open : a new credential of its type, chosen once made -->
       <AppNewCredentialButton
-        v-if="credentialField && (!tabs.length || activeTab === tabOf(credentialField))"
+        v-if="credentialField && !setAside && (!tabs.length || activeTab === tabOf(credentialField))"
         :type="createType(credentialField)"
         :disabled="!!disabledFields[credentialField.key] || isManaged"
         @created="(name) => onCredentialCreated(credentialField, name)"
@@ -469,7 +479,8 @@ defineExpose({
         v-show="
           (!action.dependency || item[action.dependency]) &&
           (!action.showWhen || action.showWhen(item)) &&
-          !(isReadOnlyRecord && action.name === 'delete')
+          !(isReadOnlyRecord && action.name === 'delete') &&
+          !setAside
         "
         :icon="action.icon"
         @click="doEmit(action.name)"
@@ -519,10 +530,14 @@ defineExpose({
           :record="item"
           :active="activeTab === tab.key"
         ></slot>
+        <!-- switched off : where to turn it on, instead of the tab's fields -->
+        <div v-if="setAside && lockedNote && tab.key !== firstTab" class="alert alert-warning py-2 af-locked-note">
+          <FaIcon icon="triangle-exclamation" class="me-2" />{{ lockedNote }}
+        </div>
         <!-- a toggle as the switches of the MCP and chat pages : its title, the switch, its help ; above
              the tab's fields, or under them (settings.togglesLast : a record's Enabled under its name,
              as an SSO provider's Active) -->
-        <template v-if="!settings.togglesLast">
+        <template v-if="!settings.togglesLast && !setAside">
           <div
             v-for="field in toggleFields.filter((f) => tabOf(f) === tab.key && (!searching || fieldMatches(f)))"
             :key="field.key"
@@ -533,7 +548,7 @@ defineExpose({
             <div v-if="field.help" class="form-text">{{ field.help }}</div>
           </div>
         </template>
-        <template v-for="(cols, rIdx) in rowsOf(tab.key)" :key="rIdx">
+        <template v-for="(cols, rIdx) in setAside ? [] : rowsOf(tab.key)" :key="rIdx">
           <div v-if="cols && cols.some((f) => isVisible(f) && (!searching || fieldMatches(f)))" class="row">
             <div
               :class="field.type === 'checkbox' ? 'col-auto' : 'col'"
@@ -576,7 +591,7 @@ defineExpose({
             </div>
           </div>
         </template>
-        <template v-if="settings.togglesLast">
+        <template v-if="settings.togglesLast && !setAside">
           <div
             v-for="field in toggleFields.filter((f) => tabOf(f) === tab.key && (!searching || fieldMatches(f)))"
             :key="field.key"
@@ -654,6 +669,10 @@ defineExpose({
   </AppSettings>
 </template>
 <style scoped>
+/* as wide as the wide fields, as the MCP page's */
+.af-locked-note {
+  max-width: 40rem;
+}
 /* every field one width, as on the other settings pages : across the whole card, its value sat
    far from its label, and two or three to a row they were each another width. 20rem fits the
    narrowest column (three to a row), so the fields of a tab line up */

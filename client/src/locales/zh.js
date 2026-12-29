@@ -2562,6 +2562,7 @@ export default {
       description: '聊天助手的 AI 提供商；还需要 ENABLE_CHAT=1 和 enableForChat: true。',
       provider: '提供商',
       providerHelp: '运行 AI 模型的服务；选择后会填入其地址。',
+      offNote: '聊天助手已关闭：请在“常规”中开启后使用。',
       providerNone: '无 - 关闭聊天',
       model: '模型',
       modelHelp: '按提供商的命名。',

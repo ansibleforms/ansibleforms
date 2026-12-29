@@ -2812,6 +2812,7 @@ export default {
       description: 'De AI-provider van de chat-assistent; vereist ook ENABLE_CHAT=1 en enableForChat: true.',
       provider: 'Provider',
       providerHelp: 'De dienst die het AI-model draait; kiezen vult het adres in.',
+      offNote: 'De chatassistent staat uit: zet hem aan bij Algemeen om hem te gebruiken.',
       providerNone: 'Geen - chat uit',
       model: 'Model',
       modelHelp: 'Zoals de provider het noemt.',

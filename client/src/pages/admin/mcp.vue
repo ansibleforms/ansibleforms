@@ -13,7 +13,7 @@ import { settingsTabs } from '@/config/settingsTabs';
 
 /******************************************************************/
 /*                                                                */
-/*  Settings > Connections > MCP : the MCP server for AI agents   */
+/*  Settings > System > MCP : the MCP server for AI agents       */
 /*  (its switch and its two options, environment variables that   */
 /*  apply without a restart), and how a client connects to it.    */
 /*  An MCP repository keeps the switches under mcp: in a file ;  */
@@ -62,7 +62,10 @@ const { search, searching, matches, shownTabs, tabShown, searchHead } = useRecor
   tabMatch: (key) => (key === 'general' ? shownEnvItems.value.length : clientsMatch.value),
 });
 const envMatch = (e) => matches(e.short, e.name, e.hint, e.description);
-const shownEnvItems = computed(() => envItems.value.filter(envMatch));
+// its options only while the server is on ; a search finds them all the same, greyed out
+const shownEnvItems = computed(() =>
+  envItems.value.filter((e) => envMatch(e) && (searching.value || mcpOn.value || e.name === 'ENABLE_MCP')),
+);
 const clientsMatch = computed(() =>
   matches(
     t('settings.settingsPage.mcpEndpoint'),
@@ -199,7 +202,7 @@ onMounted(async () => {
           <div v-if="searching && !shownTabs.length" class="text-body-secondary fst-italic">
             {{ t('settings.settingsPage.searchNone') }}
           </div>
-          <!-- GENERAL : the switch, and the options waiting for it while the server is off -->
+          <!-- GENERAL : the switch, and the options while the server is on -->
           <div v-show="tabShown('general')">
             <h6
               v-if="searching && searchHead('general')"
@@ -225,7 +228,7 @@ onMounted(async () => {
             </template>
           </div>
 
-          <!-- CLIENT CONFIGURATION : the endpoint, and each client's configuration -->
+          <!-- CLIENT CONFIGURATION : the endpoint, and each client's configuration ; off, only that it is -->
           <div v-show="tabShown('client-configuration')">
             <template v-if="searching && searchHead('client-configuration')">
               <hr v-if="!searchHead('client-configuration').first" class="mt-4 mb-0 af-search-line" />
@@ -242,49 +245,51 @@ onMounted(async () => {
             <div v-if="!mcpOn" class="alert alert-warning py-2 af-mcp-config">
               <FaIcon icon="triangle-exclamation" class="me-2" />{{ t('settings.settingsPage.mcpOffNote') }}
             </div>
-            <label class="form-label fw-bold">{{ t('settings.settingsPage.mcpEndpoint') }}</label>
-            <div class="input-group af-mcp-endpoint">
-              <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="link" /></span>
-              <input class="form-control font-monospace" readonly :value="mcpEndpoint" />
-              <BsButton icon="copy" @click="copy(mcpEndpoint)">{{ t('profilePage.token.copy') }}</BsButton>
-            </div>
-            <div class="form-text mb-4">{{ t('settings.settingsPage.mcpConnectHelp') }}</div>
-            <label class="form-label fw-bold">{{ t('settings.settingsPage.mcpClientConfig') }}</label>
-            <!-- a tab per client : its file, its format -->
-            <ul class="nav nav-tabs af-mcp-tabs af-mcp-config mb-0">
-              <li v-for="c in mcpClients" :key="c.key" class="nav-item">
-                <a
-                  class="nav-link"
-                  :class="{ active: mcpClient === c.key }"
-                  href="#"
-                  @click.prevent="mcpClient = c.key"
-                  >{{ c.label }}</a
-                >
-              </li>
-            </ul>
-            <div class="position-relative af-mcp-config">
-              <pre class="form-control font-monospace mb-0">{{ mcpCurrent.text }}</pre>
-              <BsButton icon="copy" cssClass="position-absolute top-0 end-0 m-2" @click="copy(mcpCurrent.text)">{{
-                t('profilePage.token.copy')
-              }}</BsButton>
-            </div>
-            <div class="form-text">
-              {{ t('settings.settingsPage.mcpConfigFile') }} <code>{{ mcpCurrent.file }}</code>
-              <template v-if="mcpCurrent.note"> {{ mcpCurrent.note }}</template>
-            </div>
-            <!-- the command alternative : a field as the endpoint's, the Copy button beside it -->
-            <template v-if="mcpCurrent.extra">
-              <div class="form-text mt-2">{{ t('settings.settingsPage.mcpNoteClaude') }}</div>
-              <div class="input-group af-mcp-endpoint mt-1">
-                <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="terminal" /></span>
-                <input class="form-control font-monospace" readonly :value="mcpCurrent.extra" />
-                <BsButton icon="copy" @click="copy(mcpCurrent.extra)">{{ t('profilePage.token.copy') }}</BsButton>
+            <template v-if="mcpOn || searching">
+              <label class="form-label fw-bold">{{ t('settings.settingsPage.mcpEndpoint') }}</label>
+              <div class="input-group af-mcp-endpoint">
+                <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="link" /></span>
+                <input class="form-control font-monospace" readonly :value="mcpEndpoint" />
+                <BsButton icon="copy" @click="copy(mcpEndpoint)">{{ t('profilePage.token.copy') }}</BsButton>
+              </div>
+              <div class="form-text mb-4">{{ t('settings.settingsPage.mcpConnectHelp') }}</div>
+              <label class="form-label fw-bold">{{ t('settings.settingsPage.mcpClientConfig') }}</label>
+              <!-- a tab per client : its file, its format -->
+              <ul class="nav nav-tabs af-mcp-tabs af-mcp-config mb-0">
+                <li v-for="c in mcpClients" :key="c.key" class="nav-item">
+                  <a
+                    class="nav-link"
+                    :class="{ active: mcpClient === c.key }"
+                    href="#"
+                    @click.prevent="mcpClient = c.key"
+                    >{{ c.label }}</a
+                  >
+                </li>
+              </ul>
+              <div class="position-relative af-mcp-config">
+                <pre class="form-control font-monospace mb-0">{{ mcpCurrent.text }}</pre>
+                <BsButton icon="copy" cssClass="position-absolute top-0 end-0 m-2" @click="copy(mcpCurrent.text)">{{
+                  t('profilePage.token.copy')
+                }}</BsButton>
+              </div>
+              <div class="form-text">
+                {{ t('settings.settingsPage.mcpConfigFile') }} <code>{{ mcpCurrent.file }}</code>
+                <template v-if="mcpCurrent.note"> {{ mcpCurrent.note }}</template>
+              </div>
+              <!-- the command alternative : a field as the endpoint's, the Copy button beside it -->
+              <template v-if="mcpCurrent.extra">
+                <div class="form-text mt-2">{{ t('settings.settingsPage.mcpNoteClaude') }}</div>
+                <div class="input-group af-mcp-endpoint mt-1">
+                  <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="terminal" /></span>
+                  <input class="form-control font-monospace" readonly :value="mcpCurrent.extra" />
+                  <BsButton icon="copy" @click="copy(mcpCurrent.extra)">{{ t('profilePage.token.copy') }}</BsButton>
+                </div>
+              </template>
+              <div class="form-text mt-3">
+                {{ t('settings.settingsPage.mcpTokenHint') }}
+                <router-link to="/profile/token">{{ t('settings.settingsPage.mcpCreateToken') }}</router-link>
               </div>
             </template>
-            <div class="form-text mt-3">
-              {{ t('settings.settingsPage.mcpTokenHint') }}
-              <router-link to="/profile/token">{{ t('settings.settingsPage.mcpCreateToken') }}</router-link>
-            </div>
           </div>
         </template>
       </template>

@@ -2666,6 +2666,7 @@ export default {
       description: 'O fornecedor de IA do assistente de chat; precisa de ENABLE_CHAT=1 e enableForChat: true.',
       provider: 'Fornecedor',
       providerHelp: 'O serviço que executa o modelo de IA; escolhê-lo preenche o seu endereço.',
+      offNote: 'O assistente de chat está desligado: ligue-o em Geral para o usar.',
       providerNone: 'Nenhum - chat desativado',
       model: 'Modelo',
       modelHelp: 'Tal como o fornecedor o designa.',

@@ -2832,6 +2832,7 @@ export default {
       description: 'KI-Anbieter des Chat-Assistenten; nötig sind auch ENABLE_CHAT=1 und enableForChat: true.',
       provider: 'Anbieter',
       providerHelp: 'Der Dienst, der das KI-Modell ausführt; die Auswahl trägt seine Adresse ein.',
+      offNote: 'Der Chat-Assistent ist aus: im Tab Allgemein einschalten, um ihn zu nutzen.',
       providerNone: 'Keiner - Chat aus',
       model: 'Modell',
       modelHelp: 'Wie der Anbieter es nennt.',

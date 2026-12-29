@@ -2768,6 +2768,7 @@ export default {
       description: 'The AI provider of the chat assistant; it also needs ENABLE_CHAT=1 and enableForChat: true.',
       provider: 'Provider',
       providerHelp: 'The service that runs the AI model; choosing one fills in its address.',
+      offNote: 'The chat assistant is off: switch it on in the General tab to use it.',
       providerNone: 'None - chat off',
       model: 'Model',
       modelHelp: 'As the provider names it.',

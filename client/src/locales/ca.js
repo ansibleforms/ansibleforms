@@ -2741,6 +2741,7 @@ export default {
       description: "El proveïdor d'IA de l'assistent de xat; també cal ENABLE_CHAT=1 i enableForChat: true.",
       provider: 'Proveïdor',
       providerHelp: "El servei que executa el model d'IA; triar-lo n'omple l'adreça.",
+      offNote: "L'assistent de xat està desactivat: activa'l a General per fer-lo servir.",
       providerNone: 'Cap - xat desactivat',
       model: 'Model',
       modelHelp: "Tal com l'anomena el proveïdor.",
