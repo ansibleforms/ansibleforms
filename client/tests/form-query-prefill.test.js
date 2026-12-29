@@ -195,6 +195,7 @@ function afterReset(isDynamic, fromUser = false) {
     const initiateDefaults = (name) => { defaults.value[name] = prefillValues.value[name] ?? 1; };
     const followsUser = {};
     const isUnanswered = () => false;
+    const unansweredThen = new Set();
     ${cut('function followUser(', 'function resetField')}
     ${cut('function isPrefillPending', '// give up on restoring')}
     ${cut('function applyPrefill(', '//------')}
@@ -224,9 +225,9 @@ describe('a plain field reset while the form is restored', () => {
  * Whether a field counts as changed by the user, with the real noteTouched and isUserChanged of AppForm.
  *
  * Args:
- *   steps (function): what happens to the field 'env' : receives { form, noteTouched, followUser }.
+ *   steps (function): what happens to the field 'env' : receives { form, noteTouched, followUser, answer }.
  *   stored (object): the values the form restores.
- *   answered (boolean): whether the field was worked out before the user's change.
+ *   answered (boolean): whether the field was worked out before the user went into one to change it.
  *
  * Returns:
  *   boolean: isUserChanged's answer.
@@ -237,13 +238,16 @@ function changedAfter(steps, stored = {}, answered = true) {
     'form',
     'prefillValues',
     'isUnanswered',
-    `let touchedAt = {}; const followsUser = {}; const isInitializing = { value: true };
+    `let touchedAt = {}; let unansweredThen = new Set(); const followsUser = {};
+    const isInitializing = { value: true }; const fieldOptions = { value: { env: {} } };
     ${cut('function noteTouched(', '/**')}
     ${cut('function isUserChanged(', '/**')}
     ${cut('function followUser(', 'function resetField')}
     return { noteTouched, isUserChanged, followUser };`,
   )(form, { value: stored }, () => !answered);
-  steps({ form: form.value, noteTouched: fns.noteTouched, followUser: fns.followUser });
+  // its first answer may come between the two, of what is being typed
+  const answer = () => (answered = true);
+  steps({ form: form.value, noteTouched: fns.noteTouched, followUser: fns.followUser, answer });
   return fns.isUserChanged('env');
 }
 
@@ -272,6 +276,16 @@ describe('a value changed by the user', () => {
     // not worked out yet when the user changed what it reads : as it was stored
     expect(changedAfter(workedOut('prod'), { env: 'prod' }, false)).toBe(false);
     expect(changedAfter(workedOut('prod'), { env: 'test' }, false)).toBe(true);
+  });
+
+  it('is one first worked out from what the user was typing', () => {
+    const typing = ({ form, noteTouched, followUser, answer }) => {
+      noteTouched('prefix');
+      form.env = 'prod';
+      answer();
+      followUser('env');
+    };
+    expect(changedAfter(typing, { env: 'test' }, false)).toBe(true);
   });
 
   it('is not one its component or the form wrote on its own', () => {

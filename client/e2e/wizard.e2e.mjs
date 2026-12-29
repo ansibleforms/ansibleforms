@@ -265,6 +265,8 @@ test('a stored wizard follows a change made while it is still restored', async (
 
 test('a stored wizard keeps the rows a change made meanwhile does not reach', async ({ page }) => {
   const release = await openHalfRestored(page);
+  // once the hosts are worked out from what is stored : what the change then gives is compared with them
+  await page.waitForTimeout(1000);
   // looked at only : still what was stored
   await input(page, 'Prefix').click();
   await input(page, 'Note').fill('n2');
