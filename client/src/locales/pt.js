@@ -1554,6 +1554,8 @@ export default {
         'No máximo {max} ligações no cabeçalho e {inside} dentro de cada uma. Coloque as outras dentro de uma ou remova-as.',
       nameDescription: 'O nome da aplicação, no separador do navegador e na página de início de sessão.',
       announcementDescription: 'Mensagens para todos sob o cabeçalho, como manutenção, visíveis do início ao fim.',
+      observability: 'Observabilidade',
+      observabilityHelp: 'Mostrar Observabilidade no cabeçalho. Desativado, só ficam os registos.',
       designer: 'Designer',
       designerHelp: 'Mostrar a ligação do Designer no cabeçalho.',
       languageHelp: 'Define o idioma da aplicação, para utilizadores sem escolha própria.',

@@ -828,12 +828,13 @@ export const iconSection = appearanceSection({ icon: str });
 // Settings > Appearance > Branding > Name : the app's name (a repository's name: map, the seed's name section)
 export const nameSection = appearanceSection({ app_name: str });
 
-// The header's links (Settings > Appearance > Links) : its own links and whether the Designer's
-// shows. Every field optional ; what the seed declares is its own, field by field, as the other
+// The header's links (Settings > Appearance > Links) : its own links and whether Observability's
+// and the Designer's show. Every field optional ; what the seed declares is its own, field by field, as the other
 // Appearance pages' (lib/seedManaged.js).
 export const linksSection = appearanceSection({
   // { label, url, icon, newTab, id, parent } each, as Settings > Appearance > Links keeps them
   header_links: { type: ["array", "string"] },
+  show_observability: bool,
   show_designer: bool,
 });
 

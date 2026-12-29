@@ -1500,6 +1500,8 @@ export default {
       linksTooMany: '页眉中最多 {max} 个链接，每个链接内最多 {inside} 个。请将其余链接放入其中一个，或将其删除。',
       nameDescription: '应用程序的名称，显示在浏览器标签页和登录页面。',
       announcementDescription: '页眉下方向所有人显示的消息，例如维护，从开始显示到结束。',
+      observability: '可观测性',
+      observabilityHelp: '在页眉中显示可观测性。关闭后仅保留日志。',
       designer: '设计器',
       designerHelp: '在页眉中显示设计器链接。',
       languageHelp: '设置应用程序的语言（适用于未自行选择的用户）。',

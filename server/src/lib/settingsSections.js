@@ -26,7 +26,7 @@ export const SETTINGS_SECTIONS = {
     // what the config seed manages of them (read only on their pages), and the repository
     // holding each page's file (the Repository line of their pages)
     readFields: ['seed_managed_fields', 'source_defaults', 'source_logo', 'source_icon', 'source_name', 'source_links'],
-    envVars: ['DEFAULT_LANGUAGE', 'SHOW_DESIGNER'],
+    envVars: ['DEFAULT_LANGUAGE', 'SHOW_OBSERVABILITY', 'SHOW_DESIGNER'],
   },
   connections: {
     option: 'showConnectionsSettings',

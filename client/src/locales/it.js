@@ -1551,6 +1551,8 @@ export default {
         "Al massimo {max} collegamenti nell'intestazione e {inside} dentro ciascuno. Metti gli altri dentro uno di essi o rimuovili.",
       nameDescription: "Il nome dell'applicazione, nella scheda del browser e nella pagina di accesso.",
       announcementDescription: "Messaggi per tutti sotto l'intestazione, come una manutenzione, da inizio a fine.",
+      observability: 'Osservabilità',
+      observabilityHelp: "Mostra Osservabilità nell'intestazione. Se disattivo, restano solo i log.",
       designer: 'Designer',
       designerHelp: "Mostra il link Designer nell'intestazione.",
       languageHelp: "Imposta la lingua dell'applicazione, per gli utenti che non hanno scelto la propria.",

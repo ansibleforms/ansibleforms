@@ -4,6 +4,23 @@
 // outside them (login, an error) has none.
 
 import { SETTINGS_HOME, OBSERVABILITY_HOME, isObservability } from '@/lib/settingsMenu';
+import { observabilitySwitchedOff } from '@/stores/app';
+
+/**
+ * The observability's name and icon : Logs when it is switched off (SHOW_OBSERVABILITY), all that is
+ * left of it.
+ *
+ * Args:
+ *   t (Function): vue-i18n's translate function.
+ *
+ * Returns:
+ *   Object: { title, icon }.
+ */
+export function observabilityName(t) {
+  return observabilitySwitchedOff()
+    ? { title: t('sidebar.sections.logs'), icon: 'file-lines' }
+    : { title: t('nav.observability'), icon: 'chart-line' };
+}
 
 /**
  * The section a page belongs to.
@@ -17,7 +34,8 @@ import { SETTINGS_HOME, OBSERVABILITY_HOME, isObservability } from '@/lib/settin
  */
 export function sectionOf(path, t) {
   if (path === '/jobs' || path.startsWith('/jobs/')) return { title: t('nav.jobs'), icon: 'history', to: '/jobs/all' };
-  if (isObservability(path)) return { title: t('nav.observability'), icon: 'chart-line', to: OBSERVABILITY_HOME };
+  if (isObservability(path))
+    return { ...observabilityName(t), to: observabilitySwitchedOff() ? path : OBSERVABILITY_HOME };
   if (path === '/settings' || path.startsWith('/settings/')) {
     return { title: t('nav.settings'), icon: 'gear', to: SETTINGS_HOME };
   }
