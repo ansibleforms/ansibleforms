@@ -19,14 +19,14 @@ const TABS = {
   general: [
     { key: 'server', label: 'settings.settingsPage.envGroupServer', icon: 'globe' },
     { key: 'database', label: 'settings.settingsPage.envGroupDatabase', icon: 'database' },
-    { key: 'retention', label: 'settings.settingsPage.envGroupRetention', icon: 'calendar-xmark' },
+    { key: 'retention', label: 'settings.settingsPage.envGroupRetention', icon: 'calendar-days' },
     { key: 'backups', label: 'settings.settingsPage.envGroupBackups', icon: 'box-archive' },
     { key: 'git', label: 'settings.settingsPage.envGroupGit', icon: 'fab,git' },
     { key: 'ytt', label: 'settings.settingsPage.envGroupYtt', icon: 'code' },
     { key: 'logging', label: 'settings.settingsPage.envGroupLogging', icon: 'file-alt' },
   ],
   jobs: [
-    { key: 'runs', label: 'settings.settingsPage.envGroupRuns', icon: 'fac,ansible' },
+    { key: 'runs', label: 'settings.settingsPage.envGroupRuns', icon: 'play' },
     { key: 'folders', label: 'settings.settingsPage.envGroupFolders', icon: 'folder-open' },
     { key: 'uploads', label: 'settings.settingsPage.envGroupUploads', icon: 'upload' },
     { key: 'awx', label: 'settings.settingsPage.envGroupAwx', icon: 'rocket' },
