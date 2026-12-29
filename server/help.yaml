@@ -1323,8 +1323,8 @@
     version: 7.0.0
     type: boolean
     allowed: 0, 1
-    short: Block launching, relaunching and planning jobs (read-only)
-    hint: AI clients can list, open and fill in forms, but not launch or relaunch jobs.
+    short: Read-only
+    hint: AI agents can look and fill in forms, but not launch, plan, schedule, store or delete.
     default: 0
     description: |
       With 1, the MCP server is read-only: it offers no `launch_job`, `relaunch_job`,

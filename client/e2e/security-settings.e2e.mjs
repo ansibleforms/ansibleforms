@@ -288,12 +288,7 @@ test('SSH, the chat assistant and MCP are in the System section, around Security
 test('a feature switched off shows its switch only, a note in its other tabs', async ({ page }) => {
   await signIn(page);
   for (const [address, other, note, hidden] of [
-    [
-      '/settings/mcp',
-      'client-configuration',
-      'MCP is off',
-      'Block launching, relaunching and planning jobs (read-only)',
-    ],
+    ['/settings/mcp', 'client-configuration', 'MCP is off', 'Read-only'],
     ['/settings/chat', 'limits', 'The chat assistant is off', 'Let the assistant follow its jobs'],
   ]) {
     await page.goto(address);
