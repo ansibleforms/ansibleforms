@@ -21,7 +21,7 @@ import { PILL, pill } from '@/lib/tableCells';
 import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
 import { scheduleCell } from '@/lib/scheduleCell';
-import { UNITS } from '@/lib/columnFilter';
+import { statusPillFilter, UNITS } from '@/lib/columnFilter';
 import { useStatusText } from '@/composables/useStatusText';
 
 // the latest jobs and audit entries a tab shows
@@ -151,7 +151,7 @@ export function useUserLinks(who) {
     { key: 'form', label: t('settings.fields.form'), value: (j) => (j.parent_id ? j.target : j.form) },
     // its type, as the jobs list shows it (a job without one is a playbook's : ansible)
     { key: 'job_type', label: t('jobs.jobType'), keep: true, value: (j) => j.job_type || 'ansible' },
-    { key: 'status', label: t('settings.linked.status'), keep: true, filterText: (j) => statusText(j.status) },
+    { key: 'status', label: t('settings.linked.status'), keep: true, ...statusPillFilter(statusText) },
     { key: 'start', label: t('jobs.startTime'), keep: true, value: (j) => j.start && Time.format(j.start) },
     { key: 'end', label: t('jobs.endTime'), keep: true, value: (j) => j.end && Time.format(j.end) },
     // how long it ran, as the jobs page says it (a running one : until the tab was loaded), to the

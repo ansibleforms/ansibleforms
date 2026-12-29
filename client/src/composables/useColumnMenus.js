@@ -3,12 +3,13 @@
 /*  The menus of a table's columns : a click on a header opens    */
 /*  the one of its column (AppColumnMenu), to sort by it and to   */
 /*  filter by it. Shared by every table : BsDataTable,            */
-/*  AppLinkedTable, the jobs list and the audit log.              */
+/*  AppLinkedTable, the jobs list, the audit log and server log.  */
 /*                                                                */
 /******************************************************************/
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isSortable } from '@/lib/dataTable';
+import { EMPTY_CELL, pillColour } from '@/lib/tableCells';
 import { filterKind, isFiltered, noFilter, passes, valueOf } from '@/lib/columnFilter';
 
 /**
@@ -19,6 +20,8 @@ import { filterKind, isFiltered, noFilter, passes, valueOf } from '@/lib/columnF
  *     columns: () => the columns shown ; the filter of one hidden waits until it shows again.
  *     rows: () => the rows before the columns' filters (the page's search already applied).
  *     textOf: (row, col) => a cell's text.
+ *     htmlOf: (row, col) => its markup, for a column that has some : a value that is a pill in the table is
+ *       the same pill in the menu.
  *     onSorted: () => called when the order changed (a table the server sorts).
  *     sortKey, sortDir (Ref): the order, for a page that holds it itself ; its own by default.
  *   A column whose rows the server filters says its menu itself, col.menu : { kind, filtered,
@@ -31,7 +34,15 @@ import { filterKind, isFiltered, noFilter, passes, valueOf } from '@/lib/columnF
  *     headOf(col): the attributes of a column's <th> ; menu: the props and handlers of
  *     AppColumnMenu, null while none is open ; filterRows(rows): the rows every filter keeps.
  */
-export function useColumnMenus({ columns, rows, textOf, onSorted = () => {}, sortKey = ref(null), sortDir = ref(1) }) {
+export function useColumnMenus({
+  columns,
+  rows,
+  textOf,
+  htmlOf = () => '',
+  onSorted = () => {},
+  sortKey = ref(null),
+  sortDir = ref(1),
+}) {
   const { t } = useI18n();
   const filters = ref({});
   // the column whose menu is open and its header, which the menu hangs from
@@ -55,6 +66,28 @@ export function useColumnMenus({ columns, rows, textOf, onSorted = () => {}, sor
     const active = columns().filter((col) => !col.menu && col.key !== except && isColumnFiltered(col));
     if (!active.length) return list;
     return list.filter((row) => active.every((col) => passes(row, col, filters.value[col.key], textOf, yesNo.value)));
+  }
+
+  /**
+   * The values a column's menu offers : as in a spreadsheet, only those the other columns' filters leave.
+   *
+   * Args:
+   *   col (object): the column.
+   *
+   * Returns:
+   *   object[]: { value, label, pill (its colour, '' for one that is no pill) }, in order.
+   */
+  function valuesOf(col) {
+    const found = new Map();
+    for (const row of filterRows(rows(), col.key)) {
+      const value = valueOf(row, col, textOf, yesNo.value);
+      if (found.has(value)) continue;
+      const pill = value === EMPTY_CELL ? '' : col.filterPill ? col.filterPill(row) : pillColour(htmlOf(row, col));
+      found.set(value, { value, label: value, pill });
+    }
+    return [...found.values()].sort((a, b) =>
+      a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' }),
+    );
   }
 
   /**
@@ -129,13 +162,7 @@ export function useColumnMenus({ columns, rows, textOf, onSorted = () => {}, sor
       unit: col.unit?.label || '',
       dir: sortKey.value === col.key ? sortDir.value : 0,
       filter: filters.value[col.key] || noFilter(kind),
-      // as in a spreadsheet, only the values the other columns' filters leave
-      values:
-        kind === 'values'
-          ? [...new Set(filterRows(rows(), col.key).map((row) => valueOf(row, col, textOf, yesNo.value)))].sort(
-              (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
-            )
-          : [],
+      values: kind === 'values' ? valuesOf(col) : [],
       onSort: (dir) => {
         sortBy(col.key, dir);
         close();

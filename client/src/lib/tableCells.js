@@ -39,6 +39,27 @@ export const PILL = {
   light: 'text-bg-light fw-normal',
 };
 
+// the colour of each status : the app's, and AWX's own words for the same (AppStatusPill, the runs' chart)
+export const STATUS_TONE = {
+  running: 'blue',
+  pending: 'blue',
+  waiting: 'blue',
+  success: 'green',
+  successful: 'green',
+  failed: 'red',
+  error: 'red',
+  // waiting on a person, not stopped : its own colour, apart from aborted's amber
+  approve: 'orange',
+  // paused after a step, waiting for Resume or Abort : a person's turn as well
+  paused: 'orange',
+  warning: 'amber',
+  aborted: 'amber',
+  rejected: 'amber',
+  // nobody stopped it : what ran it is gone (a restarted or dead RTE or node), apart from aborted
+  abandoned: 'grey',
+  canceled: 'amber',
+};
+
 /**
  * A pill of the shared tables, as markup : the one place its markup is written, so every pill
  * (a status, a state, a type) looks the same.
@@ -55,6 +76,32 @@ export function pill(color, label, title = '') {
   const tip = title ? ` title="${esc(title)}"` : '';
   return `<span class="badge rounded-pill fw-semibold af-pill ${color || PILL.grey}"${tip}><span class="af-pill-label">${esc(label)}</span></span>`;
 }
+
+/**
+ * The colour of a job's status, as its pill has it (AppStatusPill).
+ *
+ * Args:
+ *   status (string): the status (AWX's too).
+ *
+ * Returns:
+ *   string: one of PILL, grey for one not known.
+ */
+export const statusColour = (status) => PILL[STATUS_TONE[status] || 'grey'];
+
+// a cell that is a pill and nothing else, as pill() writes it
+const ONE_PILL =
+  /^<span class="badge rounded-pill fw-semibold af-pill ([\w -]+)"[^>]*><span class="af-pill-label">[^<]*<\/span><\/span>$/;
+
+/**
+ * The colour of a cell that is a pill, so a column's menu can show the same one.
+ *
+ * Args:
+ *   html (string): the cell's markup.
+ *
+ * Returns:
+ *   string: one of PILL ; '' for a cell that is anything else (a pill among words too).
+ */
+export const pillColour = (html) => ONE_PILL.exec(String(html ?? '').trim())?.[1] || '';
 
 /**
  * A value escaped for HTML, for a cell or a label built as markup.

@@ -97,6 +97,7 @@ const {
   columns: () => shownColumns.value,
   rows: () => searchedRows.value,
   textOf: (row, col) => plain(col, row),
+  htmlOf: (row, col) => (col.html ? col.html(row) : ''),
 });
 // the rows the search keeps, then those the columns' filters do, in the order asked
 const searchedRows = computed(() => {

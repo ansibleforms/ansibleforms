@@ -121,7 +121,7 @@ const columns = computed(() => [
     keep: '9rem',
     menu: choiceMenu(
       filterOutcome,
-      Object.keys(outcomeLabelKey).map((o) => ({ value: o, label: outcomeText(o) })),
+      Object.keys(outcomeLabelKey).map((o) => ({ value: o, label: outcomeText(o), pill: badgeClass(o) })),
     ),
   },
   { key: 'ip', label: t('audit.ip'), keep: '10rem', menu: { kind: 'none' } },

@@ -28,7 +28,7 @@ import { useRouteTab } from '@/composables/useRouteTab';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useAppStore } from '@/stores/app';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
-import { UNITS } from '@/lib/columnFilter';
+import { statusPillFilter, UNITS } from '@/lib/columnFilter';
 import { useStatusText } from '@/composables/useStatusText';
 
 const { t } = useI18n();
@@ -173,7 +173,7 @@ const buildColumns = computed(() => [
     sortValue: (b) => durationSeconds(b) ?? -1,
     unit: UNITS.minutes,
   },
-  { key: 'status', label: t('jobs.status'), filterText: (b) => statusText(b.status) },
+  { key: 'status', label: t('jobs.status'), ...statusPillFilter(statusText) },
 ]);
 
 /** Reads the builds (jobs of type build) : a failure leaves the tab empty. */

@@ -11,11 +11,13 @@
 /*  held : unit: { label: 'min', factor: 60 } for seconds shown   */
 /*  as a duration, filtered in minutes. One whose cell shows      */
 /*  other words than its text (a status pill) gives them :        */
-/*  filterText(row).                                              */
+/*  filterText(row). A value shown as a pill is one in the menu   */
+/*  too : read from the cell's own markup, or, where a component  */
+/*  draws it, its colour from filterPill(row) (statusPillFilter).     */
 /*                                                                */
 /******************************************************************/
 import Time from '@/lib/Time';
-import { EMPTY_CELL } from '@/lib/tableCells';
+import { EMPTY_CELL, statusColour } from '@/lib/tableCells';
 
 // the units of the columns whose number is written in words
 export const UNITS = {
@@ -118,6 +120,21 @@ export function valueOf(row, col, textOf, yesNo) {
   if (col.type === 'checkbox' || (!text && typeof raw === 'boolean')) return raw ? yesNo.yes : yesNo.no;
   return text || EMPTY_CELL;
 }
+
+/**
+ * How a column of statuses drawn by AppStatusPill filters : in the words and the colours of its pills.
+ *
+ * Args:
+ *   statusText (Function): (status) => its words (useStatusText).
+ *   key (string): the row's field that holds it.
+ *
+ * Returns:
+ *   object: { filterText, filterPill }, of the column.
+ */
+export const statusPillFilter = (statusText, key = 'status') => ({
+  filterText: (row) => statusText(row[key]),
+  filterPill: (row) => statusColour(row[key]),
+});
 
 /**
  * Whether a row passes a column's filter.

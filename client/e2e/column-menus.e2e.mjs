@@ -40,6 +40,7 @@ test('the jobs : values, numbers and days', async ({ page }) => {
   // the status : in the words of its pill
   await head(page, 'Status').click();
   await expect(menu(page).locator('.af-col-value')).toHaveText(['Select all', 'Failed', 'Succeeded']);
+  await expect(menu(page).locator('.af-pill')).toHaveClass([/af-pill-red/, /af-pill-green/]);
   // whole on the screen, its own header under it
   const box = await menu(page).boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);

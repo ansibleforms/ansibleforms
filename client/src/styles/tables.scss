@@ -479,7 +479,7 @@ table td.af-child-row {
     flex-shrink: 0;
     margin: 0;
   }
-  span {
+  > span:not(.af-pill) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

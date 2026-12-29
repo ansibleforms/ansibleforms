@@ -16,8 +16,9 @@
 /*      unit: String - the unit of a number (min, MB, %)          */
 /*      dir: Number - the order it has : 1, -1, or 0              */
 /*      filter: Object - its filter (lib/columnFilter.js)         */
-/*      values: Array - the values offered ; of a choice,         */
-/*            { value, label }                                    */
+/*      values: Array - the values offered, { value, label,       */
+/*            pill } ; pill : its colour when the table shows it  */
+/*            as one (lib/tableCells.js PILL), so does the menu   */
 /*      chosen: String - the value a choice has, '' for all       */
 /*                                                                */
 /*  @emits:                                                       */
@@ -69,10 +70,9 @@ const search = computed({
   get: () => (props.kind === 'choice' ? typed.value : props.filter.text),
   set: (text) => (props.kind === 'choice' ? (typed.value = text || '') : change({ text: text || '' })),
 });
-const options = computed(() => props.values.map((v) => (typeof v === 'object' ? v : { value: v, label: v })));
 const found = computed(() => {
   const q = search.value.trim().toLowerCase();
-  return q ? options.value.filter((o) => o.label.toLowerCase().includes(q)) : options.value;
+  return q ? props.values.filter((o) => o.label.toLowerCase().includes(q)) : props.values;
 });
 const ticked = (value) => !props.filter.hidden.has(value);
 const allTicked = computed(() => found.value.every((o) => ticked(o.value)));
@@ -262,7 +262,10 @@ onBeforeUnmount(() => {
                 :checked="chosen === o.value"
                 @change="emit('choose', o.value)"
               />
-              <span>{{ o.label }}</span>
+              <span v-if="o.pill" class="badge rounded-pill fw-semibold af-pill" :class="o.pill"
+                ><span class="af-pill-label">{{ o.label }}</span></span
+              >
+              <span v-else>{{ o.label }}</span>
             </label>
             <div v-if="!found.length" class="af-col-note">{{ t('dataTable.noMatches') }}</div>
             <div v-else-if="found.length > MOST" class="af-col-note">

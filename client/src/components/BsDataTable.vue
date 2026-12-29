@@ -256,7 +256,12 @@ const {
   headOf,
   filterRows,
   isColumnFiltered,
-} = useColumnMenus({ columns: () => visibleColumns.value, rows: () => searchedItems.value, textOf: cellText });
+} = useColumnMenus({
+  columns: () => visibleColumns.value,
+  rows: () => searchedItems.value,
+  textOf: cellText,
+  htmlOf: cellHtml,
+});
 
 // ─── Filtered + sorted full list ─────────────────────────────────────────────
 // the rows the search keeps, then those the columns' filters do, in the order asked

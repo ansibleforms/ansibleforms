@@ -36,7 +36,7 @@ import { JOBS_COLUMNS, jobsSkeletonRows } from '@/lib/jobsTableSkeleton';
 import { pagerSkeleton } from '@/lib/pageSkeleton';
 import { rememberListTotal } from '@/lib/listSkeleton';
 import { pageShape } from '@/lib/pageShape';
-import { UNITS } from '@/lib/columnFilter';
+import { statusPillFilter, UNITS } from '@/lib/columnFilter';
 import { useStatusText } from '@/composables/useStatusText';
 import { useColumnMenus } from '@/composables/useColumnMenus';
 
@@ -244,7 +244,7 @@ const columnDefs = computed(() => [
     filterable: true,
     sortable: true,
     width: statusWidth(),
-    filterText: (j) => statusText(j.status),
+    ...statusPillFilter(statusText),
   },
   {
     key: 'user',

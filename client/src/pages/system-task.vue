@@ -47,7 +47,7 @@ import { cronValidationMessage } from '@/config/cron';
 import { tableMatches } from '@/lib/recordSearch';
 import { statusPill } from '@/config/settings';
 import { taskName, taskDescription, taskTiming, runDuration, runLauncher } from '@/lib/systemTasks';
-import { UNITS } from '@/lib/columnFilter';
+import { statusPillFilter, UNITS } from '@/lib/columnFilter';
 import { useStatusText } from '@/composables/useStatusText';
 import BsSwitch from '@/components/BsSwitch.vue';
 
@@ -332,7 +332,7 @@ const runColumns = computed(() => [
     sortValue: (r) => r.duration_ms ?? -1,
     unit: UNITS.seconds,
   },
-  { key: 'outcome', label: t('settings.fields.status'), keep: true, filterText: (r) => statusText(r.outcome) },
+  { key: 'outcome', label: t('settings.fields.status'), keep: true, ...statusPillFilter(statusText, 'outcome') },
   { key: 'result', label: t('jobs.system.result') },
   { key: 'node', label: t('jobs.system.node') },
 ]);
