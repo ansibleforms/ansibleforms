@@ -1775,25 +1775,6 @@
     hint: true turns the environment's collector off while the endpoint stays set.
     description: |
       For an environment that sets `OTEL_EXPORTER_OTLP_ENDPOINT` for every program.
-  - name: LOG_FORMAT
-    version: 7.0.0
-    type: string
-    allowed: text, json
-    default: text
-    short: Log format
-    hint: json writes one JSON object a line; applied without a restart.
-    description: |
-      `text` (default): `<time> <level>: <message>`, colored in the console and the log file.
-      `json`: one JSON object a line - `time` (ISO), `level`, `message`, `requestId`, `traceId` (a traced
-      launch), `role` and `host` - for a log collector (Loki, ELK, Splunk...). Syslog keeps its own format.
-
-      What is deprecated has a level of its own, `deprecated`, kept by every level that keeps
-      warnings; a syslog server gets it as a warning.
-
-      Every request gets an id: the X-Request-Id a reverse proxy sent, or a new one. It is
-      returned in the response's X-Request-Id header and carried by every line written while the
-      request is served (`[req <id>]` in text), so a request can be followed through the log and
-      matched with the proxy's.
   - name: LOG_LEVEL
     type: string
     allowed: emerg, alert, crit, error, warning, notice, info, debug
@@ -1817,6 +1798,25 @@
       own (Settings > Connections > Syslog).
 
       `warn` is read as `warning`, in any case. A value that names no level falls back to the default, with one warning in the log naming it.
+  - name: LOG_FORMAT
+    version: 7.0.0
+    type: string
+    allowed: text, json
+    default: text
+    short: Log format
+    hint: json writes one JSON object a line; applied without a restart.
+    description: |
+      `text` (default): `<time> <level>: <message>`, colored in the console and the log file.
+      `json`: one JSON object a line - `time` (ISO), `level`, `message`, `requestId`, `traceId` (a traced
+      launch), `role` and `host` - for a log collector (Loki, ELK, Splunk...). Syslog keeps its own format.
+
+      What is deprecated has a level of its own, `deprecated`, kept by every level that keeps
+      warnings; a syslog server gets it as a warning.
+
+      Every request gets an id: the X-Request-Id a reverse proxy sent, or a new one. It is
+      returned in the response's X-Request-Id header and carried by every line written while the
+      request is served (`[req <id>]` in text), so a request can be followed through the log and
+      matched with the proxy's.
   - name: LOG_RETENTION_DAYS
     version: 7.0.0
     type: number
