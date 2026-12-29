@@ -51,6 +51,9 @@ export function useJobsList({ query, shown, onError }) {
 
   // the reads asked, counted : an answer to an older one (typed on since) is dropped
   let asked = 0;
+  // the job whose page is looked for, until an answer has it : a live change that reads again
+  // meanwhile looks for it too
+  let sought = null;
 
   /**
    * Reads the page again, quietly : the rows shown stay until the new ones come.
@@ -63,12 +66,14 @@ export function useJobsList({ query, shown, onError }) {
    */
   async function read({ find = null } = {}) {
     const mine = ++asked;
+    if (find) sought = find;
     reading.value = true;
     try {
       const params = { ...question(), limit: pageSize.value, offset: (page.value - 1) * pageSize.value };
-      if (find) params.find = find;
+      if (sought) params.find = sought;
       const { data } = await axios.get('/api/v2/job/list', { params });
       if (mine !== asked) return;
+      sought = null;
       rows.value = data.records || [];
       steps.value = data.steps || [];
       total.value = data.total || 0;
@@ -89,6 +94,7 @@ export function useJobsList({ query, shown, onError }) {
     () => JSON.stringify(question()),
     () => {
       page.value = 1;
+      sought = null;
       if (shown() && loaded.value) read().catch(onError);
     },
   );
@@ -102,6 +108,7 @@ export function useJobsList({ query, shown, onError }) {
    */
   function onPage(slice, state) {
     if (!state || (state.page === page.value && state.pageSize === pageSize.value)) return;
+    sought = null;
     page.value = state.page;
     pageSize.value = state.pageSize;
     read().catch(onError);

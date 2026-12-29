@@ -100,6 +100,7 @@ test('pages, sorts, searches and filters on the server', async ({ page }) => {
 test('the menu counts every job, a status filters the list', async ({ page }) => {
   await serve(page);
   await page.goto('/jobs/all');
+  await expect(rows(page)).toHaveCount(10);
   const failed = page.locator('aside, .af-sidebar, nav').locator('a, button, li', { hasText: 'Failed' }).last();
   await expect(failed).toContainText('8');
   await failed.click();
