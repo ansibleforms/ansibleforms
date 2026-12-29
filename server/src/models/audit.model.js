@@ -204,13 +204,143 @@ Audit.log = async function (entry) {
 // plus the total so a table can paginate server side (the audit table is the one
 // place in this app where loading every row is not an option).
 
+// ─── the search ───────────────────────────────────────────────────────────────
+// The page's search looks in every column as the page shows it. The database holds the actions and
+// the outcomes as they are stored and the times in UTC, so the page says with each word what it
+// stands for in its language (the actions whose label has it ...), and the clock it shows.
+
+// more words than anyone types : each is a condition on the whole table
+const MAX_WORDS = 10;
+// the date formats of the pages (models/settings.model.js), as MySQL writes them
+const DATE_PATTERNS = new Map([
+  ['YYYY-MM-DD', '%Y-%m-%d'],
+  ['DD/MM/YYYY', '%d/%m/%Y'],
+  ['MM/DD/YYYY', '%m/%d/%Y'],
+  ['DD.MM.YYYY', '%d.%m.%Y'],
+]);
+// a word a time can have : a date, an hour, a part of one
+const TIME_WORD = /^\d[\d\-/.:]*$/;
+
+/**
+ * A text as a LIKE pattern that finds it anywhere, its own % and _ taken as they are.
+ *
+ * Args:
+ *   text (string): the text.
+ *
+ * Returns:
+ *   string: the pattern.
+ */
+const anywhere = (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+
+/**
+ * The offset of a time zone now, for a database without its time zone tables.
+ *
+ * Args:
+ *   zone (string|null): an IANA name.
+ *
+ * Returns:
+ *   object: { zone, offset }, UTC when it is no zone.
+ */
+function clockOf(zone) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone || 'UTC', timeZoneName: 'longOffset' }).formatToParts();
+    const name = parts.find((p) => p.type === 'timeZoneName')?.value || '';
+    return { zone: zone || 'UTC', offset: name.replace('GMT', '') || '+00:00' };
+  } catch {
+    return { zone: 'UTC', offset: '+00:00' };
+  }
+}
+
+/**
+ * What the words of a search stand for, as the page sent it.
+ *
+ * Args:
+ *   text (string|null): a JSON object by word : { actions | actionsExcept, outcomes, system }.
+ *
+ * Returns:
+ *   Map: by word ; empty for a text that is none.
+ */
+function meaningsOf(text) {
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object') return new Map();
+    return new Map(Object.entries(parsed).filter(([, meaning]) => meaning && typeof meaning === 'object'));
+  } catch {
+    return new Map();
+  }
+}
+
+/**
+ * The conditions of a search : an entry has each word in one of its columns.
+ *
+ * Args:
+ *   filter (object): search, the words ; meanings, timezone and dateFormat, one text value each or
+ *     null.
+ *
+ * Returns:
+ *   object: { where, vars }, a condition per word and their values in order.
+ */
+function searchWhere({ search, meanings, timezone, dateFormat }) {
+  const where = [];
+  const vars = [];
+  const words = (search || '').split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  if (!words.length) return { where, vars };
+  const known = meaningsOf(meanings);
+  const clock = clockOf(timezone);
+  const pattern = `${DATE_PATTERNS.get(dateFormat) || DATE_PATTERNS.get('YYYY-MM-DD')} %H:%i:%s`;
+  for (const word of words) {
+    const any = [];
+    const add = (sql, ...values) => {
+      any.push(sql);
+      vars.push(...values);
+    };
+    const oneOf = (column, list, not = '') => {
+      const values = String(list).split(' ').filter(Boolean);
+      if (values.length) add(`${column} ${not}IN (${values.map(() => '?').join(',')})`, ...values);
+    };
+    // step 1 : the columns that show what is stored
+    for (const column of ['actor', 'target', 'ip']) add(`${column} LIKE ?`, anywhere(word));
+    // a target read from an address is stored as it was there (Stra%C3%9Fe)
+    const encoded = encodeURIComponent(word.toWellFormed());
+    if (encoded !== word) add('target LIKE ?', anywhere(encoded));
+    // an id as the page shows it (#42)
+    if (/^#\d+$/.test(word)) add('target = ?', word.slice(1));
+    // step 2 : those it shows in words, from what the page says ; else as they are stored
+    const meaning = known.get(word);
+    if (meaning) {
+      if (meaning.actions) oneOf('action', meaning.actions);
+      if (typeof meaning.actionsExcept === 'string') {
+        if (meaning.actionsExcept.trim()) oneOf('action', meaning.actionsExcept, 'NOT ');
+        else add('action IS NOT NULL');
+      }
+      if (meaning.outcomes) oneOf('outcome', meaning.outcomes);
+      if (meaning.system) add('actor IS NULL');
+    } else {
+      for (const column of ['action', 'outcome']) add(`${column} LIKE ?`, anywhere(word));
+    }
+    // step 3 : the time, on the page's clock and in its format
+    if (TIME_WORD.test(word)) {
+      add(
+        "DATE_FORMAT(COALESCE(CONVERT_TZ(created_at, '+00:00', ?), CONVERT_TZ(created_at, '+00:00', ?)), ?) LIKE ?",
+        clock.zone,
+        clock.offset,
+        pattern,
+        anywhere(word),
+      );
+    }
+    where.push(`(${any.join(' OR ')})`);
+  }
+  return { where, vars };
+}
+
 /**
  * The WHERE clause of a filter, shared by the page (Audit.find) and the download
  * (Audit.stream), so both always select the same rows.
  *
  * Args:
  *   filter (object): actor, actorType, action, targetType, target (a substring), outcome,
- *     from (an instant, inclusive) and to (an instant, exclusive) ; each optional.
+ *     search (words, each in one of the columns ; meanings, timezone and dateFormat, how the page
+ *     shows them), from (an instant, inclusive) and to (an instant, exclusive) ; each optional.
  *
  * Returns:
  *   object: where, the conditions (to join with AND) ; vars, their values in order ; limit
@@ -257,6 +387,14 @@ Audit.where = function (filter = {}) {
   // year), so its first second is not counted twice and its last one is not lost
   if (from) { where.push('created_at >= ?'); vars.push(from); }
   if (to) { where.push('created_at < ?'); vars.push(to); }
+  const found = searchWhere({
+    search: one(filter.search),
+    meanings: one(filter.meanings),
+    timezone: one(filter.timezone),
+    dateFormat: one(filter.dateFormat),
+  });
+  where.push(...found.where);
+  vars.push(...found.vars);
   return { where, vars, limit: one(filter.limit), offset: one(filter.offset) };
 };
 

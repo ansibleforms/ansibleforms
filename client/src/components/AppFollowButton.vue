@@ -4,8 +4,9 @@
 /*  The button back to the end of an output that follows its new */
 /*  lines (useFollowOutput) : shown while the reader scrolled up, */
 /*  over the bottom of what scrolls, centred. 'Jump to latest',   */
-/*  'New lines' once more came in. The server's log, a job's      */
-/*  output on its page and on the form's page use it.             */
+/*  'New lines' once more came in. A job's output on its page and */
+/*  on the form's page use it, and the server's log : its newest  */
+/*  lines are at the top, so its arrow points up.                 */
 /*                                                                */
 /*  Put it last inside the output : it sticks to the bottom of    */
 /*  the view while the output goes on below it, and takes no      */
@@ -16,6 +17,7 @@
 /*      newLines: Boolean - more came in since                    */
 /*      bottom: String - how far above the view's bottom (CSS) :  */
 /*          above what sticks there (the form's Abort bar)        */
+/*      icon: String - its arrow, to where the newest are         */
 /*  @emits:                                                       */
 /*      click: back to the end (useFollowOutput's jumpToEnd)      */
 /*                                                                */
@@ -24,13 +26,14 @@ defineProps({
   show: { type: Boolean, default: false },
   newLines: { type: Boolean, default: false },
   bottom: { type: String, default: '0.75rem' },
+  icon: { type: String, default: 'arrow-down' },
 });
 const emit = defineEmits(['click']);
 const { t } = useI18n();
 </script>
 <template>
   <div v-if="show" class="af-follow" :style="{ bottom }">
-    <BsButton icon="arrow-down" colorClass="primary" @click="emit('click')">{{
+    <BsButton :icon="icon" colorClass="primary" @click="emit('click')">{{
       newLines ? t('common.newLines') : t('common.jumpToLatest')
     }}</BsButton>
   </div>

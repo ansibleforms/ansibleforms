@@ -1771,6 +1771,9 @@
       `json`: one JSON object a line - `time` (ISO), `level`, `message`, `requestId`, `traceId` (a traced
       launch), `role` and `host` - for a log collector (Loki, ELK, Splunk...). Syslog keeps its own format.
 
+      What is deprecated has a level of its own, `deprecated`, kept by every level that keeps
+      warnings; a syslog server gets it as a warning.
+
       Every request gets an id: the X-Request-Id a reverse proxy sent, or a new one. It is
       returned in the response's X-Request-Id header and carried by every line written while the
       request is served (`[req <id>]` in text), so a request can be followed through the log and
@@ -1782,7 +1785,7 @@
     - name: error
       description: Error message, something is wrong
     - name: warning
-      description: Warning message, something is off, but acceptable
+      description: Warning message, something is off, but acceptable; what is deprecated too
     - name: notice
       description: Notice message, something happened worth mentioning
     - name: info
@@ -1838,7 +1841,7 @@
     - name: error
       description: Error message, something is wrong
     - name: warning
-      description: Warning message, something is off, but acceptable
+      description: Warning message, something is off, but acceptable; what is deprecated too
     - name: notice
       description: Notice message, something happened worth mentioning
     - name: info
@@ -1876,7 +1879,7 @@
     - name: error
       description: Error message, something is wrong
     - name: warning
-      description: Warning message, something is off, but acceptable
+      description: Warning message, something is off, but acceptable; what is deprecated too
     - name: notice
       description: Notice message, something happened worth mentioning
     - name: info

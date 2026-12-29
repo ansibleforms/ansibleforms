@@ -4,7 +4,7 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
 /*                                                                */
 /*  Follows an output down as it comes in, as a terminal's        */
 /*  `tail -f` : a running job's on the form's page after a        */
-/*  submit and on the job's page, the server's log on its page.   */
+/*  submit and on the job's page.                                 */
 /*                                                                */
 /*  It follows while the reader is at the output's end : a scroll */
 /*  up to read pauses it, a scroll back down to the end resumes   */

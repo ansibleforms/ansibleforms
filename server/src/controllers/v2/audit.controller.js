@@ -39,7 +39,8 @@ export function validInstant(value) {
  *
  * Args:
  *   req (object): the request ; its query's actor, actorType, action, targetType, target,
- *     outcome, from, to, sort, dir, limit and offset.
+ *     outcome, search (with its meanings, timezone and dateFormat), from, to, sort, dir, limit and
+ *     offset.
  *
  * Returns:
  *   object: filter, the filter to read with ; or error, the translated reason (a 400).
@@ -62,6 +63,10 @@ export function readQuery(req) {
       targetType: q.targetType,
       target: q.target,
       outcome: q.outcome,
+      search: q.search,
+      meanings: q.meanings,
+      timezone: q.timezone,
+      dateFormat: q.dateFormat,
       from: q.from,
       to: q.to,
       sort: q.sort,

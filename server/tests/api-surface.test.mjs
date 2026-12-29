@@ -107,7 +107,8 @@ describe("every RestResult.* is a real response shape", () => {
 describe("every logger call names a level the logger has", () => {
   // winston.config.syslog.levels : emerg, alert, crit, error, warning, notice, info, debug.
   // `warn` is NOT among them, however natural it looks.
-  const LEVELS = new Set(Object.keys(winston.config.syslog.levels));
+  // `deprecated` is the logger's own (lib/logger.js), ranked with warning.
+  const LEVELS = new Set([...Object.keys(winston.config.syslog.levels), "deprecated"]);
   // winston's own api, used for things other than writing a line
   const API = new Set(["log", "add", "remove", "clear", "close", "child", "profile", "startTimer", "configure", "on", "end", "level"]);
 
