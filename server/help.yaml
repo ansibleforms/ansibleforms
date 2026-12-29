@@ -384,7 +384,7 @@
     version: 4.0.3
     type: number
     allowed: a whole number where 0 disables the cleanup
-    short: Designer backups kept (days)
+    short: Designer backup retention (days)
     hint: The forms, roles, categories and constants as they were before a save. 0 keeps them all.
     default: "60"
     description: |
@@ -399,7 +399,7 @@
     version: 6.1.0
     type: number
     allowed: a whole number where 0 disables the cleanup
-    short: Nightly backups kept (number)
+    short: Nightly backup retention (number)
     hint: The full backups made every night; older ones are deleted. 0 keeps them all.
     default: "30"
     description: | 
@@ -2264,13 +2264,13 @@
     type: string
     allowed: a valid path
     short: Playbooks folder
+    hint: The local playbooks, edited in the designer when no repository provides them.
     default: "%PERSISTENT_FOLDER%/playbooks"
     description: |
       The local playbooks folder, used when no repository is marked for playbooks. The controller
       reads it: the designer's Playbooks section edits it, and it is sent to the runner with the
       job. A runner with `RTE_FILES=local`, or in database mode, runs the playbooks from its own
-      folder instead: set this in the runner container's environment too. It is not editable on the
-      Settings page.
+      folder instead: set this in the runner container's environment too.
   - name: REGEX_FILTER_JOB_OUTPUT
     type: string
     allowed: an escaped regular expression

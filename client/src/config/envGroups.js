@@ -34,7 +34,7 @@ const GENERAL = [
   {
     key: 'database',
     prefix: ['DB_'],
-    exact: ['ENABLE_DB_QUERY_LOGGING', 'ALLOW_SCHEMA_CREATION'],
+    exact: ['ENABLE_DB_QUERY_LOGGING'],
   },
   {
     // where the forms and what they run live ; by their titles, in alphabetical order
@@ -46,6 +46,7 @@ const GENERAL = [
       'FORMS_STAGING_PATH',
       'HOME_PATH',
       'INVENTORY_PATH',
+      'ANSIBLE_PATH',
       'ROLES_PATH',
       'VARS_FILES_PATH',
       'WORKFLOWS_PATH',
@@ -172,7 +173,13 @@ const SECURITY = [
   },
   {
     key: 'tokens',
-    exact: ['ACCESS_TOKEN_EXPIRATION', 'ACCESS_TOKEN_REFRESH_EXPIRATION', 'ACCESS_TOKEN_ISSUER', 'API_TOKEN_MAX_DAYS'],
+    exact: [
+      'ACCESS_TOKEN_EXPIRATION',
+      'ACCESS_TOKEN_REFRESH_EXPIRATION',
+      'ACCESS_TOKEN_ISSUER',
+      'API_TOKEN_MAX_DAYS',
+      'METRICS_TOKEN',
+    ],
   },
   {
     key: 'https',
@@ -194,10 +201,6 @@ const SECURITY = [
       'REST_TIMEOUT_SECONDS',
       'JQ_TIMEOUT_SECONDS',
     ],
-  },
-  {
-    key: 'secrets',
-    exact: ['METRICS_TOKEN', 'ENCRYPTION_SECRET', 'ENCRYPTION_SECRET_PREVIOUS', 'ACCESS_TOKEN_SECRET'],
   },
 ].map((group) => ({ ...group, ordered: true }));
 

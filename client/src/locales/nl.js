@@ -2987,7 +2987,6 @@ export default {
       pickOther: 'Andere waarde',
       pickAdd: 'Waarde toevoegen',
       envGroupLimits: 'Limieten',
-      envGroupSecrets: 'Geheimen',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Logboek',

@@ -3069,7 +3069,6 @@ export default {
       pickOther: 'Un altre valor',
       pickAdd: 'Afegeix un valor',
       envGroupLimits: 'Límits',
-      envGroupSecrets: 'Secrets',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Registre',

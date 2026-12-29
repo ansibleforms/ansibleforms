@@ -67,7 +67,7 @@ export const REFUSED = {
 // reported as a fact on the Status page instead.
 // AF_ROLE and RTE_* describe which process this is and where its RTE lives : set in
 // the environment of the container, not edited from inside the app - but RTE_QUEUE_MINUTES, how
-// long the controller's job waits for a busy RTE, which the controller reads (Jobs). ANSIBLE_PATH, PROCESS_MAX_BUFFER, CONTROLLER_URL,
+// long the controller's job waits for a busy RTE, which the controller reads (Jobs). PROCESS_MAX_BUFFER, CONTROLLER_URL,
 // CONTROLLER_TLS_VERIFY (APP_URL, APP_TLS_VERIFY before 7.8) and LISTEN_HOST are read by an RTE
 // only : since 7 the controller runs no playbook itself.
 // the MCP server's switch and options (Settings > Connections > MCP) and the chat assistant's
@@ -76,6 +76,8 @@ export const REFUSED = {
 // The local admin's first start (ADMIN_USERNAME, ADMIN_PASSWORD, REINIT_ADMIN) : the account is
 // the Users page's once it exists. NODE_ENV and ALLOW_ENV_EDIT decide how the process boots and
 // whether this page writes at all (it says so when it does not) : the deployment's.
+// The secrets (ENCRYPTION_SECRET, its previous one, ACCESS_TOKEN_SECRET) and ALLOW_SCHEMA_CREATION are
+// the environment's only : nothing to edit nor to read here, and the Status page checks the secrets.
 // YTT_LIB_DATA_<name> is a prefix, not a variable : documented, nothing to show. LOG_COLOR_* are
 // the console's ANSI colour codes : rarely changed, documented. LOG_SYSLOG_* are imported once as a
 // syslog server (Settings > Connections > Syslog), as VAULT_* as a secret store.
@@ -88,7 +90,7 @@ export const REFUSED = {
 // categories and constants moved into files of their own : read until 8.0, not shown.
 // the OTEL_* ones (lib/tracing.js) are set where every OpenTelemetry program reads them, the environment
 export const OWNED_ELSEWHERE =
-  /^(VAULT|MCP|LOG_COLOR|LOG_SYSLOG|OTEL)_|^RTE_(?!(QUEUE_MINUTES|FILES_MAX_MB)$)|^(CONFIG_PATH|ENABLE_CONFIG_IN_DATABASE|ENABLE_(MCP|CHAT)|BASE_URL|AF_ROLE|CONTROLLER_URL|CONTROLLER_TLS_VERIFY|APP_URL|APP_TLS_VERIFY|ANSIBLE_PATH|PROCESS_MAX_BUFFER|LISTEN_HOST|DEFAULT_LANGUAGE|SHOW_OBSERVABILITY|SHOW_DESIGNER|ADMIN_USERNAME|ADMIN_PASSWORD|REINIT_ADMIN|NODE_ENV|ALLOW_ENV_EDIT|YTT_LIB_DATA_\{dynamic\}|(TOKEN|AUDIT|JOB|STORED_JOB)_CLEANUP_(CRON|ENABLED)|NIGHTLY_BACKUP_(CRON|ENABLED)|ABANDONED_JOBS_CRON|DEAD_NODES_CRON|PAUSED_JOBS_CRON|SCHEDULE_ENDS_CRON|APPROVAL_TIMEOUTS_CRON|SCHEDULE_RESYNC_CRON|CONFIG_SEED_RELOAD_(CRON|SECONDS|ENABLED)|RUNNER_(DISPATCH|DIAL|PRUNE)_SECONDS)$/;
+  /^(VAULT|MCP|LOG_COLOR|LOG_SYSLOG|OTEL)_|^RTE_(?!QUEUE_MINUTES$)|^(CONFIG_PATH|ENABLE_CONFIG_IN_DATABASE|ENABLE_(MCP|CHAT)|BASE_URL|AF_ROLE|CONTROLLER_URL|CONTROLLER_TLS_VERIFY|APP_URL|APP_TLS_VERIFY|PROCESS_MAX_BUFFER|LISTEN_HOST|DEFAULT_LANGUAGE|SHOW_OBSERVABILITY|SHOW_DESIGNER|ADMIN_USERNAME|ADMIN_PASSWORD|REINIT_ADMIN|NODE_ENV|ALLOW_ENV_EDIT|ALLOW_SCHEMA_CREATION|ENCRYPTION_SECRET|ENCRYPTION_SECRET_PREVIOUS|ACCESS_TOKEN_SECRET|YTT_LIB_DATA_\{dynamic\}|(TOKEN|AUDIT|JOB|STORED_JOB)_CLEANUP_(CRON|ENABLED)|NIGHTLY_BACKUP_(CRON|ENABLED)|ABANDONED_JOBS_CRON|DEAD_NODES_CRON|PAUSED_JOBS_CRON|SCHEDULE_ENDS_CRON|APPROVAL_TIMEOUTS_CRON|SCHEDULE_RESYNC_CRON|CONFIG_SEED_RELOAD_(CRON|SECONDS|ENABLED)|RUNNER_(DISPATCH|DIAL|PRUNE)_SECONDS)$/;
 
 // Names whose VALUE must never be sent to the client. A bare 'TOKEN' would be too broad -
 // ACCESS_TOKEN_EXPIRATION and ACCESS_TOKEN_ISSUER are not secrets and are worth seeing -
@@ -457,7 +459,8 @@ const LIVE_CUSTOM = {
 // value but does NOT move what is already there, which is the part worth warning about.
 export const RELOCATES = new Set([
   'BACKUP_PATH', 'FORMS_BACKUP_PATH', 'CONFIG_PATH', 'FORMS_FOLDER_PATH',
-  'FORMS_STAGING_PATH', 'REPO_PATH', 'UPLOAD_PATH', 'VARS_FILES_PATH', 'INVENTORY_PATH', 'WORKFLOWS_PATH', 'ROLES_PATH', 'CATEGORIES_PATH', 'CONSTANTS_PATH', 'LOG_PATH',
+  'FORMS_STAGING_PATH', 'REPO_PATH', 'UPLOAD_PATH', 'VARS_FILES_PATH', 'INVENTORY_PATH', 'ANSIBLE_PATH',
+  'WORKFLOWS_PATH', 'ROLES_PATH', 'CATEGORIES_PATH', 'CONSTANTS_PATH', 'LOG_PATH',
 ]);
 
 /**

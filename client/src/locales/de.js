@@ -3008,7 +3008,6 @@ export default {
       pickOther: 'Anderer Wert',
       pickAdd: 'Wert hinzufügen',
       envGroupLimits: 'Grenzen',
-      envGroupSecrets: 'Geheimnisse',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Protokollierung',

@@ -2931,7 +2931,6 @@ export default {
       pickOther: '別の値',
       pickAdd: '値を追加',
       envGroupLimits: '制限',
-      envGroupSecrets: 'シークレット',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'ロギング',

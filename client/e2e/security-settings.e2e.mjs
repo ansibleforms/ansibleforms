@@ -14,6 +14,7 @@ test('its tabs, each with its settings, and General without them', async ({ page
   await tabs.filter({ hasText: 'Folders' }).click();
   await expect(page).toHaveURL(/\/settings\/general\/folders$/);
   await expect(page.getByText('Forms folder', { exact: true })).toBeVisible();
+  await expect(page.getByText('Playbooks folder', { exact: true })).toBeVisible();
 
   // ytt's help : its project's address is a link, in a new tab
   await tabs.filter({ hasText: 'YTT' }).click();
@@ -23,8 +24,8 @@ test('its tabs, each with its settings, and General without them', async ({ page
 
   // the two backup retentions, told apart : one in days, one a number of backups
   await tabs.filter({ hasText: 'Retention' }).click();
-  await expect(page.getByText('Designer backups kept (days)')).toBeVisible();
-  await expect(page.getByText('Nightly backups kept (number)')).toBeVisible();
+  await expect(page.getByText('Designer backup retention (days)')).toBeVisible();
+  await expect(page.getByText('Nightly backup retention (number)')).toBeVisible();
 
   // the log's time zone is picked, not typed
   await tabs.filter({ hasText: 'Logging' }).click();
@@ -42,7 +43,7 @@ test('its tabs, each with its settings, and General without them', async ({ page
   await expect(page.getByText('Runner wait time limit (minutes)')).toBeVisible();
 
   await page.locator('a[href$="/settings/security"]').first().click();
-  await expect(tabs).toHaveText(['Sign-in', 'Tokens', 'HTTPS', 'Headers', 'Expressions', 'Secrets']);
+  await expect(tabs).toHaveText(['Sign-in', 'Tokens', 'HTTPS', 'Headers', 'Expressions']);
   await expect(page.getByText('Minimum password length')).toBeVisible();
   await tabs.filter({ hasText: 'HTTPS' }).click();
   await expect(page).toHaveURL(/\/settings\/security\/https$/);

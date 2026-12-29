@@ -2870,7 +2870,6 @@ export default {
       pickOther: '其他值',
       pickAdd: '添加值',
       envGroupLimits: '限制',
-      envGroupSecrets: '机密',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: '日志',

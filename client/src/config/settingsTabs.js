@@ -39,7 +39,6 @@ const TABS = {
     { key: 'https', label: 'settings.settingsPage.envGroupHttps', icon: 'lock' },
     { key: 'headers', label: 'settings.settingsPage.envGroupHeaders', icon: 'list' },
     { key: 'expressions', label: 'settings.settingsPage.envGroupExpressions', icon: 'code' },
-    { key: 'secrets', label: 'settings.settingsPage.envGroupSecrets', icon: 'key' },
   ],
   status: [
     { key: 'checks', label: 'health.sectionChecks', icon: 'list-check' },
