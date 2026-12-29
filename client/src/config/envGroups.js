@@ -107,6 +107,7 @@ const JOBS = [
     key: 'runs',
     exact: [
       'JOBS_LIST_SIZE',
+      'APPROVAL_MAX_HOURS',
       'JOB_PAUSE_MAX_HOURS',
       'RTE_QUEUE_MINUTES',
       'RTE_FILES_MAX_MB',

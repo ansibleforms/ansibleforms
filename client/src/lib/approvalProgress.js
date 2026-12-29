@@ -59,7 +59,8 @@ export function approvalProgress(job, profile) {
     required,
     voted: !!mineVote || job?.voted === true,
     mine: mineVote?.vote || null,
-    expires: approval.expires || null,
+    // its own timeout's, else the settings' time limit's (APPROVAL_MAX_HOURS), as the server tells it
+    expires: approval.expires || job?.approval_expires || null,
     timedOut: approval.timedOut === 'approve' || approval.timedOut === 'reject' ? approval.timedOut : null,
   };
 }

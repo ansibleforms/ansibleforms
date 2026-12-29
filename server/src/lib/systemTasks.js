@@ -123,7 +123,7 @@ export const SYSTEM_TASKS = [
     cron: '* * * * *',
     name: 'End expired approvals',
     description: 'Approves or rejects the jobs whose approval timed out.',
-    setting: null,
+    setting: { env: 'APPROVAL_MAX_HOURS', config: 'approvalMaxHours', tab: JOBS_TAB },
     schedule: scheduleSetting('APPROVAL_TIMEOUTS_CRON', 'approvalTimeoutsCron'),
   },
   {

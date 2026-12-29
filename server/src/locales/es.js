@@ -384,6 +384,7 @@ export default {
       rejectBy: "El trabajo ha sido rechazado por {user}.",
       timeoutApproved: "La aprobación del trabajo expiró tras {seconds} segundos y se concedió automáticamente.",
       timeoutRejected: "La aprobación del trabajo expiró tras {seconds} segundos y se rechazó.",
+      limitRejected: "La aprobación del trabajo expiró tras {hours} horas y se rechazó.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

@@ -167,6 +167,28 @@ export function currentOf(stored) {
 }
 
 /**
+ * The stage a job waits on with the approval time limit of the settings (APPROVAL_MAX_HOURS) on it,
+ * when it has no timeout of its own : rejected that many hours after it was asked. Computed when it
+ * is read, never stored, so a change of the setting holds for the jobs already waiting.
+ *
+ * Args:
+ *   stored (object|null): the approval as the job keeps it.
+ *   hours (number): the limit, 0 for none.
+ *
+ * Returns:
+ *   object|null: the stage (currentOf), for a limit that applies with its timeout (in seconds),
+ *     onTimeout (reject), expires (an ISO time) and limitHours ; null for no approval.
+ */
+export function limitedStage(stored, hours) {
+  const stage = currentOf(stored);
+  if (!stage || stage.expires || stage.timeout || !(hours > 0)) return stage;
+  const asked = Date.parse(stage.staged ? stage.asked : stored.asked);
+  if (!Number.isFinite(asked)) return stage;
+  const seconds = hours * 3600;
+  return { ...stage, timeout: seconds, onTimeout: 'reject', expires: new Date(asked + seconds * 1000).toISOString(), limitHours: hours };
+}
+
+/**
  * The approval after its current stage passed : the next stage running with a round of its own,
  * the stage that passed remembered (its round, how it passed). None after the last stage.
  *

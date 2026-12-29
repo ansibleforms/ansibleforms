@@ -379,6 +379,7 @@ export default {
       rejectBy: "{user} がジョブを却下しました。",
       timeoutApproved: "ジョブの承認は {seconds} 秒後にタイムアウトし、自動的に承認されました。",
       timeoutRejected: "ジョブの承認は {seconds} 秒後に期限切れとなり、却下されました。",
+      limitRejected: "ジョブの承認は {hours} 時間後に期限切れとなり、却下されました。",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

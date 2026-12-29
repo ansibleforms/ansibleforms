@@ -142,6 +142,8 @@ const LIVE = {
   STORED_JOB_UNUSED_DAYS: { key: 'storedJobUnusedDays', parse: v => parseInt(v, 10) || 0 },
   // the Paused jobs task reads it on each run ; the same fallback as app.config (empty : 24)
   JOB_PAUSE_MAX_HOURS: { key: 'jobPauseMaxHours', parse: v => (Number.isNaN(parseInt(v, 10)) ? 24 : Math.max(0, parseInt(v, 10))) },
+  // the End expired approvals task and the job's page read it each time ; the same fallback as app.config
+  APPROVAL_MAX_HOURS: { key: 'approvalMaxHours', parse: v => Math.max(0, parseInt(v, 10) || 0) },
   AUDIT_RETENTION_DAYS: { key: 'auditRetentionDays', parse: v => parseInt(v, 10) || 0 },
   NIGHTLY_BACKUP_RETENTION: { key: 'nightlyBackupRetention', parse: v => parseInt(v, 10) || 0 },
   // upload.controller builds its multer limits on each upload ; the same fallback as app.config

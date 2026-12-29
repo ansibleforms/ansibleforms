@@ -379,6 +379,7 @@ export default {
       rejectBy: "Job is afgewezen door {user}.",
       timeoutApproved: "De goedkeuring van de job verliep na {seconds} seconden en werd automatisch verleend.",
       timeoutRejected: "De goedkeuring van de job verliep na {seconds} seconden en werd afgewezen.",
+      limitRejected: "De goedkeuring van de job verliep na {hours} uur en werd afgewezen.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

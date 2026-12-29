@@ -379,6 +379,7 @@ export default {
       rejectBy: "A tarefa foi rejeitada por {user}.",
       timeoutApproved: "A aprovação da tarefa expirou após {seconds} segundos e foi concedida automaticamente.",
       timeoutRejected: "A aprovação da tarefa expirou após {seconds} segundos e foi rejeitada.",
+      limitRejected: "A aprovação da tarefa expirou após {hours} horas e foi rejeitada.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

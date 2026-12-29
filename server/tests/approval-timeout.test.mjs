@@ -5,7 +5,7 @@
 // jobs past it, marks the approval timedOut, says it in the output and sends the timeout event's
 // notification. A timeout is no vote. A workflow's approval node takes its own timeout and
 // on_timeout, else the form's.
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -39,6 +39,9 @@ vi.mock("../src/models/db.model.js", () => ({
 const { default: ApprovalVote, timeoutOf, onTimeoutOf, timeoutLine } = await import("../src/models/approvalVote.model.js");
 const { workflowsOf } = await import("../src/lib/workflowDefs.js");
 const { workflowHash } = await import("../src/lib/workflowRelaunch.js");
+const { limitedStage } = await import("../src/lib/approvalStages.js");
+// the config as the model reads it (vitest.config.mjs aliases it to the shared stub)
+const { default: appConfig } = await import("../../config/app.config.js");
 const { SYSTEM_TASKS } = await import("../src/lib/systemTasks.js");
 const { default: Job } = await import("../src/models/job.model.js");
 
@@ -145,6 +148,39 @@ describe("the sweep (Job.expireApprovals)", () => {
 
   test("tells the browsers : a job changed", () => {
     expect(read("src/models/job.model.js")).toMatch(/"continue", "expireApprovals",/);
+  });
+});
+
+describe("the approval time limit of the settings (APPROVAL_MAX_HOURS)", () => {
+  afterEach(() => { appConfig.approvalMaxHours = 0; });
+
+  test("off by default : only the approvals with a timeout of their own are read", async () => {
+    expect(read("config/app.config.js")).toMatch(/process\.env\.APPROVAL_MAX_HOURS \|\| "0"/);
+    waiting = [job({ asked: past(1000 * 3600) })];
+    await expect(Job.expireApprovals(NOW)).resolves.toBe(0);
+    expect(sent[0].sql).toMatch(/\$\.expires/);
+  });
+
+  test("rejects an approval asked that long ago, one already waiting too, and says the hours", async () => {
+    appConfig.approvalMaxHours = 24;
+    waiting = [job({ onTimeout: "approve", asked: past(24 * 3600 + 1) }), job({ asked: past(23 * 3600) }, { id: 6 })];
+    await expect(Job.expireApprovals(NOW)).resolves.toBe(1);
+    expect(sent[0].sql).not.toMatch(/\$\.expires/);
+    expect(Job.transitionStatus).toHaveBeenCalledTimes(1);
+    expect(Job.transitionStatus.mock.calls[0][2].status).toBe("rejected");
+    expect(Job.printJobOutput).toHaveBeenCalledWith("changed: [expired after 24 hours (APPROVAL_MAX_HOURS)]", "stderr", 5, 11);
+    expect(Job.sendEventNotification).toHaveBeenCalledWith(5, "timeout", null, expect.stringMatching(/after 24 hours and was rejected\.$/));
+  });
+
+  test("a longer timeout of its own is kept ; a stage counts from its own start", () => {
+    const own = { timeout: 200000, asked: past(90000), expires: new Date(NOW.getTime() + 110000000).toISOString() };
+    expect(limitedStage(own, 24)).not.toHaveProperty("limitHours");
+    const staged = { asked: past(999999), stages: [{}, {}], current: { index: 1, asked: past(3600), timeout: 0, onTimeout: "approve" } };
+    expect(limitedStage(staged, 2)).toMatchObject({ onTimeout: "reject", limitHours: 2, expires: new Date(NOW.getTime() + 3600000).toISOString() });
+    // never asked (a job of an older version), no approval, no limit : as it is
+    expect(limitedStage({ title: "Go?" }, 24).expires).toBeUndefined();
+    expect(limitedStage(null, 24)).toBeNull();
+    expect(limitedStage(staged, 0)).not.toHaveProperty("limitHours");
   });
 });
 

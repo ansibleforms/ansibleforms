@@ -697,6 +697,20 @@
       runner (RTE_MAX_JOBS), its memory and its connections, and long pauses can let its tokens
       expire ; a paused workflow job holds nothing, but waits for nobody. 0 never aborts one.
       Applies at once, without a restart.
+  - name: APPROVAL_MAX_HOURS
+    version: 7.15.0
+    type: number
+    allowed: 0 or a positive integer
+    default: 0
+    short: Approval time limit (hours)
+    hint: An approval waiting this long is rejected (0 never).
+    description: |
+      A job waiting for approval is rejected once nobody decided for this many hours, by the End expired
+      approvals system task (APPROVAL_TIMEOUTS_CRON, every minute by default). An approval with a timeout
+      of its own (a form's `approval.timeout`, a stage's, a workflow approval node's) keeps it, shorter
+      or longer, and what it decides then (`onTimeout`). With several stages, each stage counts from
+      its own start. 0 waits until someone decides.
+      Applies at once, without a restart, to the jobs already waiting too.
   - name: LISTEN_HOST
     version: 7.3.0
     type: string
@@ -6983,7 +6997,7 @@
             allowed: a whole number of seconds, 0 for none
             short: How long it waits
             description: |
-              How long the job waits for its approval, in seconds, as AWX's and Ascender's approval timeout. 0 (the default) waits until someone decides.
+              How long the job waits for its approval, in seconds, as AWX's and Ascender's approval timeout. 0 (the default) waits until someone decides, or until the approval time limit of the settings (`APPROVAL_MAX_HOURS`) when there is one, which rejects it.
               When it runs out, the End expired approvals system task (every minute, APPROVAL_TIMEOUTS_CRON) decides as `onTimeout` says: the output says so (`expired after 7200 seconds`), and the `timeout` event's notification goes out. A timeout is no vote.
               A workflow's approval node takes its own `timeout`, else this one ; with `stages` its own is not used. (Added in 7.12.0)
           - name: onTimeout

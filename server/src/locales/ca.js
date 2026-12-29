@@ -384,6 +384,7 @@ export default {
       rejectBy: "{user} ha rebutjat la tasca.",
       timeoutApproved: "L'aprovació de la tasca ha caducat després de {seconds} segons i s'ha concedit automàticament.",
       timeoutRejected: "L'aprovació de la tasca ha caducat després de {seconds} segons i s'ha rebutjat.",
+      limitRejected: "L'aprovació de la tasca ha caducat després de {hours} hores i s'ha rebutjat.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

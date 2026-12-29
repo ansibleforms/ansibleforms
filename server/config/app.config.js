@@ -157,6 +157,10 @@ var app_config = {
   // system task aborts it, in hours. DEFAULT 24 : a paused playbook holds an RTE slot, its memory
   // and its connections, and its tokens may expire. 0 : never aborted.
   jobPauseMaxHours: parseInt(process.env.JOB_PAUSE_MAX_HOURS ?? "24", 10),
+  // How long a job waits for an approval that has no timeout of its own (a form's approval.timeout,
+  // a workflow node's) before the End expired approvals system task rejects it, in hours. DEFAULT 0 :
+  // it waits until someone decides, so nothing changes on an upgrade.
+  approvalMaxHours: Math.max(0, parseInt(process.env.APPROVAL_MAX_HOURS || "0", 10) || 0),
   // When the system tasks run, each a 5-field cron in LOG_TZ (changed on the task's page,
   // Jobs > System). Empty : the task's own default (server/src/lib/systemTasks.js SYSTEM_TASKS),
   // so the defaults are declared in one place only.

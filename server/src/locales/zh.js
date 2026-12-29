@@ -360,6 +360,7 @@ export default {
       rejectBy: "作业已被 {user} 拒绝。",
       timeoutApproved: "作业的审批在 {seconds} 秒后超时，已自动批准。",
       timeoutRejected: "作业的审批在 {seconds} 秒后过期，已被拒绝。",
+      limitRejected: "作业的审批在 {hours} 小时后过期，已被拒绝。",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

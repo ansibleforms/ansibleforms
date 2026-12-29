@@ -12,7 +12,7 @@ import mysql from "./db.model.js";
 import NotificationChannel from "./notificationChannel.model.js";
 import Form from "./form.model.js";
 import ApprovalVote, { voteLine, commentOf, timeoutLine } from "./approvalVote.model.js";
-import { startApproval, currentOf, nextStage, passedRounds, mayApprove, isNamedApprover, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
+import { startApproval, currentOf, limitedStage, nextStage, passedRounds, mayApprove, isNamedApprover, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
 import ApprovalDecision from "./approvalDecision.model.js";
 import ApprovalDelegation, { refOf, userRef } from "./approvalDelegation.model.js";
 import ApprovalMessage from "./approvalMessage.model.js";
@@ -2277,6 +2277,11 @@ Job.findById = async function (user, id, asText, logSafe = false, withOutput = t
       throw new Errors.AccessDeniedError(`You do not have access to job ${id}`);
     }
     var job = res[0];
+    // when the settings' time limit rejects its approval, waiting without a timeout of its own
+    if (job.status === "approve") {
+      const stage = limitedStage(safeParse(job.approval, null, `job.approval id=${id}`), Number(appConfig.approvalMaxHours) || 0);
+      if (stage?.limitHours) job.approval_expires = stage.expires;
+    }
     // convert artifacts
     job.awx_artifacts = safeParse(job.awx_artifacts, {}, `job.awx_artifacts id=${id}`);
     // convert awx workflow info (null when not a workflow job)
@@ -4230,7 +4235,9 @@ const TIMEOUT_USER = Object.freeze({ username: "AnsibleForms", type: "system", r
  * waiting past its approval's expires is approved or rejected as its onTimeout says (rejected by
  * default), as Ascender's on_timeout. A workflow's approval node runs on or fails ; any other job
  * continues or ends rejected. The approval is marked timedOut (approve or reject), the output says
- * after how long, and the timeout event's notification goes out. A timeout is no vote. A human
+ * after how long, and the timeout event's notification goes out. An approval without a timeout of
+ * its own is rejected after the time limit of the settings (APPROVAL_MAX_HOURS, 0 for none), those
+ * already waiting too (lib/approvalStages.js limitedStage). A timeout is no vote. A human
  * decision at the same moment wins or loses as a whole (the status changes only from approve).
  *
  * Args:
@@ -4240,9 +4247,12 @@ const TIMEOUT_USER = Object.freeze({ username: "AnsibleForms", type: "system", r
  *   Promise<number>: how many approvals it ended.
  */
 Job.expireApprovals = async function (now = new Date()) {
+  const limit = Number(appConfig.approvalMaxHours) || 0;
   const rows = await mysql.do(
-    // the expiry of the approval (one stage) or of its stage running (several, lib/approvalStages.js)
-    "SELECT id, form, job_type, approval, extravars, credentials FROM AnsibleForms.`jobs` WHERE status='approve' AND approval IS NOT NULL AND JSON_VALID(approval) AND (JSON_EXTRACT(approval, '$.expires') IS NOT NULL OR JSON_EXTRACT(approval, '$.current.expires') IS NOT NULL)",
+    // the expiry of the approval (one stage) or of its stage running (several, lib/approvalStages.js) ;
+    // with a time limit in the settings, every approval waiting
+    "SELECT id, form, job_type, approval, extravars, credentials FROM AnsibleForms.`jobs` WHERE status='approve' AND approval IS NOT NULL AND JSON_VALID(approval)" +
+      (limit > 0 ? "" : " AND (JSON_EXTRACT(approval, '$.expires') IS NOT NULL OR JSON_EXTRACT(approval, '$.current.expires') IS NOT NULL)"),
     undefined,
     true
   );
@@ -4250,12 +4260,15 @@ Job.expireApprovals = async function (now = new Date()) {
   for (const row of rows || []) {
     const approval = safeParse(row.approval, null, `job.approval id=${row.id}`);
     // the stage running : its own timeout decides it, not the whole approval
-    const stage = currentOf(approval);
+    const stage = limitedStage(approval, limit);
     const expires = Date.parse(stage?.expires);
     if (!approval || !Number.isFinite(expires) || expires > now.getTime()) continue;
     const outcome = stage.onTimeout;
     const seconds = stage.timeout;
-    const line = timeoutLine(outcome, seconds);
+    // the settings' limit is said in its hours
+    const hours = stage.limitHours;
+    const after = hours ? `${hours} hours` : `${seconds} seconds`;
+    const line = hours ? `changed: [expired after ${after} (APPROVAL_MAX_HOURS)]` : timeoutLine(outcome, seconds);
     const marked = JSON.stringify({ ...approval, timedOut: outcome });
     try {
       if (outcome === "approve" && stage.staged && stage.index + 1 < stage.count) {
@@ -4292,12 +4305,14 @@ Job.expireApprovals = async function (now = new Date()) {
         });
         if (!result) continue;
       }
-      logger.notice(`Job ${row.id}: its approval timed out after ${seconds} seconds and was ${outcome === "approve" ? "approved" : "rejected"}`);
+      logger.notice(`Job ${row.id}: its approval timed out after ${after} and was ${outcome === "approve" ? "approved" : "rejected"}`);
       ended++;
       await ApprovalDecision.record({ job: row, approval, result: outcome, timedOut: true, now });
       // the channels that asked say it timed out (models/approvalMessage.model.js)
       ApprovalMessage.later(row.id);
-      const message = i18n.t(null, outcome === "approve" ? "email.jobevent.timeoutApproved" : "email.jobevent.timeoutRejected", { seconds });
+      const message = hours
+        ? i18n.t(null, "email.jobevent.limitRejected", { hours })
+        : i18n.t(null, outcome === "approve" ? "email.jobevent.timeoutApproved" : "email.jobevent.timeoutRejected", { seconds });
       await Job.sendEventNotification(row.id, "timeout", null, message);
     } catch (err) {
       logger.error(`Job ${row.id}: ending its timed out approval failed: ${err.message || err}`);
