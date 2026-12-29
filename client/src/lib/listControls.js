@@ -51,6 +51,9 @@ const LISTS = {
   'form-runs': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
   // the system tasks : read only, nothing to add or tick
   system: { buttons: [], selectable: false },
+  // the logs : the same
+  'audit-log': { buttons: ['period:audit', 'refreshStatus'], selectable: false },
+  'server-log': { buttons: ['period:log', 'refreshStatus'], selectable: false },
   // the lists in a tab of a page : by the page's word and the tab's
   'ssh/known-hosts': { buttons: [add('settings.knownhosts.label', 'knownHosts')] },
 };

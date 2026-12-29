@@ -238,7 +238,7 @@ describe("a seed with mail keys, applied", () => {
   });
 
   test("says the deprecation once per process, not at every apply", async () => {
-    const warning = vi.spyOn(logger, "warning");
+    const warning = vi.spyOn(logger, "deprecated");
     await apply(SEED);
     await apply(SEED + "# changed\n");
     const said = warning.mock.calls.filter(([m]) => /mail_server.*deprecated since 7\.6/.test(String(m)));

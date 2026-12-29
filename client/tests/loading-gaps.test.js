@@ -102,7 +102,6 @@ describe('a list address with a word after it', () => {
     expect(isRecordWord('sso', '2')).toBe(true);
     expect(isRecordWord('backups', '20261219093000')).toBe(true);
     expect(isRecordWord('backups', 'latest')).toBe(false);
-    expect(isRecordWord('audit-log', '5')).toBe(false);
     // the other lists : any word, a role's name too
     expect(isRecordWord('roles', 'admin')).toBe(true);
   });

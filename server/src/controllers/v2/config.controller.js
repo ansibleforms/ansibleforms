@@ -333,7 +333,7 @@ let vaultEndpointsWarned = false;
 function warnVaultEndpoints(){
   if (vaultEndpointsWarned) return;
   vaultEndpointsWarned = true;
-  logger.warning("/api/v2/config/vault/* is deprecated since 7 and removed in 8 - use /api/v2/secretstore/{id}/check and /mounts");
+  logger.deprecated("/api/v2/config/vault/* is deprecated since 7 and removed in 8 - use /api/v2/secretstore/{id}/check and /mounts");
 }
 
 const vaultCheck = async function(req,res){

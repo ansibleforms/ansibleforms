@@ -2,6 +2,7 @@ export default {
   notice: () => {},
   info: () => {},
   warning: () => {},
+  deprecated: () => {},
   error: () => {},
   debug: () => {},
   crit: () => {},

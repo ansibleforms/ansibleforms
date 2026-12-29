@@ -52,12 +52,13 @@
 
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
-import Helpers from '@/lib/Helpers';
 import BsPagination from './BsPagination.vue';
 import BsSearch from './BsSearch.vue';
 import BsColumnPicker from './BsColumnPicker.vue';
 import { useColumnMenus } from '@/composables/useColumnMenus';
-import { csvCell, htmlToText, isSortable, compareRows } from '@/lib/dataTable';
+import { saveCsv } from '@/lib/csvFile';
+import { useHiddenColumns } from '@/composables/useHiddenColumns';
+import { htmlToText, isSortable, compareRows } from '@/lib/dataTable';
 import { headerWidth, widestCell, orEmpty, EMPTY_CELL } from '@/lib/tableCells';
 
 const { t } = useI18n();
@@ -115,7 +116,8 @@ function emitSelection(ids) {
 }
 
 // ─── Column visibility ───────────────────────────────────────────────────────
-const hiddenColumns = ref(new Set());
+// (composables/useHiddenColumns.js : kept per table, with its presets)
+const { hiddenColumns, toggleColumn, applyPreset } = useHiddenColumns(props.name, () => props.columns);
 
 // the table's width, followed as it changes : a column with `hideBelow` is left out while the
 // table is narrower (the column picker's choices stay as they are)
@@ -187,62 +189,6 @@ const fitKey = computed(
     '|' +
     pageItems.value.map((i) => i[props.idKey] ?? '').join(','),
 );
-
-function toggleColumn(key) {
-  const s = new Set(hiddenColumns.value);
-  if (s.has(key)) s.delete(key);
-  else s.add(key);
-  hiddenColumns.value = s;
-  if (props.name) persistHiddenColumns(s);
-}
-
-// Stored as { hidden, known } : `known` is every column key that existed when the choice
-// was saved. Without it a column added to the config later (a new defaultHidden field)
-// looks the same as one the user deliberately showed - both are simply "not hidden" - and
-// would come up visible instead of honouring its own defaultHidden. A legacy cookie (a bare
-// array, no `known`) is read as it is, without hiding anything retroactively.
-function persistHiddenColumns(hiddenSet) {
-  const payload = { hidden: [...hiddenSet], known: props.columns.map((c) => c.key) };
-  Helpers.setCookie(`dt_cols_${props.name}`, JSON.stringify(payload), 365);
-}
-
-// ─── Column presets (BsColumnPicker keeps them ; a chosen one lands here) ─────────
-function applyPreset(s) {
-  hiddenColumns.value = s;
-  if (props.name) persistHiddenColumns(s);
-}
-
-// Restore column visibility from cookie
-onMounted(() => {
-  if (props.name) {
-    const saved = Helpers.getCookie(`dt_cols_${props.name}`);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const hidden = new Set(Array.isArray(parsed) ? parsed : parsed.hidden || []);
-        // a current column that is not in `known` did not exist when this was saved :
-        // it gets its own default rather than "visible because it is not in the list"
-        if (!Array.isArray(parsed) && Array.isArray(parsed.known)) {
-          const known = new Set(parsed.known);
-          props.columns.filter((c) => c.defaultHidden && !known.has(c.key)).forEach((c) => hidden.add(c.key));
-        }
-        hiddenColumns.value = hidden;
-        return;
-      } catch (e) {
-        /* ignore */
-      }
-    }
-  }
-  // First-visit defaults:
-  //  - columns marked `defaultHidden` are hidden out of the box but remain
-  //    available in the column picker so the user can opt them in.
-  //  - on narrow viewports, additionally hide `mobileHidden` columns.
-  const initial = new Set(props.columns.filter((c) => c.defaultHidden).map((c) => c.key));
-  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767.98px)').matches) {
-    props.columns.filter((c) => c.mobileHidden).forEach((c) => initial.add(c.key));
-  }
-  if (initial.size) hiddenColumns.value = initial;
-});
 
 // ─── Filter state (the search ; each column's own is in its menu) ─────────────
 const globalFilter = ref(props.initialFilter || '');
@@ -547,24 +493,16 @@ function clearSelection() {
 }
 
 // ─── CSV export ───────────────────────────────────────────────────────────────
-// The filtered rows, every column, as the plain text the table shows. CSV rather than
-// .xlsx : no library, and Excel opens it. The BOM makes Excel read it as UTF-8.
+// The filtered rows, every column, as the plain text the table shows (lib/csvFile.js).
 
 function exportCsv() {
-  const lines = [props.columns.map((c) => csvCell(c.label)).join(',')];
   // the rows ticked, else those the filter keeps
   const ticked = props.selectedIds.size ? props.items.filter((i) => props.selectedIds.has(i[props.idKey])) : null;
-  for (const item of ticked || filteredItems.value) {
-    lines.push(props.columns.map((col) => csvCell(cellPlain(item, col))).join(','));
-  }
-  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = (props.exportName || 'export') + '.csv';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(a.href);
+  saveCsv(
+    props.exportName,
+    props.columns.map((c) => c.label),
+    (ticked || filteredItems.value).map((item) => props.columns.map((col) => cellPlain(item, col))),
+  );
 }
 </script>
 

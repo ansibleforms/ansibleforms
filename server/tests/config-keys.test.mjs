@@ -22,7 +22,7 @@ vi.mock("../src/models/repository.model.js", async () => ({ default: { ...(await
 const warnings = [];
 vi.mock("./__mocks__/logger.js", async (importOriginal) => {
   const mock = await importOriginal();
-  return { ...mock, default: { ...mock.default, warning: (m) => warnings.push(m) } };
+  return { ...mock, default: { ...mock.default, warning: (m) => warnings.push(m), deprecated: (m) => warnings.push(m) } };
 });
 vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"));
 

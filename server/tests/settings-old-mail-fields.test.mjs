@@ -132,7 +132,7 @@ describe("the deprecation warning", () => {
     vi.resetModules();
     const fresh = (await import("../src/controllers/v2/settings.controller.js")).default;
     const freshLogger = (await import("../src/lib/logger.js")).default;
-    const warned = vi.spyOn(freshLogger, "warning").mockImplementation(() => {});
+    const warned = vi.spyOn(freshLogger, "deprecated").mockImplementation(() => {});
     await call(fresh.update, allSettings, { ...oldMail, url: "https://a.example.com" });
     await call(fresh.update, allSettings, { ...oldMail });
     await call(fresh.update, allSettings, { url: "https://b.example.com" });

@@ -289,7 +289,6 @@ export function readPageShape() {
   const crumbs = title ? title.getAttribute('aria-label').split(' › ') : readFormTitle(root);
   if (!crumbs) return null;
   const buttons = readButtons(root);
-  const filters = readFilters(root);
   // whether its title had its info (its "?" : a page's description ; a form's title has none)
   const info = !!root.querySelector('h3 .af-info-btn');
   // a form's page : its own title line and its groups of fields (pages/form.vue)
@@ -310,28 +309,9 @@ export function readPageShape() {
     tabs,
     buttons,
     info,
-    ...(filters ? { filters } : {}),
     ...(pager ? { pager } : {}),
     ...(fields.length ? { fields } : table ? { table: readTable(table) } : {}),
   };
-}
-
-/**
- * The page's filters on its title line (af-filter-group, the audit log's) : each select's width,
- * as wide as its choices made it. Only a group of selects (the server log's day and search are
- * drawn from its choices, lib/pageSkeleton.js).
- *
- * Args:
- *   root (Element): the page's main part.
- *
- * Returns:
- *   number[]|null: the widths in px ; null without such a group.
- */
-function readFilters(root) {
-  const group = root.querySelector('.af-title-controls .af-filter-group');
-  if (!group || group.querySelector('.af-skeleton, input')) return null;
-  const selects = [...group.querySelectorAll('select')].filter(drawn);
-  return selects.length ? selects.map((s) => Math.round(s.getBoundingClientRect().width)) : null;
 }
 
 /**

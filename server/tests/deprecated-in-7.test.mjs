@@ -11,7 +11,7 @@ vi.mock("../src/models/db.model.js", () => ({ default: { do: async () => [] } })
 // the models' logger is aliased to tests/__mocks__/logger.js (vitest.config.js) : listen on it
 const logger = (await import("./__mocks__/logger.js")).default;
 const warnings = [];
-vi.spyOn(logger, "warning").mockImplementation((m) => { warnings.push(String(m)); });
+vi.spyOn(logger, "deprecated").mockImplementation((m) => { warnings.push(String(m)); });
 
 const { deprecatedIn7_3, deprecatedMultistep } = await import("../src/models/form.model.js");
 const Form = (await import("../src/models/form.model.js")).default;

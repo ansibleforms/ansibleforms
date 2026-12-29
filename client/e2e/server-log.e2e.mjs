@@ -1,23 +1,151 @@
-// The server log follows its new lines ; scrolled up, it offers to jump back to the latest
-// (AppFollowButton, shared with a running job's output).
+// The server log is a table, as the audit log : the newest first, its messages whole on as many
+// lines as they take, its levels filter it, and its new lines wait while older ones are read.
 import { test, expect, signIn } from './fixtures.mjs';
 
-test('scrolled up, Jump to latest takes the log back down', async ({ page }) => {
-  // a short window : the log scrolls even on a fresh install's few lines
-  await page.setViewportSize({ width: 1400, height: 500 });
+const line = (n, level, text) => `2026-12-28 10:00:${String(n).padStart(2, '0')}:00 ${level}: ${text}`;
+const lines = Array.from({ length: 60 }, (_, i) => line(i, i % 2 ? 'notice' : 'warning', `Line ${i}`));
+lines[59] = `${line(59, 'error', 'Boom')}\n    at somewhere (file.js:1) [req f69f02be-1c55-4a51-9a5e-0c2d8f0a1b2c]`;
+
+/**
+ * Answers the log's reads with some lines, more of them once asked.
+ *
+ * Args:
+ *   page (Page): the page.
+ *
+ * Returns:
+ *   Promise<function>: adds a line to the log.
+ */
+async function serveLog(page) {
+  const log = [...lines];
+  await page.route(/\/api\/v2\/log(\?.*)?$/, (route) =>
+    route.fulfill({
+      json: `${log.join('\n')}\n`,
+      headers: { 'X-Log-Date': '2026-12-28', 'X-Log-Timezone': 'UTC' },
+    }),
+  );
+  return (text) => log.push(text);
+}
+
+test('the log is a table : its messages whole, filtered by level, searched', async ({ page }) => {
   await signIn(page);
+  await serveLog(page);
   await page.goto('/observability/server-log');
-  const log = page.locator('#scroller');
-  await expect(log.locator('.af-line-no').first()).toBeVisible();
-  const follow = page.locator('.af-follow');
-  // followed down to its end first (the box that scrolls is the card body around the log) :
-  // a scroll before that would race the page's own
-  await expect.poll(() => log.evaluate((el) => el.closest('.card-body')?.scrollTop || 0)).toBeGreaterThan(0);
-  // at its end : following, no button
-  await expect(follow).toHaveCount(0);
-  await log.hover();
-  await page.mouse.wheel(0, -5000);
-  await expect(follow.getByRole('button')).toHaveText(/Jump to latest|New lines/);
-  await follow.getByRole('button').click();
-  await expect(follow).toHaveCount(0);
+  const rows = page.locator('.log-row');
+  await expect(rows.first()).toContainText('Boom');
+  await expect(rows.first().locator('.af-pill')).toHaveText('Error');
+  // the other lines of the message too, and nothing cut
+  const message = rows.first().locator('.log-message');
+  await expect(message).toContainText('at somewhere (file.js:1)');
+  // its request after it, only where there is one
+  await expect(message.locator('.log-request')).toHaveText('f69f02be');
+  await expect(page.locator('.log-request')).toHaveCount(1);
+  const one = (await rows.nth(1).locator('.log-message').boundingBox()).height;
+  expect((await message.boundingBox()).height).toBeGreaterThan(one * 1.3);
+  // its levels, as checkboxes
+  await page.locator('.log-table th', { hasText: 'Level' }).click();
+  await page.getByRole('checkbox', { name: 'Notice' }).uncheck();
+  await page.keyboard.press('Escape');
+  await expect(rows.filter({ hasText: 'Notice' })).toHaveCount(0);
+  await expect(page.locator('.af-table-count')).toContainText('31');
+  // the search looks in the whole entry
+  await page.locator('.af-title-controls .af-table-search input').fill('f69f02be');
+  await expect(rows).toHaveCount(1);
+  // and in the level, in the page's words
+  await page.locator('.af-title-controls .af-table-search input').fill('Warning');
+  await expect(page.locator('.af-table-count')).toContainText('30');
+});
+
+test('new lines wait while older ones are read, and come with New lines', async ({ page }) => {
+  await signIn(page);
+  const add = await serveLog(page);
+  await page.goto('/observability/server-log');
+  const rows = page.locator('.log-row');
+  await expect(rows.first()).toContainText('Boom');
+  // at the top : they come by themselves
+  add(line(59, 'info', 'Second to last'));
+  await expect(rows.first()).toContainText('Second to last');
+  // on another page : they wait
+  await page.locator('.af-pager-nav .page-link', { hasText: /^2$/ }).click();
+  await expect(rows.first()).not.toContainText('Second to last');
+  add(line(59, 'info', 'The last'));
+  const button = page.locator('.af-follow').getByRole('button');
+  await expect(button).toHaveText('New lines');
+  await button.click();
+  await expect(rows.first()).toContainText('The last');
+  await expect(page.locator('.af-follow')).toHaveCount(0);
+});
+
+test('several days : From and To in the Time menu', async ({ page }) => {
+  await signIn(page);
+  await serveLog(page);
+  await page.goto('/observability/server-log?period=kept');
+  const rows = page.locator('.log-row');
+  await expect(rows.first()).toContainText('Boom');
+  const time = page.locator('.log-table th', { hasText: 'Time' });
+  const menu = page.locator('.af-col-menu');
+
+  // a first day : asked from it on, the menu still open for the last one
+  await time.click();
+  await menu.getByPlaceholder('From').click();
+  const from = page.waitForRequest((r) => /\/api\/v2\/log\?from=\d{4}-\d{2}-\d{2}$/.test(r.url()));
+  await page.locator('.dp--today').click();
+  await from;
+  await expect(menu).toBeVisible();
+  await expect(time.locator('svg[data-icon="filter"]')).toBeVisible();
+  await expect(rows.first()).toContainText('Boom');
+
+  // no filter any more : the period again, from another day
+  const day = new URL((await from).url()).searchParams.get('from');
+  const period = page.waitForRequest((r) => /\/api\/v2\/log\?from=/.test(r.url()) && !r.url().endsWith(day));
+  await menu.getByRole('button', { name: 'Clear filter' }).click();
+  await period;
+  await expect(time.locator('svg[data-icon="filter"]')).toHaveCount(0);
+});
+
+test('the logs have figures and a chart, whose day the table then shows', async ({ page }) => {
+  const now = new Date();
+  const two = (n) => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  await signIn(page);
+  await serveLog(page);
+  await page.route('**/api/v2/log/summary*', (route) =>
+    route.fulfill({
+      json: {
+        from: today,
+        since: null,
+        hours: [{ at: `${today}T00:00`, errors: 2, warnings: 3, deprecated: 1, others: 10 }],
+      },
+    }),
+  );
+  await page.goto('/observability/server-log?period=kept');
+  const figures = page.locator('.af-insight-figure');
+  await expect(figures).toHaveText(['16', '2', '3', '1']);
+  await expect(page.locator('.log-row').first()).toContainText('Boom');
+  // the last day of the chart, picked : its lines only
+  const day = page.waitForRequest((r) => r.url().endsWith(`/api/v2/log?from=${today}&to=${today}`));
+  await page.locator('.af-days-day').last().click();
+  await day;
+  // a click in the lines keeps it, one outside lets it go
+  await page.locator('.log-row').first().click();
+  await expect(page.locator('.af-days-dimmed').first()).toBeAttached();
+  const period = page.waitForRequest((r) => /\/api\/v2\/log\?from=[\d-]+$/.test(r.url()));
+  await figures.first().click();
+  await period;
+
+  // the audit log : the same
+  await page.route('**/api/v2/audit/summary*', (route) =>
+    route.fulfill({
+      json: {
+        from: now.toISOString(),
+        since: now.toISOString(),
+        users: 4,
+        hours: [{ at: now.toISOString(), success: 5, failure: 1, denied: 2 }],
+      },
+    }),
+  );
+  await page.goto('/observability/audit-log?period=kept');
+  await expect(figures).toHaveText(['8', '4', '1', '2']);
+  const entries = page.waitForRequest((r) => /\/api\/v2\/audit\?.*from=.*&to=/.test(r.url()));
+  await page.locator('.af-days-day').last().click();
+  await entries;
 });

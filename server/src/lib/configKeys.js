@@ -662,8 +662,10 @@ function renameLegacyIn(source, files, render, write) {
     logger.notice(`Role 'public' renamed 'default' in ${f.path} ('public' is its name before 7)`);
     return;
   }
+  // the file left as it is : deprecated ; one that could not be written, a warning
+  const level = line ? "warning" : "deprecated";
   line = line || `${labelOf(source)}: role 'public' of ${f.file} is served as 'default' ('public' is its name before 7, deprecated): rename it there`;
-  if (!renamedSaid.has(line)) logger.warning(line);
+  if (!renamedSaid.has(line)) logger[level](line);
   renamedSaid.add(line);
 }
 

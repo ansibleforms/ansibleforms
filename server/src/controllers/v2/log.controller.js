@@ -3,6 +3,7 @@ import Log from '../../models/log.model.js';
 import RestResult from '../../models/restResult.model.v2.js';
 import i18n from '../../lib/i18n.js';
 import logConfig from '../../../config/log.config.js';
+import { linesOfHour } from '../../lib/logLines.js';
 
 /**
  * The lines a request is answered : the lines it asks, at most LOG_VIEW_LINES (the Logs page's
@@ -39,6 +40,44 @@ export function dayToRead(asked) {
 }
 
 /**
+ * The range of days a request asks : its `from` and `to` queries, each a day or left out.
+ *
+ * Args:
+ *   query (object): the request's query.
+ *
+ * Returns:
+ *   object|null|undefined: { from, to } ('' for one left out) ; undefined when it asks no range ;
+ *     null when one of them is no day.
+ */
+export function rangeToRead(query) {
+  const given = (value) => value !== undefined && value !== '';
+  if (!given(query.from) && !given(query.to)) return undefined;
+  const range = {};
+  for (const key of ['from', 'to']) {
+    if (given(query[key]) && !Log.isDate(query[key])) return null;
+    range[key] = given(query[key]) ? query[key] : '';
+  }
+  return range;
+}
+
+/**
+ * The hour a request asks of its day : its `hour` query, a whole number from 0 to 23.
+ *
+ * Args:
+ *   query (object): the request's query.
+ *   range (object|null|undefined): its days (rangeToRead), a single one for an hour.
+ *
+ * Returns:
+ *   number|null|undefined: the hour ; undefined when it asks none ; null when it is none, or not of
+ *     a single day.
+ */
+export function hourToRead(query, range) {
+  if (query.hour === undefined || query.hour === '') return undefined;
+  if (typeof query.hour !== 'string' || !/^\d{1,2}$/.test(query.hour) || Number(query.hour) > 23) return null;
+  return range?.from && range.from === range.to ? Number(query.hour) : null;
+}
+
+/**
  * The last lines of a day's log (Observability > Logs reads today's every 2 seconds, another day once).
  *
  * A day without a file is an empty log, not a failure : today's is only made by the first line
@@ -52,21 +91,30 @@ export function dayToRead(asked) {
  *
  * Args:
  *   req (object): the request ; query.lines, how many lines (LOG_VIEW_LINES by default, and at
- *     most) ; query.date, the day (YYYY-MM-DD, today by default).
- *   res (object): the response ; 400 for a date that is no day.
+ *     most) ; query.date, the day (YYYY-MM-DD, today by default) ; query.from and query.to, the
+ *     first and last day of several instead, their last lines as one log (X-Log-Date is then the
+ *     newest day that has a file) ; query.hour, with the same day as both, only that hour of it
+ *     (0 to 23).
+ *   res (object): the response ; 400 for a date that is no day, or an hour that is none.
  */
 const get = async function(req, res) {
   try {
-    // step 1 : the day, checked before anything is read
-    const date = dayToRead(req.query.date);
-    if (!date) {
+    // step 1 : the day, or the days, checked before anything is read
+    const range = rangeToRead(req.query);
+    const date = range === undefined ? dayToRead(req.query.date) : null;
+    const hour = hourToRead(req.query, range);
+    if ((!date && !range) || hour === null) {
       return res.status(400).json(RestResult.error(i18n.t(req, 'resources.invalidLogDate')));
     }
     // the lines asked, at most the Logs page's setting (LOG_VIEW_LINES) ; none asked, that many
     const lines = linesToRead(req.query.lines, logConfig.viewLines);
     // step 2 : its last lines ; no file for that day, an empty log said missing
-    const log = await Log.find(lines, date);
-    res.set('X-Log-Date', date);
+    const days = range ? await Log.datesIn(range.from, range.to) : [date];
+    const read = (day) => (hour === undefined ? Log.findAcross(lines, days) : linesOfHour(lines, day, hour));
+    const log = !range ? await Log.find(lines, date) : days.length ? await read(days[0]) : null;
+    if (days.length) res.set('X-Log-Date', days[days.length - 1]);
+    // the zone its times are written in (LOG_TZ), so the page shows them in the reader's
+    if (logConfig.tz) res.set('X-Log-Timezone', logConfig.tz);
     if (log === null) {
       res.set('X-Log-Missing', 'true');
       return res.json(RestResult.single(''));

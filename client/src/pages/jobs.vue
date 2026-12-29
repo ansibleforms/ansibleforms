@@ -38,6 +38,7 @@ import { rememberListTotal } from '@/lib/listSkeleton';
 import { pageShape } from '@/lib/pageShape';
 import { statusPillFilter, UNITS } from '@/lib/columnFilter';
 import { useStatusText } from '@/composables/useStatusText';
+import { useHiddenColumns } from '@/composables/useHiddenColumns';
 import { useColumnMenus } from '@/composables/useColumnMenus';
 
 // INIT
@@ -254,11 +255,10 @@ const columnDefs = computed(() => [
     render: launchedByText,
   },
 ]);
-const hiddenColumns = ref(new Set());
+// the columns hidden with the Columns button (composables/useHiddenColumns.js)
+const { hiddenColumns, toggleColumn, applyPreset } = useHiddenColumns('jobs', () => columnDefs.value);
 // the search on the title line : a job whose shown columns (or a step's id or target) hold it
 const search = ref('');
-const sortKey = ref(null);
-const sortDir = ref(1); // 1 asc, -1 desc
 
 const visibleColumns = computed(() => columnDefs.value.filter((c) => !hiddenColumns.value.has(c.key)));
 
@@ -271,40 +271,14 @@ function cellText(item, col) {
 
 // each column's menu, opened by its header : its order and its filter (composables/useColumnMenus.js)
 const {
+  sortKey,
+  sortDir,
   menu: columnMenu,
   headOf,
   filterRows,
   isColumnFiltered,
   anyFiltered,
-} = useColumnMenus({
-  columns: () => visibleColumns.value,
-  rows: () => searchedJobs.value,
-  textOf: cellText,
-  sortKey,
-  sortDir,
-});
-
-// a preset of the Columns button : its hidden columns, kept like a toggle
-function applyColumnPreset(hidden) {
-  hiddenColumns.value = hidden;
-  try {
-    Helpers.setCookie('dt_cols_jobs', JSON.stringify([...hidden]), 365);
-  } catch (e) {
-    /* ignore */
-  }
-}
-
-function toggleColumn(key) {
-  const s = new Set(hiddenColumns.value);
-  if (s.has(key)) s.delete(key);
-  else s.add(key);
-  hiddenColumns.value = s;
-  try {
-    Helpers.setCookie('dt_cols_jobs', JSON.stringify([...s]), 365);
-  } catch (e) {
-    /* ignore */
-  }
-}
+} = useColumnMenus({ columns: () => visibleColumns.value, rows: () => searchedJobs.value, textOf: cellText });
 
 // COMPUTED
 
@@ -1404,16 +1378,6 @@ function jobBackground(job) {
 
 // mounted
 onMounted(async () => {
-  // restore column visibility from cookie
-  try {
-    const savedCols = Helpers.getCookie('dt_cols_jobs');
-    if (savedCols) {
-      hiddenColumns.value = new Set(JSON.parse(savedCols));
-    }
-  } catch (e) {
-    /* ignore */
-  }
-
   if (route.params.id) {
     jobId.value = parseInt(route.params.id);
     try {
@@ -1765,7 +1729,7 @@ onMounted(async () => {
               name="jobs"
               buttonClass="btn-outline-primary"
               @toggle="toggleColumn"
-              @apply="applyColumnPreset"
+              @apply="applyPreset"
             />
             <!-- last, at the far right -->
             <AppRefreshButton :action="loadJobs" :label="t('jobs.refresh')" />

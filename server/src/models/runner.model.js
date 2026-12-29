@@ -117,7 +117,7 @@ class Runner extends CrudModel {
     if (wanted.includes(type)) return;
     const legacy = row.type === 'jenkins' ? ['userpass'] : row.type === 'awx' ? ['api', 'userpass'] : ['api'];
     if (opts.fromSeed && legacy.includes(type)) {
-      logger.warning(`Runner '${row.name}': its credential '${row.credential}' is ${type}, deprecated for a runner since 7.3 - declare it as credential_type: ${kind}`);
+      logger.deprecated(`Runner '${row.name}': its credential '${row.credential}' is ${type}, deprecated for a runner since 7.3 - declare it as credential_type: ${kind}`);
       return;
     }
     throw new Errors.BadRequestError(`A ${kind} runner signs in with a ${kind} credential: '${row.credential}' is ${type}`);

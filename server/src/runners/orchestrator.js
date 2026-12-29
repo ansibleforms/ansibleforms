@@ -68,7 +68,7 @@ const warnedAwxAlias = new Set();
 function warnAwxAlias(name) {
   if (warnedAwxAlias.has(name)) return;
   warnedAwxAlias.add(name);
-  logger.warning(`Form property awx: '${name}' is deprecated since 7 and removed in 8: use runner: '${name}'`);
+  logger.deprecated(`Form property awx: '${name}' is deprecated since 7 and removed in 8: use runner: '${name}'`);
 }
 
 /**

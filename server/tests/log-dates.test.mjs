@@ -14,7 +14,7 @@ process.env.LOG_PATH = dir;
 
 const { default: logConfig } = await import("../config/log.config.js");
 const { default: Log } = await import("../src/models/log.model.js");
-const { default: controller, dayToRead } = await import("../src/controllers/v2/log.controller.js");
+const { default: controller, dayToRead, rangeToRead } = await import("../src/controllers/v2/log.controller.js");
 
 /**
  * A response that records its status, headers, body and the file it was asked to send.
@@ -112,6 +112,8 @@ describe("GET /api/v2/log?date=", () => {
     expect(res.headers["X-Log-Missing"]).toBeUndefined();
     // the day read is named, so the page knows which day it shows
     expect(res.headers["X-Log-Date"]).toBe("2026-11-10");
+    // and the zone its times are written in (LOG_TZ, UTC by default)
+    expect(res.headers["X-Log-Timezone"]).toBe(process.env.LOG_TZ || "UTC");
   });
 
   test("a zipped day shorter than the lines asked gives all of it", async () => {
@@ -138,6 +140,44 @@ describe("GET /api/v2/log?date=", () => {
     expect(res.body).toBe("");
     expect(res.headers["X-Log-Missing"]).toBe("true");
   });
+});
+
+describe("several days : from and to", () => {
+  const read = async (query) => {
+    const res = response();
+    await controller.get({ query }, res);
+    return res;
+  };
+
+  test("a range is a day or two, checked as a date is", () => {
+    expect(rangeToRead({})).toBeUndefined();
+    expect(rangeToRead({ from: "", to: "" })).toBeUndefined();
+    expect(rangeToRead({ from: "2026-11-10" })).toEqual({ from: "2026-11-10", to: "" });
+    expect(rangeToRead({ from: "2026-02-30", to: "2026-11-10" })).toBe(null);
+    expect(rangeToRead({ to: ["2026-11-10", "x"] })).toBe(null);
+  });
+
+  test("their logs as one, the oldest first, both ends included", async () => {
+    const res = await read({ from: "2025-12-31", to: "2026-11-10" });
+    expect(res.body).toBe("last year\n" + zippedLines);
+    expect(res.headers["X-Log-Date"]).toBe("2026-11-10");
+    // an end left out : every day on that side
+    expect((await read({ from: "2025-12-31" })).body).toBe("last year\n" + zippedLines + "today 1\ntoday 2\n");
+    expect((await read({ to: "2025-12-31" })).body).toBe("last year\n");
+  });
+
+  test("only the last lines, across the days", async () => {
+    expect((await read({ from: "2025-12-31", lines: "3" })).body).toBe("zipped line 50\ntoday 1\ntoday 2\n");
+    expect((await read({ from: "2025-12-31", lines: "2" })).body).toBe("today 1\ntoday 2\n");
+  });
+
+  test("no day with a file is said missing, no day at all refused", async () => {
+    const res = await read({ from: "2020-01-01", to: "2020-02-01" });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["X-Log-Missing"]).toBe("true");
+    expect((await read({ from: "nope" })).statusCode).toBe(400);
+  });
+
 });
 
 describe("GET /api/v2/log/download?date=", () => {

@@ -156,7 +156,7 @@ describe("use_for_config sent by a client of before", () => {
   });
 
   test("said applied in the server log only when the save is : never for one refused", async () => {
-    const warning = vi.spyOn(logger, "warning").mockImplementation(() => {});
+    const warning = vi.spyOn(logger, "deprecated").mockImplementation(() => {});
     try {
       // refused : another repository holds the roles (the model's 400)
       const refused = Object.assign(new Error("Repository 'other' is already used for roles"), { status: 400 });

@@ -22,8 +22,8 @@ export async function startRteInMode() {
   if (mode === "database") {
     const { startRte } = await import("./server.js");
     const { default: logger } = await import("../lib/logger.js");
-    logger.warning(
-      `[DEPRECATED] This runner runs in database mode${raw ? "" : " (RTE_MODE is not set)"}: it holds the database's credentials and reads and writes it itself. ` +
+    logger.deprecated(
+      `This runner runs in database mode${raw ? "" : " (RTE_MODE is not set)"}: it holds the database's credentials and reads and writes it itself. ` +
         "Set RTE_MODE=outbound (it dials the controller, CONTROLLER_URL) or RTE_MODE=inbound (the controller dials it, RTE_URL), and drop DB_* from its environment. " +
         "Database mode is removed in 8.0.0."
     );
@@ -34,7 +34,7 @@ export async function startRteInMode() {
   const warnings = controllerEnvWarnings();
   if (warnings.length) {
     const { default: logger } = await import("../lib/logger.js");
-    for (const warning of warnings) logger.warning(warning);
+    for (const warning of warnings) logger.deprecated(warning);
   }
   const { startSocketRte } = await import("./socket/rte-socket.js");
   return startSocketRte(mode);

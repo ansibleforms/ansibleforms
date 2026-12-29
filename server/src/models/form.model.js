@@ -539,7 +539,7 @@ async function getBaseConfig() {
     const hash = crypto.createHash("sha256").update(String(rawdata)).digest("hex")
     if (baseConfigCache.hash === hash && !(baseConfigCache.retryAt <= Date.now())) return structuredClone(baseConfigCache.config)
     // a key read from a repository's config.yaml : said once per load, not on each request
-    for (const source of sources.filter((x) => x.deprecated)) logger.warning(`Repository '${source.repository}': ${deprecationNotice(source)}`)
+    for (const source of sources.filter((x) => x.deprecated)) logger.deprecated(`Repository '${source.repository}': ${deprecationNotice(source)}`)
     // a config from before 7 names the role every user has `public` : renamed `default`, and
     // written back where it came from - once per text, the cache below keeps the result ; a
     // refused write is tried again a minute later
@@ -1664,7 +1664,7 @@ Form.validateForm = function(obj){
     const multistep = deprecatedMultistep(obj)
     if (multistep && !warnedMultistep.has(obj.name)) {
       warnedMultistep.add(obj.name)
-      logger.warning(multistep)
+      logger.deprecated(multistep)
     }
 
     const removed = removedIn7(obj)
@@ -1672,7 +1672,7 @@ Form.validateForm = function(obj){
       logger.error(removed)
       throw new Error(removed.join("\r\n"))
     }
-    for (const line of deprecatedIn7_3(obj)) logger.warning(line)
+    for (const line of deprecatedIn7_3(obj)) logger.deprecated(line)
     logger.debug("validating form against schema")
     const validate = ajv.compile(formSchema)
     const valid = validate(obj)

@@ -175,7 +175,7 @@ function foldConfigUsage(req) {
  *   void
  */
 function configUsageApplied(name) {
-  logger.warning(`The repository '${name}' was sent use_for_config, deprecated since 7.8.0 and removed in 8: applied as use_for_roles, use_for_categories and use_for_constants, send those instead`);
+  logger.deprecated(`The repository '${name}' was sent use_for_config, deprecated since 7.8.0 and removed in 8: applied as use_for_roles, use_for_categories and use_for_constants, send those instead`);
 }
 
 const find = async function(req, res) {
