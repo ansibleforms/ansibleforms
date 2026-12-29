@@ -99,8 +99,8 @@ const GENERAL = [
 ];
 
 // ------------------------------------------------------------------
-// Settings > System > Jobs : how the jobs run, and the folders of what they run. How long they are
-// kept is General's (Retention), what a launch may do Security's (Launches).
+// Settings > System > Jobs : how the jobs run, what a launch may do, and the folders of what they
+// run. How long they are kept is General's (Retention).
 // ------------------------------------------------------------------
 const JOBS = [
   {
@@ -112,6 +112,11 @@ const JOBS = [
       'RTE_FILES_MAX_MB',
       'REGEX_FILTER_JOB_OUTPUT',
     ],
+  },
+  {
+    // what a launch may send, and what of it is kept
+    key: 'launches',
+    exact: ['LAUNCH_VALIDATION', 'MASK_EXTRAVARS_REGEX', 'EXTRAVARS_USER_FIELDS'],
   },
   {
     // the forms' folders with the jobs' : where the forms that launch them live
@@ -145,7 +150,7 @@ const JOBS = [
 
 // ------------------------------------------------------------------
 // Settings > System > Security : who gets in and with what, how the app is reached, what a form's
-// expressions and launches may do. Each tab shows its variables in this order (General's, in the
+// expressions may do. Each tab shows its variables in this order (General's, in the
 // documentation's), what is set most first and the deprecated last.
 // ------------------------------------------------------------------
 const SECURITY = [
@@ -182,11 +187,6 @@ const SECURITY = [
       'REST_TIMEOUT_SECONDS',
       'JQ_TIMEOUT_SECONDS',
     ],
-  },
-  {
-    // not Jobs : that is a page of its own
-    key: 'launches',
-    exact: ['LAUNCH_VALIDATION', 'MASK_EXTRAVARS_REGEX', 'EXTRAVARS_USER_FIELDS'],
   },
   {
     key: 'secrets',

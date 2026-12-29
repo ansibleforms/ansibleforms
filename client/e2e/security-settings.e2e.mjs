@@ -17,14 +17,14 @@ test('its tabs, each with its settings, and General without them', async ({ page
 
   // from one to the other by the menu : each its own tabs
   await page.locator('.af-sidebar a[href$="/settings/jobs"]').click();
-  await expect(tabs).toHaveText(['Runs', 'Folders', 'Uploads', 'AWX']);
+  await expect(tabs).toHaveText(['Runs', 'Launches', 'Folders', 'Uploads', 'AWX']);
   await expect(page.locator('h1, h2, h3, h4').first()).toContainText('Jobs');
   await tabs.filter({ hasText: 'Folders' }).click();
   await expect(page).toHaveURL(/\/settings\/jobs\/folders$/);
   await expect(page.getByText('Forms folder', { exact: true })).toBeVisible();
 
   await page.locator('a[href$="/settings/security"]').first().click();
-  await expect(tabs).toHaveText(['Sign-in', 'Sessions', 'Web', 'Expressions', 'Launches', 'Secrets']);
+  await expect(tabs).toHaveText(['Sign-in', 'Sessions', 'Web', 'Expressions', 'Secrets']);
   await expect(page.getByText('Minimum password length')).toBeVisible();
   await tabs.filter({ hasText: 'Web' }).click();
   await expect(page).toHaveURL(/\/settings\/security\/web$/);
@@ -34,8 +34,8 @@ test('its tabs, each with its settings, and General without them', async ({ page
 
 test('the search finds a setting in every tab', async ({ page }) => {
   await signIn(page);
-  await page.goto('/settings/security');
+  await page.goto('/settings/jobs');
   await page.locator('.af-search input').first().fill('regex');
   await expect(page.getByText('Extravars to mask (regex)')).toBeVisible();
-  await expect(page.getByText('Minimum password length')).toHaveCount(0);
+  await expect(page.getByText('Forms folder', { exact: true })).toHaveCount(0);
 });

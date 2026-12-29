@@ -27,6 +27,7 @@ const TABS = {
   ],
   jobs: [
     { key: 'runs', label: 'settings.settingsPage.envGroupRuns', icon: 'play' },
+    { key: 'launches', label: 'settings.settingsPage.envGroupLaunches', icon: 'clipboard-check' },
     { key: 'folders', label: 'settings.settingsPage.envGroupFolders', icon: 'folder-open' },
     { key: 'uploads', label: 'settings.settingsPage.envGroupUploads', icon: 'upload' },
     { key: 'awx', label: 'settings.settingsPage.envGroupAwx', icon: 'rocket' },
@@ -36,7 +37,6 @@ const TABS = {
     { key: 'sessions', label: 'settings.settingsPage.envGroupSessions', icon: 'hourglass-half' },
     { key: 'web', label: 'settings.settingsPage.envGroupWeb', icon: 'globe' },
     { key: 'expressions', label: 'settings.settingsPage.envGroupExpressions', icon: 'code' },
-    { key: 'launches', label: 'settings.settingsPage.envGroupLaunches', icon: 'play' },
     { key: 'secrets', label: 'settings.settingsPage.envGroupSecrets', icon: 'key' },
   ],
   status: [
