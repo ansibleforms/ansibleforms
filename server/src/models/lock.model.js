@@ -163,7 +163,7 @@ Lock.set = async function (user) {
     // the designer, unpushed work is preserved by the rebase on sync) - once the lock is
     // ours, so the pull never runs under somebody else's open designer
     try {
-      await Repository.pullFormsRepositories();
+      await Repository.pullFormsRepositories(user.username);
     } catch (e) {
       logger.warning(`Failed to refresh the forms repositories: ${e.message}`);
     }

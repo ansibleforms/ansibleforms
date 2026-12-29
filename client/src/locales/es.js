@@ -1321,6 +1321,33 @@ export default {
     },
     chart: 'Notificaciones',
   },
+  repositoryHistoryPage: {
+    title: 'Repositorios',
+    description: 'Los pulls y pushes de los repositorios y por qué fallaron algunos. Se guardan 90 días.',
+    chart: 'Pulls y pushes',
+    pulls: 'Pulls',
+    pushes: 'Pushes',
+    averageTime: 'Tiempo medio',
+    repository: 'Repositorio',
+    startedBy: 'Iniciado por',
+    empty: 'No hubo ningún pull ni push en este periodo.',
+    failedLoad: 'No se pudo cargar el historial de los repositorios',
+    // of one whose node went away
+    interrupted: 'Interrumpido',
+    actions: {
+      pull: 'Pull',
+      clone: 'Clon',
+      reset: 'Restablecimiento',
+      push: 'Push',
+    },
+    // what started one, when no user did
+    sources: {
+      schedule: 'Programación',
+      start: 'Inicio del servidor',
+      workflow: 'Workflow',
+      settings: 'Ajuste cambiado',
+    },
+  },
   dataTable: {
     rangeOf: '{from}–{to} de {total}',
     selected: '{n} seleccionado | {n} seleccionados',

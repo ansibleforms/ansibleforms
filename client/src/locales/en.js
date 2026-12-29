@@ -1311,6 +1311,33 @@ export default {
     },
     chart: 'Notifications',
   },
+  repositoryHistoryPage: {
+    title: 'Repositories',
+    description: 'The pulls and pushes of the repositories, and why some failed. Kept for 90 days.',
+    chart: 'Pulls and pushes',
+    pulls: 'Pulls',
+    pushes: 'Pushes',
+    averageTime: 'Average time',
+    repository: 'Repository',
+    startedBy: 'Started by',
+    empty: 'No repository was pulled or pushed in this period.',
+    failedLoad: "Failed to load the repositories' history",
+    // of one whose node went away
+    interrupted: 'Interrupted',
+    actions: {
+      pull: 'Pull',
+      clone: 'Clone',
+      reset: 'Reset',
+      push: 'Push',
+    },
+    // what started one, when no user did
+    sources: {
+      schedule: 'Schedule',
+      start: 'Server start',
+      workflow: 'Workflow',
+      settings: 'Settings change',
+    },
+  },
   dataTable: {
     rangeOf: '{from}–{to} of {total}',
     selected: '{n} selected | {n} selected',

@@ -134,17 +134,6 @@ export function observabilityMenu(t) {
         { title: t('sidebar.statistics'), icon: 'chart-column', link: '/observability/form-runs' },
         { title: t('sidebar.hostChanges'), icon: 'server', link: '/observability/host-changes' },
         { title: t('sidebar.hostFailures'), icon: 'circle-xmark', link: '/observability/host-failures' },
-        // sent, or not and why
-        { title: t('sidebar.deliveries'), icon: 'bell', link: '/observability/notifications' },
-      ],
-    },
-    {
-      // What it reaches, each as it is set up under Settings > Connections : whether the runners and the
-      // builders keep up, their slots and the jobs waiting for one
-      title: t('sidebar.sections.connections'),
-      items: [
-        { title: t('sidebar.runners'), icon: 'rocket', link: '/observability/runners' },
-        { title: t('sidebar.builders'), icon: 'hammer', link: '/observability/builders' },
       ],
     },
     // What the server uses to do it : its processor and memory, its requests, its folders
@@ -155,6 +144,19 @@ export function observabilityMenu(t) {
         { title: t('sidebar.memory'), icon: 'memory', link: '/observability/memory' },
         { title: t('sidebar.network'), icon: 'network-wired', link: '/observability/network' },
         { title: t('sidebar.storage'), icon: 'sd-card', link: '/observability/storage' },
+      ],
+    },
+    {
+      // What it reaches, each as it is set up under Settings > Connections : the pulls and pushes of the
+      // repositories, whether the runners and the builders keep up, their slots and the jobs waiting for
+      // one ; the notifications
+      title: t('sidebar.sections.connections'),
+      items: [
+        { title: t('sidebar.repositories'), icon: 'fab,git', link: '/observability/repositories' },
+        { title: t('sidebar.runners'), icon: 'rocket', link: '/observability/runners' },
+        { title: t('sidebar.builders'), icon: 'hammer', link: '/observability/builders' },
+        // sent, or not and why
+        { title: t('sidebar.deliveries'), icon: 'bell', link: '/observability/notifications' },
       ],
     },
     {

@@ -331,7 +331,7 @@ async function ensureRepositoryClones(doc, summary) {
     summary.recloned.push(`repository:${item.name}`);
     // not awaited, exactly like the create path : a slow clone must not delay the boot,
     // and the claim serialises it against the rebase block that runs later
-    Repository.clone(item.name).catch((e) => {
+    Repository.clone(item.name, false, { by: 'start' }).catch((e) => {
       logger.error(`Re-clone of seeded repository '${item.name}' failed: ${e.message || e}`);
     });
   }

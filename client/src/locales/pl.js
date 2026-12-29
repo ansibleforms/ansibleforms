@@ -1321,6 +1321,33 @@ export default {
     },
     chart: 'Powiadomienia',
   },
+  repositoryHistoryPage: {
+    title: 'Repozytoria',
+    description: 'Pull i push repozytoriów oraz przyczyny błędów. Przechowywane przez 90 dni.',
+    chart: 'Pull i push',
+    pulls: 'Pull',
+    pushes: 'Push',
+    averageTime: 'Średni czas',
+    repository: 'Repozytorium',
+    startedBy: 'Uruchomione przez',
+    empty: 'W tym okresie nie było żadnego pull ani push.',
+    failedLoad: 'Nie udało się wczytać historii repozytoriów',
+    // of one whose node went away
+    interrupted: 'Przerwane',
+    actions: {
+      pull: 'Pull',
+      clone: 'Klonowanie',
+      reset: 'Reset',
+      push: 'Push',
+    },
+    // what started one, when no user did
+    sources: {
+      schedule: 'Harmonogram',
+      start: 'Start serwera',
+      workflow: 'Workflow',
+      settings: 'Zmiana ustawień',
+    },
+  },
   dataTable: {
     rangeOf: '{from}–{to} z {total}',
     selected: '{n} zaznaczony | {n} zaznaczone | {n} zaznaczonych',

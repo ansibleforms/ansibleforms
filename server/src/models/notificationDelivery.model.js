@@ -12,52 +12,19 @@
 /******************************************************************/
 import mysql from './db.model.js';
 import { KEEP_DAYS } from '../lib/keptDays.js';
+import { cutText as cut, pruner } from '../lib/keptRows.js';
 import logger from '../lib/logger.js';
 
 const TABLE = 'AnsibleForms.`notification_deliveries`';
 
 // ─── limits ──────────────────────────────────────────────────────────────────
 
-// how long a delivery is kept, and how often the old ones are removed
+// how long a delivery is kept
 export { KEEP_DAYS };
-const PRUNE_MS = 24 * 60 * 60 * 1000;
 // the column's size of the addresses and of the reason
 const MAX_TEXT = 1000;
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-/**
- * A text cut to its column's size.
- *
- * Args:
- *   value (any): the text.
- *   max (number): the most characters kept.
- *
- * Returns:
- *   string|null: the text, or null for none.
- */
-function cut(value, max) {
-  const text = value === null || value === undefined ? '' : String(value);
-  return text ? text.slice(0, max) : null;
-}
-
-// when the old ones were last removed, by this process
-let prunedAt = 0;
-
-/**
- * Removes the deliveries older than KEEP_DAYS, once a day at most.
- *
- * Returns:
- *   Promise<void>: settles once they are removed.
- *
- * Raises:
- *   Error: the database refused.
- */
-async function prune() {
-  if (Date.now() - prunedAt < PRUNE_MS) return;
-  prunedAt = Date.now();
-  await mysql.do(`DELETE FROM ${TABLE} WHERE created_at < NOW() - INTERVAL ? DAY`, [KEEP_DAYS], true);
-}
+const prune = pruner(TABLE, 'created_at');
 
 // ─── the deliveries ──────────────────────────────────────────────────────────
 

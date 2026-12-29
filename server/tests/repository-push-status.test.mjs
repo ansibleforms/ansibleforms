@@ -106,6 +106,10 @@ vi.mock("../src/models/db.model.js", () => ({
   },
 }));
 
+// what each operation leaves for Observability > Connections > Repositories
+const kept = [];
+vi.mock("../src/models/repositoryOperation.model.js", () => ({ default: { record: async (operation) => { kept.push(operation); } } }));
+
 // ─── git : each operation looks at the row while it runs ────────────────────────────────────────
 const during = {};
 let gitFails = false;
@@ -160,6 +164,7 @@ describe("a push reads as a push, a pull as a pull", () => {
     row = { name: "forms", status: "success", pull_status: "success", push_status: "success", claim_node: null };
     for (const key of Object.keys(during)) delete during[key];
     gitFails = false;
+    kept.length = 0;
   });
 
   test("while a push runs, Push says running and Pull keeps the last pull", async () => {
@@ -227,5 +232,28 @@ describe("a push reads as a push, a pull as a pull", () => {
     Object.assign(row, { status: "running", pull_status: "running", claim_node: "gone" });
     await Repository.releaseStaleClaims({ atStart: true });
     assert.deepEqual([row.status, row.pull_status, row.push_status, row.claim_node], ["failed", "failed", "success", null]);
+  });
+
+  test("each is kept once, with what started it and how it ended", async () => {
+    await Repository.pull("forms", { by: "schedule" });
+    await Repository.clone("forms", false, { by: { user: "ann" } });
+    await Repository.reset("forms", { by: { user: "ann" } });
+    await Repository.sync("forms", "bob");
+    gitFails = true;
+    await assert.rejects(Repository.pull("forms"));
+    const seen = kept.map(({ action, by, status }) => [action, by?.user ?? by, status]);
+    assert.deepEqual(seen, [["pull", "schedule", "success"], [kept[1].action, "ann", "success"], ["reset", "ann", "success"], ["push", "bob", "success"], ["pull", undefined, "failed"]]);
+    assert.match(kept.at(-1).output, /unable to access the remote/);
+    assert.ok(kept.every((k) => k.repository === "forms" && Date.now() - k.startedAt < 60000));
+  });
+
+  test("one refused is not kept, one whose node went away is, as interrupted", async () => {
+    row.status = row.push_status = "running";
+    await assert.rejects(Repository.pull("forms"), /already running/);
+    assert.equal(kept.length, 0);
+    row.claim_since = new Date("2026-12-01T10:00:00Z");
+    await Repository.releaseStaleClaims();
+    assert.equal(kept.length, 1);
+    assert.deepEqual(kept[0], { repository: "forms", action: "push", by: "unknown", startedAt: row.claim_since, status: "failed", interrupted: true });
   });
 });

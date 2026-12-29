@@ -348,9 +348,20 @@ const usagePreview = async function(req, res) {
   }
 };
 
+/**
+ * Who started a pull or a push, as it is kept for the observability (RepositoryOperation.record).
+ *
+ * Args:
+ *   req (object): the request.
+ *
+ * Returns:
+ *   object: { user }.
+ */
+const startedBy = (req) => ({ user: req.user?.user?.username });
+
 const clone = async function(req, res) {
   try {
-    await Repository.clone(req.params.name);
+    await Repository.clone(req.params.name, false, { by: startedBy(req) });
     res.json(RestResult.single(null));
   } catch(err) {
     res.status(err.status || 500).json(RestResult.error(i18n.t(req, 'resources.failedCloneRepository'), err.message || String(err)));
@@ -359,7 +370,7 @@ const clone = async function(req, res) {
 
 const reset = async function(req, res) {
   try {
-    await Repository.reset(req.params.name);
+    await Repository.reset(req.params.name, { by: startedBy(req) });
     res.json(RestResult.single(null));
   } catch(err) {
     res.status(err.status || 500).json(RestResult.error(i18n.t(req, 'resources.failedResetRepository'), err.message || String(err)));
@@ -368,7 +379,7 @@ const reset = async function(req, res) {
 
 const pull = async function(req, res) {
   try {
-    await Repository.pull(req.params.name);
+    await Repository.pull(req.params.name, { by: startedBy(req) });
     res.json(RestResult.single(null));
   } catch(err) {
     res.status(err.status || 500).json(RestResult.error(i18n.t(req, 'resources.failedPullRepository'), err.message || String(err)));
@@ -445,7 +456,7 @@ const formsRepoPull = async function(req, res) {
     if (!repositories.some(r => r.name === req.params.name)) {
       return res.status(400).json(RestResult.error(i18n.t(req, 'resources.noFormsRepositories')));
     }
-    await Repository.pull(req.params.name);
+    await Repository.pull(req.params.name, { by: startedBy(req) });
     res.json(RestResult.single(null));
   } catch(err) {
     res.status(err.status || 500).json(RestResult.error(i18n.t(req, 'resources.failedPullRepository'), err.message || String(err)));
@@ -464,7 +475,7 @@ const formsRepoPullAll = async function(req, res) {
     var failed = false;
     for (const repo of repositories) {
       try {
-        await Repository.pull(repo.name);
+        await Repository.pull(repo.name, { by: startedBy(req) });
         results.push({ name: repo.name, status: "success" });
       } catch (e) {
         // a repository with changes not pushed yet is skipped, and the others are pulled

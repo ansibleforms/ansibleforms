@@ -9,6 +9,7 @@ import fse from "fs-extra";
 import appConfig from "../../config/app.config.js";
 import CrudModel from './crud.model.js';
 import Credential from './credential.model.v2.js';
+import RepositoryOperation from './repositoryOperation.model.js';
 import Errors from '../lib/errors.js';
 import { SECRET_MASK } from '../lib/secretMask.js';
 import { bump } from '../lib/epochs.js';
@@ -761,8 +762,8 @@ class Repository extends CrudModel {
     assertEnabled("repository", rows?.[0])
   }
 
-  // Override reset to use CRUD pattern
-  static async reset(name) {
+  // Override reset to use CRUD pattern ; opts.by : who or what started it (RepositoryOperation.record)
+  static async reset(name, opts = {}) {
     logger.info(`Resetting repository ${name}`);
     // claim the repo BEFORE deleting the tree : a reset rm's the working tree,
     // which must not race a pull/sync running git on it (issue #414). A reset is a
@@ -771,14 +772,16 @@ class Repository extends CrudModel {
     if (!claim.affectedRows) {
       throw new Error(`Repository '${name}' not found or already running, try again later`)
     }
+    const startedAt = Date.now()
     try {
       await Repo.delete(name); // delete the repo on disk
       // recreate it ; clone writes the final status. The objects whose file is not in the
       // remote (written by the app, never pushed) are unlinked and kept, never deleted
-      await Repository.clone(name, true, { reset: true });
+      await Repository.clone(name, true, { reset: true, by: opts.by, startedAt });
     } catch (e) {
       // release the claim so a delete failure doesn't wedge the repo at 'running'
       await Repository.writeState("update AnsibleForms.`repositories` set pull_output = ?, pulled_at = NOW(), status = 'failed', pull_status = 'failed' where name = ?", [e.message, name], { name })
+      await RepositoryOperation.record({ repository: name, action: "reset", by: opts.by, startedAt, status: "failed", output: Repository.maskSecrets(e.message) })
       throw e
     }
   }
@@ -1096,7 +1099,8 @@ class Repository extends CrudModel {
   // activates it itself. opts.reset : cloned again by a reset. A reset, as any clone where there
   // was no working tree (one that was gone, a reset whose clone failed), reads the files as cloned
   // again : an object whose file is not there may never have been pushed, it is unlinked and kept
-  // in the app, never deleted
+  // in the app, never deleted. opts.by : who or what started it, for the observability
+  // (RepositoryOperation.record) ; opts.startedAt : when, for a reset, which deleted the tree first
   static async clone(name, claimed = false, opts = {}) {
     var output, status, head, repo
     // no checkout before it (the folder it reads as its root is checked once cloned)
@@ -1114,6 +1118,7 @@ class Repository extends CrudModel {
         throw new Error(`Repository '${name}' not found or already running, try again later`)
       }
     }
+    const startedAt = opts.startedAt ?? Date.now()
     try {
       repo = await Repository.withCredential(await Repository.findByName(name))
       var branch = repo.branch || undefined
@@ -1139,6 +1144,8 @@ class Repository extends CrudModel {
     }
     output = Repository.maskSecrets(output, repo) // never expose git credentials
     await Repository.writeState("update AnsibleForms.`repositories` set pull_output = ?, pulled_at = NOW(), status = ?, pull_status = ? where name = ?", [output, status, status, name], { name })
+    const action = opts.reset ? "reset" : fresh ? "clone" : "pull"
+    await RepositoryOperation.record({ repository: name, action, by: opts.by, startedAt, status, output })
     if (status == "success") {
       // Repo.info runs `git rev-parse --short HEAD`, which exits 128 on a repository
       // whose remote is EMPTY - a case this model explicitly supports (see
@@ -1181,7 +1188,7 @@ class Repository extends CrudModel {
 
   // opts.reset : its objects read as a tree cloned again (an object whose file is not there is
   // unlinked and kept, never deleted) : the folder it reads as its root changed
-  // (rereadAfterPathChange)
+  // (rereadAfterPathChange) ; opts.by : who or what started it (RepositoryOperation.record)
   static async pull(name, opts = {}) {
     var output, status, head
     // a working tree with changes not pushed yet is not pulled over, as the scheduled pull does
@@ -1192,6 +1199,7 @@ class Repository extends CrudModel {
     if (!claimed.affectedRows) {
       throw new Error(`Repository '${name}' not found or already running, try again later`)
     }
+    const startedAt = Date.now()
     var pullRepo = null
     var repoUnknown = false
     try {
@@ -1229,6 +1237,7 @@ class Repository extends CrudModel {
       output = Repository.maskSecrets(output, pullRepo) // never expose git credentials
     }
     await Repository.writeState("update AnsibleForms.`repositories` set pull_output = ?, pulled_at = NOW(), status = ?, pull_status = ? where name = ?", [output, status, status, name], { name })
+    await RepositoryOperation.record({ repository: name, action: "pull", by: opts.by, startedAt, status, output: friendlyPullError(output, name) })
     if (status == "success") {
       // Repo.info runs `git rev-parse --short HEAD`, which exits 128 on a repository
       // whose remote is EMPTY - a case this model explicitly supports (see
@@ -1439,22 +1448,33 @@ class Repository extends CrudModel {
   // A claim an app node holds right now is left alone - the worker used to reset every claim
   // at its start, letting a second git process into a working tree an app node was writing.
   static async releaseStaleClaims({ atStart = false } = {}) {
-    const result = await Repository.writeState(
-      "update AnsibleForms.`repositories` r set r.status = 'failed', " + releasedOperationsSql("r.") + "r.claim_node = NULL where r.status = 'running' and (" +
+    const stale = "r.status = 'running' and (" +
         "(r.claim_node IS NOT NULL and NOT EXISTS (SELECT 1 FROM AnsibleForms.`nodes` n WHERE n.id = r.claim_node AND n.last_seen > (NOW() - INTERVAL ? SECOND)))" +
         " or r.claim_since < (NOW() - INTERVAL ? HOUR)" +
-        (atStart ? " or (r.claim_node = ? and r.claim_since < (NOW() - INTERVAL ? SECOND)) or r.claim_node IS NULL" : "") + ")",
-      atStart ? [NODE_DEAD_SECONDS, CLAIM_MAX_HOURS, nodeId, uptimeSeconds()] : [NODE_DEAD_SECONDS, CLAIM_MAX_HOURS])
+        (atStart ? " or (r.claim_node = ? and r.claim_since < (NOW() - INTERVAL ? SECOND)) or r.claim_node IS NULL" : "") + ")"
+    const params = atStart ? [NODE_DEAD_SECONDS, CLAIM_MAX_HOURS, nodeId, uptimeSeconds()] : [NODE_DEAD_SECONDS, CLAIM_MAX_HOURS]
+    // the pulls and pushes that end with them, for the observability's history
+    const ended = (await mysql.do("select r.name, r.push_status, r.claim_since from AnsibleForms.`repositories` r where (r.pull_status = 'running' or r.push_status = 'running') and " + stale, params)) || []
+    const result = await Repository.writeState(
+      "update AnsibleForms.`repositories` r set r.status = 'failed', " + releasedOperationsSql("r.") + "r.claim_node = NULL where " + stale, params)
+    if (result.affectedRows) {
+      for (const repo of ended) {
+        await RepositoryOperation.record({ repository: repo.name, action: repo.push_status === "running" ? "push" : "pull", by: "unknown", startedAt: repo.claim_since ?? Date.now(), status: "failed", interrupted: true })
+      }
+    }
     return result.affectedRows || 0
   }
 
   // pull every forms repository, best effort (used when the designer lock is
   // acquired, so editing starts from the latest remote state)
-  static async pullFormsRepositories() {
+  //
+  // Args:
+  //   user (string): who took it.
+  static async pullFormsRepositories(user) {
     const repositories = await Repository.findFormsRepositories()
     for (const repo of repositories) {
       try {
-        await Repository.pull(repo.name)
+        await Repository.pull(repo.name, { by: { user } })
       } catch (e) {
         logger.warning(`Failed to refresh forms repository '${repo.name}': ${e.message}`)
       }
@@ -1519,6 +1539,7 @@ class Repository extends CrudModel {
     if (!claimed.affectedRows) {
       throw new Error(`Repository '${name}' not found or already running, try again later`)
     }
+    const startedAt = Date.now()
     try {
       syncRepo = await Repository.withCredential(await Repository.findByName(name))
       // a forms repo (read+write forms) or the config-origin repo (so config
@@ -1559,6 +1580,7 @@ class Repository extends CrudModel {
     // the push's own output, status and time ; the claim released with it, status given back the
     // last pull's (pull_status) : a push must not read as a failed or a fresh pull
     await Repository.writeState("update AnsibleForms.`repositories` set push_output = ?, push_status = ?, pushed_at = NOW(), status = pull_status where name = ?", [output, status, name], { name })
+    await RepositoryOperation.record({ repository: name, action: "push", by: { user: triggeredBy }, startedAt, status, output })
     if (status == "success") {
       // Repo.info runs `git rev-parse --short HEAD`, which exits 128 on a repository
       // whose remote is EMPTY - a case this model explicitly supports (see

@@ -82,6 +82,7 @@ export default {
     failedHostChanges: "Échec de la lecture des changements des hôtes",
     failedHostFailures: "Échec de la lecture des échecs des hôtes",
     failedDeliveries: "Échec de la lecture des envois",
+    failedRepositories: "Échec de la lecture de l'historique des dépôts",
     failedSummary: "Échec de la lecture du résumé",
     failedNetwork: "Échec de la lecture des requêtes",
     failedStorage: "Échec de la mesure des dossiers",

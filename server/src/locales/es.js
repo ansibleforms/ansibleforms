@@ -78,6 +78,7 @@ export default {
     failedHostChanges: "No se pudieron leer los cambios en los hosts",
     failedHostFailures: "No se pudieron leer los fallos en los hosts",
     failedDeliveries: "No se pudieron leer los envíos",
+    failedRepositories: "No se pudo leer el historial de los repositorios",
     failedSummary: "No se pudo leer el resumen",
     failedNetwork: "No se pudieron leer las peticiones",
     failedStorage: "No se pudieron medir las carpetas",
