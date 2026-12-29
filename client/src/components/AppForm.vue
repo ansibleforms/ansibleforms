@@ -180,6 +180,8 @@ const prefillFlagged = ref({}); // name -> reason; terminal, never applied
 const prefillApplyCount = ref({}); // name -> how many times we actually had to WRITE it
 // what each field held when the user first went into it, as text, by its name (noteTouched)
 let touchedAt = {};
+// the fields with no answer yet when the user last went into a field (noteTouched)
+let unansweredThen = new Set();
 // name -> what it held before, as text : a field worked out from something the user changed (followUser)
 let followsUser = {};
 const waitingFields = ref({}); // name -> true while its dependencies are not evaluated yet
@@ -1108,6 +1110,7 @@ function depsReady(fieldname) {
  */
 function noteTouched(fieldname) {
   if (!(fieldname in touchedAt)) touchedAt[fieldname] = JSON.stringify(form.value[fieldname]);
+  unansweredThen = new Set(Object.keys(fieldOptions.value).filter(isUnanswered));
 }
 
 /**
@@ -1137,9 +1140,10 @@ function isUserChanged(fieldname) {
  *   fieldname (string): the field's name.
  */
 function followUser(fieldname) {
-  // what it held : its value, or the stored one while it has not been worked out yet
-  if (!(fieldname in followsUser))
-    followsUser[fieldname] = JSON.stringify((isUnanswered(fieldname) ? prefillValues : form).value[fieldname]);
+  // what it held : its value, or the stored one when it was not worked out before the user's change (its
+  // first answer may already be of what is being typed)
+  const held = isUnanswered(fieldname) || unansweredThen.has(fieldname) ? prefillValues : form;
+  if (!(fieldname in followsUser)) followsUser[fieldname] = JSON.stringify(held.value[fieldname]);
   if (isInitializing.value) delete prefillValues.value[fieldname];
 }
 
@@ -2100,6 +2104,7 @@ function initForm() {
   earlierUsed.value = {};
   touchedAt = {};
   followsUser = {};
+  unansweredThen = new Set();
   cycleFields.value = {};
   warnedOnce.value = {};
 
