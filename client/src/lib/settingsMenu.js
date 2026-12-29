@@ -130,12 +130,6 @@ export function observabilityMenu(t) {
         { title: t('sidebar.statistics'), icon: 'chart-column', link: '/observability/form-runs' },
         { title: t('sidebar.hostChanges'), icon: 'server', link: '/observability/host-changes' },
         { title: t('sidebar.hostFailures'), icon: 'circle-xmark', link: '/observability/host-failures' },
-      ],
-    },
-    {
-      // What it reaches, each as it is set up under Settings > Connections : the notifications
-      title: t('sidebar.sections.connections'),
-      items: [
         // sent, or not and why
         { title: t('sidebar.deliveries'), icon: 'bell', link: '/observability/notifications' },
       ],
