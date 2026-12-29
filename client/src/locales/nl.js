@@ -2987,7 +2987,7 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Logboek',
       envGroupRetention: 'Bewaartermijn',
-      envGroupBackups: 'Back-upopties',
+      envGroupBackups: 'Back-ups',
       envGroupRuns: 'Uitvoeringen',
       envGroupFolders: 'Mappen',
       envGroupUploads: 'Uploads',

@@ -5,7 +5,7 @@ test('its tabs, each with its settings, and General without them', async ({ page
   await signIn(page);
   await page.goto('/settings/general');
   const tabs = page.locator('.nav-tabs .nav-link');
-  await expect(tabs).toHaveText(['Server', 'Database', 'Retention', 'Backup options', 'Git', 'YTT', 'Logging']);
+  await expect(tabs).toHaveText(['Server', 'Database', 'Retention', 'Backups', 'Git', 'YTT', 'Logging']);
   await expect(page.getByText('HTTP port')).toBeVisible();
   await expect(page.getByText('Enable HTTPS')).toHaveCount(0);
 

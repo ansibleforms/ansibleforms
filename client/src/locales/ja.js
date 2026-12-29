@@ -2931,7 +2931,7 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'ロギング',
       envGroupRetention: '保持期間',
-      envGroupBackups: 'バックアップオプション',
+      envGroupBackups: 'バックアップ',
       envGroupRuns: '実行',
       envGroupFolders: 'フォルダー',
       envGroupUploads: 'アップロード',

@@ -3008,7 +3008,7 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Protokollierung',
       envGroupRetention: 'Aufbewahrung',
-      envGroupBackups: 'Backup-Optionen',
+      envGroupBackups: 'Backups',
       envGroupRuns: 'Läufe',
       envGroupFolders: 'Ordner',
       envGroupUploads: 'Uploads',

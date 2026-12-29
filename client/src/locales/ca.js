@@ -3069,7 +3069,7 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Registre',
       envGroupRetention: 'Retenció',
-      envGroupBackups: 'Opcions de còpia',
+      envGroupBackups: 'Còpies de seguretat',
       envGroupRuns: 'Execucions',
       envGroupFolders: 'Carpetes',
       envGroupUploads: 'Pujades',

@@ -3049,7 +3049,7 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Rejestrowanie',
       envGroupRetention: 'Przechowywanie',
-      envGroupBackups: 'Opcje kopii zapasowych',
+      envGroupBackups: 'Kopie zapasowe',
       envGroupRuns: 'Uruchomienia zadań',
       envGroupFolders: 'Foldery',
       envGroupUploads: 'Przesyłanie',

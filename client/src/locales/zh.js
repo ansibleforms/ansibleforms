@@ -2870,7 +2870,7 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: '日志',
       envGroupRetention: '保留期限',
-      envGroupBackups: '备份选项',
+      envGroupBackups: '备份',
       envGroupRuns: '运行',
       envGroupFolders: '文件夹',
       envGroupUploads: '上传',

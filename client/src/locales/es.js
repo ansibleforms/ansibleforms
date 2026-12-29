@@ -2995,7 +2995,7 @@ export default {
       envGroupYtt: 'YTT',
       envGroupLogging: 'Registro',
       envGroupRetention: 'Retención',
-      envGroupBackups: 'Opciones de copia',
+      envGroupBackups: 'Copias de seguridad',
       envGroupRuns: 'Ejecuciones',
       envGroupFolders: 'Carpetas',
       envGroupUploads: 'Subidas',
