@@ -581,6 +581,7 @@ export default {
   sidebar: {
     sections: {
       overview: 'Visió general',
+      insights: 'Anàlisi',
       forms: 'Formularis',
       access: 'Accés',
       connections: 'Connexions',
@@ -590,6 +591,10 @@ export default {
       logs: 'Registres',
     },
     summary: 'Resum',
+    statistics: 'Execucions de formularis',
+    hostChanges: 'Canvis als hosts',
+    hostFailures: 'Errors als hosts',
+    deliveries: 'Notificacions',
     topology: 'Topologia',
     resources: 'Recursos',
     ansibleForms: 'General',
@@ -1022,6 +1027,28 @@ export default {
     invalidType: "Tipus d'imatge no compatible, utilitza PNG, ICO, SVG, WEBP, GIF o JPEG.",
     tooLarge: 'Imatge massa gran, la mida màxima és 256 KB.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Període',
+    lastDays: 'Últims {n} dies',
+    lastRows: 'Només es mostren els últims {n}. Trieu un període més curt per veure els altres.',
+    hosts: 'Hosts',
+    jobs: 'Tasques',
+    forms: 'Formularis',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ahir',
+      week: 'vs setmana passada',
+      'last-week': 'vs setmana anterior',
+      month: 'vs mes passat',
+      'last-month': 'vs mes anterior',
+      day: 'vs {date}',
+    },
+    points: '{n} pts',
+    noPrevious: 'El període anterior no es conserva sencer',
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1092,6 +1119,25 @@ export default {
     copied: 'Copiat al porta-retalls',
     copyFailed: "No s'ha pogut copiar al porta-retalls: {error}",
   },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Execucions de formularis',
+    description: "Quantes vegades s'executa cada formulari, quantes acaba bé i quant triga.",
+    runs: 'Execucions',
+    successRate: "Taxa d'èxit",
+    failedRuns: 'Execucions fallides',
+    averageDuration: 'Durada mitjana',
+    averageWait: 'Espera mitjana',
+    chart: 'Execucions',
+    succeeded: 'Correctes',
+    failed: 'Fallides',
+    longest: 'La més llarga',
+    users: 'Usuaris',
+    topUser: 'Més llançat per',
+    lastRun: 'Última execució',
+    empty: 'Cap tasca ha acabat en aquest període.',
+    failedLoad: "No s'han pogut carregar les estadístiques",
+  },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {
     load: 'Carrega YAML',
@@ -1108,6 +1154,64 @@ export default {
     firstItemLoaded: "S'ha carregat el primer element de la llista",
     noItems: 'Cap element',
     subformMissing: "No s'ha trobat el subformulari {subform} al qual fa referència el camp {field}.",
+  },
+  // Observability > Insights > Host changes, Host failures, Notifications
+  hostChangesPage: {
+    title: 'Canvis als hosts',
+    description: 'Què han canviat les tasques a cada host, qui les va llançar i aprovar.',
+    host: 'Host',
+    changes: 'Canvis',
+    tasks: 'Passos',
+    approvedBy: 'Aprovat per',
+    job: 'Tasca',
+    empty: 'Cap tasca ha canviat un host en aquest període.',
+    failedLoad: "No s'han pogut carregar els canvis als hosts",
+    chart: 'Canvis',
+  },
+  // (the words it shares with the host changes are theirs)
+  hostFailuresPage: {
+    title: 'Errors als hosts',
+    description: 'Què ha fallat a cada host, per què, i qui va llançar la tasca.',
+    failures: 'Errors',
+    error: 'Missatge',
+    empty: 'Cap tasca ha fallat en un host en aquest període.',
+    failedLoad: "No s'han pogut carregar els errors als hosts",
+    chart: 'Errors',
+    unreachable: 'Inaccessible',
+  },
+  deliveriesPage: {
+    title: 'Notificacions',
+    description: 'Les notificacions enviades, les que no i per què. Es guarden 90 dies.',
+    channel: 'Canal',
+    type: 'Tipus',
+    event: 'Esdeveniment',
+    recipients: 'Destinataris',
+    reason: 'Motiu',
+    sent: 'Enviada',
+    failed: 'Fallida',
+    skipped: 'Omesa',
+    empty: "No s'ha enviat cap notificació en aquest període.",
+    failedLoad: "No s'han pogut carregar els enviaments",
+    // what it was about, by event
+    events: {
+      status: 'Tasca acabada',
+      approval: 'Aprovació',
+      launch: 'Llançament',
+      relaunch: 'Rellançament',
+      delete: 'Eliminació',
+      approve: 'Aprovat',
+      reject: 'Rebutjat',
+      timeout: 'Aprovació caducada',
+    },
+    // why it was not sent, when the app itself says it
+    reasons: {
+      noChannel: 'Canal no trobat',
+      turnedOff: 'Canal desactivat',
+      noUrl: "URL de l'host sense definir",
+      noActive: 'Cap canal de correu actiu',
+      noServer: 'Sense servidor de correu',
+    },
+    chart: 'Notificacions',
   },
   dataTable: {
     rangeOf: '{from}–{to} de {total}',

@@ -583,6 +583,7 @@ export default {
   sidebar: {
     sections: {
       overview: "Vue d'ensemble",
+      insights: 'Analyses',
       forms: 'Formulaires',
       access: 'Accès',
       connections: 'Connexions',
@@ -592,6 +593,10 @@ export default {
       logs: 'Journaux',
     },
     summary: 'Résumé',
+    statistics: 'Exécutions de formulaires',
+    hostChanges: 'Changements des hôtes',
+    hostFailures: 'Échecs des hôtes',
+    deliveries: 'Notifications',
     topology: 'Topologie',
     resources: 'Ressources',
     ansibleForms: 'Général',
@@ -1024,6 +1029,28 @@ export default {
     invalidType: "Type d'image non pris en charge, utilisez PNG, ICO, SVG, WEBP, GIF ou JPEG.",
     tooLarge: 'Image trop grande, 256 Ko au maximum.',
   },
+  // the last days (AppPeriodSelect, AppInsightFigure) : the Insights, the Summary, Storage
+  insights: {
+    period: 'Période',
+    lastDays: '{n} derniers jours',
+    lastRows: 'Seuls les {n} derniers sont affichés. Choisissez une période plus courte pour les autres.',
+    hosts: 'Hôtes',
+    jobs: 'Jobs',
+    forms: 'Formulaires',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what} : {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs hier',
+      week: 'vs semaine passée',
+      'last-week': "vs semaine d'avant",
+      month: 'vs mois passé',
+      'last-month': "vs mois d'avant",
+      day: 'vs le {date}',
+    },
+    points: '{n} pts',
+    noPrevious: "La période précédente n'est pas conservée en entier",
+  },
   version: {
     title: 'AnsibleForms',
     license:
@@ -1094,6 +1121,25 @@ export default {
     copied: 'Copié dans le presse-papiers',
     copyFailed: 'Impossible de copier dans le presse-papiers : {error}',
   },
+  // Observability > Insights > Form runs (pages/admin/statistics.vue), and the runs' chart
+  statisticsPage: {
+    title: 'Exécutions de formulaires',
+    description: "Combien de fois chaque formulaire s'exécute, ses réussites et sa durée.",
+    runs: 'Exécutions',
+    successRate: 'Taux de réussite',
+    failedRuns: 'Exécutions en échec',
+    averageDuration: 'Durée moyenne',
+    averageWait: 'Attente moyenne',
+    chart: 'Exécutions',
+    succeeded: 'Réussies',
+    failed: 'En échec',
+    longest: 'La plus longue',
+    users: 'Utilisateurs',
+    topUser: 'Surtout lancé par',
+    lastRun: 'Dernière exécution',
+    empty: "Aucun job ne s'est terminé sur cette période.",
+    failedLoad: 'Échec du chargement des statistiques',
+  },
   // a YAML file loaded into a field or saved from it (AppListField, BsYamlEditor, AppForm)
   yamlFile: {
     load: 'Charger un YAML',
@@ -1110,6 +1156,64 @@ export default {
     firstItemLoaded: 'Premier élément de la liste chargé',
     noItems: 'Aucun élément',
     subformMissing: 'Le sous-formulaire {subform} référencé par le champ {field} est introuvable.',
+  },
+  // Observability > Insights > Host changes, Host failures, Notifications
+  hostChangesPage: {
+    title: 'Changements des hôtes',
+    description: 'Ce que les jobs ont changé sur chaque hôte, qui les a lancés et approuvés.',
+    host: 'Hôte',
+    changes: 'Changements',
+    tasks: 'Tâches',
+    approvedBy: 'Approuvé par',
+    job: 'Job',
+    empty: "Aucun job n'a changé d'hôte sur cette période.",
+    failedLoad: 'Échec du chargement des changements des hôtes',
+    chart: 'Changements',
+  },
+  // (the words it shares with the host changes are theirs)
+  hostFailuresPage: {
+    title: 'Échecs des hôtes',
+    description: 'Ce qui a échoué sur chaque hôte, pourquoi, et qui a lancé le job.',
+    failures: 'Échecs',
+    error: 'Erreur',
+    empty: "Aucun job n'a échoué sur un hôte sur cette période.",
+    failedLoad: 'Échec du chargement des échecs des hôtes',
+    chart: 'Échecs',
+    unreachable: 'Injoignable',
+  },
+  deliveriesPage: {
+    title: 'Notifications',
+    description: 'Les notifications envoyées, celles qui ne le sont pas et pourquoi. Gardées 90 jours.',
+    channel: 'Canal',
+    type: 'Type',
+    event: 'Événement',
+    recipients: 'Destinataires',
+    reason: 'Raison',
+    sent: 'Envoyée',
+    failed: 'Échec',
+    skipped: 'Ignorée',
+    empty: "Aucune notification n'a été envoyée sur cette période.",
+    failedLoad: 'Échec du chargement des envois',
+    // what it was about, by event
+    events: {
+      status: 'Job terminé',
+      approval: 'Approbation',
+      launch: 'Lancement',
+      relaunch: 'Relance',
+      delete: 'Suppression',
+      approve: 'Approuvé',
+      reject: 'Rejeté',
+      timeout: "Délai d'approbation dépassé",
+    },
+    // why it was not sent, when the app itself says it
+    reasons: {
+      noChannel: 'Canal introuvable',
+      turnedOff: 'Canal désactivé',
+      noUrl: "URL de l'hôte non définie",
+      noActive: 'Aucun canal mail actif',
+      noServer: 'Aucun serveur mail',
+    },
+    chart: 'Notifications',
   },
   dataTable: {
     rangeOf: '{from}–{to} sur {total}',

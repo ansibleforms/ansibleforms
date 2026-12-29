@@ -39,7 +39,7 @@ import dbJobIO from "../rte/jobio-db.js";
 import { abandonJobs } from "../rte/abandon.js";
 import { isIP } from "net";
 import { createHash } from "crypto";
-import { getHttpsAgent, failRteJob, abortWhileWaiting, sayWaitingForSlot } from "./common.js";
+import { getHttpsAgent, failRteJob, abortWhileWaiting, sayWaitingForSlot, noteTaken } from "./common.js";
 import {
   SOCKET_CONTRACT, SOCKET_MODES, APP_SOCKET_PATH, CLOSE, CHUNK_BYTES, MAX_PAYLOAD, RETRY_MS,
   queueMinutes, inboundUrl, fingerprint, parseCertBundle, certFingerprint,
@@ -1803,6 +1803,7 @@ async function handOver(jobId, entry) {
   if (res.claimed) {
     if (waiting.get(jobId) === wait) waiting.delete(jobId);
     logger.notice(`Job ${jobId}: runner '${name}' took it`);
+    await noteTaken(jobId);
     await markJob(jobId, "started");
     return;
   }

@@ -72,7 +72,11 @@ export default {
   health: {
     failedCheck: "システムの状態確認に失敗しました",
     failedResources: "サーバーのリソースを読み取れませんでした",
+    failedStatistics: "統計を読み取れませんでした",
     failedTopology: "トポロジーを読み取れませんでした",
+    failedHostChanges: "ホストの変更を読み取れませんでした",
+    failedHostFailures: "ホストの失敗を読み取れませんでした",
+    failedDeliveries: "配信を読み取れませんでした",
     failedSummary: "概要を読み取れませんでした",
   },
   config: {
