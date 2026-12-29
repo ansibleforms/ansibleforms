@@ -75,7 +75,7 @@ describe("MAX_HTTP_HEADER_SIZE", () => {
     const doc = help.find((s) => s.name === "Environment Variables").items.find((e) => e.name === "MAX_HTTP_HEADER_SIZE");
     expect(doc).toBeTruthy();
     expect(doc.description).toMatch(/after a restart/);
-    const settings = readFileSync(path.join(serverRoot, "../client/src/pages/admin/settings.vue"), "utf8");
+    const settings = readFileSync(path.join(serverRoot, "../client/src/config/envGroups.js"), "utf8");
     expect(settings).toMatch(/exact: \[[^\]]*'MAX_HTTP_HEADER_SIZE'/);
     const Env = (await import("../src/lib/envSettings.js")).default;
     expect(Env.classify("MAX_HTTP_HEADER_SIZE")).toBe("restart");

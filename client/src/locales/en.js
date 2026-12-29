@@ -587,6 +587,7 @@ export default {
     roles: 'Roles',
     constants: 'Constants',
     backups: 'Backups',
+    security: 'Security',
     notifications: 'Notifications',
     logo: 'Logo',
     icon: 'Icon',
@@ -2622,6 +2623,8 @@ export default {
     settingsPage: {
       label: 'Settings',
       description: 'General application settings like the public URL, default language, and configuration source.',
+      // Settings > System > Security, under its name
+      securityDescription: 'The rules that keep this instance safe, for everyone. Who gets in is set under Access.',
       configParseError:
         'Failed to parse the forms configuration. Please fix the YAML syntax error before making changes.',
       configTemplated:
@@ -2662,13 +2665,17 @@ export default {
         "Invalid category name on row {row}: '{name}'. A name must be 2 to 50 characters and cannot contain '/'.",
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
-      envGroupSecurity: 'Security',
+      envGroupSignIn: 'Sign-in',
+      envGroupSessions: 'Sessions',
+      envGroupWeb: 'Web',
+      envGroupExpressions: 'Expressions',
+      envGroupLaunches: 'Launches',
+      envGroupSecrets: 'Secrets',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Logging',
       envGroupRetention: 'Retention',
       envGroupBackups: 'Backups',
-      envGroupAuthentication: 'Authentication',
       envGroupJobs: 'Jobs',
       envOverridden: 'Set in the environment, so it cannot be changed here.',
       envSecretUnchanged: 'Leave blank to keep the current value',

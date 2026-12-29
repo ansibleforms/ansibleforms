@@ -599,6 +599,7 @@ export default {
     roles: 'Rollen',
     constants: 'Konstanten',
     backups: 'Backups',
+    security: 'Sicherheit',
     notifications: 'Benachrichtigungen',
     logo: 'Logo',
     icon: 'Symbol',
@@ -2689,6 +2690,8 @@ export default {
     settingsPage: {
       label: 'Einstellungen',
       description: 'Allgemeine Einstellungen wie öffentliche URL, Standardsprache und Konfigurationsquelle.',
+      // Settings > System > Security, under its name
+      securityDescription: 'Die Regeln, die diese Instanz für alle schützen. Wer hineinkommt, steht unter Zugriff.',
       configParseError:
         'Die Formularkonfiguration konnte nicht verarbeitet werden. Bitte beheben Sie den YAML-Syntaxfehler, bevor Sie Änderungen vornehmen.',
       configTemplated:
@@ -2732,13 +2735,17 @@ export default {
         "Ungültiger Kategoriename in Zeile {row}: '{name}'. Ein Name muss 2 bis 50 Zeichen lang sein und darf kein '/' enthalten.",
       envGroupDatabase: 'Datenbank',
       envGroupServer: 'Server',
-      envGroupSecurity: 'Sicherheit',
+      envGroupSignIn: 'Anmeldung',
+      envGroupSessions: 'Sitzungen',
+      envGroupWeb: 'Web',
+      envGroupExpressions: 'Ausdrücke',
+      envGroupLaunches: 'Starts',
+      envGroupSecrets: 'Geheimnisse',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
       envGroupLogging: 'Protokollierung',
       envGroupRetention: 'Aufbewahrung',
       envGroupBackups: 'Backups',
-      envGroupAuthentication: 'Authentifizierung',
       envGroupJobs: 'Jobs',
       envOverridden: 'In der Umgebung gesetzt und hier nicht änderbar.',
       envSecretUnchanged: 'Leer lassen, um den aktuellen Wert zu behalten',

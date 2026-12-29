@@ -125,7 +125,7 @@ describe('where they are set', () => {
     expect(read('src/lib/State.js')).toMatch(
       /store\.storedJobUnusedDays = Number\(data\.storedJobUnusedDays\) \|\| 0;/,
     );
-    expect(read('src/pages/admin/settings.vue')).toMatch(/'JOB_RETENTION_DAYS',\s*'STORED_JOB_UNUSED_DAYS',/);
+    expect(read('src/config/envGroups.js')).toMatch(/'JOB_RETENTION_DAYS',\s*'STORED_JOB_UNUSED_DAYS',/);
   });
 
   it('its texts in every language, the help on one line', async () => {
