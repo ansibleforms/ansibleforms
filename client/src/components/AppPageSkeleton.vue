@@ -97,6 +97,18 @@ const fieldWidth = (part) =>
         <AppSkeleton shape="buttons" :widths="look.filters" :delay="delay" />
       </div>
     </template>
+    <!-- the cards above the page's own (the Storage page's figures and chart) -->
+    <template v-if="look.above" #aboveCard>
+      <AppSkeleton
+        v-for="part in look.above"
+        :key="part.shape"
+        class="mb-3"
+        :shape="part.shape"
+        :count="part.count"
+        :bars="!!part.bars"
+        :delay="delay"
+      />
+    </template>
     <template v-if="look.tabs" #tabs>
       <AppSkeleton
         shape="tabs"

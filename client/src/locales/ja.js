@@ -985,6 +985,23 @@ export default {
     checkStorage: 'ジョブストレージ',
     checkWritable: '書き込み可能なフォルダー',
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: '各ランナーで実行中のジョブ、スロット数、空き待ちのジョブを表示します。',
+    builders: '各ビルダーがビルド中のイメージ、そのスロット、待機中のイメージです。',
+    noRunners: '有効なランナーはありません。',
+    noBuilders: '有効なビルダーはありません。',
+    full: '満杯',
+    disconnected: '切断',
+    waiting: '待機中: {n}',
+    failedLoad: 'キャパシティを読み込めませんでした',
+    now: '実行中',
+    most: '最大同時実行数',
+    finished: '終了したジョブ',
+    waited: '待機が発生した時間',
+    down: '切断時間',
+    chart: '終了ジョブ',
+  },
   logo: {
     title: 'カスタムロゴ',
     description: '上部バーの AnsibleForms ロゴを独自の画像に置き換えます。',
@@ -1055,6 +1072,23 @@ export default {
     cacheMismatchTitle: '新しいバージョンがデプロイされています',
     cacheMismatchMsg:
       'このページはサーバーより古いビルドで動作しています。ページを再読み込みして新しいバージョンを取得してください。',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'メインスレッド',
+    heap: 'JavaScript ヒープ',
+    average: '平均',
+    highest: '最大',
+    load: '負荷 (1 / 5 / 15 分)',
+    since: '起動日時',
+    swap: 'スワップ使用量',
+    busy: '90% 超の時間',
+    appShare: 'AnsibleForms の割合',
+    node: 'ノード',
+    highestAt: '最大の時刻',
+    allDays: 'すべての日',
+    nothingYet: 'まだ測定されていません。',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

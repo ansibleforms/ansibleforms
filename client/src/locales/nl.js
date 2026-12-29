@@ -993,6 +993,23 @@ export default {
     checkStorage: 'Joböpslag',
     checkWritable: 'Schrijfbare mappen',
   },
+  // Observability > Connections > Runners, Builders (pages/admin/capacity.vue)
+  capacityPage: {
+    runners: 'De lopende jobs van elke runner, zijn plaatsen en de jobs die erop wachten.',
+    builders: 'De images die elke builder nu bouwt, zijn plaatsen en de wachtende.',
+    noRunners: 'Geen runner is ingeschakeld.',
+    noBuilders: 'Geen builder is ingeschakeld.',
+    full: 'Vol',
+    disconnected: 'Niet verbonden',
+    waiting: 'Wachtend: {n}',
+    failedLoad: 'Kan de capaciteit niet laden',
+    now: 'Nu lopend',
+    most: 'Hoogste tegelijk',
+    finished: 'Voltooide jobs',
+    waited: 'Tijd met wachtende jobs',
+    down: 'Tijd niet verbonden',
+    chart: 'Voltooide jobs',
+  },
   logo: {
     title: 'Eigen logo',
     description: 'Vervang het AnsibleForms logo in de bovenbalk door je eigen afbeelding.',
@@ -1063,6 +1080,23 @@ export default {
     cacheMismatchTitle: 'Er staat een nieuwere versie klaar',
     cacheMismatchMsg:
       'Deze pagina draait nog een oudere build dan de server. Herlaad de pagina om de nieuwe versie te krijgen.',
+  },
+  // the history of a page of the observability (AppUsageHistory) : Resources, Connections
+  usagePage: {
+    app: 'AnsibleForms',
+    thread: 'Hoofdthread',
+    heap: 'JavaScript-heap',
+    average: 'Gemiddelde',
+    highest: 'Hoogste',
+    load: 'Belasting (1 / 5 / 15 min)',
+    since: 'Actief sinds',
+    swap: 'Swap gebruikt',
+    busy: 'Tijd boven 90%',
+    appShare: 'Deel AnsibleForms',
+    node: 'Node',
+    highestAt: 'Hoogste om',
+    allDays: 'Alle dagen',
+    nothingYet: 'Er is nog niets gemeten.',
   },
   common: {
     // the line on a left menu's right edge (AppSidebarHandle)

@@ -226,6 +226,8 @@ const SETTINGS_CONTROLS = {
   summary: ['search', 'refreshStatus'],
   resources: ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
+  'observability/runners': ['period:usage', 'search', 'columns', 'export', 'refreshStatus'],
+  'observability/builders': ['period:usage', 'search', 'columns', 'export', 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],
   links: ['search', SAVE],
@@ -248,6 +250,9 @@ const SETTINGS_SHAPES = {
   summary: { shape: 'summary', bare: true, fill: true },
   resources: { shape: 'gauges', count: 3, bare: true },
   topology: { shape: 'topology', bare: true, fill: true },
+  // the same as Compute's
+  'observability/runners': { shape: 'usage', list: 'runner-hours', bare: true },
+  'observability/builders': { shape: 'usage', list: 'builder-hours', bare: true },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
   'server-log': { shape: 'log', count: 60 },
 };
