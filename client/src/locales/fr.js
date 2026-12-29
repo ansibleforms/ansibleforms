@@ -1405,7 +1405,7 @@ export default {
     stepLogin: "Connectez-vous en tant qu'administrateur local.",
     stepEnvironment: "Vérifiez vos variables d'environnement.",
     stepLogs: 'Consultez les fichiers journaux.',
-    stepConfig: 'Vérifiez que vous avez un fichier config.yaml valide.',
+    stepConfig: 'Vérifiez que vos formulaires, rôles, catégories et constantes sont en YAML valide.',
     stepRepository: 'Ou créez un dépôt pour héberger vos formulaires.',
     stepNetwork: "Vérifiez les pare-feu, le nom d'hôte, le nom d'utilisateur et le mot de passe.",
     settings: 'Paramètres',

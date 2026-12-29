@@ -1393,7 +1393,7 @@ export default {
     stepLogin: 'Log in as the local admin.',
     stepEnvironment: 'Double check your environment variables.',
     stepLogs: 'Check the log files.',
-    stepConfig: 'Make sure you have a valid config.yaml file.',
+    stepConfig: 'Make sure your forms, roles, categories and constants are valid YAML.',
     stepRepository: 'Or make a repository to host your forms.',
     stepNetwork: 'Double check firewalls, hostname, username and password.',
     settings: 'Settings',

@@ -1403,7 +1403,7 @@ export default {
     stepLogin: 'Meld u aan als lokale beheerder.',
     stepEnvironment: 'Controleer uw omgevingsvariabelen.',
     stepLogs: 'Controleer de logbestanden.',
-    stepConfig: 'Zorg dat u een geldig config.yaml-bestand hebt.',
+    stepConfig: 'Zorg dat uw formulieren, rollen, categorieën en constanten geldige YAML zijn.',
     stepRepository: 'Of maak een repository aan voor uw formulieren.',
     stepNetwork: 'Controleer firewalls, hostnaam, gebruikersnaam en wachtwoord.',
     settings: 'Instellingen',

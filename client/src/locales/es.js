@@ -1403,7 +1403,7 @@ export default {
     stepLogin: 'Inicia sesión como administrador local.',
     stepEnvironment: 'Revisa bien las variables de entorno.',
     stepLogs: 'Revisa los archivos de registro.',
-    stepConfig: 'Asegúrate de tener un archivo config.yaml válido.',
+    stepConfig: 'Asegúrate de que los formularios, roles, categorías y constantes sean YAML válido.',
     stepRepository: 'O crea un repositorio para alojar los formularios.',
     stepNetwork: 'Revisa bien los cortafuegos, el nombre de host, el usuario y la contraseña.',
     settings: 'Configuración',

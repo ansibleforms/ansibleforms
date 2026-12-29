@@ -1403,7 +1403,7 @@ export default {
     stepLogin: 'Inicia la sessió com a administrador local.',
     stepEnvironment: "Revisa bé les variables d'entorn.",
     stepLogs: 'Revisa els fitxers de registre.',
-    stepConfig: "Assegura't que tens un fitxer config.yaml vàlid.",
+    stepConfig: "Assegura't que els formularis, rols, categories i constants siguin YAML vàlid.",
     stepRepository: 'O crea un repositori per allotjar els formularis.',
     stepNetwork: "Revisa bé els tallafocs, el nom d'amfitrió, l'usuari i la contrasenya.",
     settings: 'Configuració',

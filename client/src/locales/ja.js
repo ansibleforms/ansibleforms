@@ -1395,7 +1395,7 @@ export default {
     stepLogin: 'ローカル管理者としてログインしてください。',
     stepEnvironment: '環境変数を再確認してください。',
     stepLogs: 'ログファイルを確認してください。',
-    stepConfig: '有効な config.yaml ファイルがあることを確認してください。',
+    stepConfig: 'フォーム、ロール、カテゴリ、定数が有効な YAML であることを確認してください。',
     stepRepository: 'または、フォームを置くリポジトリを作成してください。',
     stepNetwork: 'ファイアウォール、ホスト名、ユーザー名、パスワードを再確認してください。',
     settings: '設定',

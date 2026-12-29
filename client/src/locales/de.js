@@ -1405,7 +1405,7 @@ export default {
     stepLogin: 'Melden Sie sich als lokaler Administrator an.',
     stepEnvironment: 'Prüfen Sie Ihre Umgebungsvariablen.',
     stepLogs: 'Prüfen Sie die Protokolldateien.',
-    stepConfig: 'Stellen Sie sicher, dass eine gültige config.yaml vorhanden ist.',
+    stepConfig: 'Prüfen Sie, ob Formulare, Rollen, Kategorien und Konstanten gültiges YAML sind.',
     stepRepository: 'Oder legen Sie ein Repository für Ihre Formulare an.',
     stepNetwork: 'Prüfen Sie Firewalls, Hostnamen, Benutzernamen und Passwort.',
     settings: 'Einstellungen',

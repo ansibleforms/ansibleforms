@@ -1403,7 +1403,7 @@ export default {
     stepLogin: 'Zaloguj się jako lokalny administrator.',
     stepEnvironment: 'Sprawdź dokładnie zmienne środowiskowe.',
     stepLogs: 'Sprawdź pliki dziennika.',
-    stepConfig: 'Upewnij się, że masz prawidłowy plik config.yaml.',
+    stepConfig: 'Upewnij się, że formularze, role, kategorie i stałe to prawidłowy YAML.',
     stepRepository: 'Albo utwórz repozytorium na swoje formularze.',
     stepNetwork: 'Sprawdź dokładnie zapory, nazwę hosta, nazwę użytkownika i hasło.',
     settings: 'Ustawienia',

@@ -1383,7 +1383,7 @@ export default {
     stepLogin: '以本地管理员身份登录。',
     stepEnvironment: '请仔细检查环境变量。',
     stepLogs: '请检查日志文件。',
-    stepConfig: '请确保有一个有效的 config.yaml 文件。',
+    stepConfig: '请确保表单、角色、类别和常量是有效的 YAML。',
     stepRepository: '或者创建一个存放表单的仓库。',
     stepNetwork: '请仔细检查防火墙、主机名、用户名和密码。',
     settings: '设置',

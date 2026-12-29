@@ -1402,7 +1402,7 @@ export default {
     stepLogin: 'Accedi come amministratore locale.',
     stepEnvironment: "Ricontrolla le variabili d'ambiente.",
     stepLogs: 'Controlla i file di log.',
-    stepConfig: 'Assicurati di avere un file config.yaml valido.',
+    stepConfig: 'Assicurati che moduli, ruoli, categorie e costanti siano YAML valido.',
     stepRepository: 'Oppure crea un repository che ospiti i tuoi moduli.',
     stepNetwork: 'Ricontrolla firewall, nome host, nome utente e password.',
     settings: 'Impostazioni',
