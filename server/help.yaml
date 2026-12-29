@@ -674,8 +674,8 @@
     type: number
     allowed: 0 or a positive integer
     default: 60
-    short: Wait for a busy or disconnected runner (minutes)
-    hint: Read by the controller nodes and the worker.
+    short: Runner wait time limit (minutes)
+    hint: A job waiting this long for a busy or disconnected runner is ended (0 never).
     description: |
       A job handed to a runner that is full (RTE_MAX_JOBS) or stopping waits for it, asking again
       every 10 seconds, for this many minutes ; then it fails and says why. An abort ends the

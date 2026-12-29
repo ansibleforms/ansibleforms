@@ -34,7 +34,7 @@ test('its tabs, each with its settings, and General without them', async ({ page
   // how long a job may wait, for someone or for its runner
   await tabs.filter({ hasText: 'Limits' }).click();
   await expect(page.getByText('Approval time limit (hours)')).toBeVisible();
-  await expect(page.getByText('Wait for a busy or disconnected runner (minutes)')).toBeVisible();
+  await expect(page.getByText('Runner wait time limit (minutes)')).toBeVisible();
   await tabs.filter({ hasText: 'Folders' }).click();
   await expect(page).toHaveURL(/\/settings\/jobs\/folders$/);
   await expect(page.getByText('Forms folder', { exact: true })).toBeVisible();
