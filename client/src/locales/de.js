@@ -2667,7 +2667,7 @@ export default {
     knownhosts: {
       label: 'Bekannter Host',
       description: 'Server, denen der Controller per SSH vertraut; ein Repository-Host kommt beim ersten Klonen.',
-      showEntry: 'Host in die Zwischenablage kopieren',
+      showEntry: 'Eintrag in die Zwischenablage kopieren',
       hostEntry: 'Host-Eintrag',
     },
     credentials: {

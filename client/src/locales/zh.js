@@ -2399,7 +2399,7 @@ export default {
     knownhosts: {
       label: '已知主机',
       description: '控制器通过 SSH 信任的服务器；仓库的主机在首次克隆时添加。',
-      showEntry: '复制主机到剪贴板',
+      showEntry: '复制条目到剪贴板',
       hostEntry: '主机条目',
     },
     credentials: {

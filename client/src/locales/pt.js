@@ -2501,7 +2501,7 @@ export default {
     knownhosts: {
       label: 'Host conhecido',
       description: 'Servidores em que o controlador confia por SSH; o anfitrião de um repositório entra ao 1.º clone.',
-      showEntry: 'Copiar o anfitrião para a área de transferência',
+      showEntry: 'Copiar a entrada para a área de transferência',
       hostEntry: 'Entrada de host',
     },
     credentials: {

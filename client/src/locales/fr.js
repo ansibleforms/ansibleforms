@@ -2732,7 +2732,7 @@ export default {
       label: 'Hôte connu',
       description:
         "Serveurs auxquels le contrôleur fait confiance en SSH ; l'hôte d'un dépôt est ajouté à son premier clonage.",
-      showEntry: "Copier l'hôte dans le presse-papiers",
+      showEntry: "Copier l'entrée dans le presse-papiers",
       hostEntry: "Entrée d'hôte",
     },
     credentials: {

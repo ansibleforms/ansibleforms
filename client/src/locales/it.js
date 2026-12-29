@@ -2650,7 +2650,7 @@ export default {
     knownhosts: {
       label: 'Host conosciuto',
       description: "Server di cui il controller si fida via SSH; l'host di un repository si aggiunge al primo clone.",
-      showEntry: "Copia l'host negli appunti",
+      showEntry: 'Copia la voce negli appunti',
       hostEntry: 'Voce host',
     },
     credentials: {

@@ -2576,7 +2576,7 @@ export default {
     knownhosts: {
       label: 'Amfitrió conegut',
       description: "Servidors en què el controlador confia per SSH; l'amfitrió d'un repositori s'afegeix en clonar-lo.",
-      showEntry: "Copia l'amfitrió al porta-retalls",
+      showEntry: "Copia l'entrada al porta-retalls",
       hostEntry: "Entrada de l'amfitrió",
     },
     credentials: {

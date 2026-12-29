@@ -2450,7 +2450,7 @@ export default {
     knownhosts: {
       label: '既知のホスト',
       description: 'コントローラーが SSH で信頼するサーバー。リポジトリのホストは初回クローン時に追加。',
-      showEntry: 'ホストをクリップボードにコピー',
+      showEntry: 'エントリをクリップボードにコピー',
       hostEntry: 'ホストエントリ',
     },
     credentials: {

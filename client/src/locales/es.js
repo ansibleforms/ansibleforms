@@ -2657,7 +2657,7 @@ export default {
     knownhosts: {
       label: 'Host conocido',
       description: 'Servidores en que el controlador confía por SSH; el host de un repositorio se añade al clonarlo.',
-      showEntry: 'Copiar el host al portapapeles',
+      showEntry: 'Copiar la entrada al portapapeles',
       hostEntry: 'Entrada de host',
     },
     credentials: {

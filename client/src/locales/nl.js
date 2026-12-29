@@ -2647,7 +2647,7 @@ export default {
     knownhosts: {
       label: 'Known host',
       description: 'Servers die de controller via SSH vertrouwt; een repositoryhost komt erbij bij de eerste kloon.',
-      showEntry: 'Host naar klembord kopiëren',
+      showEntry: 'Entry naar klembord kopiëren',
       hostEntry: 'Host entry',
     },
     credentials: {

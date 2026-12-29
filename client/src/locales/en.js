@@ -2603,7 +2603,7 @@ export default {
     knownhosts: {
       label: 'Known host',
       description: "Servers the controller trusts over SSH; a repository's host is added at its first clone.",
-      showEntry: 'Copy host to clipboard',
+      showEntry: 'Copy entry to clipboard',
       hostEntry: 'Host entry',
     },
     credentials: {

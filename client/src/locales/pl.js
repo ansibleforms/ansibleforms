@@ -2560,7 +2560,7 @@ export default {
     knownhosts: {
       label: 'Znany host',
       description: 'Serwery, którym kontroler ufa przez SSH; host repozytorium dochodzi przy 1. klonowaniu.',
-      showEntry: 'Kopiuj hosta do schowka',
+      showEntry: 'Kopiuj wpis do schowka',
       hostEntry: 'Wpis hosta',
     },
     credentials: {
