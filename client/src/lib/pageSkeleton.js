@@ -238,6 +238,8 @@ const SETTINGS_CONTROLS = {
 };
 // the fields of a settings page : as many as fill a usual window, each with its help line under it
 export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
+// the pages of the observability named as one of the settings : each has its own look
+const WATCHED = ['runners', 'builders', 'notifications', 'jobs'];
 // the pages whose content is not fields : the checks' rows, the server log's lines
 const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },
@@ -287,9 +289,7 @@ function settingsPage(words, path, section, t, locale) {
   if (!entry) return null;
   const own = { title: entry.title, icon: entry.icon, to: entry.link };
   const [first, ...rest] = words;
-  // a page of the observability named as one of the settings (its runners) : its own look
-  const watched = `observability/${first}`;
-  const page = path.startsWith('/observability/') && SETTINGS_SHAPES[watched] ? watched : first;
+  const page = path.startsWith('/observability/') && WATCHED.includes(first) ? `observability/${first}` : first;
   // a record of a list (/settings/users/3, /settings/roles/admin, /settings/users/ldap/jdoe) :
   // its name when the address carries it (not a number), then its tab ; its fields
   // (an SSO provider too : /settings/sso/2, beside the SSO page's tabs /settings/sso/providers)
