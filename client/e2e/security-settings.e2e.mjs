@@ -65,7 +65,7 @@ test('the search finds a setting in every tab', async ({ page }) => {
 
 test('the user fields sent to a playbook are ticked in a dropdown, All first', async ({ page }) => {
   await signIn(page);
-  await page.goto('/settings/jobs/output');
+  await page.goto('/settings/jobs');
   const field = page.locator('.af-env-field', { hasText: 'User fields in the extravars' });
   const button = field.locator('button.form-select');
   const save = page.getByRole('button', { name: 'Save', exact: true });
@@ -95,7 +95,7 @@ test('the user fields sent to a playbook are ticked in a dropdown, All first', a
 
 test('the extravars to mask are a list : each with its X, and one of your own added', async ({ page }) => {
   await signIn(page);
-  await page.goto('/settings/jobs');
+  await page.goto('/settings/jobs/output');
   const field = page.locator('.af-env-field', { hasText: 'Extravars to mask' });
   const button = field.locator('button.form-select');
   const save = page.getByRole('button', { name: 'Save', exact: true });
