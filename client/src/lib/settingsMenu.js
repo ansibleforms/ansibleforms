@@ -123,8 +123,8 @@ export function observabilityMenu(t) {
       ],
     },
     {
-      // What works for it : whether the runners and the builders keep up, their slots and the jobs
-      // waiting for one (they are set up under Settings > Connections)
+      // What it reaches, each as it is set up under Settings > Connections : whether the runners and the
+      // builders keep up, their slots and the jobs waiting for one
       title: t('sidebar.sections.connections'),
       items: [
         { title: t('sidebar.runners'), icon: 'rocket', link: '/observability/runners' },

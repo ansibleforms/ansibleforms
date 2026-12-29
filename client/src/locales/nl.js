@@ -1002,8 +1002,7 @@ export default {
     finished: 'Voltooide jobs',
     waited: 'Tijd met wachtende jobs',
     down: 'Tijd niet verbonden',
-    perDay: 'Voltooide jobs per dag',
-    perHour: 'Voltooide jobs per uur',
+    chart: 'Voltooide jobs',
   },
   logo: {
     title: 'Eigen logo',
@@ -1048,9 +1047,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Formulieren',
-    versus: 't.o.v. vorige',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 't.o.v. gisteren',
+      week: 't.o.v. vorige week',
+      'last-week': 't.o.v. de week ervoor',
+      month: 't.o.v. vorige maand',
+      'last-month': 't.o.v. de maand ervoor',
+      day: 't.o.v. {date}',
+    },
     points: '{n} ptn',
-    before: 'Vorige {n} dagen: {value}',
     noPrevious: 'De vorige periode is niet volledig bewaard',
   },
   version: {
@@ -1149,7 +1157,7 @@ export default {
     failedRuns: 'Mislukte runs',
     averageDuration: 'Gemiddelde duur',
     averageWait: 'Gemiddelde wachttijd',
-    perDay: 'Runs per dag',
+    chart: 'Runs',
     succeeded: 'Geslaagd',
     failed: 'Mislukt',
     longest: 'Langste',

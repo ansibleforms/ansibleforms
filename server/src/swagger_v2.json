@@ -6977,6 +6977,16 @@
                       "type": "string",
                       "description": "Application timezone (LOG_TZ)"
                     },
+                    "keptDays": {
+                      "type": "object",
+                      "description": "How many days the Observability pages have something of : the jobs, the audit log, the server log and the usage ; 0 is for ever",
+                      "properties": {
+                        "jobs": { "type": "integer" },
+                        "audit": { "type": "integer" },
+                        "log": { "type": "integer" },
+                        "usage": { "type": "integer" }
+                      }
+                    },
                     "storedJobUnusedDays": {
                       "type": "integer",
                       "description": "STORED_JOB_UNUSED_DAYS : a stored job unused for this many days is removed, and the most a stored job's own unused_days may be ; 0 never removes one"

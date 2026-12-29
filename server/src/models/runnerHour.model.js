@@ -10,10 +10,11 @@
 /*                                                                */
 /******************************************************************/
 import mysql from './db.model.js';
+import { KEEP_DAYS } from '../lib/keptDays.js';
 
 const HOURS = 'AnsibleForms.`runner_hours`';
 
-export const KEEP_DAYS = 90;
+export { KEEP_DAYS };
 const HOUR_MS = 60 * 60 * 1000;
 export const hourOf = (at) => Math.floor(at / HOUR_MS) * HOUR_MS;
 const iso = (at) => new Date(at).toISOString();

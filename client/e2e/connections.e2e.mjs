@@ -70,7 +70,7 @@ test('their last days : a day clicked shows its figures and its hours', async ({
   ];
   await serve(page, 'capacity/hours*', () => ({ hours }));
   await serve(page, 'capacity', () => ({ runners }));
-  await page.goto('/observability/runners');
+  await page.goto('/observability/runners?period=kept');
   const figure = (i) => page.locator('.af-insight-figures > .card').nth(i);
   const rows = page.locator('.af-table tbody tr');
   await expect(figure(0)).toHaveText(/Running now\s*4 \/ 8.*Waiting: 2.*1 of 2 connected.*Disconnected/);
@@ -87,10 +87,23 @@ test('their last days : a day clicked shows its figures and its hours', async ({
   await page.locator('.af-days-some').first().click();
   await expect(figure(1)).toHaveText(/Most at once\s*–/);
   await expect(rows).toHaveText([/dmz\s*–\s*–\s*–\s*2\s*0\s*$/]);
-  // the other page : its own hours, and today again
+  // the other page : its own hours
   await page.locator('.af-sidebar .nav-link', { hasText: 'Builders' }).click();
+  await expect(page).toHaveURL(/\/observability\/builders$/);
+  await expect(page.locator('.af-days-some')).toHaveCount(0);
+  await page.locator('select.af-period').selectOption('kept');
   await expect(page.locator('.af-days-some')).toHaveCount(1);
   await page.locator('.af-days-some').click();
   await expect(figure(2)).toHaveText(/Finished jobs\s*7/);
   await expect(rows).toHaveText([/forge/]);
+});
+
+test('each period, opened by its address', async ({ page }) => {
+  // (an error of the page fails the test : fixtures.mjs)
+  for (const path of ['runners', 'builders'])
+    for (const period of ['week', 'last-week', 'month', 'last-month', 'kept']) {
+      await page.goto(`/observability/${path}?period=${period}`);
+      await expect(page.locator('select.af-period')).toHaveValue(period);
+      await expect(page.locator('.af-insight-figures > .card')).toHaveCount(4);
+    }
 });

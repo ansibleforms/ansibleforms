@@ -1002,8 +1002,7 @@ export default {
     finished: 'Tasques acabades',
     waited: 'Temps amb espera',
     down: 'Temps desconnectat',
-    perDay: 'Tasques acabades per dia',
-    perHour: 'Tasques acabades per hora',
+    chart: 'Tasques acabades',
   },
   logo: {
     title: 'Logotip personalitzat',
@@ -1048,9 +1047,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Tasques',
     forms: 'Formularis',
-    versus: 'vs anterior',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ahir',
+      week: 'vs setmana passada',
+      'last-week': 'vs setmana anterior',
+      month: 'vs mes passat',
+      'last-month': 'vs mes anterior',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: '{n} dies anteriors: {value}',
     noPrevious: 'El període anterior no es conserva sencer',
   },
   version: {
@@ -1149,7 +1157,7 @@ export default {
     failedRuns: 'Execucions fallides',
     averageDuration: 'Durada mitjana',
     averageWait: 'Espera mitjana',
-    perDay: 'Execucions per dia',
+    chart: 'Execucions',
     succeeded: 'Correctes',
     failed: 'Fallides',
     longest: 'La més llarga',

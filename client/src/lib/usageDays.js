@@ -7,28 +7,24 @@
 /*  wall is its start on that zone's clock (Time.toWallClock).    */
 /*                                                                */
 /******************************************************************/
-import { DEFAULT_PERIOD, periodStart } from '@/lib/insights';
+import { daysIn, hoursIn } from '@/lib/period';
 
 const HOUR_MS = 60 * 60 * 1000;
-export const DAY_MS = 24 * HOUR_MS;
 
 /**
- * The days the hours kept are in : those of the period and the one before it, for the first one to be
- * compared with.
+ * Some days, each with its hours.
  *
  * Args:
  *   hours (Array): { wall (Date), ... }, the oldest first.
- *   now (Date): the present, on the same clock.
+ *   range (object): the days, { from, until } (Date, midnights on the same clock).
  *
  * Returns:
  *   Array: { at (Date, its midnight), end (Date, the next one), hours }, the oldest first.
  */
-export function daysOf(hours, now = new Date()) {
-  const start = periodStart(DEFAULT_PERIOD + 1, now);
-  const midnight = (i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-  const days = Array.from({ length: DEFAULT_PERIOD + 1 }, (_, i) => ({
-    at: midnight(i),
-    end: midnight(i + 1),
+export function daysOf(hours, range) {
+  const days = daysIn(range).map((at) => ({
+    at,
+    end: new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1),
     hours: [],
   }));
   const byDay = new Map(days.map((day) => [day.at.toDateString(), day]));
@@ -45,14 +41,8 @@ export function daysOf(hours, now = new Date()) {
  * Returns:
  *   Array: { at (Date, its start), hours (its rows : several nodes', or ways) }.
  */
-export function hoursOf(day) {
-  const slots = Array.from({ length: 24 }, (_, i) => ({
-    at: new Date(day.at.getFullYear(), day.at.getMonth(), day.at.getDate(), i),
-    hours: day.hours.filter((hour) => hour.wall.getHours() === i),
-  }));
-  // (the hour the clocks skip in spring is none)
-  return slots.filter((slot, i) => slot.at.getHours() === i);
-}
+export const hoursOf = (day) =>
+  hoursIn(day.at).map((at) => ({ at, hours: day.hours.filter((hour) => hour.wall.getHours() === at.getHours()) }));
 
 /**
  * The last day before another with something kept : the day before, or the one before the app was off.
@@ -69,11 +59,11 @@ export function dayBefore(days, day) {
 }
 
 /**
- * A day's hours up to a time : today, not over yet, is not held against a whole day.
+ * A day's hours, or a period's, up to a time : one not over yet is not held against a whole one.
  *
  * Args:
- *   day (object): one of daysOf.
- *   elapsed (number): the time since midnight, in milliseconds.
+ *   day (object): one of daysOf, or { at, hours } of a period.
+ *   elapsed (number): the time since its start, in milliseconds.
  *
  * Returns:
  *   Array: the hours begun by then, each with its weight : how much of it had passed, 0 to 1.

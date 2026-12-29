@@ -1002,8 +1002,7 @@ export default {
     finished: 'Zakończone zadania',
     waited: 'Czas z oczekującymi',
     down: 'Czas rozłączenia',
-    perDay: 'Zakończone zadania na dzień',
-    perHour: 'Zakończone zadania na godzinę',
+    chart: 'Zakończone zadania',
   },
   logo: {
     title: 'Własne logo',
@@ -1048,9 +1047,18 @@ export default {
     hosts: 'Hosty',
     jobs: 'Zadania',
     forms: 'Formularze',
-    versus: 'vs poprzednio',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs wczoraj',
+      week: 'vs zeszły tydzień',
+      'last-week': 'vs tydzień wcześniej',
+      month: 'vs zeszły miesiąc',
+      'last-month': 'vs miesiąc wcześniej',
+      day: 'vs {date}',
+    },
     points: '{n} pkt',
-    before: 'Poprzednie {n} dni: {value}',
     noPrevious: 'Poprzedni okres nie jest w pełni zachowany',
   },
   version: {
@@ -1149,7 +1157,7 @@ export default {
     failedRuns: 'Nieudane uruchomienia',
     averageDuration: 'Średni czas trwania',
     averageWait: 'Średnie oczekiwanie',
-    perDay: 'Uruchomienia dziennie',
+    chart: 'Uruchomienia',
     succeeded: 'Udane',
     failed: 'Nieudane',
     longest: 'Najdłuższe',

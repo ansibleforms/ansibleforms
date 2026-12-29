@@ -994,8 +994,7 @@ export default {
     finished: '終了したジョブ',
     waited: '待機が発生した時間',
     down: '切断時間',
-    perDay: '1日ごとの終了ジョブ',
-    perHour: '1時間ごとの終了ジョブ',
+    chart: '終了ジョブ',
   },
   logo: {
     title: 'カスタムロゴ',
@@ -1040,9 +1039,18 @@ export default {
     hosts: 'ホスト',
     jobs: 'ジョブ',
     forms: 'フォーム',
-    versus: '前期間比',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '昨日比',
+      week: '先週比',
+      'last-week': '前の週比',
+      month: '先月比',
+      'last-month': '前の月比',
+      day: '{date}比',
+    },
     points: '{n} ポイント',
-    before: '前の {n} 日間: {value}',
     noPrevious: '前の期間のデータがすべては残っていません',
   },
   version: {
@@ -1141,7 +1149,7 @@ export default {
     failedRuns: '失敗した実行',
     averageDuration: '平均所要時間',
     averageWait: '平均待ち時間',
-    perDay: '1 日あたりの実行回数',
+    chart: '実行回数',
     succeeded: '成功',
     failed: '失敗',
     longest: '最長',

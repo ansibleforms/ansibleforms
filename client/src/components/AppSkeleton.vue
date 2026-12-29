@@ -302,7 +302,7 @@ const label = (i) => LABELS[i % LABELS.length];
 // a tab's word : its width in pixels when given (widths, as its label makes it), else a usual one
 const tabWidth = (i) => (props.widths?.[i - 1] ? `${props.widths[i - 1]}px` : label(i + 5));
 // an Insights page's figures : the runs' have one more (their wait for a runner)
-const insightFigures = computed(() => (props.list === 'statistics' ? 5 : 4));
+const insightFigures = computed(() => (props.list === 'form-runs' ? 5 : 4));
 // a title line's buttons : Save last, Delete before it, the page's own actions first (Test
 // connection, Change password) wider
 const button = (i) => (i === props.count ? '5.5rem' : i === props.count - 1 ? '6.5rem' : '10.5rem');

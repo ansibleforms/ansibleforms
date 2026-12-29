@@ -1001,8 +1001,7 @@ export default {
     finished: 'Job terminati',
     waited: 'Tempo con job in attesa',
     down: 'Tempo disconnesso',
-    perDay: 'Job terminati al giorno',
-    perHour: "Job terminati all'ora",
+    chart: 'Job terminati',
   },
   logo: {
     title: 'Logo personalizzato',
@@ -1047,9 +1046,18 @@ export default {
     hosts: 'Host',
     jobs: 'Job',
     forms: 'Moduli',
-    versus: 'vs precedente',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ieri',
+      week: 'vs settimana scorsa',
+      'last-week': 'vs settimana prima',
+      month: 'vs mese scorso',
+      'last-month': 'vs mese prima',
+      day: 'vs {date}',
+    },
     points: '{n} pt',
-    before: '{n} giorni precedenti: {value}',
     noPrevious: 'Il periodo precedente non è conservato per intero',
   },
   version: {
@@ -1148,7 +1156,7 @@ export default {
     failedRuns: 'Esecuzioni fallite',
     averageDuration: 'Durata media',
     averageWait: 'Attesa media',
-    perDay: 'Esecuzioni al giorno',
+    chart: 'Esecuzioni',
     succeeded: 'Riuscite',
     failed: 'Fallite',
     longest: 'La più lunga',

@@ -983,8 +983,7 @@ export default {
     finished: '已结束的作业',
     waited: '有作业等待的时间',
     down: '断开时间',
-    perDay: '每天结束的作业',
-    perHour: '每小时结束的作业',
+    chart: '已结束的作业',
   },
   logo: {
     title: '自定义徽标',
@@ -1029,9 +1028,18 @@ export default {
     hosts: '主机',
     jobs: '作业',
     forms: '表单',
-    versus: '较上期',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '较昨天',
+      week: '较上周',
+      'last-week': '较前一周',
+      month: '较上月',
+      'last-month': '较前一个月',
+      day: '较{date}',
+    },
     points: '{n} 个百分点',
-    before: '前 {n} 天：{value}',
     noPrevious: '上一时段的数据未完整保留',
   },
   version: {
@@ -1129,7 +1137,7 @@ export default {
     failedRuns: '失败的运行',
     averageDuration: '平均耗时',
     averageWait: '平均等待',
-    perDay: '每日运行次数',
+    chart: '运行次数',
     succeeded: '成功',
     failed: '失败',
     longest: '最长耗时',

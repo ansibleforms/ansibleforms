@@ -85,6 +85,10 @@ export const useAppStore = defineStore('app', () => {
   // STORED_JOB_UNUSED_DAYS (/api/v2/app/config) : the most days a stored job may stay unused, and
   // what the Store dialog starts at ; 0 never removes one (lib/storedJobUnused.js)
   const storedJobUnusedDays = ref(0);
+  // the days the jobs, the audit log, the server log and the rest (usage) are kept, 0 for ever, and the
+  // server log's time zone (/api/v2/app/config) : the periods Observability offers (lib/period.js)
+  const keptDays = ref({ jobs: 90, audit: 365, log: 90, usage: 90 });
+  const logTz = ref('');
   const appConfigLoaded = ref(false); // /api/v2/app/config read at least once (State.loadAppConfig)
   // Settings > Appearance (/api/v2/app/config) : the name in the browser tab and on
   // the sign-in page, the label beside the logo and its colour, the announcements under the
@@ -138,6 +142,8 @@ export const useAppStore = defineStore('app', () => {
     chatEnabled,
     designerEnabled,
     storedJobUnusedDays,
+    keptDays,
+    logTz,
     appConfigLoaded,
     appName,
     labels,

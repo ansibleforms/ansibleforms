@@ -1002,8 +1002,7 @@ export default {
     finished: 'Tarefas terminadas',
     waited: 'Tempo com espera',
     down: 'Tempo desligado',
-    perDay: 'Tarefas terminadas por dia',
-    perHour: 'Tarefas terminadas por hora',
+    chart: 'Tarefas terminadas',
   },
   logo: {
     title: 'Logótipo personalizado',
@@ -1048,9 +1047,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Tarefas',
     forms: 'Formulários',
-    versus: 'vs anterior',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ontem',
+      week: 'vs semana passada',
+      'last-week': 'vs semana anterior',
+      month: 'vs mês passado',
+      'last-month': 'vs mês anterior',
+      day: 'vs {date}',
+    },
     points: '{n} pp',
-    before: '{n} dias anteriores: {value}',
     noPrevious: 'O período anterior não está totalmente guardado',
   },
   version: {
@@ -1149,7 +1157,7 @@ export default {
     failedRuns: 'Execuções falhadas',
     averageDuration: 'Duração média',
     averageWait: 'Espera média',
-    perDay: 'Execuções por dia',
+    chart: 'Execuções',
     succeeded: 'Com êxito',
     failed: 'Falhadas',
     longest: 'A mais longa',
