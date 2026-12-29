@@ -1828,6 +1828,14 @@
       How many days of server log files are kept: the main log and the errors log, one file a
       day, zipped once the day is over. Older files are deleted. 0 keeps every file. Takes
       effect at once, without a restart.
+  - name: LOG_TZ
+    type: string
+    allowed: a valid timezone string
+    short: Log time zone
+    default: UTC
+    version: 5.0.10
+    description: |
+      Sets the timezone for log timestamps. Use a valid IANA timezone string (e.g., UTC, Europe/Amsterdam, America/New_York). Job times are stored in UTC and shown in each user's own time zone (Profile > Preferences), whatever LOG_TZ is. It is also the time zone of the schedules and of the system tasks' crons.
   - name: LOG_PATH
     type: string
     allowed: a valid folder path
@@ -1840,14 +1848,6 @@
       - version: 4.0.0
         type: added
         description: Make the logfiles rotating with daily timestamp.  30 days of logs were kept, LOG_RETENTION_DAYS says how many since 7.0.0.
-  - name: LOG_TZ
-    type: string
-    allowed: a valid timezone string
-    short: Log time zone
-    default: UTC
-    version: 5.0.10
-    description: |
-      Sets the timezone for log timestamps. Use a valid IANA timezone string (e.g., UTC, Europe/Amsterdam, America/New_York). Job times are stored in UTC and shown in each user's own time zone (Profile > Preferences), whatever LOG_TZ is. It is also the time zone of the schedules and of the system tasks' crons.
   - name: LOG_SYSLOG_HOST
     type: string
     allowed: a valid IP or FQDN
