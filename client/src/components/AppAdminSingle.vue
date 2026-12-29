@@ -26,6 +26,10 @@
 /*            tab-top slot of the first tab (its switch) ; a      */
 /*            search finds them, read only                        */
 /*      lockedNote: String - what the other tabs say meanwhile    */
+/*      otherTabs: Array of tab keys the page shows itself, in    */
+/*            another component (SSH's known hosts) : opening one */
+/*            leaves the form, so its unsaved changes are asked   */
+/*            about, as leaving the page does                     */
 /*      extraDirty: Boolean - more to save with the form (the     */
 /*            page's own fields, in a tab-top slot) : Save emits  */
 /*            saveExtra as well                                   */
@@ -87,6 +91,10 @@ const props = defineProps({
   lockedNote: {
     type: String,
     default: '',
+  },
+  otherTabs: {
+    type: Array,
+    default: () => [],
   },
   extraDirty: {
     type: Boolean,
@@ -318,6 +326,7 @@ const isReadOnlyRecord = computed(
 useUnsavedGuard(
   computed(() => (isDirty.value && !isManaged.value) || props.extraDirty),
   () => saveAll(),
+  { asksOnUpdate: (to) => props.otherTabs.includes(to.params.tab) },
 );
 
 const disabledFields = computed(() => {

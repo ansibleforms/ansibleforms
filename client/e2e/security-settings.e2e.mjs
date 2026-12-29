@@ -343,3 +343,30 @@ test('leaving MCP or the chat assistant with its switch changed asks to save it'
     await expect(save).toBeDisabled();
   }
 });
+
+test('a private key typed and not saved : the Known hosts tab asks before dropping it', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/ssh');
+  const key = page.locator('main textarea:visible').first();
+  const tab = (name) => page.locator('main .nav-tabs a', { hasText: name });
+  const dialog = page.locator('.modal-dialog:visible');
+  await key.fill('typed');
+  await tab('Known hosts').click();
+  await expect(dialog).toContainText('Unsaved changes');
+  // Cancel : on the key's tab, what was typed kept
+  await dialog.locator('button', { hasText: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/settings.ssh$/);
+  await expect(key).toHaveValue('typed');
+  // again, left without saving
+  await tab('Known hosts').click();
+  await dialog.locator('button', { hasText: 'Leave without saving' }).click();
+  await expect(page).toHaveURL(/settings.ssh.known-hosts$/);
+  await expect(tab('Known hosts')).toHaveClass(/active/);
+  // nothing typed : no question
+  await tab('Key').click();
+  await expect(key).toHaveValue('');
+  await tab('Known hosts').click();
+  await expect(page).toHaveURL(/settings.ssh.known-hosts$/);
+  await expect(dialog).toHaveCount(0);
+});

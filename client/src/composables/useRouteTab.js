@@ -11,7 +11,7 @@
 /*                                                                */
 /******************************************************************/
 import { ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute, useRouter, isNavigationFailure, NavigationFailureType } from 'vue-router';
 
 /**
  * A tab kept in the url.
@@ -68,9 +68,12 @@ export function useRouteTab(firstTab, isTab = () => true) {
       activeTab.value = fromRoute();
     },
   );
-  watch(activeTab, (key) => {
+  watch(activeTab, async (key) => {
     const want = key && key !== first() ? key : undefined;
-    if ((route.params?.tab || undefined) !== want) router.replace(tabLink(key));
+    if ((route.params?.tab || undefined) === want) return;
+    // stayed (Cancel on the unsaved changes question) : the tab the url still names
+    const failure = await router.replace(tabLink(key));
+    if (isNavigationFailure(failure, NavigationFailureType.aborted)) activeTab.value = fromRoute();
   });
   // a tab the page does not have (or the first tab's own name) : the page's plain address
   if (route.params?.tab && fromRoute() === first()) router.replace(tabLink(first()));
