@@ -1324,7 +1324,7 @@
     type: boolean
     allowed: 0, 1
     short: Read-only
-    hint: AI agents can look and fill in forms, but not launch, plan, schedule, store or delete.
+    hint: AI agents can see forms and their fields, but not launch, plan, schedule, store or delete.
     default: 0
     description: |
       With 1, the MCP server is read-only: it offers no `launch_job`, `relaunch_job`,
