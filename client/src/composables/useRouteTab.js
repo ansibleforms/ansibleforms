@@ -1,7 +1,7 @@
 /******************************************************************/
 /*                                                                */
 /*  useRouteTab : a page's tab kept in its address, its last part */
-/*  (/settings/sso/providers, /settings/users/1/groups), as every */
+/*  (/settings/general/git, /settings/users/1/groups), as every   */
 /*  place in the app is ; its route ends in /:tab? (the router).  */
 /*                                                                */
 /*  The tab shown follows the url and the url follows the tab : a */

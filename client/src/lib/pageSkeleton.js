@@ -66,9 +66,8 @@ const SETTINGS_LISTS = [
   'builders',
   'storage',
 ];
-// the lists whose own address takes a word after it (their route's :tab?) : a record's address
-// only when that word is one of its records' (a disclaimer's number, a backup's 14 digits) ;
-// /settings/disclaimer/versions is the list itself.
+// the lists whose records have a word of one kind (a disclaimer's number, a backup's 14 digits) : an
+// address with another (/settings/disclaimer/versions) is no record's, and is not found.
 const RECORD_WORDS = {
   disclaimer: /^\d+$/,
   sso: /^\d+$/,
@@ -278,7 +277,7 @@ function settingsPage(words, path, section, t, locale) {
   const page = path.startsWith('/observability/') && WATCHED.includes(first) ? `observability/${first}` : first;
   // a record of a list (/settings/users/3, /settings/roles/admin, /settings/users/ldap/jdoe) :
   // its name when the address carries it (not a number), then its tab ; its fields
-  // (an SSO provider too : /settings/sso/2, beside the SSO page's tabs /settings/sso/providers)
+  // (an SSO provider too : /settings/sso/2)
   const record = SETTINGS_LISTS.includes(page) && isRecordWord(page, rest[0]);
   if (record && rest.length) {
     const directory = ['ldap', 'azuread', 'oidc'].includes(rest[0]) && rest.length > 1;

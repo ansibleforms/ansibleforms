@@ -112,7 +112,7 @@ async function usualSeconds(form) {
  */
 export async function describeFormHistory(user, form) {
   const visible = await visibleJobs(user, 'j.');
-  // as far back as jobs are kept (Settings > Environment > Retention)
+  // as far back as jobs are kept (Settings > System > General > Retention)
   const days = Math.max(0, Number(appConfig.jobRetentionDays) || 0);
   const [usual, counts, last] = await Promise.all([
     usualSeconds(form),

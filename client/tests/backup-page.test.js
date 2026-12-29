@@ -23,13 +23,11 @@ describe("a backup's page", () => {
     expect(r.params.tab).toBe('details');
   });
 
-  it('leaves the list where it was : its address and its tabs', () => {
+  it('leaves the list where it was : its address, which takes nothing after it', () => {
     expect(router.resolve('/settings/backups').name).toBe('/settings/backups');
-    const tab = router.resolve('/settings/backups/list');
-    expect(tab.name).toBe('/settings/backups');
-    expect(tab.params.tab).toBe('list');
+    expect(router.resolve('/settings/backups/list').name).toBe('/unknown');
     // not 14 digits : not a backup
-    expect(router.resolve('/settings/backups/2026').name).toBe('/settings/backups');
+    expect(router.resolve('/settings/backups/2026').name).toBe('/unknown');
   });
 });
 

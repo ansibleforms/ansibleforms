@@ -1,7 +1,7 @@
 'use strict';
 // When a stored job nobody uses is removed (#1437).
 //
-// The setting STORED_JOB_UNUSED_DAYS (Settings > Environment > Retention) removes the stored
+// The setting STORED_JOB_UNUSED_DAYS (Settings > System > General > Retention) removes the stored
 // jobs no job was launched from for that many days, counted from their last use
 // (stored_jobs.last_used_at), or from when they were stored for one never used. 0, the default,
 // never removes one for that : nothing changes on an upgrade.

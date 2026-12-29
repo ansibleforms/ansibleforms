@@ -5,6 +5,8 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { JOBS_STATUS_SLUGS, ALL_JOBS } from '@/lib/jobsPath';
 import BaseUrl from '@/lib/BaseUrl';
 import { DESIGNER_TABS, designerAddressExists } from '@/config/designerTabs';
+import { TODAY_TABS, settingsTabExists } from '@/config/settingsTabs';
+import { profileViews } from '@/config/profileViews';
 
 // Pages load on first visit rather than up front: each becomes its own chunk, so the first
 // page view downloads the app shell and that page instead of the whole application.
@@ -105,6 +107,9 @@ import axios from 'axios';
 import { getActivePinia } from 'pinia';
 import { useAppStore } from '@/stores/app';
 
+// the profile's views, by their word in the address : any other is not found
+const PROFILE_VIEWS = profileViews((key) => key).map((view) => view.name);
+
 // Every route that needs a role option says which, as `meta.permission` : the one guard below
 // checks it, and the left menus and the header search read it from the route a link resolves to
 // (lib/routePermission.js) - one declaration, where it used to be restated in three places.
@@ -139,7 +144,7 @@ const routes = [
     name: '/profile/account/user',
     component: profileAccountUser,
   },
-  { path: '/profile/:view?/:tab?', name: '/profile', component: profile },
+  { path: `/profile/:view(${PROFILE_VIEWS.join('|')})?/:tab?`, name: '/profile', component: profile },
   { path: '/logout', name: '/logout', component: logout },
   // every job at /jobs/all (lib/jobsPath.js) ; /jobs leads there
   {
@@ -189,7 +194,7 @@ const routes = [
   { path: '/jobs/:id(\\d+)', name: '/jobs/:id', component: jobs, meta: { permission: 'showJobs' } },
   // the server log : a observability page, under /observability as the others
   {
-    path: '/observability/server-log/:tab?',
+    path: '/observability/server-log',
     name: '/observability/server-log',
     component: logs,
     meta: { permission: 'showLogs' },
@@ -212,7 +217,7 @@ const routes = [
     component: credential,
     meta: { permission: ['showSettings', 'showConnectionsSettings'] },
   },
-  { path: '/settings/sso/:tab?', name: '/settings/sso', component: sso, meta: { permission: 'showSettings' } },
+  { path: '/settings/sso', name: '/settings/sso', component: sso, meta: { permission: 'showSettings' } },
   // an SSO provider's page : its Details, Sign-in and Groups tabs
   {
     path: '/settings/sso/:id(\\d+)/:tab?',
@@ -257,7 +262,7 @@ const routes = [
   },
   // the disclaimers, one users accept once ; and a disclaimer's page : its Details and Acceptances
   {
-    path: '/settings/disclaimer/:tab?',
+    path: '/settings/disclaimer',
     name: '/settings/disclaimer',
     component: disclaimerPage,
     meta: { permission: ['showSettings', 'showAccessSettings'] },
@@ -344,8 +349,7 @@ const routes = [
     component: linksPage,
     meta: { permission: ['showSettings', 'showAppearanceSettings'] },
   },
-  // the labels beside the logo, and a label's page ; the Environment page of before 7.3 is
-  // their list now
+  // the labels beside the logo, and a label's page
   {
     path: '/settings/labels',
     name: '/settings/labels',
@@ -358,7 +362,6 @@ const routes = [
     component: labelPage,
     meta: { permission: ['showSettings', 'showAppearanceSettings'] },
   },
-  { path: '/settings/environment', redirect: '/settings/labels' },
   {
     path: '/settings/announcements',
     name: '/settings/announcements',
@@ -442,9 +445,9 @@ const routes = [
     meta: { permission: ['showSettings', 'showAccessSettings'] },
   },
   // the backups ; and a backup's page, its folder the 14 digits of its timestamp
-  // (20261019212310), so a tab of the list is never taken for a backup
+  // (20261019212310)
   {
-    path: '/settings/backups/:tab?',
+    path: '/settings/backups',
     name: '/settings/backups',
     component: backups,
     meta: { permission: 'allowBackupOps' },
@@ -630,7 +633,7 @@ const routes = [
   // GET /api/v2/audit is mounted behind checkAuditMiddleware (showSettings or showAuditLog), so the
   // guard matches : any of the two
   {
-    path: '/observability/audit-log/:tab?',
+    path: '/observability/audit-log',
     name: '/observability/audit-log',
     component: audit,
     meta: { permission: ['showSettings', 'showAuditLog'] },
@@ -693,9 +696,31 @@ async function switchedOffNow(part) {
 }
 
 /**
+ * Whether an address names a tab its page does not have : of a settings page in tabs
+ * (/settings/jobs/folders), the Status page or the jobs of a period. A tab that moved to another page
+ * is not found at its old address, as a page is. A record's page knows its own tabs only.
+ *
+ * Args:
+ *   to (object): the route asked for.
+ *
+ * Returns:
+ *   boolean: true when it does.
+ */
+export function unknownTab(to) {
+  const tab = to.params?.tab;
+  if (!tab) return false;
+  // a word after /profile that is none of its views
+  if (to.name === '/profile') return !to.params.view;
+  if (to.name === '/observability/jobs') return !TODAY_TABS.some((x) => x.key === tab);
+  if (to.name === '/observability/status') return !settingsTabExists('status', tab);
+  const page = /^\/settings\/([a-z-]+)$/.exec(String(to.name))?.[1];
+  return !!page && !settingsTabExists(page, tab);
+}
+
+/**
  * Whether an address leads nowhere : a part switched off for the instance (the observability
  * pages but its logs, the designer), or a section the designer does not have (/designer/roles : it went to
- * Settings), or a tab its section does not have (/designer/playbooks/visual).
+ * Settings), or a tab its section or its page does not have (/designer/roles/visual, unknownTab).
  *
  * Args:
  *   to (object): the route asked for.
@@ -704,6 +729,7 @@ async function switchedOffNow(part) {
  *   Promise<boolean>: true when it does.
  */
 async function leadsNowhere(to) {
+  if (unknownTab(to)) return true;
   // (asked for a log too : its title says what the header does)
   if (isObservability(to.path)) return (await switchedOffNow('observabilityEnabled')) && !isLogPage(to.path);
   if (to.meta?.permission !== 'showDesigner') return false;

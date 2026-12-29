@@ -137,6 +137,20 @@ export function hasSettingsTabs(page) {
 }
 
 /**
+ * Whether a settings page has a tab.
+ *
+ * Args:
+ *   page (string): the page's word in the address (general, chat ...).
+ *   key (string): the tab's.
+ *
+ * Returns:
+ *   boolean: true when it has.
+ */
+export function settingsTabExists(page, key) {
+  return (TABS[page] || []).some((tab) => tab.key === key);
+}
+
+/**
  * A settings page's tabs, in the order the page shows them.
  *
  * Args:
