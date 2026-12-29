@@ -78,6 +78,32 @@ export function pill(color, label, title = '') {
 }
 
 /**
+ * The colour of a job's status, as its pill has it (AppStatusPill).
+ *
+ * Args:
+ *   status (string): the status (AWX's too).
+ *
+ * Returns:
+ *   string: one of PILL, grey for one not known.
+ */
+export const statusColour = (status) => PILL[STATUS_TONE[status] || 'grey'];
+
+// a cell that is a pill and nothing else, as pill() writes it
+const ONE_PILL =
+  /^<span class="badge rounded-pill fw-semibold af-pill ([\w -]+)"[^>]*><span class="af-pill-label">[^<]*<\/span><\/span>$/;
+
+/**
+ * The colour of a cell that is a pill, so a column's menu can show the same one.
+ *
+ * Args:
+ *   html (string): the cell's markup.
+ *
+ * Returns:
+ *   string: one of PILL ; '' for a cell that is anything else (a pill among words too).
+ */
+export const pillColour = (html) => ONE_PILL.exec(String(html ?? '').trim())?.[1] || '';
+
+/**
  * A value escaped for HTML, for a cell or a label built as markup.
  *
  * Args:

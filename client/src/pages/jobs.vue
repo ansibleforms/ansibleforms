@@ -36,10 +36,14 @@ import { JOBS_COLUMNS, jobsSkeletonRows } from '@/lib/jobsTableSkeleton';
 import { pagerSkeleton } from '@/lib/pageSkeleton';
 import { rememberListTotal } from '@/lib/listSkeleton';
 import { pageShape } from '@/lib/pageShape';
+import { statusPillFilter, UNITS } from '@/lib/columnFilter';
+import { useStatusText } from '@/composables/useStatusText';
+import { useColumnMenus } from '@/composables/useColumnMenus';
 
 // INIT
 
 const { t } = useI18n();
+const statusText = useStatusText();
 
 const router = useRouter();
 const route = useRoute();
@@ -207,6 +211,7 @@ const columnDefs = computed(() => [
     sortable: true,
     keep: true,
     render: (j) => formatTime(j.start),
+    sortValue: (j) => j.start || '',
   },
   {
     key: 'end',
@@ -216,6 +221,7 @@ const columnDefs = computed(() => [
     keep: true,
     // a paused job : where it stopped, its pause's time
     render: (j) => formatTime(shownEnd(j)),
+    sortValue: (j) => shownEnd(j) || '',
   },
   {
     // how long it ran : sorted by its seconds, not its text
@@ -228,10 +234,18 @@ const columnDefs = computed(() => [
     // a length, read against the others : to the right, like any number of a table
     align: 'end',
     sortValue: (j) => durationSeconds(j) ?? -1,
+    unit: UNITS.minutes,
   },
   // as wide as its widest pill in the language shown (or its header) : no room kept for a
   // longer translation
-  { key: 'status', label: t('jobs.status'), filterable: true, sortable: true, width: statusWidth() },
+  {
+    key: 'status',
+    label: t('jobs.status'),
+    filterable: true,
+    sortable: true,
+    width: statusWidth(),
+    ...statusPillFilter(statusText),
+  },
   {
     key: 'user',
     label: t('jobs.launchedBy'),
@@ -255,14 +269,20 @@ function cellText(item, col) {
   return v == null ? '' : String(v);
 }
 
-function toggleSort(key) {
-  if (sortKey.value === key) {
-    sortDir.value = -sortDir.value;
-  } else {
-    sortKey.value = key;
-    sortDir.value = 1;
-  }
-}
+// each column's menu, opened by its header : its order and its filter (composables/useColumnMenus.js)
+const {
+  menu: columnMenu,
+  headOf,
+  filterRows,
+  isColumnFiltered,
+  anyFiltered,
+} = useColumnMenus({
+  columns: () => visibleColumns.value,
+  rows: () => searchedJobs.value,
+  textOf: cellText,
+  sortKey,
+  sortDir,
+});
 
 // a preset of the Columns button : its hidden columns, kept like a toggle
 function applyColumnPreset(hidden) {
@@ -440,11 +460,11 @@ const emptyMessage = computed(() => {
     const entry = MENU_STATUSES.find((m) => m.status === statusFilter.value);
     return t('jobs.empty.status', { status: (entry ? entry.label() : statusFilter.value).toLowerCase() });
   }
-  return search.value.trim() ? t('jobs.empty.filtered') : t('jobs.empty.none');
+  return search.value.trim() || anyFiltered.value ? t('jobs.empty.filtered') : t('jobs.empty.none');
 });
 
-// main jobs
-const parentJobs = computed(() => {
+// main jobs : those the menu's status and the search keep, then the columns' filters
+const searchedJobs = computed(() => {
   let list = jobs.value?.filter((x) => !x.parent_id) || [];
 
   // the left menu's status filter
@@ -471,6 +491,11 @@ const parentJobs = computed(() => {
         ),
     );
   }
+
+  return list;
+});
+const parentJobs = computed(() => {
+  let list = filterRows(searchedJobs.value);
 
   // Sorting.
   if (sortKey.value) {
@@ -1757,6 +1782,8 @@ onMounted(async () => {
         <div v-else-if="!isJobPage" class="af-table-frame">
           <!-- the columns fit their values, a spacer after them (directives/fitColumns.js) ; refitted
                when the rows change, not at every tick of a running job's duration -->
+          <!-- the menu of the column whose header was clicked -->
+          <AppColumnMenu v-if="columnMenu" v-bind="columnMenu" />
           <table v-fit-columns="fitKey" class="custom-table af-table table-sm">
             <thead>
               <tr class="text-start">
@@ -1777,24 +1804,16 @@ onMounted(async () => {
                 <template v-for="col in visibleColumns" :key="col.key">
                   <th v-if="col.key === caretBefore" class="af-jobs-expand" data-fit-keep="1.75rem"></th>
                   <th
+                    v-bind="headOf(col)"
                     :class="{
-                      'is-clickable': col.sortable,
                       [col.key]: true,
                       'text-end af-col-end': col.align === 'end',
                     }"
                     :data-fit-keep="col.width || (col.keep ? '' : null)"
                     :style="{ userSelect: 'none', whiteSpace: 'nowrap' }"
-                    @click="col.sortable ? toggleSort(col.key) : undefined"
                   >
                     {{ col.label }}
-                    <span v-if="col.sortable" class="text-muted ms-1" style="font-size: 0.7em">
-                      <template v-if="sortKey === col.key">
-                        <font-awesome-icon :icon="sortDir === 1 ? 'sort-up' : 'sort-down'" />
-                      </template>
-                      <template v-else>
-                        <font-awesome-icon icon="sort" class="opacity-25" />
-                      </template>
-                    </span>
+                    <AppColumnIcons :dir="sortKey === col.key ? sortDir : 0" :filtered="isColumnFiltered(col)" />
                   </th>
                 </template>
                 <!-- the room left, then the row's actions at the right -->
