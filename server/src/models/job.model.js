@@ -13,6 +13,7 @@ import NotificationChannel from "./notificationChannel.model.js";
 import Form from "./form.model.js";
 import ApprovalVote, { voteLine, commentOf, timeoutLine } from "./approvalVote.model.js";
 import { startApproval, currentOf, nextStage, passedRounds, mayApprove, isNamedApprover, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
+import ApprovalDecision from "./approvalDecision.model.js";
 import ApprovalDelegation, { refOf, userRef } from "./approvalDelegation.model.js";
 import ApprovalMessage from "./approvalMessage.model.js";
 import NotificationDelivery from "./notificationDelivery.model.js";
@@ -3592,9 +3593,13 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null, { via
     ApprovalMessage.later(id);
     return { id, waiting: true, approvals, required };
   }
+  // the approval, or its stage, is decided : kept once the job moved on (Observability > Insights > Approvals)
+  const decidedAt = new Date();
+  const keepDecision = () => ApprovalDecision.record({ job, approval, result: "approve", comment: said, now: decidedAt });
   // a stage of several reached its quorum, not the last : the next one starts, the job waits on
   if (stage?.staged && stage.index + 1 < stage.count) {
     const next = await Job.startNextStage(id, approval, stage, extravars, lineOf(said, progress, forWhom), "approved");
+    if (next) await keepDecision();
     ApprovalMessage.later(id);
     return next;
   }
@@ -3605,6 +3610,7 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null, { via
     await Job.printJobOutput(lineOf(said, progress, forWhom), "stdout", id, (await Job.lastOrder(id)) + 1);
     const moved = await Job.transitionStatus(id, ["approve"], { status: "running", end: null });
     if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
+    await keepDecision();
     ApprovalMessage.later(id);
     await Job.sendEventNotification(id, 'approve', user);
     return { id };
@@ -3623,6 +3629,7 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null, { via
         // a delegate's vote says who it was for, a vote from Slack where it came from
         ...(forWhom || via ? { line: lineOf(said, progress, forWhom) } : {})
       });
+      if (result) await keepDecision();
       ApprovalMessage.later(id);
       // Send approve notification
       await Job.sendEventNotification(id, 'approve', user);
@@ -4256,6 +4263,7 @@ Job.expireApprovals = async function (now = new Date()) {
         const extravars = safeParse(row.extravars, {}, `job.extravars id=${row.id}`) || {};
         const started = await Job.startNextStage(row.id, approval, stage, extravars, line, "timeout");
         if (!started) continue;
+        await ApprovalDecision.record({ job: row, approval, result: outcome, timedOut: true, now });
         logger.notice(`Job ${row.id}: its approval stage ${stage.index + 1} timed out after ${seconds} seconds and was approved`);
         ended++;
         ApprovalMessage.later(row.id);
@@ -4286,6 +4294,7 @@ Job.expireApprovals = async function (now = new Date()) {
       }
       logger.notice(`Job ${row.id}: its approval timed out after ${seconds} seconds and was ${outcome === "approve" ? "approved" : "rejected"}`);
       ended++;
+      await ApprovalDecision.record({ job: row, approval, result: outcome, timedOut: true, now });
       // the channels that asked say it timed out (models/approvalMessage.model.js)
       ApprovalMessage.later(row.id);
       const message = i18n.t(null, outcome === "approve" ? "email.jobevent.timeoutApproved" : "email.jobevent.timeoutRejected", { seconds });
@@ -4354,6 +4363,7 @@ Job.reject = async function (user, id, comment = null, onBehalfOf = null, { via 
     // only from approve : an approval racing the rejection wins or loses as a whole
     const result = await Job.transitionStatus(id, ["approve"], { status: "rejected", end: getTimestamp() });
     if (!result) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
+    await ApprovalDecision.record({ job, approval, result: "reject", comment: said });
     // the channels that asked say who rejected it (models/approvalMessage.model.js), after the reply
     ApprovalMessage.later(id);
     // Send reject notification

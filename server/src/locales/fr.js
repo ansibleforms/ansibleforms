@@ -81,6 +81,7 @@ export default {
     failedTopology: "Échec de la lecture de la topologie",
     failedHostChanges: "Échec de la lecture des changements des hôtes",
     failedHostFailures: "Échec de la lecture des échecs des hôtes",
+    failedApprovals: "Échec de la lecture des approbations",
     failedDeliveries: "Échec de la lecture des envois",
     failedRepositories: "Échec de la lecture de l'historique des dépôts",
     failedSummary: "Échec de la lecture du résumé",

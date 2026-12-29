@@ -76,6 +76,7 @@ export default {
     failedTopology: "Failed to read the topology",
     failedHostChanges: "Failed to read the host changes",
     failedHostFailures: "Failed to read the host failures",
+    failedApprovals: "Failed to read the approvals",
     failedDeliveries: "Failed to read the deliveries",
     failedRepositories: "Failed to read the repositories' history",
     failedSummary: "Failed to read the summary",

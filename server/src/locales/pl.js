@@ -80,6 +80,7 @@ export default {
     failedTopology: "Nie udało się odczytać topologii",
     failedHostChanges: "Nie udało się odczytać zmian na hostach",
     failedHostFailures: "Nie udało się odczytać błędów na hostach",
+    failedApprovals: "Nie udało się odczytać zatwierdzeń",
     failedDeliveries: "Nie udało się odczytać wysyłek",
     failedRepositories: "Nie udało się odczytać historii repozytoriów",
     failedSummary: "Nie udało się odczytać podsumowania",

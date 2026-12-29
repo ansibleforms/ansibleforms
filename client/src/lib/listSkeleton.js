@@ -412,6 +412,19 @@ export const LIST_COLUMNS = {
     { width: 84, head: 24, cell: 26, align: 'end', keep: true },
     { kind: 'spacer' },
   ],
+  // Time, Form, Approval, Decided By, On Behalf Of, Waited, Outcome, Comment, Job, -
+  approvals: [
+    { width: 256, head: 33, cell: 221, keep: true },
+    { width: 200, head: 40, cell: 130 },
+    { width: 240, head: 66, cell: 180 },
+    { width: 150, head: 76, cell: 60 },
+    { width: 150, head: 88, cell: 8 },
+    { width: 118, head: 52, cell: 56, align: 'end', keep: true },
+    { width: 125, head: 72, kind: 'pill', cell: 76, keep: true },
+    { width: 220, head: 74, cell: 8 },
+    { width: 84, head: 24, cell: 26, align: 'end', keep: true },
+    { kind: 'spacer' },
+  ],
   // Time, Channel, Type, Event, Form, Recipients, Outcome, Reason, Job, -
   'observability/notifications': [
     { width: 256, head: 33, cell: 221, keep: true },

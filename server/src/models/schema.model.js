@@ -28,6 +28,7 @@ function dropTable(table) {
 import { DEFAULT_NAME as DEFAULT_LDAP, LEGACY_DEFAULT_NAME as LEGACY_DEFAULT_LDAP } from "../lib/ldapDirectories.js";
 import logger from "../lib/logger.js";
 import mysql from "./db.model.js";
+import ApprovalDecision from "./approvalDecision.model.js";
 import appConfig from "../../config/app.config.js";
 import fs from "fs";
 import path from "path";
@@ -627,6 +628,7 @@ const SCHEMA_MANIFEST = {
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
              'notification_deliveries',
              'repository_operations',
+             'approval_decisions',
              'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
              'runner_hours',
              'system_task_runs', 'job_checkpoints', 'job_trace_marks', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
@@ -672,6 +674,7 @@ const SCHEMA_MANIFEST = {
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'notification_deliveries',
                               'repository_operations',
+                              'approval_decisions',
                               'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
                               'runner_hours',
                               'system_task_runs', 'job_checkpoints', 'job_trace_marks', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
@@ -1460,6 +1463,14 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("approval_delegations", "delegate_type", "varchar(10)", false, "'user'"), messages, success, failed);
   // the group or role a delegate's vote came through (a delegation to a group or a role)
   await checkPromise(addColumn("approval_votes", "on_behalf_via", "varchar(271)", true, "NULL"), messages, success, failed);
+  // how each approval ended (Observability > Insights > Approvals) ; just made, filled with what the votes
+  // of the last days tell
+  const approvalDecisions = fs.readFileSync(`${__dirname}/../db/create_approval_decisions_table.sql`);
+  const decisionsKept = (await mysql.do("SHOW TABLES FROM ?? WHERE ?? = ?", ["AnsibleForms", "Tables_in_AnsibleForms", "approval_decisions"]))?.length;
+  await checkPromise(addTable("approval_decisions", approvalDecisions.toString()), messages, success, failed);
+  if (!decisionsKept) {
+    await ApprovalDecision.fillFromVotes().catch((err) => logger.warning(`The approvals decided before could not be read: ${err.message || err}`));
+  }
   await checkPromise(addColumn("repositories", "use_for_delegations", "tinyint(4)", true, "0"), messages, success, failed);
   // the messages that asked for an approval, edited or followed up as it is decided (models/approvalMessage.model.js)
   const approvalMessages = fs.readFileSync(`${__dirname}/../db/create_approval_messages_table.sql`);

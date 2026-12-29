@@ -47,6 +47,7 @@ const LISTS = {
   // the Insights : their period (shown before the search) and Refresh
   'host-changes': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
   'host-failures': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
+  approvals: { buttons: ['period:usage', 'refreshStatus'], selectable: false },
   'observability/notifications': { buttons: ['period:usage', 'refreshStatus'], selectable: false },
   'observability/repositories': { buttons: ['period:usage', 'refreshStatus'], selectable: false },
   'form-runs': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },

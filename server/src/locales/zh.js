@@ -73,6 +73,7 @@ export default {
     failedTopology: "读取拓扑失败",
     failedHostChanges: "读取主机变更失败",
     failedHostFailures: "读取主机失败记录失败",
+    failedApprovals: "读取审批失败",
     failedDeliveries: "读取发送记录失败",
     failedRepositories: "读取仓库历史记录失败",
     failedSummary: "读取摘要失败",

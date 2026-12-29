@@ -213,6 +213,7 @@ const INSIGHTS = [
   'form-runs',
   'host-changes',
   'host-failures',
+  'approvals',
   'observability/notifications',
   'observability/repositories',
   'audit-log',

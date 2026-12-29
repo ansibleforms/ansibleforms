@@ -3,8 +3,8 @@
 /*                                                                */
 /*  Observability > Insights, its lists. Host changes (what the   */
 /*  jobs changed, on which host, for whom), Host failures (what   */
-/*  failed there, and why) and Notifications (those sent and those*/
-/*  that were not).                                               */
+/*  failed there, and why), Approvals (how each one ended) and    */
+/*  Notifications (those sent and those that were not).           */
 /*                                                                */
 /*  All read the jobs the caller may see only (visibleJobs), as   */
 /*  the statistics do (insights.js), and go back as far as they   */
@@ -13,6 +13,7 @@
 /******************************************************************/
 import mysql from '../models/db.model.js';
 import { visibleJobs } from '../models/job.model.js';
+import ApprovalDecision from '../models/approvalDecision.model.js';
 import NotificationDelivery, { KEEP_DAYS } from '../models/notificationDelivery.model.js';
 import { marks, moment, oldestJob, oldestKept, periodStart, tasksThatFailed } from './insights.js';
 
@@ -174,11 +175,12 @@ export async function describeHostFailures(user, from, to) {
 // ─── Notifications ──────────────────────────────────────────────────────────────
 
 /**
- * Since when every notification is kept ; those of a job that is gone are only for who sees every
- * job, so for the others the jobs' time counts too.
+ * Since when every row of a list about the jobs is kept ; those of a job that is gone are only for who
+ * sees every job, so for the others the jobs' time counts too.
  *
  * Args:
  *   user (object): the caller.
+ *   sql (string): what reads the oldest row's time, as at.
  *
  * Returns:
  *   Promise<string|null>: the moment, ISO ; null when there is nothing yet.
@@ -186,11 +188,15 @@ export async function describeHostFailures(user, from, to) {
  * Raises:
  *   Error: the database could not be read.
  */
-export async function deliveriesKeptSince(user) {
-  const since = [await oldestKept('SELECT MIN(created_at) AS at FROM AnsibleForms.`notification_deliveries`', KEEP_DAYS)];
+async function rowsKeptSince(user, sql) {
+  const since = [await oldestKept(sql, KEEP_DAYS)];
   if (!(await visibleJobs(user, 'j.')).all) since.push(await oldestJob());
   return since.includes(null) ? null : new Date(Math.max(...since)).toISOString();
 }
+export const deliveriesKeptSince = (user) =>
+  rowsKeptSince(user, 'SELECT MIN(created_at) AS at FROM AnsibleForms.`notification_deliveries`');
+export const decisionsKeptSince = (user) =>
+  rowsKeptSince(user, 'SELECT MIN(decided_at) AS at FROM AnsibleForms.`approval_decisions`');
 
 /**
  * The notifications sent since a moment, and those that were not, the last ones first.
@@ -216,5 +222,34 @@ export async function describeDeliveries(user, from, to) {
     from: start.toISOString(),
     more: rows.length > MAX_ROWS,
     notifications: rows.slice(0, MAX_ROWS).map((row) => ({ ...row, job_exists: !!row.job_exists })),
+  };
+}
+
+// ─── Approvals ───────────────────────────────────────────────────────────────
+
+/**
+ * The approvals decided since a moment, the last ones first.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   from (string|undefined): the period's start, ISO.
+ *   to (string|undefined): the moment it ends, ISO ; now without one.
+ *
+ * Returns:
+ *   Promise<object>: { from, more, approvals } : more, whether there are more than MAX_ROWS ;
+ *     approvals, { id, decided_at, job_id, form, title, result, timed_out, user, on_behalf_of,
+ *     comment, waited_seconds, job_exists }.
+ *
+ * Raises:
+ *   Error: the database could not be read.
+ */
+export async function describeApprovals(user, from, to) {
+  const start = periodStart(from);
+  const visible = await visibleJobs(user, 'j.');
+  const rows = await ApprovalDecision.list(start, MAX_ROWS + 1, visible.all ? null : visible, to ? new Date(to) : null);
+  return {
+    from: start.toISOString(),
+    more: rows.length > MAX_ROWS,
+    approvals: rows.slice(0, MAX_ROWS).map((row) => ({ ...row, timed_out: !!row.timed_out, job_exists: !!row.job_exists })),
   };
 }

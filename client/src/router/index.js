@@ -72,6 +72,7 @@ const topology = () => import('@/pages/admin/topology.vue');
 const statistics = () => import('@/pages/admin/statistics.vue');
 const hostChanges = () => import('@/pages/admin/host-changes.vue');
 const hostFailures = () => import('@/pages/admin/host-failures.vue');
+const approvals = () => import('@/pages/admin/approvals.vue');
 const deliveries = () => import('@/pages/admin/deliveries.vue');
 const repositoryHistory = () => import('@/pages/admin/repository-history.vue');
 const secretStores = () => import('@/pages/admin/secretStores.vue');
@@ -507,6 +508,12 @@ const routes = [
     path: '/observability/host-failures',
     name: '/observability/host-failures',
     component: hostFailures,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/approvals',
+    name: '/observability/approvals',
+    component: approvals,
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   {

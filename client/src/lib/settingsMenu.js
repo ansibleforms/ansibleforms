@@ -128,12 +128,14 @@ export function observabilityMenu(t) {
       // (how it did over the last days : the Insights, under it)
     },
     {
-      // What the last days come to : the runs, what they changed, what failed
+      // What the last days come to : the runs, what they changed, what failed, how long they waited for
+      // somebody
       title: t('sidebar.sections.insights'),
       items: [
         { title: t('sidebar.statistics'), icon: 'chart-column', link: '/observability/form-runs' },
         { title: t('sidebar.hostChanges'), icon: 'server', link: '/observability/host-changes' },
         { title: t('sidebar.hostFailures'), icon: 'circle-xmark', link: '/observability/host-failures' },
+        { title: t('sidebar.approvals'), icon: 'user-check', link: '/observability/approvals' },
       ],
     },
     // What the server uses to do it : its processor and memory, its requests, its folders

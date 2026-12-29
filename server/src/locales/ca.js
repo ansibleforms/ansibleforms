@@ -77,6 +77,7 @@ export default {
     failedTopology: "No s'ha pogut llegir la topologia",
     failedHostChanges: "No s'han pogut llegir els canvis als hosts",
     failedHostFailures: "No s'han pogut llegir els errors als hosts",
+    failedApprovals: "No s'han pogut llegir les aprovacions",
     failedDeliveries: "No s'han pogut llegir els enviaments",
     failedRepositories: "No s'ha pogut llegir l'historial dels repositoris",
     failedSummary: "No s'ha pogut llegir el resum",
