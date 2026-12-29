@@ -309,7 +309,7 @@ test('a feature switched off shows its switch only, a note in its other tabs', a
     await toggle.uncheck();
     await expect(page.getByText(hidden, { exact: true })).toHaveCount(0);
     await page.goto(`${address}/${other}`);
-    await expect(card.getByText(note)).toBeVisible();
+    await expect(card.locator('.alert:visible')).toContainText(note);
     await expect(card.locator('input:visible')).toHaveCount(0);
   }
 });
