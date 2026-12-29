@@ -8382,7 +8382,7 @@
       the file that gives it; turning it off reads it once more and the app keeps its values. A map removed from
       git changes nothing in the app.
 
-      **Chat assistant** (`controller_chat_assistant:`): what Settings > Connections > Chat assistant saves, every field
+      **Chat assistant** (`controller_chat_assistant:`): what Settings > System > Chat assistant saves, every field
       optional: its switch `enable_chat` (the `ENABLE_CHAT` environment setting, named as its variable in lower case,
       as Defaults' `default_language`), then the settings in the config seed's `chat_assistant:` format. The switch is checked
       and saved as the page's Save (the chat turns on or off at once, no restart, audited), and a save of the switch on
@@ -8420,7 +8420,7 @@
         metrics_token: ${METRICS_TOKEN}
       ```
 
-      **MCP** (`controller_mcp:`): Settings > Connections > MCP by environment variable names in lower case, every
+      **MCP** (`controller_mcp:`): Settings > System > MCP by environment variable names in lower case, every
       switch that page changes (`enable_mcp`, `mcp_read_only`, `mcp_chat_forms_only`) with its value, its documented default when
       never saved (one set in the real environment is left out). Applied as the page saves them, the same way as
       General (checked, written, the nodes told, audited): the MCP server turns on or off at once, no restart.

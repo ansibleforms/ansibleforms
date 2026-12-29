@@ -2,7 +2,7 @@
 // The environment types of the repository-backed objects (lib/repoObjects/engine.js, its single
 // mode) : what a page that saves environment variables saves, under its key in a repository's
 // file, keyed by the variables' names in lower case (job_retention_days for JOB_RETENTION_DAYS) -
-// System > General's (general:) and Connections > MCP's (mcp:). One way for both, written once : the variables a page owns (lib/envSave.js
+// System > General's (general:) and System > MCP's (mcp:). One way for both, written once : the variables a page owns (lib/envSave.js
 // ownsVariable : never one variable for two pages, never a refused one, nor one set in the real
 // environment), a secret one (its name ends in _PASSWORD, _SECRET, _TOKEN or _SECRET_PREVIOUS)
 // an ${ENV} reference only, as the page masks it. A pull applies the file as the page's Save does

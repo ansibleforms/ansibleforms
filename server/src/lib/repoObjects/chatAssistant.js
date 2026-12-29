@@ -1,6 +1,6 @@
 'use strict';
 // The Chat assistant type of the repository-backed objects (lib/repoObjects/engine.js, its
-// single mode) : what Settings > Connections > Chat assistant saves, under the chat_assistant: key of a
+// single mode) : what Settings > System > Chat assistant saves, under the chat_assistant: key of a
 // repository's file - its switch (enable_chat : the ENABLE_CHAT environment setting, as the
 // Defaults page's default_language is one of its map, lib/repoObjects/envFields.js) and the
 // settings in the config seed's format (its chat section, every field optional : what the file

@@ -89,6 +89,26 @@ export const USAGE_TYPES = [
     oneOnly: true,
     single: true,
   },
+  // named as its menu item names it (Chat assistant)
+  {
+    key: 'chat_assistant',
+    flag: 'use_for_chat_assistant',
+    category: 'system',
+    labelKey: 'sidebar.chat',
+    objects: true,
+    oneOnly: true,
+    single: true,
+  },
+  // named as its menu item names it (MCP)
+  {
+    key: 'mcp',
+    flag: 'use_for_mcp',
+    category: 'system',
+    labelKey: 'sidebar.mcp',
+    objects: true,
+    oneOnly: true,
+    single: true,
+  },
   // the Appearance pages, one key each holding what its page saves, in the menu's order, each
   // named as its menu item names it (Defaults, Logo, Icon, Name)
   {
@@ -256,26 +276,6 @@ export const USAGE_TYPES = [
     labelKey: 'sidebar.notifications',
     objects: true,
     oneOnly: true,
-  },
-  // named as its menu item names it (Chat assistant)
-  {
-    key: 'chat_assistant',
-    flag: 'use_for_chat_assistant',
-    category: 'connections',
-    labelKey: 'sidebar.chat',
-    objects: true,
-    oneOnly: true,
-    single: true,
-  },
-  // named as its menu item names it (MCP)
-  {
-    key: 'mcp',
-    flag: 'use_for_mcp',
-    category: 'connections',
-    labelKey: 'sidebar.mcp',
-    objects: true,
-    oneOnly: true,
-    single: true,
   },
   {
     key: 'syslog',

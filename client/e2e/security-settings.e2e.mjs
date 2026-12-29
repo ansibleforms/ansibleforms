@@ -268,13 +268,48 @@ test('a dropdown list opens as wide as its field, from edge to edge', async ({ p
   }
 });
 
-test('SSH is in the System section, under Security', async ({ page }) => {
+test('SSH, the chat assistant and MCP are in the System section, around Security', async ({ page }) => {
   await signIn(page);
   await page.goto('/settings/security');
   const links = await page
     .locator('.af-sidebar a[href*="/settings/"]')
     .evaluateAll((all) => all.map((a) => a.getAttribute('href')));
-  expect(links.indexOf('/settings/ssh')).toBe(links.indexOf('/settings/security') + 1);
+  const at = links.indexOf('/settings/security');
+  expect(links.slice(at - 1, at + 3)).toEqual([
+    '/settings/ssh',
+    '/settings/security',
+    '/settings/chat',
+    '/settings/mcp',
+  ]);
   await page.locator('.af-sidebar a[href$="/settings/ssh"]').click();
   await expect(page.getByText('Known hosts').first()).toBeVisible();
+});
+
+test('a feature switched off shows its switch only, a note in its other tabs', async ({ page }) => {
+  await signIn(page);
+  for (const [address, other, note, hidden] of [
+    [
+      '/settings/mcp',
+      'client-configuration',
+      'MCP is off',
+      'Block launching, relaunching and planning jobs (read-only)',
+    ],
+    ['/settings/chat', 'limits', 'The chat assistant is off', 'Let the assistant follow its jobs'],
+  ]) {
+    await page.goto(address);
+    const card = page.locator('main .card-body').first();
+    const toggle = card.locator('input[type=checkbox]:visible').first();
+    await expect(toggle).not.toBeChecked();
+    await expect(page.getByText(hidden, { exact: true })).toHaveCount(0);
+    // the card ends at its own padding under the switch's help
+    const [box, help] = [await card.boundingBox(), await card.locator('.form-text:visible').last().boundingBox()];
+    expect(Math.round(box.y + box.height - help.y - help.height), address).toBeLessThan(20);
+    await toggle.check();
+    await expect(page.getByText(hidden, { exact: true })).toBeVisible();
+    await toggle.uncheck();
+    await expect(page.getByText(hidden, { exact: true })).toHaveCount(0);
+    await page.goto(`${address}/${other}`);
+    await expect(card.getByText(note)).toBeVisible();
+    await expect(card.locator('input:visible')).toHaveCount(0);
+  }
 });

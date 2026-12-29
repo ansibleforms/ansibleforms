@@ -494,7 +494,7 @@ describe("the MCP settings, in their mcp.yaml", () => {
     assert.match((await RepoObjects.syncRepository(await desc("general"), "cfg")).refused[0].reasons[0], /enable_mcp is not one Settings > System > General changes/);
     writeRaw("cfg", "mcp.yaml", "job_retention_days: 30\nmcp_read_only: 1\n");
     const why = (await RepoObjects.syncRepository(await desc("mcp"), "cfg")).refused[0].reasons.join(" ");
-    assert.match(why, /job_retention_days is not one Settings > Connections > MCP changes/);
+    assert.match(why, /job_retention_days is not one Settings > System > MCP changes/);
     assert.equal(fs.existsSync(MANAGED), false, "nothing written");
   });
 

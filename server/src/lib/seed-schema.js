@@ -847,7 +847,7 @@ export const APPEARANCE_SECTIONS = { defaults: defaultsSection, logo: logoSectio
 // and forms_view in the settings row, the API and the page (the fields the seed holds by that name)
 export const APPEARANCE_KEYS = { defaults: { default_forms_view: "forms_view" } };
 
-// The MCP server's settings (Settings > Connections > MCP) : its switch and its options, keyed by
+// The MCP server's settings (Settings > System > MCP) : its switch and its options, keyed by
 // their environment variable names in lower case (enable_mcp, mcp_read_only ...), as a repository's
 // controller_mcp: map holds them.
 // What the seed declares is its own, variable by variable, as the Appearance pages' fields

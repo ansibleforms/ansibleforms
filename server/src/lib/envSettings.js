@@ -70,8 +70,8 @@ export const REFUSED = {
 // long the controller's job waits for a busy RTE, which the controller reads (Jobs). PROCESS_MAX_BUFFER, CONTROLLER_URL,
 // CONTROLLER_TLS_VERIFY (APP_URL, APP_TLS_VERIFY before 7.8) and LISTEN_HOST are read by an RTE
 // only : since 7 the controller runs no playbook itself.
-// the MCP server's switch and options (Settings > Connections > MCP) and the chat assistant's
-// switch (Settings > Connections > Chat assistant) ; the default language (Settings > Appearance >
+// the MCP server's switch and options (Settings > System > MCP) and the chat assistant's
+// switch (Settings > System > Chat assistant) ; the default language (Settings > Appearance >
 // Defaults) and the designer's switch (Settings > Appearance > Links).
 // The local admin's first start (ADMIN_USERNAME, ADMIN_PASSWORD, REINIT_ADMIN) : the account is
 // the Users page's once it exists. NODE_ENV and ALLOW_ENV_EDIT decide how the process boots and

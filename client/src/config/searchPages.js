@@ -88,7 +88,6 @@ export function searchPages(t, options) {
       link: '/settings/backups',
     },
     { title: t('nav.jobs'), section: settings, icon: 'history', link: '/settings/jobs' },
-    { title: t('sidebar.security'), section: settings, icon: 'shield-halved', link: '/settings/security' },
     { title: t('sidebar.ssh'), section: settings, icon: 'key', link: '/settings/ssh' },
     {
       title: t('sidebar.knownHosts'),
@@ -96,6 +95,14 @@ export function searchPages(t, options) {
       icon: 'server',
       link: '/settings/ssh/known-hosts',
     },
+    { title: t('sidebar.security'), section: settings, icon: 'shield-halved', link: '/settings/security' },
+    {
+      title: t('sidebar.chat'),
+      section: settings,
+      icon: 'comments',
+      link: '/settings/chat',
+    },
+    { title: t('sidebar.mcp'), section: settings, icon: 'robot', link: '/settings/mcp' },
     // edited in the designer (its Visual tab), no longer a settings page
     {
       title: t('sidebar.categories'),
@@ -190,13 +197,6 @@ export function searchPages(t, options) {
       icon: 'bell',
       link: '/settings/notifications',
     },
-    {
-      title: t('sidebar.chat'),
-      section: settings,
-      icon: 'comments',
-      link: '/settings/chat',
-    },
-    { title: t('sidebar.mcp'), section: settings, icon: 'robot', link: '/settings/mcp' },
     { title: t('sidebar.syslog'), section: settings, icon: 'tower-broadcast', link: '/settings/syslog' },
     { title: t('sidebar.tracing'), section: settings, icon: 'bars-staggered', link: '/settings/tracing' },
   ];
