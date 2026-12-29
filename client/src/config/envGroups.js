@@ -110,15 +110,14 @@ const JOBS = [
       'LAUNCH_VALIDATION',
       'MASK_EXTRAVARS_REGEX',
       'EXTRAVARS_USER_FIELDS',
-      'RTE_QUEUE_MINUTES',
       'RTE_FILES_MAX_MB',
       'REGEX_FILTER_JOB_OUTPUT',
     ],
   },
   {
-    // how long a job may wait for someone
+    // how long a job may wait : for someone, or for its runner
     key: 'limits',
-    exact: ['APPROVAL_MAX_HOURS', 'JOB_PAUSE_MAX_HOURS'],
+    exact: ['APPROVAL_MAX_HOURS', 'JOB_PAUSE_MAX_HOURS', 'RTE_QUEUE_MINUTES'],
   },
   {
     // the forms' folders with the jobs' : where the forms that launch them live

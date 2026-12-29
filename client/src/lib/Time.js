@@ -204,6 +204,21 @@ const Time = {
     return [0, 6].map((month) => Time.zoneName(new Date(year, month, 1), Time.zone()).toLowerCase());
   },
   /**
+   * A search without the clock's name at its end, which every time shown has (2026-12-29 10:00:00 CET,
+   * as copied from a table) : the server looks for the time alone.
+   *
+   * Args:
+   *   text (string): what was typed.
+   *
+   * Returns:
+   *   string: the text, trimmed.
+   */
+  withoutClock(text) {
+    const typed = String(text || '').trim();
+    const last = typed.match(/^(.*\S)\s+(\S+)$/);
+    return last && Time.clockNames().includes(last[2].toLowerCase()) ? last[1] : typed;
+  },
+  /**
    * A zone as a field names it : its short name, then its name (CEST (Europe/Madrid)). A zone
    * whose short name is its name (UTC) or that has none is named once.
    *

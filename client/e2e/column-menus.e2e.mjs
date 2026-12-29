@@ -22,7 +22,27 @@ test('the jobs : values, numbers and days', async ({ page }) => {
     job(2, 'Backup', 'success', 5, 600),
     job(1, 'Deploy', 'success', 9, 90),
   ];
-  await page.route(/\/api\/v2\/job(\?.*)?$/, (route) => route.fulfill({ json: { records } }));
+  // as the server does : the filters and the order asked
+  await page.route(/\/api\/v2\/job\/list(\?.*)?$/, (route) => {
+    const q = Object.fromEntries(new URL(route.request().url()).searchParams);
+    const { form, duration, start } = JSON.parse(q.filters || '{}');
+    const minutes = (j) => (Date.parse(j.end) - Date.parse(j.start)) / 60000;
+    const found = records.filter(
+      (j) =>
+        !form?.hidden.includes(j.form) &&
+        (!duration?.from || minutes(j) >= Number(duration.from)) &&
+        (!duration?.to || minutes(j) <= Number(duration.to)) &&
+        (!start?.from || j.start.slice(0, 10) >= start.from),
+    );
+    if (q.dir === 'asc') found.reverse();
+    const count = { total: found.length, selectable: found.length };
+    route.fulfill({ json: { ...count, limit: Number(q.limit), offset: 0, records: found, steps: [] } });
+  });
+  for (const [column, values] of [
+    ['form', ['Deploy', 'Backup']],
+    ['status', ['success', 'failed']],
+  ])
+    await page.route(`**/api/v2/job/list/values/${column}*`, (route) => route.fulfill({ json: { values } }));
   await page.goto('/jobs');
   const ids = page.locator('table.af-table tbody tr td:nth-child(2)');
   await expect(ids).toHaveText(['3', '2', '1']);

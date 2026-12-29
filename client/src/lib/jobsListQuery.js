@@ -32,22 +32,6 @@ export const FILTER_KINDS = { id: 'number', start: 'date', end: 'date', duration
 const LONG_LIST = 4000;
 
 /**
- * The search as the server looks for it : without the clock's name at its end, which every time
- * shown has (2026-12-29 10:00:00 CET, as copied from the list).
- *
- * Args:
- *   text (string): what was typed.
- *
- * Returns:
- *   string: the text, trimmed.
- */
-export function searchText(text) {
-  const typed = String(text || '').trim();
-  const last = typed.match(/^(.*\S)\s+(\S+)$/);
-  return last && Time.clockNames().includes(last[2].toLowerCase()) ? last[1] : typed;
-}
-
-/**
  * A column's filter as the server takes it.
  *
  * Args:
@@ -91,7 +75,7 @@ export function filterAsked(key, filter, statusText, offered = []) {
 export function jobsListQuery({ status, search, columns, filters, offered = {}, sortKey, sortDir }, { t, statusText }) {
   const query = { check: t('jobs.checkModeShort'), timezone: Time.zone(), dateFormat: Time.datePattern() };
   if (status) query.status = status;
-  const text = searchText(search);
+  const text = Time.withoutClock(search);
   if (text) {
     query.search = text;
     query.columns = columns.join(',');

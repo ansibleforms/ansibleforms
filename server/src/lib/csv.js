@@ -1,0 +1,31 @@
+// A table's download as CSV : its cells and its lines (the user log's and the server log's).
+
+/**
+ * One cell of the download : quoted (every cell, so a comma, a quote or a line break inside
+ * stays in it, the quotes doubled), and a text that a spreadsheet would run as a formula (one
+ * starting with = + - @, a tab or a carriage return) given a leading quote, so it shows as text.
+ *
+ * Args:
+ *   value (any): the value ; null and undefined are empty.
+ *
+ * Returns:
+ *   string: the cell.
+ */
+export function csvCell(value) {
+  let text = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+/**
+ * One line of the download, ended by CRLF (RFC 4180).
+ *
+ * Args:
+ *   values (Array): the row's values, in the columns' order.
+ *
+ * Returns:
+ *   string: the line.
+ */
+export function csvLine(values) {
+  return values.map(csvCell).join(',') + '\r\n';
+}

@@ -3,7 +3,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import Time from '@/lib/Time';
 import { noFilter } from '@/lib/columnFilter';
-import { JOB_STATUSES, filterAsked, jobsListQuery, searchText } from '@/lib/jobsListQuery';
+import { JOB_STATUSES, filterAsked, jobsListQuery } from '@/lib/jobsListQuery';
 
 const words = { success: 'Correcto', failed: 'Fallido', running: 'En curso' };
 const says = { t: () => 'prueba', statusText: (s) => words[s] || s };
@@ -48,8 +48,8 @@ describe("the jobs list's question", () => {
 
   it("a time copied from the list is found without its clock's name", () => {
     vi.spyOn(Time, 'clockNames').mockReturnValue(['cet', 'cest']);
-    expect(searchText('2026-12-29 10:00:00 CET')).toBe('2026-12-29 10:00:00');
-    expect(searchText('CET')).toBe('CET');
-    expect(searchText('deploy web')).toBe('deploy web');
+    expect(Time.withoutClock('2026-12-29 10:00:00 CET')).toBe('2026-12-29 10:00:00');
+    expect(Time.withoutClock('CET')).toBe('CET');
+    expect(Time.withoutClock('deploy web')).toBe('deploy web');
   });
 });

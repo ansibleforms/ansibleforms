@@ -31,7 +31,8 @@ vi.mock("../src/models/db.model.js", () => ({
 }));
 
 const { default: Audit, SORT_COLUMNS } = await import("../src/models/audit.model.js");
-const { default: controller, csvCell, downloadName, validInstant } = await import("../src/controllers/v2/audit.controller.js");
+const { default: controller, downloadName, validInstant } = await import("../src/controllers/v2/audit.controller.js");
+const { csvCell } = await import("../src/lib/csv.js");
 
 /**
  * A response that records its status, headers and what was written.

@@ -2,6 +2,7 @@ import Audit from '../../models/audit.model.js';
 import RestResult from '../../models/restResult.model.v2.js';
 import i18n from '../../lib/i18n.js';
 import helpers from '../../lib/common.js';
+import { csvLine } from '../../lib/csv.js';
 
 // Read only by design : there is deliberately no create, update or delete handler
 // here. Entries are written by Audit.log from the middleware and the models, and
@@ -75,36 +76,6 @@ export function readQuery(req) {
       offset: q.offset,
     },
   };
-}
-
-/**
- * One cell of the download : quoted (every cell, so a comma, a quote or a line break inside
- * stays in it, the quotes doubled), and a text that a spreadsheet would run as a formula (one
- * starting with = + - @, a tab or a carriage return) given a leading quote, so it shows as text.
- *
- * Args:
- *   value (any): the value ; null and undefined are empty.
- *
- * Returns:
- *   string: the cell.
- */
-export function csvCell(value) {
-  let text = value === null || value === undefined ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
-  return '"' + text.replace(/"/g, '""') + '"';
-}
-
-/**
- * One line of the download, ended by CRLF (RFC 4180).
- *
- * Args:
- *   values (Array): the row's values, in the columns' order.
- *
- * Returns:
- *   string: the line.
- */
-export function csvLine(values) {
-  return values.map(csvCell).join(',') + '\r\n';
 }
 
 /**

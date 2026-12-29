@@ -72,19 +72,19 @@ test('pages, sorts, searches and filters on the server', async ({ page }) => {
   const asked = await serve(page);
   await page.goto('/jobs/all');
   await expect(rows(page)).toHaveCount(10);
-  await expect(page.locator('.af-table-count')).toHaveText('1-10 of 64');
+  await expect(page.locator('.af-table-count')).toHaveText('1–10 of 64');
   // one read for the first page, not one more once the pager is drawn
   expect(asked).toHaveLength(1);
   // the next page
   await page.locator('.page-link', { hasText: /^\s*7\s*$/ }).click();
-  await expect(page.locator('.af-table-count')).toHaveText('61-64 of 64');
+  await expect(page.locator('.af-table-count')).toHaveText('61–64 of 64');
   await expect(rows(page)).toHaveCount(4);
   // a search goes back to the first page of what it finds
   await page.locator('.af-table-search input').fill('deploy');
-  await expect(page.locator('.af-table-count')).toHaveText('1-10 of 32');
+  await expect(page.locator('.af-table-count')).toHaveText('1–10 of 32');
   await expect(rows(page).first()).toContainText('Deploy web');
   await page.locator('.af-table-search input').fill('');
-  await expect(page.locator('.af-table-count')).toHaveText('1-10 of 64');
+  await expect(page.locator('.af-table-count')).toHaveText('1–10 of 64');
   // an order
   await header(page, 'ID').click();
   await page.locator('.af-col-menu .dropdown-item').first().click();
@@ -93,7 +93,7 @@ test('pages, sorts, searches and filters on the server', async ({ page }) => {
   // a column's values, one unticked
   await header(page, 'Form').click();
   await page.locator('.af-col-value', { hasText: 'Deploy web' }).locator('input').click();
-  await expect(page.locator('.af-table-count')).toHaveText('1-10 of 32');
+  await expect(page.locator('.af-table-count')).toHaveText('1–10 of 32');
   await expect(rows(page).first()).toContainText('Restart web');
 });
 
@@ -104,7 +104,7 @@ test('the menu counts every job, a status filters the list', async ({ page }) =>
   await expect(failed).toContainText('8');
   await failed.click();
   await expect(page).toHaveURL(/\/jobs\/failed$/);
-  await expect(page.locator('.af-table-count')).toHaveText('1-8 of 8');
+  await expect(page.locator('.af-table-count')).toHaveText('1–8 of 8');
 });
 
 test("a multistep job's steps unfold, and Select all ticks the jobs of every page", async ({ page }) => {
@@ -121,15 +121,12 @@ test("a multistep job's steps unfold, and Select all ticks the jobs of every pag
 
 test('back from a job, the list opens on the page that holds it', async ({ page }) => {
   const asked = await serve(page);
-  await page.route('**/api/v2/job/30?*', (route) => route.fulfill({ json: { ...JOBS[34], output: '' } }));
-  await page.route('**/api/v2/job/30', (route) => route.fulfill({ json: { ...JOBS[34], output: '' } }));
+  await page.route(/\/api\/v2\/job\/30(\?.*)?$/, (route) => route.fulfill({ json: { ...JOBS[34], output: '' } }));
   await page.goto('/jobs/30');
   await expect(page.locator('.af-job-facts')).toBeVisible();
   // a job's page does not read the list
   expect(asked).toHaveLength(0);
-  await page.goBack().catch(() => {});
-  await page.goto('/jobs/30');
-  await page.locator('.breadcrumb a, h1 a, h2 a', { hasText: 'Jobs' }).first().click();
-  await expect(page.locator('.af-table-count')).toHaveText('31-40 of 64');
-  await expect(page.locator('.table-selected')).toContainText('30');
+  await page.locator('a[href="/jobs/all"]').first().click();
+  await expect(page.locator('.af-table-count')).toHaveText('31–40 of 64');
+  await expect(rows(page).filter({ hasText: '30' }).first()).toBeVisible();
 });

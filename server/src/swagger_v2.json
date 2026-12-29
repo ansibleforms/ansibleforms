@@ -1193,7 +1193,7 @@
           {
             "name": "lines",
             "in": "query",
-            "description": "The last lines of the day's log to return: at most LOG_VIEW_LINES, and LOG_VIEW_LINES when left out (1000 by default)",
+            "description": "The last lines of the day's log to return: at most 10000, and 1000 when left out",
             "schema": {
               "type": "integer",
               "minimum": 1
@@ -1254,6 +1254,90 @@
             }
           },
           "400": { "description": "The date is not a real day written as YYYY-MM-DD, or the hour is none of a single day" },
+          "500": { "description": "Failed to get log" }
+        }
+      }
+    },
+    "/log/entries": {
+      "get": {
+        "tags": ["log"],
+        "summary": "A page of the server log's entries",
+        "description": "Over every day kept, the newest first unless sorted otherwise. Each entry is whole, with all of its lines.",
+        "security": [ { "bearerAuth": [] } ],
+        "parameters": [
+          { "name": "from", "in": "query", "description": "The first day, YYYY-MM-DD; the oldest kept when left out", "schema": {"type":"string","format":"date"} },
+          { "name": "to", "in": "query", "description": "The last day, YYYY-MM-DD; the newest when left out", "schema": {"type":"string","format":"date"} },
+          { "name": "hour", "in": "query", "description": "Only the entries of this hour (the log's clock), with the same day as from and to", "schema": {"type":"integer","minimum":0,"maximum":23} },
+          { "name": "search", "in": "query", "description": "Only the entries whose text, time as shown or level holds it", "schema": {"type":"string"} },
+          { "name": "levels", "in": "query", "description": "With search: the levels whose name in the user's language holds it, by commas", "schema": {"type":"string"} },
+          { "name": "timezone", "in": "query", "description": "With search: the zone the times are shown in, an IANA name (UTC by default)", "schema": {"type":"string"} },
+          { "name": "dateFormat", "in": "query", "description": "With search: the date format the times are shown in", "schema": {"type":"string","enum":["YYYY-MM-DD","DD/MM/YYYY","MM/DD/YYYY","DD.MM.YYYY"]} },
+          { "name": "hidden", "in": "query", "description": "The levels left out, by commas (other: those of no known level)", "schema": {"type":"string"} },
+          { "name": "sort", "in": "query", "description": "What they are sorted by; the newest first when left out", "schema": {"type":"string","enum":["time","level"]} },
+          { "name": "dir", "in": "query", "description": "The order", "schema": {"type":"string","enum":["asc","desc"]} },
+          { "name": "until", "in": "query", "description": "Where the list ends, as an answer gave it: the entries written since are counted in newer, not listed", "schema": {"type":"string"} },
+          { "name": "limit", "in": "query", "description": "How many", "schema": {"type":"integer","minimum":1,"maximum":500,"default":20} },
+          { "name": "offset", "in": "query", "description": "How many are left out before them; past the end, the last page is given", "schema": {"type":"integer","minimum":0} }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": { "type": "integer" },
+                    "levels": { "type": "array", "description": "The levels there are, the hidden ones too", "items": { "type": "string" } },
+                    "until": { "type": "string", "description": "Where the list ends: sent again, the pages stay as they are" },
+                    "newer": { "type": "integer", "description": "The entries after until" },
+                    "limit": { "type": "integer" },
+                    "offset": { "type": "integer" },
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "time": { "type": "string", "format": "date-time" },
+                          "level": { "type": "string" },
+                          "message": { "type": "string" },
+                          "request": { "type": "string", "description": "The id of the request it belongs to, empty for none" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "A day, an hour, an order or an until that is none" },
+          "500": { "description": "Failed to get log" }
+        }
+      }
+    },
+    "/log/entries/download": {
+      "get": {
+        "tags": ["log"],
+        "summary": "Download the server log's entries as CSV",
+        "description": "Every entry the same question lists, in its order: time (ISO), level, message and request.",
+        "security": [ { "bearerAuth": [] } ],
+        "parameters": [
+          { "name": "from", "in": "query", "description": "The first day, YYYY-MM-DD; the oldest kept when left out", "schema": {"type":"string","format":"date"} },
+          { "name": "to", "in": "query", "description": "The last day, YYYY-MM-DD; the newest when left out", "schema": {"type":"string","format":"date"} },
+          { "name": "hour", "in": "query", "description": "Only the entries of this hour (the log's clock), with the same day as from and to", "schema": {"type":"integer","minimum":0,"maximum":23} },
+          { "name": "search", "in": "query", "description": "Only the entries whose text, time as shown or level holds it", "schema": {"type":"string"} },
+          { "name": "levels", "in": "query", "description": "With search: the levels whose name in the user's language holds it, by commas", "schema": {"type":"string"} },
+          { "name": "timezone", "in": "query", "description": "With search: the zone the times are shown in, an IANA name (UTC by default)", "schema": {"type":"string"} },
+          { "name": "dateFormat", "in": "query", "description": "With search: the date format the times are shown in", "schema": {"type":"string","enum":["YYYY-MM-DD","DD/MM/YYYY","MM/DD/YYYY","DD.MM.YYYY"]} },
+          { "name": "hidden", "in": "query", "description": "The levels left out, by commas (other: those of no known level)", "schema": {"type":"string"} },
+          { "name": "sort", "in": "query", "description": "What they are sorted by; the newest first when left out", "schema": {"type":"string","enum":["time","level"]} },
+          { "name": "dir", "in": "query", "description": "The order", "schema": {"type":"string","enum":["asc","desc"]} },
+          { "name": "until", "in": "query", "description": "Where the list ends, as an answer gave it: the entries written since are counted in newer, not listed", "schema": {"type":"string"} }
+        ],
+        "responses": {
+          "200": { "description": "The file", "content": { "text/csv": { "schema": { "type": "string" } } } },
+          "400": { "description": "A day, an hour, an order or an until that is none" },
           "500": { "description": "Failed to get log" }
         }
       }

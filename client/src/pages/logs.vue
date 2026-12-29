@@ -6,15 +6,14 @@ import { toast } from 'vue-sonner';
 import { useColumnMenus } from '@/composables/useColumnMenus';
 import { useHiddenColumns } from '@/composables/useHiddenColumns';
 import { useInsight } from '@/composables/useInsight';
-import { saveCsv } from '@/lib/csvFile';
 import Helpers from '@/lib/Helpers';
-import { compareRows } from '@/lib/dataTable';
 import { isFiltered, noFilter } from '@/lib/columnFilter';
 import { dayName } from '@/lib/period';
 import { useAppStore } from '@/stores/app';
+import Time from '@/lib/Time';
 import { rememberListRows, pagedRows } from '@/lib/listSkeleton';
 import { tableSkeleton, pagerSkeleton } from '@/lib/pageSkeleton';
-import { LEVELS, entryTime, parseLog, severityOf, shortRequest } from '@/lib/serverLog';
+import { LEVELS, shortRequest } from '@/lib/serverLog';
 import { EMPTY_CELL, PILL, orEmpty } from '@/lib/tableCells';
 import { startPageSize, PAGE_SIZES } from '@/lib/tableFit';
 
@@ -24,36 +23,28 @@ const store = useAppStore();
 // the pager as it was when the page was last left, drawn grey until the first read
 const keptPager = pagerSkeleton(route.path);
 
-const log = ref('');
+// what the last read answered (GET /api/v2/log/entries) : the page's entries, how many there are on all
+// of them, the levels there are and where the list ends
+const rows = ref([]);
+const total = ref(0);
+const offset = ref(0);
+const levels = ref([]);
+const until = ref('');
 const isLoading = ref(false);
 // the log read once (or its read failed) : until then the table's rows as grey placeholders
 const firstRead = ref(false);
 const filter = ref('');
-// the zone the log's times are written in (LOG_TZ), as the last read named it
-const logZone = ref('');
-// how many of the last lines it reads : the server's setting (LOG_VIEW_LINES, Settings > System >
-// General > Logging, 1000 by default), so none is asked here ; the whole log is its download
-
-// The filter is a REGEX, which is the useful thing for a log - but String.match compiles
-// its string argument, so a half typed one ('[', '(', '*', 'a{2,1}') threw a SyntaxError
-// from inside this computed and took the whole page down. You cannot type '[abc]' without
-// passing through '['. Compile it once here: while it is not valid yet, fall back to a
-// plain substring match so the list keeps narrowing as you type.
-const filterMatcher = computed(() => {
-  const f = filter.value;
-  if (!f) return null;
-  try {
-    const re = new RegExp(f, 'i');
-    return (text) => re.test(text);
-  } catch {
-    const needle = f.toLowerCase();
-    return (text) => text.toLowerCase().includes(needle);
-  }
+// the search, once the typing pauses
+const searched = ref('');
+let searchTimer = null;
+watch(filter, (text) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => (searched.value = text.trim()), text ? 300 : 0);
 });
 
 // ─── the figures and the chart ────────────────────────────────────────────────
 // Those of the period picked, all of its entries (AppInsight, as the Insights pages) ; a day clicked
-// in the chart shows its own, and its last lines in the table. A day is the server's : its log files
+// in the chart shows its own, and its lines in the table. A day is the server's : its log files
 // are named after them, so the days are asked for without a zone.
 const localTime = (at) =>
   `${dayName(at)}T${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
@@ -98,7 +89,7 @@ const figures = computed(() => {
 });
 
 // ─── the days shown ───────────────────────────────────────────────────────────
-// The last lines of the period, followed as they are written when today is one of its days ; or of the
+// The entries of the period, followed as they are written when today is one of its days ; or of the
 // days of the Time column's menu, a first and a last, in its place ; or of the day clicked in the chart,
 // in the place of both. Past days are read once, as they were left.
 const days = ref(noFilter('date'));
@@ -106,14 +97,14 @@ watch(days, (value) => isFiltered(value) && (day.value = null));
 watch(day, (value) => value && (days.value = noFilter('date')));
 watch(period, () => (days.value = noFilter('date')));
 // ─── the table ────────────────────────────────────────────────────────────────
-// Each header opens its column's menu, as every table's (composables/useColumnMenus.js). The rows
-// are all here (the last lines the server gives), so they are sorted, filtered and paged here.
+// Each header opens its column's menu, as every table's (composables/useColumnMenus.js). The server
+// searches, sorts, filters and pages, over every day kept ; a message is found with the search.
+const levelFilter = ref(noFilter('values'));
 const columns = computed(() => [
   {
     key: 'time',
     label: t('audit.time'),
     keep: '',
-    sortValue: (row) => row.order,
     // the server reads the days asked
     menu: {
       kind: 'date',
@@ -126,14 +117,19 @@ const columns = computed(() => [
     key: 'level',
     label: t('logs.level'),
     keep: '9rem',
-    sortValue: (row) => severityOf(row.level),
-    filterPill: (row) => levelColour(row.level),
+    menu: {
+      kind: 'values',
+      filtered: isFiltered(levelFilter.value),
+      filter: levelFilter.value,
+      values: levels.value.map((level) => ({ value: level, label: levelText(level), pill: levelColour(level) })),
+      onFilter: (value) => (levelFilter.value = value),
+    },
   },
   { key: 'message', label: t('logs.message') },
 ]);
 
 /**
- * A level in the page's language ; one that is not known, as it is written.
+ * A level in the page's language ; one that is not known, as it is written (other : all of those).
  *
  * Args:
  *   level (string): the level.
@@ -142,15 +138,11 @@ const columns = computed(() => [
  *   string: its name.
  */
 function levelText(level) {
+  if (level === 'other') return t('logs.others');
   return level && te(`logs.levels.${level}`) ? t(`logs.levels.${level}`) : level;
 }
 // its pill's colour, in the table and in its column's menu
 const levelColour = (level) => LEVELS[level] || PILL.grey;
-// a cell's text, for the filters and the order
-const textOf = (row, col) => {
-  if (col.key === 'time') return entryTime(row, logZone.value);
-  return col.key === 'level' ? levelText(row.level) : String(row[col.key] ?? '');
-};
 
 // the columns hidden with the Columns button : a hidden one's filter waits until it shows again
 const { hiddenColumns, toggleColumn, applyPreset } = useHiddenColumns('server-log', () => columns.value);
@@ -174,95 +166,103 @@ const live = computed(() => {
   return (!from || from <= today) && (!to || to >= today);
 });
 
-// the newest first, as the audit log
-const entries = computed(() => parseLog(log.value).reverse());
-// those the search keeps : it looks in every column as it is shown, and in the whole entry (its
-// request, its other lines)
-const searched = computed(() => {
-  const match = filterMatcher.value;
-  return match
-    ? entries.value.filter((row) => match(`${columns.value.map((col) => textOf(row, col)).join(' ')} ${row.raw}`))
-    : entries.value;
-});
 const {
   sortKey,
   sortDir,
-  filters,
   menu: columnMenu,
   headOf,
-  filterRows,
   isColumnFiltered,
   anyFiltered,
-} = useColumnMenus({ columns: () => visibleColumns.value, rows: () => searched.value, textOf });
-// then those the columns' filters keep, in the order asked
-const rows = computed(() => {
-  const kept = filterRows(searched.value);
-  const col = columns.value.find((c) => c.key === sortKey.value);
-  return col ? [...kept].sort((a, b) => compareRows(a, b, col, sortDir.value, textOf)) : kept;
-});
+} = useColumnMenus({ columns: () => visibleColumns.value, rows: () => [], textOf: () => '' });
+
+/**
+ * What the table asks : the days, the search with what only the page knows (the levels' names, the
+ * clock and the date format the times are shown in), the levels left out and the order. The same for
+ * a page and for the export.
+ *
+ * Returns:
+ *   object: the request's parameters, those that are set.
+ */
+function question() {
+  const names = Object.keys(LEVELS);
+  const holding = (text) => names.filter((level) => levelText(level).toLowerCase().includes(text.toLowerCase()));
+  const { from, to, hour } = daysAsked.value;
+  const asked = { from, to, hour };
+  const text = Time.withoutClock(searched.value);
+  if (text)
+    Object.assign(asked, {
+      search: text,
+      levels: holding(text).join(','),
+      timezone: Time.zone(),
+      dateFormat: Time.datePattern(),
+    });
+  if (!hiddenColumns.value.has('level') && isFiltered(levelFilter.value)) {
+    const { hidden, text: name } = levelFilter.value;
+    const without = [...names, 'other'].filter(
+      (level) => hidden.has(level) || !levelText(level).toLowerCase().includes(name.trim().toLowerCase()),
+    );
+    asked.hidden = without.join(',');
+  }
+  if (sortKey.value) Object.assign(asked, { sort: sortKey.value, dir: sortDir.value === 1 ? 'asc' : 'desc' });
+  return Object.fromEntries(Object.entries(asked).filter(([, value]) => value !== undefined && value !== ''));
+}
 
 // ─── the page shown ───────────────────────────────────────────────────────────
 const firstSize = startPageSize('server-log', pagedRows(Infinity), PAGE_SIZES);
-const shown = ref({ rows: [], page: 1, from: 0 });
-// bumped to remount BsPagination, so another search, filter or order goes back to page 1
-const pagerVersion = ref(0);
-watch([filter, filters, sortKey, sortDir, daysAsked], () => pagerVersion.value++);
+const page = ref(1);
+const pageSize = ref(firstSize);
+// the pager is fed the rows' numbers in place of the rows (as the user log's) : it pages the same
+const indexes = computed(() => Array.from({ length: total.value }, (_, i) => i));
 
 /**
- * The pager changed page, size or rows : the rows of its page.
+ * The pager moved, or its size changed.
  *
  * Args:
- *   list (object[]): the rows.
+ *   list (number[]): the rows' numbers.
  *   state (object): { page, pageSize }.
  */
 function onPage(list, state) {
-  shown.value = { rows: list, page: state.page, from: (state.page - 1) * state.pageSize + 1 };
-  // how many, for the grey rows the next time it loads (lib/listSkeleton.js)
-  if (firstRead.value) rememberListRows('server-log', list.length);
+  if (!state || (state.page === page.value && state.pageSize === pageSize.value)) return;
+  page.value = state.page;
+  pageSize.value = state.pageSize;
+  load(true);
 }
 // the rows shown, for the footer : 1-20 of 1000
 const pageRange = computed(() => {
-  const total = rows.value.length;
-  const { from, rows: list } = shown.value;
-  if (!total || !list.length) return t('dataTable.rangeOf', { from: 0, to: 0, total });
-  return t('dataTable.rangeOf', { from, to: from + list.length - 1, total });
+  const count = rows.value.length;
+  return t('dataTable.rangeOf', {
+    from: count ? offset.value + 1 : 0,
+    to: count ? offset.value + count : 0,
+    total: total.value,
+  });
 });
 
 // ─── following the log ────────────────────────────────────────────────────────
-// The log is read again every 2 seconds : its new lines come at the top of the table. While older
-// ones are read (another page, the table's top scrolled away) they wait, so no row
-// moves under the reader, and AppFollowButton says so and brings them. A failing read does not
+// The page is read again every 2 seconds : the log's new lines come at the top of the table. While
+// older ones are read (another page, the table's top scrolled away) they wait : the list is asked as
+// far as it went (until), so no row moves under the reader, the server says whether there are newer
+// ones, and AppFollowButton says so and brings them. A failing read does not
 // stop it : it is said once, then tried again later and later (doubling up to 30 seconds), and the
 // reading goes on at its pace as soon as one answers ; Refresh tries at once.
 const POLL_MS = 2000;
 const MAX_BACKOFF_MS = 30000;
 // the head of the table in view (watched below)
 const topShown = ref(true);
-const reading = computed(() => shown.value.page > 1 || !topShown.value);
-// the newer log that waits, null for none
-const waiting = ref(null);
-
-/**
- * Shows a log read.
- *
- * Args:
- *   text (string): its lines.
- */
-function show(text) {
-  waiting.value = null;
-  if (text !== log.value) log.value = text;
-}
+const reading = computed(() => page.value > 1 || !topShown.value);
+// newer lines wait
+const waiting = ref(false);
 // back at the top : what waited comes
 watch(reading, (now) => {
-  if (!now && waiting.value !== null) show(waiting.value);
+  if (!now && waiting.value) load(true);
 });
 
 /**
  * Back to the newest lines, those that waited with them : AppFollowButton's click.
  */
 function toNewest() {
-  pagerVersion.value++;
-  if (waiting.value !== null) show(waiting.value);
+  page.value = 1;
+  until.value = '';
+  load(true);
   tableTop.value?.scrollIntoView({ block: 'end' });
 }
 
@@ -302,11 +302,11 @@ function schedulePoll() {
 }
 
 /**
- * Reads the last lines of the days shown, then plans the next read while today is among them.
+ * Reads the page shown, then plans the next read while today is among its days.
  *
  * Args:
- *   force (boolean): Refresh, the first read or other days picked : read now, even while the tab
- *     is hidden or a read of other days is still under way (its answer is then dropped).
+ *   force (boolean): Refresh, the first read, another page or question : read now, even while the
+ *     tab is hidden or an older read is still under way (its answer is then dropped).
  */
 async function load(force = false) {
   if (isLoading.value && !force) return;
@@ -316,18 +316,22 @@ async function load(force = false) {
   stopPolling();
   isLoading.value = true;
   try {
-    // step 1 : the days shown
-    const { from, to, hour } = daysAsked.value;
-    const result = await axios.get('/api/v2/log', { params: { from: from || undefined, to: to || undefined, hour } });
-    // other days were picked while it was read : its answer is not theirs
+    // step 1 : the page ; while older lines are read, of the list as it was
+    const params = { ...question(), limit: pageSize.value, offset: (page.value - 1) * pageSize.value };
+    if (until.value && reading.value) params.until = until.value;
+    const { data } = await axios.get('/api/v2/log/entries', { params });
+    // another page or question was asked while it was read : its answer is not theirs
     if (mine !== readCount) return;
-    // step 2 : the log's zone, and the lines ; they wait while older ones are read
-    logZone.value = result.headers?.['x-log-timezone'] || '';
-    if (result.data != '...') {
-      const text = String(result.data ?? '');
-      if (force || !firstRead.value || !reading.value) show(text);
-      else if (text !== log.value) waiting.value = text;
-    }
+    // step 2 : its rows ; the page is the last one when the list became shorter
+    rows.value = data.records || [];
+    total.value = data.total || 0;
+    levels.value = data.levels || [];
+    offset.value = data.offset || 0;
+    page.value = Math.floor(offset.value / pageSize.value) + 1;
+    until.value = data.until || '';
+    waiting.value = data.newer > 0;
+    // how many, for the grey rows the next time it loads (lib/listSkeleton.js)
+    rememberListRows('server-log', rows.value.length);
     failures = 0;
   } catch (err) {
     if (mine !== readCount) return;
@@ -335,7 +339,7 @@ async function load(force = false) {
     if (!stopped && (failures === 0 || force)) toast.error(Helpers.parseAxiosResponseError(err));
     failures++;
   } finally {
-    // always released, also when the server answered the "..." placeholder ; by the latest read
+    // released by the latest read
     if (mine === readCount) {
       isLoading.value = false;
       firstRead.value = true;
@@ -345,36 +349,43 @@ async function load(force = false) {
   if (mine === readCount && live.value) schedulePoll();
 }
 
-// other days : their lines take the others' place as they come (the table stays, its menu open for
-// the other day), and what waited is not theirs
+// another question : the first page of what is asked now takes the place of the one shown as it comes
+// (the table stays, its menu open), and what waited is not its own
 watch(
-  () => JSON.stringify(daysAsked.value),
+  () => JSON.stringify(question()),
   () => {
-    waiting.value = null;
+    page.value = 1;
+    until.value = '';
+    waiting.value = false;
     if (authenticated.value) load(true);
   },
 );
 
 /**
- * Saves the lines the search and the filters keep, in the order shown, as a CSV file : each with
- * its whole request.
+ * Saves every entry the search and the filters keep, in the order shown, as a CSV file : all of
+ * them, not only the page shown, so the server writes it.
  */
-function exportCsv() {
-  saveCsv(
-    'server-log',
-    [...columns.value.map((col) => col.label), t('logs.request')],
-    rows.value.map((row) => [...columns.value.map((col) => textOf(row, col)), row.requestId || '']),
-  );
+async function exportCsv() {
+  try {
+    await Helpers.downloadFile(`/api/v2/log/entries/download?${new URLSearchParams(question())}`);
+  } catch (err) {
+    // the server's reason (downloadFile decodes its error body), else a translated fallback
+    toast.error(Helpers.parseAxiosResponseError(err, t('common.downloadFailed')));
+  }
 }
 // what the user may read is known : the first lines
 watch(authenticated, () => load(true));
-// Refresh : the figures and the lines
-const refresh = () => Promise.all([insight.load(), load(true)]);
+// Refresh : the figures and the lines, the newest ones too
+const refresh = () => {
+  until.value = '';
+  return Promise.all([insight.load(), load(true)]);
+};
 // the figures follow the log too, at a slower pace
 const FIGURES_MS = 60000;
 const figuresTimer = setInterval(() => authenticated.value && !document.hidden && insight.load(true), FIGURES_MS);
 onUnmounted(() => {
   clearInterval(figuresTimer);
+  clearTimeout(searchTimer);
   stopped = true;
   stopPolling();
   topObserver.disconnect();
@@ -422,7 +433,7 @@ onUnmounted(() => {
                 <tr>
                   <template v-for="col in visibleColumns" :key="col.key">
                     <th
-                      v-bind="headOf(col)"
+                      v-bind="col.menu ? headOf(col) : {}"
                       :data-fit-keep="col.keep ?? null"
                       :style="{ userSelect: 'none', whiteSpace: 'nowrap' }"
                     >
@@ -434,15 +445,15 @@ onUnmounted(() => {
                 </tr>
               </thead>
               <tbody>
-                <tr v-if="!shown.rows.length">
+                <tr v-if="!rows.length">
                   <td :colspan="visibleColumns.length + 1" class="text-center text-muted py-4">
-                    {{ filter || anyFiltered ? t('common.noFilterMatch') : t('common.noData') }}
+                    {{ searched || anyFiltered ? t('common.noFilterMatch') : t('common.noData') }}
                   </td>
                 </tr>
-                <template v-for="row in shown.rows" :key="row.key">
+                <template v-for="row in rows" :key="row.id">
                   <tr class="log-row">
                     <td v-if="!hiddenColumns.has('time')" class="font-monospace">
-                      {{ orEmpty(entryTime(row, logZone)) }}
+                      {{ orEmpty(Time.format(row.time)) }}
                     </td>
                     <td v-if="!hiddenColumns.has('level')">
                       <span
@@ -458,10 +469,10 @@ onUnmounted(() => {
                     <td v-if="!hiddenColumns.has('message')" class="log-message">
                       {{ row.message
                       }}<span
-                        v-if="row.requestId"
+                        v-if="row.request"
                         class="ms-2 small text-muted font-monospace log-request"
-                        :title="`${t('logs.request')} ${row.requestId}`"
-                        >{{ shortRequest(row.requestId) }}</span
+                        :title="`${t('logs.request')} ${row.request}`"
+                        >{{ shortRequest(row.request) }}</span
                       >
                     </td>
                     <td class="af-fit-spacer"></td>
@@ -472,7 +483,7 @@ onUnmounted(() => {
           </div>
         </div>
         <!-- newer lines wait while older ones are read : up to them -->
-        <AppFollowButton :show="!!waiting" new-lines icon="arrow-up" @click="toNewest" />
+        <AppFollowButton :show="waiting" new-lines icon="arrow-up" @click="toNewest" />
       </template>
     </template>
     <!-- the pager : the rows shown, the page size and boxes, under the card as every table's -->
@@ -481,9 +492,9 @@ onUnmounted(() => {
       <div v-else class="af-table-pager">
         <span class="af-table-count">{{ pageRange }}</span>
         <BsPagination
-          :key="pagerVersion"
-          :dataList="rows"
+          :dataList="indexes"
           :perPage="firstSize"
+          :currentPage="page"
           :buttonsShown="7"
           name="server-log"
           @change="onPage"
