@@ -879,15 +879,39 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resumo',
-    description: 'O que está em execução, como correu o dia e o que requer atenção.',
+    description: 'O que requer atenção, as tarefas de um período e o sistema.',
     attention: 'Requer atenção',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Tarefas previstas hoje',
     running: 'Tarefas em execução',
     paused: 'Tarefas em pausa',
     approve: 'Tarefas por aprovar',
     succeeded: 'Tarefas concluídas hoje',
     failed: 'Tarefas falhadas hoje',
+    form: 'Formulário',
+    compute: 'Computação',
+    memory: 'Memória',
+    storage: 'Armazenamento',
+    disconnected: 'Desligado',
+    waiting: 'Em espera: {n}',
+    host: 'Host',
+    error: 'Erro',
+    job: 'Tarefa',
+    capacityFailed: 'Falha ao carregar a capacidade',
+    warnings: 'Tarefas terminadas hoje que requerem atenção',
+    runnersPending: 'Runners à espera de aprovação',
+    notConnected: 'Não ligados',
+    diskFull: 'Disco quase cheio',
+    checksWarning: 'Verificações com aviso',
+    failures: 'Últimas falhas',
+    failedLoad: 'Falha ao carregar o resumo',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'As tarefas de um período: previstas, em curso e como correram as terminadas.',
+    // the cards of another period than today
+    succeeded: 'Tarefas concluídas',
+    failed: 'Tarefas falhadas',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'Não há tarefas agendadas para hoje.',
@@ -897,13 +921,11 @@ export default {
       success: 'Nenhuma tarefa foi bem-sucedida hoje.',
       failed: 'Nenhuma tarefa falhou hoje.',
     },
-    form: 'Formulário',
-    warnings: 'Tarefas terminadas hoje que requerem atenção',
-    runnersPending: 'Runners à espera de aprovação',
-    notConnected: 'Não ligados',
-    diskFull: 'Disco quase cheio',
-    checksWarning: 'Verificações com aviso',
-    failedLoad: 'Falha ao carregar o resumo',
+    emptyPeriod: {
+      success: 'Nenhuma tarefa foi bem-sucedida neste período.',
+      failed: 'Nenhuma tarefa falhou neste período.',
+    },
+    failedLoad: 'Falha ao carregar as tarefas',
   },
   topologyPage: {
     title: 'Topologia',

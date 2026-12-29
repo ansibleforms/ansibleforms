@@ -26,7 +26,7 @@ vi.mock("../src/lib/topology.js", () => ({ describeTopology: () => topology() })
 vi.mock("../src/lib/resources.js", async (original) => ({ ...(await original()), readDisk: () => disk() }));
 
 const { default: Job } = await import("../src/models/job.model.js");
-const { describeSummary, dayStart } = await import("../src/lib/summary.js");
+const { describeSummary, dayStart, askedPeriod } = await import("../src/lib/summary.js");
 
 const admin = { username: "admin", type: "local", roles: ["admin"], options: {} };
 const owner = { username: "owner", type: "ldap", roles: ["ops"], options: { showSettings: true } };
@@ -105,10 +105,32 @@ describe("the summary", () => {
     expect(out).toMatchObject({ runners: null, repositories: null, disk: null, today: { running: 2 } });
   });
 
-  test("the day starts when the page says, within the last day", () => {
+  test("a period that is over : the jobs that ended in it only, the system as it is now", async () => {
+    const [from, to] = ["2026-11-02T23:00:00.000Z", "2026-11-03T23:00:00.000Z"];
+    const out = await describeSummary(admin, from, to);
+    expect(out).toMatchObject({ since: from, today: { failed: expect.any(Number) } });
+    expect(out.disk).not.toBeNull();
+    const latest = queries.find((q) => /j\.status = 'failed'/.test(q.sql));
+    expect(latest.sql).toContain("j.end >= ? AND j.end < ?");
+    const count = queries.find((q) => /GROUP BY status/.test(q.sql));
+    expect(count.sql).not.toContain("'running'");
+    expect(count.sql).toContain("end >= ? AND end < ?");
+    expect(count.params.slice(0, 2)).toEqual([new Date(from), new Date(to)]);
+    const failed = queries.find((q) => q.params[0] === "failed");
+    expect(failed.params.slice(0, 3)).toEqual(["failed", new Date(from), new Date(to)]);
+  });
+
+  test("a period asked for : a year at most, ending after it starts", () => {
+    expect(askedPeriod("2026-11-02T00:00:00Z", undefined)).toBeNull();
+    expect(askedPeriod("2026-11-02T00:00:00Z", "2026-11-01T00:00:00Z")).toBeNull();
+    expect(askedPeriod("2024-11-02T00:00:00Z", "2026-11-05T00:00:00Z")).toBeNull();
+    expect(askedPeriod("2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z")).not.toBeNull();
+  });
+
+  test("the period starts when the page says, within the last year", () => {
     const now = Date.parse("2026-12-23T10:00:00Z");
     expect(dayStart("2026-12-22T23:00:00Z", now).toISOString()).toBe("2026-12-22T23:00:00.000Z");
-    for (const wrong of [undefined, "x", "2026-12-01T00:00:00Z", "2026-12-24T00:00:00Z"]) {
+    for (const wrong of [undefined, "x", "2025-12-01T00:00:00Z", "2026-12-24T00:00:00Z"]) {
       expect(dayStart(wrong, now).toISOString()).toBe("2026-12-22T10:00:00.000Z");
     }
   });

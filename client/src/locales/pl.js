@@ -879,15 +879,39 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Podsumowanie',
-    description: 'Co teraz działa, jak minął dzień i co wymaga uwagi.',
+    description: 'Co wymaga uwagi, zadania z danego okresu i stan systemu.',
     attention: 'Wymaga uwagi',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Zadania na dziś',
     running: 'Uruchomione zadania',
     paused: 'Wstrzymane zadania',
     approve: 'Zadania do akceptacji',
     succeeded: 'Udane zadania dziś',
     failed: 'Nieudane zadania dziś',
+    form: 'Formularz',
+    compute: 'Moc obliczeniowa',
+    memory: 'Pamięć',
+    storage: 'Pamięć masowa',
+    disconnected: 'Rozłączony',
+    waiting: 'Oczekujące: {n}',
+    host: 'Host',
+    error: 'Komunikat',
+    job: 'Zadanie',
+    capacityFailed: 'Nie udało się wczytać pojemności',
+    warnings: 'Zadania zakończone dziś, które wymagają uwagi',
+    runnersPending: 'Runnery oczekujące na zatwierdzenie',
+    notConnected: 'Niepołączone',
+    diskFull: 'Dysk prawie pełny',
+    checksWarning: 'Kontrole z ostrzeżeniem',
+    failures: 'Ostatnie błędy',
+    failedLoad: 'Nie udało się wczytać podsumowania',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'Zadania z danego okresu: zaplanowane, w toku i wyniki zakończonych.',
+    // the cards of another period than today
+    succeeded: 'Udane zadania',
+    failed: 'Nieudane zadania',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'Na dziś nie zaplanowano żadnych zadań.',
@@ -897,13 +921,11 @@ export default {
       success: 'Dzisiaj żadne zadanie nie zakończyło się pomyślnie.',
       failed: 'Dzisiaj żadne zadanie nie zakończyło się błędem.',
     },
-    form: 'Formularz',
-    warnings: 'Zadania zakończone dziś, które wymagają uwagi',
-    runnersPending: 'Runnery oczekujące na zatwierdzenie',
-    notConnected: 'Niepołączone',
-    diskFull: 'Dysk prawie pełny',
-    checksWarning: 'Kontrole z ostrzeżeniem',
-    failedLoad: 'Nie udało się wczytać podsumowania',
+    emptyPeriod: {
+      success: 'W tym okresie żadne zadanie się nie powiodło.',
+      failed: 'W tym okresie żadne zadanie nie zakończyło się błędem.',
+    },
+    failedLoad: 'Nie udało się wczytać zadań',
   },
   topologyPage: {
     title: 'Topologia',

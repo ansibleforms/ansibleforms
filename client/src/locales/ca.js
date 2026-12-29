@@ -879,15 +879,39 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resum',
-    description: "Què s'està executant, com ha anat el dia i què requereix atenció.",
+    description: "El que requereix atenció, les tasques d'un període i el sistema.",
     attention: 'Cal atenció',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Tasques per avui',
     running: 'Tasques en execució',
     paused: 'Tasques en pausa',
     approve: 'Tasques per aprovar',
     succeeded: 'Tasques correctes avui',
     failed: 'Tasques fallides avui',
+    form: 'Formulari',
+    compute: 'Còmput',
+    memory: 'Memòria',
+    storage: 'Emmagatzematge',
+    disconnected: 'Desconnectat',
+    waiting: 'En espera: {n}',
+    host: 'Host',
+    error: 'Missatge',
+    job: 'Tasca',
+    capacityFailed: "No s'ha pogut carregar la capacitat",
+    warnings: 'Tasques acabades avui que requereixen atenció',
+    runnersPending: 'Runners esperant aprovació',
+    notConnected: 'No connectats',
+    diskFull: 'Disc gairebé ple',
+    checksWarning: 'Comprovacions amb avís',
+    failures: 'Últims errors',
+    failedLoad: "No s'ha pogut carregar el resum",
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: "Les tasques d'un període: programades, en curs i com han anat les acabades.",
+    // the cards of another period than today
+    succeeded: 'Tasques correctes',
+    failed: 'Tasques fallides',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'No hi ha tasques programades per avui.',
@@ -897,13 +921,11 @@ export default {
       success: 'Avui no ha acabat bé cap tasca.',
       failed: 'Avui no ha fallat cap tasca.',
     },
-    form: 'Formulari',
-    warnings: 'Tasques acabades avui que requereixen atenció',
-    runnersPending: 'Runners esperant aprovació',
-    notConnected: 'No connectats',
-    diskFull: 'Disc gairebé ple',
-    checksWarning: 'Comprovacions amb avís',
-    failedLoad: "No s'ha pogut carregar el resum",
+    emptyPeriod: {
+      success: 'En aquest període no va acabar bé cap tasca.',
+      failed: 'En aquest període no va fallar cap tasca.',
+    },
+    failedLoad: "No s'han pogut carregar les tasques",
   },
   topologyPage: {
     title: 'Topologia',

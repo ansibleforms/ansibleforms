@@ -878,15 +878,39 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Riepilogo',
-    description: "Cosa è in esecuzione, com'è andata oggi e cosa richiede attenzione.",
+    description: 'Cosa richiede attenzione, i job di un periodo e il sistema.',
     attention: 'Richiede attenzione',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Job pianificati per oggi',
     running: 'Job in esecuzione',
     paused: 'Job in pausa',
     approve: 'Job da approvare',
     succeeded: 'Job riusciti oggi',
     failed: 'Job falliti oggi',
+    form: 'Modulo',
+    compute: 'Calcolo',
+    memory: 'Memoria',
+    storage: 'Archiviazione',
+    disconnected: 'Disconnesso',
+    waiting: 'In attesa: {n}',
+    host: 'Host',
+    error: 'Messaggio',
+    job: 'Job',
+    capacityFailed: 'Impossibile caricare la capacità',
+    warnings: 'Job terminati oggi che richiedono attenzione',
+    runnersPending: 'Runner in attesa di approvazione',
+    notConnected: 'Non connessi',
+    diskFull: 'Disco quasi pieno',
+    checksWarning: 'Controlli con avviso',
+    failures: 'Ultimi errori',
+    failedLoad: 'Impossibile caricare il riepilogo',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: "I job di un periodo: pianificati, in corso e l'esito di quelli terminati.",
+    // the cards of another period than today
+    succeeded: 'Job riusciti',
+    failed: 'Job falliti',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'Non ci sono job pianificati per oggi.',
@@ -896,13 +920,11 @@ export default {
       success: 'Nessun job è riuscito oggi.',
       failed: 'Nessun job è fallito oggi.',
     },
-    form: 'Modulo',
-    warnings: 'Job terminati oggi che richiedono attenzione',
-    runnersPending: 'Runner in attesa di approvazione',
-    notConnected: 'Non connessi',
-    diskFull: 'Disco quasi pieno',
-    checksWarning: 'Controlli con avviso',
-    failedLoad: 'Impossibile caricare il riepilogo',
+    emptyPeriod: {
+      success: 'Nessun job è riuscito in questo periodo.',
+      failed: 'Nessun job è fallito in questo periodo.',
+    },
+    failedLoad: 'Impossibile caricare i job',
   },
   topologyPage: {
     title: 'Topologia',

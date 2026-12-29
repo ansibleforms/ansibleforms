@@ -120,6 +120,8 @@ export function observabilityMenu(t) {
       title: t('sidebar.sections.overview'),
       items: [
         { title: t('sidebar.summary'), icon: 'clipboard-list', link: '/observability/summary' },
+        // (today's : every job is under the header's Jobs)
+        { title: t('nav.jobs'), icon: 'history', link: '/observability/jobs' },
         { title: t('sidebar.topology'), icon: 'sitemap', link: '/observability/topology' },
         { title: t('sidebar.status'), icon: 'heart-pulse', link: '/observability/status' },
       ],

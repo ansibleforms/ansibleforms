@@ -861,15 +861,39 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: '摘要',
-    description: '当前运行的内容、今天的结果以及需要关注的事项。',
+    description: '需要关注的事项、所选时段的作业以及系统状态一览。',
     attention: '需要关注',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: '今日计划的作业',
     running: '正在运行的作业',
     paused: '已暂停的作业',
     approve: '等待审批的作业',
     succeeded: '今日成功的作业',
     failed: '今日失败的作业',
+    form: '表单',
+    compute: '计算',
+    memory: '内存',
+    storage: '存储',
+    disconnected: '已断开',
+    waiting: '等待中：{n}',
+    host: '主机',
+    error: '错误',
+    job: '作业',
+    capacityFailed: '加载容量失败',
+    warnings: '今天结束且需要关注的作业',
+    runnersPending: '等待审批的运行器',
+    notConnected: '未连接',
+    diskFull: '磁盘即将用满',
+    checksWarning: '有警告的检查',
+    failures: '最近的失败',
+    failedLoad: '加载摘要失败',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: '某一时段的作业：已计划的、正在运行的以及已结束作业的结果。',
+    // the cards of another period than today
+    succeeded: '成功的作业',
+    failed: '失败的作业',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: '今天没有计划的作业。',
@@ -879,13 +903,11 @@ export default {
       success: '今天没有成功的作业。',
       failed: '今天没有失败的作业。',
     },
-    form: '表单',
-    warnings: '今天结束且需要关注的作业',
-    runnersPending: '等待审批的运行器',
-    notConnected: '未连接',
-    diskFull: '磁盘即将用满',
-    checksWarning: '有警告的检查',
-    failedLoad: '加载摘要失败',
+    emptyPeriod: {
+      success: '该时段没有成功的作业。',
+      failed: '该时段没有失败的作业。',
+    },
+    failedLoad: '加载作业失败',
   },
   topologyPage: {
     title: '拓扑',

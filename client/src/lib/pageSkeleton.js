@@ -224,7 +224,8 @@ const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
   security: ['search', SAVE],
   status: ['search', 'refreshStatus'],
-  summary: ['search', 'refreshStatus'],
+  'observability/jobs': ['period:jobs', 'search', 'refreshStatus'],
+  summary: ['period:jobs', 'search', 'refreshStatus'],
   resources: ['search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
   'observability/runners': ['period:usage', 'search', 'columns', 'export', 'refreshStatus'],
@@ -248,7 +249,8 @@ const WATCHED = ['runners', 'builders', 'notifications', 'jobs'];
 const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },
   // its cards are its own, no card around them
-  summary: { shape: 'summary', bare: true, fill: true },
+  summary: { shape: 'summary', bare: true },
+  'observability/jobs': { shape: 'today', bare: true, fill: true },
   resources: { shape: 'gauges', count: 3, bare: true },
   topology: { shape: 'topology', bare: true, fill: true },
   // the same as Compute's
@@ -369,7 +371,7 @@ function settingsPage(words, path, section, t, locale) {
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],
     bare: !!SETTINGS_SHAPES[page]?.bare,
     // the server log fills the window, its card the scrolling pane ; the topology, its graph,
-    // the summary, its tables
+    // today's jobs, their tables
     fill: page === 'server-log' || !!SETTINGS_SHAPES[page]?.fill,
   };
 }

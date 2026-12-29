@@ -81,11 +81,11 @@ describe('the observability and the settings', () => {
   });
 
   it('a page has its own menu, its section and its part of the menu in its title', () => {
-    expect(sectionOf('/observability/summary/failed', t)).toMatchObject({
+    expect(sectionOf('/observability/jobs/failed', t)).toMatchObject({
       title: 'nav.observability',
       to: OBSERVABILITY_HOME,
     });
-    expect(settingsSection('/observability/summary/failed', t)).toEqual({ title: 'sidebar.sections.overview' });
+    expect(settingsSection('/observability/jobs/failed', t)).toEqual({ title: 'sidebar.sections.overview' });
     expect(settingsSection('/observability/server-log', t)).toEqual({ title: 'sidebar.sections.logs' });
     expect(sectionOf('/settings/general', t)).toMatchObject({ title: 'nav.settings', to: SETTINGS_HOME });
     expect(settingsSection('/settings/general', t)).toEqual({ title: 'sidebar.sections.system' });

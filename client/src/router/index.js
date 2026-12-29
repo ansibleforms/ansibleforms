@@ -62,6 +62,7 @@ const systemTask = () => import('@/pages/system-task.vue');
 const settings = () => import('@/pages/admin/settings.vue');
 const security = () => import('@/pages/admin/security.vue');
 const status = () => import('@/pages/admin/status.vue');
+const todayJobs = () => import('@/pages/admin/today-jobs.vue');
 const summary = () => import('@/pages/admin/summary.vue');
 const compute = () => import('@/pages/admin/compute.vue');
 const memory = () => import('@/pages/admin/memory.vue');
@@ -448,7 +449,13 @@ const routes = [
   // the observability's overview : its api is behind checkObservabilityMiddleware
   // (showSettings or showObservability), so the guard matches : any of the two
   {
-    path: '/observability/summary/:tab?',
+    path: '/observability/jobs/:tab?',
+    name: '/observability/jobs',
+    component: todayJobs,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/summary',
     name: '/observability/summary',
     component: summary,
     meta: { permission: ['showSettings', 'showObservability'] },

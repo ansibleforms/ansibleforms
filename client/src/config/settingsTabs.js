@@ -71,20 +71,35 @@ const TABS = {
 };
 
 // ------------------------------------------------------------------
-// the Summary's tabs (pages/admin/summary.vue), over its tables and not under its title : no page
-// in tabs ; a card above for each, with its count. Its grey copy (AppSkeleton 'summary') draws them too
+// the tabs of today's jobs (pages/admin/today-jobs.vue), over its tables and not under its title : no page
+// in tabs ; a card above for each, with its count. Its grey copy (AppSkeleton 'today') draws them too
 // ------------------------------------------------------------------
-export const SUMMARY_TABS = [
+export const TODAY_TABS = [
   { key: 'scheduled', label: 'summaryPage.scheduled', icon: 'clock' },
   { key: 'running', label: 'summaryPage.running', icon: 'play' },
   { key: 'paused', label: 'summaryPage.paused', icon: 'pause' },
   { key: 'approve', label: 'summaryPage.approve', icon: 'hourglass-half' },
-  { key: 'success', label: 'summaryPage.succeeded', icon: 'check' },
-  { key: 'failed', label: 'summaryPage.failed', icon: 'xmark' },
+  { key: 'success', label: 'summaryPage.succeeded', dayLabel: 'todayPage.succeeded', icon: 'check' },
+  { key: 'failed', label: 'summaryPage.failed', dayLabel: 'todayPage.failed', icon: 'xmark' },
 ];
 
 /**
- * The Summary's tab open at its plain address : the first that has something, else the first.
+ * The tabs of a period : of one that is over, those of the jobs that ended in it ; the others are
+ * disabled, as what is scheduled, runs or waits is so now.
+ *
+ * Args:
+ *   period (object): { key, current } (lib/period.js periodAt).
+ *
+ * Returns:
+ *   Array: the tabs, { key, label, icon, disabled }.
+ */
+export function tabsOfPeriod({ key, current }) {
+  if (key === 'today') return TODAY_TABS;
+  return TODAY_TABS.map((x) => (x.dayLabel ? { ...x, label: x.dayLabel } : { ...x, disabled: !current }));
+}
+
+/**
+ * The tab of today's jobs open at its plain address : the first that has something, else the first.
  *
  * Args:
  *   tabs (Array): the tabs shown, each { key, count }.
@@ -92,8 +107,9 @@ export const SUMMARY_TABS = [
  * Returns:
  *   string: its key.
  */
-export function firstSummaryTab(tabs) {
-  return (tabs.find((tab) => tab.count) || tabs[0]).key;
+export function firstTodayTab(tabs) {
+  const open = tabs.filter((tab) => !tab.disabled);
+  return (open.find((tab) => tab.count) || open[0]).key;
 }
 
 // the pages whose tabs after the first are in alphabetical order of their label, in the user's
