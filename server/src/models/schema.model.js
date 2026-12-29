@@ -625,6 +625,7 @@ const SCHEMA_MANIFEST = {
              'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'trace_collectors', 'login_failures', 'token_revocations', 'schema_migrations',
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
              'notification_deliveries',
+             'repository_operations',
              'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
              'runner_hours',
              'system_task_runs', 'job_checkpoints', 'job_trace_marks', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
@@ -668,6 +669,7 @@ const SCHEMA_MANIFEST = {
     patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'trace_collectors', 'login_failures', 'token_revocations', 'schema_migrations',
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'notification_deliveries',
+                              'repository_operations',
                               'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
                               'runner_hours',
                               'system_task_runs', 'job_checkpoints', 'job_trace_marks', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
@@ -1425,6 +1427,9 @@ async function patchVersion7(messages, success, failed) {
   // the notifications sent, and those that were not (Observability > Insights > Deliveries)
   const deliveries = fs.readFileSync(`${__dirname}/../db/create_notification_deliveries_table.sql`);
   await checkPromise(addTable("notification_deliveries", deliveries.toString()), messages, success, failed);
+  // the pulls and pushes of the repositories (Observability > Connections > Repositories)
+  const repositoryOperations = fs.readFileSync(`${__dirname}/../db/create_repository_operations_table.sql`);
+  await checkPromise(addTable("repository_operations", repositoryOperations.toString()), messages, success, failed);
   // the forms each user starred (the forms page's Favourites, models/favouriteForm.model.js)
   const favourites = fs.readFileSync(`${__dirname}/../db/create_favourite_forms_table.sql`);
   await checkPromise(addTable("favourite_forms", favourites.toString()), messages, success, failed);

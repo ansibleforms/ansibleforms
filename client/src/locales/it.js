@@ -1268,6 +1268,33 @@ export default {
     },
     chart: 'Notifiche',
   },
+  repositoryHistoryPage: {
+    title: 'Repository',
+    description: 'I pull e i push dei repository e perché alcuni sono falliti. Conservati per 90 giorni.',
+    chart: 'Pull e push',
+    pulls: 'Pull',
+    pushes: 'Push',
+    averageTime: 'Tempo medio',
+    repository: 'Repository',
+    startedBy: 'Avviato da',
+    empty: 'Nessun pull o push in questo periodo.',
+    failedLoad: 'Impossibile caricare la cronologia dei repository',
+    // of one whose node went away
+    interrupted: 'Interrotto',
+    actions: {
+      pull: 'Pull',
+      clone: 'Clone',
+      reset: 'Ripristino',
+      push: 'Push',
+    },
+    // what started one, when no user did
+    sources: {
+      schedule: 'Pianificazione',
+      start: 'Avvio del server',
+      workflow: 'Workflow',
+      settings: 'Impostazione modificata',
+    },
+  },
   dataTable: {
     rangeOf: '{from}–{to} di {total}',
     selected: '{n} selezionato | {n} selezionati',

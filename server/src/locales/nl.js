@@ -80,6 +80,7 @@ export default {
     failedHostChanges: "Kan de hostwijzigingen niet lezen",
     failedHostFailures: "Kan de hostfouten niet lezen",
     failedDeliveries: "Kan de verzendingen niet lezen",
+    failedRepositories: "Kan de geschiedenis van de repositories niet lezen",
     failedSummary: "Kan de samenvatting niet lezen",
   },
   config: {

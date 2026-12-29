@@ -5807,6 +5807,182 @@
         }
       }
     },
+    "/system/repositories": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The pulls and pushes of the repositories (Repositories page)",
+        "description": "Those of a period counted by the hour, and the last 1000 at most, kept for 90 days. A clone and a reset count as pulls. Nothing is kept while the observability is off. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's start: 30 days ago without it, a year ago at most"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's end: now without it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pulls and pushes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Everything after it is kept: a period that starts before it may miss some"
+                    },
+                    "hours": {
+                      "type": "array",
+                      "description": "Each hour with some",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "pulled": {
+                            "type": "integer",
+                            "description": "Pulls that succeeded"
+                          },
+                          "pushed": {
+                            "type": "integer",
+                            "description": "Pushes that succeeded"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "pulls": {
+                          "type": "integer"
+                        },
+                        "pushes": {
+                          "type": "integer"
+                        },
+                        "failed": {
+                          "type": "integer"
+                        },
+                        "succeeded": {
+                          "type": "integer"
+                        },
+                        "milliseconds": {
+                          "type": "integer",
+                          "description": "The succeeded ones together"
+                        }
+                      }
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "There are more than the operations listed ; the counts are of all of them"
+                    },
+                    "operations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "repository": {
+                            "type": "string"
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "pull",
+                              "clone",
+                              "reset",
+                              "push"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "user",
+                              "schedule",
+                              "start",
+                              "workflow",
+                              "settings",
+                              "unknown"
+                            ],
+                            "description": "What started it"
+                          },
+                          "user": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The user, for one started by a user"
+                          },
+                          "duration_ms": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "success",
+                              "failed"
+                            ]
+                          },
+                          "error": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Why it failed ; interrupted when its node went away"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "from is not an ISO date"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
     "/system/tasks": {
       "get": {
         "tags": [

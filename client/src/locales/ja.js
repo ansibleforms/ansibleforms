@@ -1261,6 +1261,33 @@ export default {
     },
     chart: '通知数',
   },
+  repositoryHistoryPage: {
+    title: 'リポジトリ',
+    description: 'リポジトリのプルとプッシュ、失敗した理由。90 日間保存されます。',
+    chart: 'プルとプッシュ',
+    pulls: 'プル',
+    pushes: 'プッシュ',
+    averageTime: '平均時間',
+    repository: 'リポジトリ',
+    startedBy: '開始元',
+    empty: 'この期間にプルやプッシュはありません。',
+    failedLoad: 'リポジトリの履歴を読み込めませんでした',
+    // of one whose node went away
+    interrupted: '中断',
+    actions: {
+      pull: 'プル',
+      clone: 'クローン',
+      reset: 'リセット',
+      push: 'プッシュ',
+    },
+    // what started one, when no user did
+    sources: {
+      schedule: 'スケジュール',
+      start: 'サーバー起動',
+      workflow: 'ワークフロー',
+      settings: '設定の変更',
+    },
+  },
   dataTable: {
     rangeOf: '{total} 件中 {from}–{to}',
     selected: '{n} 件を選択中',

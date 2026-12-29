@@ -69,6 +69,7 @@ const statistics = () => import('@/pages/admin/statistics.vue');
 const hostChanges = () => import('@/pages/admin/host-changes.vue');
 const hostFailures = () => import('@/pages/admin/host-failures.vue');
 const deliveries = () => import('@/pages/admin/deliveries.vue');
+const repositoryHistory = () => import('@/pages/admin/repository-history.vue');
 const secretStores = () => import('@/pages/admin/secretStores.vue');
 const capacity = () => import('@/pages/admin/capacity.vue');
 const secretStore = () => import('@/pages/admin/secret-store.vue');
@@ -483,6 +484,12 @@ const routes = [
     path: '/observability/notifications',
     name: '/observability/notifications',
     component: deliveries,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/repositories',
+    name: '/observability/repositories',
+    component: repositoryHistory,
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   // GET /api/v2/health is mounted behind checkObservabilityMiddleware, so the guard

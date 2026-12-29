@@ -108,8 +108,8 @@ watch(data, () => props.rows !== null && rememberListRows(props.name, Math.min(p
       <template #actions>
         <AppRefreshButton :action="refresh || load" :label="t('health.refresh')" />
       </template>
-      <!-- the last ones only : the figures and the chart are theirs too -->
-      <template v-if="data?.more" #aboveCard>
+      <!-- the last ones only : the figures and the chart are theirs too, unless the server counted them -->
+      <template v-if="data?.more && !insight.counted" #aboveCard>
         <div class="alert alert-info py-2">{{ t('insights.lastRows', { n: number(rows) }) }}</div>
       </template>
       <div v-if="!data && failed && rows !== null" class="text-center text-muted py-4 fw-bold">

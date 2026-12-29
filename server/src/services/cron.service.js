@@ -188,7 +188,7 @@ class CronService {
               // and flip the status to 'failed' on every tick
               logger.debug(`Repository ${name} has local changes, skipping cron pull`);
             } else {
-              await Repository.pull(name).catch((e) => {
+              await Repository.pull(name, { by: 'schedule' }).catch((e) => {
                 logger.error(`Failed to pull repository ${name}:`, e);
               });
             }

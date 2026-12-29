@@ -78,6 +78,7 @@ export default {
     failedHostChanges: "Falha ao ler as alterações nos hosts",
     failedHostFailures: "Falha ao ler as falhas nos hosts",
     failedDeliveries: "Falha ao ler os envios",
+    failedRepositories: "Falha ao ler o histórico dos repositórios",
     failedSummary: "Falha ao ler o resumo",
   },
   config: {

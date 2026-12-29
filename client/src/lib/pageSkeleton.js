@@ -238,11 +238,17 @@ const SETTINGS_CONTROLS = {
   'server-log': ['resetAudit', 'refreshJobs', 'download'],
 };
 // the Insights pages : figures, a chart and a table (AppInsight)
-const INSIGHTS = ['form-runs', 'host-changes', 'host-failures', 'observability/notifications'];
+const INSIGHTS = [
+  'form-runs',
+  'host-changes',
+  'host-failures',
+  'observability/notifications',
+  'observability/repositories',
+];
 // the fields of a settings page : as many as fill a usual window, each with its help line under it
 export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
 // the pages of the observability named as one of the settings : each has its own look
-const WATCHED = ['runners', 'builders', 'notifications', 'jobs'];
+const WATCHED = ['runners', 'builders', 'notifications', 'repositories', 'jobs'];
 // the pages whose content is not fields : the checks' rows, the server log's lines
 const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },

@@ -1269,6 +1269,33 @@ export default {
     },
     chart: 'Meldingen',
   },
+  repositoryHistoryPage: {
+    title: 'Repositories',
+    description: 'De pulls en pushes van de repositories en waarom er mislukten. 90 dagen bewaard.',
+    chart: 'Pulls en pushes',
+    pulls: 'Pulls',
+    pushes: 'Pushes',
+    averageTime: 'Gemiddelde tijd',
+    repository: 'Repository',
+    startedBy: 'Gestart door',
+    empty: 'In deze periode was er geen pull of push.',
+    failedLoad: 'Kan de geschiedenis van de repositories niet laden',
+    // of one whose node went away
+    interrupted: 'Onderbroken',
+    actions: {
+      pull: 'Pull',
+      clone: 'Kloon',
+      reset: 'Reset',
+      push: 'Push',
+    },
+    // what started one, when no user did
+    sources: {
+      schedule: 'Schema',
+      start: 'Serverstart',
+      workflow: 'Workflow',
+      settings: 'Instelling gewijzigd',
+    },
+  },
   dataTable: {
     rangeOf: '{from}–{to} van {total}',
     selected: '{n} geselecteerd',

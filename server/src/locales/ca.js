@@ -78,6 +78,7 @@ export default {
     failedHostChanges: "No s'han pogut llegir els canvis als hosts",
     failedHostFailures: "No s'han pogut llegir els errors als hosts",
     failedDeliveries: "No s'han pogut llegir els enviaments",
+    failedRepositories: "No s'ha pogut llegir l'historial dels repositoris",
     failedSummary: "No s'ha pogut llegir el resum",
   },
   config: {

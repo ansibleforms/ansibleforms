@@ -30,5 +30,7 @@ router.get('/topology', topologyController.get);
 router.get('/host-changes', insightListsController.hostChanges);
 router.get('/host-failures', insightListsController.hostFailures);
 router.get('/notifications', insightListsController.notifications);
+// the pulls and pushes of the repositories (Observability > Connections)
+router.get('/repositories', insightListsController.repositories);
 
 export default router;
