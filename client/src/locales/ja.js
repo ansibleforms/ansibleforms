@@ -2879,7 +2879,7 @@ export default {
     settingsPage: {
       label: '設定',
       description: '公開 URL、既定の言語、設定のソースなど、アプリケーションの全般的な設定です。',
-      jobsDescription: 'ジョブの実行方法、読み取るフォルダー、アップロード、AWX の設定です。',
+      jobsDescription: 'ジョブの実行方法、待機時間の上限、アップロード、AWX の設定です。',
       // Settings > System > Security, under its name
       securityDescription: 'このインスタンスを守る、全員に共通のルールです。誰が入れるかは「アクセス」で設定します。',
       configParseError: 'フォーム設定の解析に失敗しました。変更する前に YAML の構文エラーを修正してください。',

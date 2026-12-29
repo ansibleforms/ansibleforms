@@ -12,9 +12,9 @@
 // ------------------------------------------------------------------
 // Grouped by what an operator is trying to DO, not by the variable's name prefix. Two
 // deliberate choices: retention gets its own tab because those four settings all treat 0
-// differently and getting one wrong deletes data; and there is no 'Paths' tab, because ten
-// unrelated folders grouped by having 'path' in the name told you nothing - each now sits
-// with the feature it serves. 'Where does this instance write?' is answered by the Status
+// differently and getting one wrong deletes data; and Folders holds only those of the forms and
+// what they run - any other folder (backups, logs, repositories, uploads) sits with the feature
+// it serves. 'Where does this instance write?' is answered by the Status
 // page's writable-folders check.
 //
 // Declared as exact names and prefixes rather than one regex per group. A regex here
@@ -35,6 +35,21 @@ const GENERAL = [
     key: 'database',
     prefix: ['DB_'],
     exact: ['ENABLE_DB_QUERY_LOGGING', 'ALLOW_SCHEMA_CREATION'],
+  },
+  {
+    // where the forms and what they run live ; by their titles, in alphabetical order
+    key: 'folders',
+    exact: [
+      'CATEGORIES_PATH',
+      'CONSTANTS_PATH',
+      'FORMS_FOLDER_PATH',
+      'FORMS_STAGING_PATH',
+      'INVENTORY_PATH',
+      'ROLES_PATH',
+      'VARS_FILES_PATH',
+      'WORKFLOWS_PATH',
+    ],
+    ordered: true,
   },
   {
     key: 'retention',
@@ -99,8 +114,7 @@ const GENERAL = [
 ];
 
 // ------------------------------------------------------------------
-// Settings > System > Jobs : how the jobs run, what a launch may do, and the folders of what they
-// run. How long they are kept is General's (Retention).
+// Settings > System > Jobs : how the jobs run and what a launch may do. How long they are kept is General's (Retention).
 // ------------------------------------------------------------------
 const JOBS = [
   {
@@ -117,21 +131,6 @@ const JOBS = [
     // how long a job may wait : for someone, or for its runner
     key: 'limits',
     exact: ['APPROVAL_MAX_HOURS', 'JOB_PAUSE_MAX_HOURS', 'RTE_QUEUE_MINUTES'],
-  },
-  {
-    // the forms' folders with the jobs' : where the forms that launch them live ; by their titles,
-    // in alphabetical order
-    key: 'folders',
-    exact: [
-      'CATEGORIES_PATH',
-      'CONSTANTS_PATH',
-      'FORMS_FOLDER_PATH',
-      'FORMS_STAGING_PATH',
-      'INVENTORY_PATH',
-      'ROLES_PATH',
-      'VARS_FILES_PATH',
-      'WORKFLOWS_PATH',
-    ],
   },
   {
     key: 'uploads',

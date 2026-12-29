@@ -2932,7 +2932,7 @@ export default {
     settingsPage: {
       label: 'Instellingen',
       description: 'Algemene instellingen zoals de publieke URL, standaardtaal en configuratiebron.',
-      jobsDescription: 'Hoe de jobs draaien, de mappen die ze lezen, de uploads en AWX.',
+      jobsDescription: 'Hoe de jobs draaien, hoe lang ze mogen wachten, de uploads en AWX.',
       // Settings > System > Security, under its name
       securityDescription:
         'De regels die deze instantie veilig houden, voor iedereen. Wie erin mag, staat onder Toegang.',

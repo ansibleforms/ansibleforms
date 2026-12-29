@@ -2821,7 +2821,7 @@ export default {
     settingsPage: {
       label: '设置',
       description: '常规应用设置，例如公共 URL、默认语言和配置来源。',
-      jobsDescription: '作业的运行方式、读取的文件夹、上传和 AWX。',
+      jobsDescription: '作业的运行方式、等待时限、上传和 AWX。',
       // Settings > System > Security, under its name
       securityDescription: '保护此实例的规则，适用于所有人。谁可以进入在“访问”中设置。',
       configParseError: '解析表单配置失败。请先修复 YAML 语法错误，再进行更改。',

@@ -2885,7 +2885,7 @@ export default {
     settingsPage: {
       label: 'Settings',
       description: 'General application settings like the public URL, default language, and configuration source.',
-      jobsDescription: 'How the jobs run, the folders they read, the uploads and AWX.',
+      jobsDescription: 'How the jobs run, how long they may wait, the uploads and AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'The rules that keep this instance safe, for everyone. Who gets in is set under Access.',
       configParseError:

@@ -2941,7 +2941,7 @@ export default {
       label: 'Configuración',
       description:
         'Configuración general como la URL pública, el idioma predeterminado y el origen de la configuración.',
-      jobsDescription: 'Cómo se ejecutan los trabajos, las carpetas que leen, las subidas y AWX.',
+      jobsDescription: 'Cómo se ejecutan los trabajos, cuánto pueden esperar, las subidas y AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'Las reglas que protegen esta instancia, para todos. Quién entra se define en Acceso.',
       configParseError:

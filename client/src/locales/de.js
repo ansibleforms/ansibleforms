@@ -2952,7 +2952,7 @@ export default {
     settingsPage: {
       label: 'Einstellungen',
       description: 'Allgemeine Einstellungen wie öffentliche URL, Standardsprache und Konfigurationsquelle.',
-      jobsDescription: 'Wie die Jobs laufen, die Ordner, aus denen sie lesen, die Uploads und AWX.',
+      jobsDescription: 'Wie die Jobs laufen, wie lange sie warten dürfen, die Uploads und AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'Die Regeln, die diese Instanz für alle schützen. Wer hineinkommt, steht unter Zugriff.',
       configParseError:

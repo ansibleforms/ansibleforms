@@ -2933,7 +2933,7 @@ export default {
     settingsPage: {
       label: 'Impostazioni',
       description: 'Impostazioni generali come URL pubblica, lingua predefinita e origine della configurazione.',
-      jobsDescription: 'Come vengono eseguiti i job, le cartelle che leggono, i caricamenti e AWX.',
+      jobsDescription: 'Come vengono eseguiti i job, quanto possono attendere, i caricamenti e AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'Le regole che proteggono questa istanza, per tutti. Chi può entrare si imposta in Accesso.',
       configParseError:

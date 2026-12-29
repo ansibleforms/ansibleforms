@@ -3014,7 +3014,7 @@ export default {
       label: 'Configuració',
       description:
         "Configuració general de l'aplicació, com ara l'URL pública, l'idioma predeterminat i l'origen de la configuració.",
-      jobsDescription: "Com s'executen les tasques, les carpetes que llegeixen, les pujades i AWX.",
+      jobsDescription: "Com s'executen les tasques, quant poden esperar, les pujades i AWX.",
       // Settings > System > Security, under its name
       securityDescription:
         'Les regles que protegeixen aquesta instància, per a tothom. Qui hi entra es defineix a Accés.',

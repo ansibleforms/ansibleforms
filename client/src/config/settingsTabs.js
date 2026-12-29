@@ -19,6 +19,7 @@ const TABS = {
   general: [
     { key: 'server', label: 'settings.settingsPage.envGroupServer', icon: 'server' },
     { key: 'database', label: 'settings.settingsPage.envGroupDatabase', icon: 'database' },
+    { key: 'folders', label: 'settings.settingsPage.envGroupFolders', icon: 'folder-open' },
     { key: 'retention', label: 'settings.settingsPage.envGroupRetention', icon: 'calendar-days' },
     { key: 'backups', label: 'settings.settingsPage.envGroupBackups', icon: 'box-archive' },
     { key: 'git', label: 'settings.settingsPage.envGroupGit', icon: 'fab,git' },
@@ -28,7 +29,6 @@ const TABS = {
   jobs: [
     { key: 'runs', label: 'settings.settingsPage.envGroupRuns', icon: 'play' },
     { key: 'limits', label: 'settings.settingsPage.envGroupLimits', icon: 'gauge' },
-    { key: 'folders', label: 'settings.settingsPage.envGroupFolders', icon: 'folder-open' },
     { key: 'uploads', label: 'settings.settingsPage.envGroupUploads', icon: 'upload' },
     { key: 'awx', label: 'settings.settingsPage.envGroupAwx', icon: 'rocket' },
   ],

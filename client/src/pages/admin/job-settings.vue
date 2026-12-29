@@ -1,8 +1,8 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  Settings > System > Jobs : how the jobs run, and the folders  */
-/*  of what they run, in tabs (AppEnvSettings).                   */
+/*  Settings > System > Jobs : how the jobs run and what a launch */
+/*  may do, in tabs (AppEnvSettings).                             */
 /*                                                                */
 /******************************************************************/
 import { useI18n } from 'vue-i18n';

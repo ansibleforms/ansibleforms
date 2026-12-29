@@ -2994,7 +2994,7 @@ export default {
     settingsPage: {
       label: 'Ustawienia',
       description: 'Ogólne ustawienia aplikacji, takie jak publiczny adres URL, domyślny język i źródło konfiguracji.',
-      jobsDescription: 'Jak działają zadania, z jakich folderów czytają, przesyłanie plików i AWX.',
+      jobsDescription: 'Jak działają zadania, jak długo mogą czekać, przesyłanie plików i AWX.',
       // Settings > System > Security, under its name
       securityDescription:
         'Reguły chroniące tę instancję, wspólne dla wszystkich. Kto ma dostęp, ustawia się w sekcji Dostęp.',

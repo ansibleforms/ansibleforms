@@ -3014,7 +3014,7 @@ export default {
     settingsPage: {
       label: 'Paramètres',
       description: "Paramètres généraux comme l'URL publique, la langue par défaut et la source de configuration.",
-      jobsDescription: "L'exécution des jobs, les dossiers qu'ils lisent, les envois de fichiers et AWX.",
+      jobsDescription: "L'exécution des jobs, leur attente maximale, les envois de fichiers et AWX.",
       // Settings > System > Security, under its name
       securityDescription: 'Les règles qui protègent cette instance, pour tous. Qui peut entrer se règle dans Accès.',
       configParseError:

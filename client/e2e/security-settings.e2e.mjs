@@ -5,10 +5,15 @@ test('its tabs, each with its settings, and General without them', async ({ page
   await signIn(page);
   await page.goto('/settings/general');
   const tabs = page.locator('.nav-tabs .nav-link');
-  await expect(tabs).toHaveText(['Server', 'Database', 'Retention', 'Backups', 'Git', 'YTT', 'Logging']);
+  await expect(tabs).toHaveText(['Server', 'Database', 'Folders', 'Retention', 'Backups', 'Git', 'YTT', 'Logging']);
   await expect(page.getByText('HTTP port')).toBeVisible();
   await expect(page.getByText('Request header size limit (bytes)')).toHaveCount(0);
   await expect(page.getByText('Enable HTTPS')).toHaveCount(0);
+
+  // where the forms and what they run live
+  await tabs.filter({ hasText: 'Folders' }).click();
+  await expect(page).toHaveURL(/\/settings\/general\/folders$/);
+  await expect(page.getByText('Forms folder', { exact: true })).toBeVisible();
 
   // ytt's help : its project's address is a link, in a new tab
   await tabs.filter({ hasText: 'YTT' }).click();
@@ -29,15 +34,12 @@ test('its tabs, each with its settings, and General without them', async ({ page
 
   // from one to the other by the menu : each its own tabs
   await page.locator('.af-sidebar a[href$="/settings/jobs"]').click();
-  await expect(tabs).toHaveText(['Runs', 'Limits', 'Folders', 'Uploads', 'AWX']);
+  await expect(tabs).toHaveText(['Runs', 'Limits', 'Uploads', 'AWX']);
   await expect(page.locator('h1, h2, h3, h4').first()).toContainText('Jobs');
   // how long a job may wait, for someone or for its runner
   await tabs.filter({ hasText: 'Limits' }).click();
   await expect(page.getByText('Approval time limit (hours)')).toBeVisible();
   await expect(page.getByText('Runner wait time limit (minutes)')).toBeVisible();
-  await tabs.filter({ hasText: 'Folders' }).click();
-  await expect(page).toHaveURL(/\/settings\/jobs\/folders$/);
-  await expect(page.getByText('Forms folder', { exact: true })).toBeVisible();
 
   await page.locator('a[href$="/settings/security"]').first().click();
   await expect(tabs).toHaveText(['Sign-in', 'Tokens', 'HTTPS', 'Headers', 'Expressions', 'Secrets']);
