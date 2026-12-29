@@ -80,7 +80,8 @@ function fnGetNumberedName(names, pattern, value, fillgap = false) {
 }
 function matchRuleShort(str, rule) {
   var escapeRegex = (s) => s.replace(/([.*+?^=!:\${}()|\\[\\]\\/\\\\])/g, "\\\\$1");
-  return new RegExp("^" + rule.split("*").map(escapeRegex).join(".*") + "$").test(str);
+  // a rule may be a number or a boolean too, as the values it is compared with
+  return new RegExp("^" + String(rule).split("*").map(escapeRegex).join(".*") + "$").test(str);
 }
 function compareProps(x1, x2, p) {
   for (let i = 0; i < p.length; i++) {
@@ -90,7 +91,7 @@ function compareProps(x1, x2, p) {
 }
 function comparePropsRegex(x1, x2, p) {
   for (let i = 0; i < p.length; i++) {
-    if (!x1[p[i]].match(x2[p[i]])) return false;
+    if (!String(x1[p[i]] ?? '').match(x2[p[i]])) return false;
   }
   return true;
 }
