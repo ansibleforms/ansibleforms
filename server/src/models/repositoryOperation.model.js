@@ -46,7 +46,7 @@ export function operationError(output) {
     .map((line) => line.trim())
     .filter(Boolean);
   const line = lines.find((l) => GIT_ERROR.test(l)) || lines.at(-1) || '';
-  return line.replace(GIT_ERROR, '').replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, '$1');
+  return line.replace(GIT_ERROR, '').replace(/:\/\/[^\s/]*@/g, '://');
 }
 
 // ─── the operations ──────────────────────────────────────────────────────────

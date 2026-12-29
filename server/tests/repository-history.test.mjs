@@ -43,6 +43,8 @@ describe("why one failed", () => {
   it("has no user nor token of an address", () => {
     expect(operationError("fatal: unable to access 'https://ann:s3cret@git.example/x.git/': 403")).toBe("unable to access 'https://git.example/x.git/': 403");
     expect(operationError("fatal: could not read from https://ghp_token@git.example/x")).not.toContain("ghp_token");
+    // a password with the same sign in it
+    expect(operationError("fatal: https://ann:s3@cret@git.example/x")).toBe("https://git.example/x");
   });
 });
 
