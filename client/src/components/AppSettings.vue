@@ -106,7 +106,8 @@ const steps = computed(() => {
   const section = sectionOf(here.value, t);
   const all = !section || own[0]?.title === section.title ? own : [section, ...own];
   const part = section && all[0]?.title === section.title ? settingsSection(here.value, t) : null;
-  if (!part || all[1]?.title === part.title) return all;
+  // (never twice : the logs' section is Logs too with the observability switched off)
+  if (!part || all.slice(0, 2).some((c) => c.title === part.title)) return all;
   return [all[0], part, ...all.slice(1)];
 });
 </script>

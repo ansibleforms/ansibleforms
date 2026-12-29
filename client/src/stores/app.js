@@ -2,7 +2,7 @@
 //
 // pinia and vue only : the bundler keeps its own helpers in this store's chunk, so an import of
 // anything from the vendor chunk here (axios) makes a loop that leaves the page blank - see
-// designerSwitchedOffNow in router/index.js
+// switchedOffNow in router/index.js
 import { defineStore, getActivePinia } from 'pinia';
 import { ref } from 'vue';
 
@@ -81,6 +81,8 @@ export const useAppStore = defineStore('app', () => {
   const errorMessage = ref('');
   const schemaData = ref(null);
   const chatEnabled = ref(false); // ENABLE_CHAT and a configured provider (/api/v2/app/config)
+  // SHOW_OBSERVABILITY : the observability pages shown at all (/api/v2/app/config)
+  const observabilityEnabled = ref(true);
   const designerEnabled = ref(true); // SHOW_DESIGNER : the designer there at all (/api/v2/app/config)
   // STORED_JOB_UNUSED_DAYS (/api/v2/app/config) : the most days a stored job may stay unused, and
   // what the Store dialog starts at ; 0 never removes one (lib/storedJobUnused.js)
@@ -140,6 +142,7 @@ export const useAppStore = defineStore('app', () => {
     errorMessage,
     schemaData,
     chatEnabled,
+    observabilityEnabled,
     designerEnabled,
     storedJobUnusedDays,
     keptDays,
@@ -157,6 +160,18 @@ export const useAppStore = defineStore('app', () => {
     newVersionDismissed,
   };
 });
+
+/**
+ * Whether the observability pages are switched off for the instance (SHOW_OBSERVABILITY) : as the
+ * designer's below.
+ *
+ * Returns:
+ *   boolean: true when switched off.
+ */
+export function observabilitySwitchedOff() {
+  if (!getActivePinia()) return false;
+  return useAppStore().observabilityEnabled === false;
+}
 
 /**
  * Whether the designer is switched off for the instance (SHOW_DESIGNER, /api/v2/app/config) : then

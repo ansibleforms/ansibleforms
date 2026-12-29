@@ -52,6 +52,11 @@ const LISTS = {
   'form-runs': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
   // the system tasks : read only, nothing to add or tick
   system: { buttons: [], selectable: false },
+  // the Resources pages : read only
+  storage: { buttons: ['period:usage', 'refreshStatus'], selectable: false },
+  compute: { buttons: ['period:usage', 'refreshStatus'], selectable: false },
+  memory: { buttons: ['period:usage', 'refreshStatus'], selectable: false },
+  network: { buttons: ['period:usage', 'refreshStatus'], selectable: false },
   // the lists in a tab of a page : by the page's word and the tab's
   'ssh/known-hosts': { buttons: [add('settings.knownhosts.label', 'knownHosts')] },
 };

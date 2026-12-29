@@ -1548,6 +1548,23 @@
     default: "git push"
     description: |
       The command used to push git repositories (used by the designer's sync to git feature).  Note that `-u origin HEAD` will be auto added.
+  - name: SHOW_OBSERVABILITY
+    type: number
+    allowed: 0, 1
+    choices:
+      - name: 0
+        description: Hides the observability pages, its logs aside
+      - name: 1
+        description: Shows the observability pages
+    default: 1
+    short: Show the observability pages
+    hint: Shows Observability in the header.
+    description: |
+      Who sees the observability pages is set by the role options (`showObservability`, `showLogs`, `showAuditLog`, `showSettings`).
+      Set to 0, its pages are gone for everyone, admins too; only the server log and the audit log stay, for whoever may read them, and the link in the header is called Logs. The API keeps answering whoever has the role option.
+      Nothing is added to the history of the processor, the memory, the requests and the disk space meanwhile; what was kept before goes after 90 days.
+      Changed in Settings > Appearance > Links, applied without a restart.
+    version: 7.14.0
   - name: SHOW_DESIGNER
     type: number
     allowed: 0, 1
@@ -4071,7 +4088,10 @@
         version: 5.0.8
         default: true
         description: |
-          By default you can allow the user to abort the job.  Use this attribute to disable this behaviour.
+          By default, users can abort their own jobs (the jobs of every user with `manageAllJobs`).  
+          Set this to `false` so that only an admin can abort the jobs of this form: nobody else has an **Abort** button, and the API refuses it.  
+          The form as it is now decides, for a running job too. The jobs of a form that was removed or renamed can be aborted as usual.  
+          The time limit of a paused job (`JOB_PAUSE_MAX_HOURS`) still applies.
       - name: allowRelaunch
         type: boolean
         with_types: ansible, awx, aap, ascender, semaphore, rundeck, jenkins, multistep, workflow
@@ -8363,10 +8383,11 @@
       ```
 
       **Links** (`controller_links:`): Settings > Appearance > Links, its own usage type: the header's links
-      (`header_links`, each `id`, `label`, `url`, `icon`, `newTab` and `parent`) and whether the Designer's link
-      shows (`show_designer`). The config seed has a `links:` section in the same format.
+      (`header_links`, each `id`, `label`, `url`, `icon`, `newTab` and `parent`) and whether the
+      Observability and the Designer links show (`show_observability`, `show_designer`). The config seed has a `links:` section in the same format.
       ```yaml
       controller_links:
+        show_observability: true
         show_designer: true
         header_links:
           - id: docs

@@ -21,6 +21,9 @@ import { SYSTEM_TASKS } from "../lib/systemTasks.js";
 import { runNotice, runNoticed } from "../lib/systemTaskRun.js";
 import { reconcileSlackSockets, slackStates } from "../lib/slackSocket.js";
 import { startResourceSamples } from "../lib/resources.js";
+import { startRequestCounts } from "../lib/requestCounts.js";
+import { startDiskHistory } from "../lib/storage.js";
+import { startUsageHistory } from "../lib/usageHistory.js";
 
 let started = false;
 // the managed .env as this process last applied it
@@ -121,6 +124,12 @@ export async function startCluster() {
   await startTraceCollectors();
   startHeartbeat();
   startEpochs();
-  // the processor and memory measured for the Resources page, on the nodes that serve it
-  if (runsWeb) startResourceSamples();
+  // the processor and memory measured for the Compute and Memory pages, on every node
+  startResourceSamples();
+  // the requests counted for the Network page, on every node
+  startRequestCounts();
+  // both kept by the hour, for those pages' history
+  startUsageHistory();
+  // the disk kept day by day for the Storage page
+  if (runsWeb) startDiskHistory();
 }

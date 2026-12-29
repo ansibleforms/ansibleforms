@@ -1,5 +1,6 @@
 import { observabilityMenu } from '@/lib/settingsMenu';
 import { mayOpen } from '@/lib/routePermission';
+import { observabilityName } from '@/lib/sections';
 
 // The pages the header search finds, besides the forms.
 //
@@ -19,7 +20,7 @@ import { mayOpen } from '@/lib/routePermission';
  */
 export function searchPages(t, options) {
   const settings = t('nav.settings');
-  const observability = t('nav.observability');
+  const observability = observabilityName(t).title;
   const pages = [
     // ---------------------------------------------------------------
     // the header menu
@@ -86,6 +87,7 @@ export function searchPages(t, options) {
       icon: 'box-archive',
       link: '/settings/backups',
     },
+    { title: t('sidebar.security'), section: settings, icon: 'shield-halved', link: '/settings/security' },
     // edited in the designer (its Visual tab), no longer a settings page
     {
       title: t('sidebar.categories'),

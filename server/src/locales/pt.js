@@ -80,6 +80,8 @@ export default {
     failedDeliveries: "Falha ao ler os envios",
     failedRepositories: "Falha ao ler o histórico dos repositórios",
     failedSummary: "Falha ao ler o resumo",
+    failedNetwork: "Falha ao ler os pedidos",
+    failedStorage: "Falha ao medir as pastas",
   },
   config: {
     failedGetFormsList: "Falha ao obter a lista de formulários",

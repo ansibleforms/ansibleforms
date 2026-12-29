@@ -160,11 +160,12 @@ describe('a field settled on its default stops spinning', () => {
  *
  * Args:
  *   isDynamic (boolean): whether the field has a query or an expression.
+ *   fromUser (boolean): whether what it reads of an earlier step was changed by the user.
  *
  * Returns:
- *   object: { applied, value } of the field 'node_count'.
+ *   object: { applied, value } of the field 'node_count', whose own default is 1.
  */
-function afterReset(isDynamic) {
+function afterReset(isDynamic, fromUser = false) {
   const ref = (value) => ({ value });
   const state = {
     isInitializing: ref(true),
@@ -178,6 +179,8 @@ function afterReset(isDynamic) {
     form: ref({ node_count: 3 }),
     defaults: ref({}),
     noAnswer: ref({}),
+    earlierPaths: ref({ node_count: ['__parent__.basics.size'] }),
+    props: { earlierSteps: { changed: () => fromUser } },
   };
   const fns = new Function(
     ...Object.keys(state),
@@ -189,7 +192,11 @@ function afterReset(isDynamic) {
     const setFieldStatus = () => {}; // a no-op on a plain field, as the real one is
     const bumpFieldGeneration = () => {};
     // initiateDefaults hands the restored value back as the default while initialising
-    const initiateDefaults = (name) => { defaults.value[name] = prefillValues.value[name]; };
+    const initiateDefaults = (name) => { defaults.value[name] = prefillValues.value[name] ?? 1; };
+    const followsUser = {};
+    const isUnanswered = () => false;
+    const unansweredThen = new Set();
+    ${cut('function followUser(', 'function resetField')}
     ${cut('function isPrefillPending', '// give up on restoring')}
     ${cut('function applyPrefill(', '//------')}
     ${cut('function resetField', '// reset number field')}
@@ -206,6 +213,90 @@ describe('a plain field reset while the form is restored', () => {
 
   it('a field with a query or an expression is still left to the loop', () => {
     expect(afterReset(true)).toEqual({ applied: false, value: 3 });
+  });
+
+  it('follows what the user changed meanwhile, its stored value given up', () => {
+    expect(afterReset(false, true).value).toBe(1);
+    expect(afterReset(true, true).value).toBe(1);
+  });
+});
+
+/**
+ * Whether a field counts as changed by the user, with the real noteTouched and isUserChanged of AppForm.
+ *
+ * Args:
+ *   steps (function): what happens to the field 'env' : receives { form, noteTouched, followUser, answer }.
+ *   stored (object): the values the form restores.
+ *   answered (boolean): whether the field was worked out before the user went into one to change it.
+ *
+ * Returns:
+ *   boolean: isUserChanged's answer.
+ */
+function changedAfter(steps, stored = {}, answered = true) {
+  const form = { value: { env: 'dev' } };
+  const fns = new Function(
+    'form',
+    'prefillValues',
+    'isUnanswered',
+    `let touchedAt = {}; let unansweredThen = new Set(); const followsUser = {};
+    const isInitializing = { value: true }; const fieldOptions = { value: { env: {} } };
+    ${cut('function noteTouched(', '/**')}
+    ${cut('function isUserChanged(', '/**')}
+    ${cut('function followUser(', 'function resetField')}
+    return { noteTouched, isUserChanged, followUser };`,
+  )(form, { value: stored }, () => !answered);
+  // its first answer may come between the two, of what is being typed
+  const answer = () => (answered = true);
+  steps({ form: form.value, noteTouched: fns.noteTouched, followUser: fns.followUser, answer });
+  return fns.isUserChanged('env');
+}
+
+describe('a value changed by the user', () => {
+  it('is one the user went into, and that is another now', () => {
+    const typed = ({ form, noteTouched }) => {
+      noteTouched('env');
+      form.env = 'prod';
+    };
+    expect(changedAfter(typed)).toBe(true);
+    expect(changedAfter(({ noteTouched }) => noteTouched('env'))).toBe(false);
+  });
+
+  it('is not one worked out again that comes out the same', () => {
+    const workedOut =
+      (value) =>
+      ({ form, followUser }) => {
+        followUser('env');
+        form.env = undefined;
+        // a second change before the answer : what it held first still counts
+        followUser('env');
+        form.env = value;
+      };
+    expect(changedAfter(workedOut('dev'))).toBe(false);
+    expect(changedAfter(workedOut('prod'))).toBe(true);
+    // not worked out yet when the user changed what it reads : as it was stored
+    expect(changedAfter(workedOut('prod'), { env: 'prod' }, false)).toBe(false);
+    expect(changedAfter(workedOut('prod'), { env: 'test' }, false)).toBe(true);
+  });
+
+  it('is one first worked out from what the user was typing', () => {
+    const typing = ({ form, noteTouched, followUser, answer }) => {
+      noteTouched('prefix');
+      form.env = 'prod';
+      answer();
+      followUser('env');
+    };
+    expect(changedAfter(typing, { env: 'test' }, false)).toBe(true);
+  });
+
+  it('is not one its component or the form wrote on its own', () => {
+    expect(changedAfter(({ form }) => (form.env = 'prod'))).toBe(false);
+    // gone into while empty, then given its stored value back
+    const restoredLater = ({ form, noteTouched }) => {
+      form.env = undefined;
+      noteTouched('env');
+      form.env = 'prod';
+    };
+    expect(changedAfter(restoredLater, { env: 'prod' })).toBe(false);
   });
 });
 

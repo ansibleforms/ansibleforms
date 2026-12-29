@@ -60,10 +60,14 @@ const storedJob = () => import('@/pages/stored-job.vue');
 const systemTasks = () => import('@/pages/admin/system-tasks.vue');
 const systemTask = () => import('@/pages/system-task.vue');
 const settings = () => import('@/pages/admin/settings.vue');
+const security = () => import('@/pages/admin/security.vue');
 const status = () => import('@/pages/admin/status.vue');
 const todayJobs = () => import('@/pages/admin/today-jobs.vue');
 const summary = () => import('@/pages/admin/summary.vue');
-const resources = () => import('@/pages/admin/resources.vue');
+const compute = () => import('@/pages/admin/compute.vue');
+const memory = () => import('@/pages/admin/memory.vue');
+const network = () => import('@/pages/admin/network.vue');
+const storage = () => import('@/pages/admin/storage.vue');
 const topology = () => import('@/pages/admin/topology.vue');
 const statistics = () => import('@/pages/admin/statistics.vue');
 const hostChanges = () => import('@/pages/admin/host-changes.vue');
@@ -93,6 +97,7 @@ const backupPage = () => import('@/pages/admin/backup.vue');
 
 import TokenStorage from '@/lib/TokenStorage.js';
 import { hasPermission } from '@/lib/permission';
+import { isLogPage, isObservability } from '@/lib/settingsMenu';
 import { ssoSettled } from '@/lib/ssoReturn';
 import axios from 'axios';
 import { getActivePinia } from 'pinia';
@@ -384,6 +389,12 @@ const routes = [
     meta: { permission: 'showSettings' },
   },
   {
+    path: '/settings/security/:tab?',
+    name: '/settings/security',
+    component: security,
+    meta: { permission: 'showSettings' },
+  },
+  {
     path: '/settings/roles',
     name: '/settings/roles',
     component: roles,
@@ -451,9 +462,27 @@ const routes = [
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   {
-    path: '/observability/resources',
-    name: '/observability/resources',
-    component: resources,
+    path: '/observability/compute',
+    name: '/observability/compute',
+    component: compute,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/memory',
+    name: '/observability/memory',
+    component: memory,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/network',
+    name: '/observability/network',
+    component: network,
+    meta: { permission: ['showSettings', 'showObservability'] },
+  },
+  {
+    path: '/observability/storage',
+    name: '/observability/storage',
+    component: storage,
     meta: { permission: ['showSettings', 'showObservability'] },
   },
   {
@@ -618,16 +647,19 @@ router.beforeEach(permissionGuard);
 let appConfigRead = null;
 
 /**
- * Whether the designer is switched off for the instance, read from the server first when the app
- * has not read it yet (a fresh tab opened on /designer).
+ * Whether a part of the app is switched off for the instance, read from the server first when the
+ * app has not read it yet (a fresh tab opened on /designer).
  *
  * Here rather than in the app store : an axios import there closes a chunk loop
  * (app -> vendor -> ace -> app) and the page stays blank.
  *
+ * Args:
+ *   part (string): its switch, in the config and in the store (designerEnabled, observabilityEnabled).
+ *
  * Returns:
  *   Promise<boolean>: true when switched off.
  */
-async function designerSwitchedOffNow() {
+async function switchedOffNow(part) {
   if (!getActivePinia()) return false;
   const store = useAppStore();
   if (!store.appConfigLoaded) {
@@ -636,23 +668,38 @@ async function designerSwitchedOffNow() {
       axios
         .get('/api/v2/app/config')
         .then((res) => {
+          store.observabilityEnabled = res.data?.observabilityEnabled !== false;
           store.designerEnabled = res.data?.designerEnabled !== false;
           store.appConfigLoaded = true;
         })
         .catch(() => {});
     await appConfigRead;
   }
-  return store.designerEnabled === false;
+  return store[part] === false;
 }
-// the designer switched off for the instance, or an address of a section it does not have : for
-// everyone the address leads nowhere, the page not found as any address that does not exist (the
+
+/**
+ * Whether an address leads nowhere : a part switched off for the instance (the observability
+ * pages but its logs, the designer), or a section the designer does not have (/designer/roles : it went to
+ * Settings), or a tab its section does not have (/designer/playbooks/visual).
+ *
+ * Args:
+ *   to (object): the route asked for.
+ *
+ * Returns:
+ *   Promise<boolean>: true when it does.
+ */
+async function leadsNowhere(to) {
+  // (asked for a log too : its title says what the header does)
+  if (isObservability(to.path)) return (await switchedOffNow('observabilityEnabled')) && !isLogPage(to.path);
+  if (to.meta?.permission !== 'showDesigner') return false;
+  return !designerAddressExists(to.params) || (await switchedOffNow('designerEnabled'));
+}
+// such an address, for everyone : the page not found as any address that does not exist (the
 // address kept), the switch read from the server first when this tab has not read it yet (a link
 // or a bookmark straight to /designer)
 router.beforeEach(async (to) => {
-  if (to.meta?.permission !== 'showDesigner') return true;
-  // a section it does not have (/designer/roles : the section went to Settings), or a tab its
-  // section does not have (/designer/playbooks/visual) : not found
-  if (designerAddressExists(to.params) && !(await designerSwitchedOffNow())) return true;
+  if (to.name === '/unknown' || !(await leadsNowhere(to))) return true;
   return {
     name: '/unknown',
     params: { pathMatch: to.path.replace(/^\//, '').split('/') },

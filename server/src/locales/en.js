@@ -79,6 +79,8 @@ export default {
     failedDeliveries: "Failed to read the deliveries",
     failedRepositories: "Failed to read the repositories' history",
     failedSummary: "Failed to read the summary",
+    failedNetwork: "Failed to read the requests",
+    failedStorage: "Failed to measure the folders",
   },
   config: {
     failedGetFormsList: "Failed to get forms list",

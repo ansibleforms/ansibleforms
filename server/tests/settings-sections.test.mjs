@@ -39,6 +39,7 @@ describe("settings sections", () => {
     expect(readableSettingsFields(r).has("mail_password")).toBe(false);
     expect(mayEnvVar(r, "ENABLE_MCP")).toBe(true);
     expect(mayEnvVar(r, "SHOW_DESIGNER")).toBe(false);
+    expect(mayEnvVar(r, "SHOW_OBSERVABILITY")).toBe(false);
   });
 
   test("no part: nothing", () => {

@@ -165,7 +165,8 @@ async function check(runner) {
  *   Promise<object>: its details, as check() returns them.
  *
  * Raises:
- *   BadRequestError: no controller node holds its socket.
+ *   BadRequestError: no controller node holds its socket, or it cannot use its engine (connected
+ *     is true on the error then).
  */
 async function checkSocket(runner) {
   const kind = runner.type === "builder" ? "builder" : "runner";
@@ -180,6 +181,10 @@ async function checkSocket(runner) {
   const info = state.info || {};
   if (info.contract !== undefined && info.contract !== SOCKET_CONTRACT) {
     throw new Errors.BadRequestError(`the ${kind} '${runner.name}' (${info.version}) speaks contract ${info.contract}, this app (${appVersion}) needs contract ${SOCKET_CONTRACT}`);
+  }
+  // connected, but every job would fail : its engine (Docker, Podman, Kubernetes) refuses it
+  if (info.engineError) {
+    throw Object.assign(new Errors.BadRequestError(`the ${kind} '${runner.name}' is connected but cannot use its engine, so no job can run: ${info.engineError}`), { connected: true });
   }
   return {
     id: state.rte_id, version: info.version, contract: info.contract, ansible: info.ansible,

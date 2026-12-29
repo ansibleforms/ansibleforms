@@ -623,6 +623,7 @@ const SCHEMA_MANIFEST = {
     tables: ['groups', 'users', 'tokens', 'credentials', 'ldap', 'jobs', 'job_output',
              'settings', 'repositories', 'schedule', 'audit', 'chat_settings', 'secret_stores', 'runners',
              'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'trace_collectors', 'login_failures', 'token_revocations', 'schema_migrations',
+             'disk_usage', 'folder_usage', 'resource_hours', 'request_hours',
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
              'notification_deliveries',
              'repository_operations',
@@ -667,6 +668,7 @@ const SCHEMA_MANIFEST = {
     // and the worker and several app nodes : the processes on the database, what changed
     // between them, the designer lock, and the node that follows a job
     patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'trace_collectors', 'login_failures', 'token_revocations', 'schema_migrations',
+                              'disk_usage', 'folder_usage', 'resource_hours', 'request_hours',
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'notification_deliveries',
                               'repository_operations',
@@ -1421,6 +1423,17 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("jobs", "abandoned_notified", "tinyint(4)", false, "0"), messages, success, failed);
   const traceMarks = fs.readFileSync(`${__dirname}/../db/create_job_trace_marks_table.sql`);
   await checkPromise(addTable("job_trace_marks", traceMarks.toString()), messages, success, failed);
+  // the disk the app writes to, day by day (Observability > Resources > Storage)
+  const diskUsage = fs.readFileSync(`${__dirname}/../db/create_disk_usage_table.sql`);
+  await checkPromise(addTable("disk_usage", diskUsage.toString()), messages, success, failed);
+  // and its persistent folders
+  const folderUsage = fs.readFileSync(`${__dirname}/../db/create_folder_usage_table.sql`);
+  await checkPromise(addTable("folder_usage", folderUsage.toString()), messages, success, failed);
+  // the processor, the memory and the requests, hour by hour (Observability > Resources)
+  const resourceHours = fs.readFileSync(`${__dirname}/../db/create_resource_hours_table.sql`);
+  await checkPromise(addTable("resource_hours", resourceHours.toString()), messages, success, failed);
+  const requestHours = fs.readFileSync(`${__dirname}/../db/create_request_hours_table.sql`);
+  await checkPromise(addTable("request_hours", requestHours.toString()), messages, success, failed);
   // the collectors each job's trace is sent to (Connections > Tracing)
   const traceCollectors = fs.readFileSync(`${__dirname}/../db/create_trace_collectors_table.sql`);
   await checkPromise(addTable("trace_collectors", traceCollectors.toString()), messages, success, failed);

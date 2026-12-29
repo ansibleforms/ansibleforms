@@ -83,6 +83,8 @@ export default {
     failedDeliveries: "Nie udało się odczytać wysyłek",
     failedRepositories: "Nie udało się odczytać historii repozytoriów",
     failedSummary: "Nie udało się odczytać podsumowania",
+    failedNetwork: "Nie udało się odczytać żądań",
+    failedStorage: "Nie udało się zmierzyć folderów",
   },
   config: {
     failedGetFormsList: "Nie udało się pobrać listy formularzy",

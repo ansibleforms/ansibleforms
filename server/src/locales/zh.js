@@ -76,6 +76,8 @@ export default {
     failedDeliveries: "读取发送记录失败",
     failedRepositories: "读取仓库历史记录失败",
     failedSummary: "读取摘要失败",
+    failedNetwork: "读取请求失败",
+    failedStorage: "测量文件夹失败",
   },
   config: {
     failedGetFormsList: "获取表单列表失败",

@@ -82,6 +82,8 @@ export default {
     failedDeliveries: "Kan de verzendingen niet lezen",
     failedRepositories: "Kan de geschiedenis van de repositories niet lezen",
     failedSummary: "Kan de samenvatting niet lezen",
+    failedNetwork: "Kan de verzoeken niet lezen",
+    failedStorage: "Kan de mappen niet meten",
   },
   config: {
     failedGetFormsList: "Kan formulierlijst niet ophalen",

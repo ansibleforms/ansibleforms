@@ -66,6 +66,7 @@ const SETTINGS_LISTS = [
   'backups',
   'labels',
   'builders',
+  'storage',
 ];
 // the lists whose own address takes a word after it (their route's :tab?) : a record's address
 // only when that word is one of its records' (a disclaimer's number, a backup's 14 digits) ;
@@ -221,6 +222,7 @@ function logFilters(locale) {
 }
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
+  security: ['search', SAVE],
   status: ['search', 'refreshStatus'],
   'observability/jobs': ['period:jobs', 'search', 'refreshStatus'],
   summary: ['period:jobs', 'search', 'refreshStatus'],
@@ -262,6 +264,10 @@ const SETTINGS_SHAPES = {
   'observability/builders': { shape: 'usage', list: 'builder-hours', bare: true },
   // the server log : its lines, each its number in the grey column (pages/logs.vue)
   'server-log': { shape: 'log', count: 60 },
+  // now, today and their last days (AppUsageHistory)
+  compute: { shape: 'usage', list: 'compute', bare: true },
+  memory: { shape: 'usage', list: 'memory', bare: true },
+  network: { shape: 'usage', list: 'network', bare: true },
 };
 
 /**
@@ -334,6 +340,8 @@ function settingsPage(words, path, section, t, locale) {
       buttons: page === 'audit-log' ? AUDIT_BUTTONS : listControls(page),
       // the audit log's filters, at the row's left (af-filter-group)
       filters: page === 'audit-log' ? AUDIT_FILTERS : null,
+      // the Storage page's figures and its chart, above its table
+      above: page === 'storage' ? [{ shape: 'figures', count: 4, bars: true }, { shape: 'days' }] : null,
       // its own columns, as many rows as it had (lib/listSkeleton.js)
       parts: [listTable(page)],
     };
@@ -363,7 +371,7 @@ function settingsPage(words, path, section, t, locale) {
     tabs,
     tabItems: tabs ? tabItems : null,
     tabActive: Math.max(0, openAt),
-    buttons: tabList || SETTINGS_CONTROLS[page] || null,
+    buttons: tabList || SETTINGS_CONTROLS[page] || listControls(page),
     // the server log's day and search, at the row's left
     filters: !tabList && page === 'server-log' ? logFilters(typeof locale === 'string' ? locale : locale?.value) : null,
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],
@@ -552,8 +560,8 @@ function designerSection(words, section, t, locale, shape) {
 }
 
 /**
- * A form's title line (pages/form.vue) : its search, its star, Show extravars and Load from store
- * when the user's options give them, Reload.
+ * A form's title line (pages/form.vue) : its search, its star, History, Reload, and
+ * Extravars and Load from store when the user's options give them.
  *
  * Args:
  *   options (object): the user's role options.
@@ -565,6 +573,7 @@ export function formButtons(options) {
   return [
     'search',
     'favourite',
+    'history',
     ...(options?.showExtraVars ? ['showExtravars'] : []),
     'reloadForm',
     ...(options?.allowStoredJobs ? ['loadFromStore'] : []),
@@ -847,7 +856,7 @@ function addressLook(path, { t, te, locale }, options) {
       frame: 'form',
       // the form's title has no icon of its own (pages/form.vue)
       crumbs: [forms, { title: null, icon: null }],
-      // its search, its star, Show extravars, Reload, Load from store (pages/form.vue), those the
+      // its search, its star, History, Extravars, Reload, Load from store (pages/form.vue), those the
       // user's options give
       buttons: formButtons(options),
       parts: [{ shape: 'form', count: 5, wide: true }],

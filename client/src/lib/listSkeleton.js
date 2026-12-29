@@ -480,6 +480,45 @@ export const LIST_COLUMNS = {
     { width: 125, head: 54, kind: 'pill', cell: 91 },
     { kind: 'spacer' },
   ],
+  // Time, Average, Highest, Highest At, Time Above 90%, - (the Resources pages with one node)
+  compute: [
+    { width: 242, head: 33, cell: 207, keep: true },
+    { width: 122, head: 71, cell: 46, align: 'end', keep: true },
+    { width: 138, head: 67, cell: 46, align: 'end', keep: true },
+    { width: 246, head: 92, cell: 207, keep: true },
+    { width: 194, head: 133, cell: 19, align: 'end', keep: true },
+    { kind: 'spacer' },
+  ],
+  // the same, AnsibleForms Share last
+  memory: [
+    { width: 242, head: 33, cell: 207, keep: true },
+    { width: 122, head: 71, cell: 56, align: 'end', keep: true },
+    { width: 138, head: 67, cell: 56, align: 'end', keep: true },
+    { width: 246, head: 92, cell: 207, keep: true },
+    { width: 239, head: 178, cell: 30, align: 'end', keep: true },
+    { kind: 'spacer' },
+  ],
+  // Time, Path Or Host, Direction, Requests, Failed, Average Time, -
+  network: [
+    { width: 242, head: 33, cell: 207, keep: true },
+    { width: 420, head: 114, cell: 260 },
+    { width: 135, head: 84, cell: 66, keep: true },
+    { width: 132, head: 81, cell: 30, align: 'end', keep: true },
+    { width: 114, head: 53, cell: 12, align: 'end', keep: true },
+    { width: 185, head: 114, cell: 40, align: 'end', keep: true },
+    { kind: 'spacer' },
+  ],
+  // Last Change, Folder, Size, Share Of Disk, Free Space, Files, Path, -
+  storage: [
+    { width: 246, head: 88, cell: 207, keep: true },
+    { width: 190, head: 50, cell: 90 },
+    { width: 110, head: 32, cell: 70, align: 'end', keep: true },
+    { width: 142, head: 98, cell: 45, align: 'end', keep: true },
+    { width: 128, head: 84, cell: 75, align: 'end', keep: true },
+    { width: 84, head: 34, cell: 30, align: 'end', keep: true },
+    { width: 420, head: 32, cell: 380 },
+    { kind: 'spacer' },
+  ],
   // -, Host Entry, -, -
   'ssh/known-hosts': [
     { width: 44, kind: 'check' },

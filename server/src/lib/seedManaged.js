@@ -23,8 +23,8 @@ const SECTION_FIELDS = Object.fromEntries(Object.entries(APPEARANCE_SECTIONS).ma
 // file each (lib/repoObjects/defaults.js, logo.js, icon.js, name.js, links.js)
 export const APPEARANCE_FIELDS = Object.values(SECTION_FIELDS).flat();
 
-// the two that are environment settings, by their variable
-export const APPEARANCE_ENV = { DEFAULT_LANGUAGE: "default_language", SHOW_DESIGNER: "show_designer" };
+// the ones that are environment settings, by their variable
+export const APPEARANCE_ENV = { DEFAULT_LANGUAGE: "default_language", SHOW_OBSERVABILITY: "show_observability", SHOW_DESIGNER: "show_designer" };
 
 // the MCP server's settings (Settings > Connections > MCP : its switch and its options), by their
 // variable : the MCP type's (lib/repoObjects/mcp.js) and the seed's mcp section, each a field

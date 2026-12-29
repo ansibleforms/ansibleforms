@@ -84,6 +84,8 @@ export default {
     failedDeliveries: "Échec de la lecture des envois",
     failedRepositories: "Échec de la lecture de l'historique des dépôts",
     failedSummary: "Échec de la lecture du résumé",
+    failedNetwork: "Échec de la lecture des requêtes",
+    failedStorage: "Échec de la mesure des dossiers",
   },
   config: {
     failedGetFormsList: "Echec de la recuperation de la liste des formulaires",

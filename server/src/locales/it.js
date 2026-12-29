@@ -79,6 +79,8 @@ export default {
     failedDeliveries: "Impossibile leggere gli invii",
     failedRepositories: "Impossibile leggere la cronologia dei repository",
     failedSummary: "Lettura del riepilogo non riuscita",
+    failedNetwork: "Impossibile leggere le richieste",
+    failedStorage: "Impossibile misurare le cartelle",
   },
   config: {
     failedGetFormsList: "Impossibile ottenere l'elenco dei moduli",
