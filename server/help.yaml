@@ -2179,8 +2179,24 @@
   - name: MASK_EXTRAVARS_REGEX
     type: string
     allowed: an escaped regular expression
-    short: Extravars to mask (regex)
-    hint: Extravars whose name matches this regex are masked in job output.
+    multiple: pattern
+    choices:
+    - name: password
+      description: A password, on by default
+    - name: secret
+      description: A secret, on by default
+    - name: token
+      description: A token, on by default
+    - name: passphrase
+      description: The passphrase of a key
+    - name: credential
+      description: A credential
+    - name: private_key
+      description: A private key
+    - name: api_key
+      description: The key of an API
+    short: Extravars to mask
+    hint: Extravars whose name contains one of these are masked in job output.
     default: "password|secret|token"
     description: |
       When you have sensitive extravars, such as passwords, tokens, keys, credentials, you do not want these to be shown in clear text in the extravars section of a job.  

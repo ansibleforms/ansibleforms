@@ -4,7 +4,10 @@
 /*  A dropdown whose options are ticked, All first : a setting    */
 /*  that is a list of names (lib/pickList.js). It says All, None  */
 /*  or the names picked ; nothing is written but the value, a     */
-/*  text, so it saves as any field.                               */
+/*  text, so it saves as any field. With pattern, the value is a  */
+/*  regular expression and the names its alternatives (password|  */
+/*  secret) : no All, one always stays ticked (an empty pattern   */
+/*  is the default again), and others can be typed and added.     */
 /*                                                                */
 /*  @props:                                                       */
 /*      options: Array - the names offered                        */
@@ -12,12 +15,13 @@
 /*      help: String - the line under it                          */
 /*      icon: String - the icon on its left                       */
 /*      disabled: Boolean - shown, but not to change              */
+/*      pattern: Boolean - the names of a regular expression      */
 /*  @model: the value ('' : all, none, or the names with commas)  */
 /*                                                                */
 /******************************************************************/
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { pickedOf, valueOfPicked } from '@/lib/pickList';
+import { isPart, partsOf, pickedOf, valueOfPicked } from '@/lib/pickList';
 
 const props = defineProps({
   options: { type: Array, required: true },
@@ -25,15 +29,18 @@ const props = defineProps({
   help: { type: String, default: '' },
   icon: { type: String, default: 'list-check' },
   disabled: { type: Boolean, default: false },
+  pattern: { type: Boolean, default: false },
 });
 const model = defineModel({ type: String, default: '' });
 
 const { t } = useI18n();
 
-const picked = computed(() => pickedOf(model.value, props.options));
-const all = computed(() => props.options.every((o) => picked.value.includes(o)));
+const picked = computed(() => (props.pattern ? partsOf(model.value) : pickedOf(model.value, props.options)));
+const all = computed(() => !props.pattern && props.options.every((o) => picked.value.includes(o)));
+// the names unticked here that are not among the options : they stay, to tick again
+const own = ref([]);
 // one written by hand is offered too, so it can be unticked
-const offered = computed(() => [...new Set([...props.options, ...picked.value])]);
+const offered = computed(() => [...new Set([...props.options, ...picked.value, ...own.value])]);
 const text = computed(() => {
   if (all.value) return t('settings.settingsPage.pickAll');
   return picked.value.join(', ') || t('settings.settingsPage.pickNone');
@@ -48,7 +55,20 @@ const text = computed(() => {
  */
 function pick(name, on) {
   const next = offered.value.filter((o) => (o === name ? on : picked.value.includes(o)));
-  model.value = valueOfPicked(next, props.options);
+  if (!props.options.includes(name)) own.value = [...new Set([...own.value, name])];
+  model.value = props.pattern ? next.join('|') : valueOfPicked(next, props.options);
+}
+
+// ─── a name of one's own ──────────────────────────────────────────────────────
+const typed = ref('');
+
+/**
+ * Adds what was typed, ticked.
+ */
+function add() {
+  if (!isPart(typed.value.trim())) return;
+  model.value = [...new Set([...picked.value, ...partsOf(typed.value.trim())])].join('|');
+  typed.value = '';
 }
 </script>
 <template>
@@ -71,7 +91,7 @@ function pick(name, on) {
         {{ text }}
       </button>
       <ul class="dropdown-menu w-100">
-        <li>
+        <li v-if="!pattern">
           <label class="dropdown-item d-flex align-items-center gap-2">
             <input
               type="checkbox"
@@ -83,18 +103,36 @@ function pick(name, on) {
             {{ t('settings.settingsPage.pickAll') }}
           </label>
         </li>
-        <li><hr class="dropdown-divider my-1" /></li>
+        <li v-if="!pattern"><hr class="dropdown-divider my-1" /></li>
         <li v-for="name in offered" :key="name">
           <label class="dropdown-item d-flex align-items-center gap-2">
             <input
               type="checkbox"
               class="form-check-input mt-0"
               :checked="picked.includes(name)"
+              :disabled="pattern && picked.length === 1 && picked[0] === name"
               @change="pick(name, $event.target.checked)"
             />
             {{ name }}
           </label>
         </li>
+        <!-- a name of one's own, and its button on its own line under it -->
+        <template v-if="pattern">
+          <li><hr class="dropdown-divider my-1" /></li>
+          <li class="px-3 py-1">
+            <input
+              v-model="typed"
+              type="text"
+              class="form-control"
+              :placeholder="t('settings.settingsPage.pickOther')"
+              :aria-label="t('settings.settingsPage.pickOther')"
+              @keydown.enter.prevent="add"
+            />
+            <BsButton icon="plus" cssClass="mt-2" :disabled="!isPart(typed.trim())" @click="add">
+              {{ t('settings.settingsPage.pickAdd') }}
+            </BsButton>
+          </li>
+        </template>
       </ul>
     </div>
     <div v-if="help" class="form-text">{{ help }}</div>

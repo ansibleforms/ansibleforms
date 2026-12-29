@@ -2867,6 +2867,8 @@ export default {
       envGroupExpressions: '表达式',
       pickAll: '全部',
       pickNone: '无',
+      pickOther: '其他名称',
+      pickAdd: '添加名称',
       envGroupLimits: '限制',
       envGroupSecrets: '机密',
       envGroupGit: 'Git',

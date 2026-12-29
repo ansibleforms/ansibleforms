@@ -3066,6 +3066,8 @@ export default {
       envGroupExpressions: 'Expressions',
       pickAll: 'Tots',
       pickNone: 'Cap',
+      pickOther: 'Un altre nom',
+      pickAdd: 'Afegeix un nom',
       envGroupLimits: 'Límits',
       envGroupSecrets: 'Secrets',
       envGroupGit: 'Git',

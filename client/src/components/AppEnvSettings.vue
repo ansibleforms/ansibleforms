@@ -455,6 +455,7 @@ onMounted(async () => {
                   <BsPickList
                     v-if="e.pick && !e.secret"
                     :options="e.pick"
+                    :pattern="e.pickPattern"
                     :icon="envEditable(e) ? undefined : e.editable === 'refused' ? 'lock' : 'shield-halved'"
                     :label="e.short || e.name"
                     :help="envHelp(e)"

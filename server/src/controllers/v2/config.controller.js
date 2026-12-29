@@ -439,6 +439,8 @@ const env = async function(req,res){
       item.allowed = x.allowed || null
       // a list of some of its choices : ticked in a dropdown (the client's BsPickList)
       item.pick = x.multiple ? x.choices.map((choice) => choice.name) : null
+      // the choices are the alternatives of a regular expression, and others can be added
+      item.pickPattern = x.multiple === 'pattern'
       // the documented default, kept separate from item.value : for an unset variable
       // the two are the same, but for one that IS set the default is still worth showing
       item.default = x.default ?? null

@@ -3005,6 +3005,8 @@ export default {
       envGroupExpressions: 'Ausdrücke',
       pickAll: 'Alle',
       pickNone: 'Keine',
+      pickOther: 'Anderer Name',
+      pickAdd: 'Name hinzufügen',
       envGroupLimits: 'Grenzen',
       envGroupSecrets: 'Geheimnisse',
       envGroupGit: 'Git',

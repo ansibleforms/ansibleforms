@@ -2935,6 +2935,8 @@ export default {
       envGroupExpressions: 'Expressions',
       pickAll: 'All',
       pickNone: 'None',
+      pickOther: 'Another name',
+      pickAdd: 'Add name',
       envGroupLimits: 'Limits',
       envGroupSecrets: 'Secrets',
       envGroupGit: 'Git',

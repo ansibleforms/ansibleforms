@@ -2928,6 +2928,8 @@ export default {
       envGroupExpressions: '式',
       pickAll: 'すべて',
       pickNone: 'なし',
+      pickOther: '別の名前',
+      pickAdd: '名前を追加',
       envGroupLimits: '制限',
       envGroupSecrets: 'シークレット',
       envGroupGit: 'Git',
