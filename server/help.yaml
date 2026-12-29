@@ -363,8 +363,8 @@
     version: 4.0.3
     type: string
     allowed: a valid directory path
-    short: Form backups folder
-    hint: The folder the forms backups are written to.
+    short: Config and forms backups folder
+    hint: The folder for the copies of config.yaml and the forms made before a change.
     default: "%PERSISTENT_FOLDER%/forms_backups"
     description: | 
       When backups are made, they end up in this path    
@@ -372,8 +372,8 @@
     version: 4.0.3
     type: number
     allowed: a whole number where 0 disables the cleanup
-    short: Form backups kept (days)
-    hint: The copies of the forms and configuration made before a change. 0 keeps them all.
+    short: Config and forms backups kept (days)
+    hint: The copies of config.yaml and the forms made before a change. 0 keeps them all.
     default: "60"
     description: |
       When backups are made, they are kept for this many days before being removed.
