@@ -1187,7 +1187,7 @@
       "get": {
         "tags": ["log"],
         "summary": "Get application log",
-        "description": "Returns the last N lines of a day's application log file (today by default), unzipping a past day's .gz. A day without a file answers an empty log with the header X-Log-Missing: true.",
+        "description": "Returns the last N lines of a day's application log file (today by default), unzipping a past day's .gz. With from or to, the last N lines of those days' logs as one. A day without a file answers an empty log with the header X-Log-Missing: true.",
         "security": [ { "bearerAuth": [] } ],
         "parameters": [
           {
@@ -1207,6 +1207,24 @@
               "type": "string",
               "format": "date"
             }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "The first day of several, YYYY-MM-DD, instead of date; the oldest when only to is given",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "The last day of several, YYYY-MM-DD, instead of date; the newest when only from is given",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "hour",
+            "in": "query",
+            "description": "Only the entries of this hour (the log's clock), with the same day as from and to",
+            "schema": { "type": "integer", "minimum": 0, "maximum": 23 }
           }
         ],
         "responses": {
@@ -1218,8 +1236,12 @@
                 "schema": { "type": "string", "enum": ["true"] }
               },
               "X-Log-Date": {
-                "description": "The day read, YYYY-MM-DD: the server's today when no date was asked",
+                "description": "The day read, YYYY-MM-DD: the server's today when no date was asked, the newest day with a file for several",
                 "schema": { "type": "string", "format": "date" }
+              },
+              "X-Log-Timezone": {
+                "description": "The time zone the log's times are written in (LOG_TZ), an IANA name",
+                "schema": { "type": "string" }
               }
             },
             "content": {
@@ -1231,7 +1253,7 @@
               }
             }
           },
-          "400": { "description": "The date is not a real day written as YYYY-MM-DD" },
+          "400": { "description": "The date is not a real day written as YYYY-MM-DD, or the hour is none of a single day" },
           "500": { "description": "Failed to get log" }
         }
       }
@@ -1261,6 +1283,50 @@
             }
           },
           "500": { "description": "Failed to get log" }
+        }
+      }
+    },
+    "/log/summary": {
+      "get": {
+        "tags": ["log"],
+        "summary": "What the server log of some days comes to, by hour",
+        "description": "The entries by level: errors (emergency, alert and critical too), warnings, deprecated and others. The times are the server's own, without a zone.",
+        "security": [ { "bearerAuth": [] } ],
+        "parameters": [
+          { "name": "from", "in": "query", "required": true, "description": "Where they start, YYYY-MM-DDTHH:mm: that whole day", "schema": { "type": "string" } },
+          { "name": "to", "in": "query", "description": "Where they end, YYYY-MM-DDTHH:mm: now without it", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": { "type": "string" },
+                    "since": { "type": "string", "nullable": true, "description": "The oldest day kept" },
+                    "hours": {
+                      "type": "array",
+                      "description": "The hours with an entry",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": { "type": "string" },
+                          "errors": { "type": "integer" },
+                          "warnings": { "type": "integer" },
+                          "deprecated": { "type": "integer" },
+                          "others": { "type": "integer" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "A time that is none" },
+          "500": { "description": "It could not be read" }
         }
       }
     },
@@ -3132,7 +3198,7 @@
         "security": [ { "bearerAuth": [] } ],
         "tags": ["job"],
         "summary": "A form's usual time, success rate and last runs",
-        "description": "For the History button of a form. usual is the median of its last 50 successful runs, in seconds, without the time they were paused or waited for an approval ; null while no run can tell. runs and succeeded count every user's runs of the days jobs are kept (days, the job retention ; 0 for ever) ; last holds the last 5 the caller may see, none for a role without showJobs. Dry runs are not counted.",
+        "description": "For the History button of a form. usual is the median of its last 50 successful runs, in seconds, without the time they were paused or waited for a runner or an approval ; null while no run can tell. runs and succeeded count every user's runs of the days jobs are kept (days, the job retention ; 0 for ever) ; last holds the last 5 the caller may see, none for a role without showJobs. Dry runs are not counted.",
         "parameters": [ { "name": "form", "in": "query", "required": true, "schema": { "type": "string" }, "description": "The form's name" } ],
         "responses": {
           "200": { "description": "{ usual: number|null, days: number, runs: number, succeeded: number, last: object[] }" },
@@ -7465,7 +7531,7 @@
           "audit"
         ],
         "summary": "Search the audit trail",
-        "description": "Newest first unless sorted. Every filter is optional and exact, except target, which matches a substring. Requires settings access.",
+        "description": "Newest first unless sorted. Every filter is optional and exact, except target, which matches a substring, and search, which looks in every column. Requires settings access.",
         "security": [
           {
             "bearerAuth": []
@@ -7512,6 +7578,41 @@
                 "failure"
               ]
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Words looked for in every column (time, actor, action, target, outcome, IP): an entry has each of them somewhere"
+          },
+          {
+            "name": "meanings",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What the words of search stand for in the caller's language, as JSON: per word, its actions (or actionsExcept) and outcomes, space separated, and system. Without it, a word is looked for in the stored action and outcome"
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            },
+            "description": "The time zone the times are searched in, an IANA name"
+          },
+          {
+            "name": "dateFormat",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY", "DD.MM.YYYY"],
+              "default": "YYYY-MM-DD"
+            },
+            "description": "The date format the times are searched in"
           },
           {
             "name": "from",
@@ -7700,6 +7801,50 @@
           "500": {
             "description": "Failed to read the audit trail"
           }
+        }
+      }
+    },
+    "/audit/summary": {
+      "get": {
+        "tags": ["audit"],
+        "summary": "What the audit trail of a period comes to, by hour",
+        "description": "The entries by outcome, and how many users they are of. Requires settings access.",
+        "security": [ { "bearerAuth": [] } ],
+        "parameters": [
+          { "name": "from", "in": "query", "description": "The period's start: 30 days ago without it, a year ago at most", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "to", "in": "query", "description": "The period's end: now without it", "schema": { "type": "string", "format": "date-time" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": { "type": "string" },
+                    "since": { "type": "string", "nullable": true, "description": "Everything after it is kept" },
+                    "hours": {
+                      "type": "array",
+                      "description": "The hours with an entry",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": { "type": "string" },
+                          "success": { "type": "integer" },
+                          "failure": { "type": "integer" },
+                          "denied": { "type": "integer" }
+                        }
+                      }
+                    },
+                    "users": { "type": "integer", "description": "How many different users" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "A time that is none" },
+          "500": { "description": "It could not be read" }
         }
       }
     },

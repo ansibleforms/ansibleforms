@@ -120,7 +120,7 @@ export function oneTimeRunOf(data, caller = "api") {
   if (flag !== null || runAt) {
     if (!warned.has(caller)) {
       warned.add(caller);
-      logger.warning(`A schedule was sent one_time_run as a yes or no${runAt ? " with run_at" : ""} (${caller}), deprecated since 7.8.0 and removed in 8: send one_time_run with the moment of the run instead (an ISO 8601 time with its offset or Z)`);
+      logger.deprecated(`A schedule was sent one_time_run as a yes or no${runAt ? " with run_at" : ""} (${caller}), deprecated since 7.8.0 and removed in 8: send one_time_run with the moment of the run instead (an ISO 8601 time with its offset or Z)`);
     }
   }
   if (flag === true) {

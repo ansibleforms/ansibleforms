@@ -75,6 +75,48 @@ beforeEach(() => {
   oldest = null;
 });
 
+describe("the search", () => {
+  const whereOf = (filter) => Audit.where(filter);
+
+  test("each word is in one of the columns, the page saying what it means", () => {
+    const meanings = JSON.stringify({ updated: { actions: "runner.update user.update", outcomes: "" }, rte: { actions: "", outcomes: "" } });
+    const { where, vars } = whereOf({ search: "updated rte", meanings });
+    expect(where).toHaveLength(2);
+    expect(where[0]).toContain("action IN (?,?)");
+    expect(vars).toEqual(["%updated%", "%updated%", "%updated%", "runner.update", "user.update", "%rte%", "%rte%", "%rte%"]);
+    expect(where[1]).not.toContain("action");
+  });
+
+  test("a word nobody explained is looked for as it is stored", () => {
+    const { where } = whereOf({ search: "login", meanings: "not json" });
+    expect(where[0]).toContain("action LIKE ?");
+    expect(where[0]).toContain("outcome LIKE ?");
+  });
+
+  test("the actions it is not in, who did it when nobody did, an id", () => {
+    const { where, vars } = whereOf({ search: "e #42", meanings: JSON.stringify({ e: { actionsExcept: "auth.login", system: true } }) });
+    expect(where[0]).toContain("action NOT IN (?)");
+    expect(where[0]).toContain("actor IS NULL");
+    expect(where[1]).toContain("target = ?");
+    expect(vars).toContain("42");
+  });
+
+  test("a time on the page's clock, in its format", () => {
+    const { where, vars } = whereOf({ search: "27/12/2026", timezone: "Asia/Tokyo", dateFormat: "DD/MM/YYYY" });
+    expect(where[0]).toContain("DATE_FORMAT(");
+    expect(vars.slice(-4)).toEqual(["Asia/Tokyo", "+09:00", "%d/%m/%Y %H:%i:%s", "%27/12/2026%"]);
+    // no such zone or format : UTC, ISO
+    expect(whereOf({ search: "04:02", timezone: "x'--", dateFormat: "x" }).vars.slice(-4)).toEqual(["UTC", "+00:00", "%Y-%m-%d %H:%i:%s", "%04:02%"]);
+  });
+
+  test("its own % and _ are letters, and nothing typed reaches the statement", () => {
+    const { where, vars } = whereOf({ search: "50%_' OR" });
+    expect(vars[0]).toBe("%50\\%\\_'%");
+    expect(where.join(" ")).not.toContain("50");
+    expect(whereOf({ search: "   " }).where).toEqual([]);
+  });
+});
+
 describe("the period", () => {
   test("is [from, to) on created_at, both as zone-less UTC values", async () => {
     await Audit.find({ from: "2026-10-31T23:00:00.000Z", to: "2026-11-30T23:00:00.000Z" });

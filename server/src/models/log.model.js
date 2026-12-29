@@ -166,6 +166,88 @@ Log.find = async function (lines, date = Log.today()) {
 };
 
 /**
+ * The days of a range that have a log file, the oldest first.
+ *
+ * Args:
+ *   from (string): the first day, YYYY-MM-DD ; '' for no first one.
+ *   to (string): the last day ; '' for no last one.
+ *
+ * Returns:
+ *   Promise<string[]>: the days.
+ *
+ * Raises:
+ *   Error: LOG_PATH could not be read.
+ */
+Log.datesIn = async function (from, to) {
+  return (await Log.dates()).filter((day) => (!from || day >= from) && (!to || day <= to)).reverse();
+};
+
+// the last lines of the days past, kept : the page following today over several days reads them
+// again every 2 seconds, and they do not change. By file : { stamp, lines (asked), text }
+const tails = new Map();
+const MAX_TAILS = 100;
+
+/**
+ * The last lines of a day's log ; a day past's, read once while its file is the same.
+ *
+ * Args:
+ *   lines (number): how many.
+ *   day (string): the day, YYYY-MM-DD.
+ *
+ * Returns:
+ *   Promise<string>: the lines, each ended by a newline ; '' for none, or a day without a file.
+ *
+ * Raises:
+ *   Error: the file could not be read.
+ */
+async function tailOf(lines, day) {
+  const file = Log.fileFor(day);
+  if (!file) return '';
+  const { size, mtimeMs } = await fs.promises.stat(file);
+  const stamp = `${size}/${mtimeMs}`;
+  const kept = tails.get(file);
+  if (kept?.stamp === stamp && kept.lines >= lines) {
+    return kept.text.split('\n').slice(-lines - 1).join('\n');
+  }
+  const read = (await Log.find(lines, day)) || '';
+  const text = read && !read.endsWith('\n') ? read + '\n' : read;
+  if (day < Log.today()) {
+    // the oldest one kept makes room
+    tails.delete(file);
+    if (tails.size >= MAX_TAILS) tails.delete(tails.keys().next().value);
+    tails.set(file, { stamp, lines, text });
+  }
+  return text;
+}
+
+/**
+ * The last lines of the logs of several days, as one : read from the newest day back, only as far
+ * as it takes to have them.
+ *
+ * Args:
+ *   lines (number): how many of their last lines.
+ *   days (string[]): the days, the oldest first (Log.datesIn).
+ *
+ * Returns:
+ *   Promise<string>: the lines, the oldest first.
+ *
+ * Raises:
+ *   Error: a file could not be read.
+ */
+Log.findAcross = async function (lines, days) {
+  const parts = [];
+  let left = lines;
+  for (const day of [...days].reverse()) {
+    if (left <= 0) break;
+    const text = await tailOf(left, day);
+    if (!text) continue;
+    parts.unshift(text);
+    left -= text.split('\n').length - 1;
+  }
+  return parts.join('');
+};
+
+/**
  * The file of a day to download : its plain log, else its zipped one (sent as it is).
  *
  * Args:

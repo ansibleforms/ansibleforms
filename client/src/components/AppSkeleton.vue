@@ -876,17 +876,6 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
       </div>
     </div>
     <!-- code : a gutter of line numbers, the lines indented as yaml nests -->
-    <!-- a log (the server log) : its lines as the page draws them, each its number at the right of
-         the grey column, its text after it (pages/logs.vue) -->
-    <div v-else-if="shape === 'log'" class="af-sk-log">
-      <div v-for="i in count" :key="i" class="af-sk-log-line">
-        <!-- its number : as wide as its digits (1 to 9, then 10 ...) -->
-        <div class="af-line-no af-sk-log-no">
-          <span class="af-sk af-sk-log-number" :style="{ width: `${String(i).length * 0.5}rem` }"></span>
-        </div>
-        <div class="af-sk af-sk-mono" :style="{ width: `calc(${share(i * 5)} * 0.55)` }"></div>
-      </div>
-    </div>
     <div v-else-if="shape === 'editor'" class="af-sk-editor af-sk-lines">
       <div v-for="i in count" :key="i" class="af-sk-code">
         <div class="af-sk-gutter"><div class="af-sk af-sk-number"></div></div>
@@ -1596,44 +1585,6 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   padding: 0 1rem;
   border-bottom: 1px solid var(--bs-border-color);
   background: var(--bs-tertiary-bg);
-}
-/* a log's lines (pages/logs.vue) : 24px each, the number's grey column 40px at the card's left
-   edge, the text 16px after it ; straight in a card's body, its padding taken back as the log's
-   (#scroller) */
-.af-sk-log-line {
-  display: flex;
-  align-items: center;
-  height: 1.5rem;
-}
-.af-sk-log-no {
-  flex: 0 0 40px;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 0.25rem;
-  margin-right: 1rem;
-}
-:global(.card-body:has(.af-skeleton-log)) {
-  position: relative;
-}
-/* the log's room : the whole card body, its padding included, to its bottom whatever the window's
-   height (its lines cut there, as a long log's) */
-:global(.af-skeleton.af-skeleton-log) {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-/* a line's number : a grey a step darker than its column's, so it shows on it */
-.af-sk-log-number {
-  height: 0.6rem;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--bs-secondary-color) 30%, var(--bs-secondary-bg)) 0%,
-    color-mix(in srgb, var(--bs-secondary-color) 15%, var(--bs-secondary-bg)) 40%,
-    color-mix(in srgb, var(--bs-secondary-color) 30%, var(--bs-secondary-bg)) 80%
-  );
-  background-size: 300% 100%;
 }
 /* a select's placeholder : its choices in one grid cell, so the box is as wide as the longest */
 .af-sk-select {

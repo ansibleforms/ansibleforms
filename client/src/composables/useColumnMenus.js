@@ -23,7 +23,6 @@ import { filterKind, isFiltered, noFilter, passes, valueOf } from '@/lib/columnF
  *     htmlOf: (row, col) => its markup, for a column that has some : a value that is a pill in the table is
  *       the same pill in the menu.
  *     onSorted: () => called when the order changed (a table the server sorts).
- *     sortKey, sortDir (Ref): the order, for a page that holds it itself ; its own by default.
  *   A column whose rows the server filters says its menu itself, col.menu : { kind, filtered,
  *   filter, values, chosen, onFilter(filter), onChoose(value) }, as AppColumnMenu takes them.
  *
@@ -34,16 +33,10 @@ import { filterKind, isFiltered, noFilter, passes, valueOf } from '@/lib/columnF
  *     headOf(col): the attributes of a column's <th> ; menu: the props and handlers of
  *     AppColumnMenu, null while none is open ; filterRows(rows): the rows every filter keeps.
  */
-export function useColumnMenus({
-  columns,
-  rows,
-  textOf,
-  htmlOf = () => '',
-  onSorted = () => {},
-  sortKey = ref(null),
-  sortDir = ref(1),
-}) {
+export function useColumnMenus({ columns, rows, textOf, htmlOf = () => '', onSorted = () => {} }) {
   const { t } = useI18n();
+  const sortKey = ref(null);
+  const sortDir = ref(1);
   const filters = ref({});
   // the column whose menu is open and its header, which the menu hangs from
   const open = ref(null);

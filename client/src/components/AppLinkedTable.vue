@@ -54,7 +54,8 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useCellPopovers } from '@/composables/useCellPopovers';
 import { useColumnMenus } from '@/composables/useColumnMenus';
-import { csvCell, isSortable, compareRows } from '@/lib/dataTable';
+import { saveCsv } from '@/lib/csvFile';
+import { isSortable, compareRows } from '@/lib/dataTable';
 import { cellText } from '@/lib/recordSearch';
 import { EMPTY_CELL, orEmpty } from '@/lib/tableCells';
 import BsSearch from './BsSearch.vue';
@@ -188,17 +189,12 @@ function selectAll() {
  */
 function exportCsv() {
   const cols = shownColumns.value;
-  const lines = [cols.map((c) => csvCell(c.label)).join(',')];
   const rows = selectedRows.value.length ? selectedRows.value : filteredRows.value;
-  for (const row of rows) lines.push(cols.map((c) => csvCell(plain(c, row))).join(','));
-  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${props.exportName || 'export'}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(a.href);
+  saveCsv(
+    props.exportName,
+    cols.map((c) => c.label),
+    rows.map((row) => cols.map((c) => plain(c, row))),
+  );
 }
 
 const router = useRouter();

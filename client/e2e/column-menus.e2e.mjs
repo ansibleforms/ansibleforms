@@ -85,7 +85,7 @@ test('a settings list and the audit log', async ({ page }) => {
   await expect(rows).toHaveCount(await rows.filter({ hasText: /adm/i }).count());
   await page.keyboard.press('Escape');
 
-  // the audit log : the server filters, and the dropdown on the title line follows
+  // the audit log : the server filters
   await page.goto('/observability/audit-log');
   await head(page, 'Outcome').click();
   const read = page.waitForRequest(/\/api\/v2\/audit\?.*outcome=success/);
@@ -97,4 +97,44 @@ test('a settings list and the audit log', async ({ page }) => {
   await head(page, 'Time').click();
   await menu(page).getByRole('button', { name: 'Oldest first' }).click();
   await sorted;
+});
+
+test('the logs : searched in every column, their columns picked, saved as CSV', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/observability/audit-log');
+  const rows = page.locator('.audit-row');
+  await expect(rows.first()).toBeVisible();
+  const search = page.locator('.af-title-controls .af-table-search input');
+  // the action and the outcome in the page's words, the user, all at once
+  await search.fill('Sign-in: admin success');
+  await expect(page.locator('.af-table-count')).not.toContainText('of 0');
+  await expect(rows.filter({ hasNotText: 'Sign-in' })).toHaveCount(0);
+  await expect(rows.first()).toContainText('admin');
+  // the time as it is shown
+  const shown = (await rows.first().locator('td').first().innerText()).trim();
+  await search.fill(shown);
+  await expect(rows.filter({ hasNotText: shown })).toHaveCount(0);
+  await expect(rows.first()).toContainText(shown);
+  await search.fill('nothing-has-this');
+  await expect(rows).toHaveCount(0);
+  await expect(head(page, 'Time')).toBeVisible();
+  await search.fill('');
+  await expect(rows.first()).toBeVisible();
+
+  for (const [path, column, name] of [
+    ['audit-log', 'Outcome', 'audit.csv'],
+    ['server-log', 'Level', 'server-log.csv'],
+  ]) {
+    await page.goto(`/observability/${path}`);
+    await expect(head(page, column)).toBeVisible();
+    await page.getByRole('button', { name: 'Columns' }).click();
+    await page.locator('.dropdown-menu.show').getByLabel(column).uncheck();
+    await expect(head(page, column)).toHaveCount(0);
+    await page.locator('.dropdown-menu.show').getByLabel(column).check();
+    await expect(head(page, column)).toBeVisible();
+    await page.keyboard.press('Escape');
+    const saved = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export CSV' }).click();
+    expect((await saved).suggestedFilename()).toBe(name);
+  }
 });

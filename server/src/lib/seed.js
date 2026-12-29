@@ -474,7 +474,7 @@ function warnMailSettingsOnce(mail) {
   const applied = mail.channel
     ? ` (applied now as the mail channel '${mail.channel}'${mail.credential ? ` and its smtp credential '${mail.credential}'` : ", a relay without a credential"})`
     : " (no mail_server : no mail channel is declared for them)";
-  logger.warning(
+  logger.deprecated(
     `The config seed's settings carry mail_server, mail_port, mail_secure, mail_username, mail_password or mail_from, deprecated since 7.6 and removed in 8: declare a mail channel under notifications: and its smtp credential under credentials:${applied}`,
   );
 }
@@ -600,7 +600,7 @@ async function applySeedNow({ schemaIsReady = true } = {}) {
   const aliases = foldSectionAliases(doc);
   doc = aliases.doc;
   for (const [old, section] of aliases.renamed) {
-    logger.warning(`The config seed's ${old}: section is deprecated since 7.8.0 and removed in 8: call it ${section}:, as a repository's controller_${section}: (applied now as ${section}:)`);
+    logger.deprecated(`The config seed's ${old}: section is deprecated since 7.8.0 and removed in 8: call it ${section}:, as a repository's controller_${section}: (applied now as ${section}:)`);
   }
   // a repository's use_for_config : deprecated since 7.8.0, removed in 8 - the roles, the categories
   // and the constants, each a flag of its own now
@@ -614,7 +614,7 @@ async function applySeedNow({ schemaIsReady = true } = {}) {
   const inDatabase = declaresConfig && (await configKeptInDatabase());
   validateSeed(doc, { held, inDatabase });
   if (doc.awx) {
-    logger.warning("The config seed's awx: section is deprecated since 7 and removed in 8: declare those connections under runners: with type: awx");
+    logger.deprecated("The config seed's awx: section is deprecated since 7 and removed in 8: declare those connections under runners: with type: awx");
     doc = foldAwxIntoRunners(doc);
   }
   // use_for_config folded as the validation checked it
@@ -622,15 +622,15 @@ async function applySeedNow({ schemaIsReady = true } = {}) {
   doc = configFlag.doc;
   if (inDatabase) {
     for (const name of configFlag.dropped) {
-      logger.warning(`The config seed's repository '${name}' uses use_for_config, deprecated since 7.8.0 and removed in 8: the configuration is kept in the database, which was served instead of it, so it is not applied (declare use_for_roles, use_for_categories or use_for_constants to read them from it)`);
+      logger.deprecated(`The config seed's repository '${name}' uses use_for_config, deprecated since 7.8.0 and removed in 8: the configuration is kept in the database, which was served instead of it, so it is not applied (declare use_for_roles, use_for_categories or use_for_constants to read them from it)`);
     }
     configFlag.dropped = [];
   }
   for (const name of configFlag.folded) {
-    logger.warning(`The config seed's repository '${name}' uses use_for_config, deprecated since 7.8.0 and removed in 8: declare use_for_roles, use_for_categories and use_for_constants (applied now as those three)`);
+    logger.deprecated(`The config seed's repository '${name}' uses use_for_config, deprecated since 7.8.0 and removed in 8: declare use_for_roles, use_for_categories and use_for_constants (applied now as those three)`);
   }
   for (const name of configFlag.dropped) {
-    logger.warning(`The config seed's repository '${name}' uses use_for_config too, deprecated since 7.8.0 and removed in 8: only one repository holds the roles, the categories and the constants, '${configFlag.holder}' has them ; its use_for_config is not applied`);
+    logger.deprecated(`The config seed's repository '${name}' uses use_for_config too, deprecated since 7.8.0 and removed in 8: only one repository holds the roles, the categories and the constants, '${configFlag.holder}' has them ; its use_for_config is not applied`);
   }
   // a runner's own token, or user and password : deprecated since 7.3 in favour of a credential
   // of its kind (credential:), removed in 8. Applied as such a credential, named after the runner
@@ -647,13 +647,13 @@ async function applySeedNow({ schemaIsReady = true } = {}) {
   doc = runnerSecrets.doc;
   for (const name of runnerSecrets.folded) {
     const credential = doc.runners.items.find((r) => r.name === name).credential;
-    logger.warning(`The config seed's runner '${name}' carries its own token or user and password, deprecated since 7.3 and removed in 8: declare a credential of its kind with its url and name it with credential: (applied now as the credential '${credential}')`);
+    logger.deprecated(`The config seed's runner '${name}' carries its own token or user and password, deprecated since 7.3 and removed in 8: declare a credential of its kind with its url and name it with credential: (applied now as the credential '${credential}')`);
   }
   // an oauth2 provider's type as a file says it (provider: entraid) : applied as it is stored
   // (azuread) ; provider: azuread still read, deprecated since 7.8.0 (lib/seed-schema.js OAUTH2_VALUES)
   const oauth2Values = foldOauth2Values(doc);
   doc = oauth2Values.doc;
-  for (const d of oauth2Values.deprecated) logger.warning(`The config seed's SSO provider '${d.name}' says ${d.notice}`);
+  for (const d of oauth2Values.deprecated) logger.deprecated(`The config seed's SSO provider '${d.name}' says ${d.notice}`);
 
   // the settings' mail keys : deprecated since 7.6 (the settings row has no mail columns), removed
   // in 8. Applied as a mail channel and its smtp credential (foldMailSettingsIntoChannel). Every

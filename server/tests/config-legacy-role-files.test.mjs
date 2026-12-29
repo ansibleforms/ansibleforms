@@ -23,7 +23,7 @@ const said = [];
 vi.mock("./__mocks__/logger.js", async (importOriginal) => {
   const mock = await importOriginal();
   const record = (m) => said.push(String(m));
-  return { ...mock, default: { ...mock.default, info: record, notice: record, warning: record } };
+  return { ...mock, default: { ...mock.default, info: record, notice: record, warning: record, deprecated: record } };
 });
 vi.mock("../src/lib/logger.js", async () => await import("./__mocks__/logger.js"));
 

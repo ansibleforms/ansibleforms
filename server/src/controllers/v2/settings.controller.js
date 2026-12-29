@@ -146,7 +146,7 @@ let mailSettingsWarned = false;
 export function warnMailSettingsOnce() {
   if (mailSettingsWarned) return false;
   mailSettingsWarned = true;
-  logger.warning("The mail_* fields of /api/v2/settings and /api/v2/settings/mailcheck are deprecated since 7.6 and removed in 8: the mail goes through a mail channel (Connections > Notifications, /api/v2/notificationchannel)");
+  logger.deprecated("The mail_* fields of /api/v2/settings and /api/v2/settings/mailcheck are deprecated since 7.6 and removed in 8: the mail goes through a mail channel (Connections > Notifications, /api/v2/notificationchannel)");
   return true;
 }
 
@@ -255,7 +255,7 @@ const importConfig = async function(req, res) {
     try {
       // config.yaml's import is deprecated since 7.11.0 (its roles, categories and constants in
       // files of their own), still working until 8.0 : said each time
-      logger.warning('PUT /api/v2/settings/importConfig is deprecated since 7.11.0 (removed in 8.0): the roles, the categories and the constants are in files of their own')
+      logger.deprecated('PUT /api/v2/settings/importConfig is deprecated since 7.11.0 (removed in 8.0): the roles, the categories and the constants are in files of their own')
       // rewrites the DB config from config.yaml : same designer-lock guard as saveConfig
       if (await refuseWhileDesignerLocked(req, res)) return;
       // who is an admin is the admin's : the model hands the roles of the file to this check
@@ -282,7 +282,7 @@ const importConfig = async function(req, res) {
 const exportConfig = async function(req, res) {
     try {
       // deprecated since 7.11.0 as the import is, said each time
-      logger.warning('PUT /api/v2/settings/exportConfig is deprecated since 7.11.0 (removed in 8.0): the roles, the categories and the constants are in files of their own')
+      logger.deprecated('PUT /api/v2/settings/exportConfig is deprecated since 7.11.0 (removed in 8.0): the roles, the categories and the constants are in files of their own')
       // overwrites config.yaml on disk : same designer-lock guard as saveConfig
       if (await refuseWhileDesignerLocked(req, res)) return;
       const message = await Settings.exportConfig();
@@ -345,7 +345,7 @@ const getConfig = async function(req, res) {
 export function configYamlOf(body) {
   if (body?.config_yaml != null) return body.config_yaml;
   if (body?.forms_yaml != null) {
-    logger.warning("PUT /api/v2/settings/config with forms_yaml is deprecated since 7.6 and removed in 8: send config_yaml");
+    logger.deprecated("PUT /api/v2/settings/config with forms_yaml is deprecated since 7.6 and removed in 8: send config_yaml");
     return body.forms_yaml;
   }
   return null;

@@ -42,7 +42,7 @@ const listHeaders = (list) => {
 };
 
 const TABLES = {
-  jobs: pageHeaders('pages/jobs.vue', 'const columnDefs', 'const hiddenColumns'),
+  jobs: pageHeaders('pages/jobs.vue', 'const columnDefs', 'const { hiddenColumns'),
   scheduleRuns: pageHeaders('pages/schedule.vue', 'const runColumns', ']);'),
   storedJobRuns: pageHeaders('pages/stored-job.vue', 'const runColumns', ']);'),
   runnerRuns: pageHeaders('pages/admin/runner.vue', 'const jobColumns', ']);'),

@@ -90,13 +90,6 @@ const fieldWidth = (part) =>
     <template v-else-if="look.headerActions" #headerActions>
       <AppSkeleton shape="buttons" :widths="look.headerActions" :delay="delay" />
     </template>
-    <!-- a page's filters (the audit log's) : at the row's left, as one group taking what the buttons
-         leave (af-filter-group) -->
-    <template v-else-if="look.filters" #headerActions>
-      <div class="d-flex flex-wrap align-items-center gap-2 af-filter-group">
-        <AppSkeleton shape="buttons" :widths="look.filters" :delay="delay" />
-      </div>
-    </template>
     <!-- the cards above the page's own (the Storage page's figures and chart) -->
     <template v-if="look.above" #aboveCard>
       <AppSkeleton

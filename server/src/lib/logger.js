@@ -14,6 +14,12 @@ const color = {
 'debug' : process.env.LOG_COLOR_DEBUG || "\x1b[36m"
 };
 
+// the levels : syslog's, and one of our own for what still works but goes in a later version
+// (logger.deprecated). It ranks with a warning, so every LOG_LEVEL that keeps warnings keeps it
+const LEVELS = { ...winston.config.syslog.levels, deprecated: winston.config.syslog.levels.warning };
+// its lines have a warning's colour (LOG_COLOR_WARN)
+const colorOf = (level) => color[level === 'deprecated' ? 'warning' : level] || '';
+
 const getTimestamp = () => {
   const tz = loggerConfig.tz;
   return moment().tz(tz).format('YYYY-MM-DD HH:mm:ss:ms');
@@ -66,7 +72,7 @@ const formatColor = winston.format.combine(withRequest(), winston.format.printf(
   (info) => {
     if (jsonLines) return jsonLine(info);
     const timestamp = getTimestamp();
-    return `${timestamp} ${color[info.level] || ''}${info.level}: ${info.message}${requestSuffix(info)}\x1b[0m`;
+    return `${timestamp} ${colorOf(info.level)}${info.level}: ${info.message}${requestSuffix(info)}\x1b[0m`;
   }
 ));
 
@@ -77,6 +83,18 @@ const formatNoColor = winston.format.combine(withRequest(), winston.format.print
     return `${timestamp} ${info.level}: ${info.message}${requestSuffix(info)}`;
   }
 ));
+
+// what a syslog server gets : a deprecation as a warning, syslog has no such level (its transport
+// refuses a line whose level it does not know)
+const LEVEL = Symbol.for('level');
+const asSyslogLevel = winston.format((info) => {
+  if (info[LEVEL] === 'deprecated') {
+    info[LEVEL] = 'warning';
+    info.level = 'warning';
+  }
+  return info;
+});
+const formatSyslog = winston.format.combine(asSyslogLevel(), formatNoColor);
 
 // how long the log files are kept (LOG_RETENTION_DAYS, Settings > Retention) : '<n>d' for the
 // rotating transports, none (every file kept) for 0 ; read when a transport is built, so a new
@@ -159,14 +177,14 @@ if(loggerConfig.sysloghost){
       localhost: loggerConfig.sysloglocalhost,
       type: loggerConfig.syslogtype,
       app_name: loggerConfig.syslogappname,
-      format: formatNoColor,
+      format: formatSyslog,
       level: loggerConfig.sysloglevel
     }))
   )
 }
 
 const Logger = winston.createLogger({
-  levels: winston.config.syslog.levels,
+  levels: LEVELS,
   transports,
 })
 
@@ -302,7 +320,7 @@ export function rebuildSyslogTransport() {
       localhost: loggerConfig.sysloglocalhost,
       type: loggerConfig.syslogtype,
       app_name: loggerConfig.syslogappname,
-      format: formatNoColor,
+      format: formatSyslog,
       level: loggerConfig.sysloglevel,
     }));
   } catch (e) {
@@ -351,7 +369,7 @@ const formatAudit = winston.format.printf((info) => info.message);
  * Raises:
  *   Error: winston-syslog refuses the settings (a unix protocol without a path...).
  */
-export function syslogTransportFor(server, level, format = formatNoColor) {
+export function syslogTransportFor(server, level, format = formatSyslog) {
   const transport = closingOnce(new winston.transports.Syslog({
     host: server.host || 'localhost',
     port: Number(server.port) || 514,

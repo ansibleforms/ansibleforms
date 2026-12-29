@@ -27,7 +27,6 @@ const EMPTY_TEXTS = [
   'apiTokens.none',
   'profilePage.noneYet',
   'audit.empty',
-  'audit.noEntriesFor',
   'common.noFilterMatch',
   'common.noData',
   'yamlFile.noItems',
@@ -78,7 +77,6 @@ const EMPTY_TEXTS = [
   'jobs.empty.none',
   'jobs.system.noRuns',
   'form.noSavedForms',
-  'logs.noLog',
   'dataTable.presetsEmpty',
   'designer.files.noFolder',
 ];

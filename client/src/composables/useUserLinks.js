@@ -22,6 +22,7 @@ import Time from '@/lib/Time';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
 import { scheduleCell } from '@/lib/scheduleCell';
 import { statusPillFilter, UNITS } from '@/lib/columnFilter';
+import { useAuditAction } from '@/composables/useAuditAction';
 import { useStatusText } from '@/composables/useStatusText';
 
 // the latest jobs and audit entries a tab shows
@@ -44,7 +45,8 @@ const OUTCOME_PILLS = { success: PILL.green, failure: PILL.red, denied: PILL.amb
  *     storedJobColumns, scheduleColumns, activityColumns }.
  */
 export function useUserLinks(who) {
-  const { t, te } = useI18n();
+  const { t } = useI18n();
+  const { actionLabel, actionText } = useAuditAction();
   const statusText = useStatusText();
   const allJobs = ref([]);
   const allStoredJobs = ref([]);
@@ -123,21 +125,6 @@ export function useUserLinks(who) {
     return s.one_time_run || s.next_run || null;
   }
 
-  /**
-   * An audit action in words, as the audit log shows it ; the stored action when it has none.
-   *
-   * Args:
-   *   action (string): the stored action (settings.config.update).
-   *
-   * Returns:
-   *   string: its label.
-   */
-  function actionLabel(action) {
-    if (!action) return '';
-    const key = 'audit.actionLabels.' + String(action).replace(/[.-]/g, '_');
-    return te(key) ? t(key) : action;
-  }
-
   const jobColumns = computed(() => [
     {
       key: 'id',
@@ -197,8 +184,13 @@ export function useUserLinks(who) {
   ]);
   const activityColumns = computed(() => [
     { key: 'created_at', label: t('audit.time'), value: (r) => Helpers.formatServerDate(r.created_at) },
-    { key: 'action', label: t('audit.action'), value: (r) => actionLabel(r.action) },
-    { key: 'target', label: t('audit.target') },
+    // what was done, and on what ; its filter lists the actions alone
+    {
+      key: 'action',
+      label: t('audit.action'),
+      value: (r) => actionText(r),
+      filterText: (r) => actionLabel(r.action),
+    },
     {
       // a pill, as the audit log's : success green, failure red, denied amber ; its own words
       // for one not known (an own key only : 'constructor' is no outcome)

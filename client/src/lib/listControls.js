@@ -52,6 +52,9 @@ const LISTS = {
   'form-runs': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
   // the system tasks : read only, nothing to add or tick
   system: { buttons: [], selectable: false },
+  // the logs : the same
+  'audit-log': { buttons: ['period:audit', 'refreshStatus'], selectable: false },
+  'server-log': { buttons: ['period:log', 'refreshStatus'], selectable: false },
   // the Resources pages : read only
   storage: { buttons: ['period:usage', 'refreshStatus'], selectable: false },
   compute: { buttons: ['period:usage', 'refreshStatus'], selectable: false },
