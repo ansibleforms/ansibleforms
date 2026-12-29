@@ -2999,6 +2999,78 @@
         "responses": { "200": { "description": "Approvals count" } }
       }
     },
+    "/job/counts": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "Count the jobs by status",
+        "description": "How many main jobs (not a multistep job's steps) the caller sees of each status.",
+        "responses": { "200": { "description": "The count by status, those that have some" } }
+      }
+    },
+    "/job/list": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "Read the jobs list a page at a time",
+        "description": "The main jobs the caller sees, searched, filtered and sorted over every job kept, one page of them, with the steps of its multistep jobs.",
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer" }, "required": false, "description": "The jobs of a page, 20 by default, 500 at most" },
+          { "name": "offset", "in": "query", "schema": { "type": "integer" }, "required": false, "description": "The first job of the page, from 0" },
+          { "name": "find", "in": "query", "schema": { "type": "integer" }, "required": false, "description": "A job: the page that holds it, in the place of offset" },
+          { "name": "sort", "in": "query", "schema": { "type": "string" }, "required": false, "description": "id, form, job_type, start, end, duration, status or user; the newest first without one" },
+          { "name": "dir", "in": "query", "schema": { "type": "string" }, "required": false, "description": "asc (the default) or desc" },
+          { "name": "status", "in": "query", "schema": { "type": "string" }, "required": false, "description": "Only the jobs of this status" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A text the shown columns hold, or a step's id or target" },
+          { "name": "columns", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The columns the search looks in, separated by commas: id, form, job_type, start, end, duration, status, user" },
+          { "name": "statuses", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The statuses whose name holds the search, separated by commas (their names depend on the language)" },
+          { "name": "filters", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A JSON object by column: hidden, only and text for form, job_type, status and user; from and to for id, duration (minutes), start and end (days, YYYY-MM-DD)" },
+          { "name": "check", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The word the list shows for a check mode run" },
+          { "name": "timezone", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The time zone the times are shown in (IANA name), UTC by default" },
+          { "name": "dateFormat", "in": "query", "schema": { "type": "string" }, "required": false, "description": "YYYY-MM-DD (the default), DD/MM/YYYY, MM/DD/YYYY or DD.MM.YYYY" }
+        ],
+        "responses": { "200": { "description": "total, selectable (how many of them the caller may delete or resume), limit, offset, records and steps" }, "400": { "description": "An unknown column, sort or direction, or filters that are no JSON object" } }
+      }
+    },
+    "/job/list/selectable": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "List the jobs the caller may act on",
+        "description": "Every job of the jobs list, on all its pages, that the caller may delete, or resume when it is paused.",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" }, "required": false, "description": "Only the jobs of this status" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A text the shown columns hold, or a step's id or target" },
+          { "name": "columns", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The columns the search looks in, separated by commas: id, form, job_type, start, end, duration, status, user" },
+          { "name": "statuses", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The statuses whose name holds the search, separated by commas (their names depend on the language)" },
+          { "name": "filters", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A JSON object by column: hidden, only and text for form, job_type, status and user; from and to for id, duration (minutes), start and end (days, YYYY-MM-DD)" },
+          { "name": "check", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The word the list shows for a check mode run" },
+          { "name": "timezone", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The time zone the times are shown in (IANA name), UTC by default" },
+          { "name": "dateFormat", "in": "query", "schema": { "type": "string" }, "required": false, "description": "YYYY-MM-DD (the default), DD/MM/YYYY, MM/DD/YYYY or DD.MM.YYYY" }
+        ],
+        "responses": { "200": { "description": "records: id, form, status, user, user_type, job_type and abortable" }, "400": { "description": "An unknown column, sort or direction, or filters that are no JSON object" } }
+      }
+    },
+    "/job/list/values/{column}": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "List the values of a column",
+        "description": "The values the jobs list shows in a column, those the search and the other columns' filters leave.",
+        "parameters": [
+          { "name": "column", "in": "path", "schema": { "type": "string", "enum": ["form", "job_type", "status", "user"] }, "required": true },
+          { "name": "status", "in": "query", "schema": { "type": "string" }, "required": false, "description": "Only the jobs of this status" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A text the shown columns hold, or a step's id or target" },
+          { "name": "columns", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The columns the search looks in, separated by commas: id, form, job_type, start, end, duration, status, user" },
+          { "name": "statuses", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The statuses whose name holds the search, separated by commas (their names depend on the language)" },
+          { "name": "filters", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A JSON object by column: hidden, only and text for form, job_type, status and user; from and to for id, duration (minutes), start and end (days, YYYY-MM-DD)" },
+          { "name": "check", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The word the list shows for a check mode run" },
+          { "name": "timezone", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The time zone the times are shown in (IANA name), UTC by default" },
+          { "name": "dateFormat", "in": "query", "schema": { "type": "string" }, "required": false, "description": "YYYY-MM-DD (the default), DD/MM/YYYY, MM/DD/YYYY or DD.MM.YYYY" }
+        ],
+        "responses": { "200": { "description": "values" }, "400": { "description": "An unknown column, sort or direction, or filters that are no JSON object" } }
+      }
+    },
     "/job/paused": {
       "get": {
         "security": [ { "bearerAuth": [] } ],

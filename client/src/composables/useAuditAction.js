@@ -60,9 +60,7 @@ export function auditTarget({ action, target, actor }) {
  *   string[]: the words, each once.
  */
 export function searchWords(text) {
-  const now = new Date();
-  // summer and winter have different names
-  const clock = [0, 6].map((month) => Time.zoneName(new Date(now.getFullYear(), month, 1), Time.zone()).toLowerCase());
+  const clock = Time.clockNames();
   const words = text
     .toLowerCase()
     .split(/[\s：]+/)

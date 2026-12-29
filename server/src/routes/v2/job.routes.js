@@ -7,6 +7,12 @@ import uploadController from '../../controllers/v2/upload.controller.js';
 router.get('/approvals', jobControllerv2.findApprovals);
 // the paused jobs' count (the header's bell)
 router.get('/paused', jobControllerv2.findPaused);
+// the jobs' count by status (the jobs menu)
+router.get('/counts', jobControllerv2.countJobs);
+// the jobs list a page at a time, what its Select all ticks, and what a column's menu offers
+router.get('/list', jobControllerv2.listJobs);
+router.get('/list/selectable', jobControllerv2.listSelectable);
+router.get('/list/values/:column', jobControllerv2.listValues);
 // upload file
 router.post('/upload',uploadController.upload)
 // whether a form's check toggle gives a dry run (before /:id)

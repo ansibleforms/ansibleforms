@@ -3,7 +3,7 @@ import path from 'path';
 import { promises as fs, constants as fsConstants } from 'fs';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
-import appConfig, { jobsListSize, awxWorkflowPollMaxSeconds, awxWebsocketOn, awxWebsocketFallbackSeconds } from '../../config/app.config.js';
+import appConfig, { awxWorkflowPollMaxSeconds, awxWebsocketOn, awxWebsocketFallbackSeconds } from '../../config/app.config.js';
 import { RTE_SETTINGS } from '../rte/socket/settings.js';
 import mysql from '../models/db.model.js';
 import logger, { logLevelOf, setLogLevel, setLogColor, setLogFormat, rebuildSyslogTransport, rebuildFileTransports } from './logger.js';
@@ -166,7 +166,6 @@ const LIVE = {
   MASK_EXTRAVARS_REGEX: { key: 'maskExtravarsRegex', parse: v => v },
   EXTRAVARS_USER_FIELDS: { key: 'extravarsUserFields', parse: v => (v || '').trim() },
   REGEX_FILTER_JOB_OUTPUT: { key: 'filterJobOutputRegex', parse: v => v },
-  JOBS_LIST_SIZE: { key: 'jobsListSize', parse: v => jobsListSize(v) },
   PROCESS_MAX_BUFFER: { key: 'processMaxBuffer', parse: v => parseInt(v, 10) || 50 * 1024 * 1024 },
   AWX_API_PREFIX: { key: 'awxApiPrefix', parse: v => v },
   // the tracker reads it before every wait : a change applies to the workflows running already

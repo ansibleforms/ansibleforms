@@ -14,7 +14,6 @@ import stream from 'stream';
 import Audit from "../../models/audit.model.js";
 import i18n from '../../lib/i18n.js';
 import { publicMessage } from './publicError.js';
-import appConfig from '../../../config/app.config.js';
 
 const abortJob = async function(req, res) {
   var jobid = req.params.id;
@@ -189,13 +188,15 @@ const getWorkflowNode = async function(req, res) {
     }
   }
 };
-// the most jobs one list request returns, unless JOBS_LIST_SIZE asks for more
+// the jobs one list request returns when it does not say how many, and at most ; the jobs page reads
+// its list a page at a time instead (listJobs), over every job kept
+const JOBS_LIST = 1000;
 const MAX_JOBS_LIST = 5000;
 const findAllJobs = async function(req, res) {
     var user = req?.user?.user || {}
-    // how many of the newest jobs : the page may ask, else Settings > Jobs (JOBS_LIST_SIZE) - never
-    // more than MAX_JOBS_LIST, or ?records=10000000 read the whole table with its aggregates
-    var records = Math.min(Math.max(parseInt(req.query.records, 10) || appConfig.jobsListSize || 1000, 1), Math.max(MAX_JOBS_LIST, Number(appConfig.jobsListSize) || 0))
+    // how many of the newest jobs - never more than MAX_JOBS_LIST, or ?records=10000000 read the
+    // whole table
+    var records = Math.min(Math.max(parseInt(req.query.records, 10) || JOBS_LIST, 1), MAX_JOBS_LIST)
     try{
       // ?user=<name>&user_type=<type>, ?runner=<name>, ?stored_job=<id>, ?schedule=<id> : one
       // user's, one runner's, one stored job's (the ones launched from it) or one schedule's jobs
@@ -206,6 +207,30 @@ const findAllJobs = async function(req, res) {
       res.status(500).json(RestResultv2.error(i18n.t(req, 'jobs.failedRetrieveJobs'), publicMessage(req, err)));
     }
 };
+/**
+ * Answers a read of the jobs list : what it gives, 400 for a question that is none, 500 when it fails.
+ *
+ * Args:
+ *   read (Function): (user, req) => Promise of what the answer holds.
+ *
+ * Returns:
+ *   Function: the route's handler.
+ */
+const listed = (read) => async function(req, res) {
+  try {
+    res.status(200).json(RestResultv2.single(await read(req.user.user, req)));
+  } catch (err) {
+    if (err.name === 'BadRequestError') return res.status(400).json(RestResultv2.error(err.message));
+    res.status(500).json(RestResultv2.error(i18n.t(req, 'jobs.failedRetrieveJobs'), publicMessage(req, err)));
+  }
+};
+// a page of the jobs list, searched, filtered and sorted over every job kept (lib/jobsQuery.js)
+const listJobs = listed((user, req) => Job.listPage(user, req.query));
+// every job of that list the user may tick (its Select all), and the values a column's menu offers
+const listSelectable = listed(async (user, req) => ({ records: await Job.listSelectable(user, req.query) }));
+const listValues = listed(async (user, req) => ({ values: await Job.listValues(user, req.params.column, req.query) }));
+// the jobs the user sees, counted by status (the jobs menu)
+const countJobs = listed((user) => Job.countByStatus(user));
 const findApprovals = async function(req, res) {
     var user = req.user.user
     try{
@@ -619,6 +644,10 @@ export default {
   getJob,
   getWorkflowNode,
   findAllJobs,
+  listJobs,
+  listSelectable,
+  listValues,
+  countJobs,
   findApprovals,
   findPaused,
   download,

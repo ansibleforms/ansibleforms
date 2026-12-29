@@ -217,7 +217,7 @@ router.afterEach(() => setTimeout(focusScrollArea));
 watch(
   () => appStore.profile?.username,
   (username) => {
-    if (username) preloadMenus(appStore);
+    if (username) preloadMenus();
   },
 );
 

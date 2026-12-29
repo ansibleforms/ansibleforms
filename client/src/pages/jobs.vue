@@ -17,7 +17,7 @@ import { durationSeconds as runSeconds, formatDuration, shownEnd } from '@/lib/j
 import { useLiveEvent } from '@/composables/useLiveEvent';
 import { useFollowOutput } from '@/composables/useFollowOutput';
 import BsColumnPicker from '@/components/BsColumnPicker.vue';
-import { headerWidth, pillWidth, pxOf } from '@/lib/tableCells';
+import { EMPTY_CELL, headerWidth, pillWidth, pxOf, statusColour } from '@/lib/tableCells';
 import { jobsPath, statusFromSlug } from '@/lib/jobsPath';
 import { formPath } from '@/lib/formsPath';
 import { jobTypeText, launchedByText, jobTypeName, hasArtifacts, playbookOf } from '@/lib/jobTypes';
@@ -36,10 +36,13 @@ import { JOBS_COLUMNS, jobsSkeletonRows } from '@/lib/jobsTableSkeleton';
 import { pagerSkeleton } from '@/lib/pageSkeleton';
 import { rememberListTotal } from '@/lib/listSkeleton';
 import { pageShape } from '@/lib/pageShape';
-import { statusPillFilter, UNITS } from '@/lib/columnFilter';
+import { isFiltered, noFilter, UNITS } from '@/lib/columnFilter';
 import { useStatusText } from '@/composables/useStatusText';
 import { useHiddenColumns } from '@/composables/useHiddenColumns';
 import { useColumnMenus } from '@/composables/useColumnMenus';
+import { useJobsList } from '@/composables/useJobsList';
+import { FILTER_KINDS, jobsListQuery } from '@/lib/jobsListQuery';
+import { loadJobCounts } from '@/lib/jobsMenuCounts';
 
 // INIT
 
@@ -53,9 +56,6 @@ dayjs.extend(utc);
 
 // DATA
 
-const jobs = ref([]);
-// the jobs loaded once : until then the menu shows the counts it had
-const jobsLoaded = ref(false);
 // the list's pager as it was left (lib/pageShape.js), grey until the jobs are read : the start-up
 // screen draws it, so it does not leave and come back
 const keptPager = computed(() => pagerSkeleton(route.path));
@@ -76,7 +76,6 @@ function toggleOutput(key) {
 }
 const isLoading = ref(false);
 const jobId = ref(null);
-const displayedJobs = ref([]);
 // what the list's columns are fitted to (v-fit-columns) : its jobs and their status, the columns
 // shown, the steps unfolded - not a running job's duration, which changes every second
 const fitKey = computed(
@@ -142,14 +141,27 @@ const isJobPage = computed(() => !!route.params.id);
 // the list a job was opened from (its status filter) : where its page goes back to
 const listPath = computed(() => jobsPath(statusFilter.value));
 // the status highlighted in the left menu : on a job's page the job's own (a step's, its main
-// job's : the menu counts the main jobs), read with the job or else from the list ; on the
-// list its filter
+// job's : the menu counts the main jobs) ; on the list its filter
 const menuStatus = computed(() => {
   if (!isJobPage.value) return statusFilter.value;
-  const listed = jobs.value.find((j) => String(j.id) === String(route.params.id));
-  if (listed?.parent_id) return jobs.value.find((j) => j.id === listed.parent_id)?.status ?? null;
-  return job.value?.status ?? listed?.status ?? null;
+  return (job.value?.parent_id ? parentStatus.value : job.value?.status) ?? null;
 });
+// the status of a step's main job, read beside the step
+const parentStatus = ref(null);
+watch(
+  () => [job.value?.id, job.value?.parent_id, job.value?.status],
+  async ([id, parent], [oldId] = []) => {
+    if (id !== oldId) parentStatus.value = null;
+    if (!parent) return;
+    try {
+      const { data } = await axios.get(`/api/v2/job/${parent}`, { params: { output: 0 } });
+      if (job.value?.id === id) parentStatus.value = data?.status ?? null;
+    } catch {
+      // not theirs to see : no status marked in the menu
+    }
+  },
+  { immediate: true },
+);
 function backToJobs() {
   router.push({ path: listPath.value, query: route.query });
 }
@@ -157,10 +169,9 @@ function backToJobs() {
 // to the top when a job opens or closes : the page scrolls in #app, below the header
 watch(isJobPage, (now, before) => {
   document.getElementById('app')?.scrollTo({ top: 0 });
-  // back on the list from a job : read again, quietly. On a job's page the live changes only
-  // re-read that job, so the list still showed what it had when the job was opened (a job
-  // relaunched there read as running after it ended)
-  if (!now && before) refreshLive();
+  // back on the list from a job : read now, quietly, on the page that holds the job (a job's page
+  // reads that job only, never the list)
+  if (!now && before) list.read({ find: jobId.value }).catch(listFailed);
   // a job's page left : a paused job opened again opens at its end again
   if (!now) openedAtEnd = null;
 });
@@ -245,7 +256,6 @@ const columnDefs = computed(() => [
     filterable: true,
     sortable: true,
     width: statusWidth(),
-    ...statusPillFilter(statusText),
   },
   {
     key: 'user',
@@ -261,7 +271,36 @@ const { hiddenColumns, toggleColumn, applyPreset } = useHiddenColumns('jobs', ()
 // a link that names what to find (a form's History), already typed
 const search = ref(String(route.query.search || ''));
 
-const visibleColumns = computed(() => columnDefs.value.filter((c) => !hiddenColumns.value.has(c.key)));
+// the columns' filters, by column (lib/columnFilter.js) : the server filters (useJobsList), so each
+// column says its menu itself
+const columnFilters = ref({});
+
+/**
+ * The menu of a column : how it filters, its filter, and the values it offers.
+ *
+ * Args:
+ *   key (string): the column.
+ *
+ * Returns:
+ *   object: the menu, as useColumnMenus takes it.
+ */
+function menuOf(key) {
+  const kind = FILTER_KINDS[key] || 'values';
+  const filter = columnFilters.value[key] || noFilter(kind);
+  const label = (value) => (key === 'status' ? statusText(value) : value) || EMPTY_CELL;
+  return {
+    kind,
+    filter,
+    filtered: isFiltered(filter),
+    values: (list.valuesOf.value[key] || [])
+      .map((value) => ({ value, label: label(value), pill: key === 'status' && value ? statusColour(value) : '' }))
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' })),
+    onFilter: (next) => (columnFilters.value = { ...columnFilters.value, [key]: next }),
+  };
+}
+const visibleColumns = computed(() =>
+  columnDefs.value.filter((c) => !hiddenColumns.value.has(c.key)).map((c) => ({ ...c, menu: menuOf(c.key) })),
+);
 
 function cellText(item, col) {
   if (!item) return '';
@@ -276,10 +315,48 @@ const {
   sortDir,
   menu: columnMenu,
   headOf,
-  filterRows,
   isColumnFiltered,
   anyFiltered,
-} = useColumnMenus({ columns: () => visibleColumns.value, rows: () => searchedJobs.value, textOf: cellText });
+} = useColumnMenus({ columns: () => visibleColumns.value, rows: () => [], textOf: cellText });
+
+// ─── the list, a page at a time (composables/useJobsList.js) ──────────────────
+// the search, once the typing pauses
+const searched = ref(search.value.trim());
+let searchTimer = null;
+watch(search, (text) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => (searched.value = text.trim()), text ? 300 : 0);
+});
+onBeforeUnmount(() => clearTimeout(searchTimer));
+const list = useJobsList({
+  query: (offered) =>
+    jobsListQuery(
+      {
+        status: statusFilter.value,
+        search: searched.value,
+        columns: columnDefs.value.filter((c) => !hiddenColumns.value.has(c.key)).map((c) => c.key),
+        filters: columnFilters.value,
+        offered,
+        sortKey: sortKey.value,
+        sortDir: sortDir.value,
+      },
+      { t, statusText },
+    ),
+  shown: () => !isJobPage.value,
+  onError: (err) => listFailed(err),
+});
+// the jobs of the page shown ; the list read once : until then grey rows
+const { rows: displayedJobs, loaded: jobsLoaded } = list;
+function listFailed(err) {
+  toast.error(Helpers.parseAxiosResponseError(err, t('jobs.failedToLoad')));
+}
+// a column's menu opened : the values it offers
+watch(
+  () => columnMenu.value?.key,
+  (key) => {
+    if (key && !FILTER_KINDS[key]) list.loadValues(key);
+  },
+);
 
 // COMPUTED
 
@@ -336,16 +413,6 @@ function filterOutput(output) {
 }
 // job output filtered
 const filteredJobOutput = computed(() => filterOutput(job.value?.output));
-// current job index, expressed in the pager's own index space (position
-// within parentJobs). A subjob resolves to its parent so deep-linking a
-// child still opens the page that holds its parent row.
-const displayedJobIndex = computed(() => {
-  if (!jobId.value) return -1;
-  const selected = jobs.value.find((e) => e.id == jobId.value);
-  if (!selected) return -1;
-  const targetId = selected.parent_id ? selected.parent_id : selected.id;
-  return parentJobs.value.findIndex((e) => e.id == targetId);
-});
 // the statuses of the left menu (AppJobsSidebar), for the page title and the line under it
 // (the labels are spelled out, not built from the status, so the i18n key check can find them)
 const MENU_STATUSES = [
@@ -438,66 +505,6 @@ const emptyMessage = computed(() => {
   return search.value.trim() || anyFiltered.value ? t('jobs.empty.filtered') : t('jobs.empty.none');
 });
 
-// main jobs : those the menu's status and the search keep, then the columns' filters
-const searchedJobs = computed(() => {
-  let list = jobs.value?.filter((x) => !x.parent_id) || [];
-
-  // the left menu's status filter
-  if (statusFilter.value) list = list.filter((x) => x.status === statusFilter.value);
-
-  // The search (case-insensitive, on the text the columns show), as every table's : a job
-  // whose shown columns hold it, or a multistep job whose steps' id or target does, so a
-  // job is found by one of its steps
-  const needle = search.value.trim().toLowerCase();
-  if (needle) {
-    const allJobs = jobs.value || [];
-    list = list.filter(
-      (item) =>
-        visibleColumns.value.some((col) => cellText(item, col).toLowerCase().includes(needle)) ||
-        allJobs.some(
-          (c) =>
-            c.parent_id === item.id &&
-            (String(c.id ?? '')
-              .toLowerCase()
-              .includes(needle) ||
-              String(c.target ?? '')
-                .toLowerCase()
-                .includes(needle)),
-        ),
-    );
-  }
-
-  return list;
-});
-const parentJobs = computed(() => {
-  let list = filterRows(searchedJobs.value);
-
-  // Sorting.
-  if (sortKey.value) {
-    const col = columnDefs.value.find((c) => c.key === sortKey.value);
-    if (col) {
-      const dir = sortDir.value;
-      list = [...list].sort((a, b) => {
-        let av = col.sortValue ? col.sortValue(a) : col.render ? col.render(a) : a[col.key];
-        let bv = col.sortValue ? col.sortValue(b) : col.render ? col.render(b) : b[col.key];
-        if (col.type === 'number') {
-          av = Number(av);
-          bv = Number(bv);
-          if (isNaN(av)) av = 0;
-          if (isNaN(bv)) bv = 0;
-        } else {
-          av = av == null ? '' : String(av);
-          bv = bv == null ? '' : String(bv);
-        }
-        if (av < bv) return -1 * dir;
-        if (av > bv) return 1 * dir;
-        return 0;
-      });
-    }
-  }
-
-  return list;
-});
 // subjobs : a multistep's steps ; a workflow's node jobs are not listed - their output is the
 // workflow job's own, under each node's banner, and its graph opens it
 const subjobs = computed(() => {
@@ -638,7 +645,7 @@ const jobPlaybook = computed(() => playbookOf(job.value));
 // a clock for a job still running in the list : its duration counts up every second, till it
 // ends (the job shown counts its own, AppJobFacts)
 // (composables/useClock.js)
-const now = useClock(() => (jobs.value || []).some((j) => j.status === 'running' && !j.end));
+const now = useClock(() => displayedJobs.value.some((j) => j.status === 'running' && !j.end));
 
 // the output's lines, beside its title
 const outputLines = computed(() => {
@@ -663,10 +670,7 @@ watch(
       jobId.value = id;
       await loadOutput(id);
       // Expand parent if this is a child job
-      const selectedJob = jobs.value.find((j) => j.id == id);
-      if (selectedJob && selectedJob.parent_id) {
-        collapsed.value[selectedJob.parent_id] = true;
-      }
+      if (job.value?.parent_id) collapsed.value[job.value.parent_id] = true;
     }
   },
 );
@@ -699,48 +703,34 @@ function copyOutput() {
   const text = new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
   clip(text, true);
 }
-// load jobs
+// what the page shows, read again : the list (not on a job's page, which has none), the job opened
+// and the menu's counts
 async function loadJobs() {
-  if (!isLoading.value) {
-    try {
-      isLoading.value = true;
-      const result =
-        await // as many of the newest jobs as Settings > Jobs says (JOBS_LIST_SIZE)
-        axios.get('/api/v2/job');
-      if (result.status === 200) {
-        jobs.value = result.data.records;
-        jobsLoaded.value = true;
-        if (jobId.value) {
-          await loadOutput(jobId.value);
-        }
-      } else {
-        toast.error(result.data.error);
-      }
-    } catch (err) {
-      if (err.response && err.response.data && err.response.data.error) {
-        toast.error(err.response.data.error);
-      } else {
-        toast.error(t('jobs.failedToLoad'));
-      }
-    } finally {
-      isLoading.value = false;
-      State.refreshApprovals();
-      // a change came meanwhile : read now, so the last one (a job ending) is never lost
-      if (livePending) {
-        livePending = false;
-        refreshLive();
-      }
+  if (isLoading.value) return;
+  try {
+    isLoading.value = true;
+    loadJobCounts();
+    if (!isJobPage.value) await list.read();
+    if (jobId.value) await loadOutput(jobId.value);
+  } catch (err) {
+    listFailed(err);
+  } finally {
+    isLoading.value = false;
+    State.refreshApprovals();
+    // a change came meanwhile : read now, so the last one (a job ending) is never lost
+    if (livePending) {
+      livePending = false;
+      refreshLive();
     }
   }
 }
 // get child jobs by parent id
 function childJobs(id) {
-  if (isLoading.value) return [];
-  const all = jobs.value.filter((x) => x.parent_id === id);
+  const all = list.steps.value.filter((x) => x.parent_id === id);
 
   // a search the steps match (their id or target) : those steps shown, so a multistep job
   // does not have to be unfolded to see why it is listed
-  const needle = search.value.trim().toLowerCase();
+  const needle = searched.value.toLowerCase();
 
   let visible;
   if (collapsed.value[id]) {
@@ -843,9 +833,6 @@ async function loadOutput(id, sub = false) {
       await Promise.all(subjobs.value.map((stepId) => loadOutput(stepId, true)));
     } else {
       stepJobs.value = { ...stepJobs.value, [id]: data };
-      // the list's own row of the step, when it holds one, keeps its status current
-      const idx = getJobIndex(id);
-      if (idx >= 0) jobs.value[idx] = data;
     }
   } else {
     toast.error(result.data?.error || t('jobs.failedToLoadOutput'));
@@ -853,8 +840,7 @@ async function loadOutput(id, sub = false) {
 }
 // Live : the server says the jobs changed (lib/liveEvents.js) - one launched, its status, its
 // output, one deleted - or the stream (re)opened. A job's page re-reads its output, the list
-// re-reads the list : quietly, without the loading state, which would empty a multistep job's
-// steps and send the pager back to page 1 a few times a second while a playbook runs.
+// re-reads the page it shows, quietly. The menu's counts follow by themselves (AppJobsSidebar).
 // a change heard while the jobs load : read once they have
 let livePending = false;
 async function refreshLive() {
@@ -862,32 +848,13 @@ async function refreshLive() {
     livePending = true;
     return;
   }
+  if (reviewJob.value) checkReview();
   if (isJobPage.value) {
     if (jobId.value) await loadOutput(jobId.value);
-    // the menu beside it counts the list : the job opened kept current in it at once, the rest
-    // re-read now and then (a running playbook changes many times a second)
-    const idx = getJobIndex(job.value?.id);
-    if (idx >= 0 && jobs.value[idx].status !== job.value.status) jobs.value[idx] = { ...jobs.value[idx], ...job.value };
-    if (Date.now() - listReadAt < LIST_REREAD_MS) return;
+    return;
   }
-  await rereadList();
-}
-// on a job's page, the list behind the menu's counts : read again at most this often
-const LIST_REREAD_MS = 5000;
-let listReadAt = 0;
-/**
- * The jobs list read again, quietly (no loading state) : the list's rows and the menu's counts.
- */
-async function rereadList() {
-  listReadAt = Date.now();
-  try {
-    const result =
-      await // as many of the newest jobs as Settings > Jobs says (JOBS_LIST_SIZE)
-      axios.get('/api/v2/job');
-    if (result.status === 200) jobs.value = result.data.records;
-  } catch {
-    // the next change, or the stream opening again, re-reads
-  }
+  // a read that fails : the next change, or the stream opening again, re-reads
+  await list.read().catch(() => {});
 }
 useLiveEvent('jobs', refreshLive);
 // download a job
@@ -899,29 +866,14 @@ async function download(id) {
     toast.error(Helpers.parseAxiosResponseError(err, t('common.downloadFailed')));
   }
 }
-// display a subset of jobs (by pagination)
-// where the pager is, for the footer's range (1-10 of 64)
-const pagerState = ref({ page: 1, pageSize: 10 });
 // the list's first load : as many grey rows as the pager will show (lib/jobsTableSkeleton.js)
 const skeletonRows = jobsSkeletonRows();
-function setDisplayJobs(jobs, state) {
-  displayedJobs.value = jobs;
-  if (state) pagerState.value = state;
-}
-const jobsRange = computed(() => {
-  const total = parentJobs.value.length;
-  if (!total || !displayedJobs.value.length) return t('dataTable.rangeOf', { from: 0, to: 0, total });
-  const from = (pagerState.value.page - 1) * pagerState.value.pageSize + 1;
-  return t('dataTable.rangeOf', { from, to: from + displayedJobs.value.length - 1, total });
-});
+// the rows shown, for the footer : 1-10 of 64
+const jobsRange = computed(() => t('dataTable.rangeOf', { ...list.range.value, total: list.total.value }));
 // format time
 // a job time in the user's time zone (Profile > Preferences)
 function formatTime(t) {
   return Time.format(t);
-}
-// get job index by id
-function getJobIndex(id) {
-  return jobs.value.findIndex((x) => x.id === id);
 }
 // The approval review : one modal to read what is asked, then approve or reject it, opened from
 // a row of a job waiting for approval, its menu, or the job's page. The job is read for its
@@ -943,6 +895,7 @@ async function openReview(id, wanted = null) {
     reviewPreferred.value = wanted?.decision || null;
     tempJobId.value = id;
     reviewComment.value = '';
+    reviewDecided.value = false;
     reviewJob.value = {
       ...data,
       message: replacePlaceholders(data.approval?.message || '', data.extravars),
@@ -951,14 +904,21 @@ async function openReview(id, wanted = null) {
     toast.error(Helpers.parseAxiosResponseError(err) || t('jobs.failedToRead', { id }));
   }
 }
-// someone else approved or rejected it while the review was open : the live list, or the job's
-// page, no longer has it waiting. The buttons are disabled instead of failing on the server.
-const reviewDecided = computed(() => {
-  const id = reviewJob.value?.id;
-  if (!id) return false;
-  const live = jobs.value.find((x) => x.id === id) || (job.value?.id === id ? job.value : null);
-  return !!live && live.status !== 'approve';
-});
+// someone else approved or rejected it while the review was open : its buttons are disabled instead
+// of failing on the server. Looked at again at each change of the jobs (refreshLive).
+const reviewDecided = ref(false);
+async function checkReview() {
+  const id = reviewJob.value.id;
+  let waits;
+  try {
+    const { data } = await axios.get(`/api/v2/job/${id}`, { params: { output: 0 } });
+    waits = data?.status === 'approve';
+  } catch (err) {
+    // no longer theirs to see, or gone : decided ; any other failure tells nothing
+    waits = ![403, 404].includes(err?.response?.status);
+  }
+  if (reviewJob.value?.id === id && !waits) reviewDecided.value = true;
+}
 // how far the reviewed job's approval is : approvals so far, needed, and whether the user voted
 const reviewProgress = computed(() => (reviewJob.value ? approvalProgress(reviewJob.value, store.profile) : null));
 // the review closed without a decision : the choice a link marked goes with it
@@ -1077,7 +1037,8 @@ async function jobAction(id, action, method = 'post', uri_suffix = '', body = {}
   }
 }
 // ─── selection : the jobs ticked on the left, deleted together ───────────────
-const selected = ref(new Set());
+// (by their number, each with what decides what can be done with it : it may be on another page)
+const selected = ref(new Map());
 const showBulkDelete = ref(false);
 // the ticked paused jobs aborted together : asked first, as one abort is
 const showBulkAbort = ref(false);
@@ -1108,9 +1069,12 @@ function canDelete(j) {
 function canSelect(j) {
   return canDelete(j) || (j.status === 'paused' && canManage(j));
 }
-// the ticked jobs that are paused and the user may act on : what Resume selected acts on
+// the ticked jobs that are paused and the user may act on : what Resume selected acts on ; one of
+// the page shown as it is now
 const selectedPaused = computed(() =>
-  parentJobs.value.filter((j) => selected.value.has(j.id) && j.status === 'paused' && canManage(j)),
+  [...selected.value.values()]
+    .map((j) => displayedJobs.value.find((row) => row.id === j.id) || j)
+    .filter((j) => j.status === 'paused' && canManage(j)),
 );
 // those of them Abort selected acts on : not one whose form turns the abort off
 const selectedAbortable = computed(() => selectedPaused.value.filter(canAbort));
@@ -1124,20 +1088,21 @@ const pageAllSelected = computed(
  * Ticks or unticks a job.
  *
  * Args:
- *   id (number): the job.
+ *   j (object): the job.
  */
-function toggleSelected(id) {
-  const next = new Set(selected.value);
-  if (next.has(id)) next.delete(id);
-  else next.add(id);
+function toggleSelected(j) {
+  const next = new Map(selected.value);
+  if (next.has(j.id)) next.delete(j.id);
+  else next.set(j.id, j);
   selected.value = next;
 }
 
-// every job the list shows, on all its pages (the search applied), that can be ticked
-const allSelectable = computed(() => parentJobs.value.filter(canSelect));
+// how many jobs of the list can be ticked, on all its pages (the search applied), as the server counts
+// them by the same rule
+const selectableCount = list.selectable;
 // Select all's count, for its grey button the next time the list loads (lib/listSkeleton.js)
 watch(
-  () => (jobsLoaded.value ? allSelectable.value.length : null),
+  () => (jobsLoaded.value ? selectableCount.value : null),
   (n) => n !== null && rememberListTotal('jobs', n),
 );
 
@@ -1145,19 +1110,23 @@ watch(
  * Ticks every job of the list that can be ticked (canSelect), on all its pages, as the other tables'
  * Select all.
  */
-function selectAll() {
-  selected.value = new Set(allSelectable.value.map((j) => j.id));
+async function selectAll() {
+  try {
+    selected.value = new Map((await list.readSelectable()).map((j) => [j.id, j]));
+  } catch (err) {
+    listFailed(err);
+  }
 }
 
 /**
  * Ticks every job of the page that can be ticked (canSelect), or unticks them all.
  */
 function togglePage() {
-  const next = new Set(selected.value);
+  const next = new Map(selected.value);
   const all = pageAllSelected.value;
   for (const j of pageSelectable.value) {
     if (all) next.delete(j.id);
-    else next.add(j.id);
+    else next.set(j.id, j);
   }
   selected.value = next;
 }
@@ -1167,7 +1136,7 @@ function togglePage() {
  */
 async function deleteSelected() {
   showBulkDelete.value = false;
-  const ids = [...selected.value];
+  const ids = [...selected.value.keys()];
   let done = 0;
   for (const id of ids) {
     try {
@@ -1178,7 +1147,7 @@ async function deleteSelected() {
     }
   }
   if (done) toast.success(t('jobs.deletedSelected', { count: done }, done));
-  selected.value = new Set();
+  selected.value = new Map();
   await loadJobs();
 }
 
@@ -1201,7 +1170,7 @@ async function actOnSelected(action) {
   }
   if (done)
     toast.success(t(action === 'resume' ? 'jobs.resumedSelected' : 'jobs.abortedSelected', { count: done }, done));
-  selected.value = new Set();
+  selected.value = new Map();
   await loadJobs();
 }
 
@@ -1393,14 +1362,9 @@ onMounted(async () => {
     // opened from a notification's Approve or Reject link
     openFromLink();
   }
-  await loadJobs(true);
-  // After jobs are loaded, expand parent if jobId is a child job
-  if (jobId.value) {
-    const selectedJob = jobs.value.find((j) => j.id == jobId.value);
-    if (selectedJob && selectedJob.parent_id) {
-      collapsed.value[selectedJob.parent_id] = true;
-    }
-  }
+  // a step opened : its main job unfolded in the list it goes back to
+  if (job.value?.parent_id) collapsed.value[job.value.parent_id] = true;
+  if (!isJobPage.value) await loadJobs();
 });
 </script>
 <template>
@@ -1633,7 +1597,7 @@ onMounted(async () => {
       @copy="(text) => clip(text, true)"
     />
     <main class="d-flex flex-nowrap af-settings-layout">
-      <AppJobsSidebar :jobs="jobs || []" :loaded="jobsLoaded" :status="menuStatus" @select="selectStatus" />
+      <AppJobsSidebar inPlace :status="menuStatus" @select="selectStatus" />
       <!-- a job's page : no card around it all - its summary, its workflow graph and its output
            each a card of their own -->
       <AppSettings
@@ -1687,15 +1651,15 @@ onMounted(async () => {
             <span v-if="selected.size" class="text-muted small me-2 text-nowrap">{{
               t('dataTable.selected', selected.size)
             }}</span>
-            <BsButton v-if="selected.size" icon="xmark" cssClass="me-2 text-nowrap" @click="selected = new Set()">{{
+            <BsButton v-if="selected.size" icon="xmark" cssClass="me-2 text-nowrap" @click="selected = new Map()">{{
               t('dataTable.clearSelection')
             }}</BsButton>
             <BsButton
-              v-if="allSelectable.length && selected.size < allSelectable.length"
+              v-if="selectableCount && selected.size < selectableCount"
               icon="check-double"
               cssClass="me-2 text-nowrap"
               @click="selectAll()"
-              >{{ t('dataTable.selectAll', { count: allSelectable.length }) }}</BsButton
+              >{{ t('dataTable.selectAll', { count: selectableCount }) }}</BsButton
             >
             <!-- the jobs loading : Select all grey in its place, as the start-up screen draws it -->
             <span v-if="!jobsLoaded && canDeleteJobs" class="d-inline-flex me-2">
@@ -1741,7 +1705,7 @@ onMounted(async () => {
         <!-- the list : table and pager framed like the other tables, running to the card's edges -->
         <!-- the list's first load : its rows as grey placeholders (a reload keeps the rows shown) -->
         <AppSkeleton
-          v-if="!isJobPage && !jobsLoaded && isLoading"
+          v-if="!isJobPage && !jobsLoaded && list.reading.value"
           shape="table"
           :count="skeletonRows"
           :tableColumns="JOBS_COLUMNS"
@@ -1801,7 +1765,7 @@ onMounted(async () => {
                       type="checkbox"
                       :checked="selected.has(j.id)"
                       :disabled="!canSelect(j)"
-                      @change="toggleSelected(j.id)"
+                      @change="toggleSelected(j)"
                     />
                   </td>
                   <!-- a multistep job's caret (before the form, or here when it is hidden) : right
@@ -2008,7 +1972,7 @@ onMounted(async () => {
                 </template>
               </template>
               <!-- nothing to show : say why, above the pagination -->
-              <tr v-if="!isLoading && parentJobs.length === 0" class="af-empty-row">
+              <tr v-if="!displayedJobs.length && (jobsLoaded || !list.reading.value)" class="af-empty-row">
                 <!-- as much room under the text as above it : the message centred between the
                    table's header and its frame -->
                 <td :colspan="visibleColumns.length + 4" class="text-center text-body-secondary py-4">
@@ -2276,12 +2240,13 @@ onMounted(async () => {
           <div v-else-if="!isJobPage" class="af-table-pager">
             <span class="af-table-count">{{ jobsRange }}</span>
             <BsPagination
-              v-if="!isLoading"
-              :dataList="parentJobs"
+              v-if="jobsLoaded"
+              :dataList="list.indexes.value"
+              :perPage="list.firstSize"
+              :currentPage="list.page.value"
               :buttonsShown="7"
-              :index="displayedJobIndex"
               name="jobs"
-              @change="setDisplayJobs"
+              @change="list.onPage"
             />
           </div>
         </template>

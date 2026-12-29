@@ -17,13 +17,54 @@ import { remembered, fromReload } from '@/lib/menuMemory';
 let preloading = null;
 
 /**
- * The jobs counted last, for the menu's past and present badges : null until read.
+ * The jobs' count by status, for the menu's past and present badges : null until read.
  *
  * Returns:
- *   Ref: the jobs.
+ *   Ref: { success, failed, running ... }, those that have some.
  */
-export function lastJobs() {
-  return remembered('jobs', null);
+export function jobCounts() {
+  return remembered('jobCounts', null);
+}
+
+// the read of the jobs' counts on its way, whether something changed since it was asked, and when
+// it was : a running playbook changes many times a second, the counts are read once a second at most
+let counting = null;
+let countAgain = false;
+const COUNT_EVERY_MS = 1000;
+
+/**
+ * Reads the jobs' count by status again (GET /api/v2/job/counts), every page's menu showing it.
+ * Asked while a read is on its way : read once more after it, so the last change is never lost.
+ *
+ * Returns:
+ *   Promise<void>: settles once read ; a failure keeps the counts shown (they are a hint).
+ */
+export function loadJobCounts() {
+  if (counting) {
+    countAgain = true;
+    return counting;
+  }
+  const asked = Date.now();
+  counting = axios
+    .get('/api/v2/job/counts')
+    .then((result) => {
+      jobCounts().value = result.data || {};
+    })
+    .catch(() => {
+      // without the counts the menu still works
+    })
+    .finally(() => {
+      setTimeout(
+        () => {
+          counting = null;
+          if (!countAgain) return;
+          countAgain = false;
+          loadJobCounts();
+        },
+        Math.max(0, COUNT_EVERY_MS - (Date.now() - asked)),
+      );
+    });
+  return counting;
 }
 
 /**
@@ -87,25 +128,11 @@ export async function loadFutureCounts(options) {
 export function preloadJobsMenu(options) {
   if (!options) return Promise.resolve();
   if (preloading) return preloading;
-  const jobs = lastJobs();
   // never read, or only the copy a reload drew the menu with : read (again)
-  const staleJobs = () => jobs.value == null || fromReload('jobs');
-  const needJobs = !!options.showJobs && staleJobs();
+  const needJobs = !!options.showJobs && (jobCounts().value == null || fromReload('jobCounts'));
   const needFuture = Object.values(futureCounts().value).some((v) => v === undefined) || fromReload('jobsFuture');
   if (!needJobs && !needFuture) return Promise.resolve();
-  preloading = Promise.all([
-    needJobs &&
-      axios
-        .get('/api/v2/job')
-        .then((result) => {
-          // the menu's own read may have come first : it is the fresher
-          if (staleJobs()) jobs.value = result.data?.records || [];
-        })
-        .catch(() => {
-          // a hint : the menu reads them itself when it opens
-        }),
-    needFuture && loadFutureCounts(options),
-  ]).finally(() => {
+  preloading = Promise.all([needJobs && loadJobCounts(), needFuture && loadFutureCounts(options)]).finally(() => {
     preloading = null;
   });
   return preloading;

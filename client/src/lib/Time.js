@@ -193,6 +193,17 @@ const Time = {
     return name;
   },
   /**
+   * The names of the clock the times are shown on, in small letters : winter's and summer's. Every
+   * time shown has one after it, so a search leaves them out.
+   *
+   * Returns:
+   *   string[]: the names (cet, cest).
+   */
+  clockNames() {
+    const year = new Date().getFullYear();
+    return [0, 6].map((month) => Time.zoneName(new Date(year, month, 1), Time.zone()).toLowerCase());
+  },
+  /**
    * A zone as a field names it : its short name, then its name (CEST (Europe/Madrid)). A zone
    * whose short name is its name (UTC) or that has none is named once.
    *

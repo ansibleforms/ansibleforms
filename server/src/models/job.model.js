@@ -13,6 +13,7 @@ import NotificationChannel from "./notificationChannel.model.js";
 import Form from "./form.model.js";
 import ApprovalVote, { voteLine, commentOf, timeoutLine } from "./approvalVote.model.js";
 import { startApproval, currentOf, limitedStage, nextStage, passedRounds, mayApprove, isNamedApprover, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
+import { readJobsQuery, jobsWhere, jobsOrder, jobsBefore, stepFound, COLUMNS as LIST_FILTERS, VALUE_COLUMNS } from "../lib/jobsQuery.js";
 import ApprovalDecision from "./approvalDecision.model.js";
 import ApprovalDelegation, { refOf, userRef } from "./approvalDelegation.model.js";
 import ApprovalMessage from "./approvalMessage.model.js";
@@ -1938,6 +1939,23 @@ Job.markRelaunchable = async function (user, rows) {
   return rows;
 };
 
+// what a list reads of a job : not its variables, its credentials nor its output
+const LIST_COLUMNS =
+  "id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,check_mode,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause";
+
+/**
+ * Marks the jobs of a list with what the user may do with them : not abortable, already voted on,
+ * theirs to approve, not relaunchable.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   rows (object[]): the jobs.
+ *
+ * Returns:
+ *   Promise<object[]>: the same rows.
+ */
+const markListed = async (user, rows) => Job.markRelaunchable(user, await markVoted(user, await Job.markAbortable(user, rows)));
+
 Job.findAll = async function (user, records, filter = {}) {
   logger.info("Finding all jobs");
   // narrowed to one user's jobs (user and user_type), one runner's (a settings page's Jobs tab),
@@ -1962,15 +1980,202 @@ Job.findAll = async function (user, records, filter = {}) {
   var query;
   if (seesAllJobs(user)) {
     query =
-      "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,check_mode,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
-    return await Job.markRelaunchable(user, await markVoted(user, await Job.markAbortable(user, await mysql.do(query, [...vars, records], true))));
+      "SELECT " + LIST_COLUMNS + " FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
+    return await markListed(user, await mysql.do(query, [...vars, records], true));
   } else {
     // their own jobs, and the ones waiting for an approval one of their roles may give
     const approver = await approverCondition(user);
     query =
-      "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,check_mode,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
-    return await Job.markRelaunchable(user, await markVoted(user, await Job.markAbortable(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true))));
+      "SELECT " + LIST_COLUMNS + " FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
+    return await markListed(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true));
   }
+};
+// ─── the jobs list, a page at a time (lib/jobsQuery.js) ───────────────────────
+// the most jobs one page holds
+const MAX_PAGE = 500;
+
+/**
+ * The jobs a user may tick in the list, as a condition : those they may delete (theirs, or anyone's
+ * for who manages them all ; none waiting for approval, a running one by who manages them all), and
+ * the paused ones they may resume. The page's own rule (client lib/jobActions.js, canSelect).
+ *
+ * Args:
+ *   user (object): the caller.
+ *
+ * Returns:
+ *   object: { sql, vars }.
+ */
+function selectable(user) {
+  const all = managesAllJobs(user);
+  const kinds = ["status='paused'"];
+  if (user?.options?.allowJobDeletion !== false) kinds.push(all ? "status<>'approve'" : "status NOT IN ('approve','running')");
+  const own = all ? { sql: "1=1", vars: [] } : { sql: "(user=? AND user_type=?)", vars: [user?.username || "", user?.type || "local"] };
+  return { sql: `(${own.sql} AND (${kinds.join(" OR ")}))`, vars: own.vars };
+}
+
+/**
+ * The jobs list's question of a request, with the jobs the caller sees.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   query (object): the request's query (lib/jobsQuery.js readJobsQuery).
+ *   except (string): a column whose own filter is left aside.
+ *
+ * Returns:
+ *   Promise<object>: { ask, from (the table and its conditions), vars (their values), visible }.
+ *
+ * Raises:
+ *   Errors.BadRequestError: the sort, its direction or the filters are none.
+ */
+async function askJobs(user, query, except = "") {
+  const ask = readJobsQuery(query);
+  if (!ask) throw new Errors.BadRequestError(`Sort on ${[...LIST_FILTERS.keys()].join(", ")}, with dir asc or desc ; filters is a JSON object by column`);
+  const visible = await visibleJobs(user);
+  const where = jobsWhere(ask, { visibleSteps: await visibleJobs(user, "c."), except });
+  return { ask, visible, from: `FROM AnsibleForms.\`jobs\` WHERE ${where.sql} AND ${visible.sql}`, vars: [...where.vars, ...visible.params] };
+}
+
+/**
+ * A page of the jobs list, over every job kept that the caller sees : searched, filtered and sorted
+ * by the database.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   query (object): the question (lib/jobsQuery.js readJobsQuery), limit and offset, and find, a job :
+ *     the page that holds it (a step's : its main job's) in the place of offset, when it is listed.
+ *
+ * Returns:
+ *   Promise<object>: { total, selectable (how many of them the user may tick), limit, offset (the
+ *     page given : the last one for an offset past the end), records (the main jobs), steps (those of
+ *     the page's multistep jobs, and those the search finds) }.
+ *
+ * Raises:
+ *   Errors.BadRequestError: the question is none (askJobs).
+ */
+Job.listPage = async function (user, query = {}) {
+  const { ask, visible, from, vars } = await askJobs(user, query);
+  const whole = (value, fallback) => {
+    const n = parseInt(Array.isArray(value) ? value[0] : value, 10);
+    return Number.isSafeInteger(n) && n >= 0 ? n : fallback;
+  };
+  const limit = Math.min(Math.max(whole(query.limit, 20), 1), MAX_PAGE);
+  // step 1 : how many there are, and how many can be ticked
+  const ticked = selectable(user);
+  const [counted] = await mysql.do(`SELECT COUNT(*) AS total, SUM(${ticked.sql}) AS selectable ${from}`, [...ticked.vars, ...vars], true);
+  const total = Number(counted?.total) || 0;
+  // step 2 : the page, the one that holds a job when one is looked for
+  let offset = whole(query.offset, 0);
+  const wanted = whole(query.find, 0);
+  if (wanted && total) {
+    const value = ask.sort ? LIST_FILTERS.get(ask.sort).sort(ask) : { sql: "NULL", vars: [] };
+    const [found] = await mysql.do(
+      `SELECT id, ${value.sql} AS value ${from} AND id=(SELECT COALESCE(w.parent_id, w.id) FROM AnsibleForms.\`jobs\` w WHERE w.id=?)`,
+      [...value.vars, ...vars, wanted],
+      true
+    );
+    if (found) {
+      const before = jobsBefore(ask, found.id, found.value);
+      const [place] = await mysql.do(`SELECT COUNT(*) AS place ${from} AND ${before.sql}`, [...vars, ...before.vars], true);
+      offset = Number(place?.place) || 0;
+    }
+  }
+  offset = Math.floor(Math.min(offset, Math.max(total - 1, 0)) / limit) * limit;
+  // step 3 : its jobs, and their steps
+  const order = jobsOrder(ask);
+  const records = total ? await mysql.do(`SELECT ${LIST_COLUMNS} ${from} ORDER BY ${order.sql} LIMIT ? OFFSET ?`, [...vars, ...order.vars, limit, offset], true) : [];
+  const steps = await stepsOf(records, ask, visible);
+  await markListed(user, [...records, ...steps]);
+  return { total, selectable: Number(counted?.selectable) || 0, limit, offset, records, steps };
+};
+
+/**
+ * The steps a page of the jobs list shows : every one of its multistep jobs, and those the search
+ * finds.
+ *
+ * Args:
+ *   records (object[]): the page's main jobs.
+ *   ask (object): the question.
+ *   visible (object): the jobs the caller sees (visibleJobs).
+ *
+ * Returns:
+ *   Promise<object[]>: the steps, in their order.
+ */
+async function stepsOf(records, ask, visible) {
+  if (!records.length) return [];
+  const multisteps = records.filter((r) => r.job_type === "multistep").map((r) => r.id);
+  const any = [];
+  const vars = [];
+  if (multisteps.length) {
+    any.push("parent_id IN (?)");
+    vars.push(multisteps);
+  }
+  if (ask.search) {
+    const found = stepFound(ask);
+    any.push(`(parent_id IN (?) AND ${found.sql})`);
+    vars.push(records.map((r) => r.id), ...found.vars);
+  }
+  if (!any.length) return [];
+  return await mysql.do(`SELECT ${LIST_COLUMNS} FROM AnsibleForms.\`jobs\` WHERE (${any.join(" OR ")}) AND ${visible.sql} ORDER BY id`, [...vars, ...visible.params], true);
+}
+
+/**
+ * Every job of the list the caller may tick, on all its pages (Select all) : what decides what can be
+ * done with each, nothing more.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   query (object): the question (lib/jobsQuery.js readJobsQuery).
+ *
+ * Returns:
+ *   Promise<object[]>: { id, form, status, user, user_type, job_type, abortable (false : not theirs to
+ *     abort) }.
+ *
+ * Raises:
+ *   Errors.BadRequestError: the question is none (askJobs).
+ */
+Job.listSelectable = async function (user, query = {}) {
+  const { from, vars } = await askJobs(user, query);
+  const ticked = selectable(user);
+  return await Job.markAbortable(user, await mysql.do(`SELECT id,form,status,user,user_type,job_type ${from} AND ${ticked.sql} ORDER BY id DESC`, [...vars, ...ticked.vars], true));
+};
+
+/**
+ * The values a column's menu offers : as in a spreadsheet, those the search and the other columns'
+ * filters leave.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   column (string): form, job_type, status or user.
+ *   query (object): the question (lib/jobsQuery.js readJobsQuery).
+ *
+ * Returns:
+ *   Promise<string[]>: the values, as the list shows them (a status as it is stored) ; '' for none.
+ *
+ * Raises:
+ *   Errors.BadRequestError: the column has no values, or the question is none (askJobs).
+ */
+Job.listValues = async function (user, column, query = {}) {
+  if (!VALUE_COLUMNS.includes(column)) throw new Errors.BadRequestError(`The columns with values are ${VALUE_COLUMNS.join(", ")}`);
+  const { ask, from, vars } = await askJobs(user, query, column);
+  const text = LIST_FILTERS.get(column).text(ask);
+  const rows = await mysql.do(`SELECT DISTINCT CONVERT(${text.sql} USING utf8mb4) COLLATE utf8mb4_bin AS value ${from}`, [...text.vars, ...vars], true);
+  return (rows || []).map((r) => r.value);
+};
+
+/**
+ * How many jobs a user sees of each status (the jobs menu's counts) : the main jobs, not a multistep
+ * job's steps.
+ *
+ * Args:
+ *   user (object): the caller.
+ *
+ * Returns:
+ *   Promise<object>: the count by status, those that have some.
+ */
+Job.countByStatus = async function (user) {
+  const visible = await visibleJobs(user);
+  const rows = await mysql.do(`SELECT status, COUNT(*) AS count FROM AnsibleForms.\`jobs\` WHERE parent_id IS NULL AND ${visible.sql} GROUP BY status`, visible.params, true);
+  return Object.fromEntries((rows || []).filter((r) => r.status).map((r) => [r.status, Number(r.count) || 0]));
 };
 /**
  * Counts the paused jobs a user sees under Jobs > Paused, for the header's bell : the main jobs
