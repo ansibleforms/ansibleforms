@@ -682,7 +682,7 @@ textarea:focus::placeholder {
 .af-title-controls > :has(.af-search) > .af-date-pick {
   order: -2;
 }
-// the Insights' period (AppPeriodSelect), and its placeholder : before the search too
+// an Observability page's period (AppPeriodSelect), and its placeholder : before the search
 .af-title-controls .af-period {
   order: -2;
   flex: 0 0 auto;

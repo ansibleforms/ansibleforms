@@ -124,13 +124,20 @@ export function observabilityMenu(t) {
       // (how it did over the last days : the Insights, under it)
     },
     {
-      // What the last days come to : the runs, what they changed, what failed, the notifications sent
+      // What the last days come to : the runs, what they changed, what failed
       title: t('sidebar.sections.insights'),
       items: [
-        { title: t('sidebar.statistics'), icon: 'chart-column', link: '/observability/statistics' },
+        { title: t('sidebar.statistics'), icon: 'chart-column', link: '/observability/form-runs' },
         { title: t('sidebar.hostChanges'), icon: 'server', link: '/observability/host-changes' },
         { title: t('sidebar.hostFailures'), icon: 'circle-xmark', link: '/observability/host-failures' },
-        { title: t('sidebar.deliveries'), icon: 'paper-plane', link: '/observability/deliveries' },
+      ],
+    },
+    {
+      // What it reaches, each as it is set up under Settings > Connections : the notifications
+      title: t('sidebar.sections.connections'),
+      items: [
+        // sent, or not and why
+        { title: t('sidebar.deliveries'), icon: 'bell', link: '/observability/notifications' },
       ],
     },
     {

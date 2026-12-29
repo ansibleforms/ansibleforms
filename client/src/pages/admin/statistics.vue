@@ -1,7 +1,7 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  Observability > Insights > Statistics : the runs of the last  */
+/*  Observability > Insights > Form runs : the runs of the last   */
 /*  days, how many succeeded and how long they took, a day at a   */
 /*  time and form by form. Only the jobs still kept count (the    */
 /*  job cleanup removes the old ones).                            */
@@ -16,7 +16,7 @@ import { outcomeParts, successRate, totalOf } from '@/lib/insights';
 import { useInsight } from '@/composables/useInsight';
 
 const { t, locale } = useI18n();
-const insight = useInsight('/api/v2/system/statistics', () => t('statisticsPage.failedLoad'), { readsDay: true });
+const insight = useInsight('/api/v2/system/form-runs', () => t('statisticsPage.failedLoad'), { readsDay: true });
 // (of the day picked, once read)
 const forms = computed(() => (insight.dayData.value || insight.data.value)?.forms || []);
 const picked = computed(() => forms.value.find((f) => f.form === insight.row.value) || null);
@@ -108,7 +108,7 @@ const columns = computed(() => [
 <template>
   <AppInsight
     :insight="insight"
-    name="statistics"
+    name="form-runs"
     icon="chart-column"
     words="statisticsPage"
     :figures="figures"
@@ -122,7 +122,7 @@ const columns = computed(() => [
       rowKey="form"
       pickable
       :picked="picked?.form ?? null"
-      exportName="statistics"
+      exportName="form-runs"
       :empty="t('statisticsPage.empty')"
       @pick="(form) => (insight.row.value = form)"
     />

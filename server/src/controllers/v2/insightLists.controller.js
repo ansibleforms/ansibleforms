@@ -5,7 +5,7 @@ import { deliveriesKeptSince, describeHostChanges, describeHostFailures, describ
 const hostChanges = read(describeHostChanges, 'health.failedHostChanges');
 // GET /api/v2/system/host-failures : what failed on the hosts, a row per job and host
 const hostFailures = read(describeHostFailures, 'health.failedHostFailures');
-// GET /api/v2/system/deliveries : the notifications sent, and those that were not
-const deliveries = read(describeDeliveries, 'health.failedDeliveries', deliveriesKeptSince);
+// GET /api/v2/system/notifications : the notifications sent, and those that were not
+const notifications = read(describeDeliveries, 'health.failedDeliveries', deliveriesKeptSince);
 
-export default { hostChanges, hostFailures, deliveries };
+export default { hostChanges, hostFailures, notifications };

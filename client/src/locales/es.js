@@ -1035,9 +1035,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Trabajos',
     forms: 'Formularios',
-    versus: 'vs anterior',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ayer',
+      week: 'vs semana pasada',
+      'last-week': 'vs semana anterior',
+      month: 'vs mes pasado',
+      'last-month': 'vs mes anterior',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: '{n} días anteriores: {value}',
     noPrevious: 'El período anterior no se conserva completo',
   },
   version: {
@@ -1119,7 +1128,7 @@ export default {
     failedRuns: 'Ejecuciones fallidas',
     averageDuration: 'Duración media',
     averageWait: 'Espera media',
-    perDay: 'Ejecuciones por día',
+    chart: 'Ejecuciones',
     succeeded: 'Correctas',
     failed: 'Fallidas',
     longest: 'La más larga',
@@ -1157,7 +1166,7 @@ export default {
     job: 'Trabajo',
     empty: 'Ningún trabajo ha cambiado un host en este período.',
     failedLoad: 'No se pudieron cargar los cambios en los hosts',
-    perDay: 'Cambios por día',
+    chart: 'Cambios',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1167,7 +1176,7 @@ export default {
     error: 'Error',
     empty: 'Ningún trabajo ha fallado en un host en este período.',
     failedLoad: 'No se pudieron cargar los fallos en los hosts',
-    perDay: 'Fallos por día',
+    chart: 'Fallos',
     unreachable: 'Inaccesible',
   },
   deliveriesPage: {
@@ -1202,7 +1211,7 @@ export default {
       noActive: 'Ningún canal de correo activo',
       noServer: 'Sin servidor de correo',
     },
-    perDay: 'Notificaciones por día',
+    chart: 'Notificaciones',
   },
   dataTable: {
     rangeOf: '{from}–{to} de {total}',

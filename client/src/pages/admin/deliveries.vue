@@ -1,7 +1,7 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  Observability > Insights > Deliveries : the notifications of  */
+/*  Observability > Connections > Notifications : those of        */
 /*  the last days, those sent and those that were not, and why. A */
 /*  row opens the job it was about, while there is one.           */
 /*                                                                */
@@ -14,9 +14,9 @@ import { successRate } from '@/lib/insights';
 import { useInsight } from '@/composables/useInsight';
 
 const { t, te, locale } = useI18n();
-const insight = useInsight('/api/v2/system/deliveries', () => t('deliveriesPage.failedLoad'));
+const insight = useInsight('/api/v2/system/notifications', () => t('deliveriesPage.failedLoad'), { kept: 'usage' });
 const number = (n) => new Intl.NumberFormat(locale.value).format(n);
-const all = computed(() => insight.data.value?.deliveries || []);
+const all = computed(() => insight.data.value?.notifications || []);
 // of the day picked
 const rows = computed(() => all.value.filter((d) => insight.inDay(d.created_at)));
 const picked = computed(() => rows.value.find((d) => d.id === insight.row.value) || null);
@@ -76,7 +76,7 @@ const percent = (share) =>
 const figures = computed(() => {
   const now = picked.value ? [picked.value] : rows.value;
   // (the whole of a period only : a day or a row has none before it)
-  const before = (!insight.day.value && !picked.value && insight.previous.value?.deliveries) || null;
+  const before = (!insight.day.value && !picked.value && insight.previous.value?.notifications) || null;
   const figure = (label, of, text = number, more = {}) => ({
     label,
     value: text(of(now)),
@@ -100,8 +100,8 @@ const figures = computed(() => {
 <template>
   <AppInsight
     :insight="insight"
-    name="deliveries"
-    icon="paper-plane"
+    name="observability/notifications"
+    icon="bell"
     words="deliveriesPage"
     :figures="figures"
     :parts="parts"
@@ -113,7 +113,7 @@ const figures = computed(() => {
       :rows="rows"
       pickable
       :picked="picked?.id ?? null"
-      exportName="deliveries"
+      exportName="notifications"
       :empty="t('deliveriesPage.empty')"
       @pick="(id) => (insight.row.value = id)"
     >

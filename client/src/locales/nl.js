@@ -1035,9 +1035,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Formulieren',
-    versus: 't.o.v. vorige',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 't.o.v. gisteren',
+      week: 't.o.v. vorige week',
+      'last-week': 't.o.v. de week ervoor',
+      month: 't.o.v. vorige maand',
+      'last-month': 't.o.v. de maand ervoor',
+      day: 't.o.v. {date}',
+    },
     points: '{n} ptn',
-    before: 'Vorige {n} dagen: {value}',
     noPrevious: 'De vorige periode is niet volledig bewaard',
   },
   version: {
@@ -1119,7 +1128,7 @@ export default {
     failedRuns: 'Mislukte runs',
     averageDuration: 'Gemiddelde duur',
     averageWait: 'Gemiddelde wachttijd',
-    perDay: 'Runs per dag',
+    chart: 'Runs',
     succeeded: 'Geslaagd',
     failed: 'Mislukt',
     longest: 'Langste',
@@ -1157,7 +1166,7 @@ export default {
     job: 'Job',
     empty: 'Geen job heeft een host gewijzigd in deze periode.',
     failedLoad: 'Kan de hostwijzigingen niet laden',
-    perDay: 'Wijzigingen per dag',
+    chart: 'Wijzigingen',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1167,7 +1176,7 @@ export default {
     error: 'Melding',
     empty: 'Geen job is op een host mislukt in deze periode.',
     failedLoad: 'Kan de hostfouten niet laden',
-    perDay: 'Fouten per dag',
+    chart: 'Fouten',
     unreachable: 'Onbereikbaar',
   },
   deliveriesPage: {
@@ -1202,7 +1211,7 @@ export default {
       noActive: 'Geen actief mailkanaal',
       noServer: 'Geen mailserver',
     },
-    perDay: 'Meldingen per dag',
+    chart: 'Meldingen',
   },
   dataTable: {
     rangeOf: '{from}–{to} van {total}',

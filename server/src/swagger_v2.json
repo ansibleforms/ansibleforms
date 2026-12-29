@@ -4168,12 +4168,12 @@
         }
       }
     },
-    "/system/statistics": {
+    "/system/form-runs": {
       "get": {
         "tags": [
           "system"
         ],
-        "summary": "The runs of a period (Statistics page)",
+        "summary": "The runs of a period (Form runs page)",
         "description": "The main jobs that ended: by hour and form, and by form. Only the jobs the caller may see count. Requires settings access or showObservability.",
         "security": [
           {
@@ -5541,12 +5541,12 @@
         }
       }
     },
-    "/system/deliveries": {
+    "/system/notifications": {
       "get": {
         "tags": [
           "system"
         ],
-        "summary": "The notifications sent (Deliveries page)",
+        "summary": "The notifications sent (Notifications page)",
         "description": "Those sent and those that were not, the last 1000 at most, kept for 90 days. Only the jobs the caller may see count. Requires settings access or showObservability.",
         "security": [
           {
@@ -5575,7 +5575,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The deliveries",
+            "description": "The notifications",
             "content": {
               "application/json": {
                 "schema": {
@@ -5595,7 +5595,7 @@
                       "type": "boolean",
                       "description": "There are more than these"
                     },
-                    "deliveries": {
+                    "notifications": {
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -7306,6 +7306,16 @@
                     "logTz": {
                       "type": "string",
                       "description": "Application timezone (LOG_TZ)"
+                    },
+                    "keptDays": {
+                      "type": "object",
+                      "description": "How many days the Observability pages have something of : the jobs, the audit log, the server log and the usage ; 0 is for ever",
+                      "properties": {
+                        "jobs": { "type": "integer" },
+                        "audit": { "type": "integer" },
+                        "log": { "type": "integer" },
+                        "usage": { "type": "integer" }
+                      }
                     },
                     "storedJobUnusedDays": {
                       "type": "integer",

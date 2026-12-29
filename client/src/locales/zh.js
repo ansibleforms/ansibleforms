@@ -1016,9 +1016,18 @@ export default {
     hosts: '主机',
     jobs: '作业',
     forms: '表单',
-    versus: '较上期',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}：{period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: '较昨天',
+      week: '较上周',
+      'last-week': '较前一周',
+      month: '较上月',
+      'last-month': '较前一个月',
+      day: '较{date}',
+    },
     points: '{n} 个百分点',
-    before: '前 {n} 天：{value}',
     noPrevious: '上一时段的数据未完整保留',
   },
   version: {
@@ -1099,7 +1108,7 @@ export default {
     failedRuns: '失败的运行',
     averageDuration: '平均耗时',
     averageWait: '平均等待',
-    perDay: '每日运行次数',
+    chart: '运行次数',
     succeeded: '成功',
     failed: '失败',
     longest: '最长耗时',
@@ -1137,7 +1146,7 @@ export default {
     job: '作业',
     empty: '此时段内没有作业变更主机。',
     failedLoad: '加载主机变更失败',
-    perDay: '每日变更数',
+    chart: '变更数',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1147,7 +1156,7 @@ export default {
     error: '错误',
     empty: '此时段内没有作业在主机上失败。',
     failedLoad: '加载主机失败记录失败',
-    perDay: '每日失败数',
+    chart: '失败数',
     unreachable: '无法访问',
   },
   deliveriesPage: {
@@ -1182,7 +1191,7 @@ export default {
       noActive: '没有启用的邮件渠道',
       noServer: '没有邮件服务器',
     },
-    perDay: '每日通知数',
+    chart: '通知数',
   },
   dataTable: {
     rangeOf: '第 {from}–{to} 项，共 {total} 项',

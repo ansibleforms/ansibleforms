@@ -45,10 +45,10 @@ const LISTS = {
   scheduled: { buttons: [add('settings.schedules.label', 'schedules')] },
   stored: { buttons: [add('settings.storedJobs.label', 'storedJobs')] },
   // the Insights : their period (shown before the search) and Refresh
-  'host-changes': { buttons: ['period', 'refreshStatus'], selectable: false },
-  'host-failures': { buttons: ['period', 'refreshStatus'], selectable: false },
-  deliveries: { buttons: ['period', 'refreshStatus'], selectable: false },
-  statistics: { buttons: ['period', 'refreshStatus'], selectable: false },
+  'host-changes': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
+  'host-failures': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
+  'observability/notifications': { buttons: ['period:usage', 'refreshStatus'], selectable: false },
+  'form-runs': { buttons: ['period:jobs', 'refreshStatus'], selectable: false },
   // the system tasks : read only, nothing to add or tick
   system: { buttons: [], selectable: false },
   // the lists in a tab of a page : by the page's word and the tab's

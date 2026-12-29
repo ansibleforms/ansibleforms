@@ -7,6 +7,7 @@
 /*    'search'          the search box                            */
 /*    'save', 'delete'  a button of BUTTONS, by its name          */
 /*    'selectAll:users' Select all, with the count the list had   */
+/*    'period:jobs'     the period, with the days those are kept  */
 /*    { add: {...} }    a list's Add button (lib/addLabel.js)     */
 /*    { icon, label }   a button itself (caret : a menu's, split  */
 /*                      : with its own caret, switch : a switch)  */
@@ -14,7 +15,7 @@
 /*                                                                */
 /******************************************************************/
 import { addButtonLabel } from '@/lib/addLabel';
-import { DEFAULT_PERIOD, PERIODS } from '@/lib/insights';
+import { DEFAULT_PERIOD, PERIODS, keptDaysOf, periodLabel } from '@/lib/period';
 import { listTotal } from '@/lib/listSkeleton';
 
 // ------------------------------------------------------------------
@@ -75,9 +76,10 @@ export function resolveButton(item, i18n) {
   const { t } = i18n;
   if (item === 'search') return 'search';
   if (typeof item === 'number') return `${item}px`;
-  // the Insights' period (AppPeriodSelect), as wide as its longest choice
-  if (item === 'period') {
-    const choice = (n) => t('insights.lastDays', { n });
+  // an Observability page's period (AppPeriodSelect), as wide as its longest choice
+  if (typeof item === 'string' && item.startsWith('period:')) {
+    const locale = typeof i18n.locale === 'string' ? i18n.locale : i18n.locale?.value;
+    const choice = (key) => periodLabel(key, keptDaysOf(item.split(':')[1]), { t, locale });
     return { select: { options: PERIODS.map(choice), value: choice(DEFAULT_PERIOD) }, period: true };
   }
   if (typeof item === 'string' && item.startsWith('selectAll')) {

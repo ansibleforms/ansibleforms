@@ -1035,9 +1035,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Tasques',
     forms: 'Formularis',
-    versus: 'vs anterior',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs ahir',
+      week: 'vs setmana passada',
+      'last-week': 'vs setmana anterior',
+      month: 'vs mes passat',
+      'last-month': 'vs mes anterior',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: '{n} dies anteriors: {value}',
     noPrevious: 'El període anterior no es conserva sencer',
   },
   version: {
@@ -1119,7 +1128,7 @@ export default {
     failedRuns: 'Execucions fallides',
     averageDuration: 'Durada mitjana',
     averageWait: 'Espera mitjana',
-    perDay: 'Execucions per dia',
+    chart: 'Execucions',
     succeeded: 'Correctes',
     failed: 'Fallides',
     longest: 'La més llarga',
@@ -1157,7 +1166,7 @@ export default {
     job: 'Tasca',
     empty: 'Cap tasca ha canviat un host en aquest període.',
     failedLoad: "No s'han pogut carregar els canvis als hosts",
-    perDay: 'Canvis per dia',
+    chart: 'Canvis',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1167,7 +1176,7 @@ export default {
     error: 'Missatge',
     empty: 'Cap tasca ha fallat en un host en aquest període.',
     failedLoad: "No s'han pogut carregar els errors als hosts",
-    perDay: 'Errors per dia',
+    chart: 'Errors',
     unreachable: 'Inaccessible',
   },
   deliveriesPage: {
@@ -1202,7 +1211,7 @@ export default {
       noActive: 'Cap canal de correu actiu',
       noServer: 'Sense servidor de correu',
     },
-    perDay: 'Notificacions per dia',
+    chart: 'Notificacions',
   },
   dataTable: {
     rangeOf: '{from}–{to} de {total}',

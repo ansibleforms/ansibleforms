@@ -1037,9 +1037,18 @@ export default {
     hosts: 'Hôtes',
     jobs: 'Jobs',
     forms: 'Formulaires',
-    versus: 'vs précédent',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what} : {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs hier',
+      week: 'vs semaine passée',
+      'last-week': "vs semaine d'avant",
+      month: 'vs mois passé',
+      'last-month': "vs mois d'avant",
+      day: 'vs le {date}',
+    },
     points: '{n} pts',
-    before: '{n} jours précédents : {value}',
     noPrevious: "La période précédente n'est pas conservée en entier",
   },
   version: {
@@ -1121,7 +1130,7 @@ export default {
     failedRuns: 'Exécutions en échec',
     averageDuration: 'Durée moyenne',
     averageWait: 'Attente moyenne',
-    perDay: 'Exécutions par jour',
+    chart: 'Exécutions',
     succeeded: 'Réussies',
     failed: 'En échec',
     longest: 'La plus longue',
@@ -1159,7 +1168,7 @@ export default {
     job: 'Job',
     empty: "Aucun job n'a changé d'hôte sur cette période.",
     failedLoad: 'Échec du chargement des changements des hôtes',
-    perDay: 'Changements par jour',
+    chart: 'Changements',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1169,7 +1178,7 @@ export default {
     error: 'Erreur',
     empty: "Aucun job n'a échoué sur un hôte sur cette période.",
     failedLoad: 'Échec du chargement des échecs des hôtes',
-    perDay: 'Échecs par jour',
+    chart: 'Échecs',
     unreachable: 'Injoignable',
   },
   deliveriesPage: {
@@ -1204,7 +1213,7 @@ export default {
       noActive: 'Aucun canal mail actif',
       noServer: 'Aucun serveur mail',
     },
-    perDay: 'Notifications par jour',
+    chart: 'Notifications',
   },
   dataTable: {
     rangeOf: '{from}–{to} sur {total}',

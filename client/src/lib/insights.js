@@ -1,15 +1,12 @@
 /******************************************************************/
 /*                                                                */
-/*  Observability > Insights : the periods its pages offer, the   */
-/*  moment one starts, and what a period counted by day           */
-/*  (AppInsight).                                                 */
+/*  Observability > Insights : what the runs of a period come to, */
+/*  the scale of a chart and how a figure moved since the period  */
+/*  before. (The periods : lib/period.js.)                        */
 /*                                                                */
 /******************************************************************/
 import { STATUS_TONE } from '@/lib/tableCells';
 
-// the periods, in days, today among them ; the one a page opens on
-export const PERIODS = [7, 30, 90];
-export const DEFAULT_PERIOD = 30;
 // how a run ends, from the bottom of a day's bar to its top
 export const OUTCOMES = ['failed', 'succeeded', 'aborted', 'rejected', 'abandoned'];
 
@@ -17,7 +14,7 @@ export const OUTCOMES = ['failed', 'succeeded', 'aborted', 'rejected', 'abandone
  * What some forms' runs come to together.
  *
  * Args:
- *   forms (Array): the forms (GET /api/v2/system/statistics).
+ *   forms (Array): the forms (GET /api/v2/system/form-runs).
  *
  * Returns:
  *   object: { runs, succeeded, failed, seconds, timed, waited, waits }.
@@ -47,66 +44,6 @@ export function outcomeParts(t) {
 }
 
 /**
- * The period an address asks for (?days=7).
- *
- * Args:
- *   value (any): the address's word.
- *
- * Returns:
- *   number: one of PERIODS, DEFAULT_PERIOD for any other.
- */
-export function periodFrom(value) {
-  const days = Number(value);
-  return PERIODS.includes(days) ? days : DEFAULT_PERIOD;
-}
-
-/**
- * When a period starts : the first of its days at midnight, by the browser's calendar.
- *
- * Args:
- *   days (number): the days, today among them.
- *   now (Date): the moment it ends.
- *
- * Returns:
- *   Date: the start.
- */
-export function periodStart(days, now = new Date()) {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1);
-}
-
-/**
- * What a period counted, by day : every day of it, those with nothing at zero.
- *
- * Args:
- *   items (Array): { at (ISO), and a count for each key }, an hour's or a single event's.
- *   keys (Array): what is counted (the runs' OUTCOMES).
- *   days (number): the period.
- *   now (Date): the moment it ends.
- *
- * Returns:
- *   Array: { at (Date, its midnight), a count for each key, total }, the oldest first.
- */
-export function countsByDay(items, keys, days, now = new Date()) {
-  const start = periodStart(days, now);
-  const out = Array.from({ length: days }, (_, i) => ({
-    at: new Date(start.getFullYear(), start.getMonth(), start.getDate() + i),
-    ...Object.fromEntries(keys.map((key) => [key, 0])),
-    total: 0,
-  }));
-  // (by the calendar and not by 24 hours : a day the clocks change has 23 or 25)
-  const byDay = new Map(out.map((day) => [day.at.toDateString(), day]));
-  for (const item of items) {
-    const day = byDay.get(new Date(item.at).toDateString());
-    if (!day) continue;
-    for (const key of keys) {
-      day[key] += item[key] || 0;
-      day.total += item[key] || 0;
-    }
-  }
-  return out;
-}
-
-/**
  * The top of a chart of counts : the first round even number its highest one fits under, so its
  * middle is whole too.
  *
@@ -133,23 +70,6 @@ export function chartTop(highest) {
  */
 export function successRate({ succeeded, failed }) {
   return succeeded + failed ? succeeded / (succeeded + failed) : null;
-}
-
-/**
- * The period before one, as long and up to the same time of its last day : today, not over yet, is
- * not held against a whole day.
- *
- * Args:
- *   days (number): the period.
- *   now (Date): the moment it ends.
- *
- * Returns:
- *   object: { from, to } (Date).
- */
-export function periodBefore(days, now = new Date()) {
-  const to = new Date(now);
-  to.setDate(to.getDate() - days);
-  return { from: periodStart(2 * days, now), to };
 }
 
 /**

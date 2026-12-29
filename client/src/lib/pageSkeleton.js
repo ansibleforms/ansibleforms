@@ -235,7 +235,7 @@ const SETTINGS_CONTROLS = {
   'server-log': ['resetAudit', 'refreshJobs', 'download'],
 };
 // the Insights pages : figures, a chart and a table (AppInsight)
-const INSIGHTS = ['statistics', 'host-changes', 'host-failures', 'deliveries'];
+const INSIGHTS = ['form-runs', 'host-changes', 'host-failures', 'observability/notifications'];
 // the fields of a settings page : as many as fill a usual window, each with its help line under it
 export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
 // the pages whose content is not fields : the checks' rows, the server log's lines
@@ -283,7 +283,10 @@ function settingsPage(words, path, section, t, locale) {
   const entry = settingsEntry(path, t);
   if (!entry) return null;
   const own = { title: entry.title, icon: entry.icon, to: entry.link };
-  const [page, ...rest] = words;
+  const [first, ...rest] = words;
+  // a page of the observability named as one of the settings (its notifications) : its own look
+  const watched = `observability/${first}`;
+  const page = path.startsWith('/observability/') && INSIGHTS.includes(watched) ? watched : first;
   // a record of a list (/settings/users/3, /settings/roles/admin, /settings/users/ldap/jdoe) :
   // its name when the address carries it (not a number), then its tab ; its fields
   // (an SSO provider too : /settings/sso/2, beside the SSO page's tabs /settings/sso/providers)

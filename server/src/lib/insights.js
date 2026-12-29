@@ -303,12 +303,14 @@ async function lastError(job) {
 }
 
 /**
- * The last jobs that failed, whenever that was, and why (the Summary's) : the main jobs, one whose
+ * The last jobs that failed, whenever that was or in a period, and why (the Summary's) : the main jobs, one whose
  * step failed with that step's reason.
  *
  * Args:
  *   user (object): the caller ; the jobs are those they may see.
  *   count (number): how many at most.
+ *   from (Date|null): those that ended since then only.
+ *   to (Date|null): and before then.
  *
  * Returns:
  *   Promise<object[]>: { id, form, end, user, user_type, hosts (string[], those
@@ -317,12 +319,12 @@ async function lastError(job) {
  * Raises:
  *   Error: the database could not be read.
  */
-export async function describeLatestFailures(user, count = 5) {
+export async function describeLatestFailures(user, count = 5, from = null, to = null) {
   // step 1 : the jobs, and their steps that failed
   const visible = await visibleJobs(user, 'j.');
   const jobs = (await mysql.do(
-    `SELECT j.id, j.form, j.end, j.user, j.user_type FROM AnsibleForms.\`jobs\` j WHERE j.parent_id IS NULL AND j.status = 'failed' AND ${visible.sql} ORDER BY j.end DESC, j.id DESC LIMIT ?`,
-    [...visible.params, count],
+    `SELECT j.id, j.form, j.end, j.user, j.user_type FROM AnsibleForms.\`jobs\` j WHERE j.parent_id IS NULL AND j.status = 'failed' AND ${visible.sql}${from ? ' AND j.end >= ?' : ''}${to ? ' AND j.end < ?' : ''} ORDER BY j.end DESC, j.id DESC LIMIT ?`,
+    [...visible.params, ...[from, to].filter(Boolean), count],
     true,
   )) || [];
   if (!jobs.length) return [];

@@ -1026,9 +1026,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Forms',
-    versus: 'vs previous',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs yesterday',
+      week: 'vs last week',
+      'last-week': 'vs the week before',
+      month: 'vs last month',
+      'last-month': 'vs the month before',
+      day: 'vs {date}',
+    },
     points: '{n} pts',
-    before: 'Previous {n} days: {value}',
     noPrevious: 'The previous period is not fully kept',
   },
   version: {
@@ -1109,7 +1118,7 @@ export default {
     failedRuns: 'Failed runs',
     averageDuration: 'Average duration',
     averageWait: 'Average wait',
-    perDay: 'Runs per day',
+    chart: 'Runs',
     succeeded: 'Succeeded',
     failed: 'Failed',
     longest: 'Longest',
@@ -1147,7 +1156,7 @@ export default {
     job: 'Job',
     empty: 'No job has changed a host in this period.',
     failedLoad: 'Failed to load the host changes',
-    perDay: 'Changes per day',
+    chart: 'Changes',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1157,7 +1166,7 @@ export default {
     error: 'Error',
     empty: 'No job has failed on a host in this period.',
     failedLoad: 'Failed to load the host failures',
-    perDay: 'Failures per day',
+    chart: 'Failures',
     unreachable: 'Unreachable',
   },
   deliveriesPage: {
@@ -1192,7 +1201,7 @@ export default {
       noActive: 'No active mail channel',
       noServer: 'No mail server',
     },
-    perDay: 'Notifications per day',
+    chart: 'Notifications',
   },
   dataTable: {
     rangeOf: '{from}–{to} of {total}',

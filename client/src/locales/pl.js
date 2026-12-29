@@ -1035,9 +1035,18 @@ export default {
     hosts: 'Hosty',
     jobs: 'Zadania',
     forms: 'Formularze',
-    versus: 'vs poprzednio',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'vs wczoraj',
+      week: 'vs zeszły tydzień',
+      'last-week': 'vs tydzień wcześniej',
+      month: 'vs zeszły miesiąc',
+      'last-month': 'vs miesiąc wcześniej',
+      day: 'vs {date}',
+    },
     points: '{n} pkt',
-    before: 'Poprzednie {n} dni: {value}',
     noPrevious: 'Poprzedni okres nie jest w pełni zachowany',
   },
   version: {
@@ -1119,7 +1128,7 @@ export default {
     failedRuns: 'Nieudane uruchomienia',
     averageDuration: 'Średni czas trwania',
     averageWait: 'Średnie oczekiwanie',
-    perDay: 'Uruchomienia dziennie',
+    chart: 'Uruchomienia',
     succeeded: 'Udane',
     failed: 'Nieudane',
     longest: 'Najdłuższe',
@@ -1157,7 +1166,7 @@ export default {
     job: 'Zadanie',
     empty: 'W tym okresie żadne zadanie nie zmieniło hosta.',
     failedLoad: 'Nie udało się wczytać zmian na hostach',
-    perDay: 'Zmiany dziennie',
+    chart: 'Zmiany',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1167,7 +1176,7 @@ export default {
     error: 'Komunikat',
     empty: 'W tym okresie żadne zadanie nie zawiodło na hoście.',
     failedLoad: 'Nie udało się wczytać błędów na hostach',
-    perDay: 'Błędy dziennie',
+    chart: 'Błędy',
     unreachable: 'Nieosiągalny',
   },
   deliveriesPage: {
@@ -1202,7 +1211,7 @@ export default {
       noActive: 'Brak aktywnego kanału poczty',
       noServer: 'Brak serwera poczty',
     },
-    perDay: 'Powiadomienia dziennie',
+    chart: 'Powiadomienia',
   },
   dataTable: {
     rangeOf: '{from}–{to} z {total}',

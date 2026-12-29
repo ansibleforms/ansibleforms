@@ -39,12 +39,12 @@ test("a host's failed tasks and why, one a row under its caret", async ({ page }
 
 test('the statistics and the deliveries, for a period', async ({ page }) => {
   await signIn(page);
-  await page.route('**/api/v2/system/deliveries*', (route) =>
+  await page.route('**/api/v2/system/notifications*', (route) =>
     route.fulfill({
       json: {
         from: at,
         more: false,
-        deliveries: ['sent', 'sent', 'sent', 'failed', 'skipped'].map((outcome, id) => ({
+        notifications: ['sent', 'sent', 'sent', 'failed', 'skipped'].map((outcome, id) => ({
           id,
           created_at: at,
           channel: 'ops',
@@ -57,9 +57,11 @@ test('the statistics and the deliveries, for a period', async ({ page }) => {
       },
     }),
   );
-  await page.goto('/observability/deliveries?days=7');
+  await page.goto('/observability/notifications?period=kept');
   await expect(page.locator('.af-insight-figure')).toHaveText(['5', '75%', '1', '1']);
-  await expect(page.locator('.af-days-day')).toHaveCount(7);
+  // a bar for each day kept, today the last
+  const last = (await page.locator('.af-days-day').count()) - 1;
+  expect(last).toBeGreaterThan(0);
   // the chart's table for a screen reader takes no room : no blank page under the content
   expect((await page.locator('.af-insight .visually-hidden:has(table)').boundingBox()).height).toBeLessThan(2);
   // the period, then the search
@@ -70,26 +72,26 @@ test('the statistics and the deliveries, for a period', async ({ page }) => {
   await rows.nth(3).getByText('ops').click();
   await expect(page.locator('.af-insight-figure')).toHaveText(['1', '0%', '1', '0']);
   await page.locator('h6').click();
-  await page.locator('.af-days-day').nth(6).click();
+  await page.locator('.af-days-day').nth(last).click();
   await expect(page.locator('.af-insight-figure')).toHaveText(['5', '75%', '1', '1']);
-  await expect(page.locator('.af-days-dimmed')).toHaveCount(6);
+  await expect(page.locator('.af-days-dimmed')).toHaveCount(last);
   await expect(
     page.locator('.card table:not(.visually-hidden table) thead th').filter({ hasText: /\S/ }).last(),
   ).toHaveText('Job');
   await expect(rows.getByRole('link')).toHaveText(['70', '71', '72', '73']);
   // none sent : 0%, not a dash
-  await page.route('**/api/v2/system/deliveries*', (route) =>
-    route.fulfill({ json: { from: at, more: false, deliveries: [] } }),
+  await page.route('**/api/v2/system/notifications*', (route) =>
+    route.fulfill({ json: { from: at, more: false, notifications: [] } }),
   );
-  await page.goto('/observability/deliveries');
+  await page.goto('/observability/notifications');
   await expect(page.locator('.af-insight-figure')).toHaveText(['0', '0%', '0', '0']);
-  await page.route('**/api/v2/system/statistics*', (route) =>
+  await page.route('**/api/v2/system/form-runs*', (route) =>
     route.fulfill({ json: { from: at, hours: [], forms: [] } }),
   );
-  await page.goto('/observability/statistics');
+  await page.goto('/observability/form-runs');
   await expect(page.locator('.af-insight-figure').nth(1)).toHaveText('0%');
-  await page.unroute('**/api/v2/system/statistics*');
-  await page.goto('/observability/statistics?days=90');
+  await page.unroute('**/api/v2/system/form-runs*');
+  await page.goto('/observability/form-runs?period=kept');
   await expect(page.locator('.af-insight-figure')).toHaveCount(5);
   // the colours of the jobs' badges
   for (const [i, tone] of ['red', 'green', 'amber', 'amber', 'grey'].entries())
@@ -114,24 +116,31 @@ test('a day picked in the chart and a row picked in the table', async ({ page })
       },
     }),
   );
-  await page.goto('/observability/host-failures?days=7');
+  await page.goto('/observability/host-failures?period=kept');
   const rows = page.locator('.card table:not(.visually-hidden table) tbody tr');
   const figures = page.locator('.af-insight-figure');
   const days = page.locator('.af-days-day');
   await expect(figures).toHaveText(['3', '2', '2', '1']);
+  const last = (await days.count()) - 1;
+  await expect(page.locator('h6')).toHaveText(/^Failures: last \d+ days$/);
   // today : its row, with its task of today alone
-  await days.nth(6).click();
+  await days.nth(last).click();
+  await expect(page.locator('h6')).toHaveText('Failures: today');
   await expect(figures).toHaveText(['1', '1', '1', '1']);
   await expect(rows).toHaveCount(1);
   await expect(rows).not.toContainText('Late');
-  await expect(page.locator('.af-days-dimmed')).toHaveCount(6);
-  // another day, then away from both : all again (a day without a bar counts as away)
-  await days.nth(5).click();
+  await expect(page.locator('.af-days-dimmed')).toHaveCount(last);
+  // another day, then away from both : all again
+  await days.nth(last - 1).click();
   await expect(figures).toHaveText(['2', '2', '2', '1']);
   await page.locator('h6').click();
   await expect(rows).toHaveCount(2);
-  await days.nth(6).click();
+  await days.nth(last).click();
+  // a day with nothing : an empty table
   await days.nth(1).click();
+  await expect(figures).toHaveText(['0', '0', '0', '0']);
+  await expect(rows).toHaveText([/No job has failed on a host in this period\./]);
+  await page.locator('h6').click();
   await expect(figures).toHaveText(['3', '2', '2', '1']);
   // a row : its figures and its days, every row still there ; again, all
   await rows.nth(1).getByText('Deploy').click();
@@ -167,7 +176,7 @@ test('a day and a form of the runs', async ({ page }) => {
     last: at,
   });
   const before = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  await page.route('**/api/v2/system/statistics*', (route) => {
+  await page.route('**/api/v2/system/form-runs*', (route) => {
     // a day is read by itself : its start and its end
     const day = new URL(route.request().url()).searchParams.has('to');
     return route.fulfill({
@@ -182,7 +191,7 @@ test('a day and a form of the runs', async ({ page }) => {
       },
     });
   });
-  await page.goto('/observability/statistics?days=7');
+  await page.goto('/observability/form-runs?period=kept');
   const rows = page.locator('.card table:not(.visually-hidden table) tbody tr');
   const runs = page.locator('.af-insight-figure').first();
   await expect(runs).toHaveText('9');
@@ -190,7 +199,7 @@ test('a day and a form of the runs', async ({ page }) => {
   await expect(runs).toHaveText('4');
   await expect(page.locator('.af-days-bar')).toHaveCount(1);
   await page.locator('h6').click();
-  await page.locator('.af-days-day').nth(6).click();
+  await page.locator('.af-days-day').last().click();
   await expect(runs).toHaveText('2');
   await expect(rows).toHaveCount(1);
   await expect(page.locator('.af-days-bar')).toHaveCount(2);
@@ -203,32 +212,47 @@ test('the figures against the period before, when all of it is kept', async ({ p
   const ago = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
   const sent = (outcomes) =>
     outcomes.map((outcome, id) => ({ id, created_at: at, channel: 'ops', type: 'mail', event: 'status', outcome }));
-  await page.route('**/api/v2/system/deliveries*', (route) => {
+  await page.route('**/api/v2/system/notifications*', (route) => {
     // the period before ends in the past
     const before = new URL(route.request().url()).searchParams.has('to');
     return route.fulfill({
       json: {
         from: at,
-        // everything of the last 20 days : enough for 7 days and the 7 before, not for 30
+        // everything of the last 20 days : enough for today and yesterday, nothing is before all that is kept
         since: ago(20),
         more: false,
-        deliveries: sent(before ? ['sent', 'failed'] : ['sent', 'sent', 'sent', 'failed', 'skipped', 'skipped']),
+        notifications: sent(before ? ['sent', 'failed'] : ['sent', 'sent', 'sent', 'failed', 'skipped', 'skipped']),
       },
     });
   });
-  await page.goto('/observability/deliveries?days=7');
+  await page.goto('/observability/notifications');
+  await expect(page.locator('select.af-period')).toHaveValue('today');
   const versus = page.locator('.af-insight-versus');
   await expect(versus).toHaveText([
-    /^\+200%\s*vs previous$/,
-    /^\+25 pts\s*vs previous$/,
-    /^0%\s*vs previous$/,
-    /^\+2\s*vs previous$/,
+    /^\+200%\s*vs yesterday$/,
+    /^\+25 pts\s*vs yesterday$/,
+    /^0%\s*vs yesterday$/,
+    /^\+2\s*vs yesterday$/,
   ]);
-  await expect(versus.nth(1)).toHaveAttribute('title', 'Previous 7 days: 50%');
+  // yesterday, up to the same time
+  await expect(versus.nth(1)).toHaveAttribute('title', /^\w+ \d+, \d{4} \(00:00 – .+\): 50%$/);
   await expect(versus.nth(1).locator('.text-success')).toHaveCount(1);
-  // a day has none before it
-  await page.locator('.af-days-day').nth(6).click();
+  // an hour of it : the one of now has them all, any other none
+  const hour = new Date().getHours();
+  await page.locator('.af-days-day').nth(hour).click();
+  await expect(page.locator('.af-insight-figure').first()).toHaveText('6');
   await expect(versus).toHaveText(['', '', '', '']);
-  await page.goto('/observability/deliveries');
+  await page
+    .locator('.af-days-day')
+    .nth((hour + 1) % 24)
+    .click();
+  await expect(page.locator('.af-insight-figure').first()).toHaveText('0');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.af-insight-figure').first()).toHaveText('6');
+  // the period picked is in the address ; a day of it has none before it
+  await page.locator('select.af-period').selectOption('kept');
+  await expect(page).toHaveURL(/\?period=kept$/);
   await expect(versus).toHaveText(['–', '–', '–', '–']);
+  await page.locator('.af-days-day').last().click();
+  await expect(versus).toHaveText(['', '', '', '']);
 });

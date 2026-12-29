@@ -1037,9 +1037,18 @@ export default {
     hosts: 'Hosts',
     jobs: 'Jobs',
     forms: 'Formulare',
-    versus: 'ggü. vorher',
+    // a chart's title : what it shows, and the period or the day picked
+    chart: '{what}: {period}',
+    // what a figure is compared with, by the period shown ; day, one clicked in the chart
+    versus: {
+      today: 'ggü. gestern',
+      week: 'ggü. Vorwoche',
+      'last-week': 'ggü. Woche davor',
+      month: 'ggü. Vormonat',
+      'last-month': 'ggü. Monat davor',
+      day: 'ggü. {date}',
+    },
     points: '{n} PP',
-    before: 'Vorige {n} Tage: {value}',
     noPrevious: 'Der vorige Zeitraum ist nicht vollständig erhalten',
   },
   version: {
@@ -1121,7 +1130,7 @@ export default {
     failedRuns: 'Fehlgeschlagene Läufe',
     averageDuration: 'Mittlere Dauer',
     averageWait: 'Mittlere Wartezeit',
-    perDay: 'Läufe pro Tag',
+    chart: 'Läufe',
     succeeded: 'Erfolgreich',
     failed: 'Fehlgeschlagen',
     longest: 'Längste',
@@ -1159,7 +1168,7 @@ export default {
     job: 'Job',
     empty: 'In diesem Zeitraum hat kein Job einen Host geändert.',
     failedLoad: 'Host-Änderungen konnten nicht geladen werden',
-    perDay: 'Änderungen pro Tag',
+    chart: 'Änderungen',
   },
   // (the words it shares with the host changes are theirs)
   hostFailuresPage: {
@@ -1169,7 +1178,7 @@ export default {
     error: 'Meldung',
     empty: 'In diesem Zeitraum ist kein Job auf einem Host fehlgeschlagen.',
     failedLoad: 'Host-Fehler konnten nicht geladen werden',
-    perDay: 'Fehler pro Tag',
+    chart: 'Fehler',
     unreachable: 'Nicht erreichbar',
   },
   deliveriesPage: {
@@ -1204,7 +1213,7 @@ export default {
       noActive: 'Kein aktiver Mailkanal',
       noServer: 'Kein Mailserver',
     },
-    perDay: 'Benachrichtigungen pro Tag',
+    chart: 'Benachrichtigungen',
   },
   dataTable: {
     rangeOf: '{from}–{to} von {total}',
