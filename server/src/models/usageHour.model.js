@@ -10,11 +10,12 @@
 /*                                                                */
 /******************************************************************/
 import mysql from './db.model.js';
+import { KEEP_DAYS } from '../lib/keptDays.js';
 
 const RESOURCES = 'AnsibleForms.`resource_hours`';
 const REQUESTS = 'AnsibleForms.`request_hours`';
 
-export const KEEP_DAYS = 90;
+export { KEEP_DAYS };
 export const HOUR_MS = 60 * 60 * 1000;
 // from when the processor is busy, in percent
 export const BUSY_PERCENT = 90;

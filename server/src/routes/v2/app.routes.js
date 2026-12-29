@@ -7,7 +7,7 @@ import ChatSettings from "../../models/chatSettings.model.js";
 import { onLive } from "../../lib/liveEvents.js";
 import { isRunning } from "../../models/announcement.model.js";
 import { settingDays } from "../../lib/storedJobExpiry.js";
-import { KEEP_DAYS } from "../../models/usageHour.model.js";
+import { KEEP_DAYS } from "../../lib/keptDays.js";
 const router = express.Router();
 
 // /config is an unauthenticated bootstrap endpoint the SPA hits on every load,

@@ -11,6 +11,7 @@
 /*                                                                */
 /******************************************************************/
 import mysql from './db.model.js';
+import { KEEP_DAYS } from '../lib/keptDays.js';
 import logger from '../lib/logger.js';
 
 const TABLE = 'AnsibleForms.`notification_deliveries`';
@@ -18,7 +19,7 @@ const TABLE = 'AnsibleForms.`notification_deliveries`';
 // ─── limits ──────────────────────────────────────────────────────────────────
 
 // how long a delivery is kept, and how often the old ones are removed
-export const KEEP_DAYS = 90;
+export { KEEP_DAYS };
 const PRUNE_MS = 24 * 60 * 60 * 1000;
 // the column's size of the addresses and of the reason
 const MAX_TEXT = 1000;

@@ -8,10 +8,11 @@
 /*                                                                */
 /******************************************************************/
 import mysql from './db.model.js';
+import { KEEP_DAYS } from '../lib/keptDays.js';
 
 const TABLE = 'AnsibleForms.`disk_usage`';
 const FOLDERS = 'AnsibleForms.`folder_usage`';
-export const KEEP_DAYS = 90;
+export { KEEP_DAYS };
 
 const DiskUsage = {
   /**

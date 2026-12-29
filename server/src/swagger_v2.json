@@ -7265,7 +7265,7 @@
                     },
                     "history": {
                       "type": "array",
-                      "description": "The disk in the last 30 days, the oldest first, as last measured in each ; a day the app was off has none",
+                      "description": "The disk in the last 90 days, the oldest first, as last measured in each ; a day the app was off has none",
                       "items": {
                         "type": "object",
                         "properties": {
