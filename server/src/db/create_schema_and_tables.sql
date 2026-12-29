@@ -967,6 +967,33 @@ CREATE TABLE `runner_leases` (
   PRIMARY KEY (`runner`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
+-- the runners and the builders, hour by hour (models/runnerHour.model.js ; keep in sync with
+-- src/db/create_runner_hours_table.sql)
+DROP TABLE IF EXISTS `runner_hours`;
+CREATE TABLE `runner_hours` (
+  -- one row per hour (its start, UTC) and runner or builder : its jobs, minute by minute
+  `hour` datetime NOT NULL,
+  -- runners or builders ; an empty name for all of them together
+  `kind` varchar(10) NOT NULL,
+  `runner` varchar(250) NOT NULL,
+  -- how many minutes were measured in it, and the jobs that ran in each added up
+  `minutes` int(11) NOT NULL,
+  `running_sum` double NOT NULL,
+  -- the most that ran at once, and when
+  `running_highest` int(11) NOT NULL,
+  `running_highest_at` datetime NOT NULL,
+  -- the most that waited for a slot at once, and the minutes one waited
+  `waiting_highest` int(11) NOT NULL,
+  `waiting_minutes` int(11) NOT NULL,
+  -- the minutes it was not connected ; NULL for one that is not followed (no socket)
+  `down_minutes` int(11) DEFAULT NULL,
+  -- its slots, as it last said ; NULL without a limit or when not known
+  `max_jobs` int(11) DEFAULT NULL,
+  -- its last minute : several nodes count the same, the first one's is kept
+  `last_at` datetime NOT NULL,
+  PRIMARY KEY (`hour`, `kind`, `runner`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
 -- the last answer of the runners asked over the network, shared by the controller nodes
 -- (keep in sync with src/db/create_runner_checks_table.sql)
 DROP TABLE IF EXISTS `runner_checks`;
@@ -1057,6 +1084,74 @@ CREATE TABLE `job_checkpoints` (
   PRIMARY KEY (`job_id`, `host`, `kind`, `name`),
   CONSTRAINT `FK_job_checkpoints_jobs` FOREIGN KEY (`job_id`) REFERENCES `jobs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- the disk the app writes to, day by day (models/diskUsage.model.js ; keep in sync with
+-- src/db/create_disk_usage_table.sql)
+DROP TABLE IF EXISTS `disk_usage`;
+CREATE TABLE `disk_usage` (
+  -- one row a day : how full the disk was when last measured in it, at the database's calendar
+  `day` date NOT NULL,
+  `total_bytes` bigint(20) NOT NULL,
+  `used_bytes` bigint(20) NOT NULL,
+  PRIMARY KEY (`day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- the persistent folders, day by day (models/diskUsage.model.js ; keep in sync with
+-- src/db/create_folder_usage_table.sql)
+DROP TABLE IF EXISTS `folder_usage`;
+CREATE TABLE `folder_usage` (
+  -- one row a day : the persistent folders as last measured in it, at the database's calendar
+  `day` date NOT NULL,
+  -- what lib/storage.js measured, as JSON : [{ name, path, bytes, files, changedAt, ... }]
+  `folders` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- the processor, the memory and the requests, hour by hour (models/usageHour.model.js ; keep in sync
+-- with src/db/create_resource_hours_table.sql and create_request_hours_table.sql)
+DROP TABLE IF EXISTS `resource_hours`;
+CREATE TABLE `resource_hours` (
+  -- one row per node and hour (its start, UTC) : what the processor and the memory were, minute by minute
+  `hour` datetime NOT NULL,
+  `node` varchar(250) NOT NULL,
+  -- how many minutes were measured in it, and their averages added up (percentages)
+  `minutes` int(11) NOT NULL,
+  `cpu_sum` double NOT NULL,
+  `memory_sum` double NOT NULL,
+  `app_memory_sum` double NOT NULL,
+  -- its highest minute, and when
+  `cpu_highest` double NOT NULL,
+  `cpu_highest_at` datetime NOT NULL,
+  `memory_highest` double NOT NULL,
+  `memory_highest_at` datetime NOT NULL,
+  -- the minutes the processor was over 90 %
+  `busy_minutes` int(11) NOT NULL,
+  -- its last minute, and when
+  `cpu_last` double NOT NULL,
+  `memory_last` double NOT NULL,
+  `last_at` datetime NOT NULL,
+  PRIMARY KEY (`hour`, `node`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+DROP TABLE IF EXISTS `request_hours`;
+CREATE TABLE `request_hours` (
+  -- one row per hour (its start, UTC), node, way and path or host : the HTTP requests
+  `hour` datetime NOT NULL,
+  -- in (the server got it) or out (it made it)
+  `way` varchar(3) NOT NULL,
+  -- the path asked for, without its query and ids, or the host asked ; empty for the ones beyond the
+  -- most told apart in an hour
+  `name` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `node` varchar(250) NOT NULL,
+  `requests` int(11) NOT NULL,
+  `failed` int(11) NOT NULL,
+  -- those timed, and how long they took together
+  `ended` int(11) NOT NULL,
+  `ms` double NOT NULL,
+  -- the slowest one
+  `highest_ms` double NOT NULL DEFAULT 0,
+  PRIMARY KEY (`hour`, `way`, `name`, `node`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
 -- the phases a traced job went through, until its trace is sent (lib/tracing.js) ; empty with
 -- tracing off (keep in sync with src/db/create_job_trace_marks_table.sql ; it references jobs)
 DROP TABLE IF EXISTS `job_trace_marks`;
@@ -1142,6 +1237,31 @@ CREATE TABLE `notification_deliveries` (
   `error` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_notification_deliveries_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- the pulls and pushes of the repositories (models/repositoryOperation.model.js ; keep in sync with
+-- src/db/create_repository_operations_table.sql)
+DROP TABLE IF EXISTS `repository_operations`;
+CREATE TABLE `repository_operations` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  -- when it started, at the server's clock
+  `started_at` datetime NOT NULL,
+  -- the repository by its name, as it was named then : no foreign key, so it outlives it
+  `repository` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  -- pull, clone (its first pull), reset (cloned again) or push
+  `action` varchar(10) NOT NULL,
+  -- what started it : user, schedule, start (the server's), workflow, settings (a change saved) or unknown
+  `source` varchar(10) NOT NULL,
+  -- the user, for one started by a user
+  `user` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  -- NULL for one interrupted, its node gone
+  `duration_ms` int(11) DEFAULT NULL,
+  -- success or failed
+  `status` varchar(10) NOT NULL,
+  -- why it failed, without passwords nor tokens
+  `error` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_repository_operations_started` (`started_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- the forms each user starred (the forms page's Favourites) : one row per user and form

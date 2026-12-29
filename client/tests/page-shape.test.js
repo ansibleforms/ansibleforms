@@ -80,7 +80,7 @@ describe('a form as it was left', () => {
   it('has its search and the buttons the user options give before it was ever left', () => {
     const look = pageSkeleton('/form/add-user', i18n, options);
     expect(look.buttons).toEqual(formButtons(options));
-    expect(formButtons(options)).toEqual(['search', 'favourite', 'showExtravars', 'reloadForm']);
+    expect(formButtons(options)).toEqual(['search', 'favourite', 'history', 'showExtravars', 'reloadForm']);
     expect(formButtons({ allowStoredJobs: true })).toContain('loadFromStore');
   });
 

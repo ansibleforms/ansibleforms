@@ -33,6 +33,9 @@ export function settingsMenu(t) {
         { title: t('sidebar.ansibleForms'), icon: 'toolbox', link: '/settings/general' },
         // the database backups : the instance's own data, so with the instance
         { title: t('sidebar.backups'), icon: 'box-archive', link: '/settings/backups' },
+        // the rules for everyone (sign-in, sessions, https, expressions, launches, secrets) ; who gets
+        // in is Access's
+        { title: t('sidebar.security'), icon: 'shield-halved', link: '/settings/security' },
       ],
     },
     {
@@ -113,12 +116,13 @@ export function settingsMenu(t) {
 export function observabilityMenu(t) {
   return [
     {
-      // How the instance does, seen at a glance : its jobs, its machines, what it uses, its health
+      // How the instance does, seen at a glance : its jobs, its machines, its health
       title: t('sidebar.sections.overview'),
       items: [
         { title: t('sidebar.summary'), icon: 'clipboard-list', link: '/observability/summary' },
+        // (today's : every job is under the header's Jobs)
+        { title: t('nav.jobs'), icon: 'history', link: '/observability/jobs' },
         { title: t('sidebar.topology'), icon: 'sitemap', link: '/observability/topology' },
-        { title: t('sidebar.resources'), icon: 'gauge-high', link: '/observability/resources' },
         { title: t('sidebar.status'), icon: 'heart-pulse', link: '/observability/status' },
       ],
       // (how it did over the last days : the Insights, under it)
@@ -130,6 +134,27 @@ export function observabilityMenu(t) {
         { title: t('sidebar.statistics'), icon: 'chart-column', link: '/observability/form-runs' },
         { title: t('sidebar.hostChanges'), icon: 'server', link: '/observability/host-changes' },
         { title: t('sidebar.hostFailures'), icon: 'circle-xmark', link: '/observability/host-failures' },
+      ],
+    },
+    // What the server uses to do it : its processor and memory, its requests, its folders
+    {
+      title: t('sidebar.sections.resources'),
+      items: [
+        { title: t('sidebar.compute'), icon: 'microchip', link: '/observability/compute' },
+        { title: t('sidebar.memory'), icon: 'memory', link: '/observability/memory' },
+        { title: t('sidebar.network'), icon: 'network-wired', link: '/observability/network' },
+        { title: t('sidebar.storage'), icon: 'sd-card', link: '/observability/storage' },
+      ],
+    },
+    {
+      // What it reaches, each as it is set up under Settings > Connections : the pulls and pushes of the
+      // repositories, whether the runners and the builders keep up, their slots and the jobs waiting for
+      // one ; the notifications
+      title: t('sidebar.sections.connections'),
+      items: [
+        { title: t('sidebar.repositories'), icon: 'fab,git', link: '/observability/repositories' },
+        { title: t('sidebar.runners'), icon: 'rocket', link: '/observability/runners' },
+        { title: t('sidebar.builders'), icon: 'hammer', link: '/observability/builders' },
         // sent, or not and why
         { title: t('sidebar.deliveries'), icon: 'bell', link: '/observability/notifications' },
       ],
@@ -157,6 +182,20 @@ export function observabilityMenu(t) {
  */
 export function isObservability(path) {
   return path === '/observability' || path.startsWith('/observability/');
+}
+
+/**
+ * Whether an address is one of the logs (the audit log, the server log) : the observability pages that
+ * stay with the others switched off (SHOW_OBSERVABILITY).
+ *
+ * Args:
+ *   path (string): the page's address.
+ *
+ * Returns:
+ *   boolean: true for them.
+ */
+export function isLogPage(path) {
+  return /^\/observability\/(audit|server)-log(\/|$)/.test(path);
 }
 
 /**

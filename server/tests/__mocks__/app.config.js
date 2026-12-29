@@ -7,6 +7,8 @@ export default {
   awxApiPrefix: '/api/v2',
   // the designer switched on, as a default install (SHOW_DESIGNER unset)
   showDesigner: true,
+  // the observability pages too (SHOW_OBSERVABILITY unset)
+  showObservability: true,
   // the keys Helpers.logSafe masks, as the real config's default
   maskExtravarsRegex: 'password|secret|token',
   // the settings page writes (ALLOW_ENV_EDIT unset), as the real config's default : lib/envSave.js

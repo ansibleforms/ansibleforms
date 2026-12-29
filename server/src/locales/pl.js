@@ -74,13 +74,17 @@ export default {
   },
   health: {
     failedCheck: "Nie udało się sprawdzić stanu systemu",
+    failedCapacity: "Nie udało się odczytać pojemności runnerów",
     failedResources: "Nie udało się odczytać zasobów serwera",
     failedStatistics: "Nie udało się odczytać statystyk",
     failedTopology: "Nie udało się odczytać topologii",
     failedHostChanges: "Nie udało się odczytać zmian na hostach",
     failedHostFailures: "Nie udało się odczytać błędów na hostach",
     failedDeliveries: "Nie udało się odczytać wysyłek",
+    failedRepositories: "Nie udało się odczytać historii repozytoriów",
     failedSummary: "Nie udało się odczytać podsumowania",
+    failedNetwork: "Nie udało się odczytać żądań",
+    failedStorage: "Nie udało się zmierzyć folderów",
   },
   config: {
     failedGetFormsList: "Nie udało się pobrać listy formularzy",

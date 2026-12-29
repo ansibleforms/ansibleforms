@@ -623,9 +623,12 @@ const SCHEMA_MANIFEST = {
     tables: ['groups', 'users', 'tokens', 'credentials', 'ldap', 'jobs', 'job_output',
              'settings', 'repositories', 'schedule', 'audit', 'chat_settings', 'secret_stores', 'runners',
              'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'trace_collectors', 'login_failures', 'token_revocations', 'schema_migrations',
+             'disk_usage', 'folder_usage', 'resource_hours', 'request_hours',
              'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
              'notification_deliveries',
+             'repository_operations',
              'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
+             'runner_hours',
              'system_task_runs', 'job_checkpoints', 'job_trace_marks', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
   },
   patches: {
@@ -665,9 +668,12 @@ const SCHEMA_MANIFEST = {
     // and the worker and several app nodes : the processes on the database, what changed
     // between them, the designer lock, and the node that follows a job
     patchVersion7: { tables: ['secret_stores', 'runners', 'nodes', 'cache_epochs', 'designer_lock', 'user_groups', 'notification_channels', 'syslog_servers', 'trace_collectors', 'login_failures', 'token_revocations', 'schema_migrations',
+                              'disk_usage', 'folder_usage', 'resource_hours', 'request_hours',
                               'directory_users', 'announcements', 'disclaimer_versions', 'disclaimer_acceptances', 'api_tokens', 'labels',
                               'notification_deliveries',
+                              'repository_operations',
                               'runner_leases', 'runner_checks', 'runner_join_tokens', 'job_events', 'databases', 'registries', 'workflow_node_runs',
+                              'runner_hours',
                               'system_task_runs', 'job_checkpoints', 'job_trace_marks', 'favourite_forms', 'approval_votes', 'approval_delegations', 'approval_messages'],
                      columns: ['job_events.result', 'jobs.workflow_hash', 'jobs.image', 'stored_jobs.visibility', 'runners.rte_mode', 'runners.enabled', 'schedule.enabled', 'runners.pending', 'runners.pending_since', 'runners.pending_info', 'runners.rte_cert_sha256', 'runners.rte_max_jobs', 'runners.rte_cache_mb', 'runners.rte_files', 'runners.rte_drain_seconds', 'runners.rte_image', 'runners.rte_default_image', 'schedule.owner', 'credentials.secret_store', 'credentials.secret_ref', 'settings.vault_env_imported_at', 'settings.syslog_env_imported_at', 'jobs.runner', 'jobs.runner_kind', 'jobs.runner_job_url',
                                'runners.username', 'runners.password', 'runners.use_credentials', 'runners.node_id', 'jobs.job_log', 'jobs.status_message', 'jobs.status_detail',
@@ -1294,6 +1300,9 @@ async function patchVersion7(messages, success, failed) {
   // the last answer of the runners asked over the network, shared by the controller nodes
   const runnerChecks = fs.readFileSync(`${__dirname}/../db/create_runner_checks_table.sql`);
   await checkPromise(addTable("runner_checks", runnerChecks.toString()), messages, success, failed);
+  // the runners and the builders, hour by hour (Observability > Connections)
+  const runnerHours = fs.readFileSync(`${__dirname}/../db/create_runner_hours_table.sql`);
+  await checkPromise(addTable("runner_hours", runnerHours.toString()), messages, success, failed);
   const joinTokens = fs.readFileSync(`${__dirname}/../db/create_runner_join_tokens_table.sql`);
   await checkPromise(addTable("runner_join_tokens", joinTokens.toString()), messages, success, failed);
   // a playbook's structured events (the af_events callback plugin) : the job page's grid and recap
@@ -1414,12 +1423,26 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("jobs", "abandoned_notified", "tinyint(4)", false, "0"), messages, success, failed);
   const traceMarks = fs.readFileSync(`${__dirname}/../db/create_job_trace_marks_table.sql`);
   await checkPromise(addTable("job_trace_marks", traceMarks.toString()), messages, success, failed);
+  // the disk the app writes to, day by day (Observability > Resources > Storage)
+  const diskUsage = fs.readFileSync(`${__dirname}/../db/create_disk_usage_table.sql`);
+  await checkPromise(addTable("disk_usage", diskUsage.toString()), messages, success, failed);
+  // and its persistent folders
+  const folderUsage = fs.readFileSync(`${__dirname}/../db/create_folder_usage_table.sql`);
+  await checkPromise(addTable("folder_usage", folderUsage.toString()), messages, success, failed);
+  // the processor, the memory and the requests, hour by hour (Observability > Resources)
+  const resourceHours = fs.readFileSync(`${__dirname}/../db/create_resource_hours_table.sql`);
+  await checkPromise(addTable("resource_hours", resourceHours.toString()), messages, success, failed);
+  const requestHours = fs.readFileSync(`${__dirname}/../db/create_request_hours_table.sql`);
+  await checkPromise(addTable("request_hours", requestHours.toString()), messages, success, failed);
   // the collectors each job's trace is sent to (Connections > Tracing)
   const traceCollectors = fs.readFileSync(`${__dirname}/../db/create_trace_collectors_table.sql`);
   await checkPromise(addTable("trace_collectors", traceCollectors.toString()), messages, success, failed);
   // the notifications sent, and those that were not (Observability > Insights > Deliveries)
   const deliveries = fs.readFileSync(`${__dirname}/../db/create_notification_deliveries_table.sql`);
   await checkPromise(addTable("notification_deliveries", deliveries.toString()), messages, success, failed);
+  // the pulls and pushes of the repositories (Observability > Connections > Repositories)
+  const repositoryOperations = fs.readFileSync(`${__dirname}/../db/create_repository_operations_table.sql`);
+  await checkPromise(addTable("repository_operations", repositoryOperations.toString()), messages, success, failed);
   // the forms each user starred (the forms page's Favourites, models/favouriteForm.model.js)
   const favourites = fs.readFileSync(`${__dirname}/../db/create_favourite_forms_table.sql`);
   await checkPromise(addTable("favourite_forms", favourites.toString()), messages, success, failed);

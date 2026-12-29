@@ -34,6 +34,13 @@
 .card-body > div > * + .af-table-frame {
   margin-top: 0;
 }
+/* under the card's title (the Summary's failures) : a line between them, square corners there */
+.card-body > h6 + .af-table-frame {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--bs-border-color);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
 /* under tabs (bootstrap-override.scss, .tab-card-flush-card) the card pads 1.25rem on top and
    zeroes its last child's bottom margin : the frame takes back that padding instead, to the
    bottom edge too */

@@ -148,14 +148,6 @@ onMounted(loadPresets);
   </div>
 </template>
 <style scoped>
-/* open, the button is filled : its label stays white (the theme forces the outline button's
-   text to its colour with !important, which made it vanish into the fill) */
-.dropdown > .btn.btn-outline-primary.show,
-.dropdown > .btn.btn-outline-primary:active {
-  color: #fff !important;
-  background-color: var(--bs-primary);
-  border-color: var(--bs-primary);
-}
 .bs-cp-presets-header {
   font-size: 0.78em;
   color: var(--bs-secondary-color);

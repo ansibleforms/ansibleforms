@@ -3051,7 +3051,7 @@
         "tags": ["job"],
         "summary": "Abort job by ID",
         "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
-        "responses": { "200": { "description": "Job aborted" }, "404": { "description": "Not found" } }
+        "responses": { "200": { "description": "Job aborted" }, "403": { "description": "Not the user's job, and no manageAllJobs ; or its form has abortable: false, and the user is no admin" }, "404": { "description": "Not found" } }
       }
     },
     "/job/{id}/pause": {
@@ -3188,6 +3188,20 @@
         "parameters": [ { "name": "form", "in": "query", "required": true, "schema": { "type": "string" }, "description": "The form's name" } ],
         "responses": {
           "200": { "description": "{ available: boolean, reason?: string, name?: string }" },
+          "403": { "description": "A form the caller may not open" },
+          "404": { "description": "Form not found" }
+        }
+      }
+    },
+    "/job/form-history": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "A form's usual time, success rate and last runs",
+        "description": "For the History button of a form. usual is the median of its last 50 successful runs, in seconds, without the time they were paused or waited for a runner or an approval ; null while no run can tell. runs and succeeded count every user's runs of the days jobs are kept (days, the job retention ; 0 for ever) ; last holds the last 5 the caller may see, none for a role without showJobs. Dry runs are not counted.",
+        "parameters": [ { "name": "form", "in": "query", "required": true, "schema": { "type": "string" }, "description": "The form's name" } ],
+        "responses": {
+          "200": { "description": "{ usual: number|null, days: number, runs: number, succeeded: number, last: object[] }" },
           "403": { "description": "A form the caller may not open" },
           "404": { "description": "Form not found" }
         }
@@ -4654,13 +4668,104 @@
         ]
       }
     },
+    "/system/capacity": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The runners' capacity (Runners and Builders pages)",
+        "description": "The jobs each runner and builder runs now out of its slots, and those waiting for one. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fresh",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: every runner is asked again first, instead of its last answer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The runners turned on, and those turned off with jobs still on them",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runners": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "kind": {
+                            "type": "string",
+                            "description": "rte, builder, awx, jenkins ..."
+                          },
+                          "state": {
+                            "type": "string",
+                            "description": "connected, down, checking or off"
+                          },
+                          "maxJobs": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "Its slots; null without a limit or when not known"
+                          },
+                          "unlimited": {
+                            "type": "boolean",
+                            "description": "It runs any number of jobs at once"
+                          },
+                          "running": {
+                            "type": "integer",
+                            "description": "The jobs it runs now"
+                          },
+                          "waiting": {
+                            "type": "integer",
+                            "description": "The jobs waiting for it"
+                          },
+                          "full": {
+                            "type": "boolean",
+                            "description": "Every slot is in use"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "The capacity could not be read"
+          }
+        }
+      }
+    },
     "/system/summary": {
       "get": {
         "tags": [
           "system"
         ],
         "summary": "The instance at a glance (Summary page)",
-        "description": "The jobs of today, and the runners, the repositories and the disk when they need attention. The jobs are those the caller may see. Requires settings access or showObservability.",
+        "description": "The jobs of today or of a period, the last of them that failed, and the runners, the repositories and the disk when they need attention. The jobs are those the caller may see. Requires settings access or showObservability.",
         "security": [
           {
             "bearerAuth": []
@@ -4674,7 +4779,16 @@
               "type": "string",
               "format": "date-time"
             },
-            "description": "When the day of the user started ; the last 24 hours without it, or when it is not within the last day"
+            "description": "When the period starts (the user's day, or a longer one) ; the last 24 hours without it, or when it is not within the last year"
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "When a period that is over ended (since is required then, a year before it at most) : only the jobs that ended in it, none running, paused or waiting"
           }
         ],
         "responses": {
@@ -4688,7 +4802,13 @@
                     "since": {
                       "type": "string",
                       "format": "date-time",
-                      "description": "When today starts"
+                      "description": "When the period starts"
+                    },
+                    "kept": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Since when the jobs are kept ; null when there is none yet"
                     },
                     "today": {
                       "type": "object",
@@ -4713,6 +4833,45 @@
                         }
                       },
                       "description": "running, paused and approve as they are now ; the others as they ended today"
+                    },
+                    "failures": {
+                      "type": "array",
+                      "nullable": true,
+                      "description": "The last five jobs that failed, of any day, the last one first ; null when they cannot be read",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "form": {
+                            "type": "string"
+                          },
+                          "end": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "user": {
+                            "type": "string"
+                          },
+                          "user_type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "hosts": {
+                            "type": "array",
+                            "description": "Those it failed on ; none when it failed before reaching one",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "error": {
+                            "type": "string",
+                            "description": "Why, in a line : its first failed task's message, else the last line of its error output ; empty when it said none"
+                          }
+                        }
+                      }
                     },
                     "jobs": {
                       "type": "object",
@@ -5121,7 +5280,7 @@
         "tags": [
           "system"
         ],
-        "summary": "The server's resources (Resources page)",
+        "summary": "The server's resources (Compute and Memory pages)",
         "description": "The processor, memory and disk used on the server that answers, and its last ten minutes, a sample every 5 seconds. In a container with limits of its own, its use of those. Requires settings access or showObservability.",
         "security": [
           {
@@ -5165,6 +5324,13 @@
                         "limited": {
                           "type": "boolean",
                           "description": "The container has a limit of its own"
+                        },
+                        "load": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "description": "The load average of 1, 5 and 15 minutes"
                         }
                       }
                     },
@@ -5186,6 +5352,11 @@
                         "limited": {
                           "type": "boolean",
                           "description": "The container has a limit of its own"
+                        },
+                        "swapBytes": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "The swap used"
                         }
                       }
                     },
@@ -5215,6 +5386,36 @@
                         }
                       }
                     },
+                    "process": {
+                      "type": "object",
+                      "description": "AnsibleForms itself",
+                      "properties": {
+                        "usedBytes": {
+                          "type": "integer"
+                        },
+                        "externalBytes": {
+                          "type": "integer",
+                          "description": "Its buffers, outside the heap"
+                        },
+                        "heapUsedBytes": {
+                          "type": "integer"
+                        },
+                        "heapTotalBytes": {
+                          "type": "integer",
+                          "description": "What the heap has reserved"
+                        },
+                        "heapLimitBytes": {
+                          "type": "integer"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "node": {
+                          "type": "string"
+                        }
+                      }
+                    },
                     "history": {
                       "type": "array",
                       "items": {
@@ -5231,6 +5432,22 @@
                           "memory": {
                             "type": "number",
                             "description": "Percent"
+                          },
+                          "appCpu": {
+                            "type": "number",
+                            "description": "AnsibleForms' share of the processors, percent"
+                          },
+                          "thread": {
+                            "type": "number",
+                            "description": "How busy its main thread was, percent"
+                          },
+                          "appMemory": {
+                            "type": "number",
+                            "description": "Its share of the memory, percent"
+                          },
+                          "heap": {
+                            "type": "number",
+                            "description": "Its heap, percent of its limit"
                           }
                         }
                       }
@@ -5728,6 +5945,182 @@
         }
       }
     },
+    "/system/repositories": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The pulls and pushes of the repositories (Repositories page)",
+        "description": "Those of a period counted by the hour, and the last 1000 at most, kept for 90 days. A clone and a reset count as pulls. Nothing is kept while the observability is off. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's start: 30 days ago without it, a year ago at most"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's end: now without it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pulls and pushes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Everything after it is kept: a period that starts before it may miss some"
+                    },
+                    "hours": {
+                      "type": "array",
+                      "description": "Each hour with some",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "pulled": {
+                            "type": "integer",
+                            "description": "Pulls that succeeded"
+                          },
+                          "pushed": {
+                            "type": "integer",
+                            "description": "Pushes that succeeded"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "pulls": {
+                          "type": "integer"
+                        },
+                        "pushes": {
+                          "type": "integer"
+                        },
+                        "failed": {
+                          "type": "integer"
+                        },
+                        "succeeded": {
+                          "type": "integer"
+                        },
+                        "milliseconds": {
+                          "type": "integer",
+                          "description": "The succeeded ones together"
+                        }
+                      }
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "There are more than the operations listed ; the counts are of all of them"
+                    },
+                    "operations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "repository": {
+                            "type": "string"
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "pull",
+                              "clone",
+                              "reset",
+                              "push"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "user",
+                              "schedule",
+                              "start",
+                              "workflow",
+                              "settings",
+                              "unknown"
+                            ],
+                            "description": "What started it"
+                          },
+                          "user": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The user, for one started by a user"
+                          },
+                          "duration_ms": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "success",
+                              "failed"
+                            ]
+                          },
+                          "error": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Why it failed ; interrupted when its node went away"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "from is not an ISO date"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
     "/system/tasks": {
       "get": {
         "tags": [
@@ -5979,6 +6372,128 @@
           },
           "403": {
             "description": "No settings access"
+          }
+        }
+      }
+    },
+    "/system/capacity/hours": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The runners by the hour (Runners and Builders pages)",
+        "description": "The jobs of each runner and builder, and of all of each kind together, kept for 90 days. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The first hour, 92 days ago at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours, the oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "runners",
+                              "builders"
+                            ]
+                          },
+                          "runner": {
+                            "type": "string",
+                            "description": "Its name; empty for all of the kind together"
+                          },
+                          "minutes": {
+                            "type": "integer",
+                            "description": "The minutes measured; 0 for an hour with only its jobs known"
+                          },
+                          "average": {
+                            "type": "number",
+                            "description": "The jobs that ran at once, on average"
+                          },
+                          "highest": {
+                            "type": "integer",
+                            "description": "The most that ran at once"
+                          },
+                          "highestAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "waiting": {
+                            "type": "integer",
+                            "description": "The most that waited for a slot at once"
+                          },
+                          "waitingMinutes": {
+                            "type": "integer",
+                            "description": "The minutes a job waited"
+                          },
+                          "downMinutes": {
+                            "type": "integer",
+                            "description": "The minutes it was disconnected; null when not known",
+                            "nullable": true
+                          },
+                          "maxJobs": {
+                            "type": "integer",
+                            "description": "Its slots; null without a limit or when not known",
+                            "nullable": true
+                          },
+                          "succeeded": {
+                            "type": "integer",
+                            "description": "The jobs that ended in the hour, by how they ended"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "aborted": {
+                            "type": "integer"
+                          },
+                          "rejected": {
+                            "type": "integer"
+                          },
+                          "abandoned": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
           }
         }
       }
@@ -6421,6 +6936,591 @@
           },
           "503": {
             "description": "No node runs the system tasks: no process holds the worker lock"
+          }
+        }
+      }
+    },
+    "/system/network": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The HTTP requests (Network page)",
+        "description": "The HTTP requests the server that answers got and made in the last hour, counted since its start. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "everySeconds": {
+                      "type": "integer"
+                    },
+                    "incoming": {
+                      "type": "object",
+                      "properties": {
+                        "perMinute": {
+                          "type": "integer"
+                        },
+                        "underWay": {
+                          "type": "integer"
+                        },
+                        "requests": {
+                          "type": "integer",
+                          "description": "In the last hour"
+                        },
+                        "failed": {
+                          "type": "integer",
+                          "description": "Answered with a status of 500 and over"
+                        },
+                        "averageMs": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "top": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "requests": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "history": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "perMinute": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "outgoing": {
+                      "type": "object",
+                      "properties": {
+                        "perMinute": {
+                          "type": "integer"
+                        },
+                        "underWay": {
+                          "type": "integer"
+                        },
+                        "requests": {
+                          "type": "integer",
+                          "description": "In the last hour"
+                        },
+                        "failed": {
+                          "type": "integer",
+                          "description": "No answer, or a status of 400 and over"
+                        },
+                        "averageMs": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "top": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "requests": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "history": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "perMinute": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/resources/hours": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The processor and the memory by the hour (Compute and Memory pages)",
+        "description": "A row per hour and node, kept for 90 days. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The first hour, 92 days ago at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "node": {
+                            "type": "string"
+                          },
+                          "minutes": {
+                            "type": "integer",
+                            "description": "Those measured in the hour"
+                          },
+                          "busyMinutes": {
+                            "type": "integer",
+                            "description": "Those the processor was over 90 %"
+                          },
+                          "cpu": {
+                            "type": "object",
+                            "properties": {
+                              "average": {
+                                "type": "number",
+                                "description": "In percent"
+                              },
+                              "highest": {
+                                "type": "number",
+                                "description": "Its highest minute, in percent"
+                              },
+                              "highestAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "now": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Its last minute ; none for a node that no longer says"
+                              }
+                            }
+                          },
+                          "memory": {
+                            "type": "object",
+                            "properties": {
+                              "average": {
+                                "type": "number",
+                                "description": "In percent"
+                              },
+                              "highest": {
+                                "type": "number",
+                                "description": "Its highest minute, in percent"
+                              },
+                              "highestAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "now": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Its last minute ; none for a node that no longer says"
+                              }
+                            }
+                          },
+                          "appMemory": {
+                            "type": "number",
+                            "description": "What AnsibleForms took of the memory, on average"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/network/hours": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The HTTP requests by the hour (Network page)",
+        "description": "Those of every node, kept for 90 days. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The first hour, 92 days ago at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "way": {
+                            "type": "string",
+                            "enum": [
+                              "in",
+                              "out"
+                            ],
+                            "description": "in: the server got it, out: it made it"
+                          },
+                          "requests": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "ended": {
+                            "type": "integer",
+                            "description": "Those timed"
+                          },
+                          "ms": {
+                            "type": "integer",
+                            "description": "How long they took together"
+                          },
+                          "highestMs": {
+                            "type": "integer",
+                            "description": "How long the slowest one took, 0 when none was timed"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/network/requests": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The paths and the hosts requested (Network page)",
+        "description": "Those of a period by the hour, the latest first and in it the most requested, 5000 at most. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The start of the period"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Its end ; now without one"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "Whether the period has more than those given"
+                    },
+                    "names": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The hour's start"
+                          },
+                          "way": {
+                            "type": "string",
+                            "enum": [
+                              "in",
+                              "out"
+                            ],
+                            "description": "in: the server got it, out: it made it"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The path, without its query and ids, or the host ; empty for those not told apart"
+                          },
+                          "requests": {
+                            "type": "integer"
+                          },
+                          "failed": {
+                            "type": "integer"
+                          },
+                          "averageMs": {
+                            "type": "integer",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid period"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
+    "/system/storage": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The disk and the persistent folders (Storage page)",
+        "description": "How full the disk the app writes to is, and the size of each persistent folder, the biggest first, measured in the last 5 minutes. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fresh",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: measured again first"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The folders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "disk": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "description": "A folder of the disk the app writes to"
+                        },
+                        "totalBytes": {
+                          "type": "integer",
+                          "description": "Its size"
+                        },
+                        "usedBytes": {
+                          "type": "integer",
+                          "description": "Used"
+                        },
+                        "freeBytes": {
+                          "type": "integer",
+                          "description": "Free for the app"
+                        },
+                        "usedPercent": {
+                          "type": "number",
+                          "description": "The share used"
+                        }
+                      }
+                    },
+                    "history": {
+                      "type": "array",
+                      "description": "The disk in the last 90 days, the oldest first, as last measured in each ; a day the app was off has none",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "totalBytes": {
+                            "type": "integer"
+                          },
+                          "usedBytes": {
+                            "type": "integer"
+                          },
+                          "folders": {
+                            "type": "array",
+                            "description": "The persistent folders as last measured that day, as folders ; none when they were not",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "measuredAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "bytes": {
+                            "type": "integer"
+                          },
+                          "files": {
+                            "type": "integer"
+                          },
+                          "changedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "partial": {
+                            "type": "boolean",
+                            "description": "A part of it could not be read"
+                          },
+                          "diskBytes": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "freeBytes": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "diskPercent": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "Its share of its disk"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
           }
         }
       }

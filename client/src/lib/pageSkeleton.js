@@ -64,6 +64,7 @@ const SETTINGS_LISTS = [
   'backups',
   'labels',
   'builders',
+  'storage',
 ];
 // the lists whose own address takes a word after it (their route's :tab?) : a record's address
 // only when that word is one of its records' (a disclaimer's number, a backup's 14 digits) ;
@@ -193,10 +194,13 @@ function listTable(kind) {
 const SAVE = 'save';
 const SETTINGS_CONTROLS = {
   general: ['search', SAVE],
+  security: ['search', SAVE],
   status: ['search', 'refreshStatus'],
-  summary: ['search', 'refreshStatus'],
-  resources: ['search', 'refreshStatus'],
+  'observability/jobs': ['period:jobs', 'search', 'refreshStatus'],
+  summary: ['period:jobs', 'search', 'refreshStatus'],
   topology: ['search', ADD_BUILDER, ADD_RUNNER, 'refreshStatus'],
+  'observability/runners': ['period:usage', 'search', 'columns', 'export', 'refreshStatus'],
+  'observability/builders': ['period:usage', 'search', 'columns', 'export', 'refreshStatus'],
   defaults: ['search', SAVE],
   branding: [SAVE],
   links: ['search', SAVE],
@@ -210,20 +214,28 @@ const INSIGHTS = [
   'host-changes',
   'host-failures',
   'observability/notifications',
+  'observability/repositories',
   'audit-log',
   'server-log',
 ];
 // the fields of a settings page : as many as fill a usual window, each with its help line under it
 export const SETTINGS_FIELDS = { shape: 'form', count: 7, help: true };
 // the pages of the observability named as one of the settings : each has its own look
-const WATCHED = ['runners', 'builders', 'notifications', 'jobs'];
+const WATCHED = ['runners', 'builders', 'notifications', 'repositories', 'jobs'];
 // the pages whose content is not fields : the checks' rows, the figures
 const SETTINGS_SHAPES = {
   status: { shape: 'detail', count: 8 },
   // its cards are its own, no card around them
-  summary: { shape: 'summary', bare: true, fill: true },
-  resources: { shape: 'gauges', count: 3, bare: true },
+  summary: { shape: 'summary', bare: true },
+  'observability/jobs': { shape: 'today', bare: true, fill: true },
   topology: { shape: 'topology', bare: true, fill: true },
+  // the same as Compute's
+  'observability/runners': { shape: 'usage', list: 'runner-hours', bare: true },
+  'observability/builders': { shape: 'usage', list: 'builder-hours', bare: true },
+  // now, today and their last days (AppUsageHistory)
+  compute: { shape: 'usage', list: 'compute', bare: true },
+  memory: { shape: 'usage', list: 'memory', bare: true },
+  network: { shape: 'usage', list: 'network', bare: true },
 };
 
 /**
@@ -293,6 +305,8 @@ function settingsPage(words, path, section, t, locale) {
       crumbs: [section, own],
       // the table's controls and the page's buttons on the title line (lib/listControls.js)
       buttons: listControls(page),
+      // the Storage page's figures and its chart, above its table
+      above: page === 'storage' ? [{ shape: 'figures', count: 4, bars: true }, { shape: 'days' }] : null,
       // its own columns, as many rows as it had (lib/listSkeleton.js)
       parts: [listTable(page)],
     };
@@ -322,10 +336,10 @@ function settingsPage(words, path, section, t, locale) {
     tabs,
     tabItems: tabs ? tabItems : null,
     tabActive: Math.max(0, openAt),
-    buttons: tabList || SETTINGS_CONTROLS[page] || null,
+    buttons: tabList || SETTINGS_CONTROLS[page] || listControls(page),
     parts: [tabList ? listTable(`${page}/${rest[0]}`) : SETTINGS_SHAPES[page] || SETTINGS_FIELDS],
     bare: !!SETTINGS_SHAPES[page]?.bare,
-    // filling the window : the topology, its graph, the summary, its tables
+    // filling the window : the topology, its graph, today's jobs, their tables
     fill: !!SETTINGS_SHAPES[page]?.fill,
   };
 }
@@ -508,8 +522,8 @@ function designerSection(words, section, t, locale, shape) {
 }
 
 /**
- * A form's title line (pages/form.vue) : its search, its star, Show extravars and Load from store
- * when the user's options give them, Reload.
+ * A form's title line (pages/form.vue) : its search, its star, History, Reload, and
+ * Extravars and Load from store when the user's options give them.
  *
  * Args:
  *   options (object): the user's role options.
@@ -521,6 +535,7 @@ export function formButtons(options) {
   return [
     'search',
     'favourite',
+    'history',
     ...(options?.showExtraVars ? ['showExtravars'] : []),
     'reloadForm',
     ...(options?.allowStoredJobs ? ['loadFromStore'] : []),
@@ -785,7 +800,7 @@ function addressLook(path, { t, te, locale }, options) {
       frame: 'form',
       // the form's title has no icon of its own (pages/form.vue)
       crumbs: [forms, { title: null, icon: null }],
-      // its search, its star, Show extravars, Reload, Load from store (pages/form.vue), those the
+      // its search, its star, History, Extravars, Reload, Load from store (pages/form.vue), those the
       // user's options give
       buttons: formButtons(options),
       parts: [{ shape: 'form', count: 5, wide: true }],

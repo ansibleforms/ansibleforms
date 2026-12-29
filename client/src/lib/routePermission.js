@@ -8,7 +8,8 @@
 /*                                                                */
 /******************************************************************/
 import router from '@/router';
-import { designerSwitchedOff } from '@/stores/app';
+import { designerSwitchedOff, observabilitySwitchedOff } from '@/stores/app';
+import { isLogPage, isObservability } from '@/lib/settingsMenu';
 import { hasPermission } from '@/lib/permission';
 
 /**
@@ -43,6 +44,8 @@ export function mayOpen(link, options) {
   const permission = routePermission(link);
   // the designer switched off for the instance (SHOW_DESIGNER) : for no one
   if (permission === 'showDesigner' && designerSwitchedOff()) return false;
+  // and the observability pages (SHOW_OBSERVABILITY), its logs aside
+  if (isObservability(link) && !isLogPage(link) && observabilitySwitchedOff()) return false;
   return hasPermission(options, permission);
 }
 

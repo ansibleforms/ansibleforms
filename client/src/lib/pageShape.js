@@ -295,9 +295,9 @@ export function readPageShape() {
   const form = readForm(root);
   if (form) return { crumbs, buttons, info, form };
   const body = root.querySelector('.af-page-end > .card-body');
-  // a page without its card (a job's) : its title and buttons ; the Summary's open table too
+  // a page without its card (a job's) : its title and buttons ; today's jobs' open table too
   if (!body) {
-    const open = root.querySelector('.af-summary-tables table');
+    const open = root.querySelector('.af-today-tables table');
     return { crumbs, buttons, info, ...(open ? { table: readTable(open) } : {}) };
   }
   const tabs = readTabs(root);

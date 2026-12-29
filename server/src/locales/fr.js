@@ -75,13 +75,17 @@ export default {
   },
   health: {
     failedCheck: "Échec de la vérification de l'état du système",
+    failedCapacity: "Échec de la lecture de la capacité des runners",
     failedResources: "Échec de la lecture des ressources du serveur",
     failedStatistics: "Échec de la lecture des statistiques",
     failedTopology: "Échec de la lecture de la topologie",
     failedHostChanges: "Échec de la lecture des changements des hôtes",
     failedHostFailures: "Échec de la lecture des échecs des hôtes",
     failedDeliveries: "Échec de la lecture des envois",
+    failedRepositories: "Échec de la lecture de l'historique des dépôts",
     failedSummary: "Échec de la lecture du résumé",
+    failedNetwork: "Échec de la lecture des requêtes",
+    failedStorage: "Échec de la mesure des dossiers",
   },
   config: {
     failedGetFormsList: "Echec de la recuperation de la liste des formulaires",

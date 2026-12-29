@@ -491,7 +491,12 @@ body {
   color: var(--af-primary) !important;
   border-color: var(--af-primary) !important;
 }
-.btn-outline-primary:hover {
+// under the mouse, and while it is pressed (what it opens is shown) : filled, its words and icon
+// in the fill's own text color, not in the blue they would vanish in
+.btn-outline-primary:hover,
+.btn-outline-primary:active,
+.btn-outline-primary.active,
+.btn-outline-primary.show {
   color: var(--af-text-active) !important;
   background-color: var(--af-bg-active) !important;
 }

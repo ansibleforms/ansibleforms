@@ -44,6 +44,8 @@ const { t } = useI18n();
   display: none;
   align-items: center;
   justify-content: center;
+  // whole when the header is short of room : the labels give way, not the button
+  flex-shrink: 0;
   width: 2.25rem;
   height: 2.25rem;
   // closer to the window's edge than the header's own padding (2.5rem) : the lines start where the
@@ -94,6 +96,10 @@ const { t } = useI18n();
   // one column : the menu sits above the page, nothing to hide
   @media (min-width: 768px) {
     display: inline-flex;
+  }
+  // a tablet : closer to the logo, the room for the labels
+  @media (max-width: 991.98px) {
+    margin-right: 0.75rem;
   }
 }
 // the color theme's header is the colour picked : the lines white, as its links, and their hover

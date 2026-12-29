@@ -71,13 +71,17 @@ export default {
   },
   health: {
     failedCheck: "システムの状態確認に失敗しました",
+    failedCapacity: "ランナーのキャパシティを読み取れませんでした",
     failedResources: "サーバーのリソースを読み取れませんでした",
     failedStatistics: "統計を読み取れませんでした",
     failedTopology: "トポロジーを読み取れませんでした",
     failedHostChanges: "ホストの変更を読み取れませんでした",
     failedHostFailures: "ホストの失敗を読み取れませんでした",
     failedDeliveries: "配信を読み取れませんでした",
+    failedRepositories: "リポジトリの履歴を読み取れませんでした",
     failedSummary: "概要を読み取れませんでした",
+    failedNetwork: "リクエストを読み取れませんでした",
+    failedStorage: "フォルダーを測定できませんでした",
   },
   config: {
     failedGetFormsList: "フォーム一覧の取得に失敗しました",

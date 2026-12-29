@@ -70,13 +70,17 @@ export default {
   },
   health: {
     failedCheck: "Failed to check the system health",
+    failedCapacity: "Failed to read the runners' capacity",
     failedResources: "Failed to read the server's resources",
     failedStatistics: "Failed to read the statistics",
     failedTopology: "Failed to read the topology",
     failedHostChanges: "Failed to read the host changes",
     failedHostFailures: "Failed to read the host failures",
     failedDeliveries: "Failed to read the deliveries",
+    failedRepositories: "Failed to read the repositories' history",
     failedSummary: "Failed to read the summary",
+    failedNetwork: "Failed to read the requests",
+    failedStorage: "Failed to measure the folders",
   },
   config: {
     failedGetFormsList: "Failed to get forms list",

@@ -1,4 +1,5 @@
 import { read } from './insights.controller.js';
+import { describeRepositories, operationsKeptSince } from '../../lib/repositoryHistory.js';
 import { deliveriesKeptSince, describeHostChanges, describeHostFailures, describeDeliveries } from '../../lib/insightLists.js';
 
 // GET /api/v2/system/host-changes : what the jobs changed, a row per job and host
@@ -7,5 +8,7 @@ const hostChanges = read(describeHostChanges, 'health.failedHostChanges');
 const hostFailures = read(describeHostFailures, 'health.failedHostFailures');
 // GET /api/v2/system/notifications : the notifications sent, and those that were not
 const notifications = read(describeDeliveries, 'health.failedDeliveries', deliveriesKeptSince);
+// GET /api/v2/system/repositories : the pulls and pushes of the repositories
+const repositories = read(describeRepositories, 'health.failedRepositories', operationsKeptSince);
 
-export default { hostChanges, hostFailures, notifications };
+export default { hostChanges, hostFailures, notifications, repositories };

@@ -9,6 +9,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useAppStore } from '@/stores/app';
 import { settingsMenu, observabilityMenu, SETTINGS_HOME, OBSERVABILITY_HOME } from '@/lib/settingsMenu';
+import { observabilityName } from '@/lib/sections';
 import { mayOpen } from '@/lib/routePermission';
 import { useI18n } from 'vue-i18n';
 import Theme from '@/lib/Theme';
@@ -184,8 +185,8 @@ let configTimer = null;
 // Centred in the bar on a wide screen ; but the logo and its environment label on the left, the
 // own links menu and the buttons on the right change what fits. Measured : centred when they
 // clear the logo and the buttons by 16 px ; else after the logo, closer together when needed ;
-// else only their icons (their names as tooltips) - never under the buttons, never pushing them
-// out.
+// else only their icons (their names as tooltips), in the middle of the room left between the
+// labels and the buttons - never under the buttons, never pushing them out.
 const primaryNav = ref(null);
 const navFit = ref('flow'); // 'centred', 'flow', 'tight' or 'compact'
 const FIT_CLASSES = { centred: 'af-nav-centred', tight: 'af-nav-tight', compact: 'af-nav-compact' };
@@ -236,11 +237,12 @@ function fitPrimaryNav() {
   }
 }
 const refit = () => nextTick(fitPrimaryNav);
-// what changes the room : the own links, the labels, the Designer link, the language, the logo
+// what changes the room : the own links, the labels, the links switched off, the language, the logo
 watch(
   () => [
     JSON.stringify(store.headerLinks || []),
     JSON.stringify(store.labels || []),
+    store.observabilityEnabled,
     store.designerEnabled,
     locale.value,
     store.customLogo,
@@ -322,8 +324,9 @@ watch(
 const menuOptions = computed(() => [
   // every job ; a status, a job, the scheduled and stored jobs are the jobs too : the link stays active on them
   { title: t('nav.jobs'), link: '/jobs/all', also: ['/jobs'], icon: 'history' },
-  // how the instance does and what happened : every page under /observability keeps it active
-  { title: t('nav.observability'), link: OBSERVABILITY_HOME, also: ['/observability'], icon: 'chart-line' },
+  // how the instance does and what happened : every page under /observability keeps it active ;
+  // Logs when it is switched off (Settings > Appearance > Links)
+  { ...observabilityName(t), link: OBSERVABILITY_HOME, also: ['/observability'] },
   // every settings page (all under /settings) keeps Settings active, not its General page alone
   { title: t('nav.settings'), link: SETTINGS_HOME, also: ['/settings'], icon: 'gear' },
   { title: t('nav.designer'), link: '/designer', icon: 'pen-to-square' },
@@ -882,7 +885,7 @@ const buildMismatch = computed(() => {
     }
   }
   // little room : closer together ; no room for their names : their icons only (their names
-  // as tooltips)
+  // as tooltips), in the middle of the room between the labels and the buttons
   @media (min-width: 768px) {
     .af-nav-primary.af-nav-tight .nav-link,
     .af-nav-primary.af-nav-compact .nav-link {
@@ -890,6 +893,35 @@ const buildMismatch = computed(() => {
     }
     .af-nav-primary.af-nav-compact .af-nav-text {
       display: none;
+    }
+    .af-nav-primary.af-nav-compact {
+      margin-left: auto;
+    }
+    // the room shared by the links' two sides only, not by the buttons' own margin (ms-auto) too
+    .af-nav-primary.af-nav-compact ~ .af-nav-utility {
+      margin-left: 0 !important;
+    }
+  }
+  // the icons closer together on a narrower window, so the labels keep their room
+  @media (min-width: 768px) and (max-width: 1199.98px) {
+    .af-nav-primary.af-nav-compact .nav-link {
+      padding-left: 0.5rem !important;
+      padding-right: 0.5rem !important;
+      &.active::after {
+        left: 0.5rem;
+        right: 0.5rem;
+      }
+    }
+  }
+  @media (min-width: 768px) and (max-width: 991.98px) {
+    .af-nav-primary.af-nav-compact .nav-link {
+      margin: 0;
+      padding-left: 0.35rem !important;
+      padding-right: 0.35rem !important;
+      &.active::after {
+        left: 0.35rem;
+        right: 0.35rem;
+      }
     }
   }
 
@@ -929,6 +961,16 @@ const buildMismatch = computed(() => {
     &.show {
       color: var(--af-navbar-link-hover-color) !important;
       background-color: var(--af-navbar-hover-bg);
+    }
+  }
+  // a tablet : the buttons closer together too
+  @media (min-width: 768px) and (max-width: 991.98px) {
+    .af-nav-utility {
+      gap: 0;
+    }
+    .af-icon-btn {
+      min-width: 36px;
+      padding: 0 0.25rem;
     }
   }
 

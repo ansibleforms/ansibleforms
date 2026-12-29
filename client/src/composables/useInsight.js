@@ -23,6 +23,8 @@ import { usePeriod } from '@/composables/usePeriod';
  *   failedText (Function): () => what is said when it cannot be.
  *   readsDay (boolean): a day picked is read by itself : what is read for the period cannot tell it
  *     (a form's users, the statistics').
+ *   counted (boolean): the server counts its figures apart from its list : they are compared with the
+ *     period before even when there is more than the list gives.
  *   written (Function): (Date) => how a moment is asked for ; ISO without it.
  *   kept (string): what it shows, for the days it is kept (lib/period.js keptDaysOf).
  *   zone (Function): () => the time zone its days are of ; none, the browser's.
@@ -34,12 +36,12 @@ import { usePeriod } from '@/composables/usePeriod';
  *     own data, with readsDay), inDay ((at) => whether a moment is of the day picked, any when none),
  *     titleOf ((what) => the title of its chart, for the period or the day picked), clearPicks (all shown again) ; previous (the period before's data, null until read or when not
  *     all of it is kept), compared (whether that is known), before (the days
- *     it is of, { from, to }), versusWords (the same in words).
+ *     it is of, { from, to }), versusWords (the same in words), counted (as given).
  */
 export function useInsight(
   url,
   failedText,
-  { readsDay = false, kept = 'jobs', zone, written = (at) => at.toISOString() } = {},
+  { readsDay = false, counted = false, kept = 'jobs', zone, written = (at) => at.toISOString() } = {},
 ) {
   const { t, locale } = useI18n();
   const { periodKey, period, keptDays, clock } = usePeriod(kept, zone);
@@ -114,11 +116,11 @@ export function useInsight(
     let found = null;
     const range = periodBefore(shown, clock());
     const { since, more } = data.value;
-    if (range && since && new Date(since) <= range.from && !more) {
+    if (range && since && new Date(since) <= range.from && (counted || !more)) {
       try {
         const res = await axios.get(url, { params: { from: written(range.from), to: written(range.to) } });
         const read = res.data.result ?? res.data;
-        if (!read.more) found = read;
+        if (counted || !read.more) found = read;
       } catch {
         // the page has its own data : without the comparison, no more
       }
@@ -194,5 +196,6 @@ export function useInsight(
     compared,
     before,
     versusWords,
+    counted,
   };
 }

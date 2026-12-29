@@ -952,7 +952,7 @@ export async function runWorkflow({ Job, form, formObj, user, extravars, credent
         let lines = [];
         let status = "successful";
         try {
-          await Repository.pull(node.name);
+          await Repository.pull(node.name, { by: "workflow" });
         } catch (e) {
           status = "failed";
           lines = [{ output: e.message, output_type: "stderr" }];

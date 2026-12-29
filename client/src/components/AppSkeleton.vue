@@ -49,12 +49,15 @@ function followsShown(path) {
 /*             'form'   fields : a label over each field (a form, */
 /*                      a record's tab, a settings page)          */
 /*             'detail' label and value rows (a profile, checks)  */
-/*             'gauges' a dashboard's cards (Resources) : each a */
-/*                      title, a number, a bar, then a chart ;   */
-/*                      the last one facts                       */
+/*             'gauges' a dashboard's cards (Compute) : each a   */
+/*                      title, a number, a bar, then a chart     */
+/*                      (charts), or the last one facts          */
+/*             'gauge'  one such card, alone (the Summary's)      */
 /*             'summary' the Summary : its lines that need        */
-/*                      attention, its numbers, its open table,   */
-/*                      as many rows as the last time             */
+/*                      attention, today's numbers, its chart,    */
+/*                      its cards and its failed jobs             */
+/*             'today'  the Jobs of today : their numbers, the    */
+/*                      open table, as many rows as the last time */
 /*             'topology' the Topology's graph : the controller,  */
 /*                      then the runners and builders, as many    */
 /*                      cards as the last time                    */
@@ -99,6 +102,7 @@ function followsShown(path) {
 /*      toolbar: Boolean - for 'section' : its toolbar's row of   */
 /*              buttons above (the designer's own while it reads  */
 /*              its configuration)                                */
+/*      charts: Boolean - for 'gauges' : a chart in every card    */
 /*      columns: String - for 'section' : its editor's, its line's */
 /*              and its explorer's widths (config/fileExplorer.js */
 /*              explorerColumns) ; none : as a section opens      */
@@ -165,7 +169,8 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EXPLORER_WIDTH, explorerColumns, explorerFolded } from '@/config/fileExplorer';
 import { pageShape } from '@/lib/pageShape';
-import { SUMMARY_TABS, firstSummaryTab } from '@/config/settingsTabs';
+import { firstTodayTab, tabsOfPeriod } from '@/config/settingsTabs';
+import { periodFrom } from '@/lib/period';
 import { resolveButton } from '@/lib/titleButtons';
 import { fitListColumns, listColumns, listIsEmpty, listSkeletonRows, listTotal } from '@/lib/listSkeleton';
 import { openingView } from '@/lib/topologyGraph';
@@ -184,6 +189,7 @@ const props = defineProps({
   height: { type: Number, default: 194 },
   widths: { type: Array, default: null },
   toolbar: { type: Boolean, default: false },
+  charts: { type: Boolean, default: false },
   columns: { type: String, default: '' },
   bars: { type: Boolean, default: false },
   list: { type: String, default: null },
@@ -200,37 +206,47 @@ const props = defineProps({
   pager: { type: Object, default: null },
 });
 
-// the Summary as the last time : its notice's lines, its tabs with their counts (the schedules' not
-// theirs to see : no tab), the open one's table with the rows that fit ; an empty one says so
-const summaryLook = computed(() => {
-  if (props.shape !== 'summary') return null;
-  const known = listTotal('summary/running') !== null;
-  const tabs = SUMMARY_TABS.map((tab) => ({ ...tab, label: t(tab.label), count: listTotal(`summary/${tab.key}`) }))
+// today's jobs as the last time : their cards, on the Summary too ; their tabs with their counts (the
+// schedules' not theirs to see : no tab), the open one's table with the rows that fit ; an empty one
+// says so
+const todayLook = computed(() => {
+  if (!['today', 'summary'].includes(props.shape)) return null;
+  const known = listTotal('today/running') !== null;
+  // (another period picked : its counts not known)
+  const key = periodFrom(new URLSearchParams(window.location.search).get('period'));
+  const isToday = key === 'today';
+  const tabs = tabsOfPeriod({ key, current: !key.startsWith('last-') })
+    .map((tab) => ({ ...tab, label: t(tab.label), count: isToday ? listTotal(`today/${tab.key}`) : null }))
     .filter((tab) => tab.key !== 'scheduled' || tab.count !== null || !known)
     .map((tab) => ({ ...tab, count: tab.count ?? undefined }));
-  const word = window.location.pathname.split('/summary/')[1] || firstSummaryTab(tabs);
+  const word = window.location.pathname.split('/observability/jobs/')[1] || firstTodayTab(tabs);
   const open = Math.max(
     0,
     tabs.findIndex((tab) => tab.key === word),
   );
   // the first time : those a window this tall holds under the tabs (measured : 546px, rows of 37px)
-  const fit = known ? listSkeletonRows('summary/fit') : Math.max(1, Math.floor((window.innerHeight - 546) / 37));
+  const fit = listTotal('today/fit') ?? Math.max(1, Math.floor((window.innerHeight - 546) / 37));
   const empty = tabs[open].count === 0;
   // its columns as wide as it was left with (with rows, or empty as now), else as usual ; an empty
   // table's are as wide as their labels
   // (the page's plain address opens the first tab with something, which may have been another one)
-  const usual = listColumns(`summary/${tabs[open].key}`);
+  const usual = listColumns(`today/${tabs[open].key}`);
   const kept = pageShape(window.location.pathname)?.table?.columns;
   const left = kept?.length === usual.length ? kept : null;
   const asHead = (c) => (c.head ? { ...c, width: Math.max(101, c.head + 55) } : c);
   return {
-    attention: listTotal('summary/attention') || 0,
     tabs,
     open,
     columns: left && left.some((c) => c.cell) !== empty ? left : empty ? usual.map(asHead) : usual,
     rows: Math.min(fit, tabs[open].count ?? fit),
   };
 });
+
+// the Summary's own as the last time : its notice's lines, its failed jobs (none : a line says so)
+const summaryLook = computed(() => ({
+  attention: listTotal('summary/attention') || 0,
+  failures: listTotal('summary/failures') ?? 5,
+}));
 
 // the topology's cards, for each column a number for each group : as many as the last time ; the
 // graph placed as the real one opens (lib/topologyGraph.js)
@@ -633,17 +649,17 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         <div class="af-sk af-sk-cell af-sk-pair-value" :style="{ width: `calc(${share(i + 1)} * 0.6)` }"></div>
       </div>
     </div>
-    <!-- a dashboard's cards, as the Resources page's (pages/admin/resources.vue) : the same rows at
+    <!-- a dashboard's cards, as AppGaugeCard draws them : the same rows at
          the same heights, so nothing moves when they come -->
-    <div v-else-if="shape === 'gauges'" class="af-gauge-cards">
+    <div v-else-if="['gauges', 'gauge'].includes(shape)" :class="{ 'af-gauge-cards': shape === 'gauges' }">
       <div v-for="i in count" :key="i" class="card">
         <div class="card-body">
           <div class="af-sk af-sk-cell af-sk-gauge-title"></div>
           <div class="af-sk af-sk-gauge-value"></div>
           <div class="af-sk af-sk-gauge-bar"></div>
           <div class="af-sk af-sk-cell af-sk-gauge-detail"></div>
-          <div v-if="i < count" class="af-sk af-sk-gauge-chart"></div>
-          <template v-else>
+          <div v-if="charts || (shape === 'gauges' && i < count)" class="af-sk af-sk-gauge-chart"></div>
+          <template v-else-if="shape === 'gauges'">
             <div v-for="n in 3" :key="n" class="af-sk-gauge-fact">
               <div class="af-sk af-sk-cell" style="width: 5rem"></div>
               <div class="af-sk af-sk-cell" :style="{ width: share(n + 1) }"></div>
@@ -652,9 +668,10 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
         </div>
       </div>
     </div>
-    <!-- the Summary (pages/admin/summary.vue) : its cards, at the same heights -->
-    <div v-else-if="shape === 'summary'" class="af-summary">
-      <div v-if="summaryLook.attention" class="af-notice">
+    <!-- the Jobs of today (pages/admin/today-jobs.vue) and the Summary (pages/admin/summary.vue) : their
+         cards, at the same heights -->
+    <div v-else-if="['today', 'summary'].includes(shape)" :class="`af-${shape}`">
+      <div v-if="shape === 'summary' && summaryLook.attention" class="af-notice">
         <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 9rem"></div></div>
         <ul class="af-notice-list list-unstyled">
           <li v-for="i in summaryLook.attention" :key="i" class="af-sk-summary-label">
@@ -662,28 +679,70 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
           </li>
         </ul>
       </div>
-      <div class="af-summary-tiles">
-        <div v-for="tab in summaryLook.tabs" :key="tab.key" class="card af-summary-tile">
+      <div class="af-today-tiles">
+        <div v-for="tab in todayLook.tabs" :key="tab.key" class="card af-today-tile">
           <div class="card-body">
             <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 60%"></div></div>
-            <div class="af-summary-number"><div class="af-sk" style="width: 3rem; height: 2rem"></div></div>
+            <div class="af-today-number">
+              <div class="af-sk" :style="{ width: '3rem', height: shape === 'today' ? '2rem' : '1.5rem' }"></div>
+            </div>
           </div>
         </div>
       </div>
-      <div class="af-summary-tables">
-        <AppSkeleton shape="tabs" :tabs="summaryLook.tabs" :activeTab="summaryLook.open" :delay="delay" />
-        <div class="card tab-card-flush-card" :class="{ 'af-summary-rows': summaryLook.rows }">
+      <div v-if="shape === 'today'" class="af-today-tables">
+        <AppSkeleton shape="tabs" :tabs="todayLook.tabs" :activeTab="todayLook.open" :delay="delay" />
+        <div class="card tab-card-flush-card" :class="{ 'af-today-rows': todayLook.rows }">
           <div class="card-body">
             <AppSkeleton
               shape="table"
-              :count="summaryLook.rows"
-              :tableColumns="summaryLook.columns"
-              :empty="!summaryLook.rows"
+              :count="todayLook.rows"
+              :tableColumns="todayLook.columns"
+              :empty="!todayLook.rows"
               :delay="delay"
             />
           </div>
         </div>
       </div>
+      <template v-else>
+        <div class="card">
+          <div class="card-body">
+            <!-- its title, its legend and its bars (AppDayChart's heights), its three figures -->
+            <div class="af-sk" style="width: 9rem; height: 1.2rem; margin-bottom: 0.5rem"></div>
+            <div class="af-summary-week">
+              <div>
+                <div class="af-sk" style="width: 14rem; height: 1.21875rem; margin-bottom: 1rem"></div>
+                <div class="af-sk" style="height: 12.375rem"></div>
+              </div>
+              <div class="af-summary-figures">
+                <div v-for="i in 3" :key="i">
+                  <div class="af-sk-summary-label"><div class="af-sk af-sk-cell" style="width: 60%"></div></div>
+                  <div class="af-insight-figure">
+                    <div class="af-sk" style="width: 4rem; height: 1.75rem"></div>
+                  </div>
+                  <div class="af-insight-versus d-flex align-items-center">
+                    <div class="af-sk af-sk-cell" style="width: 80%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="af-gauge-cards af-summary-system">
+          <AppSkeleton v-for="i in 4" :key="i" shape="gauge" :count="1" :delay="0" />
+        </div>
+        <div class="card">
+          <div class="card-body">
+            <div class="af-sk" style="width: 9rem; height: 1.2rem; margin-bottom: 1.8rem"></div>
+            <AppSkeleton
+              shape="table"
+              :count="summaryLook.failures"
+              :tableColumns="listColumns('summary/failures')"
+              :empty="!summaryLook.failures"
+              :delay="0"
+            />
+          </div>
+        </div>
+      </template>
     </div>
     <!-- the topology's graph (AppTopology), at the same size and place -->
     <div v-else-if="shape === 'topology'" class="af-sk-panel af-sk-graph af-topology-panel mb-0">
@@ -1046,6 +1105,10 @@ const inline = computed(() => ['inline', 'badge'].includes(props.shape));
   width: 12rem;
   max-width: 100%;
   margin-top: 0.75rem;
+}
+/* (without a chart : the rest of its line) */
+.af-sk-gauge-detail:last-child {
+  margin-bottom: 1.25rem;
 }
 .af-sk-gauge-chart {
   height: 8.75rem;

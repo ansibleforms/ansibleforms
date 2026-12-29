@@ -90,6 +90,18 @@ const fieldWidth = (part) =>
     <template v-else-if="look.headerActions" #headerActions>
       <AppSkeleton shape="buttons" :widths="look.headerActions" :delay="delay" />
     </template>
+    <!-- the cards above the page's own (the Storage page's figures and chart) -->
+    <template v-if="look.above" #aboveCard>
+      <AppSkeleton
+        v-for="part in look.above"
+        :key="part.shape"
+        class="mb-3"
+        :shape="part.shape"
+        :count="part.count"
+        :bars="!!part.bars"
+        :delay="delay"
+      />
+    </template>
     <template v-if="look.tabs" #tabs>
       <AppSkeleton
         shape="tabs"
@@ -118,6 +130,7 @@ const fieldWidth = (part) =>
               :tallRows="part.tallRows || null"
               :headless="!!part.headless"
               :empty="!!part.empty"
+              :charts="!!part.charts"
               :rowHeights="part.rowHeights || null"
               :list="part.list || null"
               :delay="delay"
@@ -137,6 +150,7 @@ const fieldWidth = (part) =>
           :tallRows="part.tallRows || null"
           :headless="!!part.headless"
           :empty="!!part.empty"
+          :charts="!!part.charts"
           :rowHeights="part.rowHeights || null"
           :list="part.list || null"
           :delay="delay"

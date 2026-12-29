@@ -54,7 +54,7 @@ describe('the buttons', () => {
     const page = read('src/pages/jobs.vue');
     expect(page).toContain('@click="actOnSelected(\'resume\')"');
     expect(page).toContain("t('jobs.resumeSelected', { count: selectedPaused.length })");
-    expect(page).toContain("t('jobs.abortSelected', { count: selectedPaused.length })");
+    expect(page).toContain("t('jobs.abortSelected', { count: selectedAbortable.length })");
     expect(page).toMatch(/v-if="j\.status == 'paused' && canManage\(j\)"/);
   });
 });

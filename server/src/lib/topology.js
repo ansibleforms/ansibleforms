@@ -266,4 +266,34 @@ export async function describeTopology(fresh = false) {
   };
 }
 
-export default { describeTopology };
+/**
+ * Whether each runner and builder is connected, for its history (lib/capacityHistory.js) : only the ones
+ * with a socket are looked at, none is asked over the network.
+ *
+ * Returns:
+ *   Promise<object[]>: { name, kind (runners or builders), claims (it says which jobs it took), enabled, down
+ *     (null when not known, or turned off), maxJobs (null without a limit or when not known) }, those
+ *     waiting for approval left out.
+ *
+ * Raises:
+ *   Error: the database could not be read.
+ */
+export async function runnerStates() {
+  const runners = (await Runner.findAll()).filter((r) => !Number(r.pending));
+  return Promise.all(
+    runners.map(async (r) => {
+      const enabled = r.enabled === undefined || r.enabled === null || !!Number(r.enabled);
+      const answer = isSocketRunner(r) ? await ask(r) : null;
+      return {
+        name: r.name,
+        kind: runnerKind(r) === "builder" ? "builders" : "runners",
+        claims: ["rte", "builder"].includes(r.type),
+        enabled,
+        down: answer && enabled ? !!answer.error : null,
+        maxJobs: Number(answer?.info?.capacity?.maxJobs) || null,
+      };
+    })
+  );
+}
+
+export default { describeTopology, runnerStates };
