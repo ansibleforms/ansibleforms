@@ -7,6 +7,7 @@ test('its tabs, each with its settings, and General without them', async ({ page
   const tabs = page.locator('.nav-tabs .nav-link');
   await expect(tabs).toHaveText(['Server', 'Database', 'Retention', 'Backups', 'Git', 'YTT', 'Logging']);
   await expect(page.getByText('HTTP port')).toBeVisible();
+  await expect(page.getByText('Request header size limit (bytes)')).toHaveCount(0);
   await expect(page.getByText('Enable HTTPS')).toHaveCount(0);
 
   // ytt's help : its project's address is a link, in a new tab
@@ -39,6 +40,7 @@ test('its tabs, each with its settings, and General without them', async ({ page
   await tabs.filter({ hasText: 'Headers' }).click();
   await expect(page).toHaveURL(/\/settings\/security\/headers$/);
   await expect(page.getByText('Trusted reverse proxies')).toBeVisible();
+  await expect(page.getByText('Request header size limit (bytes)')).toBeVisible();
   await expect(page.getByText('Minimum password length')).toBeHidden();
 });
 

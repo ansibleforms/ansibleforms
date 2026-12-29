@@ -29,7 +29,7 @@ const GENERAL = [
     // CONFIG_SEED_PATH : refused (REFUSED in lib/envSettings.js), shown read only with its reason,
     // so an operator sees a seed is in force ; when it is read again is the Config seed reload
     // task's (Jobs > System > the task > Schedule)
-    exact: ['PORT', 'API_BODY_LIMIT_MB', 'MAX_HTTP_HEADER_SIZE', 'CONFIG_SEED_PATH'],
+    exact: ['PORT', 'API_BODY_LIMIT_MB', 'CONFIG_SEED_PATH'],
   },
   {
     key: 'database',
@@ -178,9 +178,10 @@ const SECURITY = [
     exact: ['HTTPS', 'HTTPS_KEY', 'HTTPS_KEY_PASSPHRASE', 'HTTPS_CERT'],
   },
   {
-    // the ones a request brings (a proxy's, with the client's address) and the one each answer has
+    // the ones a request brings (a proxy's, with the client's address), the one each answer has, and
+    // how large a request's may be
     key: 'headers',
-    exact: ['TRUST_PROXY', 'CONTENT_SECURITY_POLICY'],
+    exact: ['TRUST_PROXY', 'CONTENT_SECURITY_POLICY', 'MAX_HTTP_HEADER_SIZE'],
   },
   {
     key: 'expressions',
