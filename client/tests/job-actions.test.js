@@ -99,6 +99,18 @@ describe("a job's buttons' rules", () => {
     expect(jobUnderWay(null)).toBe(false);
   });
 
+  it('offers no Abort for a job the server marks abortable: false, by its form', () => {
+    for (const status of ['running', 'paused']) {
+      expect(canAbortJob(mine({ status, abortable: false }), me)).toBe(false);
+      // the paused one can still be resumed
+      expect(canResumeJob(mine({ status, abortable: false }), me)).toBe(status === 'paused');
+    }
+    // the ticked paused jobs : Abort selected counts and aborts only those it may
+    expect(jobs).toMatch(/const selectedAbortable = computed\(\(\) => selectedPaused\.value\.filter\(canAbort\)\);/);
+    expect(jobs).toMatch(/action === 'abort' \? selectedAbortable\.value : selectedPaused\.value/);
+    expect(jobs).toMatch(/v-if="selectedAbortable\.length"\s+icon="ban"/);
+  });
+
   it("the row's menu, the bar under the output and the form's page follow the same rule", () => {
     expect(jobs).toMatch(/return canAbortJob\(j, store\?\.profile, store\.isAdmin\);/);
     expect(jobs).toMatch(/<li v-if="canAbort\(j\)">/);

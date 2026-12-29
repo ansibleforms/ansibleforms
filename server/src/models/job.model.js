@@ -841,6 +841,9 @@ export function seesAllJobs(user) {
 Job.abort = async function (user, id) {
   logger.notice(`Aborting job ${id}`);
   await assertManages(user, id);
+  // here, not in requestAbort : what the app aborts itself (the jobs of a workflow or a multistep
+  // being aborted, a job paused too long) goes on working
+  await assertAbortable(user, id);
   const abort_requested = await Job.isAbortRequested(id);
   if (abort_requested) {
     throw new Errors.ConflictError("Abort already requested for this job");
@@ -908,6 +911,86 @@ async function assertManages(user, id) {
     }
   }
 }
+
+/**
+ * Whether a user aborts any job, whatever its form says (abortable: false) : an admin only, so a
+ * job that runs away can still be stopped. A role with manageAllJobs does not.
+ *
+ * Args:
+ *   user (object): the caller.
+ *
+ * Returns:
+ *   boolean: true when they do.
+ */
+const abortsAnyJob = (user) => (user?.roles || []).includes("admin");
+
+/**
+ * The forms whose jobs only an admin may abort (abortable: false), as they are now. Every form,
+ * whatever the caller's roles : one they no longer see keeps its rule. A form that is gone
+ * (removed or renamed) has none left, so its jobs can be aborted as any other.
+ *
+ * Returns:
+ *   Promise<Set<string>>: their names.
+ *
+ * Raises:
+ *   Error: the forms cannot be read.
+ */
+Job.unabortableForms = async function () {
+  const config = await Form.load(["admin"]);
+  return new Set((config?.forms || []).filter((f) => f?.abortable === false).map((f) => f.name));
+};
+
+/**
+ * Refuses the abort of a job whose form turns it off (abortable: false), for anyone but an admin.
+ * The steps of a multistep and the nodes of a workflow carry the form they were launched from, so
+ * they follow it too ; an execution environment's build comes from no form.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   id (number|string): the job.
+ *
+ * Returns:
+ *   Promise<void>: once it is checked.
+ *
+ * Raises:
+ *   AccessDeniedError: the form turns it off.
+ *   Error: the forms cannot be read (nothing says the abort is allowed).
+ */
+async function assertAbortable(user, id) {
+  if (abortsAnyJob(user)) return;
+  const rows = await mysql.do("SELECT form, job_type FROM AnsibleForms.`jobs` WHERE id=?", [id]);
+  const job = rows?.[0];
+  if (!job?.form || job.job_type === "build") return;
+  if ((await Job.unabortableForms()).has(job.form)) {
+    throw new Errors.AccessDeniedError(`Form '${job.form}' does not allow aborting its jobs, only an admin can`);
+  }
+}
+
+/**
+ * Marks the jobs under way this user may not abort because their form turns it off (abortable :
+ * false), so the jobs list and the job page offer no Abort the server would refuse. Nothing is
+ * marked for an admin, who aborts them all the same.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   rows (object[]): the jobs.
+ *
+ * Returns:
+ *   Promise<object[]>: the same rows.
+ */
+Job.markAbortable = async function (user, rows) {
+  if (abortsAnyJob(user)) return rows;
+  const underWay = (rows || []).filter((r) => ["running", "paused", "approve"].includes(r.status) && r.job_type !== "build");
+  if (!underWay.length) return rows;
+  try {
+    const off = await Job.unabortableForms();
+    for (const r of underWay) if (off.has(r.form)) r.abortable = false;
+  } catch (err) {
+    // nothing marked then : the abort still answers for itself
+    logger.debug(`The forms whose jobs may not be aborted could not be read: ${err.message}`);
+  }
+  return rows;
+};
 
 // ─── pause and resume ─────────────────────────────────────────────────────────
 //
@@ -1878,13 +1961,13 @@ Job.findAll = async function (user, records, filter = {}) {
   if (seesAllJobs(user)) {
     query =
       "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,check_mode,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
-    return await Job.markRelaunchable(user, await markVoted(user, await mysql.do(query, [...vars, records], true)));
+    return await Job.markRelaunchable(user, await markVoted(user, await Job.markAbortable(user, await mysql.do(query, [...vars, records], true))));
   } else {
     // their own jobs, and the ones waiting for an approval one of their roles may give
     const approver = await approverCondition(user);
     query =
       "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,check_mode,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
-    return await Job.markRelaunchable(user, await markVoted(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true)));
+    return await Job.markRelaunchable(user, await markVoted(user, await Job.markAbortable(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true))));
   }
 };
 /**

@@ -1109,10 +1109,12 @@ function canDelete(j) {
 function canSelect(j) {
   return canDelete(j) || (j.status === 'paused' && canManage(j));
 }
-// the ticked jobs that are paused and the user may act on : what Resume and Abort selected act on
+// the ticked jobs that are paused and the user may act on : what Resume selected acts on
 const selectedPaused = computed(() =>
   parentJobs.value.filter((j) => selected.value.has(j.id) && j.status === 'paused' && canManage(j)),
 );
+// those of them Abort selected acts on : not one whose form turns the abort off
+const selectedAbortable = computed(() => selectedPaused.value.filter(canAbort));
 // the jobs of the page that can be ticked, and whether they all are
 const pageSelectable = computed(() => displayedJobs.value.filter(canSelect));
 const pageAllSelected = computed(
@@ -1190,7 +1192,7 @@ async function deleteSelected() {
 async function actOnSelected(action) {
   showBulkAbort.value = false;
   let done = 0;
-  for (const j of selectedPaused.value) {
+  for (const j of action === 'abort' ? selectedAbortable.value : selectedPaused.value) {
     try {
       await axios.post(`/api/v2/job/${j.id}/${action}`, {});
       done++;
@@ -1455,10 +1457,10 @@ onMounted(async () => {
     </BsModal>
     <!-- Modal - the ticked paused jobs aborted together -->
     <BsModal v-if="showBulkAbort" size="lg" @close="showBulkAbort = false" icon="ban">
-      <template #title> {{ t('jobs.abortSelected', { count: selectedPaused.length }) }} </template>
+      <template #title> {{ t('jobs.abortSelected', { count: selectedAbortable.length }) }} </template>
       <template #default
         ><p class="py-3 fs-6 user-select-none">
-          {{ t('jobs.abortSelectedConfirm', { count: selectedPaused.length }, selectedPaused.length) }}
+          {{ t('jobs.abortSelectedConfirm', { count: selectedAbortable.length }, selectedAbortable.length) }}
         </p></template
       >
       <template #footer
@@ -1719,11 +1721,11 @@ onMounted(async () => {
               >{{ t('jobs.resumeSelected', { count: selectedPaused.length }) }}</BsButton
             >
             <BsButton
-              v-if="selectedPaused.length"
+              v-if="selectedAbortable.length"
               icon="ban"
               cssClass="me-2 text-nowrap"
               @click="showBulkAbort = true"
-              >{{ t('jobs.abortSelected', { count: selectedPaused.length }) }}</BsButton
+              >{{ t('jobs.abortSelected', { count: selectedAbortable.length }) }}</BsButton
             >
             <!-- the ticked jobs, deleted together -->
             <BsButton
