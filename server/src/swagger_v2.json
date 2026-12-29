@@ -3127,6 +3127,20 @@
         }
       }
     },
+    "/job/form-history": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "A form's usual time, success rate and last runs",
+        "description": "For the History button of a form. usual is the median of its last 50 successful runs, in seconds, without the time they were paused or waited for an approval ; null while no run can tell. runs and succeeded count every user's runs of the days jobs are kept (days, the job retention ; 0 for ever) ; last holds the last 5 the caller may see, none for a role without showJobs. Dry runs are not counted.",
+        "parameters": [ { "name": "form", "in": "query", "required": true, "schema": { "type": "string" }, "description": "The form's name" } ],
+        "responses": {
+          "200": { "description": "{ usual: number|null, days: number, runs: number, succeeded: number, last: object[] }" },
+          "403": { "description": "A form the caller may not open" },
+          "404": { "description": "Form not found" }
+        }
+      }
+    },
     "/job/{id}/relaunch-options": {
       "get": {
         "security": [ { "bearerAuth": [] } ],

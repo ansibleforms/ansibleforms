@@ -1420,9 +1420,9 @@ export default {
       certificate: 'Certificado',
       caBundle: 'CA bundle',
       schedule: 'Agendamento',
-      extraVars: 'Extra vars (YAML)',
+      extraVars: 'Extravars (YAML)',
       // its column header in a table (Title Case in English)
-      extraVarsColumn: 'Extra vars (YAML)',
+      extraVarsColumn: 'Extravars (YAML)',
       lastRun: 'Última execução',
       // its column header in a table (Title Case in English)
       lastRunColumn: 'Última execução',
@@ -1890,7 +1890,7 @@ export default {
       labelPlural: 'Agendamentos',
       description: 'Automatize submissões de formulários com um agendamento cron ou uma execução única.',
       stepSchedule: 'Agendamento',
-      stepExtraVars: 'Extra vars',
+      stepExtraVars: 'Extravars',
       nextRun: 'Próxima execução',
       // its column header in a table (Title Case in English)
       nextRunColumn: 'Próxima execução',
@@ -1902,7 +1902,7 @@ export default {
       oneTimeRunColumn: 'Execução única',
       runAt: 'Executar em',
       runAtHelp: 'A data e hora para executar esta tarefa uma vez.',
-      extraVarsHelp: 'Não há campos de formulário que forneçam as extra vars, tem de as adicionar aqui.',
+      extraVarsHelp: 'Não há campos de formulário que forneçam as extravars, tem de as adicionar aqui.',
       notFound: "Não existe nenhum agendamento com o id '{id}'.",
       fieldsRequired: 'O nome e o formulário são obrigatórios.',
       lastLaunch: 'Último lançamento',
@@ -1938,7 +1938,7 @@ export default {
       enabledHelp: 'Desativado, não corre segundo o seu agendamento (Executar agora lança-o na mesma).',
       launchOptions: 'Do ficheiro',
       launchOptionsHelp:
-        'Os prompts do ficheiro (limit, job_tags, inventory…), enviados à tarefa como estas extra vars. Editam-se no ficheiro.',
+        'Os prompts do ficheiro (limit, job_tags, inventory…), enviados à tarefa como estas extravars. Editam-se no ficheiro.',
       deleteFileHint:
         'O seu ficheiro {file} também é eliminado do repositório {name}: faça push do repositório para o remover do git.',
     },
@@ -3977,6 +3977,23 @@ export default {
     },
     jobIdNote: '(id da tarefa {id})',
   },
+  // the History button of a form (AppFormHistory)
+  formHistory: {
+    title: 'Histórico',
+    usual: 'Costuma demorar:',
+    lessThanMinute: '< 1 minuto',
+    aboutMinutes: 'cerca de {m} min',
+    aboutHours: 'cerca de {h} h',
+    aboutTime: 'cerca de {h} h {m} min',
+    success: 'Taxa de sucesso:',
+    share: '{share}% ({succeeded} de {runs} execuções com sucesso nos últimos {n} dias)',
+    // the jobs kept for ever (a retention of 0) : no days to name
+    shareEver: '{share}% ({succeeded} de {runs} execuções com sucesso)',
+    last: 'Últimas execuções:',
+    empty: 'Este formulário ainda não foi executado.',
+    seeAll: 'Ver todas as execuções em Tarefas',
+    failedLoad: 'Não foi possível carregar o histórico',
+  },
   form: {
     // a list field's row deleted : the question, naming the row (its first column) when it can
     deleteRowNamed: 'Eliminar {name}?',
@@ -4039,17 +4056,11 @@ export default {
     storedJobLoadFailed: 'Não foi possível carregar a tarefa guardada.',
     showHelp: 'Mostrar ajuda',
     hideHelp: 'Ocultar ajuda',
-    showExtravars: 'Mostrar extravars',
-    hideExtravars: 'Ocultar extravars',
-    showParameters: 'Mostrar parâmetros',
-    hideParameters: 'Ocultar parâmetros',
     parameters: 'Parâmetros',
-    showPayload: 'Mostrar payload',
-    hidePayload: 'Ocultar payload',
     payload: 'Payload',
     showOutput: 'Mostrar resultado',
     hideOutput: 'Ocultar resultado',
-    reloadForm: 'Recarregar este formulário',
+    reloadForm: 'Recarregar',
     loadFromStore: 'Carregar dos guardados',
     saveToStore: 'Guardar nos guardados',
     // a list's new row put in the list from its dialog (an edited one is applied)
@@ -4126,7 +4137,7 @@ export default {
     copiedToClipboard: 'Copiado para a área de transferência',
     copiedYamlToClipboard: 'YAML modelado copiado para a área de transferência',
     subformOutput: 'Resultado do subformulário',
-    extraVars: 'Extra vars',
+    extraVars: 'Extravars',
     next: 'Seguinte',
     skip: 'Saltar',
     summary: 'Resumo',

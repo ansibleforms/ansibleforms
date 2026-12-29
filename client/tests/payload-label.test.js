@@ -37,11 +37,10 @@ describe('the payload label', () => {
   it('every locale has the payload and parameters strings next to the extravars ones', async () => {
     for (const lang of LANGS) {
       const m = (await import(`../src/locales/${lang}.js`)).default;
-      for (const sec of ['jobs', 'form']) {
-        for (const k of ['showPayload', 'hidePayload', 'payload', 'showParameters', 'hideParameters', 'parameters'])
-          expect(m[sec]?.[k], `${lang} ${sec}.${k}`).toBeTruthy();
-        expect(m[sec]?.showExtravars, `${lang} ${sec}.showExtravars`).toBeTruthy();
-      }
+      for (const k of ['showPayload', 'hidePayload', 'payload', 'showParameters', 'hideParameters', 'parameters'])
+        expect(m.jobs?.[k], `${lang} jobs.${k}`).toBeTruthy();
+      expect(m.jobs?.showExtravars, `${lang} jobs.showExtravars`).toBeTruthy();
+      for (const k of ['payload', 'parameters', 'extraVars']) expect(m.form?.[k], `${lang} form.${k}`).toBeTruthy();
     }
   });
 });
