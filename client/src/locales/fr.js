@@ -876,15 +876,39 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Résumé',
-    description: "Ce qui s'exécute, le bilan du jour et ce qui requiert votre attention.",
+    description: "Ce qui demande votre attention, les jobs d'une période et le système.",
     attention: 'Requiert une attention',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: "Jobs prévus aujourd'hui",
     running: 'Jobs en cours',
     paused: 'Jobs en pause',
     approve: 'Jobs à approuver',
     succeeded: "Jobs réussis aujourd'hui",
     failed: "Jobs échoués aujourd'hui",
+    form: 'Formulaire',
+    compute: 'Calcul',
+    memory: 'Mémoire',
+    storage: 'Stockage',
+    disconnected: 'Déconnecté',
+    waiting: 'En attente : {n}',
+    host: 'Hôte',
+    error: 'Erreur',
+    job: 'Job',
+    capacityFailed: 'Échec du chargement de la capacité',
+    warnings: "Jobs terminés aujourd'hui qui requièrent une attention",
+    runnersPending: "Runners en attente d'approbation",
+    notConnected: 'Non connectés',
+    diskFull: 'Disque presque plein',
+    checksWarning: 'Vérifications avec avertissement',
+    failures: 'Derniers échecs',
+    failedLoad: 'Impossible de charger le résumé',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: "Les jobs d'une période : planifiés, en cours, et le résultat de ceux terminés.",
+    // the cards of another period than today
+    succeeded: 'Jobs réussis',
+    failed: 'Jobs en échec',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: "Aucun job n'est prévu pour aujourd'hui.",
@@ -894,13 +918,11 @@ export default {
       success: "Aucun job n'a réussi aujourd'hui.",
       failed: "Aucun job n'a échoué aujourd'hui.",
     },
-    form: 'Formulaire',
-    warnings: "Jobs terminés aujourd'hui qui requièrent une attention",
-    runnersPending: "Runners en attente d'approbation",
-    notConnected: 'Non connectés',
-    diskFull: 'Disque presque plein',
-    checksWarning: 'Vérifications avec avertissement',
-    failedLoad: 'Impossible de charger le résumé',
+    emptyPeriod: {
+      success: "Aucun job n'a réussi sur cette période.",
+      failed: "Aucun job n'a échoué sur cette période.",
+    },
+    failedLoad: 'Échec du chargement des jobs',
   },
   topologyPage: {
     title: 'Topologie',

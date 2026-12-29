@@ -876,15 +876,39 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Zusammenfassung',
-    description: 'Was gerade läuft, wie der Tag verlief und was Aufmerksamkeit erfordert.',
+    description: 'Was Aufmerksamkeit braucht, die Jobs eines Zeitraums und das System.',
     attention: 'Erfordert Aufmerksamkeit',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Für heute geplante Jobs',
     running: 'Laufende Jobs',
     paused: 'Pausierte Jobs',
     approve: 'Zu genehmigende Jobs',
     succeeded: 'Erfolgreiche Jobs heute',
     failed: 'Fehlerhafte Jobs heute',
+    form: 'Formular',
+    compute: 'Rechenleistung',
+    memory: 'Arbeitsspeicher',
+    storage: 'Speicher',
+    disconnected: 'Getrennt',
+    waiting: 'Wartend: {n}',
+    host: 'Host',
+    error: 'Meldung',
+    job: 'Job',
+    capacityFailed: 'Kapazität konnte nicht geladen werden',
+    warnings: 'Heute beendete Jobs, die Aufmerksamkeit erfordern',
+    runnersPending: 'Runner, die auf Genehmigung warten',
+    notConnected: 'Nicht verbunden',
+    diskFull: 'Festplatte fast voll',
+    checksWarning: 'Prüfungen mit Warnung',
+    failures: 'Letzte Fehlschläge',
+    failedLoad: 'Die Zusammenfassung konnte nicht geladen werden',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'Die Jobs eines Zeitraums: geplant, laufend und wie die beendeten ausgingen.',
+    // the cards of another period than today
+    succeeded: 'Erfolgreiche Jobs',
+    failed: 'Fehlgeschlagene Jobs',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'Für heute sind keine Jobs geplant.',
@@ -894,13 +918,11 @@ export default {
       success: 'Heute war kein Job erfolgreich.',
       failed: 'Heute ist kein Job fehlgeschlagen.',
     },
-    form: 'Formular',
-    warnings: 'Heute beendete Jobs, die Aufmerksamkeit erfordern',
-    runnersPending: 'Runner, die auf Genehmigung warten',
-    notConnected: 'Nicht verbunden',
-    diskFull: 'Festplatte fast voll',
-    checksWarning: 'Prüfungen mit Warnung',
-    failedLoad: 'Die Zusammenfassung konnte nicht geladen werden',
+    emptyPeriod: {
+      success: 'In diesem Zeitraum war kein Job erfolgreich.',
+      failed: 'In diesem Zeitraum ist kein Job fehlgeschlagen.',
+    },
+    failedLoad: 'Die Jobs konnten nicht geladen werden',
   },
   topologyPage: {
     title: 'Topologie',

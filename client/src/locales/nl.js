@@ -874,15 +874,39 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Samenvatting',
-    description: 'Wat er nu loopt, hoe vandaag ging en wat aandacht vraagt.',
+    description: 'Wat aandacht vraagt, de jobs van een periode en het systeem.',
     attention: 'Vraagt aandacht',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Geplande jobs vandaag',
     running: 'Lopende jobs',
     paused: 'Gepauzeerde jobs',
     approve: 'Jobs ter goedkeuring',
     succeeded: 'Geslaagde jobs vandaag',
     failed: 'Mislukte jobs vandaag',
+    form: 'Formulier',
+    compute: 'Rekenkracht',
+    memory: 'Geheugen',
+    storage: 'Opslag',
+    disconnected: 'Niet verbonden',
+    waiting: 'Wachtend: {n}',
+    host: 'Host',
+    error: 'Melding',
+    job: 'Job',
+    capacityFailed: 'Kan de capaciteit niet laden',
+    warnings: 'Vandaag beëindigde jobs die aandacht vragen',
+    runnersPending: 'Runners die op goedkeuring wachten',
+    notConnected: 'Niet verbonden',
+    diskFull: 'Schijf bijna vol',
+    checksWarning: 'Controles met waarschuwing',
+    failures: 'Laatste fouten',
+    failedLoad: 'Kan de samenvatting niet laden',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'De jobs van een periode: gepland, bezig en hoe de beëindigde afliepen.',
+    // the cards of another period than today
+    succeeded: 'Geslaagde jobs',
+    failed: 'Mislukte jobs',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'Er zijn geen jobs gepland voor vandaag.',
@@ -892,13 +916,11 @@ export default {
       success: 'Er zijn vandaag geen jobs geslaagd.',
       failed: 'Er zijn vandaag geen jobs mislukt.',
     },
-    form: 'Formulier',
-    warnings: 'Vandaag beëindigde jobs die aandacht vragen',
-    runnersPending: 'Runners die op goedkeuring wachten',
-    notConnected: 'Niet verbonden',
-    diskFull: 'Schijf bijna vol',
-    checksWarning: 'Controles met waarschuwing',
-    failedLoad: 'Kan de samenvatting niet laden',
+    emptyPeriod: {
+      success: 'Er is in deze periode geen job geslaagd.',
+      failed: 'Er is in deze periode geen job mislukt.',
+    },
+    failedLoad: 'Kan de jobs niet laden',
   },
   topologyPage: {
     title: 'Topologie',

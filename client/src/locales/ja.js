@@ -866,15 +866,39 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: '概要',
-    description: '実行中のジョブ、今日の結果、対応が必要な項目です。',
+    description: '要対応の項目、期間内のジョブ、システムの状態を一覧できます。',
     attention: '要対応',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: '今日の予定ジョブ',
     running: '実行中のジョブ',
     paused: '一時停止中のジョブ',
     approve: '承認待ちのジョブ',
     succeeded: '今日成功したジョブ',
     failed: '今日失敗したジョブ',
+    form: 'フォーム',
+    compute: 'コンピュート',
+    memory: 'メモリ',
+    storage: 'ストレージ',
+    disconnected: '切断',
+    waiting: '待機中: {n}',
+    host: 'ホスト',
+    error: 'エラー',
+    job: 'ジョブ',
+    capacityFailed: 'キャパシティを読み込めませんでした',
+    warnings: '今日終了した要対応のジョブ',
+    runnersPending: '承認待ちのランナー',
+    notConnected: '未接続',
+    diskFull: 'ディスクの空きがわずかです',
+    checksWarning: '警告のあるチェック',
+    failures: '最近の失敗',
+    failedLoad: '概要を読み込めませんでした',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: '期間内のジョブの予定、実行状況、終了したジョブの結果です。',
+    // the cards of another period than today
+    succeeded: '成功したジョブ',
+    failed: '失敗したジョブ',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: '今日の予定ジョブはありません。',
@@ -884,13 +908,11 @@ export default {
       success: '今日成功したジョブはありません。',
       failed: '今日失敗したジョブはありません。',
     },
-    form: 'フォーム',
-    warnings: '今日終了した要対応のジョブ',
-    runnersPending: '承認待ちのランナー',
-    notConnected: '未接続',
-    diskFull: 'ディスクの空きがわずかです',
-    checksWarning: '警告のあるチェック',
-    failedLoad: '概要を読み込めませんでした',
+    emptyPeriod: {
+      success: 'この期間に成功したジョブはありません。',
+      failed: 'この期間に失敗したジョブはありません。',
+    },
+    failedLoad: 'ジョブを読み込めませんでした',
   },
   topologyPage: {
     title: 'トポロジー',

@@ -864,15 +864,39 @@ export default {
   // Observability > Overview > Summary (pages/admin/summary.vue)
   summaryPage: {
     title: 'Summary',
-    description: 'What runs now, how today went, and what needs attention.',
+    description: 'What needs attention, the jobs of a period and the system at a glance.',
     attention: 'Needs attention',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Jobs scheduled for today',
     running: 'Running jobs',
     paused: 'Paused jobs',
     approve: 'Jobs waiting for approval',
     succeeded: 'Successful jobs today',
     failed: 'Failed jobs today',
+    form: 'Form',
+    compute: 'Compute',
+    memory: 'Memory',
+    storage: 'Storage',
+    disconnected: 'Disconnected',
+    waiting: 'Waiting: {n}',
+    host: 'Host',
+    error: 'Error',
+    job: 'Job',
+    capacityFailed: 'Failed to load the capacity',
+    warnings: 'Jobs ended today that need attention',
+    runnersPending: 'Runners waiting for approval',
+    notConnected: 'Not connected',
+    diskFull: 'Disk almost full',
+    checksWarning: 'Checks with a warning',
+    failures: 'Latest failures',
+    failedLoad: 'Failed to load the summary',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'The jobs of a period: scheduled, running now, and how those that ended went.',
+    // the cards of another period than today
+    succeeded: 'Successful jobs',
+    failed: 'Failed jobs',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'There are no jobs scheduled for today.',
@@ -882,13 +906,11 @@ export default {
       success: 'No jobs have succeeded today.',
       failed: 'No jobs have failed today.',
     },
-    form: 'Form',
-    warnings: 'Jobs ended today that need attention',
-    runnersPending: 'Runners waiting for approval',
-    notConnected: 'Not connected',
-    diskFull: 'Disk almost full',
-    checksWarning: 'Checks with a warning',
-    failedLoad: 'Failed to load the summary',
+    emptyPeriod: {
+      success: 'No jobs succeeded in this period.',
+      failed: 'No jobs failed in this period.',
+    },
+    failedLoad: 'Failed to load the jobs',
   },
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   topologyPage: {

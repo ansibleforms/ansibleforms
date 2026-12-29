@@ -874,15 +874,39 @@ export default {
   // Observability > Overview > Topology (pages/admin/topology.vue, AppTopology)
   summaryPage: {
     title: 'Resumen',
-    description: 'Qué se está ejecutando, cómo ha ido el día y qué requiere atención.',
+    description: 'Lo que requiere atención, los jobs de un periodo y el sistema.',
     attention: 'Requiere atención',
-    // the cards and their tabs : each whole on a card, six in a row
+    // today's cards, and their tabs on the Jobs page : each whole on a card, six in a row
     scheduled: 'Jobs previstos para hoy',
     running: 'Jobs en ejecución',
     paused: 'Jobs en pausa',
     approve: 'Jobs por aprobar',
     succeeded: 'Jobs correctos hoy',
     failed: 'Jobs fallidos hoy',
+    form: 'Formulario',
+    compute: 'Cómputo',
+    memory: 'Memoria',
+    storage: 'Almacenamiento',
+    disconnected: 'Desconectado',
+    waiting: 'En espera: {n}',
+    host: 'Host',
+    error: 'Error',
+    job: 'Trabajo',
+    capacityFailed: 'No se pudo cargar la capacidad',
+    warnings: 'Jobs terminados hoy que requieren atención',
+    runnersPending: 'Runners esperando aprobación',
+    notConnected: 'No conectados',
+    diskFull: 'Disco casi lleno',
+    checksWarning: 'Comprobaciones con aviso',
+    failures: 'Últimos fallos',
+    failedLoad: 'No se pudo cargar el resumen',
+  },
+  // Observability > Overview > Jobs (pages/admin/today-jobs.vue)
+  todayPage: {
+    description: 'Los jobs de un periodo: programados, en curso y cómo acabaron los terminados.',
+    // the cards of another period than today
+    succeeded: 'Jobs correctos',
+    failed: 'Jobs fallidos',
     // the line of a tab with nothing in it, by tab
     empty: {
       scheduled: 'No hay jobs programados para hoy.',
@@ -892,13 +916,11 @@ export default {
       success: 'Hoy no ha terminado bien ningún job.',
       failed: 'Hoy no ha fallado ningún job.',
     },
-    form: 'Formulario',
-    warnings: 'Jobs terminados hoy que requieren atención',
-    runnersPending: 'Runners esperando aprobación',
-    notConnected: 'No conectados',
-    diskFull: 'Disco casi lleno',
-    checksWarning: 'Comprobaciones con aviso',
-    failedLoad: 'No se pudo cargar el resumen',
+    emptyPeriod: {
+      success: 'Ningún job terminó bien en este periodo.',
+      failed: 'Ningún job falló en este periodo.',
+    },
+    failedLoad: 'No se pudieron cargar los jobs',
   },
   topologyPage: {
     title: 'Topología',

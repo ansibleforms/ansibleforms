@@ -25,6 +25,18 @@ const summary = (more = {}) => ({
     success: [job(9, 'Deploy')],
     failed: [job(11, 'Cleanup', { check_mode: 1 }), job(7, 'Deploy', { user: 'ann', user_type: 'ldap' })],
   },
+  failures: [
+    {
+      id: 11,
+      form: 'Cleanup',
+      end: ago(60),
+      user: 'admin',
+      user_type: 'local',
+      hosts: ['web02', 'web04'],
+      error: 'The mirror of web02 is down',
+    },
+    { id: 7, form: 'Deploy', end: ago(3000), user: 'ann', user_type: 'ldap', hosts: [], error: '' },
+  ],
   runners: { checking: false, down: [{ id: 2, name: 'awx-prod', kind: 'awx' }], pending: [] },
   repositories: {
     pull: [
@@ -43,10 +55,9 @@ const run = (id, next_run) => ({ id, name: `Schedule ${id}`, form: 'Cleanup', ne
 const serveRuns = (page, records) =>
   page.route('**/api/v2/schedule/upcoming*', (route) => route.fulfill({ json: { count: records.length, records } }));
 const serveChecks = (page, checks) => page.route('**/api/v2/health', (route) => route.fulfill({ json: { checks } }));
-// (a link : the grey copy's tabs, with the same words unseen, are none)
-const tab = (page, name) => page.locator('.af-summary-tables a.nav-link', { hasText: name });
-const rowsOf = (page) => page.locator('.af-summary-tables tbody tr');
-const tile = (page, status) => page.locator('.af-summary-tile', { hasText: status });
+// (not the chart's own table, for a screen reader)
+const failures = (page) => page.locator('.af-summary .af-table tbody tr');
+const tile = (page, status) => page.locator('.af-today-tile', { hasText: status });
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -60,7 +71,7 @@ test('the header leads to it, and Refresh reads it again', async ({ page }) => {
   await expect(page.locator('table tbody tr').first()).toBeVisible();
   await page.locator('nav').getByRole('link', { name: 'Observability', exact: true }).first().click();
   await expect(page).toHaveURL(/\/observability\/summary$/);
-  await expect(page.locator('a.af-summary-tile')).toHaveCount(6);
+  await expect(page.locator('a.af-today-tile')).toHaveCount(6);
   const read = page.waitForResponse((r) => r.url().includes('/system/summary?since='));
   await page.getByRole('button', { name: 'Refresh' }).click();
   expect((await read).status()).toBe(200);
@@ -89,7 +100,7 @@ test("the Status page's checks that are not fine : each problem, the warnings to
     { key: 'secretStores', status: 'error', value: `2 of 9 store(s) need attention: ${'vault, '.repeat(60)}` },
   ]);
   await page.goto('/observability/summary');
-  const lines = page.locator('.af-notice li');
+  const lines = page.locator('.af-summary > .af-notice li');
   await expect(lines).toHaveText([
     /^Repositories with a failed pull/,
     /^Repository with a failed push/,
@@ -104,84 +115,10 @@ test("the Status page's checks that are not fine : each problem, the warnings to
   await expect(page).toHaveURL(/\/observability\/status$/);
 });
 
-test('a card and a tab for each thing followed, the runs of today first', async ({ page }) => {
-  await serve(page, summary());
-  // the same schedule twice : a line for each run ; one that started meanwhile has none
-  await serveRuns(page, [run(2, ago(1)), run(1, tonight(58)), run(1, tonight(59))]);
-  await page.goto('/observability/summary');
-  const says = [
-    /^\s*Jobs scheduled for today\s*2\s*$/,
-    /^\s*Running jobs\s*1\s*$/,
-    /^\s*Paused jobs\s*1\s*$/,
-    /^\s*Jobs waiting for approval\s*0\s*$/,
-    /^\s*Successful jobs today\s*30\s*$/,
-    /^\s*Failed jobs today\s*2\s*$/,
-  ];
-  await expect(page.locator('.af-summary-tile')).toHaveText(says);
-  await expect(page.locator('.af-summary-tables .nav-link:has(.badge)')).toHaveText(says);
-  await expect(rowsOf(page)).toHaveText([/^\s*Cleanup\s*Schedule 1/, /^\s*Cleanup\s*Schedule 1/]);
-  // a card opens its tab, and is marked
-  await tile(page, 'Failed jobs today').click();
-  await expect(page).toHaveURL(/\/observability\/summary\/failed$/);
-  await expect(page.locator('.af-summary-tile.active')).toContainText('Failed jobs today');
-  await expect(rowsOf(page)).toHaveText([
-    /11\s*Cleanup\s*playbook \(check\).*2m 00s\s*admin \(local\)/,
-    /7\s*Deploy\s*playbook.*2m 00s\s*ann \(ldap\)/,
-  ]);
-  // so does the tab itself
-  await tab(page, 'Paused jobs').click();
-  await expect(page.locator('.af-summary-tile.active')).toContainText('Paused jobs');
-  await expect(rowsOf(page)).toHaveText([/20\s*Patch.*1m 30s\s*admin/]);
-  // the tab is in the address : kept on a reload
-  await page.reload();
-  await expect(rowsOf(page)).toHaveText([/Patch/]);
-});
-
-test('the first tab with something opens, and stays while it is read again', async ({ page }) => {
-  await serveRuns(page, []);
-  await serve(page, summary());
-  await page.goto('/observability/summary');
-  await expect(page.locator('.af-summary-tile.active')).toContainText('Running jobs');
-  // it ended meanwhile
-  const { today, jobs } = summary();
-  await serve(page, summary({ today: { ...today, running: 0 }, jobs: { ...jobs, running: [] } }));
-  await page.getByRole('button', { name: 'Refresh' }).click();
-  await expect(tile(page, 'Running jobs')).toContainText('0');
-  await expect(page.locator('.af-summary-tile.active')).toContainText('Running jobs');
-});
-
-test('a line leads to its job or its schedule', async ({ page }) => {
-  await serve(page, summary());
-  for (const [key, one] of [
-    ['scheduled', /\/jobs\/scheduled\/1$/],
-    ['running', /\/jobs\/21$/],
-    ['failed', /\/jobs\/11$/],
-  ]) {
-    await page.goto(`/observability/summary/${key}`);
-    await rowsOf(page).first().click();
-    await expect(page).toHaveURL(one);
-  }
-});
-
-test('opened, it reads the summary once', async ({ page }) => {
-  let read = 0;
-  await page.route('**/api/v2/system/summary*', (route) => {
-    read++;
-    // slower than the live connection, which says to read again as it opens
-    setTimeout(() => route.fulfill({ json: summary() }), 1500);
-  });
-  const live = page.waitForResponse((res) => res.url().endsWith('/api/v2/events'));
-  await page.goto('/observability/summary/success');
-  await live;
-  await expect(rowsOf(page)).toHaveCount(1);
-  await page.waitForTimeout(1500);
-  expect(read).toBe(1);
-});
-
 test('what needs attention opens its page', async ({ page }) => {
   await serve(page, summary());
   await page.goto('/observability/summary');
-  await page.locator('.af-notice li', { hasText: 'Not connected' }).click();
+  await page.locator('.af-summary > .af-notice li', { hasText: 'Not connected' }).click();
   await expect(page).toHaveURL(/\/observability\/topology$/);
   // beside the lines, the first one's page
   await page.goto('/observability/summary');
@@ -198,9 +135,7 @@ test('what needs attention closes, until the page is entered or loaded again', a
   await close.click();
   await expect(notice).toHaveCount(0);
   await expect(page).toHaveURL(/\/observability\/summary$/);
-  // closed on the other tabs too, and when it is read again
-  await tile(page, 'Failed jobs today').click();
-  await expect(rowsOf(page)).toHaveCount(2);
+  // still closed when it is read again
   await page.getByRole('button', { name: 'Refresh' }).click();
   await expect(notice).toHaveCount(0);
   await page.reload();
@@ -208,158 +143,154 @@ test('what needs attention closes, until the page is entered or loaded again', a
   // by the keyboard, then another page and back
   await close.press('Enter');
   await expect(notice).toHaveCount(0);
-  await expect(page).toHaveURL(/\/observability\/summary\/failed$/);
-  await rowsOf(page).first().click();
+  await failures(page).first().click();
   await expect(page).toHaveURL(/\/jobs\/11$/);
   await page.goBack();
   await expect(notice).toBeVisible();
 });
 
-test('the search keeps what has the text typed', async ({ page }) => {
+test("a number opens its tab of the day's jobs, and Back returns", async ({ page }) => {
   await serve(page, summary());
-  await page.goto('/observability/summary/failed');
-  const search = page.locator('.af-title-controls input').first();
-  await expect(rowsOf(page)).toHaveCount(2);
-  // each tab says how many of its rows have it, the cards what they count
-  await search.fill('deploy');
-  await expect(rowsOf(page)).toHaveText([/Deploy/]);
-  await expect(tab(page, 'Jobs scheduled for today').locator('.badge')).toHaveText('0');
-  await expect(tab(page, 'Failed jobs today').locator('.badge')).toHaveText('1');
-  await expect(tile(page, 'Failed jobs today')).toContainText('2');
-  await expect(page.locator('.af-notice')).toHaveCount(0);
-  await search.fill('awx');
-  await expect(page.locator('.af-notice li')).toHaveCount(1);
-  await expect(page.locator('.af-summary-tables')).toContainText('awx');
-});
-
-test('the open table has the rows that fit in the window, and ends after the last one, whatever the menu beside them', async ({
-  page,
-}) => {
-  const success = Array.from({ length: 100 }, (_, i) => job(200 - i, `Form ${i}`));
-  await serve(page, summary({ jobs: { ...summary().jobs, success } }));
-  await page.setViewportSize({ width: 1888, height: 941 });
-  await page.goto('/observability/summary/success');
-  const card = page.locator('.af-summary-tables > .card:has(table)');
-  await expect(card).toBeVisible();
-  // every section of the menu open : taller than the window, it scrolls by itself
-  const closed = page.locator('.sidebar-section-header:has(+ ul[style*="display: none"])');
-  while (await closed.count()) await closed.first().click();
-  // (1280 : a table whose columns give way)
-  for (const [width, height] of [
-    [1888, 941],
-    [1888, 1200],
-    [1280, 941],
-  ]) {
-    await page.setViewportSize({ width, height });
-    // another table drawn in that window
-    await tab(page, 'Paused jobs').click();
-    await tab(page, 'Successful jobs today').click();
-    // no room left for one more row, and none cut
-    await expect
-      .poll(() =>
-        card.evaluate((c) => {
-          const rows = c.querySelectorAll('tbody tr');
-          const last = rows[rows.length - 1].getBoundingClientRect();
-          const { bottom } = c.getBoundingClientRect();
-          const left = window.innerHeight - 16 - bottom;
-          return { after: Math.abs(bottom - last.bottom) <= 2, full: left >= -1 && left < last.height + 2 };
-        }),
-      )
-      .toEqual({ after: true, full: true });
-  }
-  // a few rows : it ends after them ; none : at the window's bottom
-  const under = () => card.evaluate((c) => Math.round(window.innerHeight - c.getBoundingClientRect().bottom));
-  await page.setViewportSize({ width: 1888, height: 941 });
-  await tab(page, 'Failed jobs today').click();
-  await expect(rowsOf(page)).toHaveCount(2);
-  await expect
-    .poll(() =>
-      card.evaluate((c) => {
-        const last = c.querySelector('tbody tr:last-child').getBoundingClientRect();
-        return Math.abs(c.getBoundingClientRect().bottom - last.bottom) <= 2;
-      }),
-    )
-    .toBe(true);
-  expect(await under()).toBeGreaterThan(60);
-  await tab(page, 'Jobs waiting for approval').click();
-  await expect.poll(under).toBe(16);
-});
-
-test('a header sorts all the rows read, not only those shown', async ({ page }) => {
-  // the last ones first : the shortest under the fold ; by their seconds, not their text
-  const success = Array.from({ length: 60 }, (_, i) =>
-    job(100 - i, `Form ${i}`, { start: ago(200 + i), end: ago(140 + 2 * i) }),
-  );
-  await serve(page, summary({ jobs: { ...summary().jobs, success } }));
-  await page.goto('/observability/summary/success');
-  const header = (name) => page.locator('.af-summary-tables th', { hasText: name });
-  await expect(page.locator('.af-summary-tables th .af-sort-icon')).toHaveCount(7);
-  const first = rowsOf(page).first().locator('td').nth(1);
-  await expect(first).toHaveText('Form 0');
-  await header('Duration').click();
-  await expect(first).toHaveText('Form 59');
-  await header('ID').click();
-  await expect(first).toHaveText('Form 59');
-  await header('ID').click();
-  await expect(first).toHaveText('Form 0');
-});
-
-test('nothing to look at, nothing run', async ({ page }) => {
-  const today = { running: 0, paused: 0, approve: 0, success: 0, warning: 0, failed: 0 };
-  const jobs = { running: [], paused: [], approve: [], success: [], failed: [] };
-  await serveRuns(page, []);
-  await serve(page, summary({ today, jobs, runners: null, repositories: { pull: [], push: [] }, disk: null }));
   await page.goto('/observability/summary');
-  const tables = page.locator('.af-summary-tables');
-  await expect(tables).toContainText('There are no jobs scheduled for today.');
-  for (const [name, says] of [
-    ['Running jobs', 'There are no jobs running at the moment.'],
-    ['Paused jobs', 'There are no paused jobs at the moment.'],
-    ['Jobs waiting for approval', 'There are no jobs waiting for approval.'],
-    ['Successful jobs today', 'No jobs have succeeded today.'],
-    ['Failed jobs today', 'No jobs have failed today.'],
-  ]) {
-    await tab(page, name).click();
-    await expect(tables).toContainText(says);
-  }
-  await expect(page.locator('.af-summary > .af-notice')).toHaveCount(0);
+  await tile(page, 'Failed jobs today').click();
+  await expect(page).toHaveURL(/\/observability\/jobs\/failed$/);
+  await expect(page.locator('.af-today-tile.active')).toContainText('Failed jobs today');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/observability\/summary$/);
 });
 
-for (const [path, open] of [
-  ['', 'Jobs scheduled for today'],
-  ['/failed', 'Failed jobs today'],
-])
-  test(`its grey copy while it loads : the tabs, the table and its rows where they come, ${open}`, async ({ page }) => {
-    await page.setViewportSize({ width: 1888, height: 941 });
-    let held = null;
-    await page.route('**/api/v2/system/summary*', async (route) => {
-      await held;
-      await route.fulfill({ json: summary() }).catch(() => {});
-    });
-    await page.goto(`/observability/summary${path}`);
-    await expect(rowsOf(page)).toHaveCount(2);
-    let release;
-    held = new Promise((resolve) => (release = resolve));
-    await page.reload();
-    // each tab, the card, the columns and the first cell of each row : where they are
-    const places = (heads, rows) =>
-      page.evaluate(
-        ([h, r]) =>
-          ['.nav-link', '.card', h, r].flatMap((selector) =>
-            [...document.querySelectorAll(`.af-summary-tables ${selector}`)].map((el) => {
-              const { left, top } = el.getBoundingClientRect();
-              return [Math.round(left), Math.round(top)];
-            }),
-          ),
-        [heads, rows],
-      );
-    await expect(page.locator('.af-skeleton .af-summary-tables .nav-link.active')).toContainText(open);
-    const grey = await places('.af-sk-grid-head > *', '.af-sk-grid-row:not(.af-sk-grid-head) > :first-child');
-    release();
-    await expect(rowsOf(page)).toHaveCount(2);
-    const real = await places('thead th', 'tbody td:first-child');
-    expect(grey).toHaveLength(real.length);
-    // (a pixel or two : a border shared by two rows)
-    const moved = grey.map(([x, y], i) => Math.max(Math.abs(x - real[i][0]), Math.abs(y - real[i][1])));
-    expect(Math.max(...moved)).toBeLessThanOrEqual(2);
+test('the runs of the period : the chart, the figures against the one before', async ({ page }) => {
+  const day = 24 * 60;
+  const form = (succeeded, failed) => ({
+    ...{ form: 'Deploy', runs: succeeded + failed, succeeded, failed, aborted: 0, rejected: 0, abandoned: 0 },
+    ...{ seconds: 60, timed: 1, longest: 60, waited: 0, waits: 0, users: 1, topUser: null, last: ago(60) },
   });
+  await page.route('**/api/v2/system/form-runs*', (route) => {
+    const previous = new URL(route.request().url()).searchParams.has('to');
+    const hour = { at: new Date().toISOString(), form: 'Deploy', succeeded: 9, failed: 1 };
+    return route.fulfill({
+      json: {
+        from: ago(7 * day),
+        since: ago(60 * day),
+        hours: previous ? [] : [{ ...hour, aborted: 0, rejected: 0, abandoned: 0 }],
+        forms: [previous ? form(4, 1) : form(9, 1)],
+      },
+    });
+  });
+  await page.goto('/observability/summary');
+  await expect(page.locator('.af-summary-figures > div')).toHaveText([
+    /Runs\s*10\s*\+100%/,
+    /Success rate\s*90%\s*\+10 pts/,
+    /Failed runs\s*1\s*0%/,
+  ]);
+  // today by its hours
+  await expect(page.locator('.af-summary .af-days-day')).toHaveCount(24);
+  await page.locator('select.af-period').selectOption('kept');
+  await expect(page.locator('.af-summary .af-days-day')).not.toHaveCount(24);
+  // a day shows its own numbers and its own failures : read for that day alone
+  const read = page.waitForRequest((r) => /\/system\/summary\?since=/.test(r.url()));
+  await page.locator('.af-summary .af-days-day').last().click();
+  const today = new Date();
+  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString();
+  expect(new URL((await read).url()).searchParams.get('since')).toBe(midnight);
+  await expect(page.locator('.af-summary .af-days-picked')).toHaveCount(1);
+  // another click beside : the period again
+  const again = page.waitForRequest((r) => /\/system\/summary\?since=/.test(r.url()));
+  await page.locator('.af-summary-figures').click();
+  expect(new URL((await again).url()).searchParams.get('since')).not.toBe(midnight);
+  // its title leads to the runs of the same period ; nowhere without that page
+  const title = page.locator('.af-summary h6 a', { hasText: /^\s*Last \d+ days\s*$/ });
+  if (await title.count()) {
+    await title.click();
+    await expect(page).toHaveURL(/\/observability\/form-runs\?period=kept$/);
+  }
+});
+
+test('the runners and the server : a card each, leading to its page', async ({ page }) => {
+  const runner = (id, state, running, waiting) => ({
+    id,
+    name: `r${id}`,
+    kind: 'rte',
+    state,
+    running,
+    waiting,
+    history: [],
+  });
+  await page.route('**/api/v2/system/capacity*', (route) =>
+    route.fulfill({
+      json: {
+        everySeconds: 15,
+        runners: [
+          runner(1, 'connected', 2, 1),
+          runner(2, 'down', 0, 0),
+          runner(3, 'off', 0, 0),
+          { ...runner(4, 'connected', 5, 0), kind: 'builder' },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/v2/system/resources*', (route) =>
+    route.fulfill({
+      json: {
+        everySeconds: 5,
+        cpu: { usedPercent: 12.5, cores: 8, load: [0, 0, 0] },
+        memory: { usedPercent: 90, usedBytes: 9e9, totalBytes: 1e10 },
+        disk: null,
+        history: [],
+      },
+    }),
+  );
+  await page.goto('/observability/summary');
+  const cards = page.locator('.af-summary-system .af-gauge-card');
+  await expect(cards).toHaveText([
+    /Runners\s*Disconnected\s*1 \/ 2\s*Running: 2\s*Waiting: 1/,
+    /Compute\s*12\.5%\s*Cores: 8/,
+    /Memory\s*High\s*90%/,
+    /Storage\s*–\s*Unknown/,
+  ]);
+  for (const [name, address] of [
+    ['Runners', '(runners|topology)'],
+    ['Storage', '(storage|resources)'],
+  ]) {
+    await page.goto('/observability/summary');
+    await cards.getByRole('link', { name }).click();
+    await expect(page).toHaveURL(new RegExp(`/observability/${address}$`));
+  }
+});
+
+test('the last failures : when, which form, why, and their job', async ({ page }) => {
+  await serve(page, summary());
+  await page.goto('/observability/summary');
+  await expect(failures(page)).toHaveText([
+    /Cleanup\s*web02, web04\s*The mirror of web02 is down\s*admin \(local\)\s*11/,
+    /Deploy\s*–\s*–\s*ann \(ldap\)\s*7/,
+  ]);
+  // its table under its title, not over it
+  const card = page.locator('.af-summary .card', { hasText: 'Latest failures' });
+  const [title, table] = [await card.locator('h6').boundingBox(), await card.locator('.af-table-frame').boundingBox()];
+  expect(table.y).toBeGreaterThanOrEqual(title.y + title.height);
+  await failures(page).first().click();
+  await expect(page).toHaveURL(/\/jobs\/11$/);
+  await serve(page, summary({ failures: [] }));
+  await page.goto('/observability/summary');
+  await expect(failures(page)).toHaveText([/No jobs failed in this period\./]);
+});
+
+test('the search keeps what has the text typed, in every part', async ({ page }) => {
+  await serve(page, summary());
+  await page.goto('/observability/summary');
+  const search = page.locator('.af-title-controls input').first();
+  await expect(failures(page)).toHaveCount(2);
+  await search.fill('mirror');
+  await expect(failures(page)).toHaveText([/The mirror of web02/]);
+  await expect(page.locator('.af-summary > *')).toHaveCount(1);
+  await search.fill('awx-prod');
+  await expect(page.locator('.af-summary > .af-notice li')).toHaveText([/awx-prod/]);
+  await search.fill('compute');
+  await expect(page.locator('.af-summary .af-gauge-card')).toHaveCount(1);
+  await search.fill('nothing like it');
+  await expect(page.locator('.af-summary')).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('nothing like it');
+  await search.fill('');
+  await expect(failures(page)).toHaveCount(2);
+});
