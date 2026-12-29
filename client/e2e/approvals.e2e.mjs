@@ -31,14 +31,14 @@ test('the approvals of a period, and one picked', async ({ page }) => {
   await expect(page).toHaveURL(/\/observability\/approvals/);
   const rows = page.locator('.card table:not(.visually-hidden table) tbody tr');
   const figures = page.locator('.af-insight-figure');
-  await expect(figures).toHaveText(['2', '1', '1', '00:21:20']);
-  await expect(rows.nth(0)).toContainText(/Go live\s*ann, bob\s*ldap\/maria\s*00:01:00\s*Approved\s*Looks right/);
+  await expect(figures).toHaveText(['2', '1', '1', '21m 20s']);
+  await expect(rows.nth(0)).toContainText(/Go live\s*ann, bob\s*ldap\/maria\s*1m 00s\s*Approved\s*Looks right/);
   await expect(rows.nth(1)).toContainText('Rejected');
   await expect(rows.nth(2)).toContainText('Timed out, rejected');
   await expect(rows.nth(3).getByRole('link')).toHaveCount(0);
   // the one that timed out, alone
   await rows.nth(2).getByText('Deploy').click();
-  await expect(figures).toHaveText(['0', '0', '1', '01:00:00']);
+  await expect(figures).toHaveText(['0', '0', '1', '1h 00m 00s']);
   await rows.nth(0).getByRole('link', { name: '45' }).click();
   await expect(page).toHaveURL(/\/jobs\/45/);
 });
