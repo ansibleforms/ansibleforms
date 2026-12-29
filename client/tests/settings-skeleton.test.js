@@ -18,7 +18,7 @@ describe('the settings pages placeholders', () => {
     const general = look('/settings/general');
     expect(general.tabs).toBe(7);
     expect(general.tabItems).toEqual(settingsTabs('general', i18n.t));
-    expect(general.tabItems[0]).toMatchObject({ key: 'server', icon: 'globe' });
+    expect(general.tabItems[0]).toMatchObject({ key: 'server', icon: 'server' });
     expect(look('/settings/jobs').tabItems).toEqual(settingsTabs('jobs', i18n.t));
     expect(look('/settings/jobs').tabs).toBe(5);
     expect(look('/settings/security').tabItems).toEqual(settingsTabs('security', i18n.t));

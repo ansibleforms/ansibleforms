@@ -17,7 +17,7 @@ const TABS = {
   // Settings > General, Jobs and Security : the server's environment variables, by group (AppEnvSettings ;
   // which are in each, config/envGroups.js)
   general: [
-    { key: 'server', label: 'settings.settingsPage.envGroupServer', icon: 'globe' },
+    { key: 'server', label: 'settings.settingsPage.envGroupServer', icon: 'server' },
     { key: 'database', label: 'settings.settingsPage.envGroupDatabase', icon: 'database' },
     { key: 'retention', label: 'settings.settingsPage.envGroupRetention', icon: 'calendar-days' },
     { key: 'backups', label: 'settings.settingsPage.envGroupBackups', icon: 'box-archive' },
