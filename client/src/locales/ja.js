@@ -2628,7 +2628,7 @@ export default {
       maxTurns: '会話あたりのメッセージ数',
       maxTurnsHelp: 'その後は新しい会話。',
       maxToolRounds: 'メッセージあたりのツールラウンド数',
-      maxToolRoundsHelp: 'モデルが回答するまで。',
+      maxToolRoundsHelp: '1 件のメッセージへの回答でモデルを呼び出す上限。超えると失敗します（1～20）。',
       timeout: 'タイムアウト (秒)',
       timeoutHelp: 'モデルの応答を待つ時間。',
       allowJobStatus: 'アシスタントにジョブを追跡させる',

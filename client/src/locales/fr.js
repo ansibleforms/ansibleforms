@@ -2910,7 +2910,7 @@ export default {
       maxTurns: 'Messages par conversation',
       maxTurnsHelp: 'Puis une nouvelle conversation.',
       maxToolRounds: "Tours d'outils par message",
-      maxToolRoundsHelp: 'Avant que le modèle doive répondre.',
+      maxToolRoundsHelp: 'Appels au modèle au plus pour répondre à un message ; au-delà, il échoue (1 à 20).',
       timeout: "Délai d'attente (secondes)",
       timeoutHelp: "Le temps d'attente de la réponse du modèle.",
       allowJobStatus: "Laisser l'assistant suivre ses jobs",

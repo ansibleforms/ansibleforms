@@ -2781,7 +2781,7 @@ export default {
       maxTurns: 'Messages per conversation',
       maxTurnsHelp: 'Then a new conversation.',
       maxToolRounds: 'Tool rounds per message',
-      maxToolRoundsHelp: 'Before the model must answer.',
+      maxToolRoundsHelp: 'The most calls to the model to answer one message; past it, the message fails (1 to 20).',
       timeout: 'Timeout (seconds)',
       timeoutHelp: 'How long to wait for the model to answer.',
       allowJobStatus: 'Let the assistant follow its jobs',

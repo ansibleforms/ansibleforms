@@ -2575,7 +2575,7 @@ export default {
       maxTurns: '每次对话的消息数',
       maxTurnsHelp: '之后开始新对话。',
       maxToolRounds: '每条消息的工具轮次',
-      maxToolRoundsHelp: '模型必须回答之前。',
+      maxToolRoundsHelp: '回答一条消息时最多调用模型的次数；超过则该消息失败（1 到 20）。',
       timeout: '超时（秒）',
       timeoutHelp: '等待模型回答的时间。',
       allowJobStatus: '让助手跟踪它的作业',
