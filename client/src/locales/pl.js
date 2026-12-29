@@ -3040,7 +3040,7 @@ export default {
       envGroupDatabase: 'Baza danych',
       envGroupServer: 'Serwer',
       envGroupSignIn: 'Logowanie',
-      envGroupSessions: 'Sesje',
+      envGroupTokens: 'Tokeny',
       envGroupWeb: 'Web',
       envGroupExpressions: 'Wyrażenia',
       envGroupLaunches: 'Uruchomienia',

@@ -31,11 +31,11 @@ export function settingsMenu(t) {
       title: t('sidebar.sections.system'),
       items: [
         { title: t('sidebar.ansibleForms'), icon: 'toolbox', link: '/settings/general' },
-        // how the jobs run ; how long they are kept is General's, what a launch may do Security's
+        // how the jobs run ; how long they are kept is General's
         { title: t('nav.jobs'), icon: 'history', link: '/settings/jobs' },
         // the database backups : the instance's own data, so with the instance
         { title: t('sidebar.backups'), icon: 'box-archive', link: '/settings/backups' },
-        // the rules for everyone (sign-in, sessions, https, expressions, secrets) ; who gets
+        // the rules for everyone (sign-in, tokens, https, expressions, secrets) ; who gets
         // in is Access's
         { title: t('sidebar.security'), icon: 'shield-halved', link: '/settings/security' },
       ],

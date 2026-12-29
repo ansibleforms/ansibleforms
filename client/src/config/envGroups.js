@@ -170,7 +170,7 @@ const SECURITY = [
     ],
   },
   {
-    key: 'sessions',
+    key: 'tokens',
     exact: ['ACCESS_TOKEN_EXPIRATION', 'ACCESS_TOKEN_REFRESH_EXPIRATION', 'ACCESS_TOKEN_ISSUER', 'API_TOKEN_MAX_DAYS'],
   },
   {

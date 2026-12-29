@@ -2929,7 +2929,7 @@ export default {
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
       envGroupSignIn: 'Sign-in',
-      envGroupSessions: 'Sessions',
+      envGroupTokens: 'Tokens',
       envGroupWeb: 'Web',
       envGroupExpressions: 'Expressions',
       envGroupLaunches: 'Launches',

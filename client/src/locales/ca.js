@@ -3060,7 +3060,7 @@ export default {
       envGroupDatabase: 'Base de dades',
       envGroupServer: 'Servidor',
       envGroupSignIn: 'Inici de sessió',
-      envGroupSessions: 'Sessions',
+      envGroupTokens: 'Tokens',
       envGroupWeb: 'Web',
       envGroupExpressions: 'Expressions',
       envGroupLaunches: 'Llançaments',

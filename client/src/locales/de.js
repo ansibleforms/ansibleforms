@@ -2999,7 +2999,7 @@ export default {
       envGroupDatabase: 'Datenbank',
       envGroupServer: 'Server',
       envGroupSignIn: 'Anmeldung',
-      envGroupSessions: 'Sitzungen',
+      envGroupTokens: 'Token',
       envGroupWeb: 'Web',
       envGroupExpressions: 'Ausdrücke',
       envGroupLaunches: 'Starts',

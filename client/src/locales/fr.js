@@ -3059,7 +3059,7 @@ export default {
       envGroupDatabase: 'Base de données',
       envGroupServer: 'Serveur',
       envGroupSignIn: 'Connexion',
-      envGroupSessions: 'Sessions',
+      envGroupTokens: 'Jetons',
       envGroupWeb: 'Web',
       envGroupExpressions: 'Expressions',
       envGroupLaunches: 'Lancements',

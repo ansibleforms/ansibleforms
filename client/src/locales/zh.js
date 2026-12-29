@@ -2861,7 +2861,7 @@ export default {
       envGroupDatabase: '数据库',
       envGroupServer: '服务器',
       envGroupSignIn: '登录',
-      envGroupSessions: '会话',
+      envGroupTokens: '令牌',
       envGroupWeb: 'Web',
       envGroupExpressions: '表达式',
       envGroupLaunches: '启动',

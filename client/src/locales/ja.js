@@ -2922,7 +2922,7 @@ export default {
       envGroupDatabase: 'データベース',
       envGroupServer: 'サーバー',
       envGroupSignIn: 'サインイン',
-      envGroupSessions: 'セッション',
+      envGroupTokens: 'トークン',
       envGroupWeb: 'Web',
       envGroupExpressions: '式',
       envGroupLaunches: '起動',

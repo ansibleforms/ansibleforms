@@ -2978,7 +2978,7 @@ export default {
       envGroupDatabase: 'Database',
       envGroupServer: 'Server',
       envGroupSignIn: 'Aanmelden',
-      envGroupSessions: 'Sessies',
+      envGroupTokens: 'Tokens',
       envGroupWeb: 'Web',
       envGroupExpressions: 'Expressies',
       envGroupLaunches: 'Starts',
