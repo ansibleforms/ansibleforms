@@ -308,3 +308,38 @@ test('a feature switched off shows its switch only, a note in its other tabs', a
     await expect(card.locator('input:visible')).toHaveCount(0);
   }
 });
+
+test('leaving MCP or the chat assistant with its switch changed asks to save it', async ({ page }) => {
+  await signIn(page);
+  for (const address of ['/settings/mcp', '/settings/chat']) {
+    await page.goto(address);
+    const toggle = page.locator('main .card-body input[type=checkbox]:visible').first();
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    // away by the menu : asked, Cancel stays with the change
+    const away = page.locator('.af-sidebar a[href$="/settings/security"]');
+    await away.click();
+    const dialog = page.locator('.modal.show, .modal-dialog:visible').first();
+    await expect(dialog).toContainText('Unsaved changes');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page).toHaveURL(new RegExp(address + '$'));
+    await expect(toggle).toBeChecked();
+    // left without saving : still off
+    await away.click();
+    await dialog.getByRole('button', { name: 'Leave without saving' }).click();
+    await expect(page).toHaveURL(/settings.security$/);
+    await page.goto(address);
+    await expect(toggle).not.toBeChecked();
+    // saved and left : on, then off again as it was
+    await toggle.check();
+    await away.click();
+    await dialog.getByRole('button', { name: 'Save and leave' }).click();
+    await expect(page).toHaveURL(/settings.security$/);
+    await page.goto(address);
+    await expect(toggle).toBeChecked();
+    await toggle.uncheck();
+    const save = page.getByRole('button', { name: 'Save', exact: true });
+    await save.click();
+    await expect(save).toBeDisabled();
+  }
+});

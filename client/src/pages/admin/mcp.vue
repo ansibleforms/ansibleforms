@@ -9,6 +9,7 @@ import { useEnvVars } from '@/composables/useEnvVars';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { useRecordSearch } from '@/composables/useRecordSearch';
 import { useSeedManaged } from '@/composables/useSeedManaged';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { settingsTabs } from '@/config/settingsTabs';
 
 /******************************************************************/
@@ -45,6 +46,9 @@ const titleCrumbs = computed(() => {
 // the variables of the page : the switch first, then what it decides while on
 const { envItems, envEdits, envDirty, envRestartPending, loadEnvironmentVariables, saveEnvironmentVariables } =
   useEnvVars(['ENABLE_MCP', 'MCP_READ_ONLY', 'MCP_CHAT_FORMS_ONLY']);
+
+// leaving with a switch changed and not saved asks first, as every settings page
+useUnsavedGuard(envDirty, () => saveEnvironmentVariables());
 
 // the switches the config seed's mcp section manages : read only here (the server refuses them)
 const { seeded, loadSeedManaged } = useSeedManaged();
