@@ -71,19 +71,39 @@ export function partsOf(pattern) {
   return [...new Set(parts.filter(Boolean))];
 }
 
+// what means something to a regular expression
+const SPECIAL = /[\\^$.*+?()[\]{}|]/g;
+
 /**
- * Whether a text can be a part of a pattern.
+ * The part of a pattern that matches a text as it is written ([low], not any of its letters).
  *
  * Args:
- *   text (string): what was typed.
+ *   text (string): the text.
+ *   words (boolean): as a word of its own (low, not allow), else anywhere.
  *
  * Returns:
- *   boolean: false for nothing, or a regular expression that does not compile.
+ *   string: the part.
  */
-export function isPart(text) {
-  try {
-    return !!partsOf(text).length && !!new RegExp(text);
-  } catch {
-    return false;
-  }
+export function partOfText(text, words = false) {
+  const part = String(text).replace(SPECIAL, '\\$&');
+  if (!words) return part;
+  // a side that is no letter, number or _ has no word to end
+  return `${/^\w/.test(text) ? '\\b' : ''}${part}${/\w$/.test(text) ? '\\b' : ''}`;
+}
+
+/**
+ * A part of a pattern as it is shown : the text it matches ; one that is more than a text (written
+ * by hand) as it is.
+ *
+ * Args:
+ *   part (string): the part.
+ *   words (boolean): the pattern holds words of their own.
+ *
+ * Returns:
+ *   string: what to show.
+ */
+export function textOfPart(part, words = false) {
+  const inner = words ? part.replace(/^\\b/, '').replace(/\\b$/, '') : part;
+  const text = inner.replace(/\\([\\^$.*+?()[\]{}|])/g, '$1');
+  return partOfText(text, words) === part ? text : part;
 }

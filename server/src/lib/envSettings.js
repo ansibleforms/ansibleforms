@@ -493,7 +493,7 @@ export function isOverridden(name, managed) {
  *
  * The previous encoding escaped `\` as `\\` and `"` as `\"` inside double quotes. dotenv
  * unescapes NEITHER (it only turns \n and \r into real newlines), so every value containing
- * a backslash came back different after a restart - `\[low\]`, the documented default of
+ * a backslash came back different after a restart - `\[low\]`, then the documented default of
  * REGEX_FILTER_JOB_OUTPUT, became `\\[low\\]`, a different regex. Worse, isOverridden then
  * compared that against the file and flipped the row to read-only, so the value could no
  * longer be corrected from the page at all. Measured: 8 of 13 representative values

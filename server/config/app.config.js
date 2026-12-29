@@ -218,7 +218,7 @@ var app_config = {
   // (prunes nothing) or, with "0", "older than today" - which deletes the snapshot
   // Form.restore is about to read
   oldBackupDays: parseInt(process.env.OLD_BACKUP_DAYS || "60", 10),
-  filterJobOutputRegex: process.env.REGEX_FILTER_JOB_OUTPUT || "\\[low\\]",
+  filterJobOutputRegex: process.env.REGEX_FILTER_JOB_OUTPUT || "\\blow\\b",
   // REINIT_ADMIN=1 forces a one-time recreation of the local `admin` user
   // (and its admins group) at startup, using ADMIN_USERNAME / ADMIN_PASSWORD.
   // Intended as a recovery hatch only — unset after use. NOT a runtime auth bypass.

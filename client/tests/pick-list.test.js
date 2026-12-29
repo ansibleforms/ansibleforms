@@ -1,6 +1,6 @@
 // A setting that is a list of names, as a dropdown of checkboxes (lib/pickList.js) : all, none, or some.
 import { describe, it, expect } from 'vitest';
-import { isPart, partsOf, pickedOf, valueOfPicked } from '@/lib/pickList';
+import { partOfText, partsOf, pickedOf, textOfPart, valueOfPicked } from '@/lib/pickList';
 
 const FIELDS = ['username', 'email', 'groups'];
 
@@ -29,8 +29,26 @@ describe('the names of a pattern', () => {
     expect(partsOf('')).toEqual([]);
   });
 
-  it('one that does not compile is refused', () => {
-    expect(isPart('api_key')).toBe(true);
-    for (const bad of ['', '|', '(', '[a']) expect(isPart(bad)).toBe(false);
+  it('a text typed is matched as it is, and shown so ; a regular expression stays one', () => {
+    expect(partOfText('[low]')).toBe('\\[low\\]');
+    for (const text of ['[low]', 'a|b', 'C:\\dir', 'pin_code', '(']) {
+      expect(partsOf(partOfText(text))).toEqual([partOfText(text)]);
+      expect(new RegExp(`^${partOfText(text)}$`).test(text)).toBe(true);
+      expect(textOfPart(partOfText(text))).toBe(text);
+    }
+    expect(textOfPart('^my_.*')).toBe('^my_.*');
+  });
+
+  it('a word matches on its own, and is shown plain', () => {
+    expect(partOfText('low', true)).toBe('\\blow\\b');
+    const low = new RegExp(partOfText('low', true), 'i');
+    expect(['[low] Read', 'Low disk', 'Allow the port', 'slow'].map((name) => low.test(name))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+    for (const text of ['low', '[low]', 'web server', '(x)'])
+      expect(textOfPart(partOfText(text, true), true)).toBe(text);
   });
 });

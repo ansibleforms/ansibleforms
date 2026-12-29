@@ -17,12 +17,13 @@
 /*      icon: String - the icon on its left                       */
 /*      disabled: Boolean - shown, but not to change              */
 /*      pattern: Boolean - the names of a regular expression      */
+/*      words: Boolean - each matches as a word of its own        */
 /*  @model: the value ('' : all, none, or the names with commas)  */
 /*                                                                */
 /******************************************************************/
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { isPart, partsOf, pickedOf, valueOfPicked } from '@/lib/pickList';
+import { partOfText, partsOf, pickedOf, textOfPart, valueOfPicked } from '@/lib/pickList';
 
 const props = defineProps({
   options: { type: Array, required: true },
@@ -31,6 +32,7 @@ const props = defineProps({
   icon: { type: String, default: 'list-check' },
   disabled: { type: Boolean, default: false },
   pattern: { type: Boolean, default: false },
+  words: { type: Boolean, default: false },
 });
 const model = defineModel({ type: String, default: '' });
 
@@ -40,9 +42,11 @@ const picked = computed(() => (props.pattern ? partsOf(model.value) : pickedOf(m
 const all = computed(() => !props.pattern && props.options.every((o) => picked.value.includes(o)));
 // one written by hand is offered too, so it can be unticked
 const offered = computed(() => [...new Set([...props.options, ...picked.value])]);
+// a name as it is shown, without what its pattern adds
+const shown = (name) => textOfPart(name, props.words);
 const text = computed(() => {
   if (all.value) return t('settings.settingsPage.pickAll');
-  return picked.value.join(', ') || t('settings.settingsPage.pickNone');
+  return (props.pattern ? picked.value.map(shown) : picked.value).join(', ') || t('settings.settingsPage.pickNone');
 });
 
 /**
@@ -64,8 +68,9 @@ const typed = ref('');
  * Adds what was typed, ticked.
  */
 function add() {
-  if (!isPart(typed.value.trim())) return;
-  model.value = [...new Set([...picked.value, ...partsOf(typed.value.trim())])].join('|');
+  const text = typed.value.trim();
+  if (!text) return;
+  model.value = [...new Set([...picked.value, partOfText(text, props.words)])].join('|');
   typed.value = '';
 }
 
@@ -128,12 +133,12 @@ function remove(name) {
         <!-- the names, each with its X, then one's own and its button on its own line under it -->
         <template v-else>
           <li v-for="name in picked" :key="name" class="px-3 py-1 d-flex align-items-center gap-2">
-            <span class="flex-grow-1 text-truncate" :title="name">{{ name }}</span>
+            <span class="flex-grow-1 text-truncate" :title="shown(name)">{{ shown(name) }}</span>
             <button
               type="button"
               class="btn btn-link p-0 text-danger"
               :title="t('common.remove')"
-              :aria-label="`${t('common.remove')} ${name}`"
+              :aria-label="`${t('common.remove')} ${shown(name)}`"
               :disabled="picked.length === 1"
               @click="remove(name)"
             >
@@ -150,7 +155,7 @@ function remove(name) {
               :aria-label="t('settings.settingsPage.pickOther')"
               @keydown.enter.prevent="add"
             />
-            <BsButton icon="plus" cssClass="mt-2" :disabled="!isPart(typed.trim())" @click="add">
+            <BsButton icon="plus" cssClass="mt-2" :disabled="!typed.trim()" @click="add">
               {{ t('settings.settingsPage.pickAdd') }}
             </BsButton>
           </li>

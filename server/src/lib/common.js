@@ -358,6 +358,8 @@ Helpers.formatOutput = (records,asText,jobType)=>{
         }else if(line.match(/^([A-Z\s]*)[^*]*(\*+)$/g)){ // task line with **** // mark play / task lines as bold
           previousformat=""
           matchfound=true
+          // the filter below reads the line itself, not its markup : a text such as "bold" is in that of every task
+          var taskLine = line
           if(i>1){
             line = "<span class='has-text-weight-bold'>" + escapedLine + "</span>"
           }else{
@@ -368,8 +370,8 @@ Helpers.formatOutput = (records,asText,jobType)=>{
           // guarded : an uncompilable REGEX_FILTER_JOB_OUTPUT threw from here, and this
           // runs for every line of every job - so one bad character made every job
           // unviewable rather than merely unfiltered
-          var filter=Helpers.safeRegExp(config.filterJobOutputRegex, "\\[low\\]", "i", "REGEX_FILTER_JOB_OUTPUT")
-          if(line.match(filter)){
+          var filter=Helpers.safeRegExp(config.filterJobOutputRegex, "\\blow\\b", "i", "REGEX_FILTER_JOB_OUTPUT")
+          if(taskLine.match(filter)){
             filterOutput=true
           }else{
             filterOutput=false

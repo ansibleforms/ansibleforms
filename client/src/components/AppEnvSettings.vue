@@ -456,6 +456,7 @@ onMounted(async () => {
                     v-if="e.pick && !e.secret"
                     :options="e.pick"
                     :pattern="e.pickPattern"
+                    :words="e.pickWords"
                     :icon="envEditable(e) ? undefined : e.editable === 'refused' ? 'lock' : 'shield-halved'"
                     :label="e.short || e.name"
                     :help="envHelp(e)"

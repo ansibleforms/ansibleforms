@@ -2160,11 +2160,13 @@
   - name: REGEX_FILTER_JOB_OUTPUT
     type: string
     allowed: an escaped regular expression
-    short: Job output filter (regex)
-    hint: Job output lines matching this regex are hidden.
-    default: "\\[low\\]"
+    multiple: words
+    short: Job output filter
+    hint: Tasks with one of these words in their name are hidden when a job's output is filtered.
+    default: "\\blow\\b"
     description: |
-      Sometime, the job output is flooded with meaningless output, such as 'Gathering Facts', or 'Includes'.  You filter out these by add a piece of string in the taskname, i.e. `[low]` and then used regex `\[low\]` to hide this information.  
+      The output of a job can be flooded with tasks nobody reads, such as 'Gathering Facts' or includes. A task whose name holds one of these words is hidden: by default `low`, so a task named `[low] Read a value` is hidden and one named `Allow the port` is not.  
+      The settings page lists the words; the variable itself is a regular expression, `\blow\b|\bdebug\b` for two of them.  
       The output has a button `Apply filter` for the filtering to take effect.
   - name: MASK_EXTRAVARS_REGEX
     type: string

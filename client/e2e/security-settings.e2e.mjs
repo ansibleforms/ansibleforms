@@ -97,14 +97,11 @@ test('the extravars to mask are a list : each with its X, and one of your own ad
   const field = page.locator('.af-env-field', { hasText: 'Extravars to mask' });
   const button = field.locator('button.form-select');
   const save = page.getByRole('button', { name: 'Save', exact: true });
-  const add = field.getByRole('button', { name: 'Add name' });
-  const other = field.getByLabel('Another name');
+  const add = field.getByRole('button', { name: 'Add value' });
+  const other = field.getByLabel('Another value');
   const remove = (name) => field.getByRole('button', { name: `Remove ${name}`, exact: true });
   await expect(button).toHaveText('password, secret, token');
   await button.click();
-  await expect(add).toBeDisabled();
-  // not a regular expression
-  await other.fill('(');
   await expect(add).toBeDisabled();
   await other.fill('pin_code');
   await add.click();
@@ -127,6 +124,28 @@ test('the extravars to mask are a list : each with its X, and one of your own ad
     await other.press('Enter');
   }
   await expect(button).toHaveText('password, secret, token');
+  await save.click();
+  await expect(save).toBeDisabled();
+});
+
+test('the job output filter is the same list, of plain words', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/jobs');
+  const field = page.locator('.af-env-field', { hasText: 'Job output filter' });
+  const button = field.locator('button.form-select');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await expect(button).toHaveText('low');
+  await button.click();
+  await field.getByLabel('Another value').fill('debug');
+  await field.getByRole('button', { name: 'Add value' }).click();
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.reload();
+  await expect(button).toHaveText('low, debug');
+  // the default again, for the next run
+  await button.click();
+  await field.getByRole('button', { name: 'Remove debug', exact: true }).click();
+  await expect(button).toHaveText('low');
   await save.click();
   await expect(save).toBeDisabled();
 });
