@@ -104,19 +104,21 @@ const GENERAL = [
 // ------------------------------------------------------------------
 const JOBS = [
   {
+    // what a launch may send and what of it is kept, then the run itself
     key: 'runs',
     exact: [
-      'APPROVAL_MAX_HOURS',
-      'JOB_PAUSE_MAX_HOURS',
+      'LAUNCH_VALIDATION',
+      'MASK_EXTRAVARS_REGEX',
+      'EXTRAVARS_USER_FIELDS',
       'RTE_QUEUE_MINUTES',
       'RTE_FILES_MAX_MB',
       'REGEX_FILTER_JOB_OUTPUT',
     ],
   },
   {
-    // what a launch may send, and what of it is kept
-    key: 'launches',
-    exact: ['LAUNCH_VALIDATION', 'MASK_EXTRAVARS_REGEX', 'EXTRAVARS_USER_FIELDS'],
+    // how long a job may wait for someone
+    key: 'limits',
+    exact: ['APPROVAL_MAX_HOURS', 'JOB_PAUSE_MAX_HOURS'],
   },
   {
     // the forms' folders with the jobs' : where the forms that launch them live

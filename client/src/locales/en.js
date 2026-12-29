@@ -2933,7 +2933,7 @@ export default {
       envGroupHttps: 'HTTPS',
       envGroupHeaders: 'Headers',
       envGroupExpressions: 'Expressions',
-      envGroupLaunches: 'Launches',
+      envGroupLimits: 'Limits',
       envGroupSecrets: 'Secrets',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',

@@ -40,7 +40,7 @@ import { secondsToCron } from './seedReloadCron.js';
 // the page and tab of Settings > System of the retention settings
 const RETENTION_TAB = 'general/retention';
 // and of how the jobs run
-const JOBS_TAB = 'jobs/runs';
+const JOBS_TAB = 'jobs/limits';
 
 /**
  * A task's schedule setting : the environment variable of its cron (changed on the task's own

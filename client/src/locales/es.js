@@ -2990,7 +2990,7 @@ export default {
       envGroupHttps: 'HTTPS',
       envGroupHeaders: 'Cabeceras',
       envGroupExpressions: 'Expresiones',
-      envGroupLaunches: 'Lanzamientos',
+      envGroupLimits: 'Límites',
       envGroupSecrets: 'Secretos',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',

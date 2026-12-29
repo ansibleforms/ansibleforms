@@ -2926,7 +2926,7 @@ export default {
       envGroupHttps: 'HTTPS',
       envGroupHeaders: 'ヘッダー',
       envGroupExpressions: '式',
-      envGroupLaunches: '起動',
+      envGroupLimits: '制限',
       envGroupSecrets: 'シークレット',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',

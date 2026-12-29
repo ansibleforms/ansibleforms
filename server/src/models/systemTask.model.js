@@ -26,7 +26,7 @@ import { readManaged, isOverridden } from '../lib/envSettings.js';
 export const RECENT_RUNS = 100;
 
 // where each tab of Settings > System is, in words, for a reader of the API
-const TAB_NAMES = { 'general/retention': 'General > Retention', 'jobs/runs': 'Jobs > Runs' };
+const TAB_NAMES = { 'general/retention': 'General > Retention', 'jobs/limits': 'Jobs > Limits' };
 
 /**
  * A run as the API answers it.

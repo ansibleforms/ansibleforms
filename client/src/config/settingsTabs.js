@@ -27,7 +27,7 @@ const TABS = {
   ],
   jobs: [
     { key: 'runs', label: 'settings.settingsPage.envGroupRuns', icon: 'play' },
-    { key: 'launches', label: 'settings.settingsPage.envGroupLaunches', icon: 'clipboard-check' },
+    { key: 'limits', label: 'settings.settingsPage.envGroupLimits', icon: 'gauge' },
     { key: 'folders', label: 'settings.settingsPage.envGroupFolders', icon: 'folder-open' },
     { key: 'uploads', label: 'settings.settingsPage.envGroupUploads', icon: 'upload' },
     { key: 'awx', label: 'settings.settingsPage.envGroupAwx', icon: 'rocket' },

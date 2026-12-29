@@ -2982,7 +2982,7 @@ export default {
       envGroupHttps: 'HTTPS',
       envGroupHeaders: 'Intestazioni',
       envGroupExpressions: 'Espressioni',
-      envGroupLaunches: 'Avvii',
+      envGroupLimits: 'Limiti',
       envGroupSecrets: 'Segreti',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',

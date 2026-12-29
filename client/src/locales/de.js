@@ -3003,7 +3003,7 @@ export default {
       envGroupHttps: 'HTTPS',
       envGroupHeaders: 'Header',
       envGroupExpressions: 'Ausdrücke',
-      envGroupLaunches: 'Starts',
+      envGroupLimits: 'Grenzen',
       envGroupSecrets: 'Geheimnisse',
       envGroupGit: 'Git',
       envGroupYtt: 'YTT',
