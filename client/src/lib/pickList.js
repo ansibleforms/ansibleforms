@@ -9,6 +9,25 @@
 /******************************************************************/
 
 /**
+ * The names of a list written with commas (or spaces) between, each once.
+ *
+ * Args:
+ *   value (string): the list.
+ *
+ * Returns:
+ *   string[]: its names.
+ */
+export function listOf(value) {
+  return [
+    ...new Set(
+      String(value ?? '')
+        .split(/[\s,]+/)
+        .filter(Boolean),
+    ),
+  ];
+}
+
+/**
  * The names a value holds.
  *
  * Args:

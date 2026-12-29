@@ -439,10 +439,10 @@ const env = async function(req,res){
       item.allowed = x.allowed || null
       // a list of some of its choices : ticked in a dropdown (the client's BsPickList)
       item.pick = x.multiple ? (x.choices || []).map((choice) => choice.name) : null
-      // a list of one's own : the alternatives of a regular expression, added and removed
-      item.pickPattern = ['pattern', 'words'].includes(x.multiple)
-      // each as a word of its own (low, not allow)
-      item.pickWords = x.multiple === 'words'
+      // a list of one's own, added and removed (BsPickList's own) : the alternatives of a regular
+      // expression (pattern, words), or names with commas between (list), and what an empty one is
+      item.pickOwn = typeof x.multiple === 'string' ? x.multiple : ''
+      item.pickEmpty = x.empty || 'none'
       // the documented default, kept separate from item.value : for an unset variable
       // the two are the same, but for one that IS set the default is still worth showing
       item.default = x.default ?? null

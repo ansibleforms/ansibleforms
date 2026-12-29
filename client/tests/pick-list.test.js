@@ -1,6 +1,6 @@
 // A setting that is a list of names, as a dropdown of checkboxes (lib/pickList.js) : all, none, or some.
 import { describe, it, expect } from 'vitest';
-import { partOfText, partsOf, pickedOf, textOfPart, valueOfPicked } from '@/lib/pickList';
+import { listOf, partOfText, partsOf, pickedOf, textOfPart, valueOfPicked } from '@/lib/pickList';
 
 const FIELDS = ['username', 'email', 'groups'];
 
@@ -20,6 +20,11 @@ describe('a list of names', () => {
     expect(valueOfPicked([], FIELDS)).toBe('none');
     expect(valueOfPicked(['email', 'mine'], FIELDS)).toBe('email,mine');
   });
+});
+
+it('a list with commas or spaces between, each name once', () => {
+  expect(listOf(' a.com, 10.0.0.0/8  b.com,a.com ,')).toEqual(['a.com', '10.0.0.0/8', 'b.com']);
+  expect(listOf('')).toEqual([]);
 });
 
 describe('the names of a pattern', () => {

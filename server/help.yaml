@@ -1144,8 +1144,10 @@
   - name: REST_ALLOWED_HOSTS
     type: string
     default: ""
+    multiple: list
+    empty: all
     short: Allowed hosts for REST expressions
-    hint: Hosts and CIDR ranges that REST expressions are allowed to reach.
+    hint: "The only hosts and CIDR ranges that REST expressions may reach: none listed, all of them."
     description: |
       Comma-separated list of hostnames and/or CIDR ranges that REST helper functions
       (`fn.fnRestBasic`, `fn.fnRestAdvanced`, `fn.fnRestJwt`, `fn.fnRestJwtSecure`) are allowed to call.
@@ -1165,6 +1167,7 @@
   - name: REST_DENIED_HOSTS
     type: string
     default: ""
+    multiple: list
     short: Blocked hosts for REST expressions
     hint: Hosts and CIDR ranges that REST expressions may never reach.
     description: |

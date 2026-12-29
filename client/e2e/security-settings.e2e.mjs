@@ -151,3 +151,29 @@ test('the job output filter is the same list, of plain words', async ({ page }) 
   await save.click();
   await expect(save).toBeDisabled();
 });
+
+test('the hosts of REST expressions are lists too, empty : all allowed, none blocked', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/security/expressions');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  const field = (title) => page.locator('.af-env-field', { hasText: title });
+  const allowed = field('Allowed hosts for REST expressions');
+  const blocked = field('Blocked hosts for REST expressions');
+  await expect(allowed.locator('button.form-select')).toHaveText('All');
+  await expect(blocked.locator('button.form-select')).toHaveText('None');
+  await blocked.locator('button.form-select').click();
+  await blocked.getByLabel('Another value').fill('169.254.169.254, 127.0.0.0/8');
+  await blocked.getByRole('button', { name: 'Add value' }).click();
+  await expect(blocked.locator('button.form-select')).toHaveText('169.254.169.254, 127.0.0.0/8');
+  await blocked.getByRole('button', { name: 'Remove 127.0.0.0/8', exact: true }).click();
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.reload();
+  await expect(blocked.locator('button.form-select')).toHaveText('169.254.169.254');
+  // the last one goes too : none blocked, as at first
+  await blocked.locator('button.form-select').click();
+  await blocked.getByRole('button', { name: 'Remove 169.254.169.254', exact: true }).click();
+  await expect(blocked.locator('button.form-select')).toHaveText('None');
+  await save.click();
+  await expect(save).toBeDisabled();
+});

@@ -4,11 +4,9 @@
 /*  A dropdown whose options are ticked, All first : a setting    */
 /*  that is a list of names (lib/pickList.js). It says All, None  */
 /*  or the names picked ; nothing is written but the value, a     */
-/*  text, so it saves as any field. With pattern, the value is a  */
-/*  regular expression and the names its alternatives (password|  */
-/*  secret) : no ticks, each has its X at its right and others    */
-/*  can be typed and added. The last one stays (an empty pattern  */
-/*  is the default again).                                        */
+/*  text, so it saves as any field. With own, the names are one's */
+/*  own : no ticks, each has its X at its right and others can be */
+/*  typed and added.                                              */
 /*                                                                */
 /*  @props:                                                       */
 /*      options: Array - the names offered                        */
@@ -16,14 +14,19 @@
 /*      help: String - the line under it                          */
 /*      icon: String - the icon on its left                       */
 /*      disabled: Boolean - shown, but not to change              */
-/*      pattern: Boolean - the names of a regular expression      */
-/*      words: Boolean - each matches as a word of its own        */
+/*      own: String - what the value of one's own names is :      */
+/*           pattern, a regular expression whose alternatives     */
+/*           they are (password|secret), the last one staying (an */
+/*           empty one is the default again) ; words, as pattern, */
+/*           each matching as a word of its own ; list, the names */
+/*           with commas between                                  */
+/*      empty: String - what a list with none is : all, none      */
 /*  @model: the value ('' : all, none, or the names with commas)  */
 /*                                                                */
 /******************************************************************/
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { partOfText, partsOf, pickedOf, textOfPart, valueOfPicked } from '@/lib/pickList';
+import { listOf, partOfText, partsOf, pickedOf, textOfPart, valueOfPicked } from '@/lib/pickList';
 
 const props = defineProps({
   options: { type: Array, required: true },
@@ -31,22 +34,28 @@ const props = defineProps({
   help: { type: String, default: '' },
   icon: { type: String, default: 'list-check' },
   disabled: { type: Boolean, default: false },
-  pattern: { type: Boolean, default: false },
-  words: { type: Boolean, default: false },
+  own: { type: String, default: '' },
+  empty: { type: String, default: 'none' },
 });
 const model = defineModel({ type: String, default: '' });
 
 const { t } = useI18n();
 
-const picked = computed(() => (props.pattern ? partsOf(model.value) : pickedOf(model.value, props.options)));
-const all = computed(() => !props.pattern && props.options.every((o) => picked.value.includes(o)));
+// the names are the alternatives of a regular expression
+const pattern = computed(() => ['pattern', 'words'].includes(props.own));
+const picked = computed(() => {
+  if (pattern.value) return partsOf(model.value);
+  return props.own ? listOf(model.value) : pickedOf(model.value, props.options);
+});
+const all = computed(() => !props.own && props.options.every((o) => picked.value.includes(o)));
 // one written by hand is offered too, so it can be unticked
 const offered = computed(() => [...new Set([...props.options, ...picked.value])]);
 // a name as it is shown, without what its pattern adds
-const shown = (name) => textOfPart(name, props.words);
+const shown = (name) => (pattern.value ? textOfPart(name, props.own === 'words') : name);
 const text = computed(() => {
   if (all.value) return t('settings.settingsPage.pickAll');
-  return (props.pattern ? picked.value.map(shown) : picked.value).join(', ') || t('settings.settingsPage.pickNone');
+  if (props.own && !picked.value.length && props.empty === 'all') return t('settings.settingsPage.pickAll');
+  return picked.value.map(shown).join(', ') || t('settings.settingsPage.pickNone');
 });
 
 /**
@@ -70,18 +79,29 @@ const typed = ref('');
 function add() {
   const text = typed.value.trim();
   if (!text) return;
-  model.value = [...new Set([...picked.value, partOfText(text, props.words)])].join('|');
+  const added = pattern.value ? [partOfText(text, props.own === 'words')] : listOf(text);
+  write([...new Set([...picked.value, ...added])]);
   typed.value = '';
 }
 
 /**
- * Removes a name of the pattern.
+ * Writes one's own names as the value.
+ *
+ * Args:
+ *   names (string[]): the names.
+ */
+function write(names) {
+  model.value = names.join(pattern.value ? '|' : ',');
+}
+
+/**
+ * Removes a name.
  *
  * Args:
  *   name (string): the name.
  */
 function remove(name) {
-  model.value = picked.value.filter((o) => o !== name).join('|');
+  write(picked.value.filter((o) => o !== name));
 }
 </script>
 <template>
@@ -104,7 +124,7 @@ function remove(name) {
         {{ text }}
       </button>
       <ul class="dropdown-menu w-100">
-        <template v-if="!pattern">
+        <template v-if="!own">
           <li>
             <label class="dropdown-item d-flex align-items-center gap-2">
               <input
@@ -139,13 +159,13 @@ function remove(name) {
               class="btn btn-link p-0 text-danger"
               :title="t('common.remove')"
               :aria-label="`${t('common.remove')} ${shown(name)}`"
-              :disabled="picked.length === 1"
+              :disabled="pattern && picked.length === 1"
               @click="remove(name)"
             >
               <FaIcon icon="times" />
             </button>
           </li>
-          <li><hr class="dropdown-divider my-1" /></li>
+          <li v-if="picked.length"><hr class="dropdown-divider my-1" /></li>
           <li class="px-3 py-1">
             <input
               v-model="typed"
