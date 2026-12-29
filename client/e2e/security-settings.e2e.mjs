@@ -257,7 +257,7 @@ test('a dropdown list opens as wide as its field, from edge to edge', async ({ p
     ['/profile/preferences/language', 'Language'],
   ]) {
     await page.goto(address);
-    const group = page.locator('main .input-group', { has: page.locator('button.form-select') }).first();
+    const group = page.locator('main .input-group:visible', { has: page.locator('button.form-select') }).first();
     await expect(group, label).toBeVisible();
     await group.locator('button.form-select').click();
     const menu = group.locator('.dropdown-menu');

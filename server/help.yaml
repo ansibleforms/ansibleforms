@@ -2345,7 +2345,7 @@
     allowed: a positive number
     default: 5
     short: Contact time limit (minutes)
-    hint: A job whose AWX does not answer for this long is given up; it may still run there.
+    hint: A job whose runner does not answer for this long is given up; it may still run there.
     description: |
       While an AWX job runs, the app asks AWX for its status and output every second. When AWX
       does not answer (a network blip, a restart, a busy controller) it tries again with a
@@ -2357,7 +2357,7 @@
     version: 5.0.9
     allowed: a relative url path
     short: API prefix
-    hint: Added to the address of an AWX runner that has no API path of its own.
+    hint: Added to the address of a runner that has no API path of its own.
     default: /api/v2
     description: |
       The prefix of the AWX / AAP API on the runners of type awx, typically `/api/v2`.
@@ -2369,7 +2369,7 @@
     allowed: 1 to 300
     default: 15
     short: Workflow poll interval limit (seconds)
-    hint: The longest wait between two checks of a running AWX workflow without news.
+    hint: The longest wait between two checks of a running workflow without news.
     description: |
       A running AWX / AAP workflow is polled every second while its nodes change, and less often
       while none does: the wait grows up to this many seconds, and drops back to one second as soon
@@ -2381,7 +2381,7 @@
     allowed: 0, 1
     default: 0
     short: Follow jobs through the websocket
-    hint: AWX pushes each change; polling stays the fallback.
+    hint: The runner sends each change as it happens; polling stays the fallback.
     description: |
       Follows the running AWX / AAP / Ascender jobs and workflows through the websocket of their
       runner (`/api/websocket/`, beside its API) instead of polling them. AWX pushes each change
@@ -2403,7 +2403,7 @@
     allowed: 0 to 600
     default: 30
     short: Websocket downtime before polling (seconds)
-    hint: Seconds the AWX websocket may be down before its workflows are polled.
+    hint: Seconds the websocket may be down before the workflows are polled.
     description: |
       With `AWX_WEBSOCKET` on, how long the websocket of a runner may stay down (while it
       reconnects) before the workflows it followed are polled again. 0 polls them at once. A
