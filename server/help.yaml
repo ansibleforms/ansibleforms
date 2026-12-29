@@ -2180,21 +2180,6 @@
     type: string
     allowed: an escaped regular expression
     multiple: pattern
-    choices:
-    - name: password
-      description: A password, on by default
-    - name: secret
-      description: A secret, on by default
-    - name: token
-      description: A token, on by default
-    - name: passphrase
-      description: The passphrase of a key
-    - name: credential
-      description: A credential
-    - name: private_key
-      description: A private key
-    - name: api_key
-      description: The key of an API
     short: Extravars to mask
     hint: Extravars whose name contains one of these are masked in job output.
     default: "password|secret|token"

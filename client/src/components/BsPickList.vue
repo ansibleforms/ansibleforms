@@ -6,8 +6,9 @@
 /*  or the names picked ; nothing is written but the value, a     */
 /*  text, so it saves as any field. With pattern, the value is a  */
 /*  regular expression and the names its alternatives (password|  */
-/*  secret) : no All, one always stays ticked (an empty pattern   */
-/*  is the default again), and others can be typed and added.     */
+/*  secret) : no ticks, each has its X at its right and others    */
+/*  can be typed and added. The last one stays (an empty pattern  */
+/*  is the default again).                                        */
 /*                                                                */
 /*  @props:                                                       */
 /*      options: Array - the names offered                        */
@@ -37,10 +38,8 @@ const { t } = useI18n();
 
 const picked = computed(() => (props.pattern ? partsOf(model.value) : pickedOf(model.value, props.options)));
 const all = computed(() => !props.pattern && props.options.every((o) => picked.value.includes(o)));
-// the names unticked here that are not among the options : they stay, to tick again
-const own = ref([]);
 // one written by hand is offered too, so it can be unticked
-const offered = computed(() => [...new Set([...props.options, ...picked.value, ...own.value])]);
+const offered = computed(() => [...new Set([...props.options, ...picked.value])]);
 const text = computed(() => {
   if (all.value) return t('settings.settingsPage.pickAll');
   return picked.value.join(', ') || t('settings.settingsPage.pickNone');
@@ -55,8 +54,7 @@ const text = computed(() => {
  */
 function pick(name, on) {
   const next = offered.value.filter((o) => (o === name ? on : picked.value.includes(o)));
-  if (!props.options.includes(name)) own.value = [...new Set([...own.value, name])];
-  model.value = props.pattern ? next.join('|') : valueOfPicked(next, props.options);
+  model.value = valueOfPicked(next, props.options);
 }
 
 // ─── a name of one's own ──────────────────────────────────────────────────────
@@ -69,6 +67,16 @@ function add() {
   if (!isPart(typed.value.trim())) return;
   model.value = [...new Set([...picked.value, ...partsOf(typed.value.trim())])].join('|');
   typed.value = '';
+}
+
+/**
+ * Removes a name of the pattern.
+ *
+ * Args:
+ *   name (string): the name.
+ */
+function remove(name) {
+  model.value = picked.value.filter((o) => o !== name).join('|');
 }
 </script>
 <template>
@@ -91,33 +99,47 @@ function add() {
         {{ text }}
       </button>
       <ul class="dropdown-menu w-100">
-        <li v-if="!pattern">
-          <label class="dropdown-item d-flex align-items-center gap-2">
-            <input
-              type="checkbox"
-              class="form-check-input mt-0"
-              :checked="all"
-              :indeterminate="!all && picked.length > 0"
-              @change="model = $event.target.checked ? '' : 'none'"
-            />
-            {{ t('settings.settingsPage.pickAll') }}
-          </label>
-        </li>
-        <li v-if="!pattern"><hr class="dropdown-divider my-1" /></li>
-        <li v-for="name in offered" :key="name">
-          <label class="dropdown-item d-flex align-items-center gap-2">
-            <input
-              type="checkbox"
-              class="form-check-input mt-0"
-              :checked="picked.includes(name)"
-              :disabled="pattern && picked.length === 1 && picked[0] === name"
-              @change="pick(name, $event.target.checked)"
-            />
-            {{ name }}
-          </label>
-        </li>
-        <!-- a name of one's own, and its button on its own line under it -->
-        <template v-if="pattern">
+        <template v-if="!pattern">
+          <li>
+            <label class="dropdown-item d-flex align-items-center gap-2">
+              <input
+                type="checkbox"
+                class="form-check-input mt-0"
+                :checked="all"
+                :indeterminate="!all && picked.length > 0"
+                @change="model = $event.target.checked ? '' : 'none'"
+              />
+              {{ t('settings.settingsPage.pickAll') }}
+            </label>
+          </li>
+          <li><hr class="dropdown-divider my-1" /></li>
+          <li v-for="name in offered" :key="name">
+            <label class="dropdown-item d-flex align-items-center gap-2">
+              <input
+                type="checkbox"
+                class="form-check-input mt-0"
+                :checked="picked.includes(name)"
+                @change="pick(name, $event.target.checked)"
+              />
+              {{ name }}
+            </label>
+          </li>
+        </template>
+        <!-- the names, each with its X, then one's own and its button on its own line under it -->
+        <template v-else>
+          <li v-for="name in picked" :key="name" class="px-3 py-1 d-flex align-items-center gap-2">
+            <span class="flex-grow-1 text-truncate" :title="name">{{ name }}</span>
+            <button
+              type="button"
+              class="btn btn-link p-0 text-danger"
+              :title="t('common.remove')"
+              :aria-label="`${t('common.remove')} ${name}`"
+              :disabled="picked.length === 1"
+              @click="remove(name)"
+            >
+              <FaIcon icon="times" />
+            </button>
+          </li>
           <li><hr class="dropdown-divider my-1" /></li>
           <li class="px-3 py-1">
             <input

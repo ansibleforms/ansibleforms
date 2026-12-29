@@ -57,7 +57,7 @@ test('the search finds a setting in every tab', async ({ page }) => {
   await signIn(page);
   await page.goto('/settings/jobs');
   await page.locator('.af-search input').first().fill('regex');
-  await expect(page.getByText('Extravars to mask (regex)')).toBeVisible();
+  await expect(page.getByText('Extravars to mask', { exact: true })).toBeVisible();
   await expect(page.getByText('Forms folder', { exact: true })).toHaveCount(0);
 });
 
@@ -66,6 +66,7 @@ test('the user fields sent to a playbook are ticked in a dropdown, All first', a
   await page.goto('/settings/jobs');
   const field = page.locator('.af-env-field', { hasText: 'User fields in the extravars' });
   const button = field.locator('button.form-select');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
   await button.click();
   await field.getByLabel('All', { exact: true }).check();
   await expect(button).toHaveText('All');
@@ -77,50 +78,55 @@ test('the user fields sent to a playbook are ticked in a dropdown, All first', a
   await expect(button).toHaveText('All');
   await field.getByLabel('All', { exact: true }).uncheck();
   await expect(button).toHaveText('None');
-  await field.getByLabel('username', { exact: true }).check();
-  // saved, and there after a reload
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
+  await field.getByLabel('email', { exact: true }).check();
+  // saved (nothing left to save), and there after a reload
+  await save.click();
+  await expect(save).toBeDisabled();
   await page.reload();
-  await expect(button).toHaveText('username');
+  await expect(button).toHaveText('email');
   // the default again, for the next run
   await button.click();
   await field.getByLabel('All', { exact: true }).check();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
+  await save.click();
+  await expect(save).toBeDisabled();
 });
 
-test('the extravars to mask are ticked too, and one of your own can be added', async ({ page }) => {
+test('the extravars to mask are a list : each with its X, and one of your own added', async ({ page }) => {
   await signIn(page);
   await page.goto('/settings/jobs');
   const field = page.locator('.af-env-field', { hasText: 'Extravars to mask' });
   const button = field.locator('button.form-select');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
   const add = field.getByRole('button', { name: 'Add name' });
   const other = field.getByLabel('Another name');
+  const remove = (name) => field.getByRole('button', { name: `Remove ${name}`, exact: true });
   await expect(button).toHaveText('password, secret, token');
   await button.click();
-  await field.getByLabel('api_key', { exact: true }).check();
   await expect(add).toBeDisabled();
+  // not a regular expression
   await other.fill('(');
   await expect(add).toBeDisabled();
   await other.fill('pin_code');
   await add.click();
-  await expect(button).toHaveText('password, secret, token, api_key, pin_code');
   await expect(other).toHaveValue('');
-  // saved, and there after a reload ; Save closed the menu
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
+  // the menu stays open for the next one
+  await remove('secret').click();
+  await expect(button).toHaveText('password, token, pin_code');
+  await save.click();
+  await expect(save).toBeDisabled();
   await page.reload();
-  await expect(button).toHaveText('password, secret, token, api_key, pin_code');
-  // the last one ticked stays
+  await expect(button).toHaveText('password, token, pin_code');
+  // the last one stays
   await button.click();
-  for (const name of ['api_key', 'pin_code', 'secret', 'token'])
-    await field.getByLabel(name, { exact: true }).uncheck();
-  await expect(field.getByLabel('password', { exact: true })).toBeDisabled();
+  await remove('pin_code').click();
+  await remove('token').click();
+  await expect(remove('password')).toBeDisabled();
   // the default again, for the next run
-  await field.getByLabel('secret', { exact: true }).check();
-  await field.getByLabel('token', { exact: true }).check();
+  for (const name of ['secret', 'token']) {
+    await other.fill(name);
+    await other.press('Enter');
+  }
   await expect(button).toHaveText('password, secret, token');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('[data-sonner-toast]').first()).toBeVisible();
+  await save.click();
+  await expect(save).toBeDisabled();
 });
