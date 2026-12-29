@@ -118,9 +118,14 @@ const GENERAL = [
 // ------------------------------------------------------------------
 const JOBS = [
   {
-    // what a launch may send and what of it is kept, then the run itself
-    key: 'runs',
-    exact: ['LAUNCH_VALIDATION', 'MASK_EXTRAVARS_REGEX', 'EXTRAVARS_USER_FIELDS', 'REGEX_FILTER_JOB_OUTPUT'],
+    // what a launch may send, and what of it is kept
+    key: 'launch',
+    exact: ['LAUNCH_VALIDATION', 'MASK_EXTRAVARS_REGEX'],
+  },
+  {
+    // what the playbook gets of the user, and what its output shows
+    key: 'output',
+    exact: ['EXTRAVARS_USER_FIELDS', 'REGEX_FILTER_JOB_OUTPUT'],
   },
   {
     // how long a job may wait : for someone, or for its runner

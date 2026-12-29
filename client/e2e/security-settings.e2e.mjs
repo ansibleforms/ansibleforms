@@ -34,7 +34,7 @@ test('its tabs, each with its settings, and General without them', async ({ page
 
   // from one to the other by the menu : each its own tabs
   await page.locator('.af-sidebar a[href$="/settings/jobs"]').click();
-  await expect(tabs).toHaveText(['Runs', 'Limits', 'Uploads', 'AWX']);
+  await expect(tabs).toHaveText(['Launch', 'Output', 'Limits', 'Uploads', 'AWX']);
   await expect(page.locator('h1, h2, h3, h4').first()).toContainText('Jobs');
   // how long a job may wait, for someone or for its runner
   await tabs.filter({ hasText: 'Limits' }).click();
@@ -65,7 +65,7 @@ test('the search finds a setting in every tab', async ({ page }) => {
 
 test('the user fields sent to a playbook are ticked in a dropdown, All first', async ({ page }) => {
   await signIn(page);
-  await page.goto('/settings/jobs');
+  await page.goto('/settings/jobs/output');
   const field = page.locator('.af-env-field', { hasText: 'User fields in the extravars' });
   const button = field.locator('button.form-select');
   const save = page.getByRole('button', { name: 'Save', exact: true });
@@ -132,7 +132,7 @@ test('the extravars to mask are a list : each with its X, and one of your own ad
 
 test('the job output filter is the same list, of plain words', async ({ page }) => {
   await signIn(page);
-  await page.goto('/settings/jobs');
+  await page.goto('/settings/jobs/output');
   const field = page.locator('.af-env-field', { hasText: 'Job output filter' });
   const button = field.locator('button.form-select');
   const save = page.getByRole('button', { name: 'Save', exact: true });

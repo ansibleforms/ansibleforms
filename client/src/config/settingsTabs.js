@@ -27,7 +27,8 @@ const TABS = {
     { key: 'logging', label: 'settings.settingsPage.envGroupLogging', icon: 'file-alt' },
   ],
   jobs: [
-    { key: 'runs', label: 'settings.settingsPage.envGroupRuns', icon: 'play' },
+    { key: 'launch', label: 'settings.settingsPage.envGroupLaunch', icon: 'play' },
+    { key: 'output', label: 'settings.settingsPage.envGroupOutput', icon: 'terminal' },
     { key: 'limits', label: 'settings.settingsPage.envGroupLimits', icon: 'gauge' },
     { key: 'uploads', label: 'settings.settingsPage.envGroupUploads', icon: 'upload' },
     { key: 'awx', label: 'settings.settingsPage.envGroupAwx', icon: 'rocket' },
