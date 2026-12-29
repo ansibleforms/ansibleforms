@@ -443,6 +443,20 @@ const env = async function(req,res){
       // expression (pattern, words), or names with commas between (list), and what an empty one is
       item.pickOwn = typeof x.multiple === 'string' ? x.multiple : ''
       item.pickEmpty = x.empty || 'none'
+      // the values that mean an empty one ('0' : no proxy), the first the one written
+      item.pickNone = (x.none || []).map(String)
+      // its choices in words, in their order ; one only the environment may set (not in allowed) is
+      // offered while it is the value
+      const allowed = String(x.allowed || '').split(',').map((name) => name.trim())
+      const titled = (x.choices || []).filter((choice) => choice.title)
+      const listed = titled.some((choice) => allowed.includes(String(choice.name)))
+      item.options = titled
+        .filter((choice) => !listed || allowed.includes(String(choice.name)) || String(choice.name) === String(item.value))
+        .map((choice) => ({ value: String(choice.name), label: String(choice.title) }))
+      // the values that make the instance less safe, and what to say then
+      item.risk = x.risk ? { values: x.risk.values.map(String), text: x.risk.text } : null
+      // replaced by another : shown only while it is set
+      item.deprecated = /\(deprecated\)$/.test(x.short || '')
       // the documented default, kept separate from item.value : for an unset variable
       // the two are the same, but for one that IS set the default is still worth showing
       item.default = x.default ?? null

@@ -177,3 +177,72 @@ test('the hosts of REST expressions are lists too, empty : all allowed, none blo
   await save.click();
   await expect(save).toBeDisabled();
 });
+
+test('a field its switch turns off is not shown, but found by the search', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/jobs/awx');
+  const websocket = page.locator('.af-env-field', { hasText: 'Follow AWX jobs through the websocket' });
+  const downtime = page.getByText('AWX websocket downtime before polling (seconds)');
+  await expect(websocket).toBeVisible();
+  await expect(downtime).toHaveCount(0);
+  await websocket.locator('select').selectOption('1');
+  await expect(downtime).toBeVisible();
+  await websocket.locator('select').selectOption('0');
+  await expect(downtime).toHaveCount(0);
+  await page.locator('.af-search input').first().fill('downtime');
+  await expect(downtime).toBeVisible();
+  // a deprecated setting nobody set
+  await page.goto('/settings/security');
+  await expect(page.getByText('Failed sign-in limit per account')).toBeVisible();
+  await expect(page.getByText('(deprecated)')).toHaveCount(0);
+});
+
+test('choices read in words, and a value that is less safe says so', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/security');
+  const failures = page.locator('.af-env-field', { hasText: 'Failed sign-in limit per account' });
+  await expect(failures.getByText('Less safe')).toHaveCount(0);
+  await failures.locator('input').fill('0');
+  await expect(failures.getByText('Less safe: an account never locks')).toBeVisible();
+  await page.goto('/settings/jobs');
+  await page
+    .getByRole('button', { name: /leave|discard/i })
+    .first()
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  const launches = page.locator('.af-env-field', { hasText: 'Validate every launch' }).locator('select');
+  await expect(launches.locator('option:checked')).toHaveText('Refuse the launch');
+  await page.goto('/settings/security/tokens');
+  const access = page.locator('.af-env-field', { hasText: 'Access token expiration' }).locator('select');
+  await expect(access.locator('option:checked')).toHaveText('30 minutes');
+  await access.selectOption('1h');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.reload();
+  await expect(access.locator('option:checked')).toHaveText('1 hour');
+  await access.selectOption('30m');
+  await save.click();
+  await expect(save).toBeDisabled();
+});
+
+test('the trusted proxies are a list : none is 0', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/security/headers');
+  const field = page.locator('.af-env-field', { hasText: 'Trusted reverse proxies' });
+  const button = field.locator('button.form-select');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await expect(button).toHaveText('None');
+  await button.click();
+  await field.getByLabel('Another value').fill('10.0.0.5');
+  await field.getByRole('button', { name: 'Add value' }).click();
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.reload();
+  await expect(button).toHaveText('10.0.0.5');
+  await button.click();
+  await field.getByRole('button', { name: 'Remove 10.0.0.5', exact: true }).click();
+  await expect(button).toHaveText('None');
+  await save.click();
+  await expect(save).toBeDisabled();
+});

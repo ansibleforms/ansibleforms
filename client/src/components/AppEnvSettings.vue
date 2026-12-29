@@ -103,7 +103,7 @@ const urlMatches = computed(() => {
 // the tabs with a match, their matching settings only
 const shownGroups = computed(() =>
   envGroups.value
-    .map((g) => ({ ...g, items: g.items.filter(envMatches) }))
+    .map((g) => ({ ...g, items: g.items.filter((e) => envMatches(e) && envShown(e)) }))
     .filter((g) => !searching.value || g.items.length || (g.key === 'server' && urlMatches.value)),
 );
 
@@ -126,8 +126,8 @@ const isOn = (name) => ['1', 'true'].includes(envValueOf(name).trim().toLowerCas
 
 /**
  * Whether a field does nothing as the page stands : its switch is off - HTTPS's key, its
- * passphrase and certificate without HTTPS, ytt's settings without ytt.
- * Greyed out, its value kept, as the announcement's and the environment label's.
+ * passphrase and certificate without HTTPS, ytt's settings without ytt, the websocket's without it.
+ * Not shown, its value kept (envShown).
  *
  * Args:
  *   e (object): the variable.
@@ -138,7 +138,36 @@ const isOn = (name) => ['1', 'true'].includes(envValueOf(name).trim().toLowerCas
 function envOff(e) {
   if (e.name === 'HTTPS_KEY' || e.name === 'HTTPS_KEY_PASSPHRASE' || e.name === 'HTTPS_CERT') return !isOn('HTTPS');
   if (e.name.startsWith('YTT_')) return !isOn('USE_YTT');
+  if (e.name === 'AWX_WEBSOCKET_FALLBACK_SECONDS') return !isOn('AWX_WEBSOCKET');
   return false;
+}
+
+/**
+ * Whether a field is shown : one its switch turns off only in a search, greyed out, so that it is
+ * found ; a deprecated one only while it is set.
+ *
+ * Args:
+ *   e (object): the variable.
+ *
+ * Returns:
+ *   boolean: true when it is shown.
+ */
+function envShown(e) {
+  if (e.deprecated && !e.set) return false;
+  return searching.value || !envOff(e);
+}
+
+/**
+ * What to say of a value that makes the instance less safe, as the page has it.
+ *
+ * Args:
+ *   e (object): the variable.
+ *
+ * Returns:
+ *   string: the warning, '' for none.
+ */
+function envRisk(e) {
+  return e.risk?.values.includes(envValueOf(e.name).trim().toLowerCase()) ? e.risk.text : '';
 }
 
 /**
@@ -158,6 +187,11 @@ function envIsZone(e) {
 // sends its own value
 function envOptions(e) {
   if (envIsZone(e)) return Time.zoneOptions(String(e.value ?? ''));
+  // its choices in words ; a value that is none of them (45m, set by hand) stays one
+  if (e?.options?.length) {
+    const value = String(e.value ?? '');
+    return !value || e.options.some((o) => o.value === value) ? e.options : [...e.options, { value, label: value }];
+  }
   const options = Helpers.envAllowedOptions(e?.allowed);
   return (
     options?.map((o) => (o.boolean ? { ...o, label: o.label === 'yes' ? t('common.yes') : t('common.no') } : o)) || null
@@ -457,6 +491,7 @@ onMounted(async () => {
                     :options="e.pick"
                     :own="e.pickOwn"
                     :empty="e.pickEmpty"
+                    :none="e.pickNone"
                     :icon="envEditable(e) ? undefined : e.editable === 'refused' ? 'lock' : 'shield-halved'"
                     :label="e.short || e.name"
                     :help="envHelp(e)"
@@ -528,6 +563,10 @@ onMounted(async () => {
                   </template>
                   <div v-if="e.pick && !envEditable(e)" class="form-text env-locked">
                     {{ e.overridden ? t('settings.settingsPage.envOverridden') : e.refusedReason || '' }}
+                  </div>
+                  <!-- a value that makes the instance less safe -->
+                  <div v-if="envRisk(e) && !envOff(e)" class="form-text env-restart">
+                    <FaIcon icon="triangle-exclamation" class="me-1" />{{ envRisk(e) }}
                   </div>
                   <!-- read by an RTE from its own environment : this page cannot reach it -->
                   <div v-if="envEditable(e) && e.editable === 'rte'" class="form-text env-restart">

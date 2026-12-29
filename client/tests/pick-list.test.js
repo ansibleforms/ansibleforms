@@ -1,6 +1,6 @@
 // A setting that is a list of names, as a dropdown of checkboxes (lib/pickList.js) : all, none, or some.
 import { describe, it, expect } from 'vitest';
-import { listOf, partOfText, partsOf, pickedOf, textOfPart, valueOfPicked } from '@/lib/pickList';
+import { listOf, ownList, partOfText, partsOf, pickedOf, textOfPart, valueOfPicked } from '@/lib/pickList';
 
 const FIELDS = ['username', 'email', 'groups'];
 
@@ -55,5 +55,27 @@ describe('the names of a pattern', () => {
     ]);
     for (const text of ['low', '[low]', 'web server', '(x)'])
       expect(textOfPart(partOfText(text, true), true)).toBe(text);
+  });
+});
+
+describe("a list of one's own", () => {
+  it('takes out and puts in, each kind in its own way', () => {
+    const hosts = ownList('list');
+    expect(hosts.write([...hosts.read('a.com,b.com'), ...hosts.typed('c.com 10.0.0.0/8')])).toBe(
+      'a.com,b.com,c.com,10.0.0.0/8',
+    );
+    // a colon in a path does not split it
+    const paths = ownList('paths');
+    expect(paths.read('/srv/a:/srv/b\\:c')).toEqual(['/srv/a', '/srv/b\\:c']);
+    expect(paths.shown('/srv/b\\:c')).toBe('/srv/b:c');
+    expect(paths.typed('/srv/my files:x')).toEqual(['/srv/my files\\:x']);
+    expect(paths.read('')).toEqual([]);
+  });
+
+  it('a value that means none is an empty list, and is what an empty one writes', () => {
+    const proxies = ownList('list', ['0', 'false', 'off', 'no']);
+    for (const none of ['0', 'False', 'off', '']) expect(proxies.read(none)).toEqual([]);
+    expect(proxies.read('1')).toEqual(['1']);
+    expect(proxies.write([])).toBe('0');
   });
 });

@@ -12,9 +12,9 @@
 // ------------------------------------------------------------------
 // Grouped by what an operator is trying to DO, not by the variable's name prefix. Two
 // deliberate choices: retention gets its own tab because those four settings all treat 0
-// differently and getting one wrong deletes data; and Folders holds only those of the forms and
-// what they run - any other folder (backups, logs, repositories, uploads) sits with the feature
-// it serves. 'Where does this instance write?' is answered by the Status
+// differently and getting one wrong deletes data; and Folders holds those of the forms and what
+// they run, and the home folder - any other (backups, logs, repositories, uploads) sits with the
+// feature it serves. 'Where does this instance write?' is answered by the Status
 // page's writable-folders check.
 //
 // Declared as exact names and prefixes rather than one regex per group. A regex here
@@ -44,6 +44,7 @@ const GENERAL = [
       'CONSTANTS_PATH',
       'FORMS_FOLDER_PATH',
       'FORMS_STAGING_PATH',
+      'HOME_PATH',
       'INVENTORY_PATH',
       'ROLES_PATH',
       'VARS_FILES_PATH',
@@ -76,7 +77,7 @@ const GENERAL = [
   {
     key: 'git',
     prefix: ['GIT_'],
-    exact: ['REPO_PATH', 'HOME_PATH'],
+    exact: ['REPO_PATH'],
   },
   {
     key: 'ytt',

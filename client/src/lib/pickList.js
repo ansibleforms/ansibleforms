@@ -126,3 +126,61 @@ export function textOfPart(part, words = false) {
   const text = inner.replace(/\\([\\^$.*+?()[\]{}|])/g, '$1');
   return partOfText(text, words) === part ? text : part;
 }
+
+// ------------------------------------------------------------------
+// one's own lists (BsPickList's own) : how each kind is read, written, shown and typed
+// ------------------------------------------------------------------
+const pattern = (words) => ({
+  read: partsOf,
+  write: (names) => names.join('|'),
+  shown: (name) => textOfPart(name, words),
+  typed: (text) => [partOfText(text, words)],
+  // an empty regular expression is the default again : the last one stays
+  keepsOne: true,
+});
+const KINDS = {
+  // a regular expression, its alternatives (password|secret), anywhere or as words of their own
+  pattern: pattern(false),
+  words: pattern(true),
+  // names with commas between
+  list: {
+    read: listOf,
+    write: (names) => names.join(','),
+    shown: (name) => name,
+    typed: listOf,
+  },
+  // paths with a colon between, one in a path escaped (server form.model.js getYttEnvDataOpts)
+  paths: {
+    read: (value) => [...new Set(String(value ?? '').split(/(?<!\\):/))].filter(Boolean),
+    write: (names) => names.join(':'),
+    shown: (name) => name.replace(/\\(.)/g, '$1'),
+    typed: (text) => [text.replace(/[\\:]/g, '\\$&')],
+  },
+};
+
+/**
+ * A kind of list of one's own.
+ *
+ * Args:
+ *   kind (string): pattern, words, list or paths.
+ *   none (string[]): the values that mean an empty one (0 : no proxy), the first the one written.
+ *
+ * Returns:
+ *   object: { read (value) => the names, write (names) => the value, shown (name) => what is shown,
+ *     typed (text) => the names a typed text adds, keepsOne }.
+ */
+export function ownList(kind, none = []) {
+  const own = KINDS[kind];
+  return {
+    ...own,
+    read: (value) =>
+      none.includes(
+        String(value ?? '')
+          .trim()
+          .toLowerCase(),
+      )
+        ? []
+        : own.read(value),
+    write: (names) => (names.length ? own.write(names) : (none[0] ?? '')),
+  };
+}

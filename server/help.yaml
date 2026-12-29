@@ -64,6 +64,7 @@
     type: number
     allowed: a positive integer
     short: Database connection pool size
+    hint: The most database connections open at once, shared by every query.
     required: false
     default: 20
     description: |
@@ -158,8 +159,13 @@
     version: 7.0.0
     type: string
     allowed: 0, a number of proxies, true, or a comma-separated list of proxy addresses and CIDR ranges
+    multiple: list
+    none: ["0", "false", "off", "no"]
+    risk:
+      values: ["true"]
+      text: "Less safe: a client can choose the address the audit log records."
     short: Trusted reverse proxies
-    hint: Which reverse proxies may report the client address, so the audit trail records the client and not the proxy.
+    hint: "Proxies believed about a client's address: addresses, CIDR ranges or a number of them."
     required: false
     default: 0
     description: |
@@ -185,6 +191,7 @@
     type: number
     allowed: 0, 1
     short: Enable HTTPS
+    hint: Serves the app over HTTPS, with the private key and certificate set here.
     choices:
     - name: 0
       description: Disables https
@@ -196,6 +203,7 @@
     type: string
     allowed: a valid file path
     short: HTTPS private key
+    hint: "The file with the certificate's private key, in PEM format."
     default: "%PERSISTENT_FOLDER%/certificates/key.pem"
     description: |
       The path to the private key of the server certificate, in BASE64/PEM format.
@@ -206,6 +214,7 @@
     type: string
     allowed: the passphrase of the private key
     short: HTTPS private key passphrase
+    hint: The passphrase of the private key, when it is encrypted.
     description: |
       The passphrase of an encrypted private key (`HTTPS_KEY`), for the app, the worker and an
       inbound runner alike. Provision it as a secret of its own, apart from the key file. A plain
@@ -220,6 +229,7 @@
     type: string
     allowed: a valid file path
     short: HTTPS certificate
+    hint: "The file with the server's certificate, in PEM format."
     default: "%PERSISTENT_FOLDER%/certificates/cert.pem"
     description: The path to the server certificate, in BASE64/PEM format.
   - name: ADMIN_USERNAME
@@ -246,6 +256,7 @@
     type: string
     allowed: a valid directory path
     short: Backups folder
+    hint: The folder of the backups of the database, the forms and their configuration.
     default: "%PERSISTENT_FOLDER%/backups"
     description: |
       AnsibleForms can backup the database and the forms with their configuration (NIGHTLY_BACKUP_RETENTION says what a backup holds).  This is the path where the backups are stored.
@@ -268,7 +279,7 @@
     type: string
     allowed: a valid file path
     short: Config seed file
-    hint: A file declaring runners, credentials, databases, users, groups, SSO, repositories and settings, instead of clicking them together.
+    hint: A file that declares runners, credentials, users and settings instead of adding them by hand.
     default: ""
     description: |
       Path to a declarative config seed. When set, the yaml file it points to is applied at
@@ -344,6 +355,7 @@
     type: string
     allowed: a valid directory path
     short: Forms folder
+    hint: The local form files, edited in the designer.
     default: "%PERSISTENT_FOLDER%/forms"
     description: | 
       The directory where individual form YAML files are stored.
@@ -404,6 +416,7 @@
     type: number
     allowed: a whole number where 0 keeps every entry
     short: Audit log retention (days)
+    hint: "How many days the audit log's entries are kept (0 keeps them all)."
     default: "365"
     description: |
       How long entries in the audit trail are kept.
@@ -739,6 +752,7 @@
     type: number
     allowed: a whole number where 0 keeps jobs for ever
     short: Job history retention (days)
+    hint: How many days finished jobs and their output are kept (0 keeps them all).
     default: "90"
     description: |
       How long finished jobs and their output are kept. Job output can be large, so this is
@@ -753,8 +767,8 @@
     version: 7.7.0
     type: number
     allowed: a whole number where 0 never removes them
-    short: Remove stored jobs unused for N days
-    hint: Stored jobs no job was launched from for this many days are removed (0 never).
+    short: Unused stored job retention (days)
+    hint: Stored jobs nobody launched for this many days are removed (0 never).
     default: "0"
     description: |
       Removes the stored jobs no job was launched from for this many days, counted from their
@@ -1038,6 +1052,7 @@
     type: string
     allowed: a valid base URI without slash on the end
     short: Microsoft Entra ID sign-in authority (deprecated)
+    hint: Replaced by ENTRA_AUTHORITY_URI; removed in 8.0.
     default: https://login.microsoftonline.com
     description: |
       **Deprecated: use `ENTRA_AUTHORITY_URI` ; removed in 8.0.** Still read when `ENTRA_AUTHORITY_URI`
@@ -1047,6 +1062,7 @@
     type: string
     allowed: a valid base URI without slash on the end
     short: Microsoft Graph API base URI (deprecated)
+    hint: Replaced by ENTRA_GRAPH_URI; removed in 8.0.
     default: https://graph.microsoft.com
     description: |
       **Deprecated: use `ENTRA_GRAPH_URI` ; removed in 8.0.** Still read when `ENTRA_GRAPH_URI` is
@@ -1079,7 +1095,7 @@
     allowed: 0, 1
     default: 1
     short: Back up the database before an upgrade
-    hint: "0 upgrades without a backup."
+    hint: Saves the database by itself before an upgrade changes it.
     description: |
       Before upgrading from an older release, the worker takes a regular backup (it shows on the
       Backups page, named after the release), then upgrades. If the backup fails (no `mysqldump`,
@@ -1110,6 +1126,7 @@
     type: number
     default: 50
     short: Request body size limit (MB)
+    hint: "The largest request the API accepts, such as a form's design or a launch."
     description: |
       Cap on the size of JSON and urlencoded request bodies accepted by the AnsibleForms API.
       Default is 50 MB, generous enough for large form designs and heavy job extravars.
@@ -1136,6 +1153,7 @@
     type: number
     default: 10
     short: Upload size limit (GB)
+    hint: "The largest file a form's file field accepts."
     description: |
       Cap on the size of a single file uploaded through the form upload field, in gigabytes.
       Default is 10 GB to accommodate large artifacts (e.g. firmware images, upgrade bundles).
@@ -1200,6 +1218,9 @@
     type: boolean
     allowed: 0, 1
     default: 0
+    risk:
+      values: ["1", "true", "yes"]
+      text: "Less safe: a REST expression can talk to a server that is not the one it names."
     short: Ignore REST certificates
     hint: Skip the certificate check of the REST helper functions.
     description: |
@@ -1228,18 +1249,25 @@
     # legacy is left out on purpose: the settings page builds its dropdown from this list,
     # and legacy can only be set in the real environment
     allowed: off, paranoid, strict
+    default: strict
     choices:
     - name: "off"
+      title: None, only runLocal expressions
       description: Server expressions are refused, only runLocal expressions work
-    - name: paranoid
+    - name: "paranoid"
+      title: Direct fn. calls only
       description: Only direct fn./fnc. calls, no methods on their result
-    - name: strict
-      description: fn./fnc. calls and methods on their result, like fn.fnTime().format('YYYY-MM-DD')
-    - name: legacy
+    - name: "strict"
+      title: fn. calls and methods on their result
+      description: "fn./fnc. calls and methods on their result, like fn.fnTime().format('YYYY-MM-DD')"
+    - name: "legacy"
+      title: Legacy (unsafe)
       description: The 6.2.1 rules - unsafe, only settable in the real environment
-    default: strict
+    risk:
+      values: ["legacy"]
+      text: "Unsafe: every signed-in user can run code on the server."
     short: Server expression sanitizer
-    hint: How strictly server expressions (without runLocal) are checked before they run.
+    hint: Which server expressions (without runLocal) may run.
     description: |
       Server expressions (fields of type `expression` without `runLocal`) are evaluated on
       the server. Since 7.0.0 it runs the expression as the form defines it ; only a user with
@@ -1341,7 +1369,7 @@
     allowed: a positive integer
     default: 90
     short: API token maximum life (days)
-    hint: A login with ?expiryDays= longer than this is cut to it.
+    hint: The longest life an API token can be given; a longer one is cut to this.
     description: |
       A role with the `allowApiTokens` option may log in with `?expiryDays=<n>` and get an access
       token that lives n days, for scripts and integrations. It lives this many days at most: a
@@ -1369,7 +1397,7 @@
     allowed: 0 or a positive integer
     default: 8
     short: Minimum password length
-    hint: "0 checks no length."
+    hint: "The fewest characters a local user's password may have (0 checks no length)."
     description: |
       A local password set through the application - a new user, an admin setting it, a user
       changing their own - needs at least this many characters, and is neither the username nor
@@ -1382,7 +1410,7 @@
     allowed: 0, 1
     default: 1
     short: Enforce the Content-Security-Policy
-    hint: "0 sends it report only; applied without a restart."
+    hint: Keeps the browser from loading what the app does not use; No only reports it.
     description: |
       The web app is served with a Content-Security-Policy: scripts from the app itself only, so
       a script injected into a page does not run, and no other site may frame it. It allows what
@@ -1396,8 +1424,8 @@
     type: number
     allowed: 0 or a positive integer
     default: 120
-    short: Sign-in requests a minute from one address
-    hint: "0 turns it off."
+    short: Sign-in request limit per address (per minute)
+    hint: More sign-in requests than this from one address in a minute are refused (0 never).
     description: |
       A ceiling on the authentication endpoints - the login, the logout, the token refresh and the
       single sign-on callbacks - per client address and per controller node: above it they answer 429
@@ -1412,8 +1440,11 @@
     type: number
     allowed: 0 or a positive integer
     default: 5
-    short: Failed sign-ins before an account locks
-    hint: "0 turns the account lockout off."
+    risk:
+      values: ["0"]
+      text: "Less safe: an account never locks, however many passwords are tried."
+    short: Failed sign-in limit per account
+    hint: An account with this many failed sign-ins in a row is locked for a while (0 never).
     description: |
       After this many failed logins in a row, an account (local or LDAP) is locked for
       LOGIN_LOCKOUT_MINUTES: every attempt is refused with status 429 before any password is
@@ -1425,8 +1456,8 @@
     type: number
     allowed: 0 or a positive integer
     default: 30
-    short: Failed sign-ins from one address before it is held back
-    hint: "0 turns the per-address limit off."
+    short: Failed sign-in limit per address
+    hint: An address with this many failed sign-ins must wait before it tries again (0 never).
     description: |
       One address trying many accounts: after this many failed logins within
       LOGIN_LOCKOUT_MINUTES, every login from it is refused with status 429 until that window
@@ -1437,8 +1468,11 @@
     type: number
     allowed: 0 or a positive integer
     default: 15
+    risk:
+      values: ["0"]
+      text: "Less safe: no account locks and no address is held back."
     short: Account lockout (minutes)
-    hint: Also the window the failures are counted in; 0 turns both limits off.
+    hint: How long an account stays locked, and failures are counted (0 turns both limits off).
     description: |
       How long an account stays locked after LOGIN_MAX_FAILURES failed logins, and the window
       in which the failures of an account and of an address are counted. 0 turns the lockout and
@@ -1447,16 +1481,22 @@
     version: 6.4.0
     type: string
     allowed: off, log, enforce
+    default: enforce
     choices:
     - name: "off"
+      title: Off
       description: No server-side check, the job runs the extravars the client sent
-    - name: log
+    - name: "log"
+      title: Log only
       description: Launches that would be refused are logged as a warning and still run
-    - name: enforce
-      description: Launches whose field values break the form's rules are refused
-    default: enforce
+    - name: "enforce"
+      title: Refuse the launch
+      description: "Launches whose field values break the form's rules are refused"
+    risk:
+      values: ["off"]
+      text: "Less safe: a launch can send any extravars to the playbook."
     short: Validate every launch
-    hint: off does nothing, log logs what would be refused, enforce refuses the launch.
+    hint: "What happens to a launch whose values break the form's rules."
     description: |
       Checks every launch from the browser or the REST API (`POST /api/v2/job`) on the
       server against the form's validation rules - `required`, `regex`, `minValue`/`maxValue`,
@@ -1539,6 +1579,7 @@
     type: string
     allowed: a valid git clone command
     short: Git clone command
+    hint: The command that clones a repository; its branch and address are added to it.
     default: "git clone"
     description: |
       The command used to clone git repositories.  Note that branch and repository will be auto added.
@@ -1547,6 +1588,7 @@
     type: string
     allowed: a valid git pull command
     short: Git pull command
+    hint: The command that pulls a repository, run in its folder; --verbose is added to it.
     default: "git pull"
     description: |
       The command used to pull git repositories.  It runs in the clone's folder.  Note that `--verbose` will be auto added.
@@ -1554,6 +1596,7 @@
     type: string
     allowed: a valid git push command
     short: Git push command
+    hint: The command that pushes a repository; -u origin HEAD is added to it.
     default: "git push"
     description: |
       The command used to push git repositories (used by the designer's sync to git feature).  Note that `-u origin HEAD` will be auto added.
@@ -1599,6 +1642,7 @@
         description: Executes ytt on the configuration and form files
     default: 0
     short: Enable the ytt interpreter
+    hint: "Renders the app's YAML files with https://github.com/carvel-dev/ytt templates."
     description: |
       https://github.com/carvel-dev/ytt is a tool for yaml templating. It can be activated by this variable.  
       It then renders the form files, the roles, categories and constants files, and config.yaml.
@@ -1606,8 +1650,9 @@
   - name: YTT_ALLOW_SYMLINK_DESTINATIONS
     type: string
     allowed: valid paths
+    multiple: paths
     short: ytt allowed symlink destinations
-    hint: Paths that ytt templates are allowed to follow symlinks into.
+    hint: Folders that ytt templates may follow symlinks into.
     default: ""
     description: |
       Ytt disables templating with symlinks by default.  If you want to allow symlink use on specific directories, this variable can be set to the path(s) where the symlinks are allowed (multiple paths separated by Node's `path.delimiter`). Note: enabling this may come with some risks, see ytt FAQ for more info.
@@ -1621,8 +1666,11 @@
       - name: 1
         description: Enables all symlink destinations
     default: 0
-    short: ytt dangerous allow-all symlink destinations
-    hint: Lets ytt follow symlinks anywhere. Unsafe.
+    risk:
+      values: ["1", "true"]
+      text: "Unsafe: a template can read any file the server can."
+    short: Allow every ytt symlink destination (unsafe)
+    hint: Lets ytt follow symlinks anywhere on the server.
     description: |
       Ytt disables templating with symlinks by default.  If you want to allow all symlink use EVERYWHERE, you can set this variable to 1. Note: enabling this comes with some risks (hence the 'DANGEROUS' part), see ytt FAQ for more info.
     version: 5.0.8
@@ -1630,6 +1678,7 @@
     type: string
     allowed: a valid prefix
     short: ytt vars prefix
+    hint: Environment variables that start with this prefix become ytt data values.
     default: ""
     description: |
       Environment variable prefix for ytt to get data values from. For example, when set to `MY_PREFIX`, `MY_PREFIX_my_var=value` results to the ytt data value `my_var=value`.
@@ -1661,7 +1710,7 @@
     allowed: a long random string
     default: none (metrics off)
     short: Prometheus metrics token
-    hint: Unset, /api/v2/metrics answers 404; applied without a restart.
+    hint: The token Prometheus reads /api/v2/metrics with; without one, the metrics are off.
     description: |
       Set, a controller node (`AF_ROLE` `all` or `controller`) serves Prometheus metrics at `/api/v2/metrics`
       and a Node runner at `/metrics`, to a scraper that sends `Authorization: Bearer <METRICS_TOKEN>`.
@@ -1771,18 +1820,32 @@
   - name: LOG_LEVEL
     type: string
     allowed: emerg, alert, crit, error, warning, notice, info, debug
-    choices:
-    - name: error
-      description: Error message, something is wrong
-    - name: warning
-      description: Warning message, something is off, but acceptable; what is deprecated too
-    - name: notice
-      description: Notice message, something happened worth mentioning
-    - name: info
-      description: Info message, just saying, nothing fancy
-    - name: debug
-      description: Debug message, if you really want to know more details
     default: notice    
+    choices:
+    - name: "emerg"
+      title: Emergency
+      description: The system cannot be used
+    - name: "alert"
+      title: Alert
+      description: Something must be done at once
+    - name: "crit"
+      title: Critical
+      description: A part of the app does not work
+    - name: "error"
+      title: Error
+      description: Error message, something is wrong
+    - name: "warning"
+      title: Warning
+      description: Warning message, something is off, but acceptable; what is deprecated too
+    - name: "notice"
+      title: Notice
+      description: Notice message, something happened worth mentioning
+    - name: "info"
+      title: Info
+      description: Info message, just saying, nothing fancy
+    - name: "debug"
+      title: Debug
+      description: Debug message, if you really want to know more details
     short: Log level
     hint: The least severe lines kept, in the log files and on the console.
     description: |
@@ -1796,8 +1859,13 @@
     type: string
     allowed: text, json
     default: text
+    choices:
+    - name: "text"
+      title: Text
+    - name: "json"
+      title: JSON
     short: Log format
-    hint: json writes one JSON object a line; applied without a restart.
+    hint: JSON writes each line as one JSON object, for a log collector.
     description: |
       `text` (default): `<time> <level>: <message>`, colored in the console and the log file.
       `json`: one JSON object a line - `time` (ISO), `level`, `message`, `requestId`, `traceId` (a traced
@@ -1815,7 +1883,7 @@
     type: number
     allowed: a whole number where 0 keeps the log files for ever
     short: Log file retention (days)
-    hint: How many days of server log files are kept (0 keeps them all)
+    hint: How many days of server log files are kept (0 keeps them all).
     default: "90"
     description: |
       How many days of server log files are kept: the main log and the errors log, one file a
@@ -1825,6 +1893,7 @@
     type: string
     allowed: a valid timezone string
     short: Log time zone
+    hint: "The time zone of the log's times; job times are shown in each user's own."
     default: UTC
     version: 5.0.10
     description: |
@@ -1986,6 +2055,7 @@
     type: string
     allowed: a hard secret string
     short: Access token secret
+    hint: The key the access tokens are signed with.
     default: "*** NOT REVEALED ***"
     description: |
       A local or LDAP user signs in with Basic Authentication, an SSO user at the identity provider.  
@@ -1998,7 +2068,27 @@
   - name: ACCESS_TOKEN_EXPIRATION
     type: string
     allowed: a valid time indication
+    choices:
+    - name: "5m"
+      title: "5 minutes"
+    - name: "15m"
+      title: "15 minutes"
+    - name: "30m"
+      title: "30 minutes"
+    - name: "1h"
+      title: "1 hour"
+    - name: "2h"
+      title: "2 hours"
+    - name: "4h"
+      title: "4 hours"
+    - name: "8h"
+      title: "8 hours"
+    - name: "12h"
+      title: "12 hours"
+    - name: "24h"
+      title: "24 hours"
     short: Access token expiration
+    hint: How long an access token is valid before the browser renews it by itself.
     default: 30m
     description: |
       A JWT (Json Web Token) is only valid for a certain amount of time.  
@@ -2007,6 +2097,25 @@
   - name: ACCESS_TOKEN_REFRESH_EXPIRATION
     type: string
     allowed: a valid time indication
+    choices:
+    - name: "1h"
+      title: "1 hour"
+    - name: "4h"
+      title: "4 hours"
+    - name: "8h"
+      title: "8 hours"
+    - name: "12h"
+      title: "12 hours"
+    - name: "24h"
+      title: "24 hours"
+    - name: "2d"
+      title: "2 days"
+    - name: "7d"
+      title: "7 days"
+    - name: "14d"
+      title: "14 days"
+    - name: "30d"
+      title: "30 days"
     short: Refresh token expiration
     hint: How long a refresh token stays valid before a new sign-in is needed.
     default: 24h
@@ -2018,6 +2127,7 @@
     type: string
     allowed: a valid issuer string
     short: Access token issuer
+    hint: The name written in each token as its issuer, checked when a token is used.
     default: ansibleforms
     version: 5.0.8
     description: |
@@ -2047,6 +2157,7 @@
     type: string
     allowed: a valid directory path
     short: Vars files folder
+    hint: "The folder the relative paths of a form's varsFiles start from."
     default: "%PERSISTENT_FOLDER%/vars"
     version: 6.1.0
     description: |
@@ -2233,8 +2344,8 @@
     type: number
     allowed: a positive number
     default: 5
-    short: AWX silence before a job is given up (minutes)
-    hint: Read by the controller node or worker following the job.
+    short: AWX contact time limit (minutes)
+    hint: A job whose AWX does not answer for this long is given up; it may still run there.
     description: |
       While an AWX job runs, the app asks AWX for its status and output every second. When AWX
       does not answer (a network blip, a restart, a busy controller) it tries again with a
@@ -2246,6 +2357,7 @@
     version: 5.0.9
     allowed: a relative url path
     short: AWX API prefix
+    hint: Added to the address of an AWX runner that has no API path of its own.
     default: /api/v2
     description: |
       The prefix of the AWX / AAP API on the runners of type awx, typically `/api/v2`.
@@ -2256,8 +2368,8 @@
     version: 7.9.1
     allowed: 1 to 300
     default: 15
-    short: Longest wait between polls of an AWX workflow
-    hint: "1 polls every second, as before 7.9.1."
+    short: AWX workflow poll interval limit (seconds)
+    hint: The longest wait between two checks of a running AWX workflow without news.
     description: |
       A running AWX / AAP workflow is polled every second while its nodes change, and less often
       while none does: the wait grows up to this many seconds, and drops back to one second as soon

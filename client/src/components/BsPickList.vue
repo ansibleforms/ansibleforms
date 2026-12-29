@@ -19,14 +19,16 @@
 /*           they are (password|secret), the last one staying (an */
 /*           empty one is the default again) ; words, as pattern, */
 /*           each matching as a word of its own ; list, the names */
-/*           with commas between                                  */
+/*           with commas between ; paths, paths with colons       */
 /*      empty: String - what a list with none is : all, none      */
+/*      none: Array - the values that mean none (0), the first    */
+/*           the one written                                      */
 /*  @model: the value ('' : all, none, or the names with commas)  */
 /*                                                                */
 /******************************************************************/
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { listOf, partOfText, partsOf, pickedOf, textOfPart, valueOfPicked } from '@/lib/pickList';
+import { ownList, pickedOf, valueOfPicked } from '@/lib/pickList';
 
 const props = defineProps({
   options: { type: Array, required: true },
@@ -36,22 +38,20 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   own: { type: String, default: '' },
   empty: { type: String, default: 'none' },
+  none: { type: Array, default: () => [] },
 });
 const model = defineModel({ type: String, default: '' });
 
 const { t } = useI18n();
 
-// the names are the alternatives of a regular expression
-const pattern = computed(() => ['pattern', 'words'].includes(props.own));
-const picked = computed(() => {
-  if (pattern.value) return partsOf(model.value);
-  return props.own ? listOf(model.value) : pickedOf(model.value, props.options);
-});
+// a list of one's own : how it is read and written
+const list = computed(() => (props.own ? ownList(props.own, props.none) : null));
+const picked = computed(() => (list.value ? list.value.read(model.value) : pickedOf(model.value, props.options)));
 const all = computed(() => !props.own && props.options.every((o) => picked.value.includes(o)));
 // one written by hand is offered too, so it can be unticked
 const offered = computed(() => [...new Set([...props.options, ...picked.value])]);
 // a name as it is shown, without what its pattern adds
-const shown = (name) => (pattern.value ? textOfPart(name, props.own === 'words') : name);
+const shown = (name) => (list.value ? list.value.shown(name) : name);
 const text = computed(() => {
   if (all.value) return t('settings.settingsPage.pickAll');
   if (props.own && !picked.value.length && props.empty === 'all') return t('settings.settingsPage.pickAll');
@@ -79,19 +79,8 @@ const typed = ref('');
 function add() {
   const text = typed.value.trim();
   if (!text) return;
-  const added = pattern.value ? [partOfText(text, props.own === 'words')] : listOf(text);
-  write([...new Set([...picked.value, ...added])]);
+  model.value = list.value.write([...new Set([...picked.value, ...list.value.typed(text)])]);
   typed.value = '';
-}
-
-/**
- * Writes one's own names as the value.
- *
- * Args:
- *   names (string[]): the names.
- */
-function write(names) {
-  model.value = names.join(pattern.value ? '|' : ',');
 }
 
 /**
@@ -101,7 +90,7 @@ function write(names) {
  *   name (string): the name.
  */
 function remove(name) {
-  write(picked.value.filter((o) => o !== name));
+  model.value = list.value.write(picked.value.filter((o) => o !== name));
 }
 </script>
 <template>
@@ -159,7 +148,7 @@ function remove(name) {
               class="btn btn-link p-0 text-danger"
               :title="t('common.remove')"
               :aria-label="`${t('common.remove')} ${shown(name)}`"
-              :disabled="pattern && picked.length === 1"
+              :disabled="list.keepsOne && picked.length === 1"
               @click="remove(name)"
             >
               <FaIcon icon="times" />
