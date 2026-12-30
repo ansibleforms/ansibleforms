@@ -13,6 +13,7 @@ import { workflowCredentials } from '../../models/workflowRun.js';
 import { isAdminRequest } from '../../lib/adminGrants.js';
 import { mayMakeBuilderCredential } from '../../lib/builderRights.js';
 import { SECRET_MASK, masked, isMasked } from '../../lib/secretMask.js';
+import { inputMap, showInputs } from '../../lib/credentialInputs.js';
 import RepoObjects from '../../lib/repoObjects/index.js';
 import Audit from '../../models/audit.model.js';
 import { writeSecret } from '../../secrets/providers/index.js';
@@ -289,6 +290,20 @@ async function assertUnused(req, name) {
 function dropSecretOnRetarget(req, before) {
   if (isAdminRequest(req) || !before || !req.body) return;
   const body = req.body;
+  // a custom one's plain values may be where its secrets go (a host, a url) : one changed leaves the
+  // secret values not typed again behind
+  if (before.credential_type === 'custom') {
+    if (body.inputs === undefined) return;
+    const now = inputMap(body.inputs);
+    const was = inputMap(before.inputs);
+    const secrets = inputMap(before.secret_inputs);
+    // a value sent masked is a secret one as it was, no change
+    const moved = [...new Set([...Object.keys(now), ...Object.keys(was)])].some((k) => k in now && !isMasked(now[k]) && !(k in secrets) && String(now[k] ?? '') !== String(was[k] ?? ''));
+    if (!moved) return;
+    const typed = inputMap(body.secret_inputs);
+    body.secret_inputs = Object.fromEntries(Object.keys({ ...secrets, ...typed }).map((k) => [k, typed[k] && !isMasked(typed[k]) ? typed[k] : null]));
+    return;
+  }
   if (!CredentialModel.targetChanged(before, body)) return;
   // a password typed again is the user's own choice to send there ; the mask or nothing is not
   const typed = typeof body.password === 'string' && body.password !== '' && !isMasked(body.password);
@@ -342,7 +357,7 @@ const credentialController = {
         // its client key (a CyberArk one's, an SSH one's private key) and the key's passphrase too
         if (credential && credential.client_key) credential.client_key = SECRET_MASK;
         if (credential && credential.key_passphrase) credential.key_passphrase = SECRET_MASK;
-        res.json(RestResult.single(credential));
+        res.json(RestResult.single(showInputs(credential)));
       } else {
         // how many records use each (used_by_count), as its Used by tab lists them ; a count that
         // cannot be read leaves the list as it is
@@ -365,7 +380,8 @@ const credentialController = {
           logger.debug(`The workflows are left out of the credentials' Used by count: ${err?.message || err}`);
         }
         const credentials = (await CredentialModel.findAll()).map((c) => ({
-          ...c,
+          // a custom one's values, its secret ones masked
+          ...showInputs(c),
           // Mask passwords before returning to API
           password: masked(c.password),
           client_key: masked(c.client_key),
@@ -412,7 +428,7 @@ const credentialController = {
       credential.password = SECRET_MASK;
       if (credential.client_key) credential.client_key = SECRET_MASK;
       if (credential.key_passphrase) credential.key_passphrase = SECRET_MASK;
-      res.json(RestResult.single(credential));
+      res.json(RestResult.single(showInputs(credential)));
     } catch (err) {
       Errors.ReturnError(res, publicError(req, err));
     }

@@ -47,6 +47,13 @@ Middleware.checkSettingsMiddleware = permissionGuard(u => u.options.showSettings
 // applies at once, without signing in again) and the user's own showDesigner option
 Middleware.checkDesignerMiddleware = permissionGuard(u => appConfig.showDesigner && u.options.showDesigner, 'errors.noDesignerAccess')
 
+// the credential types : defined in the designer, read as well by who manages the credentials made
+// from them (Settings > Access > Credentials)
+Middleware.checkCredentialTypesMiddleware = permissionGuard(
+  u => (appConfig.showDesigner && u.options.showDesigner) || u.options.showSettings || u.options.showConnectionsSettings,
+  'errors.noDesignerAccess',
+)
+
 // the designer's files : each kind written (saved, new, removed, pushed) only with its own role
 // option ; read by every designer (a form or a workflow picks one)
 // a Map, not an object : the kind comes from the url, and an object would also answer for

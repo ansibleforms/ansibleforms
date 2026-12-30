@@ -93,6 +93,7 @@ import configSeedRoutesv2 from "./routes/v2/configseed.routes.js";
 import formsReposRoutes from "./routes/v2/forms-repos.routes.js";
 import projectFilesRoutes from "./routes/v2/projectFiles.routes.js";
 import eeImageRoutes from "./routes/v2/eeImage.routes.js";
+import credentialTypeRoutes from "./routes/v2/credentialType.routes.js";
 import mcpRoutes from "./mcp/router.js";
 
 // __dirname and __filename setup for ES modules
@@ -330,6 +331,8 @@ const load = async (app) => {
   app.use(`/api/v2/forms-repos`, cors(), authobj, Middleware.checkDesignerMiddleware, formsReposRoutes);
   // the designer's playbooks and vars files (their folder, or their repository)
   app.use(`/api/v2/files`, cors(), authobj, Middleware.checkDesignerMiddleware, projectFilesRoutes);
+  // the Designer's credential types (lib/credentialTypes.js)
+  app.use(`/api/v2/credential-types`, cors(), authobj, Middleware.checkCredentialTypesMiddleware, credentialTypeRoutes);
   // the Designer's EE images (lib/eeImages.js)
   app.use(`/api/v2/ee-images`, cors(), authobj, Middleware.checkDesignerMiddleware, eeImageRoutes);
   // its path before 7.10.0, kept for the API's callers until 8.0

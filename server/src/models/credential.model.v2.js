@@ -11,6 +11,9 @@ import { isMasked } from '../lib/secretMask.js';
 import { certificateProblem } from '../lib/microsoftMail.js';
 import { currentScope, assertCredentialAllowed, assertSecretStoreAllowed } from "../lib/resourceScope.js";
 import { assertEnabled } from "../lib/enabledRecords.js";
+import { fieldValue, valuesOf } from "../lib/credentialTypeDefs.js";
+import { inputMap, inputText } from "../lib/credentialInputs.js";
+import { keepCustom, injectInto } from "../lib/credentialInjections.js";
 
 // a header's name
 const HEADER = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
@@ -52,9 +55,11 @@ class CredentialModel extends CrudModel {
   // models/registry.model.js) pushes and pulls with (a user and its token or password), its
   // address the Registry's ; signing_key : the cosign key a builder signs an
   // EE image with (client_key) and its password (key_passphrase) ; tracing : a trace collector's
-  // token (its password), the header that carries it (token_header) and its user, if it has one
+  // token (its password), the header that carries it (token_header) and its user, if it has one ;
+  // custom : one of a credential type of the Designer (custom_type, lib/credentialTypes.js), its
+  // values those of the type's fields (inputs, and the secret ones in secret_inputs)
   static TYPES = ['userpass', 'ssh', 'git', 'api', 'database', 'cyberark', 'smtp', 'ldap', 'entraid', 'oidc',
-    'rte', 'awx', 'aap', 'ascender', 'semaphore', 'rundeck', 'jenkins', 'vault', 'registry', 'signing_key', 'tracing'];
+    'rte', 'awx', 'aap', 'ascender', 'semaphore', 'rundeck', 'jenkins', 'vault', 'registry', 'signing_key', 'tracing', 'custom'];
 
   /**
    * Keeps a credential's type and its is_database flag in step : the type sets the flag, and
@@ -686,6 +691,7 @@ class CredentialModel extends CrudModel {
       await this.prepareUpdate(copy, id, opts);
     }
     this.assertValidCronFields(this.modelName, copy);
+    await this.prepareCustom(copy, creating ? null : id, opts);
     // step 2 : its name, unique in the table (the database refuses a second one on the write)
     if (copy.name === undefined || copy.name === null) return;
     const table = this.getConfig(this.modelName).table;
@@ -695,13 +701,117 @@ class CredentialModel extends CrudModel {
     }
   }
 
+  /**
+   * Checks a custom credential's type and values, and gives them the shape they are stored in :
+   * inputs (the plain values) and secret_inputs (the secret ones, encrypted by the crud model), JSON
+   * maps by the fields of its type. A secret value stays one, even when the type no longer marks its
+   * field secret : it is never shown by the API. A credential of another type keeps none of them.
+   *
+   * On an update the values not sent stay ; a secret one sent masked or empty stays too, and null
+   * removes it. The config seed and a repository say all the values of the map they give.
+   *
+   * Args:
+   *   data (object): the record written (changed in place).
+   *   id (number|string|null): the credential's id on an update, null on a create.
+   *   opts (object): { fromSeed:true } for the config seed, { fromRepo:true } for a repository's file.
+   *
+   * Returns:
+   *   Promise<object>: the record.
+   *
+   * Raises:
+   *   BadRequestError: no type, one that does not exist or changes, a value of no field of it or that
+   *     its field does not take, a required one missing, a secret one written plain in a repository.
+   */
+  static async prepareCustom(data, id, opts = {}) {
+    const FIELDS = ['custom_type', 'inputs', 'secret_inputs'];
+    const declared = !!(opts.fromSeed || opts.fromRepo);
+    const sent = FIELDS.some((f) => data[f] !== undefined);
+    const typed = data.credential_type !== undefined && data.credential_type !== null && data.credential_type !== '';
+    if (!sent && data.credential_type !== 'custom') return data;
+    // step 1 : of another type, none of them
+    const updating = id !== null && id !== undefined;
+    const stored = updating ? await this.findById(id) : null;
+    if ((typed ? data.credential_type : stored?.credential_type) !== 'custom') {
+      for (const f of FIELDS) {
+        if (stored?.[f]) data[f] = null;
+        else delete data[f];
+      }
+      return data;
+    }
+    // it reads no secret store : its values are its own
+    for (const f of ['secret_store', 'secret_ref', 'vault_path']) if (data[f]) throw new Errors.BadRequestError('A custom credential keeps its own values: it reads no secret store');
+    // step 2 : its type, which stays the one it was made from
+    const before = stored?.credential_type === 'custom' ? stored : null;
+    const name = String(data.custom_type ?? before?.custom_type ?? '').trim();
+    if (!name) throw new Errors.BadRequestError('A custom credential needs its credential type (custom_type)');
+    if (before?.custom_type && before.custom_type !== name && !declared) {
+      throw new Errors.BadRequestError(`A credential keeps the type it was made as: '${before.name}' is ${before.custom_type}. Make a new credential for another type`);
+    }
+    data.custom_type = name;
+    if (before && data.inputs === undefined && data.secret_inputs === undefined) return data;
+    let type;
+    try {
+      const { definitionOf } = await import('../lib/credentialTypes.js');
+      type = await definitionOf(name);
+    } catch (err) {
+      // the seed runs before the repositories are cloned on a new install : taken as it says
+      if (!opts.fromSeed) throw err instanceof Errors.NotFoundError ? new Errors.BadRequestError(err.message) : err;
+      logger.warning(`Credential '${data.name || before?.name || ''}': ${err.message}. Its values are stored unchecked`);
+    }
+    // step 3 : its values, as sent over those it has
+    const plainSent = inputMap(data.inputs);
+    const secretSent = inputMap(data.secret_inputs);
+    const sameType = before?.custom_type === name;
+    const kept = (field) => (sameType && !(declared && data[field] !== undefined) ? inputMap(before[field]) : {});
+    const plainKept = kept('inputs');
+    const secretKept = kept('secret_inputs');
+    if (!type) {
+      // unchecked (the seed's) : each where the seed puts it
+      if (data.inputs !== undefined) data.inputs = inputText(plainSent);
+      if (data.secret_inputs !== undefined) data.secret_inputs = inputText(secretSent);
+      return data;
+    }
+    const known = new Set(type.inputs.fields.map((f) => f.id));
+    const unknown = [...Object.keys(plainSent), ...Object.keys(secretSent)].find((k) => !known.has(k));
+    if (unknown !== undefined) throw new Errors.BadRequestError(`'${unknown}' is no field of the credential type '${name}'`);
+    const plain = {};
+    const secret = {};
+    const has = (map, key) => Object.prototype.hasOwnProperty.call(map, key);
+    for (const field of type.inputs.fields) {
+      const given = has(secretSent, field.id) ? secretSent[field.id] : plainSent[field.id];
+      if (opts.fromRepo && field.secret && has(plainSent, field.id)) {
+        throw new Errors.BadRequestError(`'${field.id}' is a secret: give it in secret_inputs, as an \${ENV} reference`);
+      }
+      const wasSecret = has(secretKept, field.id);
+      // null : removed ; not sent, or a secret one sent masked or empty : as it was
+      if (given === null) continue;
+      if (given === undefined || isMasked(given) || (given === '' && (wasSecret || field.secret))) {
+        if (wasSecret) secret[field.id] = secretKept[field.id];
+        else if (has(plainKept, field.id)) (field.secret ? secret : plain)[field.id] = plainKept[field.id];
+        continue;
+      }
+      const value = fieldValue(field, given);
+      if (value !== undefined) (field.secret || has(secretSent, field.id) ? secret : plain)[field.id] = value;
+    }
+    // step 4 : those the type needs ; a file may leave a secret out, typed in the app then
+    const missing = (type.inputs.required || []).find((r) => {
+      const field = type.inputs.fields.find((f) => f.id === r);
+      return plain[r] === undefined && secret[r] === undefined && field.default === undefined && !(declared && field.secret);
+    });
+    if (missing) throw new Errors.BadRequestError(`'${type.inputs.fields.find((f) => f.id === missing).label}' is required by the credential type '${name}'`);
+    data.inputs = inputText(plain);
+    data.secret_inputs = inputText(secret);
+    return data;
+  }
+
   // opts carries { fromSeed:true } for the declarative config seed only
   static async create(data, opts = {}) {
-    return super.create(this.modelName, this.prepareCreate(data, opts), opts);
+    return super.create(this.modelName, await this.prepareCustom(this.prepareCreate(data, opts), null, opts), opts);
   }
 
   static async update(data, id, opts = {}) {
-    return super.update(this.modelName, await this.prepareUpdate(data, id, opts), id, opts);
+    const record = await this.prepareUpdate(data, id, opts);
+    return super.update(this.modelName, await this.prepareCustom(record, id, opts), id, opts);
   }
 
   static async delete(id, opts = {}) {
@@ -833,6 +943,8 @@ class CredentialModel extends CrudModel {
     assertCredentialAllowed(name);
     const cached = await super.findByName(this.modelName, name);
     if (!cached) return cached;
+    // one of a type of the Designer keeps its own values : it reads no secret store
+    if (cached.credential_type === 'custom') return { ...cached };
     const result = { ...cached };
     const source = secretSource(result);
     if (source) await overlaySecret(result, source, !!result.is_database);
@@ -859,6 +971,8 @@ class CredentialModel extends CrudModel {
     // one turned off is resolved for no use : the job, the query or the sign-in says it is disabled
     assertEnabled("credential", row);
     const result = { ...row };
+    // one of a type of the Designer : the values of its type's fields
+    if (row.credential_type === 'custom') return this.resolveCustom(row);
     // the flag is the app's own : it never reaches a playbook nor a connection
     delete result.enabled;
     const isDatabase = !!result.is_database;
@@ -888,6 +1002,31 @@ class CredentialModel extends CrudModel {
     // never reach a playbook
     overlaySshKey(result);
     return result;
+  }
+
+  /**
+   * A custom credential resolved for use : its name and the values of its type's fields (a field not
+   * given its default). What its type injects in a job is kept beside it (lib/credentialInjections.js).
+   *
+   * Args:
+   *   row (object): its row, its secret values still encrypted.
+   *
+   * Returns:
+   *   Promise<object>: { name, <field>: value }.
+   *
+   * Raises:
+   *   NotFoundError, BadRequestError: its type is gone, or not valid.
+   *   Error: its secret values do not open (another encryption secret).
+   */
+  static async resolveCustom(row) {
+    const { definitionOf } = await import('../lib/credentialTypes.js');
+    const type = await definitionOf(row.custom_type);
+    const secret = inputMap(row.secret_inputs ? crypto.decrypt(row.secret_inputs) : null);
+    const values = valuesOf(type, { ...inputMap(row.inputs), ...secret });
+    const result = { name: row.name, ...values };
+    // the values its output must not show : those stored as secrets, and those the type says are
+    const secrets = type.inputs.fields.filter((f) => f.secret || f.id in secret).map((f) => String(values[f.id] ?? '')).filter(Boolean);
+    return keepCustom(result, { type, values, secrets });
   }
 
   /**
@@ -991,6 +1130,9 @@ class CredentialModel extends CrudModel {
   // A form's credential map, { extravarKey: "name[,fallback]" | "__self__" } ->
   // { extravarKey: credential }. A credential that cannot be resolved is logged and left
   // out : the playbook runs without that extra var, as it did before 6.3.
+  // Those of a credential type of the Designer also give the extra vars their type injects, a key of
+  // the map winning over one of the same name ; their environment variables and files are the
+  // runner's to give (lib/credentialInjections.js injectionOf).
   static async resolveCredentialMap(spec, selfConfig = dbConfig) {
     const credentials = {};
     for (const [key, value] of Object.entries(spec || {})) {
@@ -1017,7 +1159,7 @@ class CredentialModel extends CrudModel {
         logger.error(`Cannot resolve credential '${key}': ${err.message || err}`);
       }
     }
-    return credentials;
+    return injectInto(credentials);
   }
 }
 
@@ -1043,7 +1185,7 @@ function assertInlineAllowed(spec, inline, scope = currentScope()) {
 // an SSO credential its tenant (Entra ID) or issuer (Open ID) and its redirect URL too
 // and its type, its client key and the key's passphrase : an SSH one's private key
 // (overlaySshKey), never a CyberArk one's client key
-const ROW_COLUMNS = "SELECT host,port,db_name,name,enabled,user,password,secure,db_type,is_database,vault_path,secret_store,secret_ref,tenant_id,issuer,redirect_uri,token_header,credential_type,client_key,key_passphrase FROM AnsibleForms.`credentials`";
+const ROW_COLUMNS = "SELECT host,port,db_name,name,enabled,user,password,secure,db_type,is_database,vault_path,secret_store,secret_ref,tenant_id,issuer,redirect_uri,token_header,credential_type,client_key,key_passphrase,custom_type,inputs,secret_inputs FROM AnsibleForms.`credentials`";
 // a credential by its exact name : names are unique, so one row at most
 const EXACT_SQL = `${ROW_COLUMNS} WHERE name = ?`;
 // a credential by a pattern, matched against the whole name (wholeName), the lowest id first

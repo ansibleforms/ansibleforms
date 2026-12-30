@@ -29,6 +29,7 @@ import { createOutputBatcher } from "../lib/outputBatcher.js";
 import { resolveInventory } from "../lib/inventories.js";
 import { createEventTail } from "./events.js";
 import { prepareSshKey } from "./sshKey.js";
+import { makeInjections } from "./injectors.js";
 import { ATTENTION_KEY, takeStatusFile } from "../lib/jobAttention.js";
 import { isLiteralHost, limitFileContent } from "../lib/failedHosts.js";
 
@@ -712,7 +713,8 @@ export function markUnsafe(value) {
  *
  * Args:
  *   ev (object): the job's extravars.
- *   secrets (object): the job's secrets as the app resolved them : { credentials, ansible, vault }.
+ *   secrets (object): the job's secrets as the app resolved them : { credentials, ansible, vault,
+ *     mask, inject }.
  *   jobid (number): the job.
  *   counter (number): the last output order of the job.
  *   resume (object|null): a resumable playbook that starts again from its checkpoints : { startAt,
@@ -735,6 +737,8 @@ async function launchPlaybook(ev, secrets, jobid, counter, resume = null) {
   var vaultCredentials = extravars?.__vaultCredentials__ || "";
   var playbookSubPath = extravars?.__playbookSubPath__ || "";
   var playbookRepository = extravars?.__playbookRepository__ || "";
+  // the custom credentials' secret values, whose names say nothing, hidden from the output
+  if (secrets.mask?.length) registerJobSecrets(jobid, secrets.mask);
   // merge credentials now
   const merged = { ...extravars, ...credentials };
   // define hiddenExtravars
@@ -807,6 +811,9 @@ async function launchPlaybook(ev, secrets, jobid, counter, resume = null) {
   try {
     controlPathDir = makeControlPathDir(jobid);
     jobFolder = makeJobFolder(jobid);
+    // the files and the environment variables of its custom credentials, the files in its own folder
+    const injected = makeInjections(secrets.inject, jobFolder);
+    Object.assign(merged, injected.vars);
     if (sshKey) {
       try {
         const ready = await prepareSshKey(jobid, sshKey.key, sshKey.passphrase);
@@ -871,7 +878,8 @@ async function launchPlaybook(ev, secrets, jobid, counter, resume = null) {
       limitContent: rerun ? limitFileContent(rerun.hosts, rerun.within) : "",
       // the job's ssh-agent (SSH_AUTH_SOCK), when its private key has a passphrase, and the
       // job's own folder for its ssh connections (ANSIBLE_SSH_CONTROL_PATH_DIR)
-      env: { ...keyEnv, ANSIBLE_SSH_CONTROL_PATH_DIR: controlPathDir },
+      // and what its custom credentials add (rte/injectors.js), never over the app's own
+      env: { ...injected.env, ...keyEnv, ANSIBLE_SSH_CONTROL_PATH_DIR: controlPathDir },
       // what set_stats gathers : written there by the artifacts plugin, stored on the job
       // (a private folder made when the playbook starts : makeArtifactsFile)
       artifactsFile: path.join(os.tmpdir(), `af_artifacts_${jobid}.json`),

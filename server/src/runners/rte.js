@@ -21,7 +21,7 @@ import { getHttpsAgent, jobStatus, failRteJob, abortWhileWaiting, sayWaitingForS
 // the hub (rteHub.js imports the runner model, which imports this : loaded when used)
 const isSocket = (runner) => SOCKET_MODES.includes(runner?.rte_mode);
 const hub = () => import("./rteHub.js");
-import { resolveJobSecrets, withPasswords } from "../lib/jobSecrets.js";
+import { resolveJobSecrets, withPasswords, assertInjects } from "../lib/jobSecrets.js";
 import { openPasswords } from "../lib/jobPasswords.js";
 import { sealJobSecrets } from "../lib/sealedSecrets.js";
 import { markJob } from "../lib/tracing.js";
@@ -288,8 +288,13 @@ export default {
       // output itself, whatever its release : it hides every credential value whose name says it
       // is a secret, so the passwords go under such a name too, and it needs no update for them
       const { passwords, secrets } = openPasswords(extravars);
-      const toMask = secrets.length ? { [PASSWORDS_TO_MASK]: secrets } : {};
-      sealed = sealJobSecrets(withPasswords(await resolveJobSecrets(extravars, creds), { ...passwords, ...toMask }), runner.token, jobId);
+      const resolved = await resolveJobSecrets(extravars, creds);
+      // its custom credentials' variables and files : only a runner that says it makes them
+      if (resolved.inject) assertInjects(resolved, (await rte.http.get("/health")).data?.capabilities, runner.name);
+      // and the custom credentials' secret values, whose names say nothing
+      const hidden = [...secrets, ...(resolved.mask || [])];
+      const toMask = hidden.length ? { [PASSWORDS_TO_MASK]: hidden } : {};
+      sealed = sealJobSecrets(withPasswords(resolved, { ...passwords, ...toMask }), runner.token, jobId);
     } catch (err) {
       return failJob(jobId, `could not prepare the job's credentials for the runner: ${err.message}`);
     }

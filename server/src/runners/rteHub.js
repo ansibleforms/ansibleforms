@@ -25,7 +25,7 @@ import { appVersion } from "../lib/version.js";
 import { safeParse } from "../lib/safejson.js";
 import { safeEqual } from "../lib/safeEqual.js";
 import { compileTrustProxy } from "../lib/trustProxy.js";
-import { resolveJobSecrets, withPasswords } from "../lib/jobSecrets.js";
+import { resolveJobSecrets, withPasswords, assertInjects } from "../lib/jobSecrets.js";
 import { openPasswords } from "../lib/jobPasswords.js";
 import { sealJobSecrets, openJobSecrets } from "../lib/sealedSecrets.js";
 import JobEvent from "../models/jobEvent.model.js";
@@ -1364,6 +1364,8 @@ export async function runMessage(jobId, entry) {
   const extravars = safeParse(rows[0].extravars, {}, `job.extravars id=${jobId}`);
   const creds = safeParse(rows[0].credentials, {}, `job.credentials id=${jobId}`);
   const secrets = await resolveJobSecrets(extravars, creds);
+  // its custom credentials' variables and files : only a runner that says it makes them
+  assertInjects(secrets, entry.hello?.capabilities, entry.runner.name);
   // the job's password fields, encrypted in its extravars : opened here, sent with the secrets
   const opened = openPasswords(extravars);
   // the image it runs in, for a runner that runs each job in a container of its own, with the
