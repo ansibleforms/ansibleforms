@@ -29,6 +29,7 @@ import { playbookEnv } from '../lib/playbookEnv.js';
 import { runJq } from "../lib/jq.js";
 import appConfig from "../../config/app.config.js";
 import { assertEnabled } from "../lib/enabledRecords.js";
+import { readableFile } from "../lib/readableFile.js";
 
 // The jq definitions (jq.definitions + jq.custom.definitions) are prefixed by
 // runJq (lib/jq.js), joined with newlines so a '#' comment in the custom file cannot
@@ -179,7 +180,7 @@ const fnReadJsonFile = async function(path,jqe=null) {
   if(!path)return undefined
   let result
   try{
-    let rawdata = fs.readFileSync(path,'utf8');
+    let rawdata = fs.readFileSync(readableFile(path),'utf8');
     result = JSON.parse(rawdata)
     if(jqe){
       result=await runJq(jqe, result)
@@ -194,7 +195,7 @@ const fnReadYamlFile = async function(path,jqe=null) {
   if(!path)return undefined
   let result
   try{
-    let rawdata = fs.readFileSync(path,'utf8');
+    let rawdata = fs.readFileSync(readableFile(path),'utf8');
     result = yaml.parse(rawdata)
     if(jqe){
       result=await runJq(jqe, result)

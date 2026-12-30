@@ -23,6 +23,7 @@ import AJVErrorParser from './ajvErrorParser.model.js';
 import Repo, { repoFolder } from "./repo.model.js";
 import { findOwner, formsSkipTest, realPathOf } from "../lib/repoObjects/ownedPaths.js";
 import { isInside } from "../lib/projectFiles.js";
+import { readableFile } from "../lib/readableFile.js";
 import { approvalProblems } from "../lib/approvalStages.js";
 import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources, seedKeyFiles } from "../lib/configKeys.js";
 import { updateMapFile, savedYamlText, withoutSaveMarker } from "../lib/repoObjects/yamlFile.js";
@@ -594,7 +595,8 @@ async function loadVarsFiles(varsFiles) {
     try {
       logger.debug(`Loading varsFile: ${varsFile} (resolved to ${absPath})`);
 
-      const rawData = fs.readFileSync(absPath, 'utf8');
+      // (a link to a file holding the server's own secrets is refused : lib/readableFile.js)
+      const rawData = fs.readFileSync(readableFile(absPath), 'utf8');
       const data = yaml.parse(rawData);
 
       // Validate that the file contains a dict/object
