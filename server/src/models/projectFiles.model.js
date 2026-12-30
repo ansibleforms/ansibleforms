@@ -33,7 +33,7 @@ import { FILE_KINDS, MAX_FILE_BYTES, MAX_LISTED_FILES, safeRelativePath, isInsid
 import { ownerTest, assertNotOwned, assertContentNotOwned } from "../lib/repoObjects/ownedPaths.js";
 import Form from "./form.model.js";
 import { gitVersions, gitVersion, keepSnapshot, snapshotVersions, snapshotVersion } from "../lib/fileVersions.js";
-import { YAML_FILE, savedYamlText } from "../lib/repoObjects/yamlFile.js";
+import { YAML_FILE, savedYamlText, isRepositoryFile } from "../lib/repoObjects/yamlFile.js";
 
 const ProjectFiles = {};
 
@@ -117,12 +117,33 @@ function rootIn(roots, rel) {
 }
 
 /**
+ * Whether a path of a kind's folder leads where the designer may go, its links followed : in a
+ * repository, to a file of its own checkout, the folder itself too (its vars or its playbooks
+ * folder may be a link, made by whoever pushes to it) ; in a local folder, inside it, wherever the
+ * operator put that folder.
+ *
+ * Args:
+ *   root (string): the kind's folder.
+ *   repository (string|null): the repository it is in ; null for a local folder.
+ *   abs (string): the path, the folder itself by default.
+ *
+ * Returns:
+ *   boolean: true when it does ; true as well while the folder is not there (nothing to follow).
+ */
+function isReachable(root, repository, abs = root) {
+  const base = repository ? Repo.checkoutOf(repository) : root;
+  if (!fs.existsSync(base)) return true;
+  return isRepositoryFile(base, root) && isRepositoryFile(base, abs);
+}
+
+/**
  * The absolute path of a file of a kind, refused when it would leave its folder (a '..' or a
- * link pointing out of it).
+ * link pointing out of it, or into a .git folder : isReachable).
  *
  * Args:
  *   root (string): the kind's folder.
  *   rel (string): the file's path, relative to it.
+ *   repository (string|null): the repository the folder is in ; null for a local one.
  *
  * Returns:
  *   object: { rel (normalized), abs (absolute) }.
@@ -130,7 +151,7 @@ function rootIn(roots, rel) {
  * Raises:
  *   BadRequestError: the path is not valid, or leads out of the folder.
  */
-async function resolveIn(root, rel) {
+async function resolveIn(root, rel, repository) {
   let safe;
   try {
     safe = safeRelativePath(rel);
@@ -139,14 +160,7 @@ async function resolveIn(root, rel) {
   }
   const abs = path.resolve(root, safe);
   if (!isInside(root, abs)) throw new Errors.BadRequestError(`'${rel}' is not a valid file path`);
-  // the deepest part that exists, as the disk resolves it (links followed), stays inside too
-  const realRoot = await fs.promises.realpath(root).catch(() => root);
-  let probe = abs;
-  while (probe !== root && !fs.existsSync(probe)) probe = path.dirname(probe);
-  if (probe !== root) {
-    const real = await fs.promises.realpath(probe);
-    if (real !== realRoot && !isInside(realRoot, real)) throw new Errors.BadRequestError(`'${rel}' is not a valid file path`);
-  }
+  if (!isReachable(root, repository, abs)) throw new Errors.BadRequestError(`'${rel}' is not a valid file path`);
   return { rel: safe, abs };
 }
 
@@ -191,8 +205,8 @@ ProjectFiles.absolutes = async function (kind, rels) {
  *   BadRequestError: the path names no root of the kind, is not valid, or leads out of it.
  */
 ProjectFiles.locate = async function (kind, rel) {
-  const { root, prefix, inner } = await rootOf(kind, rel);
-  const file = await resolveIn(root, inner);
+  const { root, repository, prefix, inner } = await rootOf(kind, rel);
+  const file = await resolveIn(root, inner, repository);
   return { abs: file.abs, name: shown(prefix, file.rel) };
 };
 
@@ -275,7 +289,9 @@ ProjectFiles.list = async function (kind) {
   let exists = false;
   const repositories = [];
   for (const r of roots) {
-    const here = fs.existsSync(r.root);
+    const reachable = isReachable(r.root, r.repository);
+    if (!reachable) logger.warning(`The ${kind} folder of repository '${r.repository}' is not listed: it is a link that leads out of it`);
+    const here = reachable && fs.existsSync(r.root);
     exists = exists || here;
     if (here) await walk(r.root, "", 0, r.prefix);
     if (r.repository) {
@@ -323,7 +339,7 @@ ProjectFiles.list = async function (kind) {
  */
 ProjectFiles.read = async function (kind, rel) {
   const { root, repository, prefix, inner } = await rootOf(kind, rel);
-  const file = await resolveIn(root, inner);
+  const file = await resolveIn(root, inner, repository);
   await assertNotOwned(repository, file.abs, shown(prefix, file.rel));
   const stat = await fs.promises.stat(file.abs).catch(() => null);
   if (!stat || !stat.isFile()) throw new Errors.NotFoundError(`File '${shown(prefix, file.rel)}' not found`);
@@ -357,7 +373,7 @@ ProjectFiles.read = async function (kind, rel) {
  */
 async function versionedFile(kind, rel) {
   const { root, repository, prefix, inner } = await rootOf(kind, rel);
-  const file = await resolveIn(root, inner);
+  const file = await resolveIn(root, inner, repository);
   const name = shown(prefix, file.rel);
   await assertNotOwned(repository, file.abs, name);
   const stat = await fs.promises.stat(file.abs).catch(() => null);
@@ -482,7 +498,7 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false, baseHa
   if (typeof content !== "string") throw new Errors.BadRequestError("The content must be text");
   if (Buffer.byteLength(content, "utf8") > MAX_FILE_BYTES) throw new Errors.BadRequestError("The content is too big to save here");
   const { root, repository, prefix, inner } = await rootOf(kind, rel);
-  const file = await resolveIn(root, inner);
+  const file = await resolveIn(root, inner, repository);
   const name = shown(prefix, file.rel);
   await assertNotOwned(repository, file.abs, name);
   await assertContentNotOwned(file.abs, content, name);
@@ -528,7 +544,7 @@ ProjectFiles.write = async function (kind, rel, content, onlyNew = false, baseHa
  */
 ProjectFiles.remove = async function (kind, rel, baseHash = undefined) {
   const { root, repository, prefix, inner } = await rootOf(kind, rel);
-  const file = await resolveIn(root, inner);
+  const file = await resolveIn(root, inner, repository);
   const name = shown(prefix, file.rel);
   await assertNotOwned(repository, file.abs, name);
   await assertNotFormsFile(file.abs, name);
@@ -587,6 +603,8 @@ ProjectFiles.adoptInventory = async function (local, repository) {
           const rel = path.relative(src, abs);
           const dest = path.join(repo.root, rel);
           if (!isInside(repo.root, dest) || rel.split(path.sep).includes(".git")) continue;
+          // a link of the repository there never takes the file out of it ; nothing is removed then
+          if (!isReachable(repo.root, repository, dest)) throw new Errors.BadRequestError(`'${rel}' leads out of repository '${repository}'`);
           await fs.promises.mkdir(path.dirname(dest), { recursive: true });
           await fs.promises.copyFile(abs, dest);
           files.push(rel.split(path.sep).join("/"));
@@ -722,7 +740,7 @@ async function localFilesIn(root, skip) {
 async function adoptFiles(kind, rel, repository, opts = {}) {
   const target = await adoptTargetOf(kind, repository);
   const localRoot = localFolderOf(kind);
-  const file = await resolveIn(localRoot, String(rel ?? ""));
+  const file = await resolveIn(localRoot, String(rel ?? ""), null);
   const stat = await fs.promises.lstat(file.abs).catch(() => null);
   if (!stat || !stat.isFile() || (opts.skip && opts.skip(file.abs))) throw new Errors.NotFoundError(`There is no local file '${file.rel}'`);
   // the one file of a workflow, every local file of the playbooks and the vars files
@@ -733,6 +751,7 @@ async function adoptFiles(kind, rel, repository, opts = {}) {
     for (const r of moving) {
       const dest = path.resolve(target, r);
       if (!isInside(target, dest) || r.split("/").includes(".git")) throw new Errors.BadRequestError(`'${r}' is not a valid file path`);
+      if (!isReachable(target, repository, dest)) throw new Errors.BadRequestError(`'${r}' leads out of repository '${repository}'`);
       if (fs.existsSync(dest)) throw new Errors.ConflictError(`Repository '${repository}' has a file '${r}' already`);
     }
     for (const r of moving) {
