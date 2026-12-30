@@ -5,8 +5,8 @@ import {
   checkDependencies,
   rootFieldName,
 } from './placeholders.js';
-import { SENTINELS, hasFixedValue, isEmptyValue } from './values.js';
-import { validateField } from './validate.js';
+import { SENTINELS, hasFixedValue, isEmptyValue, optionFlag } from './values.js';
+import { PLACEHOLDER_RE, validateField } from './validate.js';
 import { buildFormOutput, listMarkers, canonicalJson } from './output.js';
 
 /**
@@ -308,6 +308,48 @@ export async function resolveForm({
     }
   }
 
+  /**
+   * Refuses a choice the browser would not let anybody make : a radio value that is none of its
+   * `values`, an option its `disabledColumn` greys out, a value whose options did not load, so it
+   * could not be checked. The field is then invalid, and the form not complete. Nothing chosen
+   * passes, and so does the default the form's author wrote (the browser falls back to it when the
+   * options do not load) - one built from a placeholder can hold a caller's text, so it does not.
+   *
+   * Args:
+   *   f (object): the field (enum, query or radio).
+   *   s (object): its state, with its options.
+   *   patch (object): its outcome so far ; gets notInOptions or unverified, and a radio's value.
+   *   inputValue (any): the value the caller sent.
+   *   dflt (any): its default, resolved.
+   */
+  function checkChoice(f, s, patch, inputValue, dflt) {
+    if (!has(f.name) || isEmptyValue(inputValue, 'text')) return;
+    if (dflt !== undefined && !PLACEHOLDER_RE.test(JSON.stringify(f.default)) && canonicalJson(inputValue) === canonicalJson(dflt)) return;
+    if (patch.status === 'error') {
+      warnings.push(`'${f.name}': the given value could not be checked, its options did not load`);
+      patch.unverified = true;
+      return;
+    }
+    let picked = [].concat(patch.value);
+    if (f.type === 'radio') {
+      // a radio holds the value of one of its choices, a text or a { label, value } record
+      const valueOf = (o) => (o && typeof o === 'object' ? o.value : o);
+      const hit = s.options.find((o) => valueOf(o) === inputValue)
+        ?? s.options.find((o) => typeof inputValue !== 'object' && String(valueOf(o)) === String(inputValue));
+      if (hit === undefined) {
+        warnings.push(`'${f.name}': the given value is not one of the available options`);
+        patch.notInOptions = true;
+        return;
+      }
+      patch.value = valueOf(hit);
+      picked = [hit];
+    }
+    if (picked.some((o) => optionFlag(o, f.disabledColumn))) {
+      warnings.push(`'${f.name}': the given value is an option that cannot be picked`);
+      patch.notInOptions = true;
+    }
+  }
+
   function finish(f, patch) {
     const s = st[f.name];
     Object.assign(s, patch);
@@ -360,9 +402,10 @@ export async function resolveForm({
       if (value === undefined && f.type === 'checkbox') value = false;
       if (value === undefined && f.type === 'list') value = [];
       const patch = { status: 'resolved', value, source: has(f.name) ? 'input' : 'default' };
-      if (f.type === 'enum' && Array.isArray(f.values)) {
-        s.options = f.values;
-        applyChoice(f, s, patch, inputValue);
+      if (f.type === 'enum' || f.type === 'radio') {
+        s.options = Array.isArray(f.values) ? f.values : [];
+        if (f.type === 'enum') applyChoice(f, s, patch, inputValue);
+        checkChoice(f, s, patch, inputValue, dflt);
       }
       return finish(f, patch);
     }
@@ -385,10 +428,14 @@ export async function resolveForm({
     const src = await runSource(f);
     if (!src.ok && src.missing) {
       warnings.push(`'${f.name}' could not be evaluated: a field it refers to never produced a value (${src.missing.join(', ')})`);
-      return finish(f, { status: 'error', error: `unresolved placeholder(s): ${src.missing.join(', ')}`, value: fallback(), source: 'default' });
+      const patch = { status: 'error', error: `unresolved placeholder(s): ${src.missing.join(', ')}`, value: fallback(), source: 'default' };
+      if (OPTION_TYPES.includes(f.type)) checkChoice(f, s, patch, inputValue, dflt);
+      return finish(f, patch);
     }
     if (!src.ok) {
-      return finish(f, { status: 'error', error: src.error, value: fallback(), source: 'default' });
+      const patch = { status: 'error', error: src.error, value: fallback(), source: 'default' };
+      if (OPTION_TYPES.includes(f.type)) checkChoice(f, s, patch, inputValue, dflt);
+      return finish(f, patch);
     }
     const result = src.result;
 
@@ -410,6 +457,7 @@ export async function resolveForm({
       patch.value = optionValue();
       patch.source = has(f.name) ? 'input' : 'default';
       applyChoice(f, s, patch, inputValue);
+      checkChoice(f, s, patch, inputValue, dflt);
     }
     return finish(f, patch);
   }
@@ -575,6 +623,7 @@ export async function resolveForm({
       if (s.options.length > maxOptions) r.optionsTruncated = true;
     }
     if (s.notInOptions) r.notInOptions = true;
+    if (s.unverified) r.unverified = true;
     if (s.validationErrors?.length) r.validationErrors = s.validationErrors;
     if (s.rows?.length) r.rows = s.rows;
     if (s.error) r.error = s.error;
@@ -584,7 +633,7 @@ export async function resolveForm({
   const missing = out.filter((r) => r.needsInput).map((r) => r.name);
   // a required field that is simply empty is `missing` ; `invalid` is what a value breaks
   const invalid = out.filter((r) => r.visible
-    && (r.notInOptions || (r.validationErrors?.length && !r.needsInput) || r.rows?.length
+    && (r.notInOptions || r.unverified || (r.validationErrors?.length && !r.needsInput) || r.rows?.length
       || st[r.name]?.rowsRefused)).map((r) => r.name);
   const waiting = out.filter((r) => r.status === 'waiting').map((r) => r.name);
   const validationErrors = Object.fromEntries(out
