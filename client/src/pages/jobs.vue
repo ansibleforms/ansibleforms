@@ -325,8 +325,13 @@ const searched = ref(search.value.trim());
 let searchTimer = null;
 watch(search, (text) => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => (searched.value = text.trim()), text ? 300 : 0);
+  searchTimer = setTimeout(applySearch, text ? 300 : 0);
 });
+// what is typed, searched now
+function applySearch() {
+  clearTimeout(searchTimer);
+  searched.value = search.value.trim();
+}
 onBeforeUnmount(() => clearTimeout(searchTimer));
 const list = useJobsList({
   query: (offered) =>
@@ -853,8 +858,9 @@ async function refreshLive() {
     if (jobId.value) await loadOutput(jobId.value);
     return;
   }
-  // a read that fails : the next change, or the stream opening again, re-reads
-  await list.read().catch(() => {});
+  // after the read on its way, if any ; one that fails : the next change, or the stream opening again,
+  // re-reads
+  await list.refresh();
 }
 useLiveEvent('jobs', refreshLive);
 // download a job
@@ -1108,11 +1114,14 @@ watch(
 
 /**
  * Ticks every job of the list that can be ticked (canSelect), on all its pages, as the other tables'
- * Select all.
+ * Select all. A search still being typed is applied first, and an answer to another list than the one
+ * shown by then ticks nothing.
  */
 async function selectAll() {
   try {
-    selected.value = new Map((await list.readSelectable()).map((j) => [j.id, j]));
+    applySearch();
+    const jobs = await list.readSelectable();
+    if (jobs) selected.value = new Map(jobs.map((j) => [j.id, j]));
   } catch (err) {
     listFailed(err);
   }
@@ -2241,7 +2250,7 @@ onMounted(async () => {
             <span class="af-table-count">{{ jobsRange }}</span>
             <BsPagination
               v-if="jobsLoaded"
-              :dataList="list.indexes.value"
+              :total="list.total.value"
               :perPage="list.firstSize"
               :currentPage="list.page.value"
               :buttonsShown="7"

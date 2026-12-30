@@ -162,6 +162,12 @@ export function readJobsQuery(query = {}, now = new Date()) {
 
 // ─── the conditions ──────────────────────────────────────────────────────────
 
+// a text searched in an expression : the columns are utf8mb3, which an emoji typed cannot be compared
+// with, so the column's side is converted
+const holds = (sql) => `CONVERT(${sql} USING utf8mb4) LIKE ?`;
+// a number no bigger than the database takes, also once in the column's unit
+const within = (value) => Math.min(Number.MAX_VALUE, Math.max(-Number.MAX_VALUE, value));
+
 /**
  * A column's filter as conditions.
  *
@@ -185,7 +191,7 @@ function filterWhere(key, filter, ask, add) {
       else add('1=0');
     }
     const text = typeof filter.text === 'string' ? filter.text.trim() : '';
-    if (text) add(`${sql} LIKE ?`, ...vars, anywhere(text));
+    if (text) add(holds(sql), ...vars, anywhere(text));
     return;
   }
   const bounds = [
@@ -200,7 +206,7 @@ function filterWhere(key, filter, ask, add) {
     } else {
       const value = number(bound);
       const { sql, vars } = column.sort(ask);
-      if (value !== null) add(`${sql} ${than} ?`, ...vars, value * (column.factor || 1));
+      if (value !== null) add(`${sql} ${than} ?`, ...vars, within(value * (column.factor || 1)));
     }
   }
 }
@@ -216,7 +222,7 @@ function filterWhere(key, filter, ask, add) {
  *   object: { sql, vars } ; never without a search.
  */
 export function stepFound(ask, alias = '') {
-  return { sql: `(CAST(${alias}id AS CHAR) LIKE ? OR ${alias}target LIKE ?)`, vars: [anywhere(ask.search), anywhere(ask.search)] };
+  return { sql: `(CAST(${alias}id AS CHAR) LIKE ? OR ${holds(`${alias}target`)})`, vars: [anywhere(ask.search), anywhere(ask.search)] };
 }
 
 /**
@@ -252,7 +258,7 @@ export function jobsWhere(ask, { visibleSteps = { sql: '1=1', params: [] }, exce
         continue;
       }
       const text = COLUMNS.get(key).text(ask);
-      any.push(`${text.sql} LIKE ?`);
+      any.push(holds(text.sql));
       values.push(...text.vars, anywhere(ask.search));
     }
     const step = stepFound(ask, 'c.');

@@ -70,6 +70,19 @@ describe("the question", () => {
     complete(where);
   });
 
+  test("a text is searched as utf8mb4, so an emoji does not fail", () => {
+    const filters = JSON.stringify({ form: { text: "😀" } });
+    const { sql } = jobsWhere(readJobsQuery({ search: "😀", columns: "form,user,job_type", filters }));
+    // the steps' number is a text of its own ; every column's side is converted
+    for (const [, before] of sql.matchAll(/(.{14}) LIKE \?/g)) expect(before).toMatch(/USING utf8mb4\)$|AS CHAR\)$/);
+    expect(sql.match(/USING utf8mb4\) LIKE \?/g)).toHaveLength(5);
+  });
+
+  test("a bound too big once in seconds stays a number", () => {
+    const { vars } = jobsWhere(readJobsQuery({ filters: '{"duration":{"from":"1e308","to":"-1e308"}}' }));
+    expect(vars.filter((v) => typeof v === "number")).toEqual([Number.MAX_VALUE, -Number.MAX_VALUE]);
+  });
+
   test("every column sorts, the newest first among equals", () => {
     for (const sort of ["form", "job_type", "start", "end", "duration", "status", "user"]) {
       const order = jobsOrder(readJobsQuery({ sort, dir: "asc" }));

@@ -17,8 +17,12 @@ describe('the jobs list selection', () => {
     expect(page).toMatch(
       /function canSelect\(j\) \{\s*return canDelete\(j\) \|\| \(j\.status === 'paused' && canManage\(j\)\);/,
     );
+    // the search still being typed first ; an answer to another list (null) ticks nothing
     expect(page).toMatch(
-      /async function selectAll\(\) \{\s*try \{\s*selected\.value = new Map\(\(await list\.readSelectable\(\)\)\.map\(\(j\) => \[j\.id, j\]\)\);/,
+      /async function selectAll\(\) \{\s*try \{\s*applySearch\(\);\s*const jobs = await list\.readSelectable\(\);\s*if \(jobs\) selected\.value = new Map\(jobs\.map\(\(j\) => \[j\.id, j\]\)\);/,
+    );
+    expect(page).toMatch(
+      /function applySearch\(\) \{\s*clearTimeout\(searchTimer\);\s*searched\.value = search\.value\.trim\(\);/,
     );
   });
 

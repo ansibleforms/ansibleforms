@@ -24,13 +24,15 @@ import { startPageSize, PAGE_SIZES } from '@/lib/tableFit';
  *     onError: (err) => called when a changed question could not be answered.
  *
  * Returns:
- *   object: { rows, steps, total, selectable, loaded, reading, page, firstSize, indexes, range, read,
- *     onPage, valuesOf, loadValues, readSelectable } -
+ *   object: { rows, steps, total, selectable, loaded, reading, page, firstSize, range, read,
+ *     refresh, onPage, valuesOf, loadValues, readSelectable } -
  *     rows, steps: the main jobs of the page and their steps ; total: the jobs listed on all pages ;
  *     selectable: how many of them the user may tick ; range: { from, to }, the rows shown ;
- *     indexes, page, firstSize, onPage: the pager's (BsPagination) ; read({ find }): reads the page
- *     again, or the one that holds a job ; valuesOf: the values each column's menu offered last ;
- *     loadValues(column): reads them ; readSelectable(): every job Select all ticks.
+ *     total, page, firstSize, onPage: the pager's (BsPagination) ; read({ find }): reads the page
+ *     again, or the one that holds a job ; refresh(): reads it again for a change
+ *     heard, once the read on its way has settled ; valuesOf: the values each column's menu offered last ;
+ *     loadValues(column): reads them ; readSelectable(): every job Select all ticks,
+ *     or null when the question changed meanwhile.
  */
 export function useJobsList({ query, shown, onError }) {
   const rows = ref([]);
@@ -54,6 +56,8 @@ export function useJobsList({ query, shown, onError }) {
   // the job whose page is looked for, until an answer has it : a live change that reads again
   // meanwhile looks for it too
   let sought = null;
+  // a change heard while a read is on its way : read once that one has settled
+  let changed = false;
 
   /**
    * Reads the page again, quietly : the rows shown stay until the new ones come.
@@ -85,8 +89,27 @@ export function useJobsList({ query, shown, onError }) {
     } catch (err) {
       if (mine === asked) throw err;
     } finally {
-      if (mine === asked) reading.value = false;
+      if (mine === asked) {
+        reading.value = false;
+        if (changed) {
+          changed = false;
+          if (shown()) read().catch(() => {});
+        }
+      }
     }
+  }
+
+  /**
+   * Reads the page again for a change heard (a job launched, its output...). While a read is on its way
+   * it waits for that one and then reads once, however many changes came : a change a second would
+   * otherwise drop every answer that takes longer. One that fails is left to the next change.
+   *
+   * Returns:
+   *   Promise<void>: settles once read, or at once when it has to wait.
+   */
+  async function refresh() {
+    if (reading.value) changed = true;
+    else await read().catch(() => {});
   }
 
   // the search, a filter, the status or the order changed : the first page of what is asked now
@@ -136,14 +159,15 @@ export function useJobsList({ query, shown, onError }) {
    * Every job of the list the user may tick, on all its pages.
    *
    * Returns:
-   *   Promise<object[]>: { id, form, status, user, user_type, job_type, abortable }.
+   *   Promise<object[]|null>: { id, form, status, user, user_type, job_type, abortable } ; null when the
+   *     search, a filter or the status changed before the answer came : its jobs are not those listed.
    */
   async function readSelectable() {
-    const { data } = await axios.get('/api/v2/job/list/selectable', { params: question() });
-    return data.records || [];
+    const params = question();
+    const { data } = await axios.get('/api/v2/job/list/selectable', { params });
+    return JSON.stringify(params) === JSON.stringify(question()) ? data.records || [] : null;
   }
 
-  const indexes = computed(() => Array.from({ length: total.value }, (_, i) => i));
   const range = computed(() =>
     rows.value.length ? { from: offset.value + 1, to: offset.value + rows.value.length } : { from: 0, to: 0 },
   );
@@ -157,9 +181,9 @@ export function useJobsList({ query, shown, onError }) {
     reading,
     page,
     firstSize,
-    indexes,
     range,
     read,
+    refresh,
     onPage,
     valuesOf,
     loadValues,
