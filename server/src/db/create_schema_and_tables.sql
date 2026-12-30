@@ -524,7 +524,10 @@ CREATE TABLE `jobs` (
   KEY `idx_jobs_stored_job` (`stored_job_id`),
   -- a schedule's Runs tab selects its jobs on it (Job.findAll) ; the same patch adds it to an
   -- existing install
-  KEY `idx_jobs_schedule` (`schedule_id`)
+  KEY `idx_jobs_schedule` (`schedule_id`),
+  -- the observability reads the jobs of a period, and the first one kept, on it (lib/insights.js) ; the
+  -- same patch adds it to an existing install
+  KEY `idx_jobs_start` (`start`)
 ) ENGINE=InnoDB AUTO_INCREMENT=47 DEFAULT CHARSET=utf8;
 CREATE TABLE `job_output` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

@@ -53,7 +53,8 @@ function configured() {
 
 /**
  * The persistent folders : each folder in the data folder, then the configured ones outside it. One
- * inside another is part of it, and hidden ones are left out.
+ * inside another is part of it, whichever comes first, and hidden ones are left out ; so is one that
+ * holds the data folder, whose folders are listed one by one.
  *
  * Args:
  *   root (string): the data folder.
@@ -63,12 +64,15 @@ function configured() {
  *   Promise<object[]>: { name, path, real }, real where its links lead.
  */
 export async function persistentFolders(root = PERSISTENT, others = configured()) {
-  const found = [];
-  const inside = (dir, of) => dir === of || dir.startsWith(of + path.sep);
+  let found = [];
+  const inside = (dir, of) => dir === of || dir.startsWith(of.endsWith(path.sep) ? of : of + path.sep);
+  const data = await fs.realpath(root).catch(() => null);
   const add = async (dir) => {
     try {
       const real = await fs.realpath(dir);
       if (!(await fs.stat(real)).isDirectory() || found.some((f) => inside(real, f.real))) return;
+      if (data && inside(data, real)) return;
+      found = found.filter((f) => !inside(f.real, real));
       found.push({ name: path.basename(dir), path: dir, real });
     } catch {
       // not there (a folder is made when it is first used)

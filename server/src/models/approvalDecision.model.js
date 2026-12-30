@@ -9,7 +9,7 @@
 /*  The votes (approvalVote.model.js) are the trail, kept for     */
 /*  always ; these are figures : none is kept while the           */
 /*  observability is off, and those older than KEEP_DAYS go as    */
-/*  new ones come.                                                */
+/*  approvals end, kept or not.                                   */
 /*                                                                */
 /******************************************************************/
 import mysql from './db.model.js';
@@ -58,10 +58,11 @@ const ApprovalDecision = {
    *   Promise<void>: settles once it is kept, or its failure is in the log.
    */
   async record({ job, approval, result, timedOut = false, comment = null, now = new Date() }) {
-    if (appConfig.showObservability === false) return;
     const stage = currentOf(approval);
     if (!stage) return;
     try {
+      // switched off : only the old ones go
+      if (appConfig.showObservability === false) return await prune();
       // step 1 : who decided it : all who approved it when it needed several
       const votes = timedOut
         ? []
@@ -87,7 +88,8 @@ const ApprovalDecision = {
   /**
    * Fills the table, just made, with what the votes of the last KEEP_DAYS tell : the last vote of each
    * approval, without how long it took nor those that timed out, which no vote says. A job still
-   * waiting is left out. Nothing while the observability is off.
+   * waiting is left out, and so is an approval of one that ended rejected or aborted : it may have
+   * needed more than that vote. Nothing while the observability is off.
    *
    * Returns:
    *   Promise<void>: settles once it is filled.
@@ -98,7 +100,7 @@ const ApprovalDecision = {
   async fillFromVotes() {
     if (appConfig.showObservability === false) return;
     await mysql.do(
-      `INSERT INTO ${TABLE} (decided_at, job_id, form, title, result, user, on_behalf_of, comment) SELECT v.created_at, v.job_id, v.form, v.title, v.vote, v.\`user\`, v.on_behalf_of, LEFT(v.comment, ${MAX_TEXT}) FROM AnsibleForms.\`approval_votes\` v JOIN (SELECT MAX(id) AS id FROM AnsibleForms.\`approval_votes\` GROUP BY job_id, round) last ON last.id = v.id LEFT JOIN AnsibleForms.\`jobs\` j ON j.id = v.job_id WHERE v.created_at >= NOW() - INTERVAL ? DAY AND COALESCE(j.status, '') <> 'approve' ORDER BY v.id`,
+      `INSERT INTO ${TABLE} (decided_at, job_id, form, title, result, user, on_behalf_of, comment) SELECT v.created_at, v.job_id, v.form, v.title, v.vote, v.\`user\`, v.on_behalf_of, LEFT(v.comment, ${MAX_TEXT}) FROM AnsibleForms.\`approval_votes\` v JOIN (SELECT MAX(id) AS id FROM AnsibleForms.\`approval_votes\` GROUP BY job_id, round) last ON last.id = v.id LEFT JOIN AnsibleForms.\`jobs\` j ON j.id = v.job_id WHERE v.created_at >= NOW() - INTERVAL ? DAY AND COALESCE(j.status, '') <> 'approve' AND NOT (v.vote = 'approve' AND COALESCE(j.status, '') IN ('rejected', 'aborted')) ORDER BY v.id`,
       [KEEP_DAYS],
     );
   },

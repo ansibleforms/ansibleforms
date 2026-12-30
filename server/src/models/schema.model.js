@@ -721,7 +721,7 @@ const SCHEMA_MANIFEST = {
                                'jobs.queued_at', 'jobs.waited_seconds',
                                'oauth2_providers.audience', 'oauth2_providers.username_claim', 'oauth2_providers.groups_claim',
                                ...ENABLED_TABLES.map((table) => `${table}.enabled`)],
-                     indexes: ['jobs.idx_jobs_stored_job', 'jobs.idx_jobs_schedule', 'approval_votes.uk_approval_votes_round_behalf'] },
+                     indexes: ['jobs.idx_jobs_stored_job', 'jobs.idx_jobs_schedule', 'jobs.idx_jobs_start', 'approval_votes.uk_approval_votes_round_behalf'] },
   },
 };
 
@@ -1298,6 +1298,8 @@ async function patchVersion7(messages, success, failed) {
   // before ; a schedule's Runs tab selects its jobs on it, run_count counts the same jobs
   await checkPromise(addColumn("jobs", "schedule_id", "int(11)", true, "NULL"), messages, success, failed);
   await checkPromise(addIndex("jobs", "idx_jobs_schedule", ["schedule_id"]), messages, success, failed);
+  // the observability reads the jobs of a period, and the first one kept, on it
+  await checkPromise(addIndex("jobs", "idx_jobs_start", ["start"]), messages, success, failed);
   const leases = fs.readFileSync(`${__dirname}/../db/create_runner_leases_table.sql`);
   await checkPromise(addTable("runner_leases", leases.toString()), messages, success, failed);
   // the last answer of the runners asked over the network, shared by the controller nodes

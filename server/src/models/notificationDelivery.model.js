@@ -11,6 +11,7 @@
 /*                                                                */
 /******************************************************************/
 import mysql from './db.model.js';
+import appConfig from '../../config/app.config.js';
 import { KEEP_DAYS } from '../lib/keptDays.js';
 import { cutText as cut, pruner } from '../lib/keptRows.js';
 import logger from '../lib/logger.js';
@@ -30,7 +31,8 @@ const prune = pruner(TABLE, 'created_at');
 
 const NotificationDelivery = {
   /**
-   * Keeps one delivery. Never throws : a notification, and the job behind it, never fail on it.
+   * Keeps one delivery, unless the observability is off. Never throws : a notification, and the job
+   * behind it, never fail on it.
    *
    * Args:
    *   delivery (object): { channel (its name), type, event, jobId, recipients (string[]),
@@ -41,6 +43,8 @@ const NotificationDelivery = {
    */
   async record({ channel = null, type = null, event = null, jobId = null, recipients = [], outcome, error = null }) {
     try {
+      // switched off : only the old ones go
+      if (appConfig.showObservability === false) return await prune();
       const job = Number(jobId) || null;
       await mysql.do(
         `INSERT INTO ${TABLE} (channel, type, event, job_id, form, recipients, outcome, error) VALUES (?, ?, ?, ?, (SELECT form FROM AnsibleForms.\`jobs\` WHERE id = ?), ?, ?, ?)`,

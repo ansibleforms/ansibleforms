@@ -27,6 +27,13 @@ describe("the persistent folders", () => {
     expect(await persistentFolders(at("missing"), [])).toEqual([]);
   });
 
+  it("one inside another counts once, whichever comes first ; one that holds the data folder is not listed", async () => {
+    const at = (p) => path.join(dir, p);
+    const paths = async (others) => (await persistentFolders(at("data"), others.map(at))).map((f) => path.relative(dir, f.path));
+    expect(await paths(["else/forms", "else"])).toEqual(["data/forms", "data/logs", "else"]);
+    expect(await paths(["data", "."])).toEqual(["data/forms", "data/logs"]);
+  });
+
   it("come with the disk the app writes to, also when kept", async () => {
     for (const read of [await describeStorage(true), await describeStorage()]) {
       expect(read.disk.usedBytes + read.disk.freeBytes).toBe(read.disk.totalBytes);

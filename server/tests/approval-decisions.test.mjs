@@ -68,10 +68,17 @@ describe("a decision kept", () => {
 
   it("is not kept while the observability is off, nor for a job without an approval", async () => {
     await ApprovalDecision.record({ job, approval: null, result: "approve" });
+    expect(queries).toHaveLength(0);
     appConfig.showObservability = false;
     await ApprovalDecision.record({ job, approval, result: "approve" });
     await ApprovalDecision.fillFromVotes();
-    expect(queries).toHaveLength(0);
+    // only the old ones go
+    expect(queries.filter((q) => !q.sql.startsWith("DELETE"))).toHaveLength(0);
+  });
+
+  it("filled from the votes, leaves out an approval of a job that ended rejected or aborted", async () => {
+    await ApprovalDecision.fillFromVotes();
+    expect(insert().sql).toContain("AND NOT (v.vote = 'approve' AND COALESCE(j.status, '') IN ('rejected', 'aborted'))");
   });
 
   it("never fails the approval", async () => {
