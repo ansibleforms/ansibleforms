@@ -136,7 +136,7 @@ async function triggerRestore(item) {
           <strong>{{ t('admin.backups.description') }}:</strong> {{ backup.description }}
         </li>
         <li class="list-group-item">
-          <strong>{{ t('admin.backups.backupFile') }}:</strong>
+          <strong>{{ t('admin.backups.backupFile') }}:</strong>{{ ' ' }}
           <span v-if="backup.backupFileExists">
             {{ backup.backupFileName }} ({{ Helpers.humanFileSize(backup.backupFileSize) }})
           </span>
@@ -145,7 +145,7 @@ async function triggerRestore(item) {
           </span>
         </li>
         <li class="list-group-item">
-          <strong>{{ t('admin.backups.envFile') }}:</strong>
+          <strong>{{ t('admin.backups.envFile') }}:</strong>{{ ' ' }}
           <span v-if="backup.envFileExists">
             {{ backup.envFileName }} ({{ Helpers.humanFileSize(backup.envFileSize) }})
             <div class="form-text">{{ t('admin.backups.envFileHelp') }}</div>
