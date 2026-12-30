@@ -1311,7 +1311,7 @@ export default {
     failed: 'Échec',
     skipped: 'Ignorée',
     empty: "Aucune notification n'a été envoyée sur cette période.",
-    failedLoad: 'Échec du chargement des envois',
+    failedLoad: 'Échec du chargement des notifications',
     // what it was about, by event
     events: {
       status: 'Job terminé',
@@ -2067,8 +2067,7 @@ export default {
         labels:
           "Les étiquettes à côté du logo, entrées d'une liste controller_labels: dans l'un de ses fichiers YAML, dans leur ordre",
         announcements: "Annonces, entrées d'une liste controller_announcements: dans l'un de ses fichiers YAML",
-        general:
-          "Les paramètres Général par leur nom d'environnement, sous controller_general: dans l'un de ses fichiers YAML",
+        general: "Les paramètres Général, Jobs et Sécurité, sous controller_general: dans l'un de ses fichiers YAML",
         roles: "Les rôles, sous controller_roles: dans l'un de ses fichiers YAML (config.yaml encore lu, obsolète)",
         categories:
           "Les catégories, sous controller_categories: dans l'un de ses fichiers YAML (config.yaml encore lu, obsolète)",
@@ -3014,7 +3013,7 @@ export default {
     },
     settingsPage: {
       label: 'Paramètres',
-      description: "Paramètres généraux comme l'URL publique, la langue par défaut et la source de configuration.",
+      description: 'Le serveur, sa base et ses dossiers, la durée de conservation, sauvegardes, git, YTT et journaux.',
       jobsDescription: "L'exécution des jobs, leur attente maximale, les envois de fichiers et AWX.",
       // Settings > System > Security, under its name
       securityDescription: 'Les règles qui protègent cette instance, pour tous. Qui peut entrer se règle dans Accès.',

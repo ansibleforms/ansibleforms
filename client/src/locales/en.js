@@ -1299,7 +1299,7 @@ export default {
     failed: 'Failed',
     skipped: 'Skipped',
     empty: 'No notification was sent in this period.',
-    failedLoad: 'Failed to load the deliveries',
+    failedLoad: 'Failed to load the notifications',
     // what it was about, by event
     events: {
       status: 'Job ended',
@@ -1957,7 +1957,7 @@ export default {
         labels:
           'The labels beside the logo, entries of a controller_labels: list in any of its YAML files, in their order',
         announcements: 'Announcements, entries of an controller_announcements: list in any of its YAML files',
-        general: 'The General settings by their environment name, under controller_general: in one of its YAML files',
+        general: 'The General, Jobs and Security settings, under controller_general: in one of its YAML files',
         roles: 'The roles, under controller_roles: in one of its YAML files (config.yaml still read, deprecated)',
         categories:
           'The categories, under controller_categories: in one of its YAML files (config.yaml still read, deprecated)',
@@ -2885,7 +2885,7 @@ export default {
     },
     settingsPage: {
       label: 'Settings',
-      description: 'General application settings like the public URL, default language, and configuration source.',
+      description: 'The server, its database and folders, how long data is kept, backups, git, YTT and the logs.',
       jobsDescription: 'How the jobs run, how long they may wait, the uploads and AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'The rules that keep this instance safe, for everyone. Who gets in is set under Access.',

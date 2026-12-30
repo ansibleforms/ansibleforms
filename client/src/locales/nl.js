@@ -1309,7 +1309,7 @@ export default {
     failed: 'Mislukt',
     skipped: 'Overgeslagen',
     empty: 'Er is geen melding verzonden in deze periode.',
-    failedLoad: 'Kan de verzendingen niet laden',
+    failedLoad: 'Kan de meldingen niet laden',
     // what it was about, by event
     events: {
       status: 'Job geëindigd',
@@ -1993,7 +1993,7 @@ export default {
           'De labels naast het logo, items van een controller_labels:-lijst in een van zijn YAML-bestanden, in hun volgorde',
         announcements: 'Aankondigingen, items van een controller_announcements:-lijst in een van zijn YAML-bestanden',
         general:
-          'De instellingen van Algemeen op hun omgevingsnaam, onder controller_general: in een van zijn YAML-bestanden',
+          'De instellingen van Algemeen, Jobs en Beveiliging, onder controller_general: in een van zijn YAML-bestanden',
         roles: 'De rollen, onder controller_roles: in een van zijn YAML-bestanden (config.yaml nog gelezen, verouderd)',
         categories:
           'De categorieën, onder controller_categories: in een van zijn YAML-bestanden (config.yaml nog gelezen, verouderd)',
@@ -2932,7 +2932,7 @@ export default {
     },
     settingsPage: {
       label: 'Instellingen',
-      description: 'Algemene instellingen zoals de publieke URL, standaardtaal en configuratiebron.',
+      description: 'De server, zijn database en mappen, hoe lang data blijft, back-ups, git, YTT en de logs.',
       jobsDescription: 'Hoe de jobs draaien, hoe lang ze mogen wachten, de uploads en AWX.',
       // Settings > System > Security, under its name
       securityDescription:

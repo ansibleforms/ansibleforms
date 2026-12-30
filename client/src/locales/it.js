@@ -1308,7 +1308,7 @@ export default {
     failed: 'Fallita',
     skipped: 'Saltata',
     empty: 'Nessuna notifica è stata inviata in questo periodo.',
-    failedLoad: 'Impossibile caricare gli invii',
+    failedLoad: 'Impossibile caricare le notifiche',
     // what it was about, by event
     events: {
       status: 'Job terminato',
@@ -1991,7 +1991,7 @@ export default {
         labels:
           'Le etichette accanto al logo, voci di una lista controller_labels: in uno qualsiasi dei suoi file YAML, nel loro ordine',
         announcements: 'Annunci, voci di una lista controller_announcements: in uno qualsiasi dei suoi file YAML',
-        general: 'Le impostazioni Generale per nome di ambiente, sotto controller_general: in uno dei suoi file YAML',
+        general: 'Le impostazioni di Generale, Job e Sicurezza, sotto controller_general: in uno dei suoi file YAML',
         roles: 'I ruoli, sotto controller_roles: in uno dei suoi file YAML (config.yaml ancora letto, deprecato)',
         categories:
           'Le categorie, sotto controller_categories: in uno dei suoi file YAML (config.yaml ancora letto, deprecato)',
@@ -2933,7 +2933,7 @@ export default {
     },
     settingsPage: {
       label: 'Impostazioni',
-      description: 'Impostazioni generali come URL pubblica, lingua predefinita e origine della configurazione.',
+      description: 'Il server, database e cartelle, quanto si conservano i dati, backup, git, YTT e i log.',
       jobsDescription: 'Come vengono eseguiti i job, quanto possono attendere, i caricamenti e AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'Le regole che proteggono questa istanza, per tutti. Chi può entrare si imposta in Accesso.',

@@ -1309,7 +1309,7 @@ export default {
     failed: 'Fallida',
     skipped: 'Omitida',
     empty: 'No se ha enviado ninguna notificación en este período.',
-    failedLoad: 'No se pudieron cargar los envíos',
+    failedLoad: 'No se pudieron cargar las notificaciones',
     // what it was about, by event
     events: {
       status: 'Trabajo terminado',
@@ -1997,8 +1997,7 @@ export default {
         labels:
           'Las etiquetas junto al logo, entradas de una lista controller_labels: en cualquiera de sus archivos YAML, en su orden',
         announcements: 'Anuncios, entradas de una lista controller_announcements: en cualquiera de sus archivos YAML',
-        general:
-          'Los ajustes de General por su nombre de entorno, bajo controller_general: en uno de sus archivos YAML',
+        general: 'Los ajustes de General, Trabajos y Seguridad, bajo controller_general: en uno de sus archivos YAML',
         roles: 'Los roles, bajo controller_roles: en uno de sus archivos YAML (config.yaml aún se lee, obsoleto)',
         categories:
           'Las categorías, bajo controller_categories: en uno de sus archivos YAML (config.yaml aún se lee, obsoleto)',
@@ -2941,7 +2940,7 @@ export default {
     settingsPage: {
       label: 'Configuración',
       description:
-        'Configuración general como la URL pública, el idioma predeterminado y el origen de la configuración.',
+        'El servidor, su base de datos y carpetas, cuánto se guardan los datos, copias, git, YTT y registros.',
       jobsDescription: 'Cómo se ejecutan los trabajos, cuánto pueden esperar, las subidas y AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'Las reglas que protegen esta instancia, para todos. Quién entra se define en Acceso.',

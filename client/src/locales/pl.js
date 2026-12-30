@@ -1309,7 +1309,7 @@ export default {
     failed: 'Nieudane',
     skipped: 'Pominięte',
     empty: 'W tym okresie nie wysłano żadnego powiadomienia.',
-    failedLoad: 'Nie udało się wczytać wysyłek',
+    failedLoad: 'Nie udało się wczytać powiadomień',
     // what it was about, by event
     events: {
       status: 'Zadanie zakończone',
@@ -2059,8 +2059,7 @@ export default {
         links: 'Linki nagłówka i link do projektanta, pod controller_links: w jednym z jego plików YAML',
         labels: 'Etykiety obok logo, wpisy listy controller_labels: w dowolnym z jego plików YAML, w swojej kolejności',
         announcements: 'Ogłoszenia, wpisy listy controller_announcements: w dowolnym z jego plików YAML',
-        general:
-          'Ustawienia Ogólne według nazw zmiennych środowiskowych, pod controller_general: w jednym z jego plików YAML',
+        general: 'Ustawienia Ogólne, Zadania i Bezpieczeństwo, pod controller_general: w jednym z jego plików YAML',
         roles: 'Role, pod controller_roles: w jednym z jego plików YAML (config.yaml nadal czytany, przestarzałe)',
         categories:
           'Kategorie, pod controller_categories: w jednym z jego plików YAML (config.yaml nadal czytany, przestarzałe)',
@@ -2994,7 +2993,7 @@ export default {
     },
     settingsPage: {
       label: 'Ustawienia',
-      description: 'Ogólne ustawienia aplikacji, takie jak publiczny adres URL, domyślny język i źródło konfiguracji.',
+      description: 'Serwer, jego baza i foldery, czas przechowywania danych, kopie zapasowe, git, YTT i logi.',
       jobsDescription: 'Jak działają zadania, jak długo mogą czekać, przesyłanie plików i AWX.',
       // Settings > System > Security, under its name
       securityDescription:

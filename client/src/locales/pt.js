@@ -1309,7 +1309,7 @@ export default {
     failed: 'Falhada',
     skipped: 'Ignorada',
     empty: 'Nenhuma notificação foi enviada neste período.',
-    failedLoad: 'Falha ao carregar os envios',
+    failedLoad: 'Falha ao carregar as notificações',
     // what it was about, by event
     events: {
       status: 'Tarefa terminada',
@@ -1997,7 +1997,7 @@ export default {
           'As etiquetas ao lado do logótipo, entradas de uma lista controller_labels: em qualquer um dos seus ficheiros YAML, pela sua ordem',
         announcements:
           'Anúncios, entradas de uma lista controller_announcements: em qualquer um dos seus ficheiros YAML',
-        general: 'As definições Geral pelo seu nome de ambiente, sob controller_general: num dos seus ficheiros YAML',
+        general: 'As definições de Geral, Tarefas e Segurança, sob controller_general: num dos seus ficheiros YAML',
         roles: 'As funções, sob controller_roles: num dos seus ficheiros YAML (config.yaml ainda lido, obsoleto)',
         categories:
           'As categorias, sob controller_categories: num dos seus ficheiros YAML (config.yaml ainda lido, obsoleto)',
@@ -2936,8 +2936,7 @@ export default {
     },
     settingsPage: {
       label: 'Definições',
-      description:
-        'Definições gerais da aplicação, como o URL público, o idioma predefinido e a origem da configuração.',
+      description: 'O servidor, a base de dados e pastas, quanto se guardam os dados, cópias, git, YTT e registos.',
       jobsDescription: 'Como correm as tarefas, quanto podem esperar, os carregamentos e o AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'As regras que protegem esta instância, para todos. Quem entra define-se em Acesso.',

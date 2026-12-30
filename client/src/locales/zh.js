@@ -1289,7 +1289,7 @@ export default {
     failed: '失败',
     skipped: '已跳过',
     empty: '此时段内没有发送通知。',
-    failedLoad: '加载发送记录失败',
+    failedLoad: '加载通知失败',
     // what it was about, by event
     events: {
       status: '作业结束',
@@ -1926,7 +1926,7 @@ export default {
         links: '页眉链接和设计器链接，在其某个 YAML 文件的 controller_links: 下',
         labels: '徽标旁的标签，其任意 YAML 文件中 controller_labels: 列表的条目，按其顺序',
         announcements: '公告，其任意 YAML 文件中 controller_announcements: 列表的条目',
-        general: '常规设置按其环境变量名，在其某个 YAML 文件的 controller_general: 下',
+        general: '常规、作业和安全设置，在其某个 YAML 文件的 controller_general: 下',
         roles: '角色，在其某个 YAML 文件的 controller_roles: 下（仍读取 config.yaml，已弃用）',
         categories: '类别，在其某个 YAML 文件的 controller_categories: 下（仍读取 config.yaml，已弃用）',
         constants: '常量，在其某个 YAML 文件的 controller_constants: 下（仍读取 config.yaml，已弃用）',
@@ -2821,7 +2821,7 @@ export default {
     },
     settingsPage: {
       label: '设置',
-      description: '常规应用设置，例如公共 URL、默认语言和配置来源。',
+      description: '服务器、其数据库和文件夹、数据保留时间、备份、git、YTT 和日志。',
       jobsDescription: '作业的运行方式、等待时限、上传和 AWX。',
       // Settings > System > Security, under its name
       securityDescription: '保护此实例的规则，适用于所有人。谁可以进入在“访问”中设置。',

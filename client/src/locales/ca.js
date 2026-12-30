@@ -1309,7 +1309,7 @@ export default {
     failed: 'Fallida',
     skipped: 'Omesa',
     empty: "No s'ha enviat cap notificació en aquest període.",
-    failedLoad: "No s'han pogut carregar els enviaments",
+    failedLoad: "No s'han pogut carregar les notificacions",
     // what it was about, by event
     events: {
       status: 'Tasca acabada',
@@ -2068,7 +2068,7 @@ export default {
         labels:
           "Les etiquetes al costat del logotip, entrades d'una llista controller_labels: en qualsevol dels seus fitxers YAML, en el seu ordre",
         announcements: "Anuncis, entrades d'una llista controller_announcements: en qualsevol dels seus fitxers YAML",
-        general: "Els ajustos de General pel seu nom d'entorn, sota controller_general: en un dels seus fitxers YAML",
+        general: 'Els ajustos de General, Tasques i Seguretat, sota controller_general: en un dels seus fitxers YAML',
         roles: 'Els rols, sota controller_roles: en un dels seus fitxers YAML (config.yaml encara es llegeix, obsolet)',
         categories:
           'Les categories, sota controller_categories: en un dels seus fitxers YAML (config.yaml encara es llegeix, obsolet)',
@@ -3014,7 +3014,7 @@ export default {
     settingsPage: {
       label: 'Configuració',
       description:
-        "Configuració general de l'aplicació, com ara l'URL pública, l'idioma predeterminat i l'origen de la configuració.",
+        'El servidor, la base de dades i carpetes, quant es guarden les dades, còpies, git, YTT i registres.',
       jobsDescription: "Com s'executen les tasques, quant poden esperar, les pujades i AWX.",
       // Settings > System > Security, under its name
       securityDescription:

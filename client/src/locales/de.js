@@ -1311,7 +1311,7 @@ export default {
     failed: 'Fehlgeschlagen',
     skipped: 'Übersprungen',
     empty: 'In diesem Zeitraum wurde keine Benachrichtigung gesendet.',
-    failedLoad: 'Zustellungen konnten nicht geladen werden',
+    failedLoad: 'Benachrichtigungen konnten nicht geladen werden',
     // what it was about, by event
     events: {
       status: 'Job beendet',
@@ -2007,7 +2007,7 @@ export default {
           'Die Labels neben dem Logo, Einträge einer Liste controller_labels: in einer seiner YAML-Dateien, in ihrer Reihenfolge',
         announcements: 'Ankündigungen, Einträge einer Liste controller_announcements: in einer seiner YAML-Dateien',
         general:
-          'Die Einstellungen unter Allgemein nach ihrem Umgebungsnamen, unter controller_general: in einer seiner YAML-Dateien',
+          'Die Einstellungen von Allgemein, Jobs und Sicherheit, unter controller_general: in einer seiner YAML-Dateien',
         roles:
           'Die Rollen, unter controller_roles: in einer seiner YAML-Dateien (config.yaml wird noch gelesen, veraltet)',
         categories:
@@ -2952,7 +2952,7 @@ export default {
     },
     settingsPage: {
       label: 'Einstellungen',
-      description: 'Allgemeine Einstellungen wie öffentliche URL, Standardsprache und Konfigurationsquelle.',
+      description: 'Server, Datenbank und Ordner, wie lange Daten bleiben, Sicherungen, Git, YTT und die Logs.',
       jobsDescription: 'Wie die Jobs laufen, wie lange sie warten dürfen, die Uploads und AWX.',
       // Settings > System > Security, under its name
       securityDescription: 'Die Regeln, die diese Instanz für alle schützen. Wer hineinkommt, steht unter Zugriff.',

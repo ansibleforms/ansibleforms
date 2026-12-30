@@ -2502,7 +2502,7 @@
       - showLogs: The user can see the server log (Observability > Logs > Server log)
       - showAuditLog: The user can see the audit log (Observability > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
       - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
-      - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, registries, databases, runners, SSH, notifications, chat assistant, MCP) without the other settings. Syslog and Tracing stay with showSettings. Default false. (Added in 7.3.0)
+      - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, registries, databases, runners, notifications), and SSH, Chat assistant and MCP under Settings > System, without the other settings. Syslog and Tracing stay with showSettings. Default false. (Added in 7.3.0)
       - showAccessSettings: The user can manage Settings > Access (users, groups, delegations, disclaimer) and see its roles, without the other settings. Only what has no more rights than their own can be changed. LDAP and SSO stay with showSettings. Default false. (Added in 7.13.0)
       - showJobs: The user can see the jobs page. Default true.
       - showArtifacts: The user can see the artifacts a job returns. Default true.
@@ -2738,7 +2738,7 @@
           - showLogs: The user can see the server log (Observability > Logs > Server log)
           - showAuditLog: The user can see the audit log (Observability > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
           - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
-          - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, registries, databases, runners, SSH, notifications, chat assistant, MCP) without the other settings. Syslog and Tracing stay with showSettings. Default false. (Added in 7.3.0)
+          - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, registries, databases, runners, notifications), and SSH, Chat assistant and MCP under Settings > System, without the other settings. Syslog and Tracing stay with showSettings. Default false. (Added in 7.3.0)
           - showAccessSettings: The user can manage Settings > Access (users, groups, delegations, disclaimer) and see its roles, without the other settings. Only what has no more rights than their own can be changed. LDAP and SSO stay with showSettings. Default false. (Added in 7.13.0)
           - showJobs: The user can see the jobs page. Default true.
           - showArtifacts: The user can see the artifacts a job returns. Default true.
@@ -7984,9 +7984,9 @@
       | --- | --- |
       | Designer | Categories (`use_for_categories`), Constants (`use_for_constants`), Forms (`use_for_forms`), Inventories (`use_for_inventories`), Playbooks (`use_for_playbooks`), Workflows (`use_for_workflows`), Schedules (`use_for_schedules`) |
       | Access | Disclaimer (`use_for_disclaimer`), Users (`use_for_users`), Groups (`use_for_groups`), Roles (`use_for_roles`), Delegations (`use_for_delegations`), LDAP (`use_for_ldap`), SSO (`use_for_sso`) |
-      | Connections | Repositories (`use_for_repositories`), Credentials (`use_for_credentials`), Secret stores (`use_for_secret_stores`), Registries (`use_for_registries`), Databases (`use_for_databases`), Runners (`use_for_runners`), Notifications (`use_for_notifications`), Chat assistant (`use_for_chat_assistant`), MCP (`use_for_mcp`), Syslog (`use_for_syslog`), Tracing (`use_for_tracing`) |
+      | Connections | Repositories (`use_for_repositories`), Credentials (`use_for_credentials`), Secret stores (`use_for_secret_stores`), Registries (`use_for_registries`), Databases (`use_for_databases`), Runners (`use_for_runners`), Notifications (`use_for_notifications`), Syslog (`use_for_syslog`), Tracing (`use_for_tracing`) |
       | Appearance | Defaults (`use_for_defaults`), Logo (`use_for_logo`), Icon (`use_for_icon`), Name (`use_for_name`), Links (`use_for_links`), Labels (`use_for_labels`), Announcements (`use_for_announcements`) |
-      | System | General (`use_for_general`) |
+      | System | General (`use_for_general`), SSH (`use_for_ssh`), Chat assistant (`use_for_chat_assistant`), MCP (`use_for_mcp`) |
 
       Forms, Playbooks, Workflows and Inventories may be on several repositories. A form runs the playbooks of the
       repository used for playbooks first (in the order they were added, from its `playbooks` folder, else its
@@ -8174,7 +8174,7 @@
       environment as the config seed resolves them. Only the secret fields are resolved: in any other field a
       `${NAME}` stays plain text. An entry holding a plain secret, or naming a variable that is not set, is refused and
       named in the pull output; so is one naming a variable of the server itself (`DB_*`, `ACCESS_TOKEN_*`,
-      `ENCRYPTION_*`, `ADMIN_*`, `METRICS_TOKEN`, `RTE_JOIN_TOKEN` and the variables Settings > System > General
+      `ENCRYPTION_*`, `ADMIN_*`, `METRICS_TOKEN`, `RTE_JOIN_TOKEN` and the variables a General map
       refuses), which the object would send wherever the entry says. `RTE_TOKEN` and `VAULT_TOKEN` stay readable. A file or a folder that is a link leading outside the repository is never read nor
       written through. An app object written to git (turning the usage on, a new object,
       an edit) is written without its secrets, which stay in the database; the pull output lists the objects whose
@@ -8399,9 +8399,9 @@
         allow_job_status: false
       ```
 
-      **General** (`controller_general:`): Settings > System > General by environment variable names in lower case
-      (`job_retention_days` for `JOB_RETENTION_DAYS`; a key in upper case is refused), only those that page changes (never one another page or the deployment owns, a refused one, or one set in the real
-      environment). Never a variable that runs, connects or loads code either, which the page alone changes: a
+      **General** (`controller_general:`): the General, Jobs and Security pages of Settings > System by environment variable names in lower case
+      (`job_retention_days` for `JOB_RETENTION_DAYS`; a key in upper case is refused), only the ones those pages change (never one another page or the deployment owns, a refused one, or one set in the real
+      environment). Never a variable that runs, connects or loads code either, which the pages alone change: a
       command the server runs (`*_COMMAND`), the app's database (`DB_*`), a path (`*_PATH`),
       `ENABLE_CONFIG_IN_DATABASE`, ytt (`USE_YTT`, `YTT_*`), `EXPRESSION_SANITIZER`, `CONTENT_SECURITY_POLICY`,
       `REST_ALLOWED_HOSTS`, `REST_DENIED_HOSTS`, `REST_IGNORE_CERTS`, the Microsoft sign-in addresses

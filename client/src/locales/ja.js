@@ -1301,7 +1301,7 @@ export default {
     failed: '失敗',
     skipped: 'スキップ',
     empty: 'この期間に送信された通知はありません。',
-    failedLoad: '配信を読み込めませんでした',
+    failedLoad: '通知を読み込めませんでした',
     // what it was about, by event
     events: {
       status: 'ジョブ終了',
@@ -1954,7 +1954,7 @@ export default {
         links: 'ヘッダーのリンクとデザイナーへのリンクを、いずれかの YAML ファイルの controller_links: の下に',
         labels: 'ロゴ横のラベル。任意の YAML ファイルの controller_labels: リストの項目、並び順で',
         announcements: 'お知らせ。任意の YAML ファイルの controller_announcements: リストの項目',
-        general: '全般の設定を環境変数名で、いずれかの YAML ファイルの controller_general: の下に',
+        general: '全般、ジョブ、セキュリティの設定を、いずれかの YAML ファイルの controller_general: の下に',
         roles: 'ロールを、いずれかの YAML ファイルの controller_roles: の下に（config.yaml もまだ読まれますが非推奨）',
         categories:
           'カテゴリを、いずれかの YAML ファイルの controller_categories: の下に（config.yaml もまだ読まれますが非推奨）',
@@ -2879,7 +2879,7 @@ export default {
     },
     settingsPage: {
       label: '設定',
-      description: '公開 URL、既定の言語、設定のソースなど、アプリケーションの全般的な設定です。',
+      description: 'サーバー、データベースとフォルダー、データの保持期間、バックアップ、git、YTT、ログの設定です。',
       jobsDescription: 'ジョブの実行方法、待機時間の上限、アップロード、AWX の設定です。',
       // Settings > System > Security, under its name
       securityDescription: 'このインスタンスを守る、全員に共通のルールです。誰が入れるかは「アクセス」で設定します。',
