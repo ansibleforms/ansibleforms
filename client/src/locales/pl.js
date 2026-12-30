@@ -4278,7 +4278,7 @@ export default {
         },
         nightlyBackup: {
           name: 'Utwórz kopię bazy danych',
-          description: 'Tworzy kopię bazy danych, zachowując tylko najnowsze kopie nocne.',
+          description: 'Tworzy kopię bazy danych, zachowując tylko najnowsze kopie automatyczne.',
         },
         pausedJobs: {
           name: 'Przerwij wygasłe pauzy zadań',

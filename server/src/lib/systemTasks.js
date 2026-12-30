@@ -168,7 +168,7 @@ export const SYSTEM_TASKS = [
     key: 'nightlyBackup',
     cron: '0 0 * * *',
     name: 'Back up the database',
-    description: 'Backs up the database, keeping only the newest nightly backups.',
+    description: 'Backs up the database, keeping only the newest automatic backups.',
     setting: { env: 'NIGHTLY_BACKUP_RETENTION', config: 'nightlyBackupRetention', tab: RETENTION_TAB },
     schedule: scheduleSetting('NIGHTLY_BACKUP_CRON', 'nightlyBackupCron'),
     canDisable: true,

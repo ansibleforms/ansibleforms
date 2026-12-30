@@ -4246,7 +4246,7 @@ export default {
         },
         nightlyBackup: {
           name: 'Datenbank sichern',
-          description: 'Sichert die Datenbank und behält nur die neuesten nächtlichen Sicherungen.',
+          description: 'Sichert die Datenbank und behält nur die neuesten automatischen Sicherungen.',
         },
         pausedJobs: {
           name: 'Abgelaufene Pausen-Jobs abbrechen',

@@ -39,6 +39,7 @@ import { bump } from "../lib/epochs.js";
 import { appVersion } from "../lib/version.js";
 import { missingFromManifest } from "../lib/schemaCompleteness.js";
 import { ENABLED_TABLES } from "../lib/enabledRecords.js";
+import { UPGRADE_BACKUP_PREFIX } from "../lib/automaticBackup.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2870,7 +2871,7 @@ async function backupBeforeUpgrade() {
   }
   const { default: Backup } = await import("./backup.model.js");
   try {
-    const { backupFolder } = await Backup.doBackup(`Before the upgrade to ${appVersion}`);
+    const { backupFolder } = await Backup.doBackup(`${UPGRADE_BACKUP_PREFIX}${appVersion}`);
     logger.notice(`Backed up the database before the upgrade: ${backupFolder}`);
     await recordUpgradeBackup();
     return `Backed up the database before the upgrade (${backupFolder})`;

@@ -4215,7 +4215,7 @@ export default {
         },
         nightlyBackup: {
           name: 'Esegui il backup del database',
-          description: 'Esegue il backup del database, tenendo solo i backup notturni più recenti.',
+          description: 'Esegue il backup del database, tenendo solo i backup automatici più recenti.',
         },
         pausedJobs: {
           name: 'Interrompi i job in pausa scaduti',
