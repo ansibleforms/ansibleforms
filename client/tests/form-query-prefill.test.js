@@ -228,23 +228,27 @@ describe('a plain field reset while the form is restored', () => {
  *   steps (function): what happens to the field 'env' : receives { form, noteTouched, followUser, answer }.
  *   stored (object): the values the form restores.
  *   answered (boolean): whether the field was worked out before the user went into one to change it.
+ *   field (object): what the form says of the field, beside its name.
  *
  * Returns:
  *   boolean: isUserChanged's answer.
  */
-function changedAfter(steps, stored = {}, answered = true) {
+function changedAfter(steps, stored = {}, answered = true, field = {}) {
   const form = { value: { env: 'dev' } };
   const fns = new Function(
     'form',
     'prefillValues',
     'isUnanswered',
-    `let touchedAt = {}; let unansweredThen = new Set(); const followsUser = {};
+    'props',
+    `const toRaw = (v) => v; let touchedAt = {}; let unansweredThen = new Set(); const followsUser = {};
     const isInitializing = { value: true }; const fieldOptions = { value: { env: {} } };
+    ${cut('function optionMatchesValue(', 'function prefillMatchesOptions')}
     ${cut('function noteTouched(', '/**')}
+    ${cut('function holdsStill(', '/**')}
     ${cut('function isUserChanged(', '/**')}
     ${cut('function followUser(', 'function resetField')}
     return { noteTouched, isUserChanged, followUser };`,
-  )(form, { value: stored }, () => !answered);
+  )(form, { value: stored }, () => !answered, { currentForm: { fields: [{ name: 'env', ...field }] } });
   // its first answer may come between the two, of what is being typed
   const answer = () => (answered = true);
   steps({ form: form.value, noteTouched: fns.noteTouched, followUser: fns.followUser, answer });
@@ -297,6 +301,35 @@ describe('a value changed by the user', () => {
       form.env = 'prod';
     };
     expect(changedAfter(restoredLater, { env: 'prod' })).toBe(false);
+  });
+});
+
+describe('a dropdown gone into while its form loads', () => {
+  // the user only opens it ; its options come, and it writes its stored choices back itself
+  const opened =
+    (value) =>
+    ({ form, noteTouched }) => {
+      form.env = undefined;
+      noteTouched('env');
+      form.env = value;
+    };
+  const row = (name, more = {}) => ({ name, ...more });
+
+  it('is not changed by the same rows, in the order or with the columns of the options now', () => {
+    const several = { type: 'enum', multiple: true };
+    const env = [row('prod'), row('test')];
+    expect(changedAfter(opened([row('test'), row('prod')]), { env }, true, several)).toBe(false);
+    const one = { type: 'enum', valueColumn: 'name' };
+    expect(changedAfter(opened(row('prod', { hosts: 4 })), { env: row('prod', { hosts: 3 }) }, true, one)).toBe(false);
+  });
+
+  it('is changed by another choice, one more or none', () => {
+    const several = { type: 'enum', multiple: true, valueColumn: 'name' };
+    const env = [row('prod'), row('test')];
+    for (const value of [[row('prod')], [row('prod'), row('dev')], [...env, row('dev')], undefined])
+      expect(changedAfter(opened(value), { env }, true, several)).toBe(true);
+    // the order of any other list is the user's
+    expect(changedAfter(opened(['b', 'a']), { env: ['a', 'b'] }, true, { type: 'list' })).toBe(true);
   });
 });
 

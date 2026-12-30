@@ -1114,6 +1114,28 @@ function noteTouched(fieldname) {
 }
 
 /**
+ * Whether a field still holds what it held before, given as text. A dropdown writes its choices back
+ * as its options now have them once they are loaded : the same rows in the options' order, or with
+ * another column changed. Those are the same choices, not a change of the user's.
+ *
+ * Args:
+ *   fieldname (string): the field's name.
+ *   before (string): its earlier value, as JSON (undefined : none).
+ *
+ * Returns:
+ *   boolean: true when it is the same.
+ */
+function holdsStill(fieldname, before) {
+  const now = JSON.stringify(form.value[fieldname]);
+  if (now === before) return true;
+  const field = props.currentForm.fields?.find((f) => f?.name === fieldname);
+  if (field?.type !== 'enum' || now === undefined || before === undefined) return false;
+  const [picked, earlier] = [now, before].map((text) => [].concat(JSON.parse(text)));
+  const column = field.valueColumn || '';
+  return picked.length === earlier.length && earlier.every((e) => picked.some((p) => optionMatchesValue(p, e, column)));
+}
+
+/**
  * Whether a field's value comes from the user : changed by hand, or worked out from one that was. One
  * worked out again that comes out the same is not : what reads it keeps its restored value.
  *
@@ -1124,11 +1146,11 @@ function noteTouched(fieldname) {
  *   boolean: false for one that holds what was restored, or what the form gave it.
  */
 function isUserChanged(fieldname) {
-  if (fieldname in followsUser) return JSON.stringify(form.value[fieldname]) !== followsUser[fieldname];
+  if (fieldname in followsUser) return !holdsStill(fieldname, followsUser[fieldname]);
   if (!(fieldname in touchedAt)) return false;
   const before =
     fieldname in prefillValues.value ? JSON.stringify(prefillValues.value[fieldname]) : touchedAt[fieldname];
-  return JSON.stringify(form.value[fieldname]) !== before;
+  return !holdsStill(fieldname, before);
 }
 
 /**
