@@ -701,7 +701,7 @@
       expire ; a paused workflow job holds nothing, but waits for nobody. 0 never aborts one.
       Applies at once, without a restart.
   - name: APPROVAL_MAX_HOURS
-    version: 7.15.0
+    version: 7.14.0
     type: number
     allowed: 0 or a positive integer
     default: 0
@@ -2493,7 +2493,7 @@
       - allowInventoryDesign: The user can edit the inventories in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
       - allowRteDesign: The user can edit the execution environments in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.8.0)
       - allowRteBuild: The user can build the execution environments on a builder (Build, Rebuild). Default true for admins only. (Added in 7.8.0)
-      - manageBuilders: The user can add, change, approve, reject and remove the builders under Connections > Builders (which they see with showSettings or showConnectionsSettings), and make the RTE token credential a new one signs in with. A builder receives the registry login and the signing key of the images it builds. The runners, and the join tokens, stay the admins'. Default true for admins only. (Added in 7.8.0, enforced for admins only before 7.13.1)
+      - manageBuilders: The user can add, change, approve, reject and remove the builders under Connections > Builders (which they see with showSettings or showConnectionsSettings), and make the RTE token credential a new one signs in with. A builder receives the registry login and the signing key of the images it builds. The runners, and the join tokens, stay the admins'. Default true for admins only. (Added in 7.8.0, enforced for admins only before 7.14.0)
       - allowVarsFileDesign: The user can edit the vars files in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
       - showSettings: The user can see the settings page
       - showDebugButtons: The user can see the debug buttons on a form
@@ -2729,7 +2729,7 @@
           - allowInventoryDesign: The user can edit the inventories in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
           - allowRteDesign: The user can edit the execution environments in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.8.0)
           - allowRteBuild: The user can build the execution environments on a builder (Build, Rebuild). Default true for admins only. (Added in 7.8.0)
-          - manageBuilders: The user can add, change, approve, reject and remove the builders under Connections > Builders (which they see with showSettings or showConnectionsSettings), and make the RTE token credential a new one signs in with. A builder receives the registry login and the signing key of the images it builds. The runners, and the join tokens, stay the admins'. Default true for admins only. (Added in 7.8.0, enforced for admins only before 7.13.1)
+          - manageBuilders: The user can add, change, approve, reject and remove the builders under Connections > Builders (which they see with showSettings or showConnectionsSettings), and make the RTE token credential a new one signs in with. A builder receives the registry login and the signing key of the images it builds. The runners, and the join tokens, stay the admins'. Default true for admins only. (Added in 7.8.0, enforced for admins only before 7.14.0)
           - allowVarsFileDesign: The user can edit the vars files in the designer (save, new, remove, push). Without it the designer shows them read-only. Default true. (Added in 7.1.0)
           - showSettings: The user can see the settings page
           - showDebugButtons: The user can see the debug buttons on a form
@@ -7174,7 +7174,7 @@
             - name: aborted
               description: Sends a notification on job aborted
             - name: abandoned
-              description: Sends a notification when the job was lost, its runner or node gone (Added in 7.13.1)
+              description: Sends a notification when the job was lost, its runner or node gone (Added in 7.14.0)
             - name: warning
               description: Sends a notification on job warning
             - name: changed
@@ -7184,7 +7184,7 @@
               A list of jobstatus events you want to send a notification on.  Use `any`, if you always want a notification.<br>
               `changed` sends one when the job ended in success, warning or failed and changed something on a host (its recap's `changed` count, a check mode run included), as Ascender's changed trigger; a workflow or a multistep counts when one of its jobs did. The message names the changed hosts (20 at most, the rest counted). With a status that matches too, one message is sent, not two. (Added in 7.12.0)<br>
               Without `onStatus` it is `any`: a form with only `onEvent` sends a notification at every end of the job too.<br>
-              `abandoned` sends one when AnsibleForms lost the job: its runner or the node that followed it went away. `any` covers it, `failed` does not. It is sent once, 10 minutes or more after the job was abandoned and only when it still is: a job that is followed again and ends in that time sends its real end instead. (Added in 7.13.1)
+              `abandoned` sends one when AnsibleForms lost the job: its runner or the node that followed it went away. `any` covers it, `failed` does not. It is sent once, 10 minutes or more after the job was abandoned and only when it still is: a job that is followed again and ends in that time sends its real end instead. (Added in 7.14.0)
           - name: onEvent
             type: array
             required: false
