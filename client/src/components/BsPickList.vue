@@ -6,7 +6,8 @@
 /*  or the names picked ; nothing is written but the value, a     */
 /*  text, so it saves as any field. With own, the names are one's */
 /*  own : no ticks, each has its X at its right and others can be */
-/*  typed and added.                                              */
+/*  typed and added ; one typed and not added is added when the   */
+/*  field is left or its menu closes, Escape drops it.            */
 /*                                                                */
 /*  @props:                                                       */
 /*      options: Array - the names offered                        */
@@ -29,6 +30,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ownList, pickedOf, valueOfPicked } from '@/lib/pickList';
+import { usePendingText } from '@/composables/usePendingText';
 
 const props = defineProps({
   options: { type: Array, required: true },
@@ -83,6 +85,10 @@ function add() {
   typed.value = '';
 }
 
+// typed and not added : added when the field is left, dropped with Escape
+const root = ref(null);
+usePendingText(root, typed, add);
+
 /**
  * Removes a name.
  *
@@ -94,7 +100,7 @@ function remove(name) {
 }
 </script>
 <template>
-  <div>
+  <div ref="root">
     <label class="form-label fw-bold">{{ label }}</label>
     <div class="input-group">
       <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" :icon="icon" /></span>
