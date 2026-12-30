@@ -6,6 +6,10 @@
 import { test, describe, beforeEach, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import http from "http";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import crypto from "crypto";
 import { EventEmitter } from "events";
 
 process.env.LOG_PATH = process.env.LOG_PATH || "/tmp/ansibleforms-test-logs";
@@ -87,7 +91,8 @@ const hub = await import("../src/runners/rteHub.js");
 const { default: logger } = await import("./__mocks__/logger.js");
 // the app settings the hub reads (aliased to tests/__mocks__/app.config.js, vitest.config.js)
 const { default: appConfig } = await import("../../config/app.config.js");
-const { CLOSE } = await import("../src/rte/socket/protocol.js");
+const { CLOSE, CHUNK_BYTES, FETCH_TIMEOUT_MS } = await import("../src/rte/socket/protocol.js");
+const { bundleOf } = await import("../src/lib/jobFiles.js");
 
 /**
  * A socket as the hub sees it : messages in as events, what it sends and how it closed, kept.
@@ -191,6 +196,82 @@ describe("what an RTE sends", () => {
     const entry = entryOf(runners["dmz-1"]);
     hub.onFetch(entry, { t: "fetch", hash: "b".repeat(64) });
     assert.match(entry.session.sent[0].error, /not sent to this runner/);
+  });
+});
+
+describe("the files an RTE fetches", () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // a bundle of many chunks (random : gzip cannot shrink it), and the session it was sent on
+  const fetched = async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "af-hub-files-"));
+    fs.writeFileSync(path.join(root, "big.bin"), crypto.randomBytes(3 * 1024 * 1024));
+    const bundle = await bundleOf(root);
+    fs.rmSync(root, { recursive: true, force: true });
+    const entry = entryOf(runners["dmz-1"]);
+    entry.hashes.add(bundle.hash);
+    return { bundle, entry };
+  };
+  // a slow link : each chunk stays in the socket's buffer until the test drains it
+  const full = (entry) => (entry.session.ws.bufferedAmount = 100 * CHUNK_BYTES);
+  const drain = (entry) => (entry.session.ws.bufferedAmount = 0);
+  const whole = async (entry) => {
+    for (let i = 0; i < 100 && !entry.session.sent.some((m) => m.last); i++) await wait(20);
+  };
+
+  test("a fetch's id comes back in every chunk, none when the RTE gave none", async () => {
+    const { bundle, entry } = await fetched();
+    hub.onFetch(entry, { t: "fetch", hash: bundle.hash, id: "one" });
+    await whole(entry);
+    assert.ok(entry.session.sent.length > 4);
+    assert.ok(entry.session.sent.every((m) => m.id === "one"));
+    // an RTE of before : the messages it knows, nothing more
+    entry.session.sent = [];
+    hub.onFetch(entry, { t: "fetch", hash: bundle.hash });
+    await whole(entry);
+    assert.ok(entry.session.sent.every((m) => !("id" in m)));
+    assert.equal(entry.session.sent.at(-1).sha256, bundle.sha256);
+  });
+
+  test("asked again, the send given up stops : one at a time", async () => {
+    const { bundle, entry } = await fetched();
+    full(entry);
+    hub.onFetch(entry, { t: "fetch", hash: bundle.hash, id: "one" });
+    await wait(60);
+    hub.onFetch(entry, { t: "fetch", hash: bundle.hash, id: "two" });
+    await wait(60);
+    drain(entry);
+    await whole(entry);
+    await wait(120);
+    const ids = entry.session.sent.map((m) => m.id);
+    assert.equal(ids.filter((id) => id === "one").length, 1);
+    // the second whole, its chunks alone after the first's
+    const data = Buffer.concat(entry.session.sent.filter((m) => m.id === "two").map((m) => Buffer.from(m.data, "base64")));
+    assert.equal(crypto.createHash("sha256").update(data).digest("hex"), bundle.sha256);
+  });
+
+  test("the RTE no longer waits, or its socket closed : the rest is neither read nor sent", async () => {
+    const { bundle, entry } = await fetched();
+    const now = vi.spyOn(Date, "now");
+    const start = Date.now();
+    full(entry);
+    hub.onFetch(entry, { t: "fetch", hash: bundle.hash });
+    await wait(60);
+    now.mockImplementation(() => start + FETCH_TIMEOUT_MS + 1000);
+    await wait(120);
+    now.mockRestore();
+    drain(entry);
+    await wait(120);
+    assert.equal(entry.session.sent.length, 1);
+    // closed in the middle
+    const other = await fetched();
+    full(other.entry);
+    const send = vi.spyOn(other.entry.session, "send");
+    hub.onFetch(other.entry, { t: "fetch", hash: other.bundle.hash, id: "one" });
+    await wait(60);
+    other.entry.session.open = false;
+    drain(other.entry);
+    await wait(120);
+    assert.equal(send.mock.calls.length, 1);
   });
 });
 

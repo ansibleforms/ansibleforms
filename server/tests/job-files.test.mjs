@@ -16,6 +16,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "af-jobfiles-tmp-"));
 process.env.TMPDIR = tmp;
 
 const { bundleOf, pruneBundles, default: jobFiles } = await import("../src/lib/jobFiles.js");
+const { releaseBundles } = jobFiles;
 
 // --------------------------------------------------------------------------------------
 // a folder of playbooks, with links in it and out of it
@@ -83,6 +84,45 @@ describe("bundleOf", () => {
     // no part file is left behind
     assert.deepEqual(fs.readdirSync(jobFiles.BUNDLE_DIR).filter((n) => n.startsWith(a.hash) && n.endsWith(".part")), []);
     assert.deepEqual(await listed(a.file), ["hosts"]);
+  });
+});
+
+describe("a folder that changed", () => {
+  const change = (root, text) => fs.writeFileSync(path.join(root, "a.yml"), text);
+
+  test("its older bundle goes once the new one is ready, another folder's stays", async () => {
+    const root = path.join(dir, "changing");
+    const beside = path.join(dir, "beside");
+    for (const f of [root, beside]) {
+      fs.mkdirSync(f);
+      change(f, "one\n");
+    }
+    const other = await bundleOf(beside);
+    const first = await bundleOf(root);
+    change(root, "second\n");
+    const second = await bundleOf(root);
+    assert.notEqual(first.hash, second.hash);
+    assert.equal(fs.existsSync(first.file), false);
+    assert.equal(fs.existsSync(second.file), true);
+    assert.equal(fs.existsSync(other.file), true);
+  });
+
+  test("one a job was sent with stays until that job ends", async () => {
+    const root = path.join(dir, "used");
+    fs.mkdirSync(root);
+    change(root, "one\n");
+    const first = await bundleOf(root, 7);
+    assert.equal((await bundleOf(root, "8")).hash, first.hash);
+    change(root, "second\n");
+    const second = await bundleOf(root, 9);
+    assert.equal(fs.existsSync(first.file), true);
+    releaseBundles(7);
+    assert.equal(fs.existsSync(first.file), true, "job 8 still has it");
+    releaseBundles(8);
+    assert.equal(fs.existsSync(first.file), false);
+    // the newest stays without a job : the next one gets it
+    releaseBundles(9);
+    assert.equal(fs.existsSync(second.file), true);
   });
 });
 

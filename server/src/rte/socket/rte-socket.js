@@ -400,7 +400,7 @@ const socketJobIO = {
 async function ensureFiles(jobId, entry) {
   const files = entry.files || {};
   if (filesMode() !== "transfer" || (!files.playbooks && !files.inventories?.length)) return;
-  const ask = (hash) => !!session?.send({ t: "fetch", hash });
+  const ask = (hash, id) => !!session?.send({ t: "fetch", hash, id });
   entry.folder = cache.jobFolder(jobId);
   const dirs = {};
   if (files.playbooks?.hash) dirs.playbooks = await cache.checkout(files.playbooks.hash, ask, path.join(entry.folder, "playbooks"));

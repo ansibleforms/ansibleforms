@@ -29,6 +29,11 @@ const PRUNE_EVERY_MS = 60 * 60 * 1000;
 const made = new Map();
 // hash -> Promise : the bundles being packed now, so two jobs of the same folder pack it once
 const packing = new Map();
+// root -> hash : the bundle each folder was last asked as, the one its next jobs get
+const latest = new Map();
+// job -> Set of hashes : the bundles a job was sent with, kept until it ends (releaseBundles) : its
+// RTE may still ask for them
+const held = new Map();
 // when BUNDLE_DIR was last pruned (0 : not yet in this process)
 let lastPrune = 0;
 
@@ -212,24 +217,68 @@ async function sha256Of(file) {
 }
 
 /**
+ * Removes a folder's older bundles, once the one of its content now is ready : each change to a
+ * folder makes a new one, and a large folder that changes often would fill the disk with them.
+ * One a job was sent with stays until that job ends.
+ *
+ * Args:
+ *   root (string): the folder.
+ */
+function dropOlder(root) {
+  const now = latest.get(root);
+  if (!made.has(now)) return;
+  const used = new Set([...held.values()].flatMap((hashes) => [...hashes]));
+  for (const [hash, entry] of made) {
+    if (entry.root !== root || hash === now || used.has(hash) || packing.has(hash)) continue;
+    try {
+      fs.rmSync(entry.file, { force: true });
+      made.delete(hash);
+      logger.debug(`Removed the job file bundle ${hash.slice(0, 12)} of ${root}: a newer one is ready`);
+    } catch (e) {
+      // not ours to remove : left to pruneBundles
+      logger.debug(`Could not remove the job file bundle ${entry.file}: ${e.message}`);
+    }
+  }
+}
+
+/**
+ * Lets go of the bundles a job was sent with (it ended, or it is sent again with others) : the
+ * older ones among them go.
+ *
+ * Args:
+ *   jobId (number): the job.
+ */
+export function releaseBundles(jobId) {
+  const hashes = held.get(Number(jobId));
+  if (!hashes) return;
+  held.delete(Number(jobId));
+  for (const root of new Set([...hashes].map((hash) => made.get(hash)?.root).filter(Boolean))) dropOlder(root);
+}
+
+/**
  * A folder's bundle : made when its content changed, else the one made before.
  *
  * Args:
  *   root (string): the folder.
+ *   jobId (number): the job it is for, which keeps it until releaseBundles ; none by default.
  *
  * Returns:
  *   Promise<object|null>: { hash, file, sha256, size }, null when the folder does not exist.
  */
-export async function bundleOf(root) {
+export async function bundleOf(root, jobId = null) {
   if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) return null;
   // the old bundles, now and then : opportunistically, when one is asked for
   if (Date.now() - lastPrune > PRUNE_EVERY_MS) pruneBundles();
   const { entries, lines, bytes } = manifest(root);
   const hash = crypto.createHash("sha256").update(`${path.resolve(root)}\n${lines.join("\n")}`).digest("hex");
   const file = path.join(BUNDLE_DIR, `${hash}.tgz`);
+  // kept for its job from now on, before anything is waited for : another job may ask meanwhile
+  if (jobId !== null) held.set(Number(jobId), (held.get(Number(jobId)) || new Set()).add(hash));
+  latest.set(root, hash);
   const known = made.get(hash);
   if (known && fs.existsSync(known.file)) {
     touch(known.file);
+    dropOlder(root);
     return { hash, ...known };
   }
   // the same folder asked for by two jobs at once : the second waits for the first's bundle
@@ -249,7 +298,10 @@ export async function bundleOf(root) {
     })();
     packing.set(hash, making);
     making.then(
-      () => packing.delete(hash),
+      () => {
+        packing.delete(hash);
+        dropOlder(root);
+      },
       () => packing.delete(hash)
     );
   }
@@ -304,7 +356,8 @@ export async function bundleByHash(hash) {
  * Args:
  *   file (string): the bundle's file.
  *   chunkBytes (number): the size of a chunk.
- *   onChunk (function): (buffer, last) => void : called for each chunk, in order.
+ *   onChunk (function): (buffer, last) => boolean|void : called for each chunk, in order ; false
+ *     stops the reading there (nobody waits for the rest).
  *
  * Returns:
  *   Promise<void>
@@ -320,11 +373,11 @@ export async function readChunks(file, chunkBytes, onChunk) {
       const buf = Buffer.alloc(len);
       await fd.read(buf, 0, len, offset);
       offset += len;
-      await onChunk(buf, offset >= size);
+      if ((await onChunk(buf, offset >= size)) === false) return;
     }
   } finally {
     await fd.close();
   }
 }
 
-export default { bundleOf, bundleByHash, readChunks, pruneBundles, BUNDLE_DIR, BUNDLE_MAX_AGE_MS };
+export default { bundleOf, bundleByHash, releaseBundles, readChunks, pruneBundles, BUNDLE_DIR, BUNDLE_MAX_AGE_MS };
