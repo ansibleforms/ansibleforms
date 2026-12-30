@@ -32,6 +32,30 @@ export function keysFor(username, ip) {
 }
 
 /**
+ * The account a typed name signs in to : the name as the users table has it. The database compares
+ * names without their accents (bób finds bob), so counted as typed, each spelling would have a
+ * count of its own. A name that is no local user's (an LDAP user, a wrong name) is the one typed.
+ * The same query runs for every name, so its time does not tell which ones exist.
+ *
+ * Args:
+ *   username (string): the name, as typed.
+ *
+ * Returns:
+ *   Promise<string>: the account's name.
+ */
+async function accountOf(username) {
+  const typed = String(username || "").trim();
+  if (!typed) return typed;
+  try {
+    const rows = await mysql.do("SELECT username FROM AnsibleForms.`users` WHERE username = ?", [typed]);
+    return rows?.[0]?.username || typed;
+  } catch (err) {
+    logger.debug(`Could not look up the account of a login: ${err.message || err}`);
+    return typed;
+  }
+}
+
+/**
  * Whether an attempt is held back : its account is locked, or its address failed too often.
  *
  * Args:
@@ -46,14 +70,14 @@ export async function loginBlocked(username, ip) {
   const maxIp = appConfig.loginMaxFailuresPerIp;
   const window = appConfig.loginLockoutMinutes;
   if ((!max && !maxIp) || !window) return { blocked: false };
-  const { user, ip: ipKey } = keysFor(username, ip);
+  const { user, ip: ipKey } = keysFor(await accountOf(username), ip);
   const keys = [user, ipKey].filter(Boolean);
   if (!keys.length) return { blocked: false };
   let rows;
   try {
     rows = await mysql.do(
-      "SELECT `key`, failures, TIMESTAMPDIFF(SECOND, NOW(), locked_until) AS left_s, TIMESTAMPDIFF(SECOND, first_at, NOW()) AS age_s FROM AnsibleForms.`login_failures` WHERE `key` IN (?)",
-      [keys]
+      "SELECT `key`, failures, (`key` = ?) AS is_user, TIMESTAMPDIFF(SECOND, NOW(), locked_until) AS left_s, TIMESTAMPDIFF(SECOND, first_at, NOW()) AS age_s FROM AnsibleForms.`login_failures` WHERE `key` IN (?)",
+      [user || "", keys]
     );
   } catch (err) {
     // no table yet (a database being upgraded) : never lock everybody out over it
@@ -61,7 +85,8 @@ export async function loginBlocked(username, ip) {
     return { blocked: false };
   }
   for (const r of rows || []) {
-    if (r.key === user && max && Number(r.left_s) > 0) return { blocked: true, minutes: Math.ceil(Number(r.left_s) / 60) };
+    // whether a row is the account's is the database's answer : it is what matched the spelling
+    if (Number(r.is_user) && max && Number(r.left_s) > 0) return { blocked: true, minutes: Math.ceil(Number(r.left_s) / 60) };
     if (r.key === ipKey && maxIp && Number(r.failures) >= maxIp && Number(r.age_s) < window * 60) {
       return { blocked: true, minutes: Math.max(1, Math.ceil((window * 60 - Number(r.age_s)) / 60)) };
     }
@@ -85,7 +110,7 @@ export async function loginFailed(username, ip) {
   const window = appConfig.loginLockoutMinutes;
   if ((!max && !appConfig.loginMaxFailuresPerIp) || !window) return false;
   loginFailures.inc();
-  const { user, ip: ipKey } = keysFor(username, ip);
+  const { user, ip: ipKey } = keysFor(await accountOf(username), ip);
   let locked = false;
   for (const key of [user, ipKey].filter(Boolean)) {
     try {
@@ -122,7 +147,7 @@ export async function loginFailed(username, ip) {
  *   Promise<void>: settles once cleared.
  */
 export async function loginSucceeded(username) {
-  const { user } = keysFor(username, null);
+  const { user } = keysFor(await accountOf(username), null);
   if (!user) return;
   await mysql.do("DELETE FROM AnsibleForms.`login_failures` WHERE `key`=?", [user]).catch(() => {});
 }
