@@ -65,6 +65,9 @@ export function settingsMenu(t) {
       items: [
         // what everyone accepts once before using the app, and who did
         { title: t('sidebar.disclaimer'), icon: 'file-signature', link: '/settings/disclaimer' },
+        // what the app logs in with elsewhere : the connections name them. Open to who sets the
+        // connections (showConnectionsSettings), not to who has the access settings alone
+        { title: t('sidebar.credentials'), icon: 'lock', link: '/settings/credentials' },
         { title: t('sidebar.users'), icon: 'user', link: '/settings/users' },
         { title: t('sidebar.groups'), icon: 'users', link: '/settings/groups' },
         // 'user-shield' not 'users' : groups already own the people icon, and
@@ -74,9 +77,6 @@ export function settingsMenu(t) {
         { title: t('sidebar.delegations'), icon: 'user-clock', link: '/settings/delegations' },
         { title: t('sidebar.ldap'), icon: 'address-book', link: '/settings/ldap' },
         { title: t('sidebar.oauth2'), icon: 'right-to-bracket', link: '/settings/sso' },
-        // what the app logs in with elsewhere : the connections name them. Open to who sets the
-        // connections (showConnectionsSettings), not to who has the access settings alone
-        { title: t('sidebar.credentials'), icon: 'lock', link: '/settings/credentials' },
       ],
     },
     {
