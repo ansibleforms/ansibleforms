@@ -68,10 +68,10 @@ var Navigate = {
       console.log('No original route');
       if (route.name) {
         // we don't allow origin for login/logout & schema
+        // any other page is open already : opened again, it would cancel a link clicked while the
+        // app was starting
         if (route.name == '/login' || route.name == '/logout' || route.name == '/schema') {
           Navigate.toHome(router, route);
-        } else {
-          Navigate.toPath(router, route.fullPath);
         }
       } else {
         // default home

@@ -4,7 +4,8 @@ import { test, expect, signIn } from './fixtures.mjs';
 test('its tabs, each with its settings, and General without them', async ({ page }) => {
   await signIn(page);
   await page.goto('/settings/general');
-  const tabs = page.locator('.nav-tabs .nav-link');
+  // the real tabs : their grey placeholders have the same names
+  const tabs = page.locator('.nav-tabs a.nav-link');
   await expect(tabs).toHaveText(['Server', 'Database', 'Folders', 'Retention', 'Backups', 'Git', 'YTT', 'Logging']);
   await expect(page.getByText('HTTP port')).toBeVisible();
   await expect(page.getByText('Request header size limit (bytes)')).toHaveCount(0);
