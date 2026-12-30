@@ -28,6 +28,8 @@ const header = (page, name) => page.locator('.custom-table th', { hasText: name 
  */
 async function serve(page) {
   const asked = [];
+  // the live stream never opens : the list reads again when it does, whenever that is
+  await page.route('**/api/v2/events*', () => {});
   await page.route('**/api/v2/job/counts*', (route) => route.fulfill({ json: counts }));
   await page.route('**/api/v2/job/list*', (route) => {
     const q = Object.fromEntries(new URL(route.request().url()).searchParams);
