@@ -1504,8 +1504,8 @@
       Checks every launch from the browser or the REST API (`POST /api/v2/job`) on the
       server against the form's validation rules - `required`, `regex`, `minValue`/`maxValue`,
       `minLength`/`maxLength`, `minSize`/`maxSize`, `sameAs`, `in`/`notIn`,
-      `validIf`/`validIfNot`, valid YAML - with the same engine the browser and the MCP
-      server use. The check runs the form's expressions and queries again, as the user who
+      `validIf`/`validIfNot`, valid YAML - and that a choice (`enum`, `query`, `radio`) is one
+      the form offers, with the same engine the browser and the MCP server use. The check runs the form's expressions and queries again, as the user who
       launches, so it costs one extra evaluation of the form per launch.
 
       - `enforce` (default): a launch whose field values break the form's rules is refused

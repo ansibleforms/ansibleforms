@@ -40,6 +40,26 @@ export function isEmptyValue(value, type) {
   return false;
 }
 
+/**
+ * Whether an option's column is true (an enum's or a radio's `disabledColumn`). A string 'false',
+ * '0', 'no' or '' counts as false, as a database often gives its booleans as text ; a plain value
+ * (not a record) has no columns.
+ * MIRROR of client/src/lib/Helpers.js optionFlag.
+ *
+ * Args:
+ *   option (any): the option, a record (an object) or a plain value.
+ *   column (string): the column's name, empty for none.
+ *
+ * Returns:
+ *   boolean: true when the option has the column, and it is true.
+ */
+export function optionFlag(option, column) {
+  if (!column || !option || typeof option !== 'object') return false;
+  const flag = option[column];
+  if (typeof flag === 'string') return !['', 'false', '0', 'no'].includes(flag.trim().toLowerCase());
+  return !!flag;
+}
+
 /** Whether an expression or yaml field has a fixed `value:` ; `false`, `0` and '' are values too. */
 export function hasFixedValue(field) {
   return ['expression', 'yaml'].includes(field.type) && field.value !== undefined && field.value !== null;
@@ -52,4 +72,4 @@ export function humanFileSize(size) {
   return (size / Math.pow(1024, i)).toFixed(2) * 1 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB', 'PB', 'EB'][i];
 }
 
-export default { SENTINELS, req, requiredReq, isEmptyValue, hasFixedValue, humanFileSize };
+export default { SENTINELS, req, requiredReq, isEmptyValue, optionFlag, hasFixedValue, humanFileSize };

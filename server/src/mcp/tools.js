@@ -612,10 +612,12 @@ export function createHandlers({ user, deps, policy = {} }) {
   function incomplete(res) {
     const parts = [];
     const notAnOption = res.fields.filter((f) => f.notInOptions && res.invalid.includes(f.name)).map((f) => f.name);
+    const notChecked = res.fields.filter((f) => f.unverified && res.invalid.includes(f.name)).map((f) => f.name);
     const failing = Object.entries(res.validationErrors)
       .map(([name, errs]) => `${name} (${errs.map((e) => e.description ? `${e.type}: ${e.description}` : e.type).join(', ')})`);
     if (res.missing.length) parts.push(`missing input for: ${res.missing.join(', ')}`);
     if (notAnOption.length) parts.push(`not one of the options: ${notAnOption.join(', ')}`);
+    if (notChecked.length) parts.push(`options that did not load, so the value could not be checked: ${notChecked.join(', ')}`);
     if (failing.length) parts.push(`validation failed: ${failing.join(' ; ')}`);
     const rows = describeRowErrors(res.rowErrors);
     if (rows.length) parts.push(`list rows failing: ${rows.join(', ')}`);
