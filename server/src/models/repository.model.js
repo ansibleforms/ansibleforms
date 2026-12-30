@@ -29,6 +29,7 @@ const OBJECT_FLAGS = USAGE_TYPES.filter((t) => t.objects).map((t) => t.flag);
 const CLAIM_MAX_HOURS = 2;
 import { friendlyPullError, configRepoFromPath } from "../lib/forms-git.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
+import { isRepositoryFile } from "../lib/repoObjects/yamlFile.js";
 import { publish } from "../lib/liveEvents.js";
 
 // the user git sends with a token when a credential keeps none : any one works with a GitHub,
@@ -1079,6 +1080,11 @@ class Repository extends CrudModel {
     if (hasContent) {
       return ""
     }
+    // links that lead nowhere yet, or out of the repository : never written through
+    if (["config.yaml", "forms"].some((entry) => !isRepositoryFile(Repo.checkoutOf(name), path.join(repoDir, entry)))) {
+      logger.warning(`Not seeding forms repository '${name}': its config.yaml or its forms folder is a link that leads out of it`)
+      return ""
+    }
     if (fs.existsSync(appConfig.configPath)) {
       fse.copySync(appConfig.configPath, path.join(repoDir, "config.yaml"))
     }
@@ -1507,6 +1513,11 @@ class Repository extends CrudModel {
     const dest = Repository.formsFolderOf(name)
     for (const rel of stagedYamlFiles(stagingPath)) {
       const target = path.join(dest, rel)
+      if (!isRepositoryFile(Repo.checkoutOf(name), target)) {
+        // a link of the repository would take the form out of it ; left staged as well
+        logger.warning(`Staged form '${rel}' would be written through a link that leads out of '${name}', leaving it staged`)
+        continue
+      }
       if (fs.existsSync(target)) {
         // refuse to clobber an existing form file ; leave it staged so the user can rename
         logger.warning(`Staged form '${rel}' collides with an existing file in '${name}', leaving it staged`)

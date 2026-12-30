@@ -744,6 +744,27 @@ export function staysIn(root, abs) {
   }
 }
 
+/**
+ * Whether a path is one of a repository's own files once its links are followed : in its checkout
+ * (staysIn), and never in its .git folder. git runs what that folder says (its config names
+ * commands, its hooks are commands), so a file written there would run on the server.
+ *
+ * Args:
+ *   checkout (string): the repository's checkout (Repo.checkoutOf).
+ *   abs (string): the path, inside it as written ; it need not be there yet.
+ *
+ * Returns:
+ *   boolean: true when it is.
+ */
+export function isRepositoryFile(checkout, abs) {
+  if (!staysIn(checkout, abs)) return false;
+  // the part of the path that is there, as the disk has it, then the rest as it is written
+  let probe = abs;
+  while (!fs.existsSync(probe)) probe = path.dirname(probe);
+  const real = path.join(fs.realpathSync(probe), path.relative(probe, abs));
+  return !path.relative(fs.realpathSync(checkout), real).split(path.sep).includes(".git");
+}
+
 // ===========================================================================
 // A TYPE'S KEY IN A FILE
 // ===========================================================================

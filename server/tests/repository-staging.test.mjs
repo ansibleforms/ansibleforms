@@ -15,7 +15,7 @@ process.env.DB_PASSWORD ||= "test";
 let repoDir;
 vi.mock("../src/models/db.model.js", () => ({ default: { do: async () => [] } }));
 vi.mock("../src/models/repo.model.js", () => ({
-  default: { folderOf: () => repoDir, isValidName: () => true },
+  default: { folderOf: () => repoDir, checkoutOf: () => repoDir, isValidName: () => true },
   repoFolder: () => repoDir,
 }));
 
@@ -48,6 +48,22 @@ describe("nested staged forms", () => {
     expect(fs.readFileSync(path.join(repoDir, "top.yaml"), "utf8")).toBe("a");
     expect(fs.readdirSync(staging)).toEqual([]);
     expect(Repository.hasStagedForms()).toBe(false);
+  });
+
+  test("a link that leads out of the repository, or into its .git, leaves the form staged", () => {
+    const staging = appConfig.formsStagingPath;
+    const outside = tmp();
+    fs.mkdirSync(path.join(repoDir, ".git"));
+    fs.symlinkSync(outside, path.join(repoDir, "out"));
+    fs.symlinkSync(".git", path.join(repoDir, "inner"));
+    for (const dir of ["out", "inner"]) {
+      fs.mkdirSync(path.join(staging, dir));
+      fs.writeFileSync(path.join(staging, dir, "x.yaml"), "new");
+    }
+    expect(Repository.flushStagingInto("demo")).toEqual([]);
+    expect(fs.readdirSync(outside)).toEqual([]);
+    expect(fs.readdirSync(path.join(repoDir, ".git"))).toEqual([]);
+    expect(fs.existsSync(path.join(staging, "out", "x.yaml"))).toBe(true);
   });
 
   test("a collision leaves the nested form staged", () => {

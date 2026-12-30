@@ -25,7 +25,7 @@ import { findOwner, formsSkipTest, realPathOf } from "../lib/repoObjects/ownedPa
 import { isInside } from "../lib/projectFiles.js";
 import { approvalProblems } from "../lib/approvalStages.js";
 import { keySources, composeConfig, deprecationNotice, writeConfigKeys, mergeIntoBase, assertKeysWritable, withoutHeldKeys, isTemplate, newLocalSources, seedKeyFiles } from "../lib/configKeys.js";
-import { updateMapFile, savedYamlText, withoutSaveMarker } from "../lib/repoObjects/yamlFile.js";
+import { updateMapFile, savedYamlText, withoutSaveMarker, isRepositoryFile } from "../lib/repoObjects/yamlFile.js";
 import { SELF_REPOSITORY } from "../lib/selfRepository.js";
 import { canonicalJson } from "../lib/formEngine/output.js";
 import { appVersion } from "../lib/version.js";
@@ -2284,6 +2284,11 @@ Form.save = async function(data, options = {}){
       // file
       const owner = await findOwner(target)
       if (owner) throw new Errors.ConflictError(`The form file '${g.source}' belongs to the ${owner.label} of repository '${owner.repository}': save the form to another file`)
+      // a link of the repository, its file or a folder above it, never takes the save out of it, nor
+      // into its .git folder ; one whose forms the save does not change is not written, so it passes
+      if (d.name && !isRepositoryFile(Repo.checkoutOf(d.name), target) && !holdsForms(target, g.forms)) {
+        throw new Errors.BadRequestError(`The form file '${g.source}' is a link that leads out of repository '${d.name}': save the form to another file`)
+      }
       // the playbooks or the vars files of a repository serving its forms from its root, or a file
       // there holding no form (a playbook, an inventory) : not the forms', saving a form named
       // like one of its plays would replace it. A forms folder of its own holds forms only.
@@ -2442,6 +2447,11 @@ Form.save = async function(data, options = {}){
             // gone from the config. Anything unreadable, or still naming a form that
             // survived, is left alone and reported.
             const fullPath = path.join(dirEntry.path, existing)
+            // a file a link of the repository reaches outside it is not the repository's to remove
+            if (dirEntry.name && !isRepositoryFile(Repo.checkoutOf(dirEntry.name), fullPath)) {
+              logger.warning(`Not removing '${existing}' from '${dirEntry.path}': a link leads to it, out of repository '${dirEntry.name}'`)
+              continue
+            }
             // a ytt template none of whose forms load : the designer never had them, and the names
             // in its text are not its forms'
             if (isTemplateFile(fullPath)) continue
@@ -2693,6 +2703,23 @@ function formsFileText(forms, kept) {
   const entries = forms.map(form => ({ text: yaml.stringify([form]) }))
   for (const k of kept) entries.splice(Math.min(k.index, entries.length), 0, k)
   return entries.map(e => e.text).join("")
+}
+
+/**
+ * Whether a forms file already holds the forms a save sends for it, so the save leaves it as it is.
+ *
+ * Args:
+ *   abs (string): the file.
+ *   forms (object[]): the forms sent for it, with their placement fields (repository, source).
+ *
+ * Returns:
+ *   boolean: true when it does ; false when it is not there.
+ */
+function holdsForms(abs, forms) {
+  if (!fs.existsSync(abs)) return false
+  // eslint-disable-next-line no-unused-vars
+  const written = forms.map(({ repository, source, ...form }) => form)
+  return sameYaml(fs.readFileSync(abs, 'utf8'), formsFileText(written, []))
 }
 
 /**
