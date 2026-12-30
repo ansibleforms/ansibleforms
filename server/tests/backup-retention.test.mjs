@@ -113,7 +113,45 @@ describe("0 means keep everything", () => {
   });
 });
 
-describe("only nightly backups are touched", () => {
+describe("the backups made before an upgrade are rotated with the nightly ones", () => {
+  const upgrade = (folder, version = "7.12.0", valid = true) =>
+    ({ folder, description: `Before the upgrade to ${version}`, valid });
+
+  test("both kinds share one quota, newest first", async () => {
+    listed = [
+      nightly("20260731000000"),
+      upgrade("20260730101500", "7.13.0"),
+      nightly("20260730000000"),
+      upgrade("20260729101500"),
+    ];
+    await runNightly(2);
+    assert.deepEqual(deleted.sort(), ["20260729101500", "20260730000000"]);
+  });
+
+  test("one without a usable dump is swept too", async () => {
+    listed = [nightly("20260731000000"), upgrade("20260730101500", "7.13.0", false)];
+    await runNightly(5);
+    assert.deepEqual(deleted, ["20260730101500"]);
+  });
+
+  test("retention 0 keeps them", async () => {
+    listed = [nightly("20260731000000"), upgrade("20260730101500")];
+    await runNightly(0);
+    assert.deepEqual(deleted, []);
+  });
+
+  test("a manual backup with a similar name, and the one before a restore, are left alone", async () => {
+    listed = [
+      nightly("20260731000000"),
+      { folder: "20260102000000", description: "Before the upgrade to the new server", valid: true },
+      { folder: "20260101000000", description: "Auto backup before restore of 20251231000000", valid: true },
+    ];
+    await runNightly(1);
+    assert.deepEqual(deleted, []);
+  });
+});
+
+describe("only automatic backups are touched", () => {
   test("a manual backup is left alone whatever its age", async () => {
     listed = [
       nightly("20260731000000"),

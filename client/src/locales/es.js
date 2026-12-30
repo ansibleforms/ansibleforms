@@ -4224,7 +4224,7 @@ export default {
         },
         nightlyBackup: {
           name: 'Copiar la base de datos',
-          description: 'Copia la base de datos y conserva solo las copias nocturnas más recientes.',
+          description: 'Copia la base de datos y conserva solo las copias automáticas más recientes.',
         },
         pausedJobs: {
           name: 'Abortar trabajos en pausa vencidos',

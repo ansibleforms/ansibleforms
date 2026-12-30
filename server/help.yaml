@@ -400,14 +400,16 @@
     type: number
     allowed: a whole number where 0 disables the cleanup
     short: Nightly backup retention (number)
-    hint: The full backups made every night; older ones are deleted. 0 keeps them all.
+    hint: The automatic backups kept, nightly and before an upgrade. 0 keeps them all.
     default: "30"
     description: | 
-      Number of automated nightly backups to retain.
+      Number of automatic backups to retain: the nightly ones and the ones made before an
+      upgrade, counted together.
       AnsibleForms automatically creates a full backup every night at midnight (NIGHTLY_BACKUP_CRON):
       the database, the forms and the staged forms, the roles, categories and constants, the
       workflows, the vars files and the inventories, not the playbooks.
-      Older nightly backups beyond this count are automatically deleted.
+      Older automatic backups beyond this count are deleted after each nightly backup. A backup
+      made by hand, and the one before a restore, are never deleted.
       Set to 0 to disable automatic cleanup (not recommended).
       Only backups that actually contain a usable database dump count towards this number,
       so a run of failed backups can never push a good one out.
@@ -903,7 +905,7 @@
     short: Back up the database schedule (cron)
     default: "0 0 * * *"
     description: |
-      When the Back up the database system task runs: it backs up the database and removes the oldest nightly backups beyond NIGHTLY_BACKUP_RETENTION.
+      When the Back up the database system task runs: it backs up the database and removes the oldest automatic backups (the nightly ones and the ones made before an upgrade) beyond NIGHTLY_BACKUP_RETENTION.
       A cron of 5 fields in the app's timezone (LOG_TZ); the default runs it every day at midnight.
       Changed on the task's own page, Jobs > System > the task > Schedule, which saves it to the
       managed settings file and applies it at once on every node, without a restart. Set in the
@@ -1101,6 +1103,7 @@
       Backups page, named after the release), then upgrades. If the backup fails (no `mysqldump`,
       BACKUP_PATH not writable) the upgrade stops and says why, and the app does not start on a
       half-upgraded database. A fresh install needs no backup, and one is taken once per release.
+      NIGHTLY_BACKUP_RETENTION counts and deletes these backups together with the nightly ones.
       0 upgrades without a backup. The patches applied, and by which release, are recorded in the
       `schema_migrations` table.
   - name: REINIT_ADMIN

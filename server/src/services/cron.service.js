@@ -24,6 +24,8 @@ import { resumeAbandoned } from '../lib/jobResume.js';
 import { nextRunsAsync, limits as rruleLimits, TIMEOUT as RRULE_TIMEOUT } from '../lib/scheduleRrule.js';
 // the stored jobs cleanup's query : expired, or unused for longer than their days
 import { cleanupQuery } from '../lib/storedJobExpiry.js';
+// the backups the retention rotates : the nightly ones and the ones before an upgrade
+import { NIGHTLY_BACKUP, isAutomaticBackup } from '../lib/automaticBackup.js';
 // the passwords of the stored jobs from before they were left out
 import { cleanStoredPasswords } from '../lib/storedJobValues.js';
 // whether a schedule reached its end (its end date passed, or its runs done)
@@ -836,7 +838,7 @@ class CronService {
     register('nightlyBackup', async () => {
       logger.info('Running automated nightly backup');
       try {
-        const result = await BackupModel.doBackup('Automated nightly backup');
+        const result = await BackupModel.doBackup(NIGHTLY_BACKUP);
         logger.info(`Nightly backup completed: ${result.backupFolder}`);
         // Audited as well as logged : every nightly backup on this machine failed for
         // weeks and the only trace was one line in a log file nobody reads. A cron
@@ -848,7 +850,7 @@ class CronService {
         });
         const backedUp = `Backed up the database${result.timestamp ? ` (${result.timestamp})` : ''}`;
 
-        // Cleanup old nightly backups.
+        // Cleanup old automatic backups : the nightly ones, and the ones made before an upgrade.
         // A retention of 0 (or a negative / non-numeric value) means DO NOT CLEAN UP :
         // slice(0) returns the whole list, so this used to delete every nightly backup
         // including the one taken seconds earlier - and help.yaml documents 0 as the way
@@ -859,21 +861,21 @@ class CronService {
           logger.info('Nightly backup cleanup is disabled (NIGHTLY_BACKUP_RETENTION), keeping all backups');
           return { changed: 1, result: `${backedUp}, every backup kept` };
         }
-        logger.info(`Cleaning up nightly backups, keeping last ${keepBackups} backups`);
+        logger.info(`Cleaning up automatic backups, keeping last ${keepBackups} backups`);
         const backups = await BackupModel.listBackups();   // newest first
-        const nightlyBackups = backups.filter(b => b.description === 'Automated nightly backup');
+        const automaticBackups = backups.filter(isAutomaticBackup);
         // Only VALID backups count towards the quota : an instance whose backups have
         // been failing would otherwise keep N pieces of 0-byte junk and delete the last
         // genuinely restorable snapshot to make room for them.
-        const validNightly = nightlyBackups.filter(b => b.valid);
-        const kept = new Set(validNightly.slice(0, keepBackups).map(b => b.folder));
+        const validAutomatic = automaticBackups.filter(b => b.valid);
+        const kept = new Set(validAutomatic.slice(0, keepBackups).map(b => b.folder));
 
         // Nothing valid at all : keep everything. There is no snapshot to protect, and
         // deleting the only record of what went wrong helps nobody - the health page
         // reports the invalid count instead.
-        const newestKept = validNightly[0]?.folder || null;
+        const newestKept = validAutomatic[0]?.folder || null;
         if (!newestKept) {
-          logger.warning('No valid nightly backup exists, skipping the retention sweep entirely');
+          logger.warning('No valid automatic backup exists, skipping the retention sweep entirely');
           return { changed: 1, result: `${backedUp}, no valid backup to keep so none removed` };
         }
         // INVALID folders are swept too. Excluding them from the quota (above) is right,
@@ -881,9 +883,9 @@ class CronService {
         // kept for ever - the retention setting silently did not apply to exactly the
         // folders nobody wants. Nothing NEWER than the newest kept backup is ever a
         // candidate, so a backup still being written cannot be deleted underneath itself.
-        const toDelete = nightlyBackups.filter(b => !kept.has(b.folder) && b.folder < newestKept);
+        const toDelete = automaticBackups.filter(b => !kept.has(b.folder) && b.folder < newestKept);
         for (const backup of toDelete) {
-          logger.info(`Deleting old nightly backup: ${backup.folder}${backup.valid ? '' : ' (no usable dump)'}`);
+          logger.info(`Deleting old automatic backup: ${backup.folder}${backup.valid ? '' : ' (no usable dump)'}`);
           await BackupModel.deleteBackup(backup.folder);
           Audit.log({
             action: 'backup.delete', outcome: 'success', targetType: 'backup',
@@ -892,7 +894,7 @@ class CronService {
         }
         if (toDelete.length > 0) {
           const junk = toDelete.filter(b => !b.valid).length;
-          logger.info(`Cleaned up ${toDelete.length} old nightly backups${junk ? ` (${junk} with no usable dump)` : ''}`);
+          logger.info(`Cleaned up ${toDelete.length} old automatic backups${junk ? ` (${junk} with no usable dump)` : ''}`);
         }
         return { changed: 1 + toDelete.length, result: `${backedUp}, removed ${counted(toDelete.length, 'old backup')}` };
       } catch (err) {

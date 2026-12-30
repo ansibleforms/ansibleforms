@@ -4157,7 +4157,7 @@ export default {
         },
         nightlyBackup: {
           name: 'Back up the database',
-          description: 'Backs up the database, keeping only the newest nightly backups.',
+          description: 'Backs up the database, keeping only the newest automatic backups.',
         },
         pausedJobs: {
           name: 'Abort expired paused jobs',

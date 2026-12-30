@@ -4299,7 +4299,7 @@ export default {
         },
         nightlyBackup: {
           name: 'Copiar la base de dades',
-          description: 'Copia la base de dades i conserva només les còpies nocturnes més recents.',
+          description: 'Copia la base de dades i conserva només les còpies automàtiques més recents.',
         },
         pausedJobs: {
           name: 'Avortar tasques en pausa vençudes',
