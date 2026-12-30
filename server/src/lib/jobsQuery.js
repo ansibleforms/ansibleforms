@@ -175,7 +175,7 @@ const within = (value) => Math.min(Number.MAX_VALUE, Math.max(-Number.MAX_VALUE,
  *   key (string): the column.
  *   filter (object): hidden or only (values), text (one they hold), from and to (numbers or days).
  *   ask (object): the question.
- *   add (Function): (sql, ...values) => adds a condition.
+ *   add (Function): (sql, values) => adds a condition, its values apart from its text.
  */
 function filterWhere(key, filter, ask, add) {
   const column = COLUMNS.get(key);
@@ -184,14 +184,14 @@ function filterWhere(key, filter, ask, add) {
     // as they are written : Deploy is not deploy, as the menu lists them
     const exact = `CONVERT(${sql} USING utf8mb4) COLLATE utf8mb4_bin`;
     const hidden = texts(filter.hidden);
-    if (hidden.length) add(`${exact} NOT IN (?)`, ...vars, hidden);
+    if (hidden.length) add(`${exact} NOT IN (?)`, [...vars, hidden]);
     if (Array.isArray(filter.only)) {
       const only = texts(filter.only);
-      if (only.length) add(`${exact} IN (?)`, ...vars, only);
-      else add('1=0');
+      if (only.length) add(`${exact} IN (?)`, [...vars, only]);
+      else add('1=0', []);
     }
     const text = typeof filter.text === 'string' ? filter.text.trim() : '';
-    if (text) add(holds(sql), ...vars, anywhere(text));
+    if (text) add(holds(sql), [...vars, anywhere(text)]);
     return;
   }
   const bounds = [
@@ -202,11 +202,11 @@ function filterWhere(key, filter, ask, add) {
     if (column.filter === 'date') {
       // the day it was on the page's clock
       const day = shownTime(key === 'end' ? END_SQL : key, ask.clock, '%Y-%m-%d');
-      if (DAY.test(String(bound ?? ''))) add(`${day.sql} ${than} ?`, ...day.vars, String(bound));
+      if (DAY.test(String(bound ?? ''))) add(`${day.sql} ${than} ?`, [...day.vars, String(bound)]);
     } else {
       const value = number(bound);
       const { sql, vars } = column.sort(ask);
-      if (value !== null) add(`${sql} ${than} ?`, ...vars, within(value * (column.factor || 1)));
+      if (value !== null) add(`${sql} ${than} ?`, [...vars, within(value * (column.factor || 1))]);
     }
   }
 }
@@ -239,12 +239,12 @@ export function stepFound(ask, alias = '') {
 export function jobsWhere(ask, { visibleSteps = { sql: '1=1', params: [] }, except = '' } = {}) {
   const where = ['parent_id IS NULL'];
   const vars = [];
-  const add = (sql, ...values) => {
+  const add = (sql, values) => {
     where.push(sql);
     vars.push(...values);
   };
   // step 1 : the left menu's status
-  if (ask.status) add('status=?', ask.status);
+  if (ask.status) add('status=?', [ask.status]);
   // step 2 : the search, in the text of any column shown, or of a step
   if (ask.search) {
     const any = [];
@@ -264,7 +264,7 @@ export function jobsWhere(ask, { visibleSteps = { sql: '1=1', params: [] }, exce
     const step = stepFound(ask, 'c.');
     any.push(`id IN (SELECT c.parent_id FROM AnsibleForms.\`jobs\` c WHERE c.parent_id IS NOT NULL AND ${step.sql} AND ${visibleSteps.sql})`);
     values.push(...step.vars, ...visibleSteps.params);
-    add(`(${any.join(' OR ')})`, ...values);
+    add(`(${any.join(' OR ')})`, values);
   }
   // step 3 : the columns' own filters
   for (const [key, filter] of ask.filters) if (key !== except) filterWhere(key, filter, ask, add);
