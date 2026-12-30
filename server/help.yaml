@@ -7597,14 +7597,14 @@
         fn.fnReadJsonFile('/tmp/file.json','[.[].name]')
 
         // fn.fnReadJsonFile(path,jq-expression)
-        // - path: path to json file
+        // - path: path to json file ; /proc, /sys, .env files and private keys are refused
         // - jq-expression: an optional jq-expression (https://jqplay.org)
     - name: read yaml file
       code: |
         fn.fnReadYamlFile('/tmp/file.yaml','[.[].name]')
 
         // fn.fnReadYamlFile(path,jq-expression)
-        // - path: path to yaml file
+        // - path: path to yaml file ; /proc, /sys, .env files and private keys are refused
         // - jq-expression: an optional jq-expression (https://jqplay.org)
     - name: rest api with basic authentication
       code: |
