@@ -10,17 +10,22 @@ process.env.DB_PASSWORD ||= "test";
 
 let rows = [];
 let lockedRows = 0;
+let users = [];
 const queries = [];
 vi.mock("../src/models/db.model.js", () => ({
   default: {
     do: async (sql, params) => {
       queries.push({ sql, params });
-      if (/^SELECT `key`, failures/.test(sql)) return rows;
+      if (/^SELECT username FROM AnsibleForms.`users`/.test(sql)) return users;
+      // the database says which row is the account's (is_user) : compared as it compares, without accents
+      if (/^SELECT `key`, failures/.test(sql)) return rows.map((r) => ({ ...r, is_user: plain(r.key) === plain(params[0]) ? 1 : 0 }));
       if (/SET locked_until = NOW/.test(sql)) return { affectedRows: lockedRows };
       return { affectedRows: 1 };
     },
   },
 }));
+
+const plain = (s) => String(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 const appConfig = (await import("./__mocks__/app.config.js")).default;
 const { keysFor, loginBlocked, loginFailed, loginSucceeded } = await import("../src/lib/loginThrottle.js");
@@ -28,6 +33,7 @@ const { keysFor, loginBlocked, loginFailed, loginSucceeded } = await import("../
 beforeEach(() => {
   rows = [];
   lockedRows = 0;
+  users = [];
   queries.length = 0;
   appConfig.loginMaxFailures = 5;
   appConfig.loginMaxFailuresPerIp = 30;
@@ -77,7 +83,30 @@ describe("counting", () => {
 
   test("a success clears the account", async () => {
     await loginSucceeded("Bob");
-    expect(queries[0].sql).toMatch(/^DELETE FROM AnsibleForms.`login_failures`/);
-    expect(queries[0].params).toEqual(["user:bob"]);
+    const cleared = queries.find((q) => /^DELETE FROM AnsibleForms.`login_failures`/.test(q.sql));
+    expect(cleared.params).toEqual(["user:bob"]);
+  });
+});
+
+describe("a name spelled with accents", () => {
+  test("is held back with the account it signs in to", async () => {
+    users = [{ username: "bob" }];
+    rows = [{ key: "user:bob", failures: 5, left_s: 125, age_s: 60 }];
+    expect(await loginBlocked("bób", "10.0.0.1")).toEqual({ blocked: true, minutes: 3 });
+  });
+
+  test("counts and clears under the account's own name", async () => {
+    users = [{ username: "Bob" }];
+    await loginFailed("bób", "10.0.0.1");
+    const inserts = queries.filter((q) => /^INSERT INTO AnsibleForms.`login_failures`/.test(q.sql)).map((q) => q.params[0]);
+    expect(inserts).toEqual(["user:bob", "ip:10.0.0.1"]);
+    await loginSucceeded("bób");
+    expect(queries.find((q) => /^DELETE/.test(q.sql)).params).toEqual(["user:bob"]);
+  });
+
+  test("no local user's (LDAP) : one count for every spelling the database takes as the same", async () => {
+    rows = [{ key: "user:bob", failures: 5, left_s: 60, age_s: 60 }];
+    expect((await loginBlocked("bób", "10.0.0.1")).blocked).toBe(true);
+    expect((await loginBlocked("carol", "10.0.0.1")).blocked).toBe(false);
   });
 });
