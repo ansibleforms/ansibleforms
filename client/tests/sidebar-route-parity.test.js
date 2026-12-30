@@ -67,7 +67,12 @@ describe('the routes declare who may see a page', () => {
         .map((i) => i.link)
         .filter((l) => !['/settings/ldap', '/settings/sso', '/settings/credentials'].includes(l)),
     );
-    expect(access.items.at(-1).link).toBe('/settings/credentials');
+    // between the disclaimer and the users
+    expect(access.items.slice(0, 3).map((i) => i.link)).toEqual([
+      '/settings/disclaimer',
+      '/settings/credentials',
+      '/settings/users',
+    ]);
     expect(mayOpen('/settings/credentials', { showConnectionsSettings: true })).toBe(true);
     expect(mayOpen('/settings/backups', { showSettings: true })).toBe(false);
     expect(mayOpen('/profile', {})).toBe(true);

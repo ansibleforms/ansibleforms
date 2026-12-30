@@ -77,6 +77,8 @@ export const USAGE_TYPES = [
   { key: "labels", flag: "use_for_labels", category: "appearance", objects: true, oneOnly: true, label: "labels" },
   { key: "announcements", flag: "use_for_announcements", category: "appearance", objects: true, oneOnly: true, label: "announcements" },
   { key: "disclaimer", flag: "use_for_disclaimer", category: "access", objects: true, oneOnly: true, label: "disclaimer" },
+  // its page is in Access's menu, open to who sets the connections (what they name to log in with)
+  { key: "credentials", flag: "use_for_credentials", category: "access", objects: true, oneOnly: true, label: "credentials", options: ["showSettings", "showConnectionsSettings"] },
   // in the Access menu's order : the users, then the groups
   // the users, local and of a directory (LDAP, Entra ID, OIDC) ; a new local user takes the groups
   // whose entries list it, so they are read again once the groups are pulled
@@ -90,8 +92,6 @@ export const USAGE_TYPES = [
   { key: "delegations", fileKey: "controller_approval_delegations", flag: "use_for_delegations", category: "access", objects: true, oneOnly: true, label: "approval delegations" },
   { key: "ldap", references: ["credentials"], flag: "use_for_ldap", category: "access", objects: true, oneOnly: true, label: "LDAP directories", options: ["showSettings"] },
   { key: "sso", references: ["credentials"], flag: "use_for_sso", category: "access", objects: true, oneOnly: true, label: "SSO providers", options: ["showSettings"] },
-  // its page is in Access's menu, open to who sets the connections (what they name to log in with)
-  { key: "credentials", flag: "use_for_credentials", category: "access", objects: true, oneOnly: true, label: "credentials", options: ["showSettings", "showConnectionsSettings"] },
   { key: "repositories", references: ["credentials"], flag: "use_for_repositories", category: "connections", objects: true, oneOnly: true, label: "repositories" },
   { key: "secret_stores", references: ["credentials"], flag: "use_for_secret_stores", category: "connections", objects: true, oneOnly: true, label: "secret stores" },
   // the container registries the EE images are pushed to and pulled from, each naming its

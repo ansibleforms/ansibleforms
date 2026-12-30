@@ -7986,7 +7986,7 @@
       | Group | Types (flag) |
       | --- | --- |
       | Designer | Categories (`use_for_categories`), Constants (`use_for_constants`), Forms (`use_for_forms`), Inventories (`use_for_inventories`), Playbooks (`use_for_playbooks`), Workflows (`use_for_workflows`), Schedules (`use_for_schedules`) |
-      | Access | Disclaimer (`use_for_disclaimer`), Users (`use_for_users`), Groups (`use_for_groups`), Roles (`use_for_roles`), Delegations (`use_for_delegations`), LDAP (`use_for_ldap`), SSO (`use_for_sso`), Credentials (`use_for_credentials`) |
+      | Access | Disclaimer (`use_for_disclaimer`), Credentials (`use_for_credentials`), Users (`use_for_users`), Groups (`use_for_groups`), Roles (`use_for_roles`), Delegations (`use_for_delegations`), LDAP (`use_for_ldap`), SSO (`use_for_sso`) |
       | Connections | Repositories (`use_for_repositories`), Secret stores (`use_for_secret_stores`), Registries (`use_for_registries`), Databases (`use_for_databases`), Runners (`use_for_runners`), Notifications (`use_for_notifications`), Syslog (`use_for_syslog`), Tracing (`use_for_tracing`) |
       | Appearance | Defaults (`use_for_defaults`), Logo (`use_for_logo`), Icon (`use_for_icon`), Name (`use_for_name`), Links (`use_for_links`), Labels (`use_for_labels`), Announcements (`use_for_announcements`) |
       | System | General (`use_for_general`), SSH (`use_for_ssh`), Chat assistant (`use_for_chat_assistant`), MCP (`use_for_mcp`) |

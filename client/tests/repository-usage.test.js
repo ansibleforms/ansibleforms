@@ -89,16 +89,16 @@ describe('the usage types', () => {
     ]);
     // Schedules in a section of its own, Jobs, below the Designer
     expect(typesOf('jobs').map((u) => u.key)).toEqual(['schedules']);
-    // in the Access menu's order : Credentials last
+    // in the Access menu's order : Credentials after Disclaimer
     expect(typesOf('access').map((u) => u.key)).toEqual([
       'disclaimer',
+      'credentials',
       'users',
       'groups',
       'roles',
       'delegations',
       'ldap',
       'sso',
-      'credentials',
     ]);
     expect(typesOf('connections').map((u) => u.key)).toEqual([
       'repositories',

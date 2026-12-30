@@ -180,6 +180,7 @@ export const USAGE_TYPES = [
     objects: true,
     oneOnly: true,
   },
+  { key: 'credentials', flag: 'use_for_credentials', category: 'access', objects: true, oneOnly: true },
   // the users (local and of a directory) and the local groups holding their members, named as
   // their menu items name them, in the menu's order
   {
@@ -216,7 +217,6 @@ export const USAGE_TYPES = [
   },
   { key: 'ldap', flag: 'use_for_ldap', category: 'access', objects: true, oneOnly: true },
   { key: 'sso', flag: 'use_for_sso', category: 'access', objects: true, oneOnly: true },
-  { key: 'credentials', flag: 'use_for_credentials', category: 'access', objects: true, oneOnly: true },
   // the other repositories, the entries of its repositories: lists, named as its menu item names it
   {
     key: 'repositories',
