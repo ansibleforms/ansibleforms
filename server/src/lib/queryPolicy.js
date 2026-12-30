@@ -1,5 +1,6 @@
 'use strict';
 import Form from '../models/form.model.js';
+import { replacePlaceholderInString, rootFieldName } from './formEngine/placeholders.js';
 
 /**
  * Who may run what through the query endpoints.
@@ -152,6 +153,36 @@ export function authoritativeValues(template, clientValues, formConfig, formObj)
 }
 
 /**
+ * The values of a query with who asks and the form's repository put in by the server :
+ * `WHERE owner = '$(__user__.username)'` is a scoping rule, so the caller never chooses it. The
+ * body's value for such a placeholder is discarded, as an expression's is (expressionPolicy.js).
+ * Each is resolved by the form engine, so it gives the text the browser would have sent.
+ *
+ * Args:
+ *   template (string): the query, as the form defines it.
+ *   values (object): the values so far (authoritativeValues).
+ *   user (object): the authenticated user (req.user.user).
+ *   ownRepository (object): the repository the form is in ({ name, path }), if any.
+ *
+ * Returns:
+ *   object: a new object of values, keyed by raw placeholder text.
+ */
+function withServerValues(template, values, user, ownRepository) {
+  const own = { __user__: user || {}, __repository__: ownRepository || { name: '', path: '' } };
+  const ctx = {
+    values: own,
+    fieldOptions: { __user__: { type: 'expression' }, __repository__: { type: 'expression' } },
+  };
+  const out = { ...values };
+  for (const [placeholder, name] of String(template).matchAll(/\$\(([^)]+)\)/g)) {
+    if (!Object.prototype.hasOwnProperty.call(own, rootFieldName(name))) continue;
+    // ignoreIncomplete : a property the user does not have is undefined, never the body's value
+    out[name] = replacePlaceholderInString(placeholder, ctx, true, 'raw').resolved[name];
+  }
+  return out;
+}
+
+/**
  * Find the field a request is asking about.
  *
  * A subform is not reachable as a form of its own : the schema forbids it from carrying
@@ -224,7 +255,8 @@ export async function resolveQuery(req) {
  * The form-bound half of resolveQuery, callable without an http request (the MCP server
  * uses it). Same rules : the query text, datasource and jq come from the form definition
  * loaded with the caller's roles, constants/varsFiles placeholders are taken from the
- * configuration, only field values come from the caller.
+ * configuration, __user__ and __repository__ from the token and the form's repository, only
+ * field values come from the caller.
  *
  * @param {object} args
  * @param {object} args.user          the authenticated user (req.user.user)
@@ -258,7 +290,7 @@ export async function resolveFormQuery({ user, formName, subformName, fieldName,
     query,
     config,
     jq: field.jq || '',
-    values: authoritativeValues(query, values, loaded, owner),
+    values: withServerValues(query, authoritativeValues(query, values, loaded, owner), user, owner.ownRepository || formObj.ownRepository),
   };
 }
 
