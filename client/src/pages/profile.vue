@@ -824,6 +824,7 @@ async function changePassword() {
                   class="form-select d-flex align-items-center gap-2 text-start"
                   type="button"
                   data-bs-toggle="dropdown"
+                  data-bs-reference="parent"
                   aria-expanded="false"
                   :aria-label="t('profilePage.language')"
                 >

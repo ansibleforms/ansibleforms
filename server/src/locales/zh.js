@@ -73,6 +73,7 @@ export default {
     failedTopology: "读取拓扑失败",
     failedHostChanges: "读取主机变更失败",
     failedHostFailures: "读取主机失败记录失败",
+    failedApprovals: "读取审批失败",
     failedDeliveries: "读取发送记录失败",
     failedRepositories: "读取仓库历史记录失败",
     failedSummary: "读取摘要失败",
@@ -273,6 +274,7 @@ export default {
     dbTypeNotSet: "未设置数据库类型",
     logNotFound: "未找到日志文件",
     invalidLogDate: "日期必须是 YYYY-MM-DD 格式的真实日期",
+    invalidLogOrder: "排序列为 time 或 level，dir 为 asc 或 desc，until 须为列表给出的值",
     failedGetLog: "获取日志失败",
     failedLoadHelp: "加载帮助失败",
     fileUploadFailed: "文件上传失败",
@@ -359,6 +361,7 @@ export default {
       rejectBy: "作业已被 {user} 拒绝。",
       timeoutApproved: "作业的审批在 {seconds} 秒后超时，已自动批准。",
       timeoutRejected: "作业的审批在 {seconds} 秒后过期，已被拒绝。",
+      limitRejected: "作业的审批在 {hours} 小时后过期，已被拒绝。",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

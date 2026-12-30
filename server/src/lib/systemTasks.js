@@ -37,10 +37,10 @@ import { secondsToCron } from './seedReloadCron.js';
 
 // ─── the tasks ───────────────────────────────────────────────────────────────
 
-// the retention settings' tab of Settings > System > General (pages/admin/settings.vue)
-const RETENTION_TAB = 'retention';
-// the jobs settings' tab
-const JOBS_TAB = 'jobs';
+// the page and tab of Settings > System of the retention settings
+const RETENTION_TAB = 'general/retention';
+// and of how the jobs run
+const JOBS_TAB = 'jobs/limits';
 
 /**
  * A task's schedule setting : the environment variable of its cron (changed on the task's own
@@ -79,7 +79,7 @@ const switchSetting = (env, config) => ({ env, config });
  *   name, description: what it is, in English, as the API answers it (the GUI says it in the user's
  *     language : client/src/locales, jobs.system.tasks)
  *   setting: the setting it applies - its environment variable (env), its appConfig key (config)
- *     and the tab of Settings > System > General it is changed on (tab) ; null for none
+ *     and the page and tab of Settings > System it is changed on (tab) ; null for none
  *   schedule: the setting that changes its cron (scheduleSetting), the cron above then only its
  *     default
  *   canDisable: whether an admin may turn it off (its run only tidies up : backed up, cleaned up
@@ -123,7 +123,7 @@ export const SYSTEM_TASKS = [
     cron: '* * * * *',
     name: 'End expired approvals',
     description: 'Approves or rejects the jobs whose approval timed out.',
-    setting: null,
+    setting: { env: 'APPROVAL_MAX_HOURS', config: 'approvalMaxHours', tab: JOBS_TAB },
     schedule: scheduleSetting('APPROVAL_TIMEOUTS_CRON', 'approvalTimeoutsCron'),
   },
   {

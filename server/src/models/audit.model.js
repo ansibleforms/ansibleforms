@@ -1,6 +1,7 @@
 import mysql from './db.model.js';
 import logger, { sendAuditLine } from '../lib/logger.js';
 import { currentRequest } from '../lib/requestContext.js';
+import { anywhere, clockOf, shownTime, timePattern } from '../lib/clockSql.js';
 
 // The audit trail : who did what, when, and whether it worked.
 //
@@ -211,45 +212,8 @@ Audit.log = async function (entry) {
 
 // more words than anyone types : each is a condition on the whole table
 const MAX_WORDS = 10;
-// the date formats of the pages (models/settings.model.js), as MySQL writes them
-const DATE_PATTERNS = new Map([
-  ['YYYY-MM-DD', '%Y-%m-%d'],
-  ['DD/MM/YYYY', '%d/%m/%Y'],
-  ['MM/DD/YYYY', '%m/%d/%Y'],
-  ['DD.MM.YYYY', '%d.%m.%Y'],
-]);
 // a word a time can have : a date, an hour, a part of one
 const TIME_WORD = /^\d[\d\-/.:]*$/;
-
-/**
- * A text as a LIKE pattern that finds it anywhere, its own % and _ taken as they are.
- *
- * Args:
- *   text (string): the text.
- *
- * Returns:
- *   string: the pattern.
- */
-const anywhere = (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
-
-/**
- * The offset of a time zone now, for a database without its time zone tables.
- *
- * Args:
- *   zone (string|null): an IANA name.
- *
- * Returns:
- *   object: { zone, offset }, UTC when it is no zone.
- */
-function clockOf(zone) {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone || 'UTC', timeZoneName: 'longOffset' }).formatToParts();
-    const name = parts.find((p) => p.type === 'timeZoneName')?.value || '';
-    return { zone: zone || 'UTC', offset: name.replace('GMT', '') || '+00:00' };
-  } catch {
-    return { zone: 'UTC', offset: '+00:00' };
-  }
-}
 
 /**
  * What the words of a search stand for, as the page sent it.
@@ -286,8 +250,7 @@ function searchWhere({ search, meanings, timezone, dateFormat }) {
   const words = (search || '').split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
   if (!words.length) return { where, vars };
   const known = meaningsOf(meanings);
-  const clock = clockOf(timezone);
-  const pattern = `${DATE_PATTERNS.get(dateFormat) || DATE_PATTERNS.get('YYYY-MM-DD')} %H:%i:%s`;
+  const time = shownTime('created_at', clockOf(timezone), timePattern(dateFormat));
   for (const word of words) {
     const any = [];
     const add = (sql, ...values) => {
@@ -320,13 +283,7 @@ function searchWhere({ search, meanings, timezone, dateFormat }) {
     }
     // step 3 : the time, on the page's clock and in its format
     if (TIME_WORD.test(word)) {
-      add(
-        "DATE_FORMAT(COALESCE(CONVERT_TZ(created_at, '+00:00', ?), CONVERT_TZ(created_at, '+00:00', ?)), ?) LIKE ?",
-        clock.zone,
-        clock.offset,
-        pattern,
-        anywhere(word),
-      );
+      add(`${time.sql} LIKE ?`, ...time.vars, anywhere(word));
     }
     where.push(`(${any.join(' OR ')})`);
   }

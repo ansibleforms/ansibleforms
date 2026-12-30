@@ -76,7 +76,9 @@ describe("where it is marked", () => {
 
   test("the jobs list and the job page", () => {
     const model = read("src/models/job.model.js");
-    expect(model.match(/return await Job\.markRelaunchable\(user, await markVoted\(user, /g)).toHaveLength(2);
+    expect(model).toMatch(/const markListed = async \(user, rows\) => Job\.markRelaunchable\(user, await markVoted\(user, /);
+    // every list of jobs : the plain one (an admin's, a user's) and the page
+    expect(model.match(/await markListed\(user, /g)).toHaveLength(3);
     expect(read("src/controllers/v2/job.controller.js")).toMatch(/Job\.markRelaunchable\(user, \[restData\]\)/);
   });
 });

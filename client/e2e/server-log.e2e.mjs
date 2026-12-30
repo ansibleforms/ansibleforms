@@ -2,12 +2,20 @@
 // lines as they take, its levels filter it, and its new lines wait while older ones are read.
 import { test, expect, signIn } from './fixtures.mjs';
 
-const line = (n, level, text) => `2026-12-28 10:00:${String(n).padStart(2, '0')}:00 ${level}: ${text}`;
-const lines = Array.from({ length: 60 }, (_, i) => line(i, i % 2 ? 'notice' : 'warning', `Line ${i}`));
-lines[59] = `${line(59, 'error', 'Boom')}\n    at somewhere (file.js:1) [req f69f02be-1c55-4a51-9a5e-0c2d8f0a1b2c]`;
+const entry = (n, level, message, request = '') => ({
+  id: `2026-12-28_${n}`,
+  time: `2026-12-28T10:00:${String(n % 60).padStart(2, '0')}.000Z`,
+  ...{ level, message, request },
+});
+const LINES = Array.from({ length: 60 }, (_, i) => entry(i, i % 2 ? 'notice' : 'warning', `Line ${i}`));
+LINES[59] = entry(59, 'error', 'Boom\n    at somewhere (file.js:1)', 'f69f02be-1c55-4a51-9a5e-0c2d8f0a1b2c');
+const asked = (request, more = () => true) => {
+  const url = new URL(request.url());
+  return url.pathname.endsWith('/api/v2/log/entries') && more(Object.fromEntries(url.searchParams));
+};
 
 /**
- * Answers the log's reads with some lines, more of them once asked.
+ * Answers the log's reads as the server does, from this file's own lines.
  *
  * Args:
  *   page (Page): the page.
@@ -16,14 +24,35 @@ lines[59] = `${line(59, 'error', 'Boom')}\n    at somewhere (file.js:1) [req f69
  *   Promise<function>: adds a line to the log.
  */
 async function serveLog(page) {
-  const log = [...lines];
-  await page.route(/\/api\/v2\/log(\?.*)?$/, (route) =>
+  const log = [...LINES];
+  await page.route(/\/api\/v2\/log\/entries(\?.*)?$/, (route) => {
+    const q = Object.fromEntries(new URL(route.request().url()).searchParams);
+    const hidden = (q.hidden || '').split(',');
+    const text = (q.search || '').toLowerCase();
+    const found = (list) =>
+      list.filter(
+        (e) =>
+          !hidden.includes(e.level) &&
+          (!text ||
+            (q.levels || '').split(',').includes(e.level) ||
+            `${e.message} ${e.request}`.toLowerCase().includes(text)),
+      );
+    const end = q.until ? Number(q.until.split('_')[1]) : log.length;
+    const list = found(log.slice(0, end)).reverse();
+    const offset = Number(q.offset);
     route.fulfill({
-      json: `${log.join('\n')}\n`,
-      headers: { 'X-Log-Date': '2026-12-28', 'X-Log-Timezone': 'UTC' },
-    }),
-  );
-  return (text) => log.push(text);
+      json: {
+        total: list.length,
+        levels: ['error', 'warning', 'notice', 'info'],
+        until: `2026-12-28_${end}`,
+        newer: found(log.slice(end)).length,
+        limit: Number(q.limit),
+        offset,
+        records: list.slice(offset, offset + Number(q.limit)),
+      },
+    });
+  });
+  return (level, message) => log.push(entry(log.length, level, message));
 }
 
 test('the log is a table : its messages whole, filtered by level, searched', async ({ page }) => {
@@ -62,12 +91,12 @@ test('new lines wait while older ones are read, and come with New lines', async 
   const rows = page.locator('.log-row');
   await expect(rows.first()).toContainText('Boom');
   // at the top : they come by themselves
-  add(line(59, 'info', 'Second to last'));
+  add('info', 'Second to last');
   await expect(rows.first()).toContainText('Second to last');
   // on another page : they wait
   await page.locator('.af-pager-nav .page-link', { hasText: /^2$/ }).click();
   await expect(rows.first()).not.toContainText('Second to last');
-  add(line(59, 'info', 'The last'));
+  add('info', 'The last');
   const button = page.locator('.af-follow').getByRole('button');
   await expect(button).toHaveText('New lines');
   await button.click();
@@ -87,7 +116,7 @@ test('several days : From and To in the Time menu', async ({ page }) => {
   // a first day : asked from it on, the menu still open for the last one
   await time.click();
   await menu.getByPlaceholder('From').click();
-  const from = page.waitForRequest((r) => /\/api\/v2\/log\?from=\d{4}-\d{2}-\d{2}$/.test(r.url()));
+  const from = page.waitForRequest((r) => asked(r, (q) => q.from && !q.to));
   await page.locator('.dp--today').click();
   await from;
   await expect(menu).toBeVisible();
@@ -96,7 +125,7 @@ test('several days : From and To in the Time menu', async ({ page }) => {
 
   // no filter any more : the period again, from another day
   const day = new URL((await from).url()).searchParams.get('from');
-  const period = page.waitForRequest((r) => /\/api\/v2\/log\?from=/.test(r.url()) && !r.url().endsWith(day));
+  const period = page.waitForRequest((r) => asked(r, (q) => q.from !== day));
   await menu.getByRole('button', { name: 'Clear filter' }).click();
   await period;
   await expect(time.locator('svg[data-icon="filter"]')).toHaveCount(0);
@@ -104,9 +133,10 @@ test('several days : From and To in the Time menu', async ({ page }) => {
 
 test('the logs have figures and a chart, whose day the table then shows', async ({ page }) => {
   const now = new Date();
-  const two = (n) => String(n).padStart(2, '0');
-  const today = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
   await signIn(page);
+  // today on the log's clock (LOG_TZ), whatever the browser's : its chart's days are the log's
+  const { logTz } = await (await page.request.get('/api/v2/app/config')).json();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: logTz || undefined }).format(now);
   await serveLog(page);
   await page.route('**/api/v2/log/summary*', (route) =>
     route.fulfill({
@@ -122,13 +152,13 @@ test('the logs have figures and a chart, whose day the table then shows', async 
   await expect(figures).toHaveText(['16', '2', '3', '1']);
   await expect(page.locator('.log-row').first()).toContainText('Boom');
   // the last day of the chart, picked : its lines only
-  const day = page.waitForRequest((r) => r.url().endsWith(`/api/v2/log?from=${today}&to=${today}`));
+  const day = page.waitForRequest((r) => asked(r, (q) => q.from === today && q.to === today));
   await page.locator('.af-days-day').last().click();
   await day;
   // a click in the lines keeps it, one outside lets it go
   await page.locator('.log-row').first().click();
   await expect(page.locator('.af-days-dimmed').first()).toBeAttached();
-  const period = page.waitForRequest((r) => /\/api\/v2\/log\?from=[\d-]+$/.test(r.url()));
+  const period = page.waitForRequest((r) => asked(r, (q) => q.from && !q.to));
   await figures.first().click();
   await period;
 

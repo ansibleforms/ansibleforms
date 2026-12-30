@@ -56,46 +56,6 @@ describe('the schema page countdown', () => {
   });
 });
 
-describe('the log viewer filter', () => {
-  // The filter is used as a regex. String.match compiles its argument, so a half typed
-  // pattern threw a SyntaxError from inside a computed and broke the whole page - and
-  // you cannot type '[abc]' without passing through '['.
-  const src = read('src/pages/logs.vue');
-
-  it('compiles the pattern inside a try/catch', () => {
-    const fn = src.slice(src.indexOf('const filterMatcher'), src.indexOf('const filtered'));
-    expect(fn).toContain('new RegExp');
-    expect(fn).toMatch(/catch\s*\{/);
-  });
-
-  it('falls back to a substring match rather than dropping the filter', () => {
-    const fn = src.slice(src.indexOf('const filterMatcher'), src.indexOf('const filtered'));
-    expect(fn).toMatch(/toLowerCase\(\)\.includes\(needle\)/);
-  });
-
-  it('no longer calls String.match with the raw filter', () => {
-    expect(src).not.toMatch(/x\.match\(filter\.value\)/);
-  });
-
-  // and the behaviour itself, on a copy of the logic
-  it('an invalid pattern narrows instead of throwing', () => {
-    const build = (f) => {
-      if (!f) return null;
-      try {
-        const re = new RegExp(f);
-        return (l) => re.test(l);
-      } catch {
-        const n = f.toLowerCase();
-        return (l) => l.toLowerCase().includes(n);
-      }
-    };
-    const lines = ['error [db] down', 'info ok', 'warn [db] slow'];
-    expect(() => lines.filter(build('['))).not.toThrow();
-    expect(lines.filter(build('['))).toEqual(['error [db] down', 'warn [db] slow']);
-    expect(lines.filter(build('^error'))).toEqual(['error [db] down']);
-  });
-});
-
 describe('the cron editor accepts named weekdays', () => {
   // The "unsupported feature" gate was a single /[w?@]/i over the WHOLE expression, meant
   // to catch the nearest-weekday modifier ('15W'), '?' and '@daily'. It also matched the
@@ -260,7 +220,7 @@ describe('the paginator does not emit a slice from an out-of-range page', () => 
 
   it('change() skips while the page is beyond the last one', () => {
     const fn = src.slice(src.indexOf('function change()'), src.indexOf('// COMPUTED'));
-    expect(fn).toMatch(/if ?\(pages\.value\.length && page\.value > pages\.value\.length\) return/);
+    expect(fn).toMatch(/if ?\(pageCount\.value && page\.value > pageCount\.value\) return/);
   });
 
   it('an empty list still emits, so a cleared table is not stuck', () => {

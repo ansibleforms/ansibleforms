@@ -1193,7 +1193,7 @@
           {
             "name": "lines",
             "in": "query",
-            "description": "The last lines of the day's log to return: at most LOG_VIEW_LINES, and LOG_VIEW_LINES when left out (1000 by default)",
+            "description": "The last lines of the day's log to return: at most 10000, and 1000 when left out",
             "schema": {
               "type": "integer",
               "minimum": 1
@@ -1258,6 +1258,90 @@
         }
       }
     },
+    "/log/entries": {
+      "get": {
+        "tags": ["log"],
+        "summary": "A page of the server log's entries",
+        "description": "Over every day kept, the newest first unless sorted otherwise. Each entry is whole, with all of its lines.",
+        "security": [ { "bearerAuth": [] } ],
+        "parameters": [
+          { "name": "from", "in": "query", "description": "The first day, YYYY-MM-DD; the oldest kept when left out", "schema": {"type":"string","format":"date"} },
+          { "name": "to", "in": "query", "description": "The last day, YYYY-MM-DD; the newest when left out", "schema": {"type":"string","format":"date"} },
+          { "name": "hour", "in": "query", "description": "Only the entries of this hour (the log's clock), with the same day as from and to", "schema": {"type":"integer","minimum":0,"maximum":23} },
+          { "name": "search", "in": "query", "description": "Only the entries whose text, time as shown or level holds it", "schema": {"type":"string"} },
+          { "name": "levels", "in": "query", "description": "With search: the levels whose name in the user's language holds it, by commas", "schema": {"type":"string"} },
+          { "name": "timezone", "in": "query", "description": "With search: the zone the times are shown in, an IANA name (UTC by default)", "schema": {"type":"string"} },
+          { "name": "dateFormat", "in": "query", "description": "With search: the date format the times are shown in", "schema": {"type":"string","enum":["YYYY-MM-DD","DD/MM/YYYY","MM/DD/YYYY","DD.MM.YYYY"]} },
+          { "name": "hidden", "in": "query", "description": "The levels left out, by commas (other: those of no known level)", "schema": {"type":"string"} },
+          { "name": "sort", "in": "query", "description": "What they are sorted by; the newest first when left out", "schema": {"type":"string","enum":["time","level"]} },
+          { "name": "dir", "in": "query", "description": "The order", "schema": {"type":"string","enum":["asc","desc"]} },
+          { "name": "until", "in": "query", "description": "Where the list ends, as an answer gave it: the entries written since are counted in newer, not listed", "schema": {"type":"string"} },
+          { "name": "limit", "in": "query", "description": "How many", "schema": {"type":"integer","minimum":1,"maximum":500,"default":20} },
+          { "name": "offset", "in": "query", "description": "How many are left out before them; past the end, the last page is given", "schema": {"type":"integer","minimum":0} }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": { "type": "integer" },
+                    "levels": { "type": "array", "description": "The levels there are, the hidden ones too", "items": { "type": "string" } },
+                    "until": { "type": "string", "description": "Where the list ends: sent again, the pages stay as they are" },
+                    "newer": { "type": "integer", "description": "The entries after until" },
+                    "limit": { "type": "integer" },
+                    "offset": { "type": "integer" },
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "time": { "type": "string", "format": "date-time" },
+                          "level": { "type": "string" },
+                          "message": { "type": "string" },
+                          "request": { "type": "string", "description": "The id of the request it belongs to, empty for none" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "A day, an hour, an order or an until that is none" },
+          "500": { "description": "Failed to get log" }
+        }
+      }
+    },
+    "/log/entries/download": {
+      "get": {
+        "tags": ["log"],
+        "summary": "Download the server log's entries as CSV",
+        "description": "Every entry the same question lists, in its order: time (ISO), level, message and request.",
+        "security": [ { "bearerAuth": [] } ],
+        "parameters": [
+          { "name": "from", "in": "query", "description": "The first day, YYYY-MM-DD; the oldest kept when left out", "schema": {"type":"string","format":"date"} },
+          { "name": "to", "in": "query", "description": "The last day, YYYY-MM-DD; the newest when left out", "schema": {"type":"string","format":"date"} },
+          { "name": "hour", "in": "query", "description": "Only the entries of this hour (the log's clock), with the same day as from and to", "schema": {"type":"integer","minimum":0,"maximum":23} },
+          { "name": "search", "in": "query", "description": "Only the entries whose text, time as shown or level holds it", "schema": {"type":"string"} },
+          { "name": "levels", "in": "query", "description": "With search: the levels whose name in the user's language holds it, by commas", "schema": {"type":"string"} },
+          { "name": "timezone", "in": "query", "description": "With search: the zone the times are shown in, an IANA name (UTC by default)", "schema": {"type":"string"} },
+          { "name": "dateFormat", "in": "query", "description": "With search: the date format the times are shown in", "schema": {"type":"string","enum":["YYYY-MM-DD","DD/MM/YYYY","MM/DD/YYYY","DD.MM.YYYY"]} },
+          { "name": "hidden", "in": "query", "description": "The levels left out, by commas (other: those of no known level)", "schema": {"type":"string"} },
+          { "name": "sort", "in": "query", "description": "What they are sorted by; the newest first when left out", "schema": {"type":"string","enum":["time","level"]} },
+          { "name": "dir", "in": "query", "description": "The order", "schema": {"type":"string","enum":["asc","desc"]} },
+          { "name": "until", "in": "query", "description": "Where the list ends, as an answer gave it: the entries written since are counted in newer, not listed", "schema": {"type":"string"} }
+        ],
+        "responses": {
+          "200": { "description": "The file", "content": { "text/csv": { "schema": { "type": "string" } } } },
+          "400": { "description": "A day, an hour, an order or an until that is none" },
+          "500": { "description": "Failed to get log" }
+        }
+      }
+    },
     "/log/dates": {
       "get": {
         "tags": ["log"],
@@ -1290,7 +1374,7 @@
       "get": {
         "tags": ["log"],
         "summary": "What the server log of some days comes to, by hour",
-        "description": "The entries by level: errors (emergency, alert and critical too), warnings, deprecated and others. The times are the server's own, without a zone.",
+        "description": "The entries by level: errors (emergency, alert and critical too), warnings, deprecated and others. The days and times are those of the log's clock (LOG_TZ), without a zone.",
         "security": [ { "bearerAuth": [] } ],
         "parameters": [
           { "name": "from", "in": "query", "required": true, "description": "Where they start, YYYY-MM-DDTHH:mm: that whole day", "schema": { "type": "string" } },
@@ -1413,8 +1497,8 @@
                   "use_for_syslog": { "type": "boolean", "description": "The controller_syslog: entries of its YAML files (any name, any folder) hold the syslog servers, in the config seed format. One repository at most" },
                   "use_for_tracing": { "type": "boolean", "description": "The controller_tracing: entries of its YAML files (any name, any folder) hold the trace collectors, in the config seed format. One repository at most" },
                   "use_for_chat_assistant": { "type": "boolean", "description": "The controller_chat_assistant: map of one of its YAML files holds the chat assistant's switch (enable_chat, the ENABLE_CHAT environment setting) and its settings in the config seed format (its chat section), the api key as an ${ENV} reference only, naming its credential. One repository at most" },
-                  "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > Connections > MCP), keyed by their environment variable names in lower case. One repository at most" },
-                  "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > Connections > SSH). One repository at most" },
+                  "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > System > MCP), keyed by their environment variable names in lower case. One repository at most" },
+                  "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > System > SSH). One repository at most" },
                   "use_for_disclaimer": { "type": "boolean", "description": "The controller_disclaimer: entries of its YAML files (any name, any folder) hold the disclaimer versions (version, title, text, checkbox_label, enabled, ask_again). Acceptances are never in git. One repository at most" },
                   "use_for_defaults": { "type": "boolean", "description": "The controller_defaults: map of one of its YAML files holds what Settings > Appearance > Defaults saves: the theme and its colour, the forms view, the time zone, the date format and the language. One repository at most" },
                   "use_for_logo": { "type": "boolean", "description": "The controller_logo: map of one of its YAML files names the logo (Settings > Appearance > Branding > Logo), an image file of the repository relative to that file, read and written as binary. One repository at most" },
@@ -1488,8 +1572,8 @@
                   "use_for_syslog": { "type": "boolean", "description": "The controller_syslog: entries of its YAML files (any name, any folder) hold the syslog servers, in the config seed format. One repository at most" },
                   "use_for_tracing": { "type": "boolean", "description": "The controller_tracing: entries of its YAML files (any name, any folder) hold the trace collectors, in the config seed format. One repository at most" },
                   "use_for_chat_assistant": { "type": "boolean", "description": "The controller_chat_assistant: map of one of its YAML files holds the chat assistant's switch (enable_chat, the ENABLE_CHAT environment setting) and its settings in the config seed format (its chat section), the api key as an ${ENV} reference only, naming its credential. One repository at most" },
-                  "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > Connections > MCP), keyed by their environment variable names in lower case. One repository at most" },
-                  "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > Connections > SSH). One repository at most" },
+                  "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > System > MCP), keyed by their environment variable names in lower case. One repository at most" },
+                  "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > System > SSH). One repository at most" },
                   "use_for_disclaimer": { "type": "boolean", "description": "The controller_disclaimer: entries of its YAML files (any name, any folder) hold the disclaimer versions (version, title, text, checkbox_label, enabled, ask_again). Acceptances are never in git. One repository at most" },
                   "use_for_defaults": { "type": "boolean", "description": "The controller_defaults: map of one of its YAML files holds what Settings > Appearance > Defaults saves: the theme and its colour, the forms view, the time zone, the date format and the language. One repository at most" },
                   "use_for_logo": { "type": "boolean", "description": "The controller_logo: map of one of its YAML files names the logo (Settings > Appearance > Branding > Logo), an image file of the repository relative to that file, read and written as binary. One repository at most" },
@@ -1635,8 +1719,8 @@
                   "use_for_syslog": { "type": "boolean", "description": "The controller_syslog: entries of its YAML files (any name, any folder) hold the syslog servers, in the config seed format. One repository at most" },
                   "use_for_tracing": { "type": "boolean", "description": "The controller_tracing: entries of its YAML files (any name, any folder) hold the trace collectors, in the config seed format. One repository at most" },
                   "use_for_chat_assistant": { "type": "boolean", "description": "The controller_chat_assistant: map of one of its YAML files holds the chat assistant's switch (enable_chat, the ENABLE_CHAT environment setting) and its settings in the config seed format (its chat section), the api key as an ${ENV} reference only, naming its credential. One repository at most" },
-                  "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > Connections > MCP), keyed by their environment variable names in lower case. One repository at most" },
-                  "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > Connections > SSH). One repository at most" },
+                  "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > System > MCP), keyed by their environment variable names in lower case. One repository at most" },
+                  "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > System > SSH). One repository at most" },
                   "use_for_disclaimer": { "type": "boolean", "description": "The controller_disclaimer: entries of its YAML files (any name, any folder) hold the disclaimer versions (version, title, text, checkbox_label, enabled, ask_again). Acceptances are never in git. One repository at most" },
                   "use_for_defaults": { "type": "boolean", "description": "The controller_defaults: map of one of its YAML files holds what Settings > Appearance > Defaults saves: the theme and its colour, the forms view, the time zone, the date format and the language. One repository at most" },
                   "use_for_logo": { "type": "boolean", "description": "The controller_logo: map of one of its YAML files names the logo (Settings > Appearance > Branding > Logo), an image file of the repository relative to that file, read and written as binary. One repository at most" },
@@ -1713,8 +1797,8 @@
                   "use_for_syslog": { "type": "boolean", "description": "The controller_syslog: entries of its YAML files (any name, any folder) hold the syslog servers, in the config seed format. One repository at most" },
                   "use_for_tracing": { "type": "boolean", "description": "The controller_tracing: entries of its YAML files (any name, any folder) hold the trace collectors, in the config seed format. One repository at most" },
                   "use_for_chat_assistant": { "type": "boolean", "description": "The controller_chat_assistant: map of one of its YAML files holds the chat assistant's switch (enable_chat, the ENABLE_CHAT environment setting) and its settings in the config seed format (its chat section), the api key as an ${ENV} reference only, naming its credential. One repository at most" },
-                  "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > Connections > MCP), keyed by their environment variable names in lower case. One repository at most" },
-                  "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > Connections > SSH). One repository at most" },
+                  "use_for_mcp": { "type": "boolean", "description": "The controller_mcp: map of one of its YAML files holds the MCP settings (Settings > System > MCP), keyed by their environment variable names in lower case. One repository at most" },
+                  "use_for_ssh": { "type": "boolean", "description": "The controller_ssh: map of one of its YAML files holds the app's SSH key (an ${ENV} reference only) and its known hosts (Settings > System > SSH). One repository at most" },
                   "use_for_disclaimer": { "type": "boolean", "description": "The controller_disclaimer: entries of its YAML files (any name, any folder) hold the disclaimer versions (version, title, text, checkbox_label, enabled, ask_again). Acceptances are never in git. One repository at most" },
                   "use_for_defaults": { "type": "boolean", "description": "The controller_defaults: map of one of its YAML files holds what Settings > Appearance > Defaults saves: the theme and its colour, the forms view, the time zone, the date format and the language. One repository at most" },
                   "use_for_logo": { "type": "boolean", "description": "The controller_logo: map of one of its YAML files names the logo (Settings > Appearance > Branding > Logo), an image file of the repository relative to that file, read and written as binary. One repository at most" },
@@ -2997,6 +3081,78 @@
         "tags": ["job"],
         "summary": "Get approvals count",
         "responses": { "200": { "description": "Approvals count" } }
+      }
+    },
+    "/job/counts": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "Count the jobs by status",
+        "description": "How many main jobs (not a multistep job's steps) the caller sees of each status.",
+        "responses": { "200": { "description": "The count by status, those that have some" } }
+      }
+    },
+    "/job/list": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "Read the jobs list a page at a time",
+        "description": "The main jobs the caller sees, searched, filtered and sorted over every job kept, one page of them, with the steps of its multistep jobs.",
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer" }, "required": false, "description": "The jobs of a page, 20 by default, 500 at most" },
+          { "name": "offset", "in": "query", "schema": { "type": "integer" }, "required": false, "description": "The first job of the page, from 0" },
+          { "name": "find", "in": "query", "schema": { "type": "integer" }, "required": false, "description": "A job: the page that holds it, in the place of offset" },
+          { "name": "sort", "in": "query", "schema": { "type": "string" }, "required": false, "description": "id, form, job_type, start, end, duration, status or user; the newest first without one" },
+          { "name": "dir", "in": "query", "schema": { "type": "string" }, "required": false, "description": "asc (the default) or desc" },
+          { "name": "status", "in": "query", "schema": { "type": "string" }, "required": false, "description": "Only the jobs of this status" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A text the shown columns hold, or a step's id or target" },
+          { "name": "columns", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The columns the search looks in, separated by commas: id, form, job_type, start, end, duration, status, user" },
+          { "name": "statuses", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The statuses whose name holds the search, separated by commas (their names depend on the language)" },
+          { "name": "filters", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A JSON object by column: hidden, only and text for form, job_type, status and user; from and to for id, duration (minutes), start and end (days, YYYY-MM-DD)" },
+          { "name": "check", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The word the list shows for a check mode run" },
+          { "name": "timezone", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The time zone the times are shown in (IANA name), UTC by default" },
+          { "name": "dateFormat", "in": "query", "schema": { "type": "string" }, "required": false, "description": "YYYY-MM-DD (the default), DD/MM/YYYY, MM/DD/YYYY or DD.MM.YYYY" }
+        ],
+        "responses": { "200": { "description": "total, selectable (how many of them the caller may delete or resume), limit, offset, records and steps" }, "400": { "description": "An unknown column, sort or direction, or filters that are no JSON object" } }
+      }
+    },
+    "/job/list/selectable": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "List the jobs the caller may act on",
+        "description": "Every job of the jobs list, on all its pages, that the caller may delete, or resume when it is paused.",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" }, "required": false, "description": "Only the jobs of this status" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A text the shown columns hold, or a step's id or target" },
+          { "name": "columns", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The columns the search looks in, separated by commas: id, form, job_type, start, end, duration, status, user" },
+          { "name": "statuses", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The statuses whose name holds the search, separated by commas (their names depend on the language)" },
+          { "name": "filters", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A JSON object by column: hidden, only and text for form, job_type, status and user; from and to for id, duration (minutes), start and end (days, YYYY-MM-DD)" },
+          { "name": "check", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The word the list shows for a check mode run" },
+          { "name": "timezone", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The time zone the times are shown in (IANA name), UTC by default" },
+          { "name": "dateFormat", "in": "query", "schema": { "type": "string" }, "required": false, "description": "YYYY-MM-DD (the default), DD/MM/YYYY, MM/DD/YYYY or DD.MM.YYYY" }
+        ],
+        "responses": { "200": { "description": "records: id, form, status, user, user_type, job_type and abortable" }, "400": { "description": "An unknown column, sort or direction, or filters that are no JSON object" } }
+      }
+    },
+    "/job/list/values/{column}": {
+      "get": {
+        "security": [ { "bearerAuth": [] } ],
+        "tags": ["job"],
+        "summary": "List the values of a column",
+        "description": "The values the jobs list shows in a column, those the search and the other columns' filters leave.",
+        "parameters": [
+          { "name": "column", "in": "path", "schema": { "type": "string", "enum": ["form", "job_type", "status", "user"] }, "required": true },
+          { "name": "status", "in": "query", "schema": { "type": "string" }, "required": false, "description": "Only the jobs of this status" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A text the shown columns hold, or a step's id or target" },
+          { "name": "columns", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The columns the search looks in, separated by commas: id, form, job_type, start, end, duration, status, user" },
+          { "name": "statuses", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The statuses whose name holds the search, separated by commas (their names depend on the language)" },
+          { "name": "filters", "in": "query", "schema": { "type": "string" }, "required": false, "description": "A JSON object by column: hidden, only and text for form, job_type, status and user; from and to for id, duration (minutes), start and end (days, YYYY-MM-DD)" },
+          { "name": "check", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The word the list shows for a check mode run" },
+          { "name": "timezone", "in": "query", "schema": { "type": "string" }, "required": false, "description": "The time zone the times are shown in (IANA name), UTC by default" },
+          { "name": "dateFormat", "in": "query", "schema": { "type": "string" }, "required": false, "description": "YYYY-MM-DD (the default), DD/MM/YYYY, MM/DD/YYYY or DD.MM.YYYY" }
+        ],
+        "responses": { "200": { "description": "values" }, "400": { "description": "An unknown column, sort or direction, or filters that are no JSON object" } }
       }
     },
     "/job/paused": {
@@ -5824,6 +5980,134 @@
         }
       }
     },
+    "/system/approvals": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "The approvals decided (Approvals page)",
+        "description": "Approved, rejected or timed out, a stage each, the last 1000 at most, kept for 90 days. Only the jobs the caller may see count. Nothing is kept while the observability is off. Requires settings access or showObservability.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's start: 30 days ago without it, a year ago at most"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The period's end: now without it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The approvals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Everything after it is kept: a period that starts before it may miss some"
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "There are more than these"
+                    },
+                    "approvals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "decided_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "job_id": {
+                            "type": "integer"
+                          },
+                          "form": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "title": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The approval's title"
+                          },
+                          "result": {
+                            "type": "string",
+                            "description": "approve or reject"
+                          },
+                          "timed_out": {
+                            "type": "boolean",
+                            "description": "Its timeout decided it, nobody did"
+                          },
+                          "user": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Who decided it, several when it needed several"
+                          },
+                          "on_behalf_of": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The users they stood in for, as type/username"
+                          },
+                          "comment": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "waited_seconds": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "How long the job waited for it: null for one decided before this was kept"
+                          },
+                          "job_exists": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "from is not an ISO date"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "It could not be read"
+          }
+        }
+      }
+    },
     "/system/notifications": {
       "get": {
         "tags": [
@@ -7769,6 +8053,46 @@
           { "name": "targetType", "in": "query", "schema": { "type": "string" } },
           { "name": "target", "in": "query", "schema": { "type": "string" }, "description": "Substring match" },
           { "name": "outcome", "in": "query", "schema": { "type": "string", "enum": ["success", "failure", "denied"] } },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Words looked for in every column (time, actor, action, target, outcome, IP): an entry has each of them somewhere"
+          },
+          {
+            "name": "meanings",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What the words of search stand for in the caller's language, as JSON: per word, its actions (or actionsExcept) and outcomes, space separated, and system. Without it, a word is looked for in the stored action and outcome"
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            },
+            "description": "The time zone the times are searched in, an IANA name"
+          },
+          {
+            "name": "dateFormat",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "YYYY-MM-DD",
+                "DD/MM/YYYY",
+                "MM/DD/YYYY",
+                "DD.MM.YYYY"
+              ],
+              "default": "YYYY-MM-DD"
+            },
+            "description": "The date format the times are searched in"
+          },
           { "name": "from", "in": "query", "schema": { "type": "string", "format": "date-time" }, "description": "The period's start, inclusive" },
           { "name": "to", "in": "query", "schema": { "type": "string", "format": "date-time" }, "description": "The period's end, exclusive" },
           { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["time", "actor", "action", "target", "outcome", "ip"] } },

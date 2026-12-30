@@ -89,7 +89,7 @@ describe("editing environment variables", () => {
 
   test("a log level is refused unless winston knows it, warn taken as warning", async () => {
     // winston logs nothing at all for a level it does not know : refused where it is typed
-    for (const name of ["LOG_LEVEL", "LOG_CONSOLE_LEVEL", "LOG_SYSLOG_LEVEL"]) {
+    for (const name of ["LOG_LEVEL", "LOG_SYSLOG_LEVEL"]) {
       assert.match(Env.validate(name, "loud", {}), /must be one of/);
       assert.equal(Env.validate(name, "warn", {}), null);
       assert.equal(Env.validate(name, "WARN", {}), null);
@@ -98,17 +98,13 @@ describe("editing environment variables", () => {
     }
     // a warn saved before is applied as the level it means
     const { default: logConfig } = await import("../config/log.config.js");
-    const before = { level: logConfig.level, consolelevel: logConfig.consolelevel };
+    const before = logConfig.level;
     try {
       assert.equal(Env.applyLive("LOG_LEVEL", "warn"), true);
       assert.equal(logConfig.level, "warning");
-      Env.applyLive("LOG_CONSOLE_LEVEL", "WARN");
-      assert.equal(logConfig.consolelevel, "warning");
     } finally {
-      Env.applyLive("LOG_LEVEL", before.level);
-      Env.applyLive("LOG_CONSOLE_LEVEL", before.consolelevel);
+      Env.applyLive("LOG_LEVEL", before);
       delete process.env.LOG_LEVEL;
-      delete process.env.LOG_CONSOLE_LEVEL;
     }
   });
 
@@ -148,14 +144,6 @@ describe("editing environment variables", () => {
       }
       // the ones its runner page sets as well
       assert.deepEqual([...Env.RUNNER_PAGE].sort(), ["RTE_CACHE_MB", "RTE_DRAIN_SECONDS", "RTE_FILES", "RTE_MAX_JOBS"]);
-      // the largest folder sent to an RTE : at once, the same fallback as at a start
-      const savedMax = appConfig.rteFilesMaxMb;
-      assert.equal(Env.classify("RTE_FILES_MAX_MB"), "live");
-      assert.equal(Env.applyLive("RTE_FILES_MAX_MB", "64"), true);
-      assert.equal(appConfig.rteFilesMaxMb, 64);
-      assert.equal(Env.applyLive("RTE_FILES_MAX_MB", "nonsense"), true);
-      assert.equal(appConfig.rteFilesMaxMb, 512);
-      appConfig.rteFilesMaxMb = savedMax;
       // which process this is : never from this page
       assert.equal(Env.classify("AF_ROLE"), "refused");
       // how the process itself starts : still at the next start
@@ -212,19 +200,5 @@ describe("editing environment variables", () => {
     assert.equal(stat.mode & 0o077, 0, "the file can hold credentials");
     const current = await Env.readManaged();
     assert.equal(current.get("JOB_RETENTION_DAYS"), "20");
-  });
-});
-
-describe("LOG_VIEW_LINES on the settings page", () => {
-  test("refuses what is not a whole number of at least 1, and applies a value at once", async () => {
-    const { default: logConfig } = await import("../config/log.config.js");
-    assert.match(Env.validate("LOG_VIEW_LINES", "0", { type: "number" }), /at least 1/);
-    assert.match(Env.validate("LOG_VIEW_LINES", "-3", { type: "number" }), /whole number|at least 1/);
-    assert.equal(Env.validate("LOG_VIEW_LINES", "250000", { type: "number" }), null);
-    assert.equal(Env.validate("LOG_VIEW_LINES", "", { type: "number" }), null);
-    assert.equal(Env.applyLive("LOG_VIEW_LINES", "2500", "1000"), true);
-    assert.equal(logConfig.viewLines, 2500);
-    Env.applyLive("LOG_VIEW_LINES", "", "1000");
-    assert.equal(logConfig.viewLines, 1000);
   });
 });

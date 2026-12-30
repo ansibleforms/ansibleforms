@@ -80,6 +80,7 @@ export default {
     failedTopology: "Nie udało się odczytać topologii",
     failedHostChanges: "Nie udało się odczytać zmian na hostach",
     failedHostFailures: "Nie udało się odczytać błędów na hostach",
+    failedApprovals: "Nie udało się odczytać zatwierdzeń",
     failedDeliveries: "Nie udało się odczytać wysyłek",
     failedRepositories: "Nie udało się odczytać historii repozytoriów",
     failedSummary: "Nie udało się odczytać podsumowania",
@@ -294,6 +295,7 @@ export default {
     dbTypeNotSet: "Nie ustawiono typu bazy danych",
     logNotFound: "Nie znaleziono pliku dziennika",
     invalidLogDate: "Data musi być prawdziwym dniem w formacie RRRR-MM-DD",
+    invalidLogOrder: "Sortuj wg time lub level, z dir asc lub desc, a until jak podała lista",
     failedGetLog: "Nie udało się pobrać dziennika",
     failedLoadHelp: "Nie udało się wczytać pomocy",
     fileUploadFailed: "Przesyłanie pliku nie powiodło się",
@@ -383,6 +385,7 @@ export default {
       rejectBy: "Zadanie zostało odrzucone przez {user}.",
       timeoutApproved: "Akceptacja zadania wygasła po {seconds} s i została udzielona automatycznie.",
       timeoutRejected: "Akceptacja zadania wygasła po {seconds} s i została odrzucona.",
+      limitRejected: "Akceptacja zadania wygasła po {hours} godz. i została odrzucona.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

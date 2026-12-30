@@ -66,8 +66,9 @@ const RepositoryOperation = {
    *   Promise<void>: settles once it is kept, or its failure is in the log.
    */
   async record({ repository, action, by = 'settings', startedAt, status, output = '', interrupted = false }) {
-    if (appConfig.showObservability === false) return;
     try {
+      // switched off : only the old ones go
+      if (appConfig.showObservability === false) return await prune();
       const user = cutText(by?.user, 250);
       const source = typeof by === 'string' ? by : user ? 'user' : 'settings';
       const error = interrupted ? INTERRUPTED : operationError(output);

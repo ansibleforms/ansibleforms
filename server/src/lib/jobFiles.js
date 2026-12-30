@@ -14,17 +14,12 @@ import path from "path";
 import crypto from "crypto";
 import * as tar from "tar";
 import logger from "./logger.js";
-import config from "../../config/app.config.js";
 
 // where the app keeps the bundles it made
 const BUNDLE_DIR = path.join(os.tmpdir(), "ansibleforms-bundles");
 // what never goes : git's own folder, the job logs and the extravars files of running jobs
 const SKIP_DIRS = new Set([".git", ".joblogs", "node_modules", "__pycache__"]);
 const SKIP_FILE = /^(he_)?extravars_\d+\.json$/;
-// a folder bigger than this is refused : mount it on the RTE instead (RTE_FILES=local) ;
-// RTE_FILES_MAX_MB, read by app.config.js (512 when unset or not a positive number) and read
-// again on each job, so a new value saved on Settings > Environment applies at once
-const maxBytes = () => (config.rteFilesMaxMb > 0 ? config.rteFilesMaxMb : 512) * 1024 * 1024;
 // a bundle not used for this long is removed from BUNDLE_DIR (a folder that changes makes a
 // new one each time, so they would pile up otherwise) ; looked for at most once an hour
 export const BUNDLE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -34,6 +29,11 @@ const PRUNE_EVERY_MS = 60 * 60 * 1000;
 const made = new Map();
 // hash -> Promise : the bundles being packed now, so two jobs of the same folder pack it once
 const packing = new Map();
+// root -> hash : the bundle each folder was last asked as, the one its next jobs get
+const latest = new Map();
+// job -> Set of hashes : the bundles a job was sent with, kept until it ends (releaseBundles) : its
+// RTE may still ask for them
+const held = new Map();
 // when BUNDLE_DIR was last pruned (0 : not yet in this process)
 let lastPrune = 0;
 
@@ -201,30 +201,84 @@ async function pack(root, entries, file) {
 }
 
 /**
+ * The checksum of a file, read piece by piece : a folder of any size is sent, and Node reads no
+ * file over 2 GB at once.
+ *
+ * Args:
+ *   file (string): the file.
+ *
+ * Returns:
+ *   Promise<string>: its sha256, in hexadecimal.
+ */
+async function sha256Of(file) {
+  const hasher = crypto.createHash("sha256");
+  for await (const piece of fs.createReadStream(file)) hasher.update(piece);
+  return hasher.digest("hex");
+}
+
+/**
+ * Removes a folder's older bundles, once the one of its content now is ready : each change to a
+ * folder makes a new one, and a large folder that changes often would fill the disk with them.
+ * One a job was sent with stays until that job ends.
+ *
+ * Args:
+ *   root (string): the folder.
+ */
+function dropOlder(root) {
+  const now = latest.get(root);
+  if (!made.has(now)) return;
+  const used = new Set([...held.values()].flatMap((hashes) => [...hashes]));
+  for (const [hash, entry] of made) {
+    if (entry.root !== root || hash === now || used.has(hash) || packing.has(hash)) continue;
+    try {
+      fs.rmSync(entry.file, { force: true });
+      made.delete(hash);
+      logger.debug(`Removed the job file bundle ${hash.slice(0, 12)} of ${root}: a newer one is ready`);
+    } catch (e) {
+      // not ours to remove : left to pruneBundles
+      logger.debug(`Could not remove the job file bundle ${entry.file}: ${e.message}`);
+    }
+  }
+}
+
+/**
+ * Lets go of the bundles a job was sent with (it ended, or it is sent again with others) : the
+ * older ones among them go.
+ *
+ * Args:
+ *   jobId (number): the job.
+ */
+export function releaseBundles(jobId) {
+  const hashes = held.get(Number(jobId));
+  if (!hashes) return;
+  held.delete(Number(jobId));
+  for (const root of new Set([...hashes].map((hash) => made.get(hash)?.root).filter(Boolean))) dropOlder(root);
+}
+
+/**
  * A folder's bundle : made when its content changed, else the one made before.
  *
  * Args:
  *   root (string): the folder.
+ *   jobId (number): the job it is for, which keeps it until releaseBundles ; none by default.
  *
  * Returns:
  *   Promise<object|null>: { hash, file, sha256, size }, null when the folder does not exist.
- *
- * Raises:
- *   Error: the folder is bigger than RTE_FILES_MAX_MB.
  */
-export async function bundleOf(root) {
+export async function bundleOf(root, jobId = null) {
   if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) return null;
   // the old bundles, now and then : opportunistically, when one is asked for
   if (Date.now() - lastPrune > PRUNE_EVERY_MS) pruneBundles();
   const { entries, lines, bytes } = manifest(root);
-  if (bytes > maxBytes()) {
-    throw new Error(`the folder ${root} holds ${Math.round(bytes / 1048576)} MB, more than RTE_FILES_MAX_MB (${maxBytes() / 1048576}): mount it on the runner and set RTE_FILES=local there`);
-  }
   const hash = crypto.createHash("sha256").update(`${path.resolve(root)}\n${lines.join("\n")}`).digest("hex");
   const file = path.join(BUNDLE_DIR, `${hash}.tgz`);
+  // kept for its job from now on, before anything is waited for : another job may ask meanwhile
+  if (jobId !== null) held.set(Number(jobId), (held.get(Number(jobId)) || new Set()).add(hash));
+  latest.set(root, hash);
   const known = made.get(hash);
   if (known && fs.existsSync(known.file)) {
     touch(known.file);
+    dropOlder(root);
     return { hash, ...known };
   }
   // the same folder asked for by two jobs at once : the second waits for the first's bundle
@@ -237,14 +291,17 @@ export async function bundleOf(root) {
       } else {
         touch(file);
       }
-      const sha256 = crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+      const sha256 = await sha256Of(file);
       const entry = { file, sha256, size: fs.statSync(file).size, root };
       made.set(hash, entry);
       return entry;
     })();
     packing.set(hash, making);
     making.then(
-      () => packing.delete(hash),
+      () => {
+        packing.delete(hash);
+        dropOlder(root);
+      },
       () => packing.delete(hash)
     );
   }
@@ -274,9 +331,9 @@ function touch(file) {
  *   hash (string): the hash.
  *
  * Returns:
- *   object|null: { file, sha256, size, root }.
+ *   Promise<object|null>: { file, sha256, size, root }.
  */
-export function bundleByHash(hash) {
+export async function bundleByHash(hash) {
   const entry = made.get(hash);
   if (entry && fs.existsSync(entry.file)) {
     touch(entry.file);
@@ -285,7 +342,7 @@ export function bundleByHash(hash) {
   // made by an earlier start of this node : still on disk, its checksum read again
   const file = path.join(BUNDLE_DIR, `${hash}.tgz`);
   if (/^[a-f0-9]{64}$/.test(String(hash)) && fs.existsSync(file)) {
-    const again = { file, sha256: crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex"), size: fs.statSync(file).size, root: null };
+    const again = { file, sha256: await sha256Of(file), size: fs.statSync(file).size, root: null };
     made.set(hash, again);
     touch(file);
     return again;
@@ -299,7 +356,8 @@ export function bundleByHash(hash) {
  * Args:
  *   file (string): the bundle's file.
  *   chunkBytes (number): the size of a chunk.
- *   onChunk (function): (buffer, last) => void : called for each chunk, in order.
+ *   onChunk (function): (buffer, last) => boolean|void : called for each chunk, in order ; false
+ *     stops the reading there (nobody waits for the rest).
  *
  * Returns:
  *   Promise<void>
@@ -315,11 +373,11 @@ export async function readChunks(file, chunkBytes, onChunk) {
       const buf = Buffer.alloc(len);
       await fd.read(buf, 0, len, offset);
       offset += len;
-      await onChunk(buf, offset >= size);
+      if ((await onChunk(buf, offset >= size)) === false) return;
     }
   } finally {
     await fd.close();
   }
 }
 
-export default { bundleOf, bundleByHash, readChunks, pruneBundles, BUNDLE_DIR, BUNDLE_MAX_AGE_MS };
+export default { bundleOf, bundleByHash, releaseBundles, readChunks, pruneBundles, BUNDLE_DIR, BUNDLE_MAX_AGE_MS };

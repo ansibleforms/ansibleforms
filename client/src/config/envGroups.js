@@ -1,9 +1,9 @@
 /******************************************************************/
 /*                                                                */
-/*  The environment variables of the two pages that edit them,    */
-/*  Settings > System > General and Security, by tab. The tabs'   */
-/*  labels and icons are config/settingsTabs.js's, under the same */
-/*  keys ; the page itself is AppEnvSettings.                     */
+/*  The environment variables of the pages that edit them,        */
+/*  Settings > System > General, Jobs and Security, by tab. The   */
+/*  tabs' labels and icons are config/settingsTabs.js's, under    */
+/*  the same keys ; the page itself is AppEnvSettings.            */
 /*                                                                */
 /******************************************************************/
 
@@ -12,9 +12,9 @@
 // ------------------------------------------------------------------
 // Grouped by what an operator is trying to DO, not by the variable's name prefix. Two
 // deliberate choices: retention gets its own tab because those four settings all treat 0
-// differently and getting one wrong deletes data; and there is no 'Paths' tab, because ten
-// unrelated folders grouped by having 'path' in the name told you nothing - each now sits
-// with the feature it serves. 'Where does this instance write?' is answered by the Status
+// differently and getting one wrong deletes data; and Folders holds those of the forms and what
+// they run, and the home folder - any other (backups, logs, repositories, uploads) sits with the
+// feature it serves. 'Where does this instance write?' is answered by the Status
 // page's writable-folders check.
 //
 // Declared as exact names and prefixes rather than one regex per group. A regex here
@@ -29,12 +29,29 @@ const GENERAL = [
     // CONFIG_SEED_PATH : refused (REFUSED in lib/envSettings.js), shown read only with its reason,
     // so an operator sees a seed is in force ; when it is read again is the Config seed reload
     // task's (Jobs > System > the task > Schedule)
-    exact: ['PORT', 'API_BODY_LIMIT_MB', 'MAX_HTTP_HEADER_SIZE', 'CONFIG_SEED_PATH'],
+    exact: ['PORT', 'API_BODY_LIMIT_MB', 'CONFIG_SEED_PATH'],
   },
   {
     key: 'database',
     prefix: ['DB_'],
-    exact: ['ENABLE_DB_QUERY_LOGGING', 'ALLOW_SCHEMA_CREATION'],
+    exact: ['ENABLE_DB_QUERY_LOGGING'],
+  },
+  {
+    // where the forms and what they run live ; by their titles, in alphabetical order
+    key: 'folders',
+    exact: [
+      'CATEGORIES_PATH',
+      'CONSTANTS_PATH',
+      'FORMS_FOLDER_PATH',
+      'FORMS_STAGING_PATH',
+      'HOME_PATH',
+      'INVENTORY_PATH',
+      'ANSIBLE_PATH',
+      'ROLES_PATH',
+      'VARS_FILES_PATH',
+      'WORKFLOWS_PATH',
+    ],
+    ordered: true,
   },
   {
     key: 'retention',
@@ -59,35 +76,9 @@ const GENERAL = [
     ],
   },
   {
-    key: 'jobs',
-    // the forms' folders with the jobs' : where the forms that launch them live
-    exact: [
-      'FORMS_FOLDER_PATH',
-      'FORMS_STAGING_PATH',
-      'JOBS_LIST_SIZE',
-      'JOB_PAUSE_MAX_HOURS',
-      'RTE_QUEUE_MINUTES',
-      'RTE_FILES_MAX_MB',
-      'REGEX_FILTER_JOB_OUTPUT',
-      'UPLOAD_PATH',
-      'UPLOAD_MAX_GB',
-      'VARS_FILES_PATH',
-      'INVENTORY_PATH',
-      'WORKFLOWS_PATH',
-      'ROLES_PATH',
-      'CATEGORIES_PATH',
-      'CONSTANTS_PATH',
-      'AWX_API_PREFIX',
-      'AWX_LOST_MINUTES',
-      'AWX_WORKFLOW_POLL_MAX_SECONDS',
-      'AWX_WEBSOCKET',
-      'AWX_WEBSOCKET_FALLBACK_SECONDS',
-    ],
-  },
-  {
     key: 'git',
     prefix: ['GIT_'],
-    exact: ['REPO_PATH', 'HOME_PATH'],
+    exact: ['REPO_PATH'],
   },
   {
     key: 'ytt',
@@ -125,8 +116,43 @@ const GENERAL = [
 ];
 
 // ------------------------------------------------------------------
+// Settings > System > Jobs : how the jobs run and what a launch may do. How long they are kept is General's (Retention).
+// ------------------------------------------------------------------
+const JOBS = [
+  {
+    // what a launch may send, and what the playbook gets of the user
+    key: 'launch',
+    exact: ['LAUNCH_VALIDATION', 'EXTRAVARS_USER_FIELDS'],
+  },
+  {
+    // what a job's output does not show
+    key: 'output',
+    exact: ['MASK_EXTRAVARS_REGEX', 'REGEX_FILTER_JOB_OUTPUT'],
+  },
+  {
+    // how long a job may wait : for someone, or for its runner
+    key: 'limits',
+    exact: ['APPROVAL_MAX_HOURS', 'JOB_PAUSE_MAX_HOURS', 'RTE_QUEUE_MINUTES'],
+  },
+  {
+    key: 'uploads',
+    exact: ['UPLOAD_PATH', 'UPLOAD_MAX_GB'],
+  },
+  {
+    key: 'awx',
+    exact: [
+      'AWX_API_PREFIX',
+      'AWX_LOST_MINUTES',
+      'AWX_WORKFLOW_POLL_MAX_SECONDS',
+      'AWX_WEBSOCKET',
+      'AWX_WEBSOCKET_FALLBACK_SECONDS',
+    ],
+  },
+].map((group) => ({ ...group, ordered: true }));
+
+// ------------------------------------------------------------------
 // Settings > System > Security : who gets in and with what, how the app is reached, what a form's
-// expressions and launches may do. Each tab shows its variables in this order (General's, in the
+// expressions may do. Each tab shows its variables in this order (General's, in the
 // documentation's), what is set most first and the deprecated last.
 // ------------------------------------------------------------------
 const SECURITY = [
@@ -146,12 +172,24 @@ const SECURITY = [
     ],
   },
   {
-    key: 'sessions',
-    exact: ['ACCESS_TOKEN_EXPIRATION', 'ACCESS_TOKEN_REFRESH_EXPIRATION', 'ACCESS_TOKEN_ISSUER', 'API_TOKEN_MAX_DAYS'],
+    key: 'tokens',
+    exact: [
+      'ACCESS_TOKEN_EXPIRATION',
+      'ACCESS_TOKEN_REFRESH_EXPIRATION',
+      'ACCESS_TOKEN_ISSUER',
+      'API_TOKEN_MAX_DAYS',
+      'METRICS_TOKEN',
+    ],
   },
   {
-    key: 'web',
-    exact: ['HTTPS', 'HTTPS_KEY', 'HTTPS_KEY_PASSPHRASE', 'HTTPS_CERT', 'TRUST_PROXY', 'CONTENT_SECURITY_POLICY'],
+    key: 'https',
+    exact: ['HTTPS', 'HTTPS_KEY', 'HTTPS_KEY_PASSPHRASE', 'HTTPS_CERT'],
+  },
+  {
+    // the ones a request brings (a proxy's, with the client's address), the one each answer has, and
+    // how large a request's may be
+    key: 'headers',
+    exact: ['TRUST_PROXY', 'CONTENT_SECURITY_POLICY', 'MAX_HTTP_HEADER_SIZE'],
   },
   {
     key: 'expressions',
@@ -164,19 +202,10 @@ const SECURITY = [
       'JQ_TIMEOUT_SECONDS',
     ],
   },
-  {
-    // not Jobs : General has that tab
-    key: 'launches',
-    exact: ['LAUNCH_VALIDATION', 'MASK_EXTRAVARS_REGEX', 'EXTRAVARS_USER_FIELDS'],
-  },
-  {
-    key: 'secrets',
-    exact: ['METRICS_TOKEN', 'ENCRYPTION_SECRET', 'ENCRYPTION_SECRET_PREVIOUS', 'ACCESS_TOKEN_SECRET'],
-  },
 ].map((group) => ({ ...group, ordered: true }));
 
 // each page's tabs, by its word in the address
-export const ENV_GROUPS = { general: GENERAL, security: SECURITY };
+export const ENV_GROUPS = { general: GENERAL, jobs: JOBS, security: SECURITY };
 
 /**
  * Whether a variable is a tab's : by its exact name or a declared prefix - no regex, so no anchor to

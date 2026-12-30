@@ -2,13 +2,13 @@
 /******************************************************************/
 /*                                                                */
 /*  A settings page of the server's environment variables, in     */
-/*  tabs : Settings > System > General and Security. Which it     */
-/*  shows, and in which tab, is config/envGroups.js's. General    */
+/*  tabs : Settings > System > General, Jobs and Security. Which  */
+/*  it shows, and in which tab, is config/envGroups.js's. General */
 /*  also has the public root url, a setting of the database.      */
 /*                                                                */
 /*  @props:                                                       */
 /*      page: String - the page, its word in the address :        */
-/*            general or security                                 */
+/*            general, jobs or security                           */
 /*      title: String - its name, as in the menu                  */
 /*      icon: String - its icon, as in the menu                   */
 /*      description: String - the line under its name             */
@@ -21,12 +21,14 @@ import Profile from '@/lib/Profile';
 import axios from 'axios';
 import { toast } from 'vue-sonner';
 import Helpers from '@/lib/Helpers';
+import Time from '@/lib/Time';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { useI18n } from 'vue-i18n';
 import { useRouteTab } from '@/composables/useRouteTab';
 import { SETTINGS_FIELDS } from '@/lib/pageSkeleton';
 import { ENV_GROUPS, envInGroup } from '@/config/envGroups';
 import { settingsTab, settingsTabs } from '@/config/settingsTabs';
+import AppLinkedText from '@/components/AppLinkedText.vue';
 
 const props = defineProps({
   page: { type: String, required: true },
@@ -101,7 +103,7 @@ const urlMatches = computed(() => {
 // the tabs with a match, their matching settings only
 const shownGroups = computed(() =>
   envGroups.value
-    .map((g) => ({ ...g, items: g.items.filter(envMatches) }))
+    .map((g) => ({ ...g, items: g.items.filter((e) => envMatches(e) && envShown(e)) }))
     .filter((g) => !searching.value || g.items.length || (g.key === 'server' && urlMatches.value)),
 );
 
@@ -124,8 +126,8 @@ const isOn = (name) => ['1', 'true'].includes(envValueOf(name).trim().toLowerCas
 
 /**
  * Whether a field does nothing as the page stands : its switch is off - HTTPS's key, its
- * passphrase and certificate without HTTPS, ytt's settings without ytt.
- * Greyed out, its value kept, as the announcement's and the environment label's.
+ * passphrase and certificate without HTTPS, ytt's settings without ytt, the websocket's without it.
+ * Not shown, its value kept (envShown).
  *
  * Args:
  *   e (object): the variable.
@@ -136,11 +138,60 @@ const isOn = (name) => ['1', 'true'].includes(envValueOf(name).trim().toLowerCas
 function envOff(e) {
   if (e.name === 'HTTPS_KEY' || e.name === 'HTTPS_KEY_PASSPHRASE' || e.name === 'HTTPS_CERT') return !isOn('HTTPS');
   if (e.name.startsWith('YTT_')) return !isOn('USE_YTT');
+  if (e.name === 'AWX_WEBSOCKET_FALLBACK_SECONDS') return !isOn('AWX_WEBSOCKET');
   return false;
 }
 
-// a documented enum becomes a dropdown ; a yes / no reads so, and still sends its own value
+/**
+ * Whether a field is shown : one its switch turns off only in a search, greyed out, so that it is
+ * found ; a deprecated one only while it is set.
+ *
+ * Args:
+ *   e (object): the variable.
+ *
+ * Returns:
+ *   boolean: true when it is shown.
+ */
+function envShown(e) {
+  if (e.deprecated && !e.set) return false;
+  return searching.value || !envOff(e);
+}
+
+/**
+ * What to say of a value that makes the instance less safe, as the page has it.
+ *
+ * Args:
+ *   e (object): the variable.
+ *
+ * Returns:
+ *   string: the warning, '' for none.
+ */
+function envRisk(e) {
+  return e.risk?.values.includes(envValueOf(e.name).trim().toLowerCase()) ? e.risk.text : '';
+}
+
+/**
+ * Whether a variable is a time zone, as its documentation says (LOG_TZ).
+ *
+ * Args:
+ *   e (object): the variable.
+ *
+ * Returns:
+ *   boolean: true for a time zone.
+ */
+function envIsZone(e) {
+  return /timezone/i.test(e?.allowed || '');
+}
+
+// a documented enum becomes a dropdown, a time zone one of the zones ; a yes / no reads so, and still
+// sends its own value
 function envOptions(e) {
+  if (envIsZone(e)) return Time.zoneOptions(String(e.value ?? ''));
+  // its choices in words ; a value that is none of them (45m, set by hand) stays one
+  if (e?.options?.length) {
+    const value = String(e.value ?? '');
+    return !value || e.options.some((o) => o.value === value) ? e.options : [...e.options, { value, label: value }];
+  }
   const options = Helpers.envAllowedOptions(e?.allowed);
   return (
     options?.map((o) => (o.boolean ? { ...o, label: o.label === 'yes' ? t('common.yes') : t('common.no') } : o)) || null
@@ -434,10 +485,24 @@ onMounted(async () => {
                   <!-- an editable variable gets a real BsInput, so it is identical to the
                      Settings tab. One that cannot be written keeps the read-only box and
                      says why, rather than offering an edit that would not take. -->
+                  <!-- a list of a few known names : ticked in a dropdown, All first -->
+                  <BsPickList
+                    v-if="e.pick && !e.secret"
+                    :options="e.pick"
+                    :own="e.pickOwn"
+                    :empty="e.pickEmpty"
+                    :none="e.pickNone"
+                    :icon="envEditable(e) ? undefined : e.editable === 'refused' ? 'lock' : 'shield-halved'"
+                    :label="e.short || e.name"
+                    :help="envHelp(e)"
+                    :disabled="!envEditable(e) || envOff(e)"
+                    :modelValue="String((envEditable(e) ? envEdits[e.name] : e.value) ?? '')"
+                    @update:modelValue="envEdits[e.name] = $event"
+                  />
                   <BsInput
-                    v-if="envEditable(e)"
+                    v-else-if="envEditable(e)"
                     :isFloating="false"
-                    :icon="e.type === 'number' ? 'hashtag' : 'font'"
+                    :icon="envIsZone(e) ? 'clock' : e.type === 'number' ? 'hashtag' : 'font'"
                     :type="envOptions(e) ? 'select' : e.secret ? 'password' : e.type === 'number' ? 'number' : 'text'"
                     :values="envOptions(e) || []"
                     valueKey="value"
@@ -445,6 +510,7 @@ onMounted(async () => {
                     :placeholder="e.secret && e.set ? t('settings.settingsPage.envSecretUnchanged') : ''"
                     :label="e.short || e.name"
                     :help="envHelp(e)"
+                    helpLinks
                     :disabled="envOff(e)"
                     v-model="envEdits[e.name]"
                   />
@@ -461,6 +527,7 @@ onMounted(async () => {
                       labelKey="label"
                       :label="e.short || e.name"
                       :help="envHelp(e)"
+                      helpLinks
                       :disabled="true"
                       :modelValue="e.value === null || e.value === undefined ? '' : String(e.value)"
                     />
@@ -489,11 +556,18 @@ onMounted(async () => {
                         </div>
                       </div>
                     </div>
-                    <div v-if="envHelp(e)" class="form-text">{{ envHelp(e) }}</div>
+                    <div v-if="envHelp(e)" class="form-text"><AppLinkedText :text="envHelp(e)" /></div>
                     <div class="form-text env-locked">
                       {{ e.overridden ? t('settings.settingsPage.envOverridden') : e.refusedReason || '' }}
                     </div>
                   </template>
+                  <div v-if="e.pick && !envEditable(e)" class="form-text env-locked">
+                    {{ e.overridden ? t('settings.settingsPage.envOverridden') : e.refusedReason || '' }}
+                  </div>
+                  <!-- a value that makes the instance less safe -->
+                  <div v-if="envRisk(e) && !envOff(e)" class="form-text env-restart">
+                    <FaIcon icon="triangle-exclamation" class="me-1" />{{ envRisk(e) }}
+                  </div>
                   <!-- read by an RTE from its own environment : this page cannot reach it -->
                   <div v-if="envEditable(e) && e.editable === 'rte'" class="form-text env-restart">
                     {{ t('settings.settingsPage.envRteOnly') }}

@@ -5,18 +5,15 @@
 /*  and of the server log come to, by the hour, for their figures */
 /*  and their charts.                                             */
 /*                                                                */
-/*  The server log's are counted from its files (one a day). What */
-/*  a file came to is kept in memory : a day past is read once,   */
-/*  and of today's only what was written since the last time.     */
+/*  The server log's are counted from its files (one a day), as   */
+/*  the Server log page's entries (lib/logEntries.js) : a day     */
+/*  past is read once, and of today's only what is new.           */
 /*                                                                */
 /******************************************************************/
-import fs from 'fs';
-import zlib from 'zlib';
-import { StringDecoder } from 'string_decoder';
 import mysql from '../models/db.model.js';
 import Log from '../models/log.model.js';
 import appConfig from '../../config/app.config.js';
-import { entryStart } from './logLines.js';
+import { forgetGone, hoursIn } from './logEntries.js';
 import { oldestKept, periodStart } from './insights.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -86,67 +83,31 @@ const COUNTED = {
   warning: 'warnings',
   deprecated: 'deprecated',
 };
-// a file's path and what it came to : { stamp, read (its bytes counted), hours }
-const counted = new Map();
-
 /**
- * What a day's file came to, by the hour of its clock.
+ * What a file came to, by the day and the hour of the log's clock (lib/logEntries.js counts it).
  *
  * Args:
  *   file (string): its path, plain or zipped.
  *
  * Returns:
- *   Promise<object[]>: 24 hours, { errors, warnings, deprecated, others }.
+ *   Promise<Map>: by hour, YYYY-MM-DDTHH:00, { errors, warnings, deprecated, others } ; those with
+ *     an entry.
  *
  * Raises:
  *   Error: the file could not be read.
  */
 export async function hoursOf(file) {
-  const zipped = file.endsWith('.gz');
-  const { ino, size, mtimeMs } = await fs.promises.stat(file);
-  // step 1 : what is known of it : all of a zipped one while it is the same, the start of a plain one,
-  // which only grows
-  const stamp = zipped ? `${ino}/${size}/${mtimeMs}` : String(ino);
-  const before = counted.get(file);
-  const known = before?.stamp === stamp && before.read <= size ? before : null;
-  if (known && (zipped || known.read === size)) return known.hours;
-  const hours =
-    known?.hours.map((hour) => ({ ...hour })) ||
-    Array.from({ length: 24 }, () => ({ errors: 0, warnings: 0, deprecated: 0, others: 0 }));
-  let read = known?.read || 0;
-
-  // step 2 : the lines not counted yet. The last one waits for its end : read again the next time
-  const input = fs.createReadStream(file, { start: zipped ? 0 : read });
-  let lines = input;
-  if (zipped) {
-    lines = zlib.createGunzip();
-    // a file that cannot be read ends the unzipping with its error, not a wait for ever
-    input.on('error', (err) => lines.destroy(err));
-    input.pipe(lines);
+  const hours = new Map();
+  for (const { at, level, count } of await hoursIn(file)) {
+    if (!hours.has(at)) hours.set(at, { errors: 0, warnings: 0, deprecated: 0, others: 0 });
+    hours.get(at)[COUNTED[level] || 'others'] += count;
   }
-  const decoder = new StringDecoder('utf8');
-  let rest = '';
-  let bytes = 0;
-  let whole = 0;
-  for await (const chunk of lines) {
-    const end = chunk.lastIndexOf(10);
-    if (end >= 0) whole = bytes + end + 1;
-    bytes += chunk.length;
-    const parts = (rest + decoder.write(chunk)).split('\n');
-    rest = parts.pop();
-    for (const part of parts) {
-      const entry = entryStart(part);
-      if (entry && hours[entry.hour]) hours[entry.hour][COUNTED[entry.level] || 'others'] += 1;
-    }
-  }
-  read = zipped ? size : read + whole;
-  counted.set(file, { stamp, read, hours });
   return hours;
 }
 
 /**
- * What the server log of some days comes to, by the hour. The days are the files', on the server's
- * clock : the times are told without a zone, so a day is the same one on the page.
+ * What the server log of some days comes to, by the hour. The days are those of the log's
+ * clock (LOG_TZ) : the times are told without a zone, so a day is the same one on the page.
  *
  * Args:
  *   from (string): the first day, YYYY-MM-DD.
@@ -160,22 +121,27 @@ export async function hoursOf(file) {
  *   Error: a file could not be read.
  */
 export async function describeLog(from, to) {
-  const all = await Log.datesIn('', '');
+  const all = await Log.filesOf('', '');
   const lastDay = to ? to.slice(0, 10) : '';
   // the hours before it, the one it is in too once it has begun
   const lastHour = to ? Number(to.slice(11, 13)) + (to.slice(14, 16) === '00' ? 0 : 1) : 24;
-  const hours = [];
-  for (const day of all) {
-    if (day < from || (lastDay && day > lastDay)) continue;
+  const asked = (at) =>
+    at.slice(0, 10) >= from &&
+    (!lastDay || at.slice(0, 10) < lastDay || (at.slice(0, 10) === lastDay && Number(at.slice(11, 13)) < lastHour));
+  // an hour may be in two files, when the server's midnight falls in it
+  const hours = new Map();
+  for (const day of await Log.filesOf(from, lastDay)) {
     const file = Log.fileFor(day);
     // swept since the days were listed
     if (!file) continue;
-    (await hoursOf(file)).forEach((hour, i) => {
-      if (day === lastDay && i >= lastHour) return;
-      if (Object.values(hour).some(Boolean)) hours.push({ at: `${day}T${String(i).padStart(2, '0')}:00`, ...hour });
-    });
+    for (const [at, counts] of await hoursOf(file)) {
+      if (!asked(at)) continue;
+      const sum = hours.get(at);
+      if (sum) for (const key of Object.keys(counts)) sum[key] += counts[key];
+      else hours.set(at, { at, ...counts });
+    }
   }
-  // the files gone are forgotten
-  for (const file of counted.keys()) if (!fs.existsSync(file)) counted.delete(file);
-  return { from, since: all.length ? `${all[0]}T00:00` : null, hours };
+  forgetGone();
+  const inOrder = [...hours.values()].sort((a, b) => (a.at < b.at ? -1 : 1));
+  return { from, since: all.length ? `${all[0]}T00:00` : null, hours: inOrder };
 }

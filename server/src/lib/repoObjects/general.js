@@ -12,5 +12,6 @@ export default envType({
   key: "general",
   title: "General",
   noun: "general settings",
-  page: "Settings > System > General",
+  // the pages its variables are on
+  page: "Settings > System > General, Jobs or Security",
 });

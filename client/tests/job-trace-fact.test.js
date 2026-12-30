@@ -11,7 +11,9 @@ const LANGS = ['en', 'de', 'fr', 'it', 'es', 'nl', 'ca', 'pt', 'ja', 'zh', 'pl']
 
 describe("a job's trace", () => {
   it('is shown only when the job has one, with a button that copies its id', () => {
-    expect(page).toMatch(/v-if="job\.trace_id" class="af-job-fact"[\s\S]*?t\('jobs\.trace'\)[\s\S]*?@click\.prevent="copyTrace"/);
+    expect(page).toMatch(
+      /v-if="job\.trace_id" class="af-job-fact"[\s\S]*?t\('jobs\.trace'\)[\s\S]*?@click\.prevent="copyTrace"/,
+    );
     expect(page).toMatch(/copyToClipboard\(props\.job\.trace_id\)/);
   });
 

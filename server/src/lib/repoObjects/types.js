@@ -62,6 +62,12 @@ export const USAGE_TYPES = [
   { key: "rte", file: true, fileKey: "runner_execution_environments", legacyFileKeys: ["runner_rte"], flag: "use_for_rte", category: "designer", label: "Execution environments" },
   { key: "schedules", flag: "use_for_schedules", category: "jobs", objects: true, oneOnly: true, label: "schedules" },
   { key: "general", single: true, flag: "use_for_general", category: "system", objects: true, oneOnly: true, label: "general settings" },
+  // the app's SSH key and the hosts it trusts (Settings > System > SSH) : one map. Its page is still
+  // open to who may set the connections, git's over SSH among them
+  { key: "ssh", single: true, flag: "use_for_ssh", category: "system", objects: true, oneOnly: true, label: "SSH", options: ["showSettings", "showConnectionsSettings"] },
+  // the AI features, their pages open to the same
+  { key: "chat_assistant", single: true, references: ["credentials"], flag: "use_for_chat_assistant", category: "system", objects: true, oneOnly: true, label: "chat assistant", options: ["showSettings", "showConnectionsSettings"] },
+  { key: "mcp", single: true, flag: "use_for_mcp", category: "system", objects: true, oneOnly: true, label: "MCP settings", options: ["showSettings", "showConnectionsSettings"] },
   // the Appearance pages, one key each, in the menu's order
   { key: "defaults", single: true, flag: "use_for_defaults", category: "appearance", objects: true, oneOnly: true, label: "defaults" },
   { key: "logo", single: true, flag: "use_for_logo", category: "appearance", objects: true, oneOnly: true, label: "logo" },
@@ -93,11 +99,7 @@ export const USAGE_TYPES = [
   // the databases forms query, each naming its credential of type database
   { key: "databases", references: ["credentials"], flag: "use_for_databases", category: "connections", objects: true, oneOnly: true, label: "databases" },
   { key: "runners", references: ["credentials"], flag: "use_for_runners", category: "connections", objects: true, oneOnly: true, label: "runners" },
-  // the app's SSH key and the hosts it trusts (Settings > Connections > SSH) : one map
-  { key: "ssh", single: true, flag: "use_for_ssh", category: "connections", objects: true, oneOnly: true, label: "SSH" },
   { key: "notifications", references: ["credentials"], flag: "use_for_notifications", category: "connections", objects: true, oneOnly: true, label: "notifications" },
-  { key: "chat_assistant", single: true, references: ["credentials"], flag: "use_for_chat_assistant", category: "connections", objects: true, oneOnly: true, label: "chat assistant" },
-  { key: "mcp", single: true, flag: "use_for_mcp", category: "connections", objects: true, oneOnly: true, label: "MCP settings" },
   // its page is the admin settings' (a server added receives every log line and audit entry)
   { key: "syslog", flag: "use_for_syslog", category: "connections", objects: true, oneOnly: true, label: "syslog servers", options: ["showSettings"] },
   // its page is the admin settings' too (a collector added receives what every job did)

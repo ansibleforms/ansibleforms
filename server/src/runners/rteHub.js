@@ -32,7 +32,7 @@ import JobEvent from "../models/jobEvent.model.js";
 import { storeCheckpoints, loadCheckpoints, resumeRefusal } from "../lib/jobCheckpoints.js";
 import { forgetJobSecrets } from "../lib/outputMask.js";
 import { publish } from "../lib/liveEvents.js";
-import { bundleOf, bundleByHash, readChunks } from "../lib/jobFiles.js";
+import { bundleOf, bundleByHash, releaseBundles, readChunks } from "../lib/jobFiles.js";
 import { Session } from "../rte/socket/session.js";
 import { RTE_SETTINGS, settingsOfRunner } from "../rte/socket/settings.js";
 import dbJobIO from "../rte/jobio-db.js";
@@ -41,7 +41,7 @@ import { isIP } from "net";
 import { createHash } from "crypto";
 import { getHttpsAgent, failRteJob, abortWhileWaiting, sayWaitingForSlot, noteTaken } from "./common.js";
 import {
-  SOCKET_CONTRACT, SOCKET_MODES, APP_SOCKET_PATH, CLOSE, CHUNK_BYTES, MAX_PAYLOAD, RETRY_MS,
+  SOCKET_CONTRACT, SOCKET_MODES, APP_SOCKET_PATH, CLOSE, CHUNK_BYTES, FETCH_TIMEOUT_MS, MAX_PAYLOAD, RETRY_MS,
   queueMinutes, inboundUrl, fingerprint, parseCertBundle, certFingerprint,
 } from "../rte/socket/protocol.js";
 import { DialReport, describeDialFailure, failureLine, safeUrl, scrub, ago } from "../rte/socket/dialReport.js";
@@ -86,6 +86,8 @@ const pauseSent = new Map();
 const masked = new Set();
 // each job's items, written one after the other : jobId -> Promise
 const writing = new Map();
+// the bundles being sent on each session : its entry -> Map of hash -> the send (sendFiles)
+const filesSent = new WeakMap();
 let started = false;
 let wss = null;
 
@@ -1406,7 +1408,7 @@ export async function runMessage(jobId, entry) {
   }
   // an RTE without files of its own : the folders, packed, by their hashes
   if (filesMode(entry) === "transfer") {
-    msg.files = await jobFileHashes(inventoryRepos, playbookRepository);
+    msg.files = await jobFileHashes(jobId, inventoryRepos, playbookRepository);
     // the only files this RTE may fetch : the ones of the jobs sent to it
     if (msg.files.playbooks?.hash) entry.hashes.add(msg.files.playbooks.hash);
     for (const inv of msg.files.inventories) entry.hashes.add(inv.hash);
@@ -1571,28 +1573,32 @@ async function registerBuildMask(jobId, secrets) {
 /**
  * The hashes of a job's files : the playbooks folder and the inventories, as this app sees them.
  * A job whose form names its repository (playbookRepository) gets that repository's root ; none
- * when it is not a repository used for playbooks (the RTE then says so).
+ * when it is not a repository used for playbooks (the RTE then says so). Their bundles are kept
+ * for the job until it ends (forgetJob).
  *
  * Args:
+ *   jobId (number): the job.
  *   inventoryRepos (string[]): the repositories used for inventories.
  *   playbookRepository (string): the form's playbookRepository, if any.
  *
  * Returns:
  *   Promise<object>: { playbooks: { hash }, inventories: [{ repository, hash }] }.
  */
-async function jobFileHashes(inventoryRepos, playbookRepository = "") {
+async function jobFileHashes(jobId, inventoryRepos, playbookRepository = "") {
   const { default: Repository } = await import("../models/repository.model.js");
   const { default: Repo } = await import("../models/repo.model.js");
   const { default: ansibleConfig } = await import("../../config/ansible.config.js");
   const playbooksRoot = playbookRepository
     ? await Repository.playbookRepositoryRoot(playbookRepository).catch(() => null)
     : (await Repository.getAnsiblePath()) || ansibleConfig.path;
-  const playbooks = playbooksRoot ? await bundleOf(playbooksRoot) : null;
+  // sent again (its RTE was busy) : the bundles of the time before are no longer its
+  releaseBundles(jobId);
+  const playbooks = playbooksRoot ? await bundleOf(playbooksRoot, jobId) : null;
   const inventories = [];
-  const local = await bundleOf(appConfig.inventoryPath);
+  const local = await bundleOf(appConfig.inventoryPath, jobId);
   if (local) inventories.push({ repository: null, hash: local.hash });
   for (const name of inventoryRepos) {
-    const b = await bundleOf(Repo.folderOf(name));
+    const b = await bundleOf(Repo.folderOf(name), jobId);
     if (b) inventories.push({ repository: name, hash: b.hash });
   }
   return { playbooks: playbooks ? { hash: playbooks.hash } : null, inventories };
@@ -1668,7 +1674,7 @@ function forgetCancels(entry) {
 
 /**
  * Forgets what this node keeps of a job that ended here (failed, abandoned, ended) : its wait,
- * its cancel sent, its output masks.
+ * its cancel sent, its output masks, the bundles of its files.
  *
  * Args:
  *   jobId (number): the job.
@@ -1679,6 +1685,7 @@ function forgetJob(jobId) {
   pauseSent.delete(jobId);
   forgetJobSecrets(jobId);
   masked.delete(jobId);
+  releaseBundles(jobId);
 }
 
 /**
@@ -2155,39 +2162,77 @@ async function storeItem(entry, jobId, item) {
  *
  * Args:
  *   entry (object): the session's entry.
- *   msg (object): { hash }.
+ *   msg (object): { hash, id (its transfer's, none from an older RTE) }.
  */
 function onFetch(entry, msg) {
   const hash = String(msg.hash || "");
+  // said back in every answer : the RTE tells this transfer's from an earlier one's
+  const about = { hash, ...(msg.id === undefined ? {} : { id: String(msg.id).slice(0, 64) }) };
   if (isPending(entry) || !entry.hashes.has(hash)) {
     logger.warning(`Runner '${entry.runner.name}' asked for files that were not sent to it (${hash.slice(0, 12)}): refused`);
-    entry.session.send({ t: "file", hash, error: "these files were not sent to this runner" });
+    entry.session.send({ t: "file", ...about, error: "these files were not sent to this runner" });
     return;
   }
-  sendFiles(entry, hash).catch((e) => logger.error(`Runner '${entry.runner.name}': sending files: ${e.message}`));
+  sendFiles(entry, about).catch((e) => logger.error(`Runner '${entry.runner.name}': sending files: ${e.message}`));
 }
 
 /**
- * Sends a bundle an RTE asked for, in chunks.
+ * Sends a bundle an RTE asked for, in chunks : one send at a time per session and bundle. An RTE
+ * waits for one transfer of a bundle however many jobs need it, so asked again it gave the first
+ * up, and that one stops here. It also stops once the socket is closed, and once the RTE no longer
+ * waits (FETCH_TIMEOUT_MS) : an older RTE, whose fetch has no id, would take the chunks still
+ * coming for those of its next transfer.
  *
  * Args:
  *   entry (object): the session's entry.
- *   hash (string): the bundle's hash.
+ *   about (object): { hash (the bundle's), id (the transfer's, when the RTE gave one) }.
  *
  * Returns:
  *   Promise<void>
  */
-async function sendFiles(entry, hash) {
-  const b = bundleByHash(hash);
+async function sendFiles(entry, about) {
+  const { hash } = about;
+  const until = Date.now() + FETCH_TIMEOUT_MS;
+  const sends = filesSent.get(entry) || new Map();
+  filesSent.set(entry, sends);
+  // this send : the newest of the bundle on this session, or it stops
+  const mine = {};
+  sends.set(hash, mine);
+  const wanted = () => entry.session.open && sends.get(hash) === mine && Date.now() < until;
+  try {
+    await sendBundle(entry, about, wanted);
+  } finally {
+    if (sends.get(hash) === mine) sends.delete(hash);
+  }
+}
+
+/**
+ * Reads a bundle and sends its chunks, while they are wanted (sendFiles).
+ *
+ * Args:
+ *   entry (object): the session's entry.
+ *   about (object): { hash, id }.
+ *   wanted (function): () => boolean : whether the RTE still waits for this send.
+ *
+ * Returns:
+ *   Promise<void>
+ */
+async function sendBundle(entry, about, wanted) {
+  const { hash } = about;
+  const b = await bundleByHash(hash);
+  if (!wanted()) return;
   if (!b) {
-    entry.session.send({ t: "file", hash, error: "this controller node does not have these files (they changed since): the job is sent again" });
+    entry.session.send({ t: "file", ...about, error: "this controller node does not have these files (they changed since): the job is sent again" });
     return;
   }
   logger.info(`Runner '${entry.runner.name}': sending the job files ${hash.slice(0, 12)} (${Math.round(b.size / 1024)} KB)`);
   await readChunks(b.file, CHUNK_BYTES, async (buf, last) => {
-    entry.session.send({ t: "file", hash, data: buf.toString("base64"), last, sha256: last ? b.sha256 : undefined });
+    // given up while this chunk was read : the rest is not read
+    if (!wanted()) return false;
+    entry.session.send({ t: "file", ...about, data: buf.toString("base64"), last, sha256: last ? b.sha256 : undefined });
     // a slow link : the socket's buffer drains before the next chunk
-    while (entry.session.ws.bufferedAmount > 4 * CHUNK_BYTES && entry.session.open) await new Promise((r) => setTimeout(r, 50));
+    while (entry.session.ws.bufferedAmount > 4 * CHUNK_BYTES && wanted()) await new Promise((r) => setTimeout(r, 50));
+    return wanted();
   });
 }
 

@@ -44,8 +44,8 @@ export function median(numbers) {
 
 /**
  * How long a form usually works : the middle one of its last successful runs. The time a run was
- * paused or waited for an approval is not counted. A run whose approval cannot be told apart from
- * its work (one that timed out, a workflow's own approvals) is left out.
+ * paused, waited for a runner or for an approval is not counted. A run whose approval cannot be told
+ * apart from its work (one that timed out, a workflow's own approvals) is left out.
  *
  * Args:
  *   form (string): the form's name.
@@ -70,14 +70,25 @@ async function usualSeconds(form) {
   );
   if (!runs?.length) return null;
 
-  // step 2 : the work alone
+  // step 2 : what each waited for a runner, its steps' waits with it
+  const ids = runs.map((r) => r.id);
+  const waits = await mysql.do(
+    'SELECT COALESCE(w.parent_id, w.id) AS id, SUM(w.waited_seconds) AS waited FROM AnsibleForms.`jobs` w ' +
+      'WHERE w.waited_seconds IS NOT NULL AND (w.id IN (?) OR w.parent_id IN (?)) GROUP BY COALESCE(w.parent_id, w.id)',
+    [ids, ids],
+    true,
+  );
+  const waited = new Map((waits || []).map((w) => [w.id, Number(w.waited) || 0]));
+
+  // step 3 : the work alone
   const seconds = [];
   for (const run of runs) {
     const workflow = run.job_type === 'workflow';
     const asked = Number(run.approved) === 1 || run.since_vote !== null;
     if (asked && (workflow || run.since_vote === null)) continue;
     const worked = Number(asked ? run.since_vote : run.whole) - Number(run.paused);
-    seconds.push(Math.max(0, worked));
+    // a workflow's nodes may wait side by side : their waits together say nothing of its own
+    seconds.push(Math.max(0, worked - (workflow ? 0 : waited.get(run.id) || 0)));
   }
   return median(seconds);
 }
@@ -93,16 +104,15 @@ async function usualSeconds(form) {
  *
  * Returns:
  *   Promise<object>: { usual (seconds, null while unknown), days (the job retention, 0 : kept for
- *     ever), runs, succeeded (of the runs that ended well or failed in those days), last :
- *     [{ id, status, start, end, user, user_type, paused_seconds, ran_before_pause }], the newest
- *     first ; [] without the jobs }.
+ *     ever), runs, succeeded (of the runs that ended well or failed in those days), last : [{ id, status, start, end, user, user_type,
+ *     paused_seconds, ran_before_pause }], the newest first ; [] without the jobs }.
  *
  * Raises:
  *   Error: the database could not be read.
  */
 export async function describeFormHistory(user, form) {
   const visible = await visibleJobs(user, 'j.');
-  // as far back as jobs are kept (Settings > Environment > Retention)
+  // as far back as jobs are kept (Settings > System > General > Retention)
   const days = Math.max(0, Number(appConfig.jobRetentionDays) || 0);
   const [usual, counts, last] = await Promise.all([
     usualSeconds(form),

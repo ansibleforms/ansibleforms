@@ -299,7 +299,6 @@ In dev the `dev:rte` script uses `dev-rte-token-not-a-secret`; never outside a d
 | `RTE_NAME` | RTE | socket modes: its runner's name ; unset: its node id, which changes with the container |
 | `RTE_JOIN_TOKEN` | RTE | socket modes, the first time: a join token, presented once |
 | `RTE_FILES`, `RTE_CACHE_PATH` | RTE | `transfer` (default): the controller sends the job files, cached by hash ; `local`: from the RTE's own disk (a shared volume) |
-| `RTE_FILES_MAX_MB` | app | the largest folder the controller sends (512) |
 | `RTE_SPOOL_PATH` | RTE | where items wait until acked |
 | `RTE_MAX_JOBS`, `RTE_DRAIN_SECONDS`, `RTE_QUEUE_MINUTES` | RTE, RTE, app | playbooks at once (10) ; the wait for running playbooks on a stop (25 s) ; how long a job waits for a full RTE, and a running job for its disconnected socket RTE (60 min) |
 | `RTE_URL` | RTE | inbound with a join token, or database mode registering itself: the address the controller reaches it on (`http://rte:8000`) |
@@ -378,8 +377,8 @@ See [the examples of ansibleforms/rte](https://github.com/ansibleforms/rte/tree/
 ## Known limits
 
 - With `RTE_FILES=transfer` the controller sends the playbooks folder and the inventories ; the SSH
-  key, `known_hosts` and uploads still come from the RTE's own disk. A folder bigger than
-  `RTE_FILES_MAX_MB` is not sent: mount it and use `RTE_FILES=local`. A database-mode RTE uses
+  key, `known_hosts` and uploads still come from the RTE's own disk. A folder too big
+  to arrive within 10 minutes: mount it and use `RTE_FILES=local`. A database-mode RTE uses
   its own disk for everything: mount the controller's folders, or run it on the same machine.
 - A form's `playbookSubPath` must exist on the RTE; a missing folder fails the job with the
   folder's name and what to mount.

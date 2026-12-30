@@ -23,7 +23,7 @@ describe('the review dialog', () => {
   });
 
   it('starts empty for each review, and sends the comment with the decision', () => {
-    expect(jobs).toMatch(/reviewComment\.value = '';\s*reviewJob\.value = \{/);
+    expect(jobs).toMatch(/reviewComment\.value = '';\s*reviewDecided\.value = false;\s*reviewJob\.value = \{/);
     expect(jobs).toMatch(
       /const comment = reviewComment\.value;[\s\S]*?approveJob\(id, comment\);\s*else await rejectJob\(id, comment\);/,
     );

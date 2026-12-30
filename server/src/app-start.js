@@ -22,6 +22,7 @@ import { httpServerOptions } from './lib/httpServerOptions.js';
 import authConfig, { entraEnvWarnings } from '../config/auth.config.js';
 import { controllerEnvWarnings } from './lib/controllerEnv.js';
 import { configEnvWarnings } from './lib/configEnv.js';
+import { retiredEnvWarnings } from './lib/retiredEnv.js';
 import { seedReloadWarnings } from './lib/seedReloadCron.js';
 import logger from './lib/logger.js';
 import { reloadConfigSeed } from './lib/seed.js';
@@ -164,6 +165,8 @@ export async function startApp(){
   for (const warning of controllerEnvWarnings()) logger.deprecated(warning);
   // config.yaml's variables of before 7.11.0 : read until 8.0 for what did not move, said once
   for (const warning of configEnvWarnings()) logger.deprecated(warning);
+  // the variables the app no longer has, still set : one line names them
+  for (const warning of retiredEnvWarnings()) logger.deprecated(warning);
   // the config seed reload's seconds of before 7.8 (CONFIG_SEED_RELOAD_SECONDS) : still read as a
   // cron while CONFIG_SEED_RELOAD_CRON is not set, said once with the cron it reads as
   for (const warning of seedReloadWarnings()) logger.deprecated(warning);

@@ -2,7 +2,7 @@
 // The environment types of the repository-backed objects (lib/repoObjects/engine.js, its single
 // mode) : what a page that saves environment variables saves, under its key in a repository's
 // file, keyed by the variables' names in lower case (job_retention_days for JOB_RETENTION_DAYS) -
-// System > General's (general:) and Connections > MCP's (mcp:). One way for both, written once : the variables a page owns (lib/envSave.js
+// System > General's (general:) and System > MCP's (mcp:). One way for both, written once : the variables a page owns (lib/envSave.js
 // ownsVariable : never one variable for two pages, never a refused one, nor one set in the real
 // environment), a secret one (its name ends in _PASSWORD, _SECRET, _TOKEN or _SECRET_PREVIOUS)
 // an ${ENV} reference only, as the page masks it. A pull applies the file as the page's Save does
@@ -13,6 +13,8 @@
 // seed declares stays the seed's (lib/repoObjects/seedHold.js), the repository holds the others.
 import EnvSettings from "../envSettings.js";
 import { ENV_OWNERS, envDocs, ownsVariable, repositoryRefusal, saveEnvValues } from "../envSave.js";
+import logger from "../logger.js";
+import { isRetired } from "../retiredEnv.js";
 import { mapFieldSet } from "./fields.js";
 import { seedHold } from "./seedHold.js";
 import { singleType } from "./singleType.js";
@@ -117,6 +119,8 @@ export function envType(spec) {
 
   /**
    * The variables of a file checked as the page's Save checks them, before anything is applied.
+   * One the app no longer has (lib/retiredEnv.js) is passed over : a file the app of before wrote
+   * still gives the others.
    *
    * Args:
    *   declared (object): { NAME: value } (the names, its keys translated).
@@ -124,7 +128,8 @@ export function envType(spec) {
    *     environment is said when it is applied, not refused) }.
    *
    * Returns:
-   *   Promise<object>: the same values.
+   *   Promise<object>: the same values, without the retired ones - named in _retired (not
+   *     enumerable : no variable of the file), which notesOf says.
    *
    * Raises:
    *   Error: every variable refused, with why.
@@ -133,7 +138,10 @@ export function envType(spec) {
     const docs = await envDocs();
     const managed = await EnvSettings.readManaged();
     const problems = [];
-    for (const [name, value] of Object.entries(declared)) {
+    // General's only : no other page had one
+    const retired = spec.key === "general" ? Object.keys(declared).filter(isRetired) : [];
+    const kept = Object.fromEntries(Object.entries(declared).filter(([name]) => !retired.includes(name)));
+    for (const [name, value] of Object.entries(kept)) {
       // said by its key, as the file has it
       const key = keyOfVariable(name);
       if (!docs.has(name)) problems.push(`${key} is not a known environment variable`);
@@ -149,7 +157,27 @@ export function envType(spec) {
       }
     }
     if (problems.length) throw new Error(problems.join("; "));
-    return declared;
+    Object.defineProperty(kept, "_retired", { value: retired });
+    return kept;
+  }
+
+  /**
+   * The lines of the pull output about a file : the retired variables it names (in the log too)
+   * and those the config seed keeps.
+   *
+   * Args:
+   *   declared (object): the file's variables (checkVariables).
+   *   current (object): the app's values (current).
+   *
+   * Returns:
+   *   string[]: the lines.
+   */
+  function notesOf(declared, current) {
+    const notes = hold.notesOf(declared, current);
+    if (!declared._retired?.length) return notes;
+    const line = `Deprecated: ${declared._retired.map(keyOfVariable).join(", ")} no longer used, not applied: remove from ${spec.key}:`;
+    logger.deprecated(`${spec.title} settings of a repository: ${line}`);
+    return [line, ...notes];
   }
 
   /**
@@ -213,8 +241,8 @@ export function envType(spec) {
       const { restartRequired } = await saveEnvValues(updates, { user: opts.fromSeed ? "config seed" : "repository" }, opts);
       return restartRequired.length ? [`Saved ; applied at the next restart: ${restartRequired.join(", ")}`] : [];
     },
-    // a repository's file declaring a variable the seed manages : not applied, said
-    notesOf: hold.notesOf,
+    // a repository's file declaring a retired variable or one the seed manages : not applied, said
+    notesOf,
   });
 }
 

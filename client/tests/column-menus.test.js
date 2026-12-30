@@ -1,12 +1,13 @@
 // The menu of a table's column : what it filters by, the rows it keeps and the order it gives.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick, ref } from 'vue';
+import { createApp, h, nextTick, ref } from 'vue';
+import { VueDatePicker } from '@vuepic/vue-datepicker';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k) => k }) }));
 
 import Time from '@/lib/Time';
 import { PILL, pill } from '@/lib/tableCells';
-import { filterKind, isFiltered, noFilter, passes, statusPillFilter, UNITS } from '@/lib/columnFilter';
+import { dayCalendar, filterKind, isFiltered, noFilter, passes, statusPillFilter, UNITS } from '@/lib/columnFilter';
 import { useColumnMenus } from '@/composables/useColumnMenus';
 
 const yesNo = { yes: 'Yes', no: 'No' };
@@ -53,6 +54,26 @@ describe('what a column filters by', () => {
     expect(keeps(col, { kind: 'date', to: '2026-12-28' }, row)).toBe(false);
     expect(keeps(col, { kind: 'date', from: '2026-01-01' }, { at: null })).toBe(false);
     vi.restoreAllMocks();
+  });
+
+  it('the calendar marks today on that clock, and opens on it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // the last hour of the year for UTC, the new one in Madrid
+    vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+    for (const [zone, day] of [
+      ['UTC', '31'],
+      ['Europe/Madrid', '1'],
+    ]) {
+      vi.spyOn(Time, 'zone').mockReturnValue(zone);
+      const el = document.createElement('div');
+      const app = createApp({ render: () => h(VueDatePicker, { inline: true, ...dayCalendar() }) });
+      app.mount(el);
+      await nextTick();
+      expect([...el.querySelectorAll('.dp--today')].map((cell) => cell.textContent.trim())).toEqual([day]);
+      app.unmount();
+    }
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('values unticked or not matching the search ; a tick by yes or no', () => {

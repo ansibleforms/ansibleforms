@@ -76,6 +76,7 @@ export default {
     failedTopology: "Lettura della topologia non riuscita",
     failedHostChanges: "Impossibile leggere le modifiche agli host",
     failedHostFailures: "Impossibile leggere gli errori degli host",
+    failedApprovals: "Impossibile leggere le approvazioni",
     failedDeliveries: "Impossibile leggere gli invii",
     failedRepositories: "Impossibile leggere la cronologia dei repository",
     failedSummary: "Lettura del riepilogo non riuscita",
@@ -289,6 +290,7 @@ export default {
     dbTypeNotSet: "Tipo database non impostato",
     logNotFound: "File di log non trovato",
     invalidLogDate: "La data deve essere un giorno reale, scritto AAAA-MM-GG",
+    invalidLogOrder: "Ordina per time o level, con dir asc o desc, e until come dato dalla lista",
     failedGetLog: "Impossibile ottenere il log",
     failedLoadHelp: "Impossibile caricare l'help",
     fileUploadFailed: "Caricamento file non riuscito",
@@ -376,6 +378,7 @@ export default {
       rejectBy: "Il job e stato rifiutato da {user}.",
       timeoutApproved: "L'approvazione del job è scaduta dopo {seconds} secondi ed è stata concessa automaticamente.",
       timeoutRejected: "L'approvazione del job è scaduta dopo {seconds} secondi ed è stata rifiutata.",
+      limitRejected: "L'approvazione del job è scaduta dopo {hours} h ed è stata rifiutata.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

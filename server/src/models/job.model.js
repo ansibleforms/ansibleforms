@@ -12,7 +12,9 @@ import mysql from "./db.model.js";
 import NotificationChannel from "./notificationChannel.model.js";
 import Form from "./form.model.js";
 import ApprovalVote, { voteLine, commentOf, timeoutLine } from "./approvalVote.model.js";
-import { startApproval, currentOf, nextStage, passedRounds, mayApprove, isNamedApprover, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
+import { startApproval, currentOf, limitedStage, nextStage, passedRounds, mayApprove, isNamedApprover, approverSql, stageLine, stageNotice, stagePlace, voteTitle } from "../lib/approvalStages.js";
+import { readJobsQuery, jobsWhere, jobsOrder, jobsBefore, stepFound, COLUMNS as LIST_FILTERS, VALUE_COLUMNS } from "../lib/jobsQuery.js";
+import ApprovalDecision from "./approvalDecision.model.js";
 import ApprovalDelegation, { refOf, userRef } from "./approvalDelegation.model.js";
 import ApprovalMessage from "./approvalMessage.model.js";
 import NotificationDelivery from "./notificationDelivery.model.js";
@@ -1937,6 +1939,23 @@ Job.markRelaunchable = async function (user, rows) {
   return rows;
 };
 
+// what a list reads of a job : not its variables, its credentials nor its output
+const LIST_COLUMNS =
+  "id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,check_mode,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause";
+
+/**
+ * Marks the jobs of a list with what the user may do with them : not abortable, already voted on,
+ * theirs to approve, not relaunchable.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   rows (object[]): the jobs.
+ *
+ * Returns:
+ *   Promise<object[]>: the same rows.
+ */
+const markListed = async (user, rows) => Job.markRelaunchable(user, await markVoted(user, await Job.markAbortable(user, rows)));
+
 Job.findAll = async function (user, records, filter = {}) {
   logger.info("Finding all jobs");
   // narrowed to one user's jobs (user and user_type), one runner's (a settings page's Jobs tab),
@@ -1961,15 +1980,202 @@ Job.findAll = async function (user, records, filter = {}) {
   var query;
   if (seesAllJobs(user)) {
     query =
-      "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,check_mode,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
-    return await Job.markRelaunchable(user, await markVoted(user, await Job.markAbortable(user, await mysql.do(query, [...vars, records], true))));
+      "SELECT " + LIST_COLUMNS + " FROM AnsibleForms.`jobs` WHERE " + narrowed + " ORDER BY id DESC LIMIT ?";
+    return await markListed(user, await mysql.do(query, [...vars, records], true));
   } else {
     // their own jobs, and the ones waiting for an approval one of their roles may give
     const approver = await approverCondition(user);
     query =
-      "SELECT id,form,target,status,start,end,paused_at,user,user_type,job_type,parent_id,approval,runner,runner_kind,status_message,schedule_id,check_mode,paused_seconds,TIMESTAMPDIFF(SECOND, start, paused_at) - COALESCE(paused_seconds,0) AS ran_before_pause FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
-    return await Job.markRelaunchable(user, await markVoted(user, await Job.markAbortable(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true))));
+      "SELECT " + LIST_COLUMNS + " FROM AnsibleForms.`jobs` WHERE ((user=? AND user_type=?) OR " + approver.sql + ") AND " + narrowed + " ORDER BY id DESC LIMIT ?";
+    return await markListed(user, await mysql.do(query, [user.username, user.type, ...approver.params, ...vars, records], true));
   }
+};
+// ─── the jobs list, a page at a time (lib/jobsQuery.js) ───────────────────────
+// the most jobs one page holds
+const MAX_PAGE = 500;
+
+/**
+ * The jobs a user may tick in the list, as a condition : those they may delete (theirs, or anyone's
+ * for who manages them all ; none waiting for approval, a running one by who manages them all), and
+ * the paused ones they may resume. The page's own rule (client lib/jobActions.js, canSelect).
+ *
+ * Args:
+ *   user (object): the caller.
+ *
+ * Returns:
+ *   object: { sql, vars }.
+ */
+function selectable(user) {
+  const all = managesAllJobs(user);
+  const kinds = ["status='paused'"];
+  if (user?.options?.allowJobDeletion !== false) kinds.push(all ? "status<>'approve'" : "status NOT IN ('approve','running')");
+  const own = all ? { sql: "1=1", vars: [] } : { sql: "(user=? AND user_type=?)", vars: [user?.username || "", user?.type || "local"] };
+  return { sql: `(${own.sql} AND (${kinds.join(" OR ")}))`, vars: own.vars };
+}
+
+/**
+ * The jobs list's question of a request, with the jobs the caller sees.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   query (object): the request's query (lib/jobsQuery.js readJobsQuery).
+ *   except (string): a column whose own filter is left aside.
+ *
+ * Returns:
+ *   Promise<object>: { ask, from (the table and its conditions), vars (their values), visible }.
+ *
+ * Raises:
+ *   Errors.BadRequestError: the sort, its direction or the filters are none.
+ */
+async function askJobs(user, query, except = "") {
+  const ask = readJobsQuery(query);
+  if (!ask) throw new Errors.BadRequestError(`Sort on ${[...LIST_FILTERS.keys()].join(", ")}, with dir asc or desc ; filters is a JSON object by column`);
+  const visible = await visibleJobs(user);
+  const where = jobsWhere(ask, { visibleSteps: await visibleJobs(user, "c."), except });
+  return { ask, visible, from: `FROM AnsibleForms.\`jobs\` WHERE ${where.sql} AND ${visible.sql}`, vars: [...where.vars, ...visible.params] };
+}
+
+/**
+ * A page of the jobs list, over every job kept that the caller sees : searched, filtered and sorted
+ * by the database.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   query (object): the question (lib/jobsQuery.js readJobsQuery), limit and offset, and find, a job :
+ *     the page that holds it (a step's : its main job's) in the place of offset, when it is listed.
+ *
+ * Returns:
+ *   Promise<object>: { total, selectable (how many of them the user may tick), limit, offset (the
+ *     page given : the last one for an offset past the end), records (the main jobs), steps (those of
+ *     the page's multistep jobs, and those the search finds) }.
+ *
+ * Raises:
+ *   Errors.BadRequestError: the question is none (askJobs).
+ */
+Job.listPage = async function (user, query = {}) {
+  const { ask, visible, from, vars } = await askJobs(user, query);
+  const whole = (value, fallback) => {
+    const n = parseInt(Array.isArray(value) ? value[0] : value, 10);
+    return Number.isSafeInteger(n) && n >= 0 ? n : fallback;
+  };
+  const limit = Math.min(Math.max(whole(query.limit, 20), 1), MAX_PAGE);
+  // step 1 : how many there are, and how many can be ticked
+  const ticked = selectable(user);
+  const [counted] = await mysql.do(`SELECT COUNT(*) AS total, SUM(${ticked.sql}) AS selectable ${from}`, [...ticked.vars, ...vars], true);
+  const total = Number(counted?.total) || 0;
+  // step 2 : the page, the one that holds a job when one is looked for
+  let offset = whole(query.offset, 0);
+  const wanted = whole(query.find, 0);
+  if (wanted && total) {
+    const value = ask.sort ? LIST_FILTERS.get(ask.sort).sort(ask) : { sql: "NULL", vars: [] };
+    const [found] = await mysql.do(
+      `SELECT id, ${value.sql} AS value ${from} AND id=(SELECT COALESCE(w.parent_id, w.id) FROM AnsibleForms.\`jobs\` w WHERE w.id=?)`,
+      [...value.vars, ...vars, wanted],
+      true
+    );
+    if (found) {
+      const before = jobsBefore(ask, found.id, found.value);
+      const [place] = await mysql.do(`SELECT COUNT(*) AS place ${from} AND ${before.sql}`, [...vars, ...before.vars], true);
+      offset = Number(place?.place) || 0;
+    }
+  }
+  offset = Math.floor(Math.min(offset, Math.max(total - 1, 0)) / limit) * limit;
+  // step 3 : its jobs, and their steps
+  const order = jobsOrder(ask);
+  const records = total ? await mysql.do(`SELECT ${LIST_COLUMNS} ${from} ORDER BY ${order.sql} LIMIT ? OFFSET ?`, [...vars, ...order.vars, limit, offset], true) : [];
+  const steps = await stepsOf(records, ask, visible);
+  await markListed(user, [...records, ...steps]);
+  return { total, selectable: Number(counted?.selectable) || 0, limit, offset, records, steps };
+};
+
+/**
+ * The steps a page of the jobs list shows : every one of its multistep jobs, and those the search
+ * finds.
+ *
+ * Args:
+ *   records (object[]): the page's main jobs.
+ *   ask (object): the question.
+ *   visible (object): the jobs the caller sees (visibleJobs).
+ *
+ * Returns:
+ *   Promise<object[]>: the steps, in their order.
+ */
+async function stepsOf(records, ask, visible) {
+  if (!records.length) return [];
+  const multisteps = records.filter((r) => r.job_type === "multistep").map((r) => r.id);
+  const any = [];
+  const vars = [];
+  if (multisteps.length) {
+    any.push("parent_id IN (?)");
+    vars.push(multisteps);
+  }
+  if (ask.search) {
+    const found = stepFound(ask);
+    any.push(`(parent_id IN (?) AND ${found.sql})`);
+    vars.push(records.map((r) => r.id), ...found.vars);
+  }
+  if (!any.length) return [];
+  return await mysql.do(`SELECT ${LIST_COLUMNS} FROM AnsibleForms.\`jobs\` WHERE (${any.join(" OR ")}) AND ${visible.sql} ORDER BY id`, [...vars, ...visible.params], true);
+}
+
+/**
+ * Every job of the list the caller may tick, on all its pages (Select all) : what decides what can be
+ * done with each, nothing more.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   query (object): the question (lib/jobsQuery.js readJobsQuery).
+ *
+ * Returns:
+ *   Promise<object[]>: { id, form, status, user, user_type, job_type, abortable (false : not theirs to
+ *     abort) }.
+ *
+ * Raises:
+ *   Errors.BadRequestError: the question is none (askJobs).
+ */
+Job.listSelectable = async function (user, query = {}) {
+  const { from, vars } = await askJobs(user, query);
+  const ticked = selectable(user);
+  return await Job.markAbortable(user, await mysql.do(`SELECT id,form,status,user,user_type,job_type ${from} AND ${ticked.sql} ORDER BY id DESC`, [...vars, ...ticked.vars], true));
+};
+
+/**
+ * The values a column's menu offers : as in a spreadsheet, those the search and the other columns'
+ * filters leave.
+ *
+ * Args:
+ *   user (object): the caller.
+ *   column (string): form, job_type, status or user.
+ *   query (object): the question (lib/jobsQuery.js readJobsQuery).
+ *
+ * Returns:
+ *   Promise<string[]>: the values, as the list shows them (a status as it is stored) ; '' for none.
+ *
+ * Raises:
+ *   Errors.BadRequestError: the column has no values, or the question is none (askJobs).
+ */
+Job.listValues = async function (user, column, query = {}) {
+  if (!VALUE_COLUMNS.includes(column)) throw new Errors.BadRequestError(`The columns with values are ${VALUE_COLUMNS.join(", ")}`);
+  const { ask, from, vars } = await askJobs(user, query, column);
+  const text = LIST_FILTERS.get(column).text(ask);
+  const rows = await mysql.do(`SELECT DISTINCT CONVERT(${text.sql} USING utf8mb4) COLLATE utf8mb4_bin AS value ${from}`, [...text.vars, ...vars], true);
+  return (rows || []).map((r) => r.value);
+};
+
+/**
+ * How many jobs a user sees of each status (the jobs menu's counts) : the main jobs, not a multistep
+ * job's steps.
+ *
+ * Args:
+ *   user (object): the caller.
+ *
+ * Returns:
+ *   Promise<object>: the count by status, those that have some.
+ */
+Job.countByStatus = async function (user) {
+  const visible = await visibleJobs(user);
+  const rows = await mysql.do(`SELECT status, COUNT(*) AS count FROM AnsibleForms.\`jobs\` WHERE parent_id IS NULL AND ${visible.sql} GROUP BY status`, visible.params, true);
+  return Object.fromEntries((rows || []).filter((r) => r.status).map((r) => [r.status, Number(r.count) || 0]));
 };
 /**
  * Counts the paused jobs a user sees under Jobs > Paused, for the header's bell : the main jobs
@@ -2276,6 +2482,11 @@ Job.findById = async function (user, id, asText, logSafe = false, withOutput = t
       throw new Errors.AccessDeniedError(`You do not have access to job ${id}`);
     }
     var job = res[0];
+    // when the settings' time limit rejects its approval, waiting without a timeout of its own
+    if (job.status === "approve") {
+      const stage = limitedStage(safeParse(job.approval, null, `job.approval id=${id}`), Number(appConfig.approvalMaxHours) || 0);
+      if (stage?.limitHours) job.approval_expires = stage.expires;
+    }
     // convert artifacts
     job.awx_artifacts = safeParse(job.awx_artifacts, {}, `job.awx_artifacts id=${id}`);
     // convert awx workflow info (null when not a workflow job)
@@ -3592,9 +3803,13 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null, { via
     ApprovalMessage.later(id);
     return { id, waiting: true, approvals, required };
   }
+  // the approval, or its stage, is decided : kept once the job moved on (Observability > Insights > Approvals)
+  const decidedAt = new Date();
+  const keepDecision = () => ApprovalDecision.record({ job, approval, result: "approve", comment: said, now: decidedAt });
   // a stage of several reached its quorum, not the last : the next one starts, the job waits on
   if (stage?.staged && stage.index + 1 < stage.count) {
     const next = await Job.startNextStage(id, approval, stage, extravars, lineOf(said, progress, forWhom), "approved");
+    if (next) await keepDecision();
     ApprovalMessage.later(id);
     return next;
   }
@@ -3605,6 +3820,7 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null, { via
     await Job.printJobOutput(lineOf(said, progress, forWhom), "stdout", id, (await Job.lastOrder(id)) + 1);
     const moved = await Job.transitionStatus(id, ["approve"], { status: "running", end: null });
     if (!moved) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
+    await keepDecision();
     ApprovalMessage.later(id);
     await Job.sendEventNotification(id, 'approve', user);
     return { id };
@@ -3623,6 +3839,7 @@ Job.approve = async function (user, id, comment = null, onBehalfOf = null, { via
         // a delegate's vote says who it was for, a vote from Slack where it came from
         ...(forWhom || via ? { line: lineOf(said, progress, forWhom) } : {})
       });
+      if (result) await keepDecision();
       ApprovalMessage.later(id);
       // Send approve notification
       await Job.sendEventNotification(id, 'approve', user);
@@ -4223,7 +4440,9 @@ const TIMEOUT_USER = Object.freeze({ username: "AnsibleForms", type: "system", r
  * waiting past its approval's expires is approved or rejected as its onTimeout says (rejected by
  * default), as Ascender's on_timeout. A workflow's approval node runs on or fails ; any other job
  * continues or ends rejected. The approval is marked timedOut (approve or reject), the output says
- * after how long, and the timeout event's notification goes out. A timeout is no vote. A human
+ * after how long, and the timeout event's notification goes out. An approval without a timeout of
+ * its own is rejected after the time limit of the settings (APPROVAL_MAX_HOURS, 0 for none), those
+ * already waiting too (lib/approvalStages.js limitedStage). A timeout is no vote. A human
  * decision at the same moment wins or loses as a whole (the status changes only from approve).
  *
  * Args:
@@ -4233,9 +4452,12 @@ const TIMEOUT_USER = Object.freeze({ username: "AnsibleForms", type: "system", r
  *   Promise<number>: how many approvals it ended.
  */
 Job.expireApprovals = async function (now = new Date()) {
+  const limit = Number(appConfig.approvalMaxHours) || 0;
   const rows = await mysql.do(
-    // the expiry of the approval (one stage) or of its stage running (several, lib/approvalStages.js)
-    "SELECT id, form, job_type, approval, extravars, credentials FROM AnsibleForms.`jobs` WHERE status='approve' AND approval IS NOT NULL AND JSON_VALID(approval) AND (JSON_EXTRACT(approval, '$.expires') IS NOT NULL OR JSON_EXTRACT(approval, '$.current.expires') IS NOT NULL)",
+    // the expiry of the approval (one stage) or of its stage running (several, lib/approvalStages.js) ;
+    // with a time limit in the settings, every approval waiting
+    "SELECT id, form, job_type, approval, extravars, credentials FROM AnsibleForms.`jobs` WHERE status='approve' AND approval IS NOT NULL AND JSON_VALID(approval)" +
+      (limit > 0 ? "" : " AND (JSON_EXTRACT(approval, '$.expires') IS NOT NULL OR JSON_EXTRACT(approval, '$.current.expires') IS NOT NULL)"),
     undefined,
     true
   );
@@ -4243,12 +4465,15 @@ Job.expireApprovals = async function (now = new Date()) {
   for (const row of rows || []) {
     const approval = safeParse(row.approval, null, `job.approval id=${row.id}`);
     // the stage running : its own timeout decides it, not the whole approval
-    const stage = currentOf(approval);
+    const stage = limitedStage(approval, limit);
     const expires = Date.parse(stage?.expires);
     if (!approval || !Number.isFinite(expires) || expires > now.getTime()) continue;
     const outcome = stage.onTimeout;
     const seconds = stage.timeout;
-    const line = timeoutLine(outcome, seconds);
+    // the settings' limit is said in its hours
+    const hours = stage.limitHours;
+    const after = hours ? `${hours} h` : `${seconds} seconds`;
+    const line = hours ? `changed: [expired after ${after} (APPROVAL_MAX_HOURS)]` : timeoutLine(outcome, seconds);
     const marked = JSON.stringify({ ...approval, timedOut: outcome });
     try {
       if (outcome === "approve" && stage.staged && stage.index + 1 < stage.count) {
@@ -4256,6 +4481,7 @@ Job.expireApprovals = async function (now = new Date()) {
         const extravars = safeParse(row.extravars, {}, `job.extravars id=${row.id}`) || {};
         const started = await Job.startNextStage(row.id, approval, stage, extravars, line, "timeout");
         if (!started) continue;
+        await ApprovalDecision.record({ job: row, approval, result: outcome, timedOut: true, now });
         logger.notice(`Job ${row.id}: its approval stage ${stage.index + 1} timed out after ${seconds} seconds and was approved`);
         ended++;
         ApprovalMessage.later(row.id);
@@ -4284,11 +4510,14 @@ Job.expireApprovals = async function (now = new Date()) {
         });
         if (!result) continue;
       }
-      logger.notice(`Job ${row.id}: its approval timed out after ${seconds} seconds and was ${outcome === "approve" ? "approved" : "rejected"}`);
+      logger.notice(`Job ${row.id}: its approval timed out after ${after} and was ${outcome === "approve" ? "approved" : "rejected"}`);
       ended++;
+      await ApprovalDecision.record({ job: row, approval, result: outcome, timedOut: true, now });
       // the channels that asked say it timed out (models/approvalMessage.model.js)
       ApprovalMessage.later(row.id);
-      const message = i18n.t(null, outcome === "approve" ? "email.jobevent.timeoutApproved" : "email.jobevent.timeoutRejected", { seconds });
+      const message = hours
+        ? i18n.t(null, "email.jobevent.limitRejected", { hours })
+        : i18n.t(null, outcome === "approve" ? "email.jobevent.timeoutApproved" : "email.jobevent.timeoutRejected", { seconds });
       await Job.sendEventNotification(row.id, "timeout", null, message);
     } catch (err) {
       logger.error(`Job ${row.id}: ending its timed out approval failed: ${err.message || err}`);
@@ -4354,6 +4583,7 @@ Job.reject = async function (user, id, comment = null, onBehalfOf = null, { via 
     // only from approve : an approval racing the rejection wins or loses as a whole
     const result = await Job.transitionStatus(id, ["approve"], { status: "rejected", end: getTimestamp() });
     if (!result) throw new Errors.ConflictError(`Job ${id} is no longer awaiting approval`);
+    await ApprovalDecision.record({ job, approval, result: "reject", comment: said });
     // the channels that asked say who rejected it (models/approvalMessage.model.js), after the reply
     ApprovalMessage.later(id);
     // Send reject notification

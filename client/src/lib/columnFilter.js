@@ -51,6 +51,22 @@ export function noFilter(kind = 'values') {
   return { kind, hidden: new Set(), text: '', from: '', to: '' };
 }
 
+/**
+ * How the calendar of a column's days marks today and opens : on the day it is on the clock of the
+ * user's zone, which the rows show, not the browser's.
+ *
+ * Returns:
+ *   object: the date picker's props.
+ */
+export function dayCalendar() {
+  const today = Time.toWallClock(new Date(), Time.zone());
+  return {
+    noToday: true,
+    startDate: today,
+    ui: { dayClass: (date) => (date.toDateString() === today.toDateString() ? 'dp--today' : '') },
+  };
+}
+
 const given = (bound) => bound !== null && bound !== undefined && String(bound).trim() !== '';
 
 /**

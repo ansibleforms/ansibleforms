@@ -79,6 +79,7 @@ export default {
     failedTopology: "Kan de topologie niet lezen",
     failedHostChanges: "Kan de hostwijzigingen niet lezen",
     failedHostFailures: "Kan de hostfouten niet lezen",
+    failedApprovals: "Kan de goedkeuringen niet lezen",
     failedDeliveries: "Kan de verzendingen niet lezen",
     failedRepositories: "Kan de geschiedenis van de repositories niet lezen",
     failedSummary: "Kan de samenvatting niet lezen",
@@ -292,6 +293,7 @@ export default {
     dbTypeNotSet: "Database type niet ingesteld",
     logNotFound: "Logbestand niet gevonden",
     invalidLogDate: "De datum moet een echte dag zijn, geschreven als JJJJ-MM-DD",
+    invalidLogOrder: "Sorteer op time of level, met dir asc of desc, en until zoals de lijst die gaf",
     failedGetLog: "Kan log niet ophalen",
     failedLoadHelp: "Kan hulp niet laden",
     fileUploadFailed: "Bestand uploaden mislukt",
@@ -378,6 +380,7 @@ export default {
       rejectBy: "Job is afgewezen door {user}.",
       timeoutApproved: "De goedkeuring van de job verliep na {seconds} seconden en werd automatisch verleend.",
       timeoutRejected: "De goedkeuring van de job verliep na {seconds} seconden en werd afgewezen.",
+      limitRejected: "De goedkeuring van de job verliep na {hours} uur en werd afgewezen.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

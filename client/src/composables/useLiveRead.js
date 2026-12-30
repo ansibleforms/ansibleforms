@@ -2,7 +2,7 @@
 /*                                                                */
 /*  What a dashboard shows (Compute, Memory, Runners, Network,    */
 /*  Storage) : read as the page opens, and again after a while as */
-/*  long as it is seen.                                           */
+/*  long as it is seen, or as soon as it is seen again.           */
 /*                                                                */
 /******************************************************************/
 import { onBeforeUnmount, onMounted, ref } from 'vue';
@@ -12,7 +12,8 @@ import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
 
 /**
- * Reads a dashboard's data, again and again. Nothing is read while the page is in a hidden tab.
+ * Reads a dashboard's data, again and again. Nothing is read again while the page is in a hidden tab ; one
+ * opened in a hidden tab does read, so it is there when it is seen.
  *
  * Args:
  *   url (string|Function): where it is read, or () => it when it changes ; with ?fresh=true when asked for by Refresh.
@@ -31,6 +32,8 @@ export function useLiveRead(url, { failedText, everyMs = null }) {
   const failed = ref(false);
   // each reading its number : only the last one asked for is shown
   let asked = 0;
+  // one was due while the page was in a hidden tab
+  let missed = false;
 
   /**
    * Reads the data.
@@ -41,7 +44,8 @@ export function useLiveRead(url, { failedText, everyMs = null }) {
   async function load(fresh = false) {
     clearTimeout(timer);
     const mine = ++asked;
-    if (!document.hidden || !everyMs) {
+    missed = document.hidden && !!everyMs && !!data.value;
+    if (!missed) {
       try {
         const res = await axios.get(typeof url === 'function' ? url() : url, { params: fresh ? { fresh: true } : {} });
         if (mine !== asked || gone) return;
@@ -59,8 +63,11 @@ export function useLiveRead(url, { failedText, everyMs = null }) {
     authenticated.value = !!(await Profile.load());
     if (authenticated.value && !gone) await load();
   });
+  const seen = () => !document.hidden && missed && load();
+  document.addEventListener('visibilitychange', seen);
   onBeforeUnmount(() => {
     gone = true;
+    document.removeEventListener('visibilitychange', seen);
     clearTimeout(timer);
   });
 

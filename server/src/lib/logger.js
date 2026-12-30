@@ -127,7 +127,7 @@ function closingOnce(transport) {
 
 const transportConsole = new winston.transports.Console({
   stderrLevels: ["error"],
-  level:loggerConfig.consolelevel,
+  level: loggerConfig.level,
   format:formatColor
 });
 
@@ -194,7 +194,7 @@ const Logger = winston.createLogger({
  * where winston used to be handed the value and log nothing at all.
  *
  * Args:
- *   name (string): the variable (LOG_LEVEL, LOG_CONSOLE_LEVEL, LOG_SYSLOG_LEVEL).
+ *   name (string): the variable (LOG_LEVEL, LOG_SYSLOG_LEVEL).
  *   value (string|undefined): its value.
  *
  * Returns:
@@ -213,8 +213,8 @@ export function logLevelOf(name, value) {
 for (const name of Object.keys(LOG_LEVEL_DEFAULTS)) logLevelOf(name, process.env[name]);
 
 // Log levels applied without a restart. winston keeps the level on the logger and on each
-// transport as a plain mutable property, so the settings page can change LOG_LEVEL,
-// LOG_CONSOLE_LEVEL and LOG_SYSLOG_LEVEL and have the next line honour it. The transports
+// transport as a plain mutable property, so the settings page can change LOG_LEVEL
+// (the files' and the console's) and LOG_SYSLOG_LEVEL and have the next line honour it. The transports
 // themselves (file rotation, the syslog socket, the colour map) are built here at import
 // and genuinely do need a restart.
 // The colour map is built once at import, but the formatter looks a level up in it on

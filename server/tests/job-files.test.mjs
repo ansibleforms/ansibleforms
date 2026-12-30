@@ -1,7 +1,7 @@
 // The files a job runs from, packed for an RTE with RTE_FILES=transfer (lib/jobFiles.js) : a
 // link that leads out of the folder is never packed (a committed link to the app's .env would
 // hand the RTE ENCRYPTION_SECRET and DB_PASSWORD), two jobs packing the same folder at once
-// pack it once, the old bundles are removed, and RTE_FILES_MAX_MB is read safely.
+// pack it once, the old bundles are removed.
 import { test, describe, beforeAll, afterAll } from "vitest";
 import assert from "node:assert/strict";
 import fs from "fs";
@@ -16,7 +16,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "af-jobfiles-tmp-"));
 process.env.TMPDIR = tmp;
 
 const { bundleOf, pruneBundles, default: jobFiles } = await import("../src/lib/jobFiles.js");
-const { rteFilesMaxMb } = await import("../config/app.config.js");
+const { releaseBundles } = jobFiles;
 
 // --------------------------------------------------------------------------------------
 // a folder of playbooks, with links in it and out of it
@@ -87,6 +87,45 @@ describe("bundleOf", () => {
   });
 });
 
+describe("a folder that changed", () => {
+  const change = (root, text) => fs.writeFileSync(path.join(root, "a.yml"), text);
+
+  test("its older bundle goes once the new one is ready, another folder's stays", async () => {
+    const root = path.join(dir, "changing");
+    const beside = path.join(dir, "beside");
+    for (const f of [root, beside]) {
+      fs.mkdirSync(f);
+      change(f, "one\n");
+    }
+    const other = await bundleOf(beside);
+    const first = await bundleOf(root);
+    change(root, "second\n");
+    const second = await bundleOf(root);
+    assert.notEqual(first.hash, second.hash);
+    assert.equal(fs.existsSync(first.file), false);
+    assert.equal(fs.existsSync(second.file), true);
+    assert.equal(fs.existsSync(other.file), true);
+  });
+
+  test("one a job was sent with stays until that job ends", async () => {
+    const root = path.join(dir, "used");
+    fs.mkdirSync(root);
+    change(root, "one\n");
+    const first = await bundleOf(root, 7);
+    assert.equal((await bundleOf(root, "8")).hash, first.hash);
+    change(root, "second\n");
+    const second = await bundleOf(root, 9);
+    assert.equal(fs.existsSync(first.file), true);
+    releaseBundles(7);
+    assert.equal(fs.existsSync(first.file), true, "job 8 still has it");
+    releaseBundles(8);
+    assert.equal(fs.existsSync(first.file), false);
+    // the newest stays without a job : the next one gets it
+    releaseBundles(9);
+    assert.equal(fs.existsSync(second.file), true);
+  });
+});
+
 describe("pruneBundles", () => {
   test("removes the bundles unused for a day and the part files left behind, keeps the rest", async () => {
     const fresh = path.join(dir, "fresh");
@@ -120,18 +159,5 @@ describe("pruneBundles", () => {
     const second = await bundleOf(again);
     assert.equal(second.hash, first.hash);
     assert.equal(fs.existsSync(second.file), true);
-  });
-});
-
-describe("RTE_FILES_MAX_MB", () => {
-  test("a number above 0 is the limit", () => {
-    assert.equal(rteFilesMaxMb("100"), 100);
-    assert.equal(rteFilesMaxMb("0.5"), 0.5);
-  });
-
-  test("unset, not a number, 0 or below: 512, never no limit at all", () => {
-    for (const value of [undefined, null, "", " ", "abc", "Infinity", "0", "-5", "NaN"]) {
-      assert.equal(rteFilesMaxMb(value), 512, String(value));
-    }
   });
 });

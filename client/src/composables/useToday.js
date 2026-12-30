@@ -14,6 +14,7 @@ import { toast } from 'vue-sonner';
 import axios from 'axios';
 import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
+import Time from '@/lib/Time';
 import { tabsOfPeriod } from '@/config/settingsTabs';
 import { rememberListTotal } from '@/lib/listSkeleton';
 import { mayOpen } from '@/lib/routePermission';
@@ -57,8 +58,13 @@ export function useToday({ failedText, onRead = () => {}, period }) {
   let asked = 0;
   // when the last one was asked for
   let readAt = 0;
+  // one was due while the page was in a hidden tab : read as soon as it is seen
+  let missed = false;
+  // (the period's days are on the clock the times are shown in)
+  const momentOf = (wall) => Time.fromWallClock(wall, Time.zone());
   /**
-   * Reads the summary, and again after a while. Nothing is read while the page is in a hidden tab.
+   * Reads the summary, and again after a while. Nothing is read again while the page is in a hidden tab ;
+   * one opened in a hidden tab does read, so it is there when it is seen.
    *
    * Args:
    *   refresh (boolean): asked with the Refresh button : a failure is said again.
@@ -67,7 +73,8 @@ export function useToday({ failedText, onRead = () => {}, period }) {
   async function load(refresh = false, other = false) {
     clearTimeout(timer);
     const mine = ++asked;
-    if (!document.hidden) {
+    missed = document.hidden && !!summary.value;
+    if (!missed) {
       readAt = Date.now();
       // the schedules and the page's own beside it : not waited for
       const wanted = period.value;
@@ -75,8 +82,8 @@ export function useToday({ failedText, onRead = () => {}, period }) {
       if (!other) onRead(refresh);
       try {
         // the days as the user's clock has them ; one that is over has an end
-        const until = wanted.current ? undefined : wanted.until.toISOString();
-        const res = await axios.get('/api/v2/system/summary', { params: { since: wanted.from.toISOString(), until } });
+        const until = wanted.current ? undefined : momentOf(wanted.until);
+        const res = await axios.get('/api/v2/system/summary', { params: { since: momentOf(wanted.from), until } });
         // (back from one that is over : its cards all at once)
         if (wanted.current && !shownPeriod.value.current) await schedules;
         if (mine !== asked || gone) return;
@@ -112,7 +119,7 @@ export function useToday({ failedText, onRead = () => {}, period }) {
     if (!refresh && Date.now() - runsAheadAt < READ_MS - 1000) return;
     runsAheadAt = Date.now();
     try {
-      const until = new Date(new Date().setHours(24, 0, 0, 0)).toISOString();
+      const until = momentOf(new Date(Time.toWallClock(new Date(), Time.zone()).setHours(24, 0, 0, 0)));
       const res = await axios.get('/api/v2/schedule/upcoming', { params: { until } });
       // the same schedule on several lines
       if (!gone)
@@ -144,9 +151,13 @@ export function useToday({ failedText, onRead = () => {}, period }) {
     authenticated.value = !!(await Profile.load());
     if (authenticated.value && !gone) await load();
   });
-  watch(period, () => authenticated.value && load(true, true));
+  // (the same days on another clock are other moments)
+  watch([period, () => Time.zone()], () => authenticated.value && load(true, true));
+  const seen = () => !document.hidden && missed && load();
+  document.addEventListener('visibilitychange', seen);
   onBeforeUnmount(() => {
     gone = true;
+    document.removeEventListener('visibilitychange', seen);
     clearTimeout(timer);
     clearTimeout(soon);
   });

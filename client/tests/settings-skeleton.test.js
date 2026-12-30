@@ -18,15 +18,18 @@ describe('the settings pages placeholders', () => {
     const general = look('/settings/general');
     expect(general.tabs).toBe(8);
     expect(general.tabItems).toEqual(settingsTabs('general', i18n.t));
-    expect(general.tabItems[0]).toMatchObject({ key: 'server', icon: 'globe' });
+    expect(general.tabItems[0]).toMatchObject({ key: 'server', icon: 'server' });
+    expect(look('/settings/jobs').tabItems).toEqual(settingsTabs('jobs', i18n.t));
+    expect(look('/settings/jobs').tabs).toBe(5);
     expect(look('/settings/security').tabItems).toEqual(settingsTabs('security', i18n.t));
-    expect(look('/settings/security').tabs).toBe(6);
+    expect(look('/settings/security').tabs).toBe(5);
     expect(look('/settings/defaults').tabs).toBe(4);
     expect(look('/settings/branding').tabs).toBe(3);
   });
 
   it('draw the search and Save, Refresh on the Status page, Save alone on Branding', () => {
     expect(look('/settings/general').buttons).toEqual(['search', 'save']);
+    expect(look('/settings/jobs').buttons).toEqual(['search', 'save']);
     expect(look('/settings/security').buttons).toEqual(['search', 'save']);
     expect(look('/observability/status').buttons).toEqual(['search', 'refreshStatus']);
     expect(look('/settings/branding').buttons).toEqual(['save']);

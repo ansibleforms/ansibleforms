@@ -3,7 +3,7 @@ import path from 'path';
 import { promises as fs, constants as fsConstants } from 'fs';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
-import appConfig, { jobsListSize, awxWorkflowPollMaxSeconds, awxWebsocketOn, awxWebsocketFallbackSeconds } from '../../config/app.config.js';
+import appConfig, { awxWorkflowPollMaxSeconds, awxWebsocketOn, awxWebsocketFallbackSeconds } from '../../config/app.config.js';
 import { RTE_SETTINGS } from '../rte/socket/settings.js';
 import mysql from '../models/db.model.js';
 import logger, { logLevelOf, setLogLevel, setLogColor, setLogFormat, rebuildSyslogTransport, rebuildFileTransports } from './logger.js';
@@ -13,7 +13,7 @@ import { rebuildBodyParsers } from './bodyParsers.js';
 import { applyTrustProxy, compileTrustProxy } from './trustProxy.js';
 import { MIN_HEADER_SIZE, MAX_HEADER_SIZE } from './httpServerOptions.js';
 import authConfig, { entraEnv } from '../../config/auth.config.js';
-import logConfig, { parseRetentionDays, parseViewLines, validViewLines, knownLogLevel, LOG_LEVEL_DEFAULTS, LOG_LEVELS } from '../../config/log.config.js';
+import logConfig, { parseRetentionDays, knownLogLevel, LOG_LEVEL_DEFAULTS, LOG_LEVELS } from '../../config/log.config.js';
 import ansibleConfig from '../../config/ansible.config.js';
 import { SCHEDULE_SETTINGS, ENABLED_SETTINGS, LOOP_SETTINGS, scheduleCronProblem, switchValueProblem, switchedOnValue, hubLoop, loopSecondsProblem } from './systemTasks.js';
 import { rearmLoop } from './hubLoops.js';
@@ -67,16 +67,17 @@ export const REFUSED = {
 // reported as a fact on the Status page instead.
 // AF_ROLE and RTE_* describe which process this is and where its RTE lives : set in
 // the environment of the container, not edited from inside the app - but RTE_QUEUE_MINUTES, how
-// long the controller's job waits for a busy RTE, and RTE_FILES_MAX_MB, the largest folder it sends
-// an RTE, which the controller reads (Jobs). ANSIBLE_PATH, PROCESS_MAX_BUFFER, CONTROLLER_URL,
+// long the controller's job waits for a busy RTE, which the controller reads (Jobs). PROCESS_MAX_BUFFER, CONTROLLER_URL,
 // CONTROLLER_TLS_VERIFY (APP_URL, APP_TLS_VERIFY before 7.8) and LISTEN_HOST are read by an RTE
 // only : since 7 the controller runs no playbook itself.
-// the MCP server's switch and options (Settings > Connections > MCP) and the chat assistant's
-// switch (Settings > Connections > Chat assistant) ; the default language (Settings > Appearance >
+// the MCP server's switch and options (Settings > System > MCP) and the chat assistant's
+// switch (Settings > System > Chat assistant) ; the default language (Settings > Appearance >
 // Defaults) and the designer's switch (Settings > Appearance > Links).
 // The local admin's first start (ADMIN_USERNAME, ADMIN_PASSWORD, REINIT_ADMIN) : the account is
 // the Users page's once it exists. NODE_ENV and ALLOW_ENV_EDIT decide how the process boots and
 // whether this page writes at all (it says so when it does not) : the deployment's.
+// The secrets (ENCRYPTION_SECRET, its previous one, ACCESS_TOKEN_SECRET) and ALLOW_SCHEMA_CREATION are
+// the environment's only : nothing to edit nor to read here, and the Status page checks the secrets.
 // YTT_LIB_DATA_<name> is a prefix, not a variable : documented, nothing to show. LOG_COLOR_* are
 // the console's ANSI colour codes : rarely changed, documented. LOG_SYSLOG_* are imported once as a
 // syslog server (Settings > Connections > Syslog), as VAULT_* as a secret store.
@@ -89,7 +90,7 @@ export const REFUSED = {
 // categories and constants moved into files of their own : read until 8.0, not shown.
 // the OTEL_* ones (lib/tracing.js) are set where every OpenTelemetry program reads them, the environment
 export const OWNED_ELSEWHERE =
-  /^(VAULT|MCP|LOG_COLOR|LOG_SYSLOG|OTEL)_|^RTE_(?!(QUEUE_MINUTES|FILES_MAX_MB)$)|^(CONFIG_PATH|ENABLE_CONFIG_IN_DATABASE|ENABLE_(MCP|CHAT)|BASE_URL|AF_ROLE|CONTROLLER_URL|CONTROLLER_TLS_VERIFY|APP_URL|APP_TLS_VERIFY|ANSIBLE_PATH|PROCESS_MAX_BUFFER|LISTEN_HOST|DEFAULT_LANGUAGE|SHOW_OBSERVABILITY|SHOW_DESIGNER|ADMIN_USERNAME|ADMIN_PASSWORD|REINIT_ADMIN|NODE_ENV|ALLOW_ENV_EDIT|YTT_LIB_DATA_\{dynamic\}|(TOKEN|AUDIT|JOB|STORED_JOB)_CLEANUP_(CRON|ENABLED)|NIGHTLY_BACKUP_(CRON|ENABLED)|ABANDONED_JOBS_CRON|DEAD_NODES_CRON|PAUSED_JOBS_CRON|SCHEDULE_ENDS_CRON|APPROVAL_TIMEOUTS_CRON|SCHEDULE_RESYNC_CRON|CONFIG_SEED_RELOAD_(CRON|SECONDS|ENABLED)|RUNNER_(DISPATCH|DIAL|PRUNE)_SECONDS)$/;
+  /^(VAULT|MCP|LOG_COLOR|LOG_SYSLOG|OTEL)_|^RTE_(?!QUEUE_MINUTES$)|^(CONFIG_PATH|ENABLE_CONFIG_IN_DATABASE|ENABLE_(MCP|CHAT)|BASE_URL|AF_ROLE|CONTROLLER_URL|CONTROLLER_TLS_VERIFY|APP_URL|APP_TLS_VERIFY|PROCESS_MAX_BUFFER|LISTEN_HOST|DEFAULT_LANGUAGE|SHOW_OBSERVABILITY|SHOW_DESIGNER|ADMIN_USERNAME|ADMIN_PASSWORD|REINIT_ADMIN|NODE_ENV|ALLOW_ENV_EDIT|ALLOW_SCHEMA_CREATION|ENCRYPTION_SECRET|ENCRYPTION_SECRET_PREVIOUS|ACCESS_TOKEN_SECRET|YTT_LIB_DATA_\{dynamic\}|(TOKEN|AUDIT|JOB|STORED_JOB)_CLEANUP_(CRON|ENABLED)|NIGHTLY_BACKUP_(CRON|ENABLED)|ABANDONED_JOBS_CRON|DEAD_NODES_CRON|PAUSED_JOBS_CRON|SCHEDULE_ENDS_CRON|APPROVAL_TIMEOUTS_CRON|SCHEDULE_RESYNC_CRON|CONFIG_SEED_RELOAD_(CRON|SECONDS|ENABLED)|RUNNER_(DISPATCH|DIAL|PRUNE)_SECONDS)$/;
 
 // Names whose VALUE must never be sent to the client. A bare 'TOKEN' would be too broad -
 // ACCESS_TOKEN_EXPIRATION and ACCESS_TOKEN_ISSUER are not secrets and are worth seeing -
@@ -142,6 +143,8 @@ const LIVE = {
   STORED_JOB_UNUSED_DAYS: { key: 'storedJobUnusedDays', parse: v => parseInt(v, 10) || 0 },
   // the Paused jobs task reads it on each run ; the same fallback as app.config (empty : 24)
   JOB_PAUSE_MAX_HOURS: { key: 'jobPauseMaxHours', parse: v => (Number.isNaN(parseInt(v, 10)) ? 24 : Math.max(0, parseInt(v, 10))) },
+  // the End expired approvals task and the job's page read it each time ; the same fallback as app.config
+  APPROVAL_MAX_HOURS: { key: 'approvalMaxHours', parse: v => Math.max(0, parseInt(v, 10) || 0) },
   AUDIT_RETENTION_DAYS: { key: 'auditRetentionDays', parse: v => parseInt(v, 10) || 0 },
   NIGHTLY_BACKUP_RETENTION: { key: 'nightlyBackupRetention', parse: v => parseInt(v, 10) || 0 },
   // upload.controller builds its multer limits on each upload ; the same fallback as app.config
@@ -154,7 +157,6 @@ const LIVE = {
   REST_TIMEOUT_SECONDS: { key: 'restTimeoutSeconds', parse: v => (parseInt(v, 10) > 0 ? parseInt(v, 10) : 60) },
   JQ_TIMEOUT_SECONDS: { key: 'jqTimeoutSeconds', parse: v => (parseInt(v, 10) > 0 ? parseInt(v, 10) : 30) },
   // lib/jobFiles.js reads it on each job it packs files for ; the same fallback as app.config
-  RTE_FILES_MAX_MB: { key: 'rteFilesMaxMb', parse: v => (String(v ?? '').trim() !== '' && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 512) },
   REST_IGNORE_CERTS: { key: 'restIgnoreCerts', parse: v => ['1', 'true', 'yes'].includes(String(v || '').trim().toLowerCase()) },
   // backup.model passes it to every dump and restore it runs ; the same fallback as app.config
   BACKUP_COMMAND_TIMEOUT_SECONDS: { key: 'backupCommandTimeoutSeconds', parse: v => (parseInt(v, 10) > 0 ? parseInt(v, 10) : 3600) },
@@ -164,7 +166,6 @@ const LIVE = {
   MASK_EXTRAVARS_REGEX: { key: 'maskExtravarsRegex', parse: v => v },
   EXTRAVARS_USER_FIELDS: { key: 'extravarsUserFields', parse: v => (v || '').trim() },
   REGEX_FILTER_JOB_OUTPUT: { key: 'filterJobOutputRegex', parse: v => v },
-  JOBS_LIST_SIZE: { key: 'jobsListSize', parse: v => jobsListSize(v) },
   PROCESS_MAX_BUFFER: { key: 'processMaxBuffer', parse: v => parseInt(v, 10) || 50 * 1024 * 1024 },
   AWX_API_PREFIX: { key: 'awxApiPrefix', parse: v => v },
   // the tracker reads it before every wait : a change applies to the workflows running already
@@ -383,8 +384,7 @@ const LIVE_CUSTOM = {
   // the level changes while the page keeps claiming the old one.
   // the value as a level (logLevelOf) : `warn` is `warning`, and one winston does not know
   // would have it log nothing at all, so the documented default is used instead
-  LOG_LEVEL: (v) => { const level = logLevelOf('LOG_LEVEL', v); logger.level = level; setLogLevel('file', level); logConfig.level = level; },
-  LOG_CONSOLE_LEVEL: (v) => { const level = logLevelOf('LOG_CONSOLE_LEVEL', v); setLogLevel('console', level); logConfig.consolelevel = level; },
+  LOG_LEVEL: (v) => { const level = logLevelOf('LOG_LEVEL', v); logger.level = level; setLogLevel('file', level); setLogLevel('console', level); logConfig.level = level; },
   // the LOG_SYSLOG_* variables of before 7 : imported once as the syslog server `syslog`
   // (lib/syslogServers.js) - until then they still drive the transport they built
   LOG_SYSLOG_LEVEL: (v) => { const level = logLevelOf('LOG_SYSLOG_LEVEL', v); setLogLevel('syslog', level); logConfig.sysloglevel = level; importSyslogSoon(); },
@@ -404,8 +404,6 @@ const LIVE_CUSTOM = {
   // the rotating files are told how long to keep their files when built : rebuilt, with the
   // new value (0 keeps them all)
   LOG_RETENTION_DAYS: (v) => { logConfig.retentionDays = parseRetentionDays(v); return rebuildFileTransports(); },
-  // read by the log endpoint on every request : setting it is enough
-  LOG_VIEW_LINES: (v) => { logConfig.viewLines = parseViewLines(v); },
   // node's setSecureContext replaces the TLS context for new connections, so a renewed
   // certificate needs no restart. Returns false in http mode - there is no context to swap -
   // and false if the files cannot be read or the passphrase does not open the key, keeping the
@@ -461,7 +459,8 @@ const LIVE_CUSTOM = {
 // value but does NOT move what is already there, which is the part worth warning about.
 export const RELOCATES = new Set([
   'BACKUP_PATH', 'FORMS_BACKUP_PATH', 'CONFIG_PATH', 'FORMS_FOLDER_PATH',
-  'FORMS_STAGING_PATH', 'REPO_PATH', 'UPLOAD_PATH', 'VARS_FILES_PATH', 'INVENTORY_PATH', 'WORKFLOWS_PATH', 'ROLES_PATH', 'CATEGORIES_PATH', 'CONSTANTS_PATH', 'LOG_PATH',
+  'FORMS_STAGING_PATH', 'REPO_PATH', 'UPLOAD_PATH', 'VARS_FILES_PATH', 'INVENTORY_PATH', 'ANSIBLE_PATH',
+  'WORKFLOWS_PATH', 'ROLES_PATH', 'CATEGORIES_PATH', 'CONSTANTS_PATH', 'LOG_PATH',
 ]);
 
 /**
@@ -497,7 +496,7 @@ export function isOverridden(name, managed) {
  *
  * The previous encoding escaped `\` as `\\` and `"` as `\"` inside double quotes. dotenv
  * unescapes NEITHER (it only turns \n and \r into real newlines), so every value containing
- * a backslash came back different after a restart - `\[low\]`, the documented default of
+ * a backslash came back different after a restart - `\[low\]`, then the documented default of
  * REGEX_FILTER_JOB_OUTPUT, became `\\[low\\]`, a different regex. Worse, isOverridden then
  * compared that against the file and flipped the row to read-only, so the value could no
  * longer be corrected from the page at all. Measured: 8 of 13 representative values
@@ -574,10 +573,6 @@ export function validate(name, value, doc) {
   // case) accepted as the level it means
   if (name in LOG_LEVEL_DEFAULTS && v !== '' && !knownLogLevel(v)) {
     return `${name} must be one of ${LOG_LEVELS.join(', ')}`;
-  }
-  // the Logs page's lines : a whole number of at least 1, no upper limit (empty : the default)
-  if (name === 'LOG_VIEW_LINES' && !validViewLines(v)) {
-    return 'LOG_VIEW_LINES must be a whole number of at least 1';
   }
   // a system task's cron : 5 fields croner accepts and that run again, refused here
   // rather than passed over by the scheduler for the default (lib/systemTasks.js taskCron)

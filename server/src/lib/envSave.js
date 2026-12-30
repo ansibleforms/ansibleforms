@@ -43,7 +43,7 @@ export async function envDocs() {
 
 // the pages that save environment variables, each the variables it owns, by the repository type
 // that keeps them : System > General (general) everything no other page nor the deployment owns
-// (lib/envSettings.js OWNED_ELSEWHERE), Connections > MCP (mcp) the MCP server's settings - never
+// (lib/envSettings.js OWNED_ELSEWHERE), System > MCP (mcp) the MCP server's settings - never
 // one variable for two (OWNED_ELSEWHERE names the MCP ones)
 export const ENV_OWNERS = {
   general: (name) => !EnvSettings.OWNED_ELSEWHERE.test(name),

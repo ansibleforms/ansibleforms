@@ -143,6 +143,20 @@ const Time = {
     }
   },
   /**
+   * The zones as a dropdown's options : UTC first, then every zone this browser knows.
+   *
+   * Args:
+   *   saved (string): the zone saved ; one this browser does not list (an old name, CET) is offered
+   *     too, so that the dropdown shows it rather than nothing.
+   *
+   * Returns:
+   *   Array: the options, { value, label }.
+   */
+  zoneOptions(saved = '') {
+    const names = ['UTC', saved, ...this.zones()].filter(Boolean);
+    return [...new Set(names)].map((z) => ({ value: z, label: z }));
+  },
+  /**
    * The short name of a zone at a moment : CEST, BST, IST, EDT, UTC, or GMT+9 for a zone no
    * locale names. The moment matters : summer and winter have different names.
    *
@@ -177,6 +191,32 @@ const Time = {
     }
     zoneNames.set(key, name);
     return name;
+  },
+  /**
+   * The names of the clock the times are shown on, in small letters : winter's and summer's. Every
+   * time shown has one after it, so a search leaves them out.
+   *
+   * Returns:
+   *   string[]: the names (cet, cest).
+   */
+  clockNames() {
+    const year = new Date().getFullYear();
+    return [0, 6].map((month) => Time.zoneName(new Date(year, month, 1), Time.zone()).toLowerCase());
+  },
+  /**
+   * A search without the clock's name at its end, which every time shown has (2026-12-29 10:00:00 CET,
+   * as copied from a table) : the server looks for the time alone.
+   *
+   * Args:
+   *   text (string): what was typed.
+   *
+   * Returns:
+   *   string: the text, trimmed.
+   */
+  withoutClock(text) {
+    const typed = String(text || '').trim();
+    const last = typed.match(/^(.*\S)\s+(\S+)$/);
+    return last && Time.clockNames().includes(last[2].toLowerCase()) ? last[1] : typed;
   },
   /**
    * A zone as a field names it : its short name, then its name (CEST (Europe/Madrid)). A zone

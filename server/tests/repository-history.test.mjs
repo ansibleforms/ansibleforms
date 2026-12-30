@@ -77,10 +77,34 @@ describe("an operation kept", () => {
   it("is not kept while the observability is off, and never fails the pull", async () => {
     appConfig.showObservability = false;
     await RepositoryOperation.record(one);
-    expect(queries).toHaveLength(0);
+    expect(insert()).toBeUndefined();
     appConfig.showObservability = true;
     answers = [["INSERT", new Error("gone")]];
     await expect(RepositoryOperation.record(one)).resolves.toBeUndefined();
+  });
+});
+
+describe("the old ones", () => {
+  it("go also while the observability is off", async () => {
+    vi.resetModules();
+    const { default: config } = await import("./__mocks__/app.config.js");
+    const kept = config.showObservability;
+    config.showObservability = false;
+    try {
+      const { default: Operation } = await import("../src/models/repositoryOperation.model.js");
+      const { default: Decision } = await import("../src/models/approvalDecision.model.js");
+      const { default: Delivery } = await import("../src/models/notificationDelivery.model.js");
+      await Operation.record({ repository: "forms", action: "pull", startedAt: Date.now(), status: "success" });
+      await Decision.record({ job: { id: 1, form: "Deploy" }, approval: { title: "Go", round: "r1" }, result: "approve" });
+      await Delivery.record({ channel: "ops", outcome: "sent" });
+    } finally {
+      config.showObservability = kept;
+    }
+    expect(queries.map((q) => q.sql.match(/^(\w+) FROM .*`(\w+)` WHERE/)?.slice(1))).toEqual([
+      ["DELETE", "repository_operations"],
+      ["DELETE", "approval_decisions"],
+      ["DELETE", "notification_deliveries"],
+    ]);
   });
 });
 

@@ -128,7 +128,7 @@ describe("the job files", () => {
     fs.writeFileSync(path.join(root, "site.yml"), "- hosts: web\n");
     const c = await bundleOf(root);
     assert.notEqual(c.hash, a.hash);
-    assert.equal(bundleByHash(c.hash).sha256, c.sha256);
+    assert.equal((await bundleByHash(c.hash)).sha256, c.sha256);
     assert.equal(await bundleOf(path.join(dir, "none")), null);
   });
 
@@ -208,6 +208,35 @@ describe("the job files", () => {
     // its own folder made anew, empty but for its alive file ; the other RTE's kept
     assert.deepEqual(fs.readdirSync(path.join(where, "jobs")).sort(), ["rte-a", "rte-b"]);
     assert.deepEqual(fs.readdirSync(path.join(where, "jobs", "rte-a")), [".alive"]);
+  });
+
+  test("chunks of a transfer given up never go into the next one of the same bundle", async () => {
+    const root = path.join(dir, "src-late");
+    tree(root);
+    const b = await bundleOf(root);
+    const cache = new FileCache(path.join(dir, "cache-late"));
+    const ids = [];
+    const ask = (h, id) => !!ids.push(id);
+    const first = cache.ensure(b.hash, ask);
+    cache.deliver({ hash: b.hash, id: ids[0], data: Buffer.from("half").toString("base64"), last: false });
+    cache.failAll(new Error("did not arrive in time"));
+    await assert.rejects(first, /in time/);
+    const second = cache.ensure(b.hash, ask);
+    assert.notEqual(ids[0], ids[1]);
+    // still coming from the first, its error too : dropped
+    cache.deliver({ hash: b.hash, id: ids[0], data: Buffer.from("rest").toString("base64"), last: true, sha256: b.sha256 });
+    cache.deliver({ hash: b.hash, id: ids[0], error: "late" });
+    await readChunks(b.file, 64, async (buf, last) => cache.deliver({ hash: b.hash, id: ids[1], data: buf.toString("base64"), last, sha256: last ? b.sha256 : undefined }));
+    assert.equal(await second, cache.path(b.hash));
+  });
+
+  test("a chunk nobody waits for stops the reading", async () => {
+    const root = path.join(dir, "src-stop");
+    tree(root);
+    const b = await bundleOf(root);
+    let read = 0;
+    await readChunks(b.file, 16, async () => ++read < 2);
+    assert.equal(read, 2);
   });
 
   test("a damaged bundle is refused", async () => {

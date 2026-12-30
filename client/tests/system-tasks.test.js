@@ -65,9 +65,9 @@ describe('the Jobs menu', () => {
       /watch\(\s*\(\) => store\.profile\?\.options,\s*\(options\) => preloadJobsMenu\(options\),\s*\{ immediate: true \}/,
     );
     // into the menu's memory, which the menu reads : the same counts, forgotten at logout
-    expect(sidebar).toMatch(/const lastJobs = lastJobsRef\(\);/);
+    expect(sidebar).toMatch(/const jobCounts = jobCountsRef\(\);/);
     expect(sidebar).toMatch(/const futureCounts = futureCountsRef\(\);/);
-    expect(menuCounts).toMatch(/return remembered\('jobs', null\);/);
+    expect(menuCounts).toMatch(/return remembered\('jobCounts', null\);/);
     expect(menuCounts).toMatch(/return remembered\('jobsFuture',/);
     // once : not again while something is read, nor when it was read already
     expect(menuCounts).toMatch(/if \(preloading\) return preloading;/);

@@ -8,39 +8,6 @@ import { normalizeBaseUrl } from "../src/lib/baseurl.js";
 export const DEFAULT_ADMIN_PASSWORD = "AnsibleForms!123";
 
 /**
- * JOBS_LIST_SIZE : how many of the newest jobs the jobs list loads, 10 to 10000 (1000 when
- * unset or not a number).
- *
- * Args:
- *   value (string): the variable.
- *
- * Returns:
- *   number: the size.
- */
-export function jobsListSize(value) {
-  const n = parseInt(value, 10);
-  if (Number.isNaN(n)) return 1000;
-  return Math.min(10000, Math.max(10, n));
-}
-
-/**
- * RTE_FILES_MAX_MB : the biggest folder sent to an RTE that has no files of its own
- * (RTE_FILES=transfer), in MB. 512 when unset, not a number, or not above 0 : a typo must never
- * switch the limit off (Number("abc") is NaN, and any size compared with NaN passes).
- *
- * Args:
- *   value (string): the variable.
- *
- * Returns:
- *   number: the limit, in MB.
- */
-export function rteFilesMaxMb(value) {
-  const n = Number(value);
-  if (value === undefined || value === null || String(value).trim() === "" || !Number.isFinite(n) || n <= 0) return 512;
-  return n;
-}
-
-/**
  * AWX_WORKFLOW_POLL_MAX_SECONDS : the longest wait between two polls of a running AWX workflow
  * while none of its nodes changes. 15 when unset or not a number ; at least 1 (every second, the
  * tracker's pace before 7.9.1), at most 300, so a node's end is never seen minutes late.
@@ -157,6 +124,10 @@ var app_config = {
   // system task aborts it, in hours. DEFAULT 24 : a paused playbook holds an RTE slot, its memory
   // and its connections, and its tokens may expire. 0 : never aborted.
   jobPauseMaxHours: parseInt(process.env.JOB_PAUSE_MAX_HOURS ?? "24", 10),
+  // How long a job waits for an approval that has no timeout of its own (a form's approval.timeout,
+  // a workflow node's) before the End expired approvals system task rejects it, in hours. DEFAULT 0 :
+  // it waits until someone decides, so nothing changes on an upgrade.
+  approvalMaxHours: Math.max(0, parseInt(process.env.APPROVAL_MAX_HOURS || "0", 10) || 0),
   // When the system tasks run, each a 5-field cron in LOG_TZ (changed on the task's page,
   // Jobs > System). Empty : the task's own default (server/src/lib/systemTasks.js SYSTEM_TASKS),
   // so the defaults are declared in one place only.
@@ -247,9 +218,7 @@ var app_config = {
   // (prunes nothing) or, with "0", "older than today" - which deletes the snapshot
   // Form.restore is about to read
   oldBackupDays: parseInt(process.env.OLD_BACKUP_DAYS || "60", 10),
-  filterJobOutputRegex: process.env.REGEX_FILTER_JOB_OUTPUT || "\\[low\\]",
-  // how many of the newest jobs the jobs list loads (10 to 10000)
-  jobsListSize: jobsListSize(process.env.JOBS_LIST_SIZE),
+  filterJobOutputRegex: process.env.REGEX_FILTER_JOB_OUTPUT || "\\blow\\b",
   // REINIT_ADMIN=1 forces a one-time recreation of the local `admin` user
   // (and its admins group) at startup, using ADMIN_USERNAME / ADMIN_PASSWORD.
   // Intended as a recovery hatch only — unset after use. NOT a runtime auth bypass.
@@ -264,8 +233,6 @@ var app_config = {
   enableConfigInDatabase: (process.env.ENABLE_CONFIG_IN_DATABASE ?? 0) == 1,
   // the playbook output an RTE stores per stream at most ; the playbook goes on past it
   processMaxBuffer: parseInt(process.env.PROCESS_MAX_BUFFER, 10) || 50 * 1024 * 1024,
-  // the biggest folder (MB) packed for an RTE with RTE_FILES=transfer (lib/jobFiles.js)
-  rteFilesMaxMb: rteFilesMaxMb(process.env.RTE_FILES_MAX_MB),
   adminUsername: process.env.ADMIN_USERNAME || "admin",
   adminPassword: process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD,
   awxApiPrefix: process.env.AWX_API_PREFIX || "/api/v2",

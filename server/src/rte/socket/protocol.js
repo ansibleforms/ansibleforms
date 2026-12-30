@@ -16,7 +16,9 @@
 /*             started, exited, paused, resumed, checkpoints,     */
 /*             end, abandon ; kept on its disk                    */
 /*             until the controller acks it, resent after a reconnect    */
-/*    fetch    the files of a job it has not cached (a hash)      */
+/*    fetch    the files of a job it has not cached (a hash) ; id */
+/*             (optional) : this transfer's own, said back in its */
+/*             chunks                                             */
 /*                                                                */
 /*  app -> RTE                                                    */
 /*    welcome  the hello accepted                                 */
@@ -28,7 +30,8 @@
 /*             (paused: true / false ; its hello says the jobs it */
 /*             holds)                                             */
 /*    ack      the items of a job stored, up to a number          */
-/*    file     a chunk of the files asked for (base64)            */
+/*    file     a chunk of the files asked for (base64) ; id : its */
+/*             fetch's, when that had one                         */
 /*                                                                */
 /******************************************************************/
 
@@ -199,6 +202,8 @@ export const DEAD_MS = 60000;
 export const WINDOW = 64;
 // the size of a file chunk, before base64
 export const CHUNK_BYTES = 256 * 1024;
+// how long a bundle may take to arrive : the RTE gives up then, and the controller stops sending
+export const FETCH_TIMEOUT_MS = 10 * 60 * 1000;
 // a message's size at most (a batch of output is 64 KB, a file chunk 256 KB, both in base64/JSON)
 export const MAX_PAYLOAD = 8 * 1024 * 1024;
 

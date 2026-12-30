@@ -48,20 +48,6 @@ export function packForms(config) {
 }
 
 /**
- * What the jobs menu counts of the jobs (AppJobsSidebar) : each top job's status, nothing else.
- *
- * Args:
- *   jobs (Array|null): the jobs.
- *
- * Returns:
- *   Array|null: [{ status }] ; null without jobs.
- */
-export function packJobs(jobs) {
-  if (!Array.isArray(jobs)) return null;
-  return jobs.filter((j) => !j?.parent_id).map((j) => ({ status: j.status }));
-}
-
-/**
  * A menu's counts, by entry, once every one is known (an unknown one is undefined, which the
  * tab's copy could not tell from absent).
  *
@@ -83,7 +69,7 @@ export const MENUS = {
   // the forms menu's categories and counts (AppFormsMenu)
   forms: packForms,
   // the jobs menu's counts by status (AppJobsSidebar, lib/jobsMenuCounts.js)
-  jobs: packJobs,
+  jobCounts: packCounts,
   // the jobs menu's future counts : schedules, stored jobs, system tasks
   jobsFuture: packCounts,
   // the designer menu's counts by section (composables/useSectionCounts.js)

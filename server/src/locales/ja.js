@@ -77,6 +77,7 @@ export default {
     failedTopology: "トポロジーを読み取れませんでした",
     failedHostChanges: "ホストの変更を読み取れませんでした",
     failedHostFailures: "ホストの失敗を読み取れませんでした",
+    failedApprovals: "承認を読み取れませんでした",
     failedDeliveries: "配信を読み取れませんでした",
     failedRepositories: "リポジトリの履歴を読み取れませんでした",
     failedSummary: "概要を読み取れませんでした",
@@ -291,6 +292,7 @@ export default {
     dbTypeNotSet: "データベースの種類が設定されていません",
     logNotFound: "ログファイルが見つかりません",
     invalidLogDate: "日付は YYYY-MM-DD 形式の実在する日にしてください",
+    invalidLogOrder: "並べ替えは time か level、dir は asc か desc、until は一覧が返した値",
     failedGetLog: "ログの取得に失敗しました",
     failedLoadHelp: "ヘルプの読み込みに失敗しました",
     fileUploadFailed: "ファイルのアップロードに失敗しました",
@@ -378,6 +380,7 @@ export default {
       rejectBy: "{user} がジョブを却下しました。",
       timeoutApproved: "ジョブの承認は {seconds} 秒後にタイムアウトし、自動的に承認されました。",
       timeoutRejected: "ジョブの承認は {seconds} 秒後に期限切れとなり、却下されました。",
+      limitRejected: "ジョブの承認は {hours} 時間後に期限切れとなり、却下されました。",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

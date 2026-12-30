@@ -268,6 +268,13 @@ describe('where links render', () => {
     expect(form).not.toContain("typeof fieldHelp[field.name] === 'object'");
   });
 
+  it("in a server setting's help, and in no other settings field's : their addresses are examples", () => {
+    expect(read('components/AppEnvSettings.vue')).toMatch(/:help="envHelp\(e\)"\s+helpLinks/);
+    const input = read('components/BsInput.vue');
+    expect(input).toContain('helpLinks: { type: Boolean, default: false }');
+    expect(input).toContain('<AppLinkedText :text="help" :links="helpLinks" />');
+  });
+
   it("in a form's tile, as spans (the tile is a link), and as text in the list", () => {
     const index = read('pages/index.vue');
     expect(index).toContain('<AppLinkedText :text="form.description" inline />');

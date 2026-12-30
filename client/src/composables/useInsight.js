@@ -12,6 +12,7 @@ import { toast } from 'vue-sonner';
 import axios from 'axios';
 import Profile from '@/lib/Profile';
 import Helpers from '@/lib/Helpers';
+import Time from '@/lib/Time';
 import { chartTitle, periodBefore, versusText } from '@/lib/period';
 import { usePeriod } from '@/composables/usePeriod';
 
@@ -25,15 +26,17 @@ import { usePeriod } from '@/composables/usePeriod';
  *     (a form's users, the statistics').
  *   counted (boolean): the server counts its figures apart from its list : they are compared with the
  *     period before even when there is more than the list gives.
- *   written (Function): (Date) => how a moment is asked for ; ISO without it.
+ *   written (Function): (Date) => how a wall clock of the zone is asked for, when the server's own times
+ *     are of that zone too ; none, both are moments (ISO).
  *   kept (string): what it shows, for the days it is kept (lib/period.js keptDaysOf).
- *   zone (Function): () => the time zone its days are of ; none, the browser's.
+ *   zone (Function): () => the time zone its days are of ; none, the one the times are shown in.
  *
  * Returns:
  *   object: authenticated, data (null until read), periodKey (the period, to be set), period (periodAt),
  *     keptDays, clock (usePeriod), shownPeriod (the period of the data shown), loading, failed, load (reads it again) ; day (the day
  *     picked, its midnight, or the hour of a single one ; or null), dayRange (it as { from, to }), row (the key of the row picked, or null), dayData (the day's
- *     own data, with readsDay), inDay ((at) => whether a moment is of the day picked, any when none),
+ *     own data, with readsDay), asAsked ((wall) => a time of its days as the server takes it), wallOf ((at) => a time of
+ *     the data on the clock of the zone, as the days are), inDay ((at) => whether a moment is of the day picked, any when none),
  *     titleOf ((what) => the title of its chart, for the period or the day picked), clearPicks (all shown again) ; previous (the period before's data, null until read or when not
  *     all of it is kept), compared (whether that is known), before (the days
  *     it is of, { from, to }), versusWords (the same in words), counted (as given).
@@ -41,10 +44,13 @@ import { usePeriod } from '@/composables/usePeriod';
 export function useInsight(
   url,
   failedText,
-  { readsDay = false, counted = false, kept = 'jobs', zone, written = (at) => at.toISOString() } = {},
+  { readsDay = false, counted = false, kept = 'jobs', zone = () => Time.zone(), written = null } = {},
 ) {
   const { t, locale } = useI18n();
   const { periodKey, period, keptDays, clock } = usePeriod(kept, zone);
+  // the days are wall clocks of the zone, what the server says and is asked are moments
+  const asAsked = written || ((at) => Time.fromWallClock(at, zone()));
+  const wallOf = (at) => (written ? new Date(at) : Time.toWallClock(at, zone()));
   const authenticated = ref(false);
   const data = ref(null);
   const loading = ref(false);
@@ -59,15 +65,18 @@ export function useInsight(
   const dayRange = computed(() => {
     if (!day.value) return null;
     const from = day.value;
+    const date = [from.getFullYear(), from.getMonth()];
     const to =
       shownPeriod.value.days === 1
-        ? new Date(+from + 60 * 60 * 1000)
-        : new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1);
+        ? new Date(...date, from.getDate(), from.getHours() + 1)
+        : new Date(...date, from.getDate() + 1);
     return { from, to };
   });
   const inDay = (at) => {
     const range = dayRange.value;
-    return !range || (new Date(at) >= range.from && new Date(at) < range.to);
+    if (!range) return true;
+    const wall = wallOf(at);
+    return wall >= range.from && wall < range.to;
   };
   const titleOf = (what) => {
     const { key, days } = shownPeriod.value;
@@ -88,7 +97,7 @@ export function useInsight(
       return;
     }
     try {
-      const res = await axios.get(url, { params: { from: written(range.from), to: written(range.to) } });
+      const res = await axios.get(url, { params: { from: asAsked(range.from), to: asAsked(range.to) } });
       if (mine === dayAsked) dayData.value = res.data.result ?? res.data;
     } catch (err) {
       if (mine !== dayAsked) return;
@@ -116,9 +125,9 @@ export function useInsight(
     let found = null;
     const range = periodBefore(shown, clock());
     const { since, more } = data.value;
-    if (range && since && new Date(since) <= range.from && (counted || !more)) {
+    if (range && since && wallOf(since) <= range.from && (counted || !more)) {
       try {
-        const res = await axios.get(url, { params: { from: written(range.from), to: written(range.to) } });
+        const res = await axios.get(url, { params: { from: asAsked(range.from), to: asAsked(range.to) } });
         const read = res.data.result ?? res.data;
         if (counted || !read.more) found = read;
       } catch {
@@ -146,8 +155,8 @@ export function useInsight(
     if (readsDay && day.value) loadDay();
     try {
       // (one not over yet : up to now)
-      const to = wanted.current ? undefined : written(wanted.until);
-      const res = await axios.get(url, { params: { from: written(wanted.from), to } });
+      const to = wanted.current ? undefined : asAsked(wanted.until);
+      const res = await axios.get(url, { params: { from: asAsked(wanted.from), to } });
       if (mine !== asked) return;
       data.value = res.data.result ?? res.data;
       // (another period's, no longer)
@@ -169,7 +178,8 @@ export function useInsight(
     authenticated.value = !!(await Profile.load());
     if (authenticated.value) await load();
   });
-  watch(period, () => {
+  // (the same days on another clock are other moments)
+  watch([period, () => asAsked(period.value.from)], () => {
     clearPicks();
     if (authenticated.value) load();
   });
@@ -189,6 +199,8 @@ export function useInsight(
     row,
     dayRange,
     dayData,
+    asAsked,
+    wallOf,
     inDay,
     titleOf,
     clearPicks,

@@ -21,8 +21,8 @@ const { default: config } = await import("./__mocks__/app.config.js");
 const { describeFormHistory, median } = await import("../src/lib/formHistory.js");
 
 const run = (id, whole, more = {}) => ({ id, job_type: "ansible", paused: 0, approved: 0, whole, since_vote: null, ...more });
-const usualOf = async (runs) => {
-  answers = [["AS whole", runs]];
+const usualOf = async (runs, waits = []) => {
+  answers = [["AS whole", runs], ["AS waited", waits]];
   return (await describeFormHistory({ options: {} }, "Deploy")).usual;
 };
 
@@ -46,8 +46,10 @@ describe("the usual time", () => {
     expect(await usualOf([run(1, 42)])).toBe(42);
   });
 
-  it("leaves out the time paused", async () => {
-    expect(await usualOf([run(1, 100, { paused: 30 })])).toBe(70);
+  it("leaves out the time paused and waited for a runner, its steps' with it", async () => {
+    expect(await usualOf([run(1, 100, { paused: 30 })], [{ id: 1, waited: "20" }])).toBe(50);
+    // a workflow's nodes may wait side by side : not taken off
+    expect(await usualOf([run(1, 100, { job_type: "workflow" })], [{ id: 1, waited: 80 }])).toBe(100);
   });
 
   it("counts an approved run from its approval, and leaves out one that cannot tell", async () => {

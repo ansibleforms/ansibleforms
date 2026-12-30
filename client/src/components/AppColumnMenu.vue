@@ -28,7 +28,7 @@
 /******************************************************************/
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { isFiltered, noFilter } from '@/lib/columnFilter';
+import { dayCalendar, isFiltered, noFilter } from '@/lib/columnFilter';
 
 const props = defineProps({
   anchor: { type: Object, required: true },
@@ -63,6 +63,9 @@ const bounds = computed(() =>
     label: t(`dataTable.${key}`) + (props.unit ? ` (${props.unit})` : ''),
   })),
 );
+
+// its days' calendar : today is the one of the clock the rows show their times on
+const calendar = dayCalendar();
 
 // the search over the values : a choice's stays in the menu, the others' filters the rows too
 const typed = ref('');
@@ -220,6 +223,7 @@ onBeforeUnmount(() => {
             :key="b.key"
             dateType="date"
             teleport
+            v-bind="calendar"
             :placeholder="b.label"
             :aria-label="b.label"
             :model-value="filter[b.key] || null"

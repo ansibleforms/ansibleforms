@@ -81,6 +81,7 @@ export default {
     failedTopology: "Échec de la lecture de la topologie",
     failedHostChanges: "Échec de la lecture des changements des hôtes",
     failedHostFailures: "Échec de la lecture des échecs des hôtes",
+    failedApprovals: "Échec de la lecture des approbations",
     failedDeliveries: "Échec de la lecture des envois",
     failedRepositories: "Échec de la lecture de l'historique des dépôts",
     failedSummary: "Échec de la lecture du résumé",
@@ -301,6 +302,7 @@ export default {
     dbTypeNotSet: "Type de base de donnees non defini",
     logNotFound: "Fichier journal introuvable",
     invalidLogDate: "La date doit être un vrai jour, écrit AAAA-MM-JJ",
+    invalidLogOrder: "Tri sur time ou level, avec dir asc ou desc, et until tel que la liste l'a donné",
     failedGetLog: "Echec de la recuperation du journal",
     failedLoadHelp: "Echec du chargement de l'aide",
     fileUploadFailed: "Echec du televersement de fichier",
@@ -392,6 +394,7 @@ export default {
       rejectBy: "La tache a ete rejetee par {user}.",
       timeoutApproved: "L'approbation du job a expiré après {seconds} secondes et a été accordée automatiquement.",
       timeoutRejected: "L'approbation du job a expiré après {seconds} secondes et a été rejetée.",
+      limitRejected: "L'approbation du job a expiré après {hours} h et a été rejetée.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

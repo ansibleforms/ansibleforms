@@ -64,6 +64,7 @@
     type: number
     allowed: a positive integer
     short: Database connection pool size
+    hint: The most database connections open at once, shared by every query.
     required: false
     default: 20
     description: |
@@ -158,8 +159,13 @@
     version: 7.0.0
     type: string
     allowed: 0, a number of proxies, true, or a comma-separated list of proxy addresses and CIDR ranges
+    multiple: list
+    none: ["0", "false", "off", "no"]
+    risk:
+      values: ["true"]
+      text: "Less safe: a client can choose the address the audit log records."
     short: Trusted reverse proxies
-    hint: Which reverse proxies may report the client address, so the audit trail records the client and not the proxy.
+    hint: "Proxies believed about a client's address: addresses, CIDR ranges or a number of them."
     required: false
     default: 0
     description: |
@@ -185,6 +191,7 @@
     type: number
     allowed: 0, 1
     short: Enable HTTPS
+    hint: Serves the app over HTTPS, with the private key and certificate set here.
     choices:
     - name: 0
       description: Disables https
@@ -196,6 +203,7 @@
     type: string
     allowed: a valid file path
     short: HTTPS private key
+    hint: "The file with the certificate's private key, in PEM format."
     default: "%PERSISTENT_FOLDER%/certificates/key.pem"
     description: |
       The path to the private key of the server certificate, in BASE64/PEM format.
@@ -206,6 +214,7 @@
     type: string
     allowed: the passphrase of the private key
     short: HTTPS private key passphrase
+    hint: The passphrase of the private key, when it is encrypted.
     description: |
       The passphrase of an encrypted private key (`HTTPS_KEY`), for the app, the worker and an
       inbound runner alike. Provision it as a secret of its own, apart from the key file. A plain
@@ -220,6 +229,7 @@
     type: string
     allowed: a valid file path
     short: HTTPS certificate
+    hint: "The file with the server's certificate, in PEM format."
     default: "%PERSISTENT_FOLDER%/certificates/cert.pem"
     description: The path to the server certificate, in BASE64/PEM format.
   - name: ADMIN_USERNAME
@@ -246,6 +256,7 @@
     type: string
     allowed: a valid directory path
     short: Backups folder
+    hint: The folder of the backups of the database, the forms and their configuration.
     default: "%PERSISTENT_FOLDER%/backups"
     description: |
       AnsibleForms can backup the database and the forms with their configuration (NIGHTLY_BACKUP_RETENTION says what a backup holds).  This is the path where the backups are stored.
@@ -268,7 +279,7 @@
     type: string
     allowed: a valid file path
     short: Config seed file
-    hint: A file declaring runners, credentials, databases, users, groups, SSO, repositories and settings, instead of clicking them together.
+    hint: A file that declares runners, credentials, users and settings instead of adding them by hand.
     default: ""
     description: |
       Path to a declarative config seed. When set, the yaml file it points to is applied at
@@ -344,6 +355,7 @@
     type: string
     allowed: a valid directory path
     short: Forms folder
+    hint: The local form files, edited in the designer.
     default: "%PERSISTENT_FOLDER%/forms"
     description: | 
       The directory where individual form YAML files are stored.
@@ -363,8 +375,8 @@
     version: 4.0.3
     type: string
     allowed: a valid directory path
-    short: Form backups folder
-    hint: The folder the forms backups are written to.
+    short: Designer backups folder
+    hint: The folder for the copies the Designer makes before a save.
     default: "%PERSISTENT_FOLDER%/forms_backups"
     description: | 
       When backups are made, they end up in this path    
@@ -372,12 +384,13 @@
     version: 4.0.3
     type: number
     allowed: a whole number where 0 disables the cleanup
-    short: Backup retention (days)
-    hint: How long a config restore point is kept. 0 keeps them for ever.
+    short: Designer backup retention (days)
+    hint: The forms, roles, categories and constants as they were before a save. 0 keeps them all.
     default: "60"
     description: |
       When backups are made, they are kept for this many days before being removed.
-      This applies to form backups made through the designer (not database backups).
+      This applies to the copies the Designer makes before a save: the forms, roles, categories and
+      constants as they were (not the nightly backups). Forms kept in git have its history instead.
 
       0 keeps every restore point, matching AUDIT_RETENTION_DAYS, JOB_RETENTION_DAYS and
       NIGHTLY_BACKUP_RETENTION. It used to mean the opposite here - everything older than a
@@ -386,7 +399,8 @@
     version: 6.1.0
     type: number
     allowed: a whole number where 0 disables the cleanup
-    short: Nightly backups kept
+    short: Nightly backup retention (number)
+    hint: The full backups made every night; older ones are deleted. 0 keeps them all.
     default: "30"
     description: | 
       Number of automated nightly backups to retain.
@@ -402,6 +416,7 @@
     type: number
     allowed: a whole number where 0 keeps every entry
     short: Audit log retention (days)
+    hint: "How many days the audit log's entries are kept (0 keeps them all)."
     default: "365"
     description: |
       How long entries in the audit trail are kept.
@@ -560,16 +575,6 @@
       database-mode runner - mount the playbooks (`ANSIBLE_PATH`) and repositories (`REPO_PATH`).
       It can be set on the runner page (Connections > Runners > the runner > Settings) ; a value
       there wins over this one.
-  - name: RTE_FILES_MAX_MB
-    version: 7.3.0
-    type: number
-    allowed: a positive integer
-    default: 512
-    short: The largest folder the controller sends a runner
-    hint: "Read by the controller: a bigger playbooks or inventory folder must be mounted on the runner."
-    description: |
-      Read by the controller: a playbooks or inventory folder bigger than this is not sent to a runner
-      with `RTE_FILES=transfer` ; the job fails and says to mount the folder on the runner instead.
   - name: RTE_SPOOL_PATH
     version: 7.3.0
     type: string
@@ -672,8 +677,8 @@
     type: number
     allowed: 0 or a positive integer
     default: 60
-    short: Wait for a busy or disconnected runner (minutes)
-    hint: Read by the controller nodes and the worker.
+    short: Runner wait time limit (minutes)
+    hint: A job waiting this long for a busy or disconnected runner is ended (0 never).
     description: |
       A job handed to a runner that is full (RTE_MAX_JOBS) or stopping waits for it, asking again
       every 10 seconds, for this many minutes ; then it fails and says why. An abort ends the
@@ -695,6 +700,20 @@
       runner (RTE_MAX_JOBS), its memory and its connections, and long pauses can let its tokens
       expire ; a paused workflow job holds nothing, but waits for nobody. 0 never aborts one.
       Applies at once, without a restart.
+  - name: APPROVAL_MAX_HOURS
+    version: 7.15.0
+    type: number
+    allowed: 0 or a positive integer
+    default: 0
+    short: Approval time limit (hours)
+    hint: An approval waiting this long is rejected (0 never).
+    description: |
+      A job waiting for approval is rejected once nobody decided for this many hours, by the End expired
+      approvals system task (APPROVAL_TIMEOUTS_CRON, every minute by default). An approval with a timeout
+      of its own (a form's `approval.timeout`, a stage's, a workflow approval node's) keeps it, shorter
+      or longer, and what it decides then (`onTimeout`). With several stages, each stage counts from
+      its own start. 0 waits until someone decides.
+      Applies at once, without a restart, to the jobs already waiting too.
   - name: LISTEN_HOST
     version: 7.3.0
     type: string
@@ -733,6 +752,7 @@
     type: number
     allowed: a whole number where 0 keeps jobs for ever
     short: Job history retention (days)
+    hint: How many days finished jobs and their output are kept (0 keeps them all).
     default: "90"
     description: |
       How long finished jobs and their output are kept. Job output can be large, so this is
@@ -747,8 +767,8 @@
     version: 7.7.0
     type: number
     allowed: a whole number where 0 never removes them
-    short: Remove stored jobs unused for N days
-    hint: Stored jobs no job was launched from for this many days are removed (0 never).
+    short: Unused stored job retention (days)
+    hint: Stored jobs nobody launched for this many days are removed (0 never).
     default: "0"
     description: |
       Removes the stored jobs no job was launched from for this many days, counted from their
@@ -1032,6 +1052,7 @@
     type: string
     allowed: a valid base URI without slash on the end
     short: Microsoft Entra ID sign-in authority (deprecated)
+    hint: Replaced by ENTRA_AUTHORITY_URI; removed in 8.0.
     default: https://login.microsoftonline.com
     description: |
       **Deprecated: use `ENTRA_AUTHORITY_URI` ; removed in 8.0.** Still read when `ENTRA_AUTHORITY_URI`
@@ -1041,6 +1062,7 @@
     type: string
     allowed: a valid base URI without slash on the end
     short: Microsoft Graph API base URI (deprecated)
+    hint: Replaced by ENTRA_GRAPH_URI; removed in 8.0.
     default: https://graph.microsoft.com
     description: |
       **Deprecated: use `ENTRA_GRAPH_URI` ; removed in 8.0.** Still read when `ENTRA_GRAPH_URI` is
@@ -1073,7 +1095,7 @@
     allowed: 0, 1
     default: 1
     short: Back up the database before an upgrade
-    hint: "0 upgrades without a backup."
+    hint: Saves the database by itself before an upgrade changes it.
     description: |
       Before upgrading from an older release, the worker takes a regular backup (it shows on the
       Backups page, named after the release), then upgrades. If the backup fails (no `mysqldump`,
@@ -1104,6 +1126,7 @@
     type: number
     default: 50
     short: Request body size limit (MB)
+    hint: "The largest request the API accepts, such as a form's design or a launch."
     description: |
       Cap on the size of JSON and urlencoded request bodies accepted by the AnsibleForms API.
       Default is 50 MB, generous enough for large form designs and heavy job extravars.
@@ -1130,6 +1153,7 @@
     type: number
     default: 10
     short: Upload size limit (GB)
+    hint: "The largest file a form's file field accepts."
     description: |
       Cap on the size of a single file uploaded through the form upload field, in gigabytes.
       Default is 10 GB to accommodate large artifacts (e.g. firmware images, upgrade bundles).
@@ -1138,8 +1162,10 @@
   - name: REST_ALLOWED_HOSTS
     type: string
     default: ""
+    multiple: list
+    empty: all
     short: Allowed hosts for REST expressions
-    hint: Hosts and CIDR ranges that REST expressions are allowed to reach.
+    hint: "The only hosts and CIDR ranges that REST expressions may reach: none listed, all of them."
     description: |
       Comma-separated list of hostnames and/or CIDR ranges that REST helper functions
       (`fn.fnRestBasic`, `fn.fnRestAdvanced`, `fn.fnRestJwt`, `fn.fnRestJwtSecure`) are allowed to call.
@@ -1159,6 +1185,7 @@
   - name: REST_DENIED_HOSTS
     type: string
     default: ""
+    multiple: list
     short: Blocked hosts for REST expressions
     hint: Hosts and CIDR ranges that REST expressions may never reach.
     description: |
@@ -1191,6 +1218,9 @@
     type: boolean
     allowed: 0, 1
     default: 0
+    risk:
+      values: ["1", "true", "yes"]
+      text: "Less safe: a REST expression can talk to a server that is not the one it names."
     short: Ignore REST certificates
     hint: Skip the certificate check of the REST helper functions.
     description: |
@@ -1219,18 +1249,25 @@
     # legacy is left out on purpose: the settings page builds its dropdown from this list,
     # and legacy can only be set in the real environment
     allowed: off, paranoid, strict
+    default: strict
     choices:
     - name: "off"
+      title: None, only runLocal expressions
       description: Server expressions are refused, only runLocal expressions work
-    - name: paranoid
+    - name: "paranoid"
+      title: Direct fn. calls only
       description: Only direct fn./fnc. calls, no methods on their result
-    - name: strict
-      description: fn./fnc. calls and methods on their result, like fn.fnTime().format('YYYY-MM-DD')
-    - name: legacy
+    - name: "strict"
+      title: fn. calls and methods on their result
+      description: "fn./fnc. calls and methods on their result, like fn.fnTime().format('YYYY-MM-DD')"
+    - name: "legacy"
+      title: Legacy (unsafe)
       description: The 6.2.1 rules - unsafe, only settable in the real environment
-    default: strict
+    risk:
+      values: ["legacy"]
+      text: "Unsafe: every signed-in user can run code on the server."
     short: Server expression sanitizer
-    hint: How strictly server expressions (without runLocal) are checked before they run.
+    hint: Which server expressions (without runLocal) may run.
     description: |
       Server expressions (fields of type `expression` without `runLocal`) are evaluated on
       the server. Since 7.0.0 it runs the expression as the form defines it ; only a user with
@@ -1286,8 +1323,8 @@
     version: 7.0.0
     type: boolean
     allowed: 0, 1
-    short: Block launching, relaunching and planning jobs (read-only)
-    hint: AI clients can list, open and fill in forms, but not launch or relaunch jobs.
+    short: Read-only
+    hint: AI agents can see forms and their fields, but not launch, plan, schedule, store or delete.
     default: 0
     description: |
       With 1, the MCP server is read-only: it offers no `launch_job`, `relaunch_job`,
@@ -1332,7 +1369,7 @@
     allowed: a positive integer
     default: 90
     short: API token maximum life (days)
-    hint: A login with ?expiryDays= longer than this is cut to it.
+    hint: The longest life an API token can be given; a longer one is cut to this.
     description: |
       A role with the `allowApiTokens` option may log in with `?expiryDays=<n>` and get an access
       token that lives n days, for scripts and integrations. It lives this many days at most: a
@@ -1360,7 +1397,7 @@
     allowed: 0 or a positive integer
     default: 8
     short: Minimum password length
-    hint: "0 checks no length."
+    hint: "The fewest characters a local user's password may have (0 checks no length)."
     description: |
       A local password set through the application - a new user, an admin setting it, a user
       changing their own - needs at least this many characters, and is neither the username nor
@@ -1373,7 +1410,7 @@
     allowed: 0, 1
     default: 1
     short: Enforce the Content-Security-Policy
-    hint: "0 sends it report only; applied without a restart."
+    hint: Keeps the browser from loading what the app does not use; No only reports it.
     description: |
       The web app is served with a Content-Security-Policy: scripts from the app itself only, so
       a script injected into a page does not run, and no other site may frame it. It allows what
@@ -1387,8 +1424,8 @@
     type: number
     allowed: 0 or a positive integer
     default: 120
-    short: Sign-in requests a minute from one address
-    hint: "0 turns it off."
+    short: Sign-in request limit per address (per minute)
+    hint: More sign-in requests than this from one address in a minute are refused (0 never).
     description: |
       A ceiling on the authentication endpoints - the login, the logout, the token refresh and the
       single sign-on callbacks - per client address and per controller node: above it they answer 429
@@ -1403,8 +1440,11 @@
     type: number
     allowed: 0 or a positive integer
     default: 5
-    short: Failed sign-ins before an account locks
-    hint: "0 turns the account lockout off."
+    risk:
+      values: ["0"]
+      text: "Less safe: an account never locks, however many passwords are tried."
+    short: Failed sign-in limit per account
+    hint: An account with this many failed sign-ins in a row is locked for a while (0 never).
     description: |
       After this many failed logins in a row, an account (local or LDAP) is locked for
       LOGIN_LOCKOUT_MINUTES: every attempt is refused with status 429 before any password is
@@ -1416,8 +1456,8 @@
     type: number
     allowed: 0 or a positive integer
     default: 30
-    short: Failed sign-ins from one address before it is held back
-    hint: "0 turns the per-address limit off."
+    short: Failed sign-in limit per address
+    hint: An address with this many failed sign-ins must wait before it tries again (0 never).
     description: |
       One address trying many accounts: after this many failed logins within
       LOGIN_LOCKOUT_MINUTES, every login from it is refused with status 429 until that window
@@ -1428,8 +1468,11 @@
     type: number
     allowed: 0 or a positive integer
     default: 15
+    risk:
+      values: ["0"]
+      text: "Less safe: no account locks and no address is held back."
     short: Account lockout (minutes)
-    hint: Also the window the failures are counted in; 0 turns both limits off.
+    hint: How long an account stays locked, and failures are counted (0 turns both limits off).
     description: |
       How long an account stays locked after LOGIN_MAX_FAILURES failed logins, and the window
       in which the failures of an account and of an address are counted. 0 turns the lockout and
@@ -1438,16 +1481,22 @@
     version: 6.4.0
     type: string
     allowed: off, log, enforce
+    default: enforce
     choices:
     - name: "off"
+      title: Off
       description: No server-side check, the job runs the extravars the client sent
-    - name: log
+    - name: "log"
+      title: Log only
       description: Launches that would be refused are logged as a warning and still run
-    - name: enforce
-      description: Launches whose field values break the form's rules are refused
-    default: enforce
+    - name: "enforce"
+      title: Refuse the launch
+      description: "Launches whose field values break the form's rules are refused"
+    risk:
+      values: ["off"]
+      text: "Less safe: a launch can send any extravars to the playbook."
     short: Validate every launch
-    hint: off does nothing, log logs what would be refused, enforce refuses the launch.
+    hint: "What happens to a launch whose values break the form's rules."
     description: |
       Checks every launch from the browser or the REST API (`POST /api/v2/job`) on the
       server against the form's validation rules - `required`, `regex`, `minValue`/`maxValue`,
@@ -1530,6 +1579,7 @@
     type: string
     allowed: a valid git clone command
     short: Git clone command
+    hint: The command that clones a repository; its branch and address are added to it.
     default: "git clone"
     description: |
       The command used to clone git repositories.  Note that branch and repository will be auto added.
@@ -1538,6 +1588,7 @@
     type: string
     allowed: a valid git pull command
     short: Git pull command
+    hint: The command that pulls a repository, run in its folder; --verbose is added to it.
     default: "git pull"
     description: |
       The command used to pull git repositories.  It runs in the clone's folder.  Note that `--verbose` will be auto added.
@@ -1545,6 +1596,7 @@
     type: string
     allowed: a valid git push command
     short: Git push command
+    hint: The command that pushes a repository; -u origin HEAD is added to it.
     default: "git push"
     description: |
       The command used to push git repositories (used by the designer's sync to git feature).  Note that `-u origin HEAD` will be auto added.
@@ -1590,6 +1642,7 @@
         description: Executes ytt on the configuration and form files
     default: 0
     short: Enable the ytt interpreter
+    hint: "Renders the app's YAML files with https://github.com/carvel-dev/ytt templates."
     description: |
       https://github.com/carvel-dev/ytt is a tool for yaml templating. It can be activated by this variable.  
       It then renders the form files, the roles, categories and constants files, and config.yaml.
@@ -1597,8 +1650,9 @@
   - name: YTT_ALLOW_SYMLINK_DESTINATIONS
     type: string
     allowed: valid paths
+    multiple: paths
     short: ytt allowed symlink destinations
-    hint: Paths that ytt templates are allowed to follow symlinks into.
+    hint: Folders that ytt templates may follow symlinks into.
     default: ""
     description: |
       Ytt disables templating with symlinks by default.  If you want to allow symlink use on specific directories, this variable can be set to the path(s) where the symlinks are allowed (multiple paths separated by Node's `path.delimiter`). Note: enabling this may come with some risks, see ytt FAQ for more info.
@@ -1612,8 +1666,11 @@
       - name: 1
         description: Enables all symlink destinations
     default: 0
-    short: ytt dangerous allow-all symlink destinations
-    hint: Lets ytt follow symlinks anywhere. Unsafe.
+    risk:
+      values: ["1", "true"]
+      text: "Unsafe: a template can read any file the server can."
+    short: Allow every ytt symlink destination (unsafe)
+    hint: Lets ytt follow symlinks anywhere on the server.
     description: |
       Ytt disables templating with symlinks by default.  If you want to allow all symlink use EVERYWHERE, you can set this variable to 1. Note: enabling this comes with some risks (hence the 'DANGEROUS' part), see ytt FAQ for more info.
     version: 5.0.8
@@ -1621,6 +1678,7 @@
     type: string
     allowed: a valid prefix
     short: ytt vars prefix
+    hint: Environment variables that start with this prefix become ytt data values.
     default: ""
     description: |
       Environment variable prefix for ytt to get data values from. For example, when set to `MY_PREFIX`, `MY_PREFIX_my_var=value` results to the ytt data value `my_var=value`.
@@ -1652,7 +1710,7 @@
     allowed: a long random string
     default: none (metrics off)
     short: Prometheus metrics token
-    hint: Unset, /api/v2/metrics answers 404; applied without a restart.
+    hint: The token Prometheus reads /api/v2/metrics with; without one, the metrics are off.
     description: |
       Set, a controller node (`AF_ROLE` `all` or `controller`) serves Prometheus metrics at `/api/v2/metrics`
       and a Node runner at `/metrics`, to a scraper that sends `Authorization: Bearer <METRICS_TOKEN>`.
@@ -1759,13 +1817,55 @@
     hint: true turns the environment's collector off while the endpoint stays set.
     description: |
       For an environment that sets `OTEL_EXPORTER_OTLP_ENDPOINT` for every program.
+  - name: LOG_LEVEL
+    type: string
+    allowed: emerg, alert, crit, error, warning, notice, info, debug
+    default: notice    
+    choices:
+    - name: "emerg"
+      title: Emergency
+      description: The system cannot be used
+    - name: "alert"
+      title: Alert
+      description: Something must be done at once
+    - name: "crit"
+      title: Critical
+      description: A part of the app does not work
+    - name: "error"
+      title: Error
+      description: Error message, something is wrong
+    - name: "warning"
+      title: Warning
+      description: Warning message, something is off, but acceptable; what is deprecated too
+    - name: "notice"
+      title: Notice
+      description: Notice message, something happened worth mentioning
+    - name: "info"
+      title: Info
+      description: Info message, just saying, nothing fancy
+    - name: "debug"
+      title: Debug
+      description: Debug message, if you really want to know more details
+    short: Log level
+    hint: The least severe lines kept, in the log files and on the console.
+    description: |
+      AnsibleForms logs to a log file a day, called `ansibleforms.<date>.log`, and to the console
+      (what `docker logs` or `kubectl logs` show), both from this level up. A syslog server has its
+      own (Settings > Connections > Syslog).
+
+      `warn` is read as `warning`, in any case. A value that names no level falls back to the default, with one warning in the log naming it.
   - name: LOG_FORMAT
     version: 7.0.0
     type: string
     allowed: text, json
     default: text
+    choices:
+    - name: "text"
+      title: Text
+    - name: "json"
+      title: JSON
     short: Log format
-    hint: json writes one JSON object a line; applied without a restart.
+    hint: JSON writes each line as one JSON object, for a log collector.
     description: |
       `text` (default): `<time> <level>: <message>`, colored in the console and the log file.
       `json`: one JSON object a line - `time` (ISO), `level`, `message`, `requestId`, `traceId` (a traced
@@ -1778,50 +1878,26 @@
       returned in the response's X-Request-Id header and carried by every line written while the
       request is served (`[req <id>]` in text), so a request can be followed through the log and
       matched with the proxy's.
-  - name: LOG_LEVEL
-    type: string
-    allowed: emerg, alert, crit, error, warning, notice, info, debug
-    choices:
-    - name: error
-      description: Error message, something is wrong
-    - name: warning
-      description: Warning message, something is off, but acceptable; what is deprecated too
-    - name: notice
-      description: Notice message, something happened worth mentioning
-    - name: info
-      description: Info message, just saying, nothing fancy
-    - name: debug
-      description: Debug message, if you really want to know more details
-    default: notice    
-    short: Log level
-    description: | 
-      AnsibleForms logs to a log file a day, called `ansibleforms.<date>.log`.  
-      It does so in multiple levels.  
-      `warn` is read as `warning`, in any case. A value that names no level falls back to the default, with one warning in the log naming it.
   - name: LOG_RETENTION_DAYS
     version: 7.0.0
     type: number
     allowed: a whole number where 0 keeps the log files for ever
     short: Log file retention (days)
-    hint: How many days of server log files are kept (0 keeps them all)
+    hint: How many days of server log files are kept (0 keeps them all).
     default: "90"
     description: |
       How many days of server log files are kept: the main log and the errors log, one file a
       day, zipped once the day is over. Older files are deleted. 0 keeps every file. Takes
       effect at once, without a restart.
-  - name: LOG_VIEW_LINES
-    version: 7.7.0
-    type: number
-    allowed: a whole number of at least 1
-    short: Lines on the Server log page
-    hint: The number of last lines the Server log page shows; more can make it slow or unresponsive
-    default: "1000"
+  - name: LOG_TZ
+    type: string
+    allowed: a valid timezone string
+    short: Log time zone
+    hint: "The time zone of the log's times; job times are shown in each user's own."
+    default: UTC
+    version: 5.0.10
     description: |
-      The number of last lines of today's server log the Server log page shows and searches, and
-      the most the log endpoint (GET /api/v2/log) answers, whatever a request asks: the whole day's
-      file is the page's Download. No upper limit, but the page reads that many lines every 2
-      seconds, and many lines can make it slow or unresponsive. Takes effect at once, without a
-      restart.
+      Sets the timezone for log timestamps. Use a valid IANA timezone string (e.g., UTC, Europe/Amsterdam, America/New_York). Job times are stored in UTC and shown in each user's own time zone (Profile > Preferences), whatever LOG_TZ is. It is also the time zone of the schedules and of the system tasks' crons.
   - name: LOG_PATH
     type: string
     allowed: a valid folder path
@@ -1834,35 +1910,6 @@
       - version: 4.0.0
         type: added
         description: Make the logfiles rotating with daily timestamp.  30 days of logs were kept, LOG_RETENTION_DAYS says how many since 7.0.0.
-  - name: LOG_CONSOLE_LEVEL
-    type: string
-    allowed: emerg, alert, crit, error, warning, notice, info, debug
-    choices:
-    - name: error
-      description: Error message, something is wrong
-    - name: warning
-      description: Warning message, something is off, but acceptable; what is deprecated too
-    - name: notice
-      description: Notice message, something happened worth mentioning
-    - name: info
-      description: Info message, just saying, nothing fancy
-    - name: debug
-      description: Debug message, if you really want to know more details
-    default: notice
-    short: Console log level
-    description: | 
-      When you run ansibleforms, by default the application also logs to the console.  
-      For example with docker you can use the command docker logs to access this console log.  
-      This console log has a separate loglevel.  
-      `warn` is read as `warning`, in any case. A value that names no level falls back to the default, with one warning in the log naming it.
-  - name: LOG_TZ
-    type: string
-    allowed: a valid timezone string
-    short: Log time zone
-    default: UTC
-    version: 5.0.10
-    description: |
-      Sets the timezone for log timestamps. Use a valid IANA timezone string (e.g., UTC, Europe/Amsterdam, America/New_York). Job times are stored in UTC and shown in each user's own time zone (Profile > Preferences), whatever LOG_TZ is. It is also the time zone of the schedules and of the system tasks' crons.
   - name: LOG_SYSLOG_HOST
     type: string
     allowed: a valid IP or FQDN
@@ -2008,6 +2055,7 @@
     type: string
     allowed: a hard secret string
     short: Access token secret
+    hint: The key the access tokens are signed with.
     default: "*** NOT REVEALED ***"
     description: |
       A local or LDAP user signs in with Basic Authentication, an SSO user at the identity provider.  
@@ -2020,7 +2068,27 @@
   - name: ACCESS_TOKEN_EXPIRATION
     type: string
     allowed: a valid time indication
+    choices:
+    - name: "5m"
+      title: "5 minutes"
+    - name: "15m"
+      title: "15 minutes"
+    - name: "30m"
+      title: "30 minutes"
+    - name: "1h"
+      title: "1 hour"
+    - name: "2h"
+      title: "2 hours"
+    - name: "4h"
+      title: "4 hours"
+    - name: "8h"
+      title: "8 hours"
+    - name: "12h"
+      title: "12 hours"
+    - name: "24h"
+      title: "24 hours"
     short: Access token expiration
+    hint: How long an access token is valid before the browser renews it by itself.
     default: 30m
     description: |
       A JWT (Json Web Token) is only valid for a certain amount of time.  
@@ -2029,6 +2097,25 @@
   - name: ACCESS_TOKEN_REFRESH_EXPIRATION
     type: string
     allowed: a valid time indication
+    choices:
+    - name: "1h"
+      title: "1 hour"
+    - name: "4h"
+      title: "4 hours"
+    - name: "8h"
+      title: "8 hours"
+    - name: "12h"
+      title: "12 hours"
+    - name: "24h"
+      title: "24 hours"
+    - name: "2d"
+      title: "2 days"
+    - name: "7d"
+      title: "7 days"
+    - name: "14d"
+      title: "14 days"
+    - name: "30d"
+      title: "30 days"
     short: Refresh token expiration
     hint: How long a refresh token stays valid before a new sign-in is needed.
     default: 24h
@@ -2040,6 +2127,7 @@
     type: string
     allowed: a valid issuer string
     short: Access token issuer
+    hint: The name written in each token as its issuer, checked when a token is used.
     default: ansibleforms
     version: 5.0.8
     description: |
@@ -2069,6 +2157,7 @@
     type: string
     allowed: a valid directory path
     short: Vars files folder
+    hint: "The folder the relative paths of a form's varsFiles start from."
     default: "%PERSISTENT_FOLDER%/vars"
     version: 6.1.0
     description: |
@@ -2175,39 +2264,30 @@
     type: string
     allowed: a valid path
     short: Playbooks folder
+    hint: The local playbooks, edited in the designer when no repository provides them.
     default: "%PERSISTENT_FOLDER%/playbooks"
     description: |
       The local playbooks folder, used when no repository is marked for playbooks. The controller
       reads it: the designer's Playbooks section edits it, and it is sent to the runner with the
       job. A runner with `RTE_FILES=local`, or in database mode, runs the playbooks from its own
-      folder instead: set this in the runner container's environment too. It is not editable on the
-      Settings page.
+      folder instead: set this in the runner container's environment too.
   - name: REGEX_FILTER_JOB_OUTPUT
     type: string
     allowed: an escaped regular expression
-    short: Job output filter (regex)
-    hint: Job output lines matching this regex are hidden.
-    default: "\\[low\\]"
+    multiple: words
+    short: Job output filter
+    hint: Tasks with one of these words in their name are hidden when a job's output is filtered.
+    default: "\\blow\\b"
     description: |
-      Sometime, the job output is flooded with meaningless output, such as 'Gathering Facts', or 'Includes'.  You filter out these by add a piece of string in the taskname, i.e. `[low]` and then used regex `\[low\]` to hide this information.  
+      The output of a job can be flooded with tasks nobody reads, such as 'Gathering Facts' or includes. A task whose name holds one of these words is hidden: by default `low`, so a task named `[low] Read a value` is hidden and one named `Allow the port` is not.  
+      The settings page lists the words; the variable itself is a regular expression, `\blow\b|\bdebug\b` for two of them.  
       The output has a button `Apply filter` for the filtering to take effect.
-  - name: JOBS_LIST_SIZE
-    version: 7.0.0
-    type: number
-    allowed: a whole number from 10 to 10000
-    short: Jobs in the jobs list
-    hint: How many of the newest jobs the jobs list loads; its pages and search cover these.
-    default: "1000"
-    description: |
-      The jobs list loads this many of the newest jobs (every job for an admin or a role with
-      `showAllJobLogs` or `manageAllJobs`, a user's own and those waiting for approval for the
-      others): its pages, its search and its status menu cover these, an older job is not listed. A larger number reaches further back, at
-      the cost of a larger list to read each time the jobs change. Applied without a restart.
   - name: MASK_EXTRAVARS_REGEX
     type: string
     allowed: an escaped regular expression
-    short: Extravars to mask (regex)
-    hint: Extravars whose name matches this regex are masked in job output.
+    multiple: pattern
+    short: Extravars to mask
+    hint: Extravars whose name contains one of these are masked in job output.
     default: "password|secret|token"
     description: |
       When you have sensitive extravars, such as passwords, tokens, keys, credentials, you do not want these to be shown in clear text in the extravars section of a job.  
@@ -2219,8 +2299,28 @@
   - name: EXTRAVARS_USER_FIELDS
     type: string
     allowed: empty, all, none, or a comma separated list of keys
+    multiple: true
+    choices:
+    - name: id
+      description: The user's id, a local or a Microsoft Entra ID user's only
+    - name: username
+      description: The name they sign in with
+    - name: displayName
+      description: Their full name, a directory or single sign-on user's only
+    - name: email
+      description: Their email address, when they have one
+    - name: type
+      description: Where they sign in, for example local or ldap
+    - name: directory
+      description: The LDAP directory they are in, an LDAP user's only
+    - name: groups
+      description: Every group they are in
+    - name: roles
+      description: Their roles
+    - name: options
+      description: What their roles allow
     short: User fields in the extravars
-    hint: Trims the user object sent to the playbook (__ansibleforms__.user).
+    hint: The fields of the user sent to the playbook, in __ansibleforms__.user.
     default: ""
     description: |
       Every job carries the launching user as `__ansibleforms__.user` in its extravars (and as `ansibleforms_user`, deprecated).  With an LDAP or Microsoft Entra ID login that is the user's full group membership plus every resolved role option, which for a directory user in a hundred groups is a hundred lines of extravars the playbook never reads - stored in the AWX job and in `jobs.extravars`, readable by anyone with access to the job.
@@ -2236,15 +2336,16 @@
     allowed: a valid path
     short: Uploads folder
     default: "%PERSISTENT_FOLDER%/uploads"
+    hint: The files uploaded in a form's file fields are kept here.
     description: |
-      Since 4.0.16, a new field type is introduced that allows file uploads.  The files are uploaded in this path.
+      The files uploaded in a form's `file` fields are kept in this folder.
   - name: AWX_LOST_MINUTES
     version: 7.0.0
     type: number
     allowed: a positive number
     default: 5
-    short: AWX silence before a job is given up (minutes)
-    hint: Read by the controller node or worker following the job.
+    short: Contact time limit (minutes)
+    hint: A job whose runner does not answer for this long is given up; it may still run there.
     description: |
       While an AWX job runs, the app asks AWX for its status and output every second. When AWX
       does not answer (a network blip, a restart, a busy controller) it tries again with a
@@ -2255,7 +2356,8 @@
     type: string
     version: 5.0.9
     allowed: a relative url path
-    short: AWX API prefix
+    short: API prefix
+    hint: Added to the address of a runner that has no API path of its own.
     default: /api/v2
     description: |
       The prefix of the AWX / AAP API on the runners of type awx, typically `/api/v2`.
@@ -2266,8 +2368,8 @@
     version: 7.9.1
     allowed: 1 to 300
     default: 15
-    short: Longest wait between polls of an AWX workflow
-    hint: "1 polls every second, as before 7.9.1."
+    short: Workflow poll interval limit (seconds)
+    hint: The longest wait between two checks of a running workflow without news.
     description: |
       A running AWX / AAP workflow is polled every second while its nodes change, and less often
       while none does: the wait grows up to this many seconds, and drops back to one second as soon
@@ -2278,8 +2380,8 @@
     version: 7.12.0
     allowed: 0, 1
     default: 0
-    short: Follow AWX jobs through the websocket
-    hint: AWX pushes each change; polling stays the fallback.
+    short: Follow jobs through the websocket
+    hint: The runner sends each change as it happens; polling stays the fallback.
     description: |
       Follows the running AWX / AAP / Ascender jobs and workflows through the websocket of their
       runner (`/api/websocket/`, beside its API) instead of polling them. AWX pushes each change
@@ -2300,8 +2402,8 @@
     version: 7.12.0
     allowed: 0 to 600
     default: 30
-    short: AWX websocket downtime before polling (seconds)
-    hint: Seconds the AWX websocket may be down before its workflows are polled.
+    short: Websocket downtime before polling (seconds)
+    hint: Seconds the websocket may be down before the workflows are polled.
     description: |
       With `AWX_WEBSOCKET` on, how long the websocket of a runner may stay down (while it
       reconnects) before the workflows it followed are polled again. 0 polls them at once. A
@@ -2400,7 +2502,7 @@
       - showLogs: The user can see the server log (Observability > Logs > Server log)
       - showAuditLog: The user can see the audit log (Observability > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
       - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
-      - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, registries, databases, runners, SSH, notifications, chat assistant, MCP) without the other settings. Syslog and Tracing stay with showSettings. Default false. (Added in 7.3.0)
+      - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, registries, databases, runners, notifications), and SSH, Chat assistant and MCP under Settings > System, without the other settings. Syslog and Tracing stay with showSettings. Default false. (Added in 7.3.0)
       - showAccessSettings: The user can manage Settings > Access (users, groups, delegations, disclaimer) and see its roles, without the other settings. Only what has no more rights than their own can be changed. LDAP and SSO stay with showSettings. Default false. (Added in 7.13.0)
       - showJobs: The user can see the jobs page. Default true.
       - showArtifacts: The user can see the artifacts a job returns. Default true.
@@ -2636,7 +2738,7 @@
           - showLogs: The user can see the server log (Observability > Logs > Server log)
           - showAuditLog: The user can see the audit log (Observability > Logs > Audit log) without the other settings. Default: admins. (Added in 7.3.0)
           - showAppearanceSettings: The user can change Settings > Appearance (defaults, name, logo, icon, links, environment label, announcements) without the other settings. Default false. (Added in 7.3.0)
-          - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, registries, databases, runners, SSH, notifications, chat assistant, MCP) without the other settings. Syslog and Tracing stay with showSettings. Default false. (Added in 7.3.0)
+          - showConnectionsSettings: The user can manage Settings > Connections (repositories, credentials, secret stores, registries, databases, runners, notifications), and SSH, Chat assistant and MCP under Settings > System, without the other settings. Syslog and Tracing stay with showSettings. Default false. (Added in 7.3.0)
           - showAccessSettings: The user can manage Settings > Access (users, groups, delegations, disclaimer) and see its roles, without the other settings. Only what has no more rights than their own can be changed. LDAP and SSO stay with showSettings. Default false. (Added in 7.13.0)
           - showJobs: The user can see the jobs page. Default true.
           - showArtifacts: The user can see the artifacts a job returns. Default true.
@@ -6981,7 +7083,7 @@
             allowed: a whole number of seconds, 0 for none
             short: How long it waits
             description: |
-              How long the job waits for its approval, in seconds, as AWX's and Ascender's approval timeout. 0 (the default) waits until someone decides.
+              How long the job waits for its approval, in seconds, as AWX's and Ascender's approval timeout. 0 (the default) waits until someone decides, or until the approval time limit of the settings (`APPROVAL_MAX_HOURS`) when there is one, which rejects it.
               When it runs out, the End expired approvals system task (every minute, APPROVAL_TIMEOUTS_CRON) decides as `onTimeout` says: the output says so (`expired after 7200 seconds`), and the `timeout` event's notification goes out. A timeout is no vote.
               A workflow's approval node takes its own `timeout`, else this one ; with `stages` its own is not used. (Added in 7.12.0)
           - name: onTimeout
@@ -7882,9 +7984,9 @@
       | --- | --- |
       | Designer | Categories (`use_for_categories`), Constants (`use_for_constants`), Forms (`use_for_forms`), Inventories (`use_for_inventories`), Playbooks (`use_for_playbooks`), Workflows (`use_for_workflows`), Schedules (`use_for_schedules`) |
       | Access | Disclaimer (`use_for_disclaimer`), Users (`use_for_users`), Groups (`use_for_groups`), Roles (`use_for_roles`), Delegations (`use_for_delegations`), LDAP (`use_for_ldap`), SSO (`use_for_sso`) |
-      | Connections | Repositories (`use_for_repositories`), Credentials (`use_for_credentials`), Secret stores (`use_for_secret_stores`), Registries (`use_for_registries`), Databases (`use_for_databases`), Runners (`use_for_runners`), Notifications (`use_for_notifications`), Chat assistant (`use_for_chat_assistant`), MCP (`use_for_mcp`), Syslog (`use_for_syslog`), Tracing (`use_for_tracing`) |
+      | Connections | Repositories (`use_for_repositories`), Credentials (`use_for_credentials`), Secret stores (`use_for_secret_stores`), Registries (`use_for_registries`), Databases (`use_for_databases`), Runners (`use_for_runners`), Notifications (`use_for_notifications`), Syslog (`use_for_syslog`), Tracing (`use_for_tracing`) |
       | Appearance | Defaults (`use_for_defaults`), Logo (`use_for_logo`), Icon (`use_for_icon`), Name (`use_for_name`), Links (`use_for_links`), Labels (`use_for_labels`), Announcements (`use_for_announcements`) |
-      | System | General (`use_for_general`) |
+      | System | General (`use_for_general`), SSH (`use_for_ssh`), Chat assistant (`use_for_chat_assistant`), MCP (`use_for_mcp`) |
 
       Forms, Playbooks, Workflows and Inventories may be on several repositories. A form runs the playbooks of the
       repository used for playbooks first (in the order they were added, from its `playbooks` folder, else its
@@ -8072,7 +8174,7 @@
       environment as the config seed resolves them. Only the secret fields are resolved: in any other field a
       `${NAME}` stays plain text. An entry holding a plain secret, or naming a variable that is not set, is refused and
       named in the pull output; so is one naming a variable of the server itself (`DB_*`, `ACCESS_TOKEN_*`,
-      `ENCRYPTION_*`, `ADMIN_*`, `METRICS_TOKEN`, `RTE_JOIN_TOKEN` and the variables Settings > System > General
+      `ENCRYPTION_*`, `ADMIN_*`, `METRICS_TOKEN`, `RTE_JOIN_TOKEN` and the variables a General map
       refuses), which the object would send wherever the entry says. `RTE_TOKEN` and `VAULT_TOKEN` stay readable. A file or a folder that is a link leading outside the repository is never read nor
       written through. An app object written to git (turning the usage on, a new object,
       an edit) is written without its secrets, which stay in the database; the pull output lists the objects whose
@@ -8280,7 +8382,7 @@
       the file that gives it; turning it off reads it once more and the app keeps its values. A map removed from
       git changes nothing in the app.
 
-      **Chat assistant** (`controller_chat_assistant:`): what Settings > Connections > Chat assistant saves, every field
+      **Chat assistant** (`controller_chat_assistant:`): what Settings > System > Chat assistant saves, every field
       optional: its switch `enable_chat` (the `ENABLE_CHAT` environment setting, named as its variable in lower case,
       as Defaults' `default_language`), then the settings in the config seed's `chat_assistant:` format. The switch is checked
       and saved as the page's Save (the chat turns on or off at once, no restart, audited), and a save of the switch on
@@ -8297,9 +8399,9 @@
         allow_job_status: false
       ```
 
-      **General** (`controller_general:`): Settings > System > General by environment variable names in lower case
-      (`job_retention_days` for `JOB_RETENTION_DAYS`; a key in upper case is refused), only those that page changes (never one another page or the deployment owns, a refused one, or one set in the real
-      environment). Never a variable that runs, connects or loads code either, which the page alone changes: a
+      **General** (`controller_general:`): the General, Jobs and Security pages of Settings > System by environment variable names in lower case
+      (`job_retention_days` for `JOB_RETENTION_DAYS`; a key in upper case is refused), only the ones those pages change (never one another page or the deployment owns, a refused one, or one set in the real
+      environment). Never a variable that runs, connects or loads code either, which the pages alone change: a
       command the server runs (`*_COMMAND`), the app's database (`DB_*`), a path (`*_PATH`),
       `ENABLE_CONFIG_IN_DATABASE`, ytt (`USE_YTT`, `YTT_*`), `EXPRESSION_SANITIZER`, `CONTENT_SECURITY_POLICY`,
       `REST_ALLOWED_HOSTS`, `REST_DENIED_HOSTS`, `REST_IGNORE_CERTS`, the Microsoft sign-in addresses
@@ -8318,7 +8420,7 @@
         metrics_token: ${METRICS_TOKEN}
       ```
 
-      **MCP** (`controller_mcp:`): Settings > Connections > MCP by environment variable names in lower case, every
+      **MCP** (`controller_mcp:`): Settings > System > MCP by environment variable names in lower case, every
       switch that page changes (`enable_mcp`, `mcp_read_only`, `mcp_chat_forms_only`) with its value, its documented default when
       never saved (one set in the real environment is left out). Applied as the page saves them, the same way as
       General (checked, written, the nodes told, audited): the MCP server turns on or off at once, no restart.
@@ -8333,7 +8435,7 @@
         mcp_chat_forms_only: false
       ```
 
-      **SSH** (`controller_ssh:`): Settings > Connections > SSH, the app's private key and its known hosts. The
+      **SSH** (`controller_ssh:`): Settings > System > SSH, the app's private key and its known hosts. The
       `private_key` only as `${ENV}`, never written to git: left out, the app keeps its own, and its public key is
       made from a new one as the page makes it. `known_hosts` is the list of the servers the app trusts, one
       known_hosts line each (the hosts, the key type and the key), written in the order ssh reads them; a page's

@@ -337,14 +337,17 @@ describe("the app's repositories to repositories.yaml", () => {
       "registries",
       "databases",
       "runners",
-      "ssh",
       "notifications",
-      "chat_assistant",
-      "mcp",
       "syslog",
       "tracing",
     ]);
     assert.equal(types.USAGE_FLAGS.length, 35);
+    // SSH, the chat assistant and MCP are System's as in the menu, still read by who may set the connections and no other's
+    assert.deepEqual(types.USAGE_TYPES.filter((t) => t.category === "system").map((t) => t.key), ["general", "ssh", "chat_assistant", "mcp"]);
+    for (const key of ["ssh", "chat_assistant", "mcp"]) {
+      assert.equal(types.mayReadType(key, { roles: [], options: { showConnectionsSettings: true } }), true, key);
+      assert.equal(types.mayReadType(key, { roles: [], options: { showAccessSettings: true } }), false, key);
+    }
     // a file holds each by its key ; the seed's sections keep their names, one format for both
     const chat = await RepoObjects.descriptorOf("chat_assistant");
     const notifications = await RepoObjects.descriptorOf("notifications");

@@ -2,25 +2,33 @@
 import Log from '../../models/log.model.js';
 import RestResult from '../../models/restResult.model.v2.js';
 import i18n from '../../lib/i18n.js';
+import helpers from '../../lib/common.js';
 import logConfig from '../../../config/log.config.js';
+import { csvLine, sendPart } from '../../lib/csv.js';
+import { allOf, pageOf, readQuery } from '../../lib/logEntries.js';
 import { linesOfHour } from '../../lib/logLines.js';
 
+// the last lines of the log a request is answered when it asks no number, and at most : the whole
+// day's file is its download
+const LOG_LINES = 1000;
+const MAX_LOG_LINES = 10000;
+// the columns of the entries' download, the ones the page shows ; the time in ISO
+const CSV_COLUMNS = ['time', 'level', 'message', 'request'];
+
 /**
- * The lines a request is answered : the lines it asks, at most LOG_VIEW_LINES (the Logs page's
- * setting, 1000 by default), and LOG_VIEW_LINES when it asks none or no whole number of at
- * least 1. So no request can make the server read the whole day's file : that is the download.
+ * The lines a request is answered : those it asks, at most MAX_LOG_LINES, and LOG_LINES when it asks
+ * none or no whole number of at least 1.
  *
  * Args:
  *   asked (string|undefined): query.lines.
- *   limit (number): LOG_VIEW_LINES.
  *
  * Returns:
  *   number: the lines to read.
  */
-export function linesToRead(asked, limit) {
+export function linesToRead(asked) {
   const text = String(asked ?? '').trim();
   const n = /^\d+$/.test(text) ? Number(text) : 0;
-  return n >= 1 ? Math.min(n, limit) : limit;
+  return n >= 1 ? Math.min(n, MAX_LOG_LINES) : LOG_LINES;
 }
 
 /**
@@ -78,7 +86,7 @@ export function hourToRead(query, range) {
 }
 
 /**
- * The last lines of a day's log (Observability > Logs reads today's every 2 seconds, another day once).
+ * The last lines of a day's log, as text (the Server log page reads its entries, below).
  *
  * A day without a file is an empty log, not a failure : today's is only made by the first line
  * logged today (just after midnight, or on a quiet server, it is not there yet), and a day past
@@ -86,12 +94,11 @@ export function hourToRead(query, range) {
  * X-Log-Missing: true, so the page says there is no log for that day, and keeps following today's
  * until its lines come, where a 500 made it stop reading. The body stays the log's text, as it
  * always was, so a script reading it is not broken. Every answer names the day it read in
- * X-Log-Date : the page following today learns the server's today (its local date, which the
- * files are named after, may not be the browser's), and moves on with it at midnight.
+ * X-Log-Date : the server's today (its local date, which the files are named after, may not be the
+ * caller's).
  *
  * Args:
- *   req (object): the request ; query.lines, how many lines (LOG_VIEW_LINES by default, and at
- *     most) ; query.date, the day (YYYY-MM-DD, today by default) ; query.from and query.to, the
+ *   req (object): the request ; query.lines, how many lines (1000 by default, 10000 at most) ; query.date, the day (YYYY-MM-DD, today by default) ; query.from and query.to, the
  *     first and last day of several instead, their last lines as one log (X-Log-Date is then the
  *     newest day that has a file) ; query.hour, with the same day as both, only that hour of it
  *     (0 to 23).
@@ -106,8 +113,7 @@ const get = async function(req, res) {
     if ((!date && !range) || hour === null) {
       return res.status(400).json(RestResult.error(i18n.t(req, 'resources.invalidLogDate')));
     }
-    // the lines asked, at most the Logs page's setting (LOG_VIEW_LINES) ; none asked, that many
-    const lines = linesToRead(req.query.lines, logConfig.viewLines);
+    const lines = linesToRead(req.query.lines);
     // step 2 : its last lines ; no file for that day, an empty log said missing
     const days = range ? await Log.datesIn(range.from, range.to) : [date];
     const read = (day) => (hour === undefined ? Log.findAcross(lines, days) : linesOfHour(lines, day, hour));
@@ -163,8 +169,82 @@ const download = function(req, res) {
   }
 };
 
+/**
+ * What a request asks of the entries, checked before anything is read : the days (from, to), their
+ * hour, and the search, the levels and the order (lib/logEntries.js readQuery).
+ *
+ * Args:
+ *   req (object): the request.
+ *
+ * Returns:
+ *   object: { ask, days ({ from, to }), hour } ; { error }, the translated reason (a 400).
+ */
+function entriesAsked(req) {
+  const range = rangeToRead(req.query);
+  const hour = hourToRead(req.query, range);
+  if (range === null || hour === null) return { error: i18n.t(req, 'resources.invalidLogDate') };
+  const ask = readQuery(req.query);
+  if (!ask) return { error: i18n.t(req, 'resources.invalidLogOrder') };
+  return { ask, hour, days: { from: range?.from || '', to: range?.to || '' } };
+}
+
+/**
+ * A page of the log's entries, the newest first : the Server log page's table, over every day kept.
+ *
+ * Args:
+ *   req (object): the request ; query.from and query.to, the first and the last day, query.hour, an
+ *     hour of a single one ; query.search with levels, timezone and dateFormat ; query.hidden,
+ *     query.sort and query.dir ; query.until, where the list ends ; query.limit and query.offset.
+ *   res (object): the response ; 400 for a day, an hour or an order that is none.
+ */
+const entries = async function (req, res) {
+  try {
+    const { error, ask, days, hour } = entriesAsked(req);
+    if (error) return res.status(400).json(RestResult.error(error));
+    res.json(RestResult.single(await pageOf(ask, days, hour, req.query)));
+  } catch (err) {
+    res.status(500).json(RestResult.error(i18n.t(req, 'resources.failedGetLog'), helpers.getError(err)));
+  }
+};
+
+/**
+ * Every entry the search and the levels keep, in the order asked, as a CSV file.
+ *
+ * Args:
+ *   req (object): the request, as entries takes it ; limit and offset do not matter.
+ *   res (object): the response ; 400 as entries.
+ */
+const downloadEntries = async function (req, res) {
+  const start = () => {
+    res.status(200);
+    res.set('Content-Type', 'text/csv; charset=utf-8');
+    res.set('Content-Disposition', 'attachment; filename="server-log.csv"');
+    // the byte order mark makes Excel read it as UTF-8
+    res.write('\ufeff' + csvLine(CSV_COLUMNS));
+  };
+  try {
+    const { error, ask, days, hour } = entriesAsked(req);
+    if (error) return res.status(400).json(RestResult.error(error));
+    for await (const { time, level, message, request } of allOf(ask, days, hour)) {
+      // the header row with the first entry : an error before it is still a JSON 500
+      if (!res.headersSent) start();
+      // the client gone, the reading stops
+      if (!(await sendPart(res, csvLine([time, level, message, request])))) return;
+    }
+    if (!res.headersSent) start();
+    res.end();
+  } catch (err) {
+    if (!res.headersSent)
+      return res.status(500).json(RestResult.error(i18n.t(req, 'resources.failedGetLog'), helpers.getError(err)));
+    // half a file sent : cut it, so it is not taken for the whole
+    res.destroy(err);
+  }
+};
+
 export default {
   get,
+  entries,
+  downloadEntries,
   dates,
   download
 };

@@ -42,21 +42,22 @@ const store = useAppStore();
 // the runs of the period : again every minute at most
 const RUNS_MS = 60000;
 const runs = useInsight('/api/v2/system/form-runs', () => t('statisticsPage.failedLoad'), { readsDay: true });
-const { periodKey, keptDays, shownPeriod, day } = runs;
+const { periodKey, keptDays, shownPeriod, day, clock } = runs;
 const pickDay = (at) => (day.value = +at === +(day.value || 0) ? null : at);
 useClickAway(() => day.value, runs.clearPicks);
 // what the numbers and the last failures are of : the day picked in the chart (or the hour), else the period
 const period = computed(() => {
   const range = runs.dayRange.value;
   if (!range) return runs.period.value;
-  const today = periodAt('today', keptDays.value);
+  const now = clock();
+  const today = periodAt('today', keptDays.value, now);
   if (+range.from === +today.from && +range.to === +today.until) return today;
   return {
     key: 'day',
     from: range.from,
     until: range.to,
     days: 1,
-    current: range.to > new Date() && range.from <= new Date(),
+    current: range.to > now && range.from <= now,
   };
 });
 const {
@@ -221,7 +222,7 @@ const samePeriod = (path) =>
 const runsPage = computed(() => samePeriod('/observability/form-runs'));
 const failuresPage = computed(() => samePeriod('/observability/host-failures'));
 const parts = computed(() => outcomeParts(t));
-const bars = computed(() => countsIn(runs.data.value?.hours || [], OUTCOMES, shownPeriod.value));
+const bars = computed(() => countsIn(runs.data.value?.hours || [], OUTCOMES, shownPeriod.value, runs.wallOf));
 const byHour = computed(() => shownPeriod.value.days === 1);
 const runsTitle = computed(() => runs.titleOf(''));
 const figures = computed(() => {

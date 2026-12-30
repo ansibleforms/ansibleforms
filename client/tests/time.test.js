@@ -216,6 +216,22 @@ describe('Time.momentOf', () => {
   });
 });
 
+describe('Time.zoneOptions', () => {
+  test('starts with UTC, once, then the zones the browser knows', () => {
+    const values = Time.zoneOptions('UTC').map((o) => o.value);
+    expect(values[0]).toBe('UTC');
+    expect(values.filter((z) => z === 'UTC')).toHaveLength(1);
+    expect(values).toContain('Europe/Madrid');
+    expect(Time.zoneOptions('')[0]).toEqual({ value: 'UTC', label: 'UTC' });
+  });
+
+  test('offers a saved zone the browser does not list, so that it still shows', () => {
+    const values = Time.zoneOptions('Old/Zone').map((o) => o.value);
+    expect(values.slice(0, 2)).toEqual(['UTC', 'Old/Zone']);
+    expect(Time.zoneOptions('Europe/Madrid').filter((o) => o.value === 'Europe/Madrid')).toHaveLength(1);
+  });
+});
+
 describe('Time.wallText', () => {
   test('writes a moment on the clock of a zone, from the moment itself', () => {
     expect(Time.wallText('2026-10-15T09:00:00.000Z', 'Europe/Madrid')).toBe('2026-10-15 11:00');

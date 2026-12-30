@@ -14,6 +14,8 @@ process.env.DB_PASSWORD ||= "test";
 // what the database was asked, and the rows the streamed query gives
 let queries = [];
 let streamRows = [];
+// whether the streamed query was let go of : its connection is released then
+let released = false;
 let oldest = null;
 vi.mock("../src/models/db.model.js", () => ({
   default: {
@@ -25,13 +27,18 @@ vi.mock("../src/models/db.model.js", () => ({
     },
     stream: async function* (sql, vars) {
       queries.push({ sql, vars });
-      for (const row of streamRows) yield row;
+      try {
+        for (const row of streamRows) yield row;
+      } finally {
+        released = true;
+      }
     },
   },
 }));
 
 const { default: Audit, SORT_COLUMNS } = await import("../src/models/audit.model.js");
-const { default: controller, csvCell, downloadName, validInstant } = await import("../src/controllers/v2/audit.controller.js");
+const { default: controller, downloadName, validInstant } = await import("../src/controllers/v2/audit.controller.js");
+const { csvCell } = await import("../src/lib/csv.js");
 
 /**
  * A response that records its status, headers and what was written.
@@ -222,6 +229,31 @@ describe("GET /api/v2/audit/download", () => {
     expect(lines[1]).toBe('"2026-11-14T09:30:00.000Z","alice","credential.update","prod, ""main""","success","10.0.0.1","{""name"":""prod""}"');
     expect(lines[2]).toBe('"2026-11-14T08:00:00.000Z","","auth.login","","failure","",""');
     expect(res.ended).toBe(true);
+  });
+
+  test.each(["while its buffer is full", "between two entries"])("a client that leaves %s ends the reading, its connection released", async (when) => {
+    const row = { id: 1, created_at: new Date("2026-11-14T08:00:00Z"), actor: "ann", action: "auth.login", target: null, outcome: "success", ip: null, detail: null };
+    streamRows = [row, row, row];
+    released = false;
+    const res = response();
+    const written = res.write;
+    let writes = 0;
+    res.write = (chunk) => {
+      written(chunk);
+      // (the header row, then the first entry)
+      if (++writes < 2) return true;
+      const leave = () => {
+        res.destroyed = true;
+        res.emit("close");
+      };
+      if (when === "between two entries") return leave(), true;
+      setTimeout(leave, 5);
+      return false;
+    };
+    await controller.download({ query: {} }, res);
+    expect(writes).toBe(2);
+    expect(released).toBe(true);
+    expect(res.listenerCount("close") + res.listenerCount("drain")).toBe(0);
   });
 
   test("no entry is the header row alone", async () => {

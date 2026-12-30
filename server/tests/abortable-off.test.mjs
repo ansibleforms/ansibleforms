@@ -123,7 +123,7 @@ describe("marking the jobs", () => {
 
   test("the forms list keeps abortable: false, and the jobs list and the job's page are marked", () => {
     expect(read("src/models/form.model.js")).toMatch(/\.\.\.\(form\.abortable === false \? \{ abortable: false \} : \{\}\),/);
-    expect(read("src/models/job.model.js").match(/await Job\.markAbortable\(user, await mysql\.do\(query, /g)).toHaveLength(2);
+    expect(read("src/models/job.model.js").match(/await Job\.markAbortable\(user, rows\)/g)).toHaveLength(1);
     expect(read("src/controllers/v2/job.controller.js")).toMatch(/Job\.markAbortable\(user, \[restData\]\)/);
   });
 });

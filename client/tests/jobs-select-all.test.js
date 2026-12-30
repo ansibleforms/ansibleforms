@@ -12,12 +12,17 @@ const page = readFileSync(join(import.meta.dirname, '../src/pages/jobs.vue'), 'u
 
 describe('the jobs list selection', () => {
   it('selects every job of the list that can be deleted, or a paused one resumed, on all pages', () => {
-    expect(page).toMatch(/const allSelectable = computed\(\(\) => parentJobs\.value\.filter\(canSelect\)\)/);
+    // the server counts and lists them, over every job kept (server/src/models/job.model.js selectable)
+    expect(page).toMatch(/const selectableCount = list\.selectable;/);
     expect(page).toMatch(
       /function canSelect\(j\) \{\s*return canDelete\(j\) \|\| \(j\.status === 'paused' && canManage\(j\)\);/,
     );
+    // the search still being typed first ; an answer to another list (null) ticks nothing
     expect(page).toMatch(
-      /function selectAll\(\) \{\s*selected\.value = new Set\(allSelectable\.value\.map\(\(j\) => j\.id\)\);/,
+      /async function selectAll\(\) \{\s*try \{\s*applySearch\(\);\s*const jobs = await list\.readSelectable\(\);\s*if \(jobs\) selected\.value = new Map\(jobs\.map\(\(j\) => \[j\.id, j\]\)\);/,
+    );
+    expect(page).toMatch(
+      /function applySearch\(\) \{\s*clearTimeout\(searchTimer\);\s*searched\.value = search\.value\.trim\(\);/,
     );
   });
 
@@ -31,8 +36,8 @@ describe('the jobs list selection', () => {
   it('shows the count, Clear selection and Select all as the other tables', () => {
     expect(page).toContain("t('dataTable.selected', selected.size)");
     expect(page).toContain("t('dataTable.clearSelection')");
-    expect(page).toContain("t('dataTable.selectAll', { count: allSelectable.length })");
+    expect(page).toContain("t('dataTable.selectAll', { count: selectableCount })");
     // offered only while something is left to tick
-    expect(page).toContain('v-if="allSelectable.length && selected.size < allSelectable.length"');
+    expect(page).toContain('v-if="selectableCount && selected.size < selectableCount"');
   });
 });

@@ -1,4 +1,4 @@
-// The jobs list returns MAX_JOBS_LIST jobs at most, whatever ?records= asks.
+// GET /api/v2/job (scripts, a settings page's Jobs tab) returns MAX_JOBS_LIST jobs at most, whatever ?records= asks.
 import { describe, test, expect, vi } from "vitest";
 
 process.env.DB_HOST ||= "127.0.0.1";
@@ -20,9 +20,8 @@ async function list(records) {
 describe("the jobs list", () => {
   test("what the page asks, bounded", async () => {
     expect(await list("200")).toBe(200);
-    // none asked : JOBS_LIST_SIZE, within the bound
-    expect(await list(undefined)).toBeGreaterThan(0);
-    expect(await list(undefined)).toBeLessThanOrEqual(MAX_JOBS_LIST);
+    // none asked : the newest 1000
+    expect(await list(undefined)).toBe(1000);
     expect(await list("10000000")).toBe(MAX_JOBS_LIST);
     expect(await list("-5")).toBe(1);
   });

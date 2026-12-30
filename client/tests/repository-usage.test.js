@@ -106,10 +106,7 @@ describe('the usage types', () => {
       'registries',
       'databases',
       'runners',
-      'ssh',
       'notifications',
-      'chat_assistant',
-      'mcp',
       'syslog',
       'tracing',
     ]);
@@ -189,10 +186,7 @@ describe('a group box ticks every type of it that can be ticked', () => {
       'use_for_registries',
       'use_for_databases',
       'use_for_runners',
-      'use_for_ssh',
       'use_for_notifications',
-      'use_for_chat_assistant',
-      'use_for_mcp',
       'use_for_syslog',
       'use_for_tracing',
     ]);
@@ -204,8 +198,10 @@ describe('a group box ticks every type of it that can be ticked', () => {
   it('some of a group ticked : half ticked ; every type taken : the group box greyed', () => {
     const record = { id: 3, name: 'new', use_for_forms: true };
     expect(categoryState('designer', record, []).indeterminate).toBe(true);
-    // System : only General, which another repository has
-    const taken = [{ id: 9, name: 'cfg', use_for_general: 1 }];
+    // System : every type of it another repository has
+    const taken = [
+      { id: 9, name: 'cfg', use_for_general: 1, use_for_ssh: 1, use_for_chat_assistant: 1, use_for_mcp: 1 },
+    ];
     expect(categoryState('system', record, taken).disabled).toBe(true);
     setCategory('system', record, taken, true);
     expect(record.use_for_general).toBeUndefined();
@@ -296,7 +292,6 @@ describe('one question when a save turns several object types on or off', () => 
     const all = [
       'credentials',
       'repositories',
-      'ssh',
       'secret_stores',
       'registries',
       'databases',
@@ -304,8 +299,6 @@ describe('one question when a save turns several object types on or off', () => 
       'notifications',
       'syslog',
       'tracing',
-      'chat_assistant',
-      'mcp',
     ];
     expect(usageChanges(was, now)).toEqual({ on: all, off: [] });
     const answer = confirmUsageChange(t, 'ops', was, now);
@@ -713,11 +706,11 @@ describe('the header links : their own type, after Name', () => {
   });
 });
 
-describe('the MCP settings : one mcp: map, in Connections', () => {
-  it('between Chat assistant and Syslog, named as its menu item, applied with the independent types', () => {
+describe('the MCP settings : one mcp: map, in System', () => {
+  it('after Chat assistant, named as its menu item, applied with the independent types', () => {
     expect(USAGE_TYPES.find((u) => u.key === 'mcp')).toMatchObject({
       flag: 'use_for_mcp',
-      category: 'connections',
+      category: 'system',
       labelKey: 'sidebar.mcp',
       single: true,
       oneOnly: true,
@@ -749,11 +742,11 @@ describe('the MCP settings : one mcp: map, in Connections', () => {
   });
 });
 
-describe('the SSH key and known hosts : one ssh: map, in Connections', () => {
-  it('after Runners as in the menu, named as its menu item, read right after the repositories', async () => {
+describe('the SSH key and known hosts : one ssh: map, in System', () => {
+  it('in System as in the menu, named as its menu item, read right after the repositories', async () => {
     expect(USAGE_TYPES.find((u) => u.key === 'ssh')).toMatchObject({
       flag: 'use_for_ssh',
-      category: 'connections',
+      category: 'system',
       labelKey: 'sidebar.ssh',
       single: true,
       oneOnly: true,

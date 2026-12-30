@@ -5,6 +5,10 @@
 /*                                                  */
 /*  @props:                                         */
 /*      dataList: Array - List of items to paginate  */
+/*      total: Number - how many items there are, in */
+/*        the place of dataList when the server      */
+/*        pages them : the owner reads the page that */
+/*        change tells                               */
 /*      perPage: Number - Initial items per page      */
 /*        (default 10). Without a size the user      */
 /*        picked (a cookie), the largest size offered  */
@@ -16,12 +20,14 @@
 /*        outside (a page's address)                 */
 /*                                                  */
 /*  @emit:                                          */
-/*      change: Array - List of items to show        */
+/*      change: Array - List of items to show (none  */
+/*        with total), then { page, pageSize, pages } */
 /*                                                  */
 /****************************************************/
 
 import { watch, ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { measureFit, fitSize, nearestSize, PAGE_SIZES, rememberFittedSize } from '@/lib/tableFit';
+import { pageBoxes } from '@/lib/pageBoxes';
 import Helpers from '@/lib/Helpers';
 import { useI18n } from 'vue-i18n';
 
@@ -33,7 +39,8 @@ const emit = defineEmits(['change']);
 // PROPS
 
 const props = defineProps({
-  dataList: { type: Array },
+  dataList: { type: Array, default: () => [] },
+  total: { type: Number, default: null },
   perPage: { type: Number, default: 10 },
   buttonsShown: { type: Number },
   index: { type: Number },
@@ -79,59 +86,40 @@ function change() {
   // Skipping here is safe because the clamp watcher calls setPage(), which emits
   // again with a valid page. Checked explicitly rather than relying on the two
   // watchers' registration order.
-  if (pages.value.length && page.value > pages.value.length) return;
+  if (pageCount.value && page.value > pageCount.value) return;
   // Second argument: what the pager currently IS. A listener cannot work the page
   // size out from the slice alone - a short slice means either "the last page" or
   // "the user picked a smaller size", and audit.vue guessed wrong, so choosing a
   // SMALLER rows-per-page did nothing at all. Existing listeners that take only the
   // slice are unaffected.
-  emit('change', displayedItems.value, { page: page.value, pageSize: pageSize.value, pages: pages.value.length });
+  emit('change', displayedItems.value, { page: page.value, pageSize: pageSize.value, pages: pageCount.value });
 }
 
 // COMPUTED
 
-const displayedItems = computed(() => {
-  return paginate(props.dataList);
-});
+// how many items there are, and the pages they take : an empty list still has one (empty) page, so
+// the pager shows an active "1"
+const count = computed(() => props.total ?? props.dataList.length);
+const pageCount = computed(() => Math.max(1, Math.ceil(count.value / pageSize.value)));
 
-const displayedPages = computed(() => {
-  var result;
-  let from = page.value - 1;
-  if (from == 0) from = 1;
-  let to = page.value + props.buttonsShown;
-  if (page.value >= pages.value.length - props.buttonsShown) {
-    from = pages.value.length - props.buttonsShown - 1;
-  }
-  if (to - from != props.buttonsShown) to = props.buttonsShown + from;
+const displayedItems = computed(() => (props.total === null ? paginate(props.dataList) : []));
 
-  if (props.buttonsShown >= pages.value.length) {
-    result = pages.value;
-  } else {
-    result = pages.value.slice(from, to);
-  }
-  return result;
-});
+const displayedPages = computed(() => pageBoxes(page.value, pageCount.value, props.buttonsShown));
 
 const showFirstPage = computed(() => {
-  return pages.value.length > 0 && !displayedPages.value.includes(1);
+  return pageCount.value > 0 && !displayedPages.value.includes(1);
 });
 
 const showLastPage = computed(() => {
-  return pages.value.length > 1 && !displayedPages.value.includes(pages.value.length);
+  return pageCount.value > 1 && !displayedPages.value.includes(pageCount.value);
 });
 
 const showFirstEllipsis = computed(() => {
-  return page.value > 2 && pages.value.length >= 2 && !displayedPages.value.includes(2);
+  return page.value > 2 && pageCount.value >= 2 && !displayedPages.value.includes(2);
 });
 
 const showLastEllipsis = computed(() => {
-  return !displayedPages.value.includes(pages.value.length - 1) && page.value < pages.value.length - 1;
-});
-
-const pages = computed(() => {
-  // an empty list still has one (empty) page, so the pager shows an active "1"
-  let numberOfPages = Math.max(1, Math.ceil(props.dataList.length / pageSize.value));
-  return Array.from(Array(numberOfPages), (_, x) => x + 1);
+  return !displayedPages.value.includes(pageCount.value - 1) && page.value < pageCount.value - 1;
 });
 
 const pageByIndex = computed(() => {
@@ -140,7 +128,7 @@ const pageByIndex = computed(() => {
   let target = Math.floor(x + 1);
   // clamp defensively: a stale/inconsistent index must never resolve to a
   // page outside the valid range (which would render an empty slice)
-  return Math.min(Math.max(target, 1), pages.value.length);
+  return Math.min(Math.max(target, 1), pageCount.value);
 });
 
 // WATCHERS
@@ -148,14 +136,18 @@ const pageByIndex = computed(() => {
 watch(displayedItems, () => {
   change();
 });
+// paged by the server : another size is another page to read
+watch(pageSize, () => {
+  if (props.total !== null) change();
+});
 
 // keep `page` inside the valid range whenever the page count shrinks:
 // raising perPage, deleting the last rows of the last page or a filter that
-// narrows the list would otherwise leave `page` beyond `pages.length` and
+// narrows the list would otherwise leave `page` beyond the last one and
 // paginate() would slice past the end, rendering an empty table
-watch(pages, (list) => {
-  if (page.value > list.length) {
-    setPage(list.length);
+watch(pageCount, (last) => {
+  if (page.value > last) {
+    setPage(last);
   } else if (page.value < 1) {
     setPage(1);
   }
@@ -212,7 +204,7 @@ onMounted(() => {
       fitting.value = false;
     }
   }
-  setPage(props.currentPage > 0 ? Math.min(props.currentPage, pages.value.length) : pageByIndex.value);
+  setPage(props.currentPage > 0 ? Math.min(props.currentPage, pageCount.value) : pageByIndex.value);
   fitToScreen();
   window.addEventListener('resize', onResize);
 });
@@ -225,7 +217,7 @@ onBeforeUnmount(() => {
 
 // the list arriving (it was empty while loading) : its rows to measure now
 watch(
-  () => props.dataList?.length > 0,
+  () => count.value > 0,
   (has) => {
     if (has) fitToScreen();
   },
@@ -235,7 +227,7 @@ watch(
 watch(
   () => props.currentPage,
   (p) => {
-    if (p > 0 && p !== page.value) setPage(Math.min(p, pages.value.length));
+    if (p > 0 && p !== page.value) setPage(Math.min(p, pageCount.value));
   },
 );
 </script>
@@ -273,16 +265,16 @@ watch(
       <li class="page-item" v-if="showLastEllipsis">
         <span class="page-link">&hellip;</span>
       </li>
-      <li role="button" class="page-item" :class="{ active: page == pages.length }">
+      <li role="button" class="page-item" :class="{ active: page == pageCount }">
         <a
           class="page-link"
           v-if="showLastPage"
-          @click="setPage(pages.length)"
-          :aria-label="t('common.goToPage', { n: pages.length })"
-          >{{ pages.length }}</a
+          @click="setPage(pageCount)"
+          :aria-label="t('common.goToPage', { n: pageCount })"
+          >{{ pageCount }}</a
         >
       </li>
-      <li :role="page >= pages.length ? null : 'button'" class="page-item" :class="{ disabled: page >= pages.length }">
+      <li :role="page >= pageCount ? null : 'button'" class="page-item" :class="{ disabled: page >= pageCount }">
         <a class="page-link" @click="setPage(page + 1)"
           >{{ t('common.next') }}<FaIcon icon="angles-right" class="af-pager-arrow ms-1"
         /></a>

@@ -8,14 +8,10 @@
 /*  (the header's Jobs link covers them all).                     */
 /*                                                                */
 /*  @props:                                                       */
-/*      jobs: Array - the jobs list's own jobs, for the counts.   */
-/*            Given, this is the jobs list's menu : a status      */
-/*            filters the list in place (select). Left out, the   */
-/*            menu loads the jobs for its counts once, and a      */
+/*      inPlace: Boolean - the jobs list's own menu : a status    */
+/*            filters the list in place (select). Without it, a   */
 /*            status opens the jobs list on it.                   */
 /*      status: String - the status the list is filtered on       */
-/*      loaded: Boolean - the jobs list's jobs are loaded (until  */
-/*              then the counts of last time)                     */
 /*                                                                */
 /*  @emits:                                                       */
 /*      select: a status was picked (null : every job)            */
@@ -28,13 +24,13 @@
 
 import { useI18n } from 'vue-i18n';
 import { jobsPath } from '@/lib/jobsPath';
-import { ref, computed, watch, onMounted } from 'vue';
+import { computed, watch, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import axios from 'axios';
 import { useAppStore } from '@/stores/app';
 import { mayOpen } from '@/lib/routePermission';
 import {
-  lastJobs as lastJobsRef,
+  jobCounts as jobCountsRef,
+  loadJobCounts,
   futureCounts as futureCountsRef,
   loadFutureCounts as readFutureCounts,
 } from '@/lib/jobsMenuCounts';
@@ -43,10 +39,8 @@ import { useLiveEvent } from '@/composables/useLiveEvent';
 // PROPS
 
 const props = defineProps({
-  jobs: { type: Array, default: null },
+  inPlace: { type: Boolean, default: false },
   status: { type: String, default: null },
-  // the jobs list's jobs are loaded : until then the menu counts the jobs it counted last
-  loaded: { type: Boolean, default: true },
 });
 const emit = defineEmits(['select']);
 
@@ -61,25 +55,11 @@ const can = (permission) => !!store.profile?.options?.[permission];
 
 // DATA
 
-// the jobs for the counts when the page is not the jobs list (scheduled, stored jobs)
-const ownJobs = ref([]);
-const ownLoaded = ref(false);
-// the jobs counted last in this tab (lib/menuMemory.js) : the counts while the page's own jobs
-// load, instead of zeros then the numbers
-const lastJobs = lastJobsRef();
-const pageJobs = computed(() => props.jobs ?? ownJobs.value);
-const ready = computed(() => (props.jobs !== null ? props.loaded : ownLoaded.value));
-const countedJobs = computed(() => (ready.value ? pageJobs.value : (lastJobs.value ?? pageJobs.value)));
-// the counts known : the page's jobs read, or those counted last in this tab ; until then a grey
-// pill in place of each count (a 0 would be false)
-const countsKnown = computed(() => ready.value || lastJobs.value != null);
-watch(
-  [ready, pageJobs],
-  () => {
-    if (ready.value) lastJobs.value = pageJobs.value;
-  },
-  { immediate: true },
-);
+// how many jobs there are of each status, as the database counts them : those read last in this tab
+// (lib/jobsMenuCounts.js) while they are read again ; until read a grey pill in place of each count
+// (a 0 would be false)
+const jobCounts = jobCountsRef();
+const countsKnown = computed(() => jobCounts.value != null);
 
 // the future jobs' counts : the schedules and the stored jobs the user may see, and the app's own
 // maintenance tasks for an admin (undefined until read : a grey pill ; null when they could not be
@@ -109,11 +89,9 @@ const MENU_STATUSES = {
 
 // COMPUTED
 
-const isJobsList = computed(() => props.jobs !== null);
-
 // on the jobs list a status filters in place ; elsewhere it opens the jobs list on it
 function pick(status) {
-  if (isJobsList.value) emit('select', status);
+  if (props.inPlace) emit('select', status);
   else router.push(jobsPath(status));
 }
 
@@ -128,8 +106,7 @@ const badgesShown = computed(() => (!can('showJobs') || countsKnown.value) && fu
 const sections = computed(() => {
   const sections = [];
   if (can('showJobs')) {
-    const all = countedJobs.value.filter((x) => !x.parent_id);
-    const count = (status) => all.filter((x) => x.status === status).length;
+    const count = (status) => jobCounts.value?.[status] || 0;
     const items = (list) =>
       list.map((m) => ({
         title: m.label(),
@@ -139,7 +116,7 @@ const sections = computed(() => {
         // what is going on now (running, paused, waiting for an approval) : its count stands out, in
         // orange, while there is any
         badgeAlert: badgesShown.value && ['running', 'paused', 'approve'].includes(m.status) && count(m.status) > 0,
-        active: isJobsList.value && props.status === m.status,
+        active: props.inPlace && props.status === m.status,
         action: () => pick(m.status),
       }));
     // in time's order : the past, the present, then the future below
@@ -178,17 +155,11 @@ const sections = computed(() => {
 
 // METHODS
 
-async function loadCounts() {
-  if (isJobsList.value || !can('showJobs')) return;
-  try {
-    const result = await axios.get('/api/v2/job');
-    ownJobs.value = result.data?.records || [];
-  } catch (err) {
-    // the counts are a hint : without them the menu still works
-    ownJobs.value = [];
-  } finally {
-    ownLoaded.value = true;
-  }
+/**
+ * Reads the jobs' counts again, for a user who may see them.
+ */
+function loadCounts() {
+  if (can('showJobs')) loadJobCounts();
 }
 
 /**

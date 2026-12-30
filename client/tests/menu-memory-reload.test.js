@@ -22,7 +22,8 @@ vi.mock('axios', () => ({
   default: {
     get: async (url) => {
       gets.push(url);
-      return { data: { records: [{ status: 'failed' }], count: 2 } };
+      if (url === '/api/v2/job/counts') return { data: { failed: 3 } };
+      return { data: { records: [], count: 2 } };
     },
   },
 }));
@@ -103,7 +104,7 @@ describe('every left menu has its copy', () => {
       'designerCounts',
       'forms',
       'healthChecks',
-      'jobs',
+      'jobCounts',
       'jobsFuture',
       'pageShapes',
       'pageSizes',
@@ -120,16 +121,6 @@ describe('every left menu has its copy', () => {
     expect(recordButtons('credentials', 2)).toEqual(['delete', 'save']);
   });
 
-  it('keeps of the jobs only the top jobs statuses', async () => {
-    const { packJobs } = await load();
-    const jobs = [
-      { id: 1, status: 'success', extravars: 'x' },
-      { id: 2, status: 'failed', parent_id: 1 },
-    ];
-    expect(packJobs(jobs)).toEqual([{ status: 'success' }]);
-    expect(packJobs(null)).toBeNull();
-  });
-
   it('keeps counts only once every one is known', async () => {
     const { packCounts } = await load();
     expect(packCounts({ schedules: 1, stored: undefined })).toBeNull();
@@ -138,17 +129,17 @@ describe('every left menu has its copy', () => {
 
   it('draws the jobs counts at once after a reload, then reads them again', async () => {
     let memory = await load();
-    memory.remembered('jobs', null).value = [{ status: 'success' }];
+    memory.remembered('jobCounts', null).value = { success: 5 };
     memory.remembered('jobsFuture', {}).value = { schedules: 4, stored: 1, system: 3 };
     await nextTick();
     memory = await load();
-    expect(memory.remembered('jobs', null).value).toEqual([{ status: 'success' }]);
+    expect(memory.remembered('jobCounts', null).value).toEqual({ success: 5 });
     expect(memory.remembered('jobsFuture', {}).value).toEqual({ schedules: 4, stored: 1, system: 3 });
     const { preloadJobsMenu } = await import('../src/lib/jobsMenuCounts.js');
     await preloadJobsMenu({ showJobs: true });
-    expect(gets).toContain('/api/v2/job');
+    expect(gets).toContain('/api/v2/job/counts');
     expect(gets).toContain('/api/v2/schedule/');
-    expect(memory.remembered('jobs', null).value).toEqual([{ status: 'failed' }]);
+    expect(memory.remembered('jobCounts', null).value).toEqual({ failed: 3 });
     expect(memory.remembered('jobsFuture', {}).value.schedules).toBe(2);
   });
 

@@ -14,25 +14,31 @@
 // each page's tabs, by its word in the address : key, label (its translation key) and icon
 // ------------------------------------------------------------------
 const TABS = {
-  // Settings > General and Security : the server's environment variables, by group (AppEnvSettings ;
+  // Settings > General, Jobs and Security : the server's environment variables, by group (AppEnvSettings ;
   // which are in each, config/envGroups.js)
   general: [
-    { key: 'server', label: 'settings.settingsPage.envGroupServer', icon: 'globe' },
+    { key: 'server', label: 'settings.settingsPage.envGroupServer', icon: 'server' },
     { key: 'database', label: 'settings.settingsPage.envGroupDatabase', icon: 'database' },
-    { key: 'retention', label: 'settings.settingsPage.envGroupRetention', icon: 'clock-rotate-left' },
+    { key: 'folders', label: 'settings.settingsPage.envGroupFolders', icon: 'folder-open' },
+    { key: 'retention', label: 'settings.settingsPage.envGroupRetention', icon: 'calendar-days' },
     { key: 'backups', label: 'settings.settingsPage.envGroupBackups', icon: 'box-archive' },
-    { key: 'jobs', label: 'settings.settingsPage.envGroupJobs', icon: 'fac,ansible' },
     { key: 'git', label: 'settings.settingsPage.envGroupGit', icon: 'fab,git' },
     { key: 'ytt', label: 'settings.settingsPage.envGroupYtt', icon: 'code' },
     { key: 'logging', label: 'settings.settingsPage.envGroupLogging', icon: 'file-alt' },
   ],
+  jobs: [
+    { key: 'launch', label: 'settings.settingsPage.envGroupLaunch', icon: 'play' },
+    { key: 'output', label: 'settings.settingsPage.envGroupOutput', icon: 'terminal' },
+    { key: 'limits', label: 'settings.settingsPage.envGroupLimits', icon: 'gauge' },
+    { key: 'uploads', label: 'settings.settingsPage.envGroupUploads', icon: 'upload' },
+    { key: 'awx', label: 'settings.settingsPage.envGroupAwx', icon: 'rocket' },
+  ],
   security: [
     { key: 'sign-in', label: 'settings.settingsPage.envGroupSignIn', icon: 'right-to-bracket' },
-    { key: 'sessions', label: 'settings.settingsPage.envGroupSessions', icon: 'hourglass-half' },
-    { key: 'web', label: 'settings.settingsPage.envGroupWeb', icon: 'globe' },
+    { key: 'tokens', label: 'settings.settingsPage.envGroupTokens', icon: 'hourglass-half' },
+    { key: 'https', label: 'settings.settingsPage.envGroupHttps', icon: 'lock' },
+    { key: 'headers', label: 'settings.settingsPage.envGroupHeaders', icon: 'list' },
     { key: 'expressions', label: 'settings.settingsPage.envGroupExpressions', icon: 'code' },
-    { key: 'launches', label: 'settings.settingsPage.envGroupLaunches', icon: 'play' },
-    { key: 'secrets', label: 'settings.settingsPage.envGroupSecrets', icon: 'key' },
   ],
   status: [
     { key: 'checks', label: 'health.sectionChecks', icon: 'list-check' },
@@ -127,6 +133,20 @@ const SORTED_AFTER_FIRST = ['defaults'];
  */
 export function hasSettingsTabs(page) {
   return page in TABS;
+}
+
+/**
+ * Whether a settings page has a tab.
+ *
+ * Args:
+ *   page (string): the page's word in the address (general, chat ...).
+ *   key (string): the tab's.
+ *
+ * Returns:
+ *   boolean: true when it has.
+ */
+export function settingsTabExists(page, key) {
+  return (TABS[page] || []).some((tab) => tab.key === key);
 }
 
 /**

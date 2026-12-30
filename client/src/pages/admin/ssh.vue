@@ -1,7 +1,7 @@
 <script setup>
 /******************************************************************/
 /*                                                                */
-/*  Settings > Connections > SSH, in two tabs, the tab kept in    */
+/*  Settings > System > SSH, in two tabs, the tab kept in         */
 /*  the url : the app's own ssh, its ~/.ssh                       */
 /*  Key         - the key pair the app connects with (git over    */
 /*                ssh : a repository at git@host:org/repo.git)    */
@@ -79,7 +79,14 @@ onMounted(async () => {
       </template>
     </AppAdminMulti>
     <!-- KEY : the key pair ; the form draws the same tabs, and the search box of the settings pages -->
-    <AppAdminSingle v-else-if="authenticated" :apiVersion="2" :settings="settings.ssh" :tabs="tabs" searchable>
+    <AppAdminSingle
+      v-else-if="authenticated"
+      :apiVersion="2"
+      :settings="settings.ssh"
+      :tabs="tabs"
+      :otherTabs="['known-hosts']"
+      searchable
+    >
     </AppAdminSingle>
   </AppSettingsPage>
 </template>

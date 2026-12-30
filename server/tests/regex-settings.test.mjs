@@ -11,6 +11,7 @@
 // The mask is the interesting half: its failure mode must be to keep MASKING. Dropping the
 // pattern would write the credentials it exists to hide into the log, which is worse than
 // the crash it replaced - so the fallback is the documented default, never "no pattern".
+import fs from "fs";
 import { test, describe, expect, beforeEach, afterAll, vi } from "vitest";
 
 process.env.DB_HOST ||= "127.0.0.1";
@@ -117,5 +118,41 @@ describe("and the settings page refuses it in the first place", () => {
   test("a variable that is not documented as a regex is not regex-checked", () => {
     // '[' is a fine value for a path or a label
     expect(EnvSettings.validate("BACKUP_PATH", "/data/[weird", { type: "string", allowed: "a valid directory path" })).toBeNull();
+  });
+});
+
+describe("the documented default of REGEX_FILTER_JOB_OUTPUT", () => {
+  test("hides the tasks with the word low, tagged [low] or not, never allow", () => {
+    const before = appConfig.filterJobOutputRegex;
+    const doc = /name: REGEX_FILTER_JOB_OUTPUT[^]*?default: (".*")/.exec(fs.readFileSync(new URL("../help.yaml", import.meta.url), "utf8"));
+    const format = (name) => JSON.stringify(Helpers.formatOutput([{ output: `TASK [${name}] ****\nok: [host1]`, output_type: "stdout" }], false));
+    const hidden = (name) => {
+      appConfig.filterJobOutputRegex = "zzz";
+      const shown = format(name);
+      appConfig.filterJobOutputRegex = JSON.parse(doc[1]);
+      return format(name) !== shown;
+    };
+    try {
+      expect(["[low] Read a value", "Allow the port", "Follow the log"].map(hidden)).toEqual([true, false, false]);
+    } finally {
+      appConfig.filterJobOutputRegex = before;
+    }
+  });
+});
+
+describe("REGEX_FILTER_JOB_OUTPUT reads the task's line, not the markup put around it", () => {
+  test("a word of the markup hides nothing, one of the task's name does", () => {
+    const before = appConfig.filterJobOutputRegex;
+    const records = [{ output: "TASK [Install the web server] ****\nok: [host1]", output_type: "stdout" }];
+    try {
+      appConfig.filterJobOutputRegex = "zzz";
+      const shown = JSON.stringify(Helpers.formatOutput(records, false));
+      appConfig.filterJobOutputRegex = "bold|span";
+      expect(JSON.stringify(Helpers.formatOutput(records, false))).toBe(shown);
+      appConfig.filterJobOutputRegex = "web server";
+      expect(JSON.stringify(Helpers.formatOutput(records, false))).not.toBe(shown);
+    } finally {
+      appConfig.filterJobOutputRegex = before;
+    }
   });
 });

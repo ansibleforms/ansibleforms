@@ -18,9 +18,8 @@ import path from "path";
 import crypto from "crypto";
 import * as tar from "tar";
 import logger from "../../lib/logger.js";
+import { FETCH_TIMEOUT_MS } from "./protocol.js";
 
-// how long the controller may take to send a bundle
-const FETCH_TIMEOUT_MS = 10 * 60 * 1000;
 // a bundle's name : its hash, then the packed suffix
 const HASH = /^[a-f0-9]{64}$/;
 const SUFFIX = ".tar.gz";
@@ -48,7 +47,7 @@ export class FileCache {
     this.dir = dir;
     this.maxBytes = Math.max(0, Number(maxBytes) || 0);
     this.jobsDir = path.join(dir, JOBS, String(owner).replace(/[^A-Za-z0-9._-]/g, "_") || "rte");
-    // hash -> { promise, resolve, reject, file, stream, hasher, timer } : a bundle being received
+    // hash -> { id, promise, resolve, reject, file, stream, hasher, timer } : a bundle being received
     this.pending = new Map();
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     this._prune();
@@ -105,8 +104,8 @@ export class FileCache {
    *
    * Args:
    *   hash (string): its hash.
-   *   ask (function): (hash) => boolean : asks the controller (a fetch message) ; false when the socket
-   *     is not open.
+   *   ask (function): (hash, id) => boolean : asks the controller (a fetch message, with the
+   *     transfer's id) ; false when the socket is not open.
    *
    * Returns:
    *   Promise<string>: the file.
@@ -122,7 +121,8 @@ export class FileCache {
       return file;
     }
     if (this.pending.has(hash)) return this.pending.get(hash).promise;
-    const entry = {};
+    // its id : a chunk still coming of a transfer given up is told from this one's (deliver)
+    const entry = { id: crypto.randomBytes(8).toString("hex") };
     entry.promise = new Promise((resolve, reject) => {
       entry.resolve = resolve;
       entry.reject = reject;
@@ -136,7 +136,7 @@ export class FileCache {
     entry.timer = setTimeout(() => this._fail(hash, new Error(`the files ${hash.slice(0, 12)} did not arrive within ${FETCH_TIMEOUT_MS / 60000} minutes`)), FETCH_TIMEOUT_MS);
     entry.timer.unref?.();
     this.pending.set(hash, entry);
-    if (!ask(hash)) this._fail(hash, new Error("not connected to the controller: the job's files cannot be fetched"));
+    if (!ask(hash, entry.id)) this._fail(hash, new Error("not connected to the controller: the job's files cannot be fetched"));
     return entry.promise;
   }
 
@@ -226,14 +226,16 @@ export class FileCache {
   }
 
   /**
-   * A chunk of a bundle from the controller.
+   * A chunk of a bundle from the controller. One of an earlier transfer of the same bundle, given
+   * up here while the controller was still sending it, is dropped : mixed into the new file, it
+   * would fail as damaged. An older controller says no id : its chunks are taken as they come.
    *
    * Args:
-   *   msg (object): { hash, data (base64), last, sha256 (with the last), error }.
+   *   msg (object): { hash, id, data (base64), last, sha256 (with the last), error }.
    */
   deliver(msg) {
     const entry = this.pending.get(msg.hash);
-    if (!entry) return;
+    if (!entry || (msg.id !== undefined && msg.id !== entry.id)) return;
     if (msg.error) return this._fail(msg.hash, new Error(`the controller could not send the job's files: ${msg.error}`));
     if (msg.data) {
       const buf = Buffer.from(msg.data, "base64");
