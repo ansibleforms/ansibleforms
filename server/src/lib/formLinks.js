@@ -72,7 +72,7 @@ const CREDENTIAL_ARGS = {
   fnParseHtmlWithRegex: [3],
 };
 
-// the app's own database, as a query field may name it : no credential of Connections > Credentials
+// the app's own database, as a query field may name it : no credential of Access > Credentials
 const SELF = '__self__';
 
 /**

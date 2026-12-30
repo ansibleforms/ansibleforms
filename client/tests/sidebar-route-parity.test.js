@@ -56,14 +56,19 @@ describe('the routes declare who may see a page', () => {
   it('a link shows to a user with its option only', () => {
     expect(mayOpen('/settings/users', { showSettings: true })).toBe(true);
     expect(mayOpen('/settings/users', { showJobs: true })).toBe(false);
-    // Settings > Access on its own : all of it but LDAP and SSO, whose settings say who signs in
+    // Settings > Access on its own : all of it but LDAP and SSO, whose settings say who signs in,
+    // and Credentials, open to who sets the connections (they name them)
     const access = settingsMenu((k) => k).find((x) => x.items.some((i) => i.link === '/settings/users'));
     const opened = settingsMenu((k) => k)
       .flatMap((x) => x.items.map((i) => i.link))
       .filter((link) => mayOpen(link, { showAccessSettings: true }));
     expect(opened).toEqual(
-      access.items.map((i) => i.link).filter((l) => !['/settings/ldap', '/settings/sso'].includes(l)),
+      access.items
+        .map((i) => i.link)
+        .filter((l) => !['/settings/ldap', '/settings/sso', '/settings/credentials'].includes(l)),
     );
+    expect(access.items.at(-1).link).toBe('/settings/credentials');
+    expect(mayOpen('/settings/credentials', { showConnectionsSettings: true })).toBe(true);
     expect(mayOpen('/settings/backups', { showSettings: true })).toBe(false);
     expect(mayOpen('/profile', {})).toBe(true);
   });

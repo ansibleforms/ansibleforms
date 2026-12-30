@@ -16286,7 +16286,7 @@
           },
           "credential": {
             "type": "string",
-            "description": "a credential of Connections > Credentials to bind with instead of bind_user_dn and bind_user_pw"
+            "description": "a credential of Access > Credentials to bind with instead of bind_user_dn and bind_user_pw"
           },
           "search_base": {
             "type": "string"
@@ -16461,7 +16461,7 @@
           "tenant_id": { "type": "string", "description": "Entra ID tenant ID. Deprecated since 7.3 : the tenant of its entraid credential, used only while it has no credential.", "example": "12345678-1234-1234-1234-123456789abc" },
           "client_id": { "type": "string", "description": "OAuth2 client ID (required unless credential is set).", "example": "my-client-id" },
           "client_secret": { "type": "string", "description": "OAuth2 client secret (required unless credential is set). Use '**********' to preserve existing secret when updating.", "example": "my-client-secret" },
-          "credential": { "type": "string", "description": "A credential of Connections > Credentials to sign in as instead: its user is the client ID, its password the client secret.", "example": "contoso-sso-app" },
+          "credential": { "type": "string", "description": "A credential of Access > Credentials to sign in as instead: its user is the client ID, its password the client secret.", "example": "contoso-sso-app" },
           "enable": { "type": "integer", "description": "Enable this provider (1 = enabled, 0 = disabled). Only one provider of each sign-in type can be enabled ; several jwt providers can.", "example": 1 },
           "groupfilter": { "type": "string", "description": "Optional group filter.", "example": "" },
           "audience": { "type": "string", "description": "A jwt provider's audience: the tokens' aud claim must hold it (several separated by commas).", "example": "ansibleforms" },

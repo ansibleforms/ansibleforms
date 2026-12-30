@@ -33,13 +33,12 @@ const registries = all.registries;
 // the menu and the header search
 // ------------------------------------------------------------------
 describe('the Registries entry', () => {
-  it('is in Connections : Repositories, Registries, Credentials, Secret stores, Databases, Runners', () => {
+  it('is in Connections : Repositories, Registries, Secret stores, Databases, Runners', () => {
     const connections = settingsMenu(t).find((s) => s.title === 'sidebar.sections.connections');
     const links = connections.items.map((i) => i.link);
-    expect(links.slice(0, 6)).toEqual([
+    expect(links.slice(0, 5)).toEqual([
       '/settings/repositories',
       REGISTRIES_PATH,
-      '/settings/credentials',
       '/settings/secret-stores',
       '/settings/databases',
       '/settings/runners',
@@ -53,10 +52,10 @@ describe('the Registries entry', () => {
     expect(entry).toMatchObject({ title: 'sidebar.registries', icon: 'warehouse' });
   });
 
-  it('is found by the header search, between Repositories and Credentials', () => {
+  it('is found by the header search, between Repositories and Secret stores', () => {
     const links = searchPages(t, { showConnectionsSettings: true }).map((p) => p.link);
     expect(links.indexOf(REGISTRIES_PATH)).toBe(links.indexOf('/settings/repositories') + 1);
-    expect(links.indexOf(REGISTRIES_PATH)).toBe(links.indexOf('/settings/credentials') - 1);
+    expect(links.indexOf(REGISTRIES_PATH)).toBe(links.indexOf('/settings/secret-stores') - 1);
   });
 });
 

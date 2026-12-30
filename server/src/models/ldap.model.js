@@ -26,7 +26,7 @@ var Ldap=function(ldap){
     this.cert = ldap.cert;
     this.ca_bundle = ldap.ca_bundle;
     this.bind_user_dn = ldap.bind_user_dn;
-    // a credential of Connections > Credentials to bind with instead (Ldap.bindAccount)
+    // a credential of Access > Credentials to bind with instead (Ldap.bindAccount)
     if (ldap.credential !== undefined) this.credential = ldap.credential || "";
     // Handle bind_user_pw: undefined = don't update, "" = clear password, "value" = encrypt
     if (ldap.bind_user_pw !== undefined) {
@@ -105,7 +105,7 @@ function decrypted(row) {
 }
 
 /**
- * Checks the credential a directory names : one of Connections > Credentials, of type ldap. Its
+ * Checks the credential a directory names : one of Access > Credentials, of type ldap. Its
  * servers and bind account are where the directory connects and as whom, so a credential of
  * another kind (a runner's token, a database login) is never handed to an LDAP server - not by a
  * save, not by a test (controllers/v2/ldapDirectory.controller.js check).
@@ -441,7 +441,7 @@ Ldap.withConnection = async function (cfg) {
 };
 
 /**
- * The account a directory binds with : the credential it names (Connections > Credentials, read
+ * The account a directory binds with : the credential it names (Access > Credentials, read
  * from its secret store when it has one), else its own bind user and password.
  *
  * Args:

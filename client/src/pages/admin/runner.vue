@@ -422,7 +422,7 @@ async function save() {
     type: e.kind === 'rte' || PROJECT_RUNNER_KINDS.includes(e.kind) ? e.kind : 'awx',
     project: PROJECT_RUNNER_KINDS.includes(e.kind) ? String(e.project || '').trim() : null,
     flavour: ['aap', 'ascender'].includes(e.kind) ? e.kind : null,
-    // as whom : a credential of Connections > Credentials
+    // as whom : a credential of Access > Credentials
     credential: e.credential || null,
     // an RTE's mode ; none for the other kinds
     rte_mode: e.kind === 'rte' ? e.rte_mode || 'outbound' : null,

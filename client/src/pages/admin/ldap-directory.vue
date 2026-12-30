@@ -7,7 +7,7 @@
 /*    Details  its name (the default directory keeps its own),    */
 /*             and on or off                                      */
 /*    Credentials  where it connects and as whom : an ldap        */
-/*             credential of Connections > Credentials (its       */
+/*             credential of Access > Credentials (its       */
 /*             servers, the next one when one cannot be reached,  */
 /*             TLS, and the bind account)                         */
 /*    Users    where the users are, their attributes, and the     */

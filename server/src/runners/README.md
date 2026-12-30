@@ -70,7 +70,7 @@ same `rte_mode`, so the controller knows whether to wait for a call or to dial.
 | `database` (deprecated) | nobody: both sides read and write the database | 7.0 to 7.2 setups, until they move | the controller's `DB_*`, `ENCRYPTION_SECRET` to register itself |
 
 Whoever dialed, the socket carries the same messages. In both socket modes a runner signs in
-with an RTE credential (Connections > Credentials, `credential_type: rte`): its password is
+with an RTE credential (Access > Credentials, `credential_type: rte`): its password is
 the RTE's `RTE_TOKEN`, its url the inbound RTE's address.
 
 ## Code map
@@ -281,7 +281,7 @@ runner the config seed declares in database mode stays refused until the seed sa
 | Side | Where | How |
 |---|---|---|
 | RTE | the environment variable `RTE_TOKEN` of the RTE | `-e RTE_TOKEN=...`, a compose `environment:` entry, a Kubernetes secret, or the installer's `rte.env` / `.env`. The RTE refuses to start without one of at least 16 characters. |
-| App | the password of the runner's RTE credential (Connections > Credentials) | written when the RTE joins with a join token, typed on the Credentials page, or `password: ${SOME_ENV}` in the config seed's credentials. Stored encrypted with `ENCRYPTION_SECRET`; the API only ever shows `********`. A runner's own `token` still works, deprecated since 7.3 (removed in 8): the seed folds it into a credential. |
+| App | the password of the runner's RTE credential (Access > Credentials) | written when the RTE joins with a join token, typed on the Credentials page, or `password: ${SOME_ENV}` in the config seed's credentials. Stored encrypted with `ENCRYPTION_SECRET`; the API only ever shows `********`. A runner's own `token` still works, deprecated since 7.3 (removed in 8): the seed folds it into a credential. |
 
 It is not an environment variable of the controller: every runner has its own credential, so every
 RTE can have a different token. A wrong token closes the socket (the reason is logged on both

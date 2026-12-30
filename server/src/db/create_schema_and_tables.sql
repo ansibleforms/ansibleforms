@@ -333,7 +333,7 @@ CREATE TABLE `runners` (
   `username` varchar(250) DEFAULT NULL,
   `password` text DEFAULT NULL,
   `use_credentials` tinyint(4) DEFAULT 0,
-  -- a credential of Connections > Credentials it signs in with ; its own token, user and password
+  -- a credential of Access > Credentials it signs in with ; its own token, user and password
   -- only while it has none
   `credential` varchar(250) DEFAULT NULL,
   `ignore_certs` tinyint(4) DEFAULT 0,
@@ -400,7 +400,7 @@ CREATE TABLE `ldap` (
   `ca_bundle` text DEFAULT NULL,
   `bind_user_dn` varchar(250) DEFAULT NULL,
   `bind_user_pw` text DEFAULT NULL,
-  -- a credential of Connections > Credentials to bind with instead of the user and password above
+  -- a credential of Access > Credentials to bind with instead of the user and password above
   `credential` varchar(250) DEFAULT NULL,
   `search_base` varchar(250) DEFAULT NULL,
   `username_attribute` varchar(250) DEFAULT NULL,
@@ -591,7 +591,7 @@ CREATE TABLE `oauth2_providers` (
   `tenant_id` TEXT DEFAULT NULL,
   `client_id` TEXT DEFAULT NULL,
   `client_secret` TEXT DEFAULT NULL,
-  -- a credential of Connections > Credentials : its user the client id, its password the secret
+  -- a credential of Access > Credentials : its user the client id, its password the secret
   `credential` VARCHAR(250) DEFAULT NULL,
   `enable` TINYINT(4) DEFAULT NULL,
   -- the login page goes straight to it (one provider at most)

@@ -791,7 +791,7 @@ class Repository extends CrudModel {
 
   /**
    * The repository with the user and password git uses : those of the credential it names
-   * (Connections > Credentials, a secret store behind it is read too), else its own. Only
+   * (Access > Credentials, a secret store behind it is read too), else its own. Only
    * where git runs - never for the API, which would then show the credential's user.
    *
    * Args:

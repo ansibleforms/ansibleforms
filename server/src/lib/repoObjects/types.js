@@ -90,8 +90,9 @@ export const USAGE_TYPES = [
   { key: "delegations", fileKey: "controller_approval_delegations", flag: "use_for_delegations", category: "access", objects: true, oneOnly: true, label: "approval delegations" },
   { key: "ldap", references: ["credentials"], flag: "use_for_ldap", category: "access", objects: true, oneOnly: true, label: "LDAP directories", options: ["showSettings"] },
   { key: "sso", references: ["credentials"], flag: "use_for_sso", category: "access", objects: true, oneOnly: true, label: "SSO providers", options: ["showSettings"] },
+  // its page is in Access's menu, open to who sets the connections (what they name to log in with)
+  { key: "credentials", flag: "use_for_credentials", category: "access", objects: true, oneOnly: true, label: "credentials", options: ["showSettings", "showConnectionsSettings"] },
   { key: "repositories", references: ["credentials"], flag: "use_for_repositories", category: "connections", objects: true, oneOnly: true, label: "repositories" },
-  { key: "credentials", flag: "use_for_credentials", category: "connections", objects: true, oneOnly: true, label: "credentials" },
   { key: "secret_stores", references: ["credentials"], flag: "use_for_secret_stores", category: "connections", objects: true, oneOnly: true, label: "secret stores" },
   // the container registries the EE images are pushed to and pulled from, each naming its
   // credential of type registry, or none

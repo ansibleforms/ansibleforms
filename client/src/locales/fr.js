@@ -1988,7 +1988,7 @@ export default {
       cloneOnStartShort: 'Pull au démarrage',
       cloneOnStart: "Pull au démarrage de l'application",
       credential: 'Identifiant',
-      helpCredential: 'Un identifiant de Connexions > Identifiants : utilisateur et mot de passe (ou jeton).',
+      helpCredential: "Un identifiant d'Accès > Identifiants : utilisateur et mot de passe (ou jeton).",
       helpScheduledPull: 'Faire automatiquement un pull du dépôt selon une planification.',
       newCredential: 'Ajouter un identifiant',
       scheduledPull: 'Activer le pull planifié',
@@ -2325,11 +2325,9 @@ export default {
       credentialHelp_awx: 'Un identifiant AWX : son adresse, et un jeton ou un utilisateur et mot de passe.',
       credentialHelp_aap: 'Un identifiant AAP : son adresse, et un jeton ou un utilisateur et mot de passe.',
       credentialHelp_ascender: 'Un identifiant Ascender : son adresse, et un jeton ou un utilisateur et mot de passe.',
-      credentialHelp_semaphore:
-        "Un identifiant Semaphore de Connexions > Identifiants : son adresse et son jeton d'API.",
-      credentialHelp_rundeck: "Un identifiant Rundeck de Connexions > Identifiants : son adresse et son jeton d'API.",
-      credentialHelp_jenkins:
-        "Un identifiant Jenkins de Connexions > Identifiants : adresse, utilisateur, jeton d'API.",
+      credentialHelp_semaphore: "Un identifiant Semaphore d'Accès > Identifiants : son adresse et son jeton d'API.",
+      credentialHelp_rundeck: "Un identifiant Rundeck d'Accès > Identifiants : son adresse et son jeton d'API.",
+      credentialHelp_jenkins: "Un identifiant Jenkins d'Accès > Identifiants : adresse, utilisateur, jeton d'API.",
       ownToken: "Il se connecte avec son propre jeton, d'avant les identifiants, jusqu'au choix d'un identifiant.",
       ownTokenRte: "Il se connecte avec le jeton de son enregistrement, jusqu'au choix d'un identifiant.",
       rteMode: 'Mode',
@@ -2686,10 +2684,10 @@ export default {
       notFound: "Aucun coffre de secrets avec l'id '{id}'.",
       fieldsRequired: "Le nom et l'URI sont obligatoires, et l'AppID pour un CyberArk.",
       credential: 'Identifiant',
-      helpCredential: 'Un identifiant HashiCorp Vault de Connexions > Identifiants : son adresse et son jeton.',
+      helpCredential: "Un identifiant HashiCorp Vault d'Accès > Identifiants : son adresse et son jeton.",
       ownToken: 'Il a encore son propre jeton : choisissez un identifiant pour le remplacer.',
       helpCredentialCyberark:
-        "Un identifiant CyberArk de Connexions > Identifiants : son adresse, l'AppID, le certificat client et la clé.",
+        "Un identifiant CyberArk d'Accès > Identifiants : son adresse, l'AppID, le certificat client et la clé.",
       ownLogin: 'Il a encore son propre AppID : choisissez un identifiant pour le remplacer.',
     },
     storedJobs: {

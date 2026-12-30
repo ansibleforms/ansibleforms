@@ -1064,10 +1064,10 @@ async function patchVersion7(messages, success, failed) {
   // is_database flag
   await checkPromise(addColumn("credentials", "credential_type", "varchar(20)", true, "NULL"), messages, success, failed);
   await checkPromise(fillCredentialTypes(), messages, success, failed);
-  // a repository can use a credential of Connections > Credentials instead of its own
+  // a repository can use a credential of Access > Credentials instead of its own
   // user and password
   await checkPromise(addColumn("repositories", "credential", "varchar(250)", true, "NULL"), messages, success, failed);
-  // a secret store (a Vault) can read its token from a credential of Connections > Credentials
+  // a secret store (a Vault) can read its token from a credential of Access > Credentials
   // instead of keeping its own
   await checkPromise(addColumn("secret_stores", "credential", "varchar(250)", true, "NULL"), messages, success, failed);
   // a cyberark credential's client certificate and key, how a CyberArk store's AppID may be
@@ -1195,7 +1195,7 @@ async function patchVersion7(messages, success, failed) {
   // below (moveLdapServersToCredentials) : that credential is named after the directory, so it is
   // main-ldap, not a default-ldap left behind for the directory main
   await checkPromise(renameDefaultLdap(), messages, success, failed);
-  // a directory can bind with a credential of Connections > Credentials instead of its own user
+  // a directory can bind with a credential of Access > Credentials instead of its own user
   // and password, as a repository can
   await checkPromise(addColumn("ldap", "credential", "varchar(250)", true, "NULL"), messages, success, failed);
   // an SSO provider too : the credential's user its client id, its password the client secret (which
@@ -1227,7 +1227,7 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(moveLdapServersToCredentials(), messages, success, failed);
   // Skip the login page, per SSO provider (it was the SSO_AUTO_LOGIN variable, until 7.3)
   await checkPromise(addColumn("oauth2_providers", "auto_login", "tinyint(4)", true, "0"), messages, success, failed);
-  // a runner signs in with a credential of Connections > Credentials, as every other connection
+  // a runner signs in with a credential of Access > Credentials, as every other connection
   await checkPromise(addColumn("runners", "credential", "varchar(250)", true, "NULL"), messages, success, failed);
   // and the token, user and password of each runner moved to a credential
   await checkPromise(moveRunnerSecretsToCredentials(), messages, success, failed);
@@ -2216,7 +2216,7 @@ export async function moveSsoClientsToCredentials() {
 }
 
 /**
- * The token, user and password of each runner moved to a credential of Connections > Credentials,
+ * The token, user and password of each runner moved to a credential of Access > Credentials,
  * as every connection's : a new one, <runner>-token or <runner>-login, its secrets copied as
  * stored (the same key encrypts both tables), the runner then names it.
  *   - an RTE, a Semaphore, a Rundeck, an AWX with its token : an api credential, its password the

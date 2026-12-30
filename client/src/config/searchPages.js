@@ -155,6 +155,12 @@ export function searchPages(t, options) {
       link: '/settings/sso',
     },
     {
+      title: t('sidebar.credentials'),
+      section: settings,
+      icon: 'lock',
+      link: '/settings/credentials',
+    },
+    {
       title: t('sidebar.repositories'),
       section: settings,
       icon: 'fab,git',
@@ -165,12 +171,6 @@ export function searchPages(t, options) {
       section: settings,
       icon: 'warehouse',
       link: '/settings/registries',
-    },
-    {
-      title: t('sidebar.credentials'),
-      section: settings,
-      icon: 'lock',
-      link: '/settings/credentials',
     },
     {
       title: t('sidebar.secretStores'),

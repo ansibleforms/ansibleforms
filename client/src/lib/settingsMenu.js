@@ -74,25 +74,27 @@ export function settingsMenu(t) {
         { title: t('sidebar.delegations'), icon: 'user-clock', link: '/settings/delegations' },
         { title: t('sidebar.ldap'), icon: 'address-book', link: '/settings/ldap' },
         { title: t('sidebar.oauth2'), icon: 'right-to-bracket', link: '/settings/sso' },
+        // what the app logs in with elsewhere : the connections name them. Open to who sets the
+        // connections (showConnectionsSettings), not to who has the access settings alone
+        { title: t('sidebar.credentials'), icon: 'lock', link: '/settings/credentials' },
       ],
     },
     {
-      // Outbound : the systems AnsibleForms reaches and the credentials for them.
+      // Outbound : the systems AnsibleForms reaches (the credentials for them are Access's).
       // Notifications belong here rather than under a section of its own - an smtp host,
       // a Slack or Teams webhook, a Telegram bot or any webhook is a system it reaches, the
       // same shape as runners and repositories, with the same 'test it' action.
       title: t('sidebar.sections.connections'),
       items: [
         // where forms and playbooks come from, the container registries the execution environments
-        // are pushed to, what they log in with (and the stores that hold it), the databases forms
-        // query (database credentials, a list of their own), where jobs run ; then the rest
+        // are pushed to, the stores holding what they log in with, the databases forms query
+        // (each naming its database credential), where jobs run ; then the rest
         {
           title: t('sidebar.repositories'),
           icon: 'fab,git',
           link: '/settings/repositories',
         },
         { title: t('sidebar.registries'), icon: 'warehouse', link: '/settings/registries' },
-        { title: t('sidebar.credentials'), icon: 'lock', link: '/settings/credentials' },
         { title: t('sidebar.secretStores'), icon: 'vault', link: '/settings/secret-stores' },
         { title: t('sidebar.databases'), icon: 'database', link: '/settings/databases' },
         { title: t('sidebar.runners'), icon: 'rocket', link: '/settings/runners' },
