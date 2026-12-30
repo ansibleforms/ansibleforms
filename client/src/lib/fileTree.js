@@ -183,6 +183,7 @@ export const SECTION_FOLDERS = Object.freeze({
   forms: 'forms',
   categories: 'categories',
   constants: 'constants',
+  credential_types: 'credential_types',
   playbooks: 'playbooks',
   vars: 'vars',
   inventories: 'inventories',

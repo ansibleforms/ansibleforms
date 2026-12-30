@@ -1,7 +1,8 @@
 /******************************************************************/
 /*                                                                */
 /*  useVersions : the designer's Restore of an earlier version of */
-/*  what is open in a files section or the execution environments : */
+/*  what is open in a files section, the execution environments   */
+/*  or the credential types :                                     */
 /*  its versions (its git history in a repository, its snapshots  */
 /*  in a local folder), read again when another one opens and     */
 /*  after a save or a push ; one picked goes into the editor,     */
@@ -13,6 +14,9 @@ import axios from 'axios';
 import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 
+// where the sections whose items are entries of a file (not files) read theirs, by their name
+const ENTRY_APIS = { RteImages: '/api/v2/ee-images', CredentialTypes: '/api/v2/credential-types' };
+
 /**
  * The versions of what is open, and their Restore.
  *
@@ -21,9 +25,10 @@ import { useI18n } from 'vue-i18n';
  *     currentTab (Ref<string>): the section shown,
  *     lock (Ref<object>): the designer's lock (a file is restored only with it ours),
  *     projectFiles (Ref<object>): the files section shown (AppProjectFiles), if any,
- *     rteSection (Ref<object>): the execution environments (AppEeImages), if shown,
+ *     rteSection (Ref<object>): the execution environments (AppEeImages) or the credential types
+ *       (AppCredentialTypes), if shown,
  *     FILE_SECTIONS (object): the files sections, by name : their kind of file,
- *     RTE_SECTIONS (string[]): the execution environments' sections,
+ *     RTE_SECTIONS (string[]): the sections of those two,
  *     canDesignFiles (Function): whether the user may change a kind of file,
  *   }.
  *
@@ -73,9 +78,9 @@ export function useVersions({
     if (RTE_SECTIONS.includes(currentTab.value)) {
       const name = rteSection.value?.savedName;
       if (!name) return null;
-      const api = `/api/v2/ee-images/${encodeURIComponent(name)}`;
+      const api = `${ENTRY_APIS[currentTab.value]}/${encodeURIComponent(name)}`;
       return {
-        key: `rte:${name}`,
+        key: `${currentTab.value}:${name}`,
         versionsUrl: `${api}/versions`,
         versionUrl: `${api}/version`,
         params: {},

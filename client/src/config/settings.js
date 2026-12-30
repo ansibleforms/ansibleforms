@@ -605,6 +605,8 @@ export const CREDENTIAL_TYPES = [
   'signing_key',
   // the token of a trace collector (Connections > Tracing)
   'tracing',
+  // one of the Designer's credential types : its fields are the type's
+  'custom',
 ];
 // the types that carry the server they log in to (server : models/credential.model.v2.js URL_TYPES)
 export const SERVER_CREDENTIAL_TYPES = [
@@ -2259,8 +2261,9 @@ export default function getSettings(t) {
           // a cyberark credential is how a CyberArk store logs in : never read from a store
           key: 'store',
           label: t('settings.credentials.stepStore'),
-          // a secret store's never is (it would read a store to find its own login)
-          when: (item) => !['cyberark', 'vault'].includes(item.credential_type),
+          // a secret store's never is (it would read a store to find its own login) ; a custom one
+          // keeps its own values
+          when: (item) => !STORE_LOGIN_TYPES.includes(item.credential_type),
         },
         { key: 'login', label: t('settings.credentials.stepLogin') },
       ],
@@ -2277,6 +2280,8 @@ export default function getSettings(t) {
         for (const field of this?.fields || []) {
           if (field.key in shown && !credentialFieldShown(field, values)) delete shown[field.key];
         }
+        // the secrets typed for a custom one, then another type chosen
+        if (values.credential_type !== 'custom') delete shown.secret_inputs;
         return credentialSaved(shown);
       },
       // the dialog's values kept consistent as they change (AppAdminMulti settings.adjust) :
@@ -2385,13 +2390,68 @@ export default function getSettings(t) {
               : r?.id && r?.is_database
                 ? 'database'
                 : 'userpass',
+          // a custom one : the credential type it is made from
           render: (v, r) =>
             escapeHtml(
-              t(
-                `settings.credentials.type_${CREDENTIAL_TYPES.includes(v) ? v : r?.is_database ? 'database' : 'userpass'}`,
-              ),
+              v === 'custom' && r?.custom_type
+                ? r.custom_type
+                : t(
+                    `settings.credentials.type_${CREDENTIAL_TYPES.includes(v) ? v : r?.is_database ? 'database' : 'userpass'}`,
+                  ),
             ),
           sortable: true,
+        },
+        {
+          // a custom one : which of the Designer's credential types it is made from
+          key: 'custom_type',
+          // first on the next step, its fields under it : the list of the types is a long one
+          step: 'login',
+          label: t('settings.credentials.customType'),
+          help: t('settings.credentials.customTypeHelp'),
+          type: 'select',
+          icon: 'id-card',
+          parent: 'credentialtypes',
+          values: 'credential-types',
+          valueKey: 'name',
+          labelKey: 'name',
+          // one whose definition is not valid is not offered (the Designer says why)
+          choicesWhen: (c) => !c.error,
+          emptyText: () => t('settings.credentials.noCustomTypes'),
+          showWhen: (r) => r.credential_type === 'custom',
+          requiredWhen: (r) => r.credential_type === 'custom',
+          hidden: true,
+          noTable: true,
+        },
+        {
+          // a custom one : the fields its type asks (AppCredentialInputs), the secret ones kept apart
+          key: 'inputs',
+          step: 'login',
+          label: '',
+          type: 'component',
+          hidden: true,
+          noTable: true,
+          showWhen: (r) => r.credential_type === 'custom',
+          component: defineAsyncComponent(() => import('@/components/AppCredentialInputs.vue')),
+          props: (item) => ({
+            typeName: item.custom_type || '',
+            inputs: item.inputs || {},
+            secrets: item.secret_inputs || {},
+            'onUpdate:inputs': (v) => {
+              item.inputs = v;
+            },
+            'onUpdate:secrets': (v) => {
+              item.secret_inputs = v;
+            },
+            // another type chosen : the values typed for a field it does not have go
+            onFields: (fields) => {
+              if (!fields.length) return;
+              const ids = fields.map((f) => f.id);
+              for (const key of ['inputs', 'secret_inputs']) {
+                const kept = Object.entries(item[key] || {}).filter(([id]) => ids.includes(id));
+                if (kept.length !== Object.keys(item[key] || {}).length) item[key] = Object.fromEntries(kept);
+              }
+            },
+          }),
         },
         {
           key: 'description',
@@ -2640,7 +2700,7 @@ export default function getSettings(t) {
           // an AWX, AAP or Ascender one signing in with a token has none
           showWhen: (r) =>
             !TOKEN_CREDENTIAL_TYPES.includes(r.credential_type) &&
-            r.credential_type !== 'signing_key' &&
+            !['signing_key', 'custom'].includes(r.credential_type) &&
             !(AWX_CREDENTIAL_TYPES.includes(r.credential_type) && !awxUsesPassword(r)) &&
             !smtpRelay(r) &&
             !(r.credential_type === 'git' && r.git_auth !== 'password') &&
@@ -2720,7 +2780,7 @@ export default function getSettings(t) {
           // a cyberark credential has a client key instead (an entraid one signing in with a
           // certificate keeps its client secret, optional, for the SSO sign-in) ; none typed when the user and password are read from a secret store
           showWhen: (r) =>
-            !['cyberark', 'signing_key'].includes(r.credential_type) &&
+            !['cyberark', 'signing_key', 'custom'].includes(r.credential_type) &&
             !sshUsesKey(r) &&
             !smtpRelay(r) &&
             !readFromStore(r),
@@ -5013,7 +5073,7 @@ export default function getSettings(t) {
 }
 
 // the credentials a secret store logs in with : never read from a store themselves
-const STORE_LOGIN_TYPES = ['cyberark', 'vault'];
+const STORE_LOGIN_TYPES = ['cyberark', 'vault', 'custom'];
 
 /**
  * Whether a credential being made reads its user and password from a secret store : its Store

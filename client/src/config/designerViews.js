@@ -26,6 +26,13 @@ export function designerViews(t) {
       icon: 'sliders-h',
     },
     {
+      // the kinds of custom credentials ; the credentials themselves are in the settings (Access)
+      name: 'CredentialTypes',
+      label: () => t('designer.credentialTypes.sectionLabel'),
+      description: () => t('designer.credentialTypes.description'),
+      icon: 'id-card',
+    },
+    {
       name: 'Forms',
       label: () => t('nav.forms'),
       description: () => t('designer.formsDescription'),

@@ -38,6 +38,7 @@ const LISTS = {
   // the workflows themselves, not their files : a file may hold several
   Workflows: { url: '/api/v2/files/workflows/names', count: (d) => recordsOf(d).length },
   RteImages: { url: '/api/v2/ee-images/', count: (d) => recordsOf(d).length },
+  CredentialTypes: { url: '/api/v2/credential-types/', count: (d) => recordsOf(d).length },
 };
 
 // ─── a section's list changed : its count read again at once ──────────────────
