@@ -4472,7 +4472,7 @@ Job.expireApprovals = async function (now = new Date()) {
     const seconds = stage.timeout;
     // the settings' limit is said in its hours
     const hours = stage.limitHours;
-    const after = hours ? `${hours} hours` : `${seconds} seconds`;
+    const after = hours ? `${hours} h` : `${seconds} seconds`;
     const line = hours ? `changed: [expired after ${after} (APPROVAL_MAX_HOURS)]` : timeoutLine(outcome, seconds);
     const marked = JSON.stringify({ ...approval, timedOut: outcome });
     try {

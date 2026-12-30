@@ -292,6 +292,7 @@ export default {
     dbTypeNotSet: "Tipo de base de dados não definido",
     logNotFound: "Ficheiro de registo não encontrado",
     invalidLogDate: "A data deve ser um dia real, escrito AAAA-MM-DD",
+    invalidLogOrder: "Ordena por time ou level, com dir asc ou desc, e until tal como a lista o deu",
     failedGetLog: "Falha ao obter o registo",
     failedLoadHelp: "Falha ao carregar a ajuda",
     fileUploadFailed: "O carregamento do ficheiro falhou",
@@ -379,7 +380,7 @@ export default {
       rejectBy: "A tarefa foi rejeitada por {user}.",
       timeoutApproved: "A aprovação da tarefa expirou após {seconds} segundos e foi concedida automaticamente.",
       timeoutRejected: "A aprovação da tarefa expirou após {seconds} segundos e foi rejeitada.",
-      limitRejected: "A aprovação da tarefa expirou após {hours} horas e foi rejeitada.",
+      limitRejected: "A aprovação da tarefa expirou após {hours} h e foi rejeitada.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

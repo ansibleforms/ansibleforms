@@ -98,6 +98,15 @@ describe("a page", () => {
     for (const query of [{ from: "x" }, { hour: "9" }, { sort: "message" }, { dir: "up" }, { until: "yesterday" }, { until: ["2026-11-11_1"] }])
       expect(await ask(query), JSON.stringify(query)).toBe(400);
   });
+
+  test("says what the server log can be sorted on, not the audit log's columns", async () => {
+    for (const query of [{ sort: "actor" }, { dir: "up" }, { until: "yesterday" }]) {
+      let body;
+      const res = { status: () => res, json: (data) => ((body = data), res), set: () => res };
+      await controller.entries({ query: { to: "2026-11-30", ...query } }, res);
+      expect(JSON.stringify(body), JSON.stringify(query)).toContain("Sort on time or level");
+    }
+  });
 });
 
 describe("the search", () => {

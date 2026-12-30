@@ -292,6 +292,7 @@ export default {
     dbTypeNotSet: "データベースの種類が設定されていません",
     logNotFound: "ログファイルが見つかりません",
     invalidLogDate: "日付は YYYY-MM-DD 形式の実在する日にしてください",
+    invalidLogOrder: "並べ替えは time か level、dir は asc か desc、until は一覧が返した値",
     failedGetLog: "ログの取得に失敗しました",
     failedLoadHelp: "ヘルプの読み込みに失敗しました",
     fileUploadFailed: "ファイルのアップロードに失敗しました",

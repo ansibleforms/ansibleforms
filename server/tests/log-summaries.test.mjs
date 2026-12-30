@@ -50,8 +50,8 @@ afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 describe("the server log", () => {
   test("a line that starts an entry says its hour and its level", () => {
-    expect(entryStart("2026-11-10 08:00:00:00 error: Boom")).toEqual({ hour: 8, level: "error" });
-    expect(entryStart('{"time":"2026-11-10T08:00:00.000Z","level":"info","message":"x"}')).toEqual({ hour: 8, level: "info" });
+    expect(entryStart("2026-11-10 08:00:00:00 error: Boom")).toEqual({ day: "2026-11-10", hour: 8, level: "error" });
+    expect(entryStart('{"time":"2026-11-10T08:00:00.000Z","level":"info","message":"x"}')).toEqual({ day: "2026-11-10", hour: 8, level: "info" });
     expect(entryStart("    at x (y.js:1)")).toBe(null);
     expect(entryStart("{ not json")).toBe(null);
   });
@@ -93,11 +93,11 @@ describe("the server log", () => {
   test("what is written since is added, a line still being written once it is whole", async () => {
     const file = fileOf("2026-11-11");
     fs.appendFileSync(file, "2026-11-11 10:00:00:00 err");
-    expect((await hoursOf(file))[10].errors).toBe(0);
+    expect((await hoursOf(file)).has("2026-11-11T10:00")).toBe(false);
     fs.appendFileSync(file, "or: Late\n");
     const hours = await hoursOf(file);
-    expect(hours[10].errors).toBe(1);
-    expect(hours[9]).toMatchObject({ warnings: 1, deprecated: 1 });
+    expect(hours.get("2026-11-11T10:00").errors).toBe(1);
+    expect(hours.get("2026-11-11T09:00")).toMatchObject({ warnings: 1, deprecated: 1 });
   });
 
   test("a day past is not read again while it is the same", async () => {

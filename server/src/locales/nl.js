@@ -293,6 +293,7 @@ export default {
     dbTypeNotSet: "Database type niet ingesteld",
     logNotFound: "Logbestand niet gevonden",
     invalidLogDate: "De datum moet een echte dag zijn, geschreven als JJJJ-MM-DD",
+    invalidLogOrder: "Sorteer op time of level, met dir asc of desc, en until zoals de lijst die gaf",
     failedGetLog: "Kan log niet ophalen",
     failedLoadHelp: "Kan hulp niet laden",
     fileUploadFailed: "Bestand uploaden mislukt",

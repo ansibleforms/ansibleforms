@@ -220,7 +220,7 @@ describe('the paginator does not emit a slice from an out-of-range page', () => 
 
   it('change() skips while the page is beyond the last one', () => {
     const fn = src.slice(src.indexOf('function change()'), src.indexOf('// COMPUTED'));
-    expect(fn).toMatch(/if ?\(pages\.value\.length && page\.value > pages\.value\.length\) return/);
+    expect(fn).toMatch(/if ?\(pageCount\.value && page\.value > pageCount\.value\) return/);
   });
 
   it('an empty list still emits, so a cleared table is not stuck', () => {

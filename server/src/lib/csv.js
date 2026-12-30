@@ -1,4 +1,30 @@
-// A table's download as CSV : its cells and its lines (the user log's and the server log's).
+// A table's download as CSV : its cells, its lines and their sending (the user log's and the server log's).
+
+/**
+ * Sends a part of a download, waiting for the client when its buffer is full. One that has left is
+ * waited for no more : its buffer never empties.
+ *
+ * Args:
+ *   res (object): the response.
+ *   text (string): the part.
+ *
+ * Returns:
+ *   Promise<boolean>: false when the client is gone, so the reading stops.
+ */
+export async function sendPart(res, text) {
+  if (res.destroyed) return false;
+  if (!res.write(text) && !res.destroyed)
+    await new Promise((resolve) => {
+      const done = () => {
+        res.off('drain', done);
+        res.off('close', done);
+        resolve();
+      };
+      res.once('drain', done);
+      res.once('close', done);
+    });
+  return !res.destroyed;
+}
 
 /**
  * One cell of the download : quoted (every cell, so a comma, a quote or a line break inside

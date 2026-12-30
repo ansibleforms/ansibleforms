@@ -44,8 +44,8 @@ watch(filter, (text) => {
 
 // ─── the figures and the chart ────────────────────────────────────────────────
 // Those of the period picked, all of its entries (AppInsight, as the Insights pages) ; a day clicked
-// in the chart shows its own, and its lines in the table. A day is the server's : its log files
-// are named after them, so the days are asked for without a zone.
+// in the chart shows its own, and its lines in the table. A day is the log's (LOG_TZ), as its
+// lines say it, so the days are asked for without a zone.
 const localTime = (at) =>
   `${dayName(at)}T${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
 const insight = useInsight('/api/v2/log/summary', () => t('logs.failedLoad'), {
@@ -211,14 +211,12 @@ function question() {
 const firstSize = startPageSize('server-log', pagedRows(Infinity), PAGE_SIZES);
 const page = ref(1);
 const pageSize = ref(firstSize);
-// the pager is fed the rows' numbers in place of the rows (as the user log's) : it pages the same
-const indexes = computed(() => Array.from({ length: total.value }, (_, i) => i));
 
 /**
  * The pager moved, or its size changed.
  *
  * Args:
- *   list (number[]): the rows' numbers.
+ *   list (Array): none, the server pages the rows.
  *   state (object): { page, pageSize }.
  */
 function onPage(list, state) {
@@ -492,7 +490,7 @@ onUnmounted(() => {
       <div v-else class="af-table-pager">
         <span class="af-table-count">{{ pageRange }}</span>
         <BsPagination
-          :dataList="indexes"
+          :total="total"
           :perPage="firstSize"
           :currentPage="page"
           :buttonsShown="7"

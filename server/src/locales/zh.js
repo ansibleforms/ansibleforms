@@ -274,6 +274,7 @@ export default {
     dbTypeNotSet: "未设置数据库类型",
     logNotFound: "未找到日志文件",
     invalidLogDate: "日期必须是 YYYY-MM-DD 格式的真实日期",
+    invalidLogOrder: "排序列为 time 或 level，dir 为 asc 或 desc，until 须为列表给出的值",
     failedGetLog: "获取日志失败",
     failedLoadHelp: "加载帮助失败",
     fileUploadFailed: "文件上传失败",

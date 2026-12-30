@@ -295,6 +295,7 @@ export default {
     dbTypeNotSet: "No s'ha definit el tipus de base de dades",
     logNotFound: "No s'ha trobat el fitxer de registre",
     invalidLogDate: "La data ha de ser un dia real, escrit AAAA-MM-DD",
+    invalidLogOrder: "Ordena per time o level, amb dir asc o desc, i until tal com l'ha donat la llista",
     failedGetLog: "No s'ha pogut obtenir el registre",
     failedLoadHelp: "No s'ha pogut carregar l'ajuda",
     fileUploadFailed: "La pujada del fitxer ha fallat",
@@ -384,7 +385,7 @@ export default {
       rejectBy: "{user} ha rebutjat la tasca.",
       timeoutApproved: "L'aprovació de la tasca ha caducat després de {seconds} segons i s'ha concedit automàticament.",
       timeoutRejected: "L'aprovació de la tasca ha caducat després de {seconds} segons i s'ha rebutjat.",
-      limitRejected: "L'aprovació de la tasca ha caducat després de {hours} hores i s'ha rebutjat.",
+      limitRejected: "L'aprovació de la tasca ha caducat després de {hours} h i s'ha rebutjat.",
     },
     // the subjects : "AnsibleForms '<form>' [<type>] (<id>) - <one of these>", and the
     // approval one when the form gives no title

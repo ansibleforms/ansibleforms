@@ -33,8 +33,9 @@ const MAX_PAGE = 500;
 // the entries whose place is kept, over every file and search (8 bytes each), and the files' counts
 const MAX_PLACES = 5000000;
 const MAX_READ = 3000;
-// the entries of a download read at once
+// the entries of a download read at once ; more of a zipped day, unzipped from its start each time
 const DOWNLOAD_BATCH = 20000;
+const ZIPPED_BATCH = 100000;
 // from one entry to the next further on than this, a plain file is opened again there
 const JUMP_BYTES = 256 * 1024;
 
@@ -54,7 +55,7 @@ const REQUEST = /\s\[req ([^\]\s]+)\]$/;
  * Args:
  *   file (string): its path, plain or zipped.
  *   from (number): the byte to start at, an entry's start (of the text, for a zipped one).
- *   onEntry (Function): called with each, { at (the byte it starts at), hour, level, lines } ; false
+ *   onEntry (Function): called with each, { at (the byte it starts at), day, hour, level, lines } ; false
  *     returned stops the reading.
  *
  * Returns:
@@ -176,14 +177,51 @@ export function searchOf(query) {
 // ─── what is kept of a file ──────────────────────────────────────────────────
 
 // by file and search : { stamp, size, next (where the last entry starts : the next reading goes on
-// there), last (that entry's place, null when it does not match), counts (by level and hour), places }.
-// A place is the byte an entry starts at, its level and its hour in one number
+// there), last (that entry's place, null when it does not match), counts (by day, level and hour),
+// places }. A place is the byte an entry starts at, its day, its level and its hour in one number. The day
+// is the entry's own, told from the file's : a file may hold hours of the days beside it (Log.daysOf)
 const kept = new Map();
-const PLACE = KINDS * 24;
-const placeOf = (entry) => entry.at * PLACE + kindOf(entry.level) * 24 + entry.hour;
+const DAY_MS = 24 * 60 * 60 * 1000;
+// how far from the file's day an entry's may be : no two zones are more than two days apart
+const BESIDE = 2;
+const DAY = KINDS * 24;
+const PLACE = DAY * (2 * BESIDE + 1);
 const startOf = (place) => Math.floor(place / PLACE);
-const kindAt = (place) => Math.floor((place % PLACE) / 24);
+const besideAt = (place) => Math.floor((place % PLACE) / DAY) - BESIDE;
+const kindAt = (place) => Math.floor((place % DAY) / 24);
 const hourAt = (place) => place % 24;
+// a day some days after another, YYYY-MM-DD
+const dayAfter = (day, n) => new Date(Date.parse(day) + n * DAY_MS).toISOString().slice(0, 10);
+const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+
+/**
+ * How the entries of a file are placed. Each is counted on a day the file covers : one stamped
+ * outside of them (written as the day turned, or while LOG_TZ was another) on the nearest, so none is
+ * ever left out.
+ *
+ * Args:
+ *   file (string): the file's path, named after its day.
+ *
+ * Returns:
+ *   Function: (entry) => its place.
+ */
+function placerOf(file) {
+  const day = /(\d{4}-\d{2}-\d{2})\.log(\.gz)?$/.exec(file)?.[1];
+  const covered = day && Log.daysOf(day);
+  const first = day ? daysBetween(day, covered.first) : 0;
+  const last = day ? daysBetween(day, covered.last) : 0;
+  // the entries of a day come together : it is worked out once
+  let seen = null;
+  let beside = 0;
+  return (entry) => {
+    if (entry.day !== seen) {
+      seen = entry.day;
+      beside = Math.min(Math.max(day ? daysBetween(day, seen) || 0 : 0, first), last);
+    }
+    return entry.at * PLACE + (beside + BESIDE) * DAY + kindOf(entry.level) * 24 + entry.hour;
+  };
+}
+
 // the readings on their way, by file and search : two pages that ask the same wait for one
 const readings = new Map();
 
@@ -202,7 +240,8 @@ const readings = new Map();
  *   Error: the file could not be read.
  */
 export async function readFile(file, search = null, placed = false) {
-  const key = `${file}\n${search?.key || ''}`;
+  // (another LOG_TZ : other days and hours)
+  const key = `${file}\n${logConfig.tz}\n${search?.key || ''}`;
   // one on its way may have begun before the last lines, or without the places : asked again after it
   while (readings.has(key)) await readings.get(key).catch(() => {});
   const reading = readOn(key, file, search, placed);
@@ -245,6 +284,7 @@ async function readOn(key, file, search, placed) {
   const found = [];
   let last = null;
   let next = known?.next || 0;
+  const placeOf = placerOf(file);
   await walk(file, next, (entry) => {
     next = entry.at;
     last = !search || search.finds(entry) ? placeOf(entry) : null;
@@ -286,6 +326,31 @@ function forget(current) {
 }
 
 /**
+ * How many entries a file holds, by level and hour of the log's clock.
+ *
+ * Args:
+ *   file (string): its path, named after its day.
+ *
+ * Returns:
+ *   Promise<object[]>: { at (YYYY-MM-DDTHH:00), level (other for an unknown one), count }, those with
+ *     an entry.
+ *
+ * Raises:
+ *   Error: the file could not be read.
+ */
+export async function hoursIn(file) {
+  const { counts } = await readFile(file);
+  const day = /(\d{4}-\d{2}-\d{2})\.log(\.gz)?$/.exec(file)[1];
+  const found = [];
+  counts.forEach((count, place) => {
+    if (!count) return;
+    const at = `${dayAfter(day, besideAt(place))}T${String(hourAt(place)).padStart(2, '0')}:00`;
+    found.push({ at, level: nameOf(kindAt(place)), count });
+  });
+  return found;
+}
+
+/**
  * Forgets the files that are gone (the retention's, a day zipped).
  */
 export function forgetGone() {
@@ -309,15 +374,29 @@ export function forgetGone() {
 export function readQuery(query) {
   const { sort = '', dir = 'desc', until = '' } = query;
   if (!['', 'time', 'level'].includes(sort) || !['asc', 'desc'].includes(dir) || typeof until !== 'string') return null;
-  const end = /^(\d{4}-\d{2}-\d{2})_(\d{1,15})$/.exec(until);
+  const end = untilOf(until);
   if (until && !end) return null;
   return {
     search: searchOf(query),
     hidden: new Set(String(query.hidden || '').split(',').filter(Boolean)),
     sort,
     dir: dir === 'asc' ? 1 : -1,
-    until: end && { day: end[1], at: Number(end[2]) },
+    until: end,
   };
+}
+
+/**
+ * Where a list ends, as an answer gave it.
+ *
+ * Args:
+ *   text (string): the file's day and the byte after its last entry's start, 2026-12-29_1234.
+ *
+ * Returns:
+ *   object|null: { day, at } ; null when it is none.
+ */
+function untilOf(text) {
+  const end = /^(\d{4}-\d{2}-\d{2})_(\d{1,15})$/.exec(text);
+  return end && { day: end[1], at: Number(end[2]) };
 }
 
 /**
@@ -326,7 +405,7 @@ export function readQuery(query) {
  *
  * Args:
  *   ask (object): the question (readQuery).
- *   days (string[]): the days, the oldest first (Log.datesIn).
+ *   days (object): { from, to }, the first and the last day, '' for none.
  *   hour (number|undefined): only this hour of them.
  *
  * Returns:
@@ -340,21 +419,25 @@ export function readQuery(query) {
 async function listOf(ask, days, hour) {
   const levels = new Set();
   let newer = 0;
-  let end = `${days.at(-1) || Log.today()}_0`;
+  const { from = '', to = '' } = days;
+  const names = await Log.filesOf(from, to);
+  let end = `${names.at(-1) || Log.today()}_0`;
   // step 1 : each day's file, the newest first, and how many entries of each level it adds
   const files = [];
-  for (const day of [...days].reverse()) {
+  for (const day of [...names].reverse()) {
     const file = Log.fileFor(day);
     // swept since the days were listed
     if (!file) continue;
     const cut = ask.until?.day === day;
     const { counts, places, next } = await readFile(file, ask.search, cut);
-    if (day === days.at(-1)) end = `${day}_${next + 1}`;
-    const inHour = (place) => hour === undefined || hourAt(place) === hour;
+    if (day === names.at(-1)) end = `${day}_${next + 1}`;
+    // those of the days and the hour asked
+    const own = Array.from({ length: 2 * BESIDE + 1 }, (_, i) => dayAfter(day, i - BESIDE));
+    const inDays = own.map((one) => (!from || one >= from) && (!to || one <= to));
+    const isAsked = (place) => inDays[besideAt(place) + BESIDE] && (hour === undefined || hourAt(place) === hour);
     // (the reading may go on while a page is found : the counts are taken now)
-    const sizes = Array.from({ length: KINDS }, (_, kind) =>
-      counts.subarray(kind * 24, kind * 24 + 24).reduce((n, count, h) => (inHour(h) ? n + count : n), 0),
-    );
+    const sizes = new Array(KINDS).fill(0);
+    counts.forEach((count, place) => count && isAsked(place) && (sizes[kindAt(place)] += count));
     const shown = (kind) => !ask.hidden.has(nameOf(kind));
     const isAfter = ask.until && (day > ask.until.day || cut);
     if (isAfter && !cut) {
@@ -362,13 +445,13 @@ async function listOf(ask, days, hour) {
       continue;
     }
     for (let i = places && cut ? places.length - 1 : -1; i >= 0 && startOf(places[i]) >= ask.until.at; i--) {
-      if (!inHour(places[i])) continue;
+      if (!isAsked(places[i])) continue;
       sizes[kindAt(places[i])] -= 1;
       if (shown(kindAt(places[i]))) newer += 1;
     }
     sizes.forEach((size, kind) => size && levels.add(nameOf(kind)));
     const before = cut ? ask.until.at : Infinity;
-    files.push({ day, file, sizes, shown, takes: (place) => inHour(place) && startOf(place) < before });
+    files.push({ day, file, sizes, shown, takes: (place) => isAsked(place) && startOf(place) < before });
   }
   // step 2 : the parts : the days, or each level's days, its newest entries first
   const part = ({ day, file, sizes, takes }, kinds, newest) => ({
@@ -409,7 +492,9 @@ async function listOf(ask, days, hour) {
  */
 async function entriesOf(part, search, from, count) {
   // step 1 : where they start
-  const { places } = await readFile(part.file, search, true);
+  // (zipped since the list was made : the same text, at the same places)
+  const file = Log.fileFor(part.day) || part.file;
+  const { places } = await readFile(file, search, true);
   const starts = [];
   let left = from;
   const step = part.newest ? -1 : 1;
@@ -421,10 +506,10 @@ async function entriesOf(part, search, from, count) {
   // step 2 : read, the file gone through once from the first to the last
   const read = new Map();
   const wanted = [...starts].sort((a, b) => a - b);
-  const zipped = part.file.endsWith('.gz');
+  const zipped = file.endsWith('.gz');
   for (let i = 0; i < wanted.length; ) {
     const before = i;
-    await walk(part.file, wanted[i], (entry) => {
+    await walk(file, wanted[i], (entry) => {
       if (entry.at === wanted[i]) read.set(wanted[i++], describeEntry(entry));
       return i < wanted.length && (zipped || wanted[i] - entry.at < JUMP_BYTES);
     });
@@ -439,7 +524,7 @@ async function entriesOf(part, search, from, count) {
  *
  * Args:
  *   ask (object): the question (readQuery).
- *   days (string[]): the days, the oldest first.
+ *   days (object): { from, to }, the first and the last day of the log's clock, '' for none.
  *   hour (number|undefined): only this hour of them.
  *   page (object): { limit, offset }, as the request gives them.
  *
@@ -476,7 +561,7 @@ export async function pageOf(ask, days, hour, page) {
  *
  * Args:
  *   ask (object): the question (readQuery).
- *   days (string[]): the days, the oldest first.
+ *   days (object): { from, to }, the first and the last day of the log's clock, '' for none.
  *   hour (number|undefined): only this hour of them.
  *
  * Yields:
@@ -486,8 +571,13 @@ export async function pageOf(ask, days, hour, page) {
  *   Error: a file could not be read.
  */
 export async function* allOf(ask, days, hour) {
-  const { parts } = await listOf(ask, days, hour);
-  for (const part of parts)
-    for (let from = 0; from < part.size; from += DOWNLOAD_BATCH)
-      yield* await entriesOf(part, ask.search, from, Math.min(DOWNLOAD_BATCH, part.size - from));
+  // step 1 : where the list ends, once : what is written while it is read moves none of its entries
+  const { end } = await listOf(ask, days, hour);
+  const { parts } = await listOf({ ...ask, until: ask.until || untilOf(end) }, days, hour);
+  // step 2 : its entries
+  for (const part of parts) {
+    const batch = part.file.endsWith('.gz') ? ZIPPED_BATCH : DOWNLOAD_BATCH;
+    for (let from = 0; from < part.size; from += batch)
+      yield* await entriesOf(part, ask.search, from, Math.min(batch, part.size - from));
+  }
 }

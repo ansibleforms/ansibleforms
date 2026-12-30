@@ -168,8 +168,8 @@ describe("the approval time limit of the settings (APPROVAL_MAX_HOURS)", () => {
     expect(sent[0].sql).not.toMatch(/\$\.expires/);
     expect(Job.transitionStatus).toHaveBeenCalledTimes(1);
     expect(Job.transitionStatus.mock.calls[0][2].status).toBe("rejected");
-    expect(Job.printJobOutput).toHaveBeenCalledWith("changed: [expired after 24 hours (APPROVAL_MAX_HOURS)]", "stderr", 5, 11);
-    expect(Job.sendEventNotification).toHaveBeenCalledWith(5, "timeout", null, expect.stringMatching(/after 24 hours and was rejected\.$/));
+    expect(Job.printJobOutput).toHaveBeenCalledWith("changed: [expired after 24 h (APPROVAL_MAX_HOURS)]", "stderr", 5, 11);
+    expect(Job.sendEventNotification).toHaveBeenCalledWith(5, "timeout", null, expect.stringMatching(/after 24 h and was rejected\.$/));
   });
 
   test("a longer timeout of its own is kept ; a stage counts from its own start", () => {

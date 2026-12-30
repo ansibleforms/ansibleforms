@@ -2,7 +2,7 @@ import Audit from '../../models/audit.model.js';
 import RestResult from '../../models/restResult.model.v2.js';
 import i18n from '../../lib/i18n.js';
 import helpers from '../../lib/common.js';
-import { csvLine } from '../../lib/csv.js';
+import { csvLine, sendPart } from '../../lib/csv.js';
 
 // Read only by design : there is deliberately no create, update or delete handler
 // here. Entries are written by Audit.log from the middleware and the models, and
@@ -142,19 +142,13 @@ const findAll = async function (req, res) {
 const download = async function (req, res) {
   const { filter, error } = readQuery(req);
   if (error) return res.status(400).json(RestResult.error(error));
-  // the client gone, the reading stops
-  let gone = false;
-  req.on?.('close', () => {
-    gone = true;
-  });
   try {
     for await (const row of Audit.stream(filter)) {
       // step 1 : the headers and the header row, with the first entry (an error before it is
       // still a JSON 500)
       if (!res.headersSent) start(res, req.query.period);
-      // step 2 : the entry, waiting for the client when its buffer is full
-      if (!res.write(entryLine(row))) await new Promise((resolve) => res.once('drain', resolve));
-      if (gone) break;
+      // step 2 : the entry ; the client gone, the reading stops and its connection is released
+      if (!(await sendPart(res, entryLine(row)))) return;
     }
     // no entry at all : the header row alone
     if (!res.headersSent) start(res, req.query.period);

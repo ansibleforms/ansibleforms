@@ -1374,7 +1374,7 @@
       "get": {
         "tags": ["log"],
         "summary": "What the server log of some days comes to, by hour",
-        "description": "The entries by level: errors (emergency, alert and critical too), warnings, deprecated and others. The times are the server's own, without a zone.",
+        "description": "The entries by level: errors (emergency, alert and critical too), warnings, deprecated and others. The days and times are those of the log's clock (LOG_TZ), without a zone.",
         "security": [ { "bearerAuth": [] } ],
         "parameters": [
           { "name": "from", "in": "query", "required": true, "description": "Where they start, YYYY-MM-DDTHH:mm: that whole day", "schema": { "type": "string" } },
@@ -8053,6 +8053,46 @@
           { "name": "targetType", "in": "query", "schema": { "type": "string" } },
           { "name": "target", "in": "query", "schema": { "type": "string" }, "description": "Substring match" },
           { "name": "outcome", "in": "query", "schema": { "type": "string", "enum": ["success", "failure", "denied"] } },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Words looked for in every column (time, actor, action, target, outcome, IP): an entry has each of them somewhere"
+          },
+          {
+            "name": "meanings",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What the words of search stand for in the caller's language, as JSON: per word, its actions (or actionsExcept) and outcomes, space separated, and system. Without it, a word is looked for in the stored action and outcome"
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            },
+            "description": "The time zone the times are searched in, an IANA name"
+          },
+          {
+            "name": "dateFormat",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "YYYY-MM-DD",
+                "DD/MM/YYYY",
+                "MM/DD/YYYY",
+                "DD.MM.YYYY"
+              ],
+              "default": "YYYY-MM-DD"
+            },
+            "description": "The date format the times are searched in"
+          },
           { "name": "from", "in": "query", "schema": { "type": "string", "format": "date-time" }, "description": "The period's start, inclusive" },
           { "name": "to", "in": "query", "schema": { "type": "string", "format": "date-time" }, "description": "The period's end, exclusive" },
           { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["time", "actor", "action", "target", "outcome", "ip"] } },

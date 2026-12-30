@@ -133,9 +133,10 @@ test('several days : From and To in the Time menu', async ({ page }) => {
 
 test('the logs have figures and a chart, whose day the table then shows', async ({ page }) => {
   const now = new Date();
-  const two = (n) => String(n).padStart(2, '0');
-  const today = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
   await signIn(page);
+  // today on the log's clock (LOG_TZ), whatever the browser's : its chart's days are the log's
+  const { logTz } = await (await page.request.get('/api/v2/app/config')).json();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: logTz || undefined }).format(now);
   await serveLog(page);
   await page.route('**/api/v2/log/summary*', (route) =>
     route.fulfill({

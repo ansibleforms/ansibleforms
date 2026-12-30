@@ -14,26 +14,26 @@ import logConfig from '../../config/log.config.js';
 
 // how a text line starts : the clock, then the level, with or without its colour
 // eslint-disable-next-line no-control-regex -- the colour codes are control characters
-const TEXT_START = /^\d{4}-\d{2}-\d{2} (\d{2}):\d{2}:\d{2}(?::\d+)? (?:\x1b\[[\d;]*m)*([a-z]+): ?/;
+const TEXT_START = /^(\d{4}-\d{2}-\d{2}) (\d{2}):\d{2}:\d{2}(?::\d+)? (?:\x1b\[[\d;]*m)*([a-z]+): ?/;
 
 /**
- * The hour and the level of the entry a line starts.
+ * The day, the hour and the level of the entry a line starts.
  *
  * Args:
  *   line (string): the line, of either format (LOG_FORMAT).
  *
  * Returns:
- *   object|null: { hour (0 to 23, on the log's clock), level } ; null for a line of the entry above.
+ *   object|null: { day (YYYY-MM-DD) and hour (0 to 23), on the log's clock, level } ; null for a line of the entry above.
  */
 export function entryStart(line) {
   const text = TEXT_START.exec(line);
-  if (text) return { hour: Number(text[1]), level: text[2] };
+  if (text) return { day: text[1], hour: Number(text[2]), level: text[3] };
   if (!line.startsWith('{')) return null;
   try {
     const { time, level, message } = JSON.parse(line);
     if (typeof level !== 'string' || message === undefined) return null;
     const at = moment.tz(time, logConfig.tz || 'UTC');
-    return at.isValid() ? { hour: at.hour(), level } : null;
+    return at.isValid() ? { day: at.format('YYYY-MM-DD'), hour: at.hour(), level } : null;
   } catch {
     // a message that only starts like json
     return null;

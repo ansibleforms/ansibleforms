@@ -4,7 +4,7 @@ import RestResult from '../../models/restResult.model.v2.js';
 import i18n from '../../lib/i18n.js';
 import helpers from '../../lib/common.js';
 import logConfig from '../../../config/log.config.js';
-import { csvLine } from '../../lib/csv.js';
+import { csvLine, sendPart } from '../../lib/csv.js';
 import { allOf, pageOf, readQuery } from '../../lib/logEntries.js';
 import { linesOfHour } from '../../lib/logLines.js';
 
@@ -177,18 +177,15 @@ const download = function(req, res) {
  *   req (object): the request.
  *
  * Returns:
- *   Promise<object>: { ask, days, hour } ; { error }, the translated reason (a 400).
- *
- * Raises:
- *   Error: the log folder could not be read.
+ *   object: { ask, days ({ from, to }), hour } ; { error }, the translated reason (a 400).
  */
-async function entriesAsked(req) {
+function entriesAsked(req) {
   const range = rangeToRead(req.query);
   const hour = hourToRead(req.query, range);
   if (range === null || hour === null) return { error: i18n.t(req, 'resources.invalidLogDate') };
   const ask = readQuery(req.query);
-  if (!ask) return { error: i18n.t(req, 'audit.invalidSort') };
-  return { ask, hour, days: await Log.datesIn(range?.from || '', range?.to || '') };
+  if (!ask) return { error: i18n.t(req, 'resources.invalidLogOrder') };
+  return { ask, hour, days: { from: range?.from || '', to: range?.to || '' } };
 }
 
 /**
@@ -202,7 +199,7 @@ async function entriesAsked(req) {
  */
 const entries = async function (req, res) {
   try {
-    const { error, ask, days, hour } = await entriesAsked(req);
+    const { error, ask, days, hour } = entriesAsked(req);
     if (error) return res.status(400).json(RestResult.error(error));
     res.json(RestResult.single(await pageOf(ask, days, hour, req.query)));
   } catch (err) {
@@ -218,11 +215,6 @@ const entries = async function (req, res) {
  *   res (object): the response ; 400 as entries.
  */
 const downloadEntries = async function (req, res) {
-  // the client gone, the reading stops
-  let gone = false;
-  req.on?.('close', () => {
-    gone = true;
-  });
   const start = () => {
     res.status(200);
     res.set('Content-Type', 'text/csv; charset=utf-8');
@@ -231,18 +223,13 @@ const downloadEntries = async function (req, res) {
     res.write('\ufeff' + csvLine(CSV_COLUMNS));
   };
   try {
-    const { error, ask, days, hour } = await entriesAsked(req);
+    const { error, ask, days, hour } = entriesAsked(req);
     if (error) return res.status(400).json(RestResult.error(error));
     for await (const { time, level, message, request } of allOf(ask, days, hour)) {
-      if (gone) return;
       // the header row with the first entry : an error before it is still a JSON 500
       if (!res.headersSent) start();
-      // waiting for the client when its buffer is full ; one that leaves is waited for no more
-      if (!res.write(csvLine([time, level, message, request])) && !gone)
-        await new Promise((resolve) => {
-          res.once('drain', resolve);
-          res.once('close', resolve);
-        });
+      // the client gone, the reading stops
+      if (!(await sendPart(res, csvLine([time, level, message, request])))) return;
     }
     if (!res.headersSent) start();
     res.end();

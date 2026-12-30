@@ -295,6 +295,7 @@ export default {
     dbTypeNotSet: "Nie ustawiono typu bazy danych",
     logNotFound: "Nie znaleziono pliku dziennika",
     invalidLogDate: "Data musi być prawdziwym dniem w formacie RRRR-MM-DD",
+    invalidLogOrder: "Sortuj wg time lub level, z dir asc lub desc, a until jak podała lista",
     failedGetLog: "Nie udało się pobrać dziennika",
     failedLoadHelp: "Nie udało się wczytać pomocy",
     fileUploadFailed: "Przesyłanie pliku nie powiodło się",

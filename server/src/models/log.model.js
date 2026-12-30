@@ -6,6 +6,7 @@ import zlib from "zlib";
 import { StringDecoder } from "string_decoder";
 import readLastLines from "read-last-lines";
 import moment from "moment";
+import momentTz from "moment-timezone";
 
 // ─── the server's log files ───────────────────────────────────────────────────
 // winston-daily-rotate-file writes one file a day in LOG_PATH : ansibleforms.YYYY-MM-DD.log,
@@ -180,6 +181,54 @@ Log.find = async function (lines, date = Log.today()) {
  */
 Log.datesIn = async function (from, to) {
   return (await Log.dates()).filter((day) => (!from || day >= from) && (!to || day <= to)).reverse();
+};
+
+// the days a file covers, kept : asked for every file every 2 seconds. By file day and LOG_TZ
+const covers = new Map();
+const MAX_COVERS = 5000;
+
+/**
+ * The days of the log's clock (LOG_TZ) a file holds. A file turns at the server's local midnight
+ * while its lines say the time in LOG_TZ : when the two zones differ it holds the end or the start
+ * of the day beside its own too.
+ *
+ * Args:
+ *   date (string): the file's day, YYYY-MM-DD (Log.dates).
+ *
+ * Returns:
+ *   object: { first, last }, YYYY-MM-DD ; both the file's day when the zones agree.
+ */
+Log.daysOf = function (date) {
+  const zone = momentTz.tz.zone(config.tz || '') ? config.tz : 'UTC';
+  const key = `${date} ${zone}`;
+  if (!covers.has(key)) {
+    if (covers.size >= MAX_COVERS) covers.clear();
+    const start = moment(date, 'YYYY-MM-DD').startOf('day');
+    const end = start.clone().add(1, 'day').startOf('day');
+    const dayAt = (ms) => momentTz.tz(ms, zone).format('YYYY-MM-DD');
+    covers.set(key, { first: dayAt(start.valueOf()), last: dayAt(end.valueOf() - 1) });
+  }
+  return covers.get(key);
+};
+
+/**
+ * The files that hold the entries of a range of days of the log's clock, the oldest first : those
+ * days' own, and the ones beside them when LOG_TZ is not the server's zone (Log.daysOf).
+ *
+ * Args:
+ *   from (string): the first day, YYYY-MM-DD ; '' for no first one.
+ *   to (string): the last day ; '' for no last one.
+ *
+ * Returns:
+ *   Promise<string[]>: the files' days.
+ *
+ * Raises:
+ *   Error: LOG_PATH could not be read.
+ */
+Log.filesOf = async function (from, to) {
+  return (await Log.dates())
+    .filter((day) => (!from || Log.daysOf(day).last >= from) && (!to || Log.daysOf(day).first <= to))
+    .reverse();
 };
 
 // the last lines of the days past, kept : the page following today over several days reads them

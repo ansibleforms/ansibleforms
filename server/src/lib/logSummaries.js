@@ -13,7 +13,7 @@
 import mysql from '../models/db.model.js';
 import Log from '../models/log.model.js';
 import appConfig from '../../config/app.config.js';
-import { LEVELS, forgetGone, readFile } from './logEntries.js';
+import { forgetGone, hoursIn } from './logEntries.js';
 import { oldestKept, periodStart } from './insights.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -84,27 +84,30 @@ const COUNTED = {
   deprecated: 'deprecated',
 };
 /**
- * What a day's file came to, by the hour of its clock (lib/logEntries.js counts it).
+ * What a file came to, by the day and the hour of the log's clock (lib/logEntries.js counts it).
  *
  * Args:
  *   file (string): its path, plain or zipped.
  *
  * Returns:
- *   Promise<object[]>: 24 hours, { errors, warnings, deprecated, others }.
+ *   Promise<Map>: by hour, YYYY-MM-DDTHH:00, { errors, warnings, deprecated, others } ; those with
+ *     an entry.
  *
  * Raises:
  *   Error: the file could not be read.
  */
 export async function hoursOf(file) {
-  const { counts } = await readFile(file);
-  const hours = Array.from({ length: 24 }, () => ({ errors: 0, warnings: 0, deprecated: 0, others: 0 }));
-  counts.forEach((count, i) => (hours[i % 24][COUNTED[LEVELS[Math.floor(i / 24)]] || 'others'] += count));
+  const hours = new Map();
+  for (const { at, level, count } of await hoursIn(file)) {
+    if (!hours.has(at)) hours.set(at, { errors: 0, warnings: 0, deprecated: 0, others: 0 });
+    hours.get(at)[COUNTED[level] || 'others'] += count;
+  }
   return hours;
 }
 
 /**
- * What the server log of some days comes to, by the hour. The days are the files', on the server's
- * clock : the times are told without a zone, so a day is the same one on the page.
+ * What the server log of some days comes to, by the hour. The days are those of the log's
+ * clock (LOG_TZ) : the times are told without a zone, so a day is the same one on the page.
  *
  * Args:
  *   from (string): the first day, YYYY-MM-DD.
@@ -118,21 +121,27 @@ export async function hoursOf(file) {
  *   Error: a file could not be read.
  */
 export async function describeLog(from, to) {
-  const all = await Log.datesIn('', '');
+  const all = await Log.filesOf('', '');
   const lastDay = to ? to.slice(0, 10) : '';
   // the hours before it, the one it is in too once it has begun
   const lastHour = to ? Number(to.slice(11, 13)) + (to.slice(14, 16) === '00' ? 0 : 1) : 24;
-  const hours = [];
-  for (const day of all) {
-    if (day < from || (lastDay && day > lastDay)) continue;
+  const asked = (at) =>
+    at.slice(0, 10) >= from &&
+    (!lastDay || at.slice(0, 10) < lastDay || (at.slice(0, 10) === lastDay && Number(at.slice(11, 13)) < lastHour));
+  // an hour may be in two files, when the server's midnight falls in it
+  const hours = new Map();
+  for (const day of await Log.filesOf(from, lastDay)) {
     const file = Log.fileFor(day);
     // swept since the days were listed
     if (!file) continue;
-    (await hoursOf(file)).forEach((hour, i) => {
-      if (day === lastDay && i >= lastHour) return;
-      if (Object.values(hour).some(Boolean)) hours.push({ at: `${day}T${String(i).padStart(2, '0')}:00`, ...hour });
-    });
+    for (const [at, counts] of await hoursOf(file)) {
+      if (!asked(at)) continue;
+      const sum = hours.get(at);
+      if (sum) for (const key of Object.keys(counts)) sum[key] += counts[key];
+      else hours.set(at, { at, ...counts });
+    }
   }
   forgetGone();
-  return { from, since: all.length ? `${all[0]}T00:00` : null, hours };
+  const inOrder = [...hours.values()].sort((a, b) => (a.at < b.at ? -1 : 1));
+  return { from, since: all.length ? `${all[0]}T00:00` : null, hours: inOrder };
 }
