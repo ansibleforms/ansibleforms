@@ -320,7 +320,7 @@ describe("the chat assistant's switch (ENABLE_CHAT), enable_chat in its map as t
     // and General's map never holds it
     writeRaw("cfg", "general.yaml", "enable_chat: true\n");
     const summary = await RepoObjects.syncRepository(await desc("general"), "cfg");
-    assert.match(summary.refused[0].reasons.join(" "), /enable_chat is not one Settings > System > General changes/);
+    assert.match(summary.refused[0].reasons.join(" "), /enable_chat is not one Settings > System > General, Jobs or Security changes/);
   });
 
   test("set in the real environment : never written, a file giving it refused as General's, one without it applied", async () => {
@@ -370,12 +370,30 @@ describe("the System > General settings, by their environment names", () => {
     writeRaw("cfg", "general.yaml", "base_url: /af/\nnot_a_setting: 1\njob_retention_days: lots\n");
     const summary = await RepoObjects.syncRepository(await desc("general"), "cfg");
     const why = summary.refused[0].reasons.join(" ");
-    assert.match(why, /base_url is not one Settings > System > General changes/);
+    assert.match(why, /base_url is not one Settings > System > General, Jobs or Security changes/);
     assert.match(why, /not_a_setting is not a known environment variable/);
     assert.match(why, /job_retention_days/);
     assert.equal(fs.existsSync(MANAGED), false, "nothing written");
     writeRaw("cfg", "general.yaml", "db_password: plain\n");
     assert.match((await RepoObjects.syncRepository(await desc("general"), "cfg")).refused[0].reasons[0], /db_password must be an \$\{ENV\} reference/);
+  });
+
+  test("a variable the app no longer has is passed over, said, and the rest applied", async () => {
+    writeRaw("cfg", "general.yaml", "jobs_list_size: 500\nlog_console_level: debug\nlog_view_lines: 100\nrte_files_max_mb: 64\njob_retention_days: 30\n");
+    const summary = await RepoObjects.syncRepository(await desc("general"), "cfg");
+    assert.equal(summary.updated, 1, JSON.stringify(summary));
+    assert.deepEqual(summary.refused, []);
+    assert.match(summary.notes.join(" "), /Deprecated: jobs_list_size, log_console_level, log_view_lines, rte_files_max_mb no longer used, not applied/);
+    assert.equal(fs.readFileSync(MANAGED, "utf8").match(/JOBS_LIST_SIZE|LOG_CONSOLE_LEVEL|LOG_VIEW_LINES|RTE_FILES_MAX_MB/), null);
+    assert.equal(process.env.JOB_RETENTION_DAYS, "30");
+    // nothing else in the file : nothing to do, still said ; a real mistake beside one refused as ever
+    writeRaw("cfg", "general.yaml", "jobs_list_size: 500\n");
+    const alone = await RepoObjects.syncRepository(await desc("general"), "cfg");
+    assert.equal(alone.unchanged, 1, JSON.stringify(alone));
+    assert.match(alone.notes.join(" "), /jobs_list_size no longer used/);
+    writeRaw("cfg", "general.yaml", "jobs_list_size: 500\nnot_a_setting: 1\n");
+    const wrong = await RepoObjects.syncRepository(await desc("general"), "cfg");
+    assert.deepEqual(wrong.refused[0].reasons, ["not_a_setting is not a known environment variable"]);
   });
 
   test("keys in lower case : one in upper case refused, naming the key to write, nothing applied", async () => {
@@ -491,7 +509,7 @@ describe("the MCP settings, in their mcp.yaml", () => {
     assert.deepEqual(both, []);
     assert.deepEqual([...docs.keys()].filter((name) => ownsVariable("mcp", name, docs)).sort(), ["ENABLE_MCP", "MCP_CHAT_FORMS_ONLY", "MCP_READ_ONLY"]);
     writeRaw("cfg", "general.yaml", "enable_mcp: 1\n");
-    assert.match((await RepoObjects.syncRepository(await desc("general"), "cfg")).refused[0].reasons[0], /enable_mcp is not one Settings > System > General changes/);
+    assert.match((await RepoObjects.syncRepository(await desc("general"), "cfg")).refused[0].reasons[0], /enable_mcp is not one Settings > System > General, Jobs or Security changes/);
     writeRaw("cfg", "mcp.yaml", "job_retention_days: 30\nmcp_read_only: 1\n");
     const why = (await RepoObjects.syncRepository(await desc("mcp"), "cfg")).refused[0].reasons.join(" ");
     assert.match(why, /job_retention_days is not one Settings > System > MCP changes/);
