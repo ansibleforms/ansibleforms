@@ -239,7 +239,8 @@ test('the figures against the period before, when all of it is kept', async ({ p
   await expect(versus.nth(1)).toHaveAttribute('title', /^\w+ \d+, \d{4} \(00:00 – .+\): 50%$/);
   await expect(versus.nth(1).locator('.text-success')).toHaveCount(1);
   // an hour of it : the one of now has them all, any other none
-  const hour = new Date().getHours();
+  // (on the clock the times are shown in : UTC, unless picked)
+  const hour = new Date(at).getUTCHours();
   await page.locator('.af-days-day').nth(hour).click();
   await expect(page.locator('.af-insight-figure').first()).toHaveText('6');
   await expect(versus).toHaveText(['', '', '', '']);

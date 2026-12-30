@@ -27,7 +27,7 @@ import { useLiveRead } from '@/composables/useLiveRead';
 import { usePeriod } from '@/composables/usePeriod';
 
 const { t, locale } = useI18n();
-const { periodKey, period, keptDays } = usePeriod('usage');
+const { periodKey, period, keptDays, clock } = usePeriod('usage');
 const route = useRoute();
 const {
   authenticated,
@@ -65,7 +65,7 @@ const parts = computed(() => [
 ]);
 const allDays = computed(() => {
   const { history, disk, folders } = storage.value;
-  return diskByDay(history, disk && { ...disk, folders }, keptDays.value);
+  return diskByDay(history, disk && { ...disk, folders }, keptDays.value, clock());
 });
 const days = computed(() => allDays.value.filter((d) => d.at >= period.value.from && d.at < period.value.until));
 const highest = computed(() => Math.max(...days.value.map((d) => d.total)) || null);
@@ -83,6 +83,7 @@ const title = computed(() =>
     t('storagePage.chart'),
     { key: period.value.key, kept: keptDays.value, day: day.value },
     { t, locale: locale.value },
+    clock(),
   ),
 );
 // what is shown, { disk, folders } : now, or the day's, or the last day measured of a period that is over
@@ -109,7 +110,7 @@ const shown = computed(() => {
 const lastBefore = computed(() => measuredBefore(allDays.value, day.value || period.value.from));
 const versusWords = computed(() =>
   lastBefore.value
-    ? versusText(day.value ? null : period.value.key, lastBefore.value.at, { t, locale: locale.value })
+    ? versusText(day.value ? null : period.value.key, lastBefore.value.at, { t, locale: locale.value }, clock())
     : '',
 );
 const figures = computed(() => {

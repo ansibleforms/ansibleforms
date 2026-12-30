@@ -58,7 +58,7 @@ const { t, locale } = useI18n();
 // (the same one as long as the page is open)
 const { authenticated, data, periodKey, period, keptDays, shownPeriod, loading, failed, load, day, row, clearPicks } =
   props.insight;
-const { previous, compared, before, versusWords, titleOf } = props.insight;
+const { previous, compared, before, versusWords, titleOf, wallOf } = props.insight;
 
 const number = (n) => new Intl.NumberFormat(locale.value).format(n);
 // by day, or the hours of a single one
@@ -69,6 +69,7 @@ const bars = computed(() =>
     props.counts,
     props.parts.map((part) => part.key),
     shownPeriod.value,
+    wallOf,
   ),
 );
 // (a day or a row picked has no period before it)

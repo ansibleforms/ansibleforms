@@ -49,8 +49,9 @@ const summary = (more = {}) => ({
   ...more,
 });
 const serve = (page, json) => page.route('**/api/v2/system/summary*', (route) => route.fulfill({ json }));
-// the last minutes of today : still ahead, whenever the test runs
-const tonight = (second) => new Date(new Date().setHours(23, 59, second, 0)).toISOString();
+// the last minutes of today (on the clock the times are shown in : UTC, unless picked) : still ahead,
+// whenever the test runs
+const tonight = (second) => new Date(new Date().setUTCHours(23, 59, second, 0)).toISOString();
 const run = (id, next_run) => ({ id, name: `Schedule ${id}`, form: 'Cleanup', next_run });
 const serveRuns = (page, records) =>
   page.route('**/api/v2/schedule/upcoming*', (route) => route.fulfill({ json: { count: records.length, records } }));
@@ -190,8 +191,8 @@ test('the runs of the period : the chart, the figures against the one before', a
   // a day shows its own numbers and its own failures : read for that day alone
   const read = page.waitForRequest((r) => /\/system\/summary\?since=/.test(r.url()));
   await page.locator('.af-summary .af-days-day').last().click();
-  const today = new Date();
-  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString();
+  // (on the clock the times are shown in : UTC, unless picked)
+  const midnight = new Date(new Date().setUTCHours(0, 0, 0, 0)).toISOString();
   expect(new URL((await read).url()).searchParams.get('since')).toBe(midnight);
   await expect(page.locator('.af-summary .af-days-picked')).toHaveCount(1);
   // another click beside : the period again

@@ -4,6 +4,7 @@ import { beforeEach, describe, it, expect } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
+import Time from '@/lib/Time';
 import { useAppStore } from '@/stores/app';
 import {
   countsIn,
@@ -20,10 +21,15 @@ import {
   versusText,
 } from '@/lib/period';
 
+// (the zone of the times shown, UTC but in the tests of it, whatever the machine's)
+const moment = (wall) => Time.fromWallClock(wall, Time.zone());
+
 // a Tuesday
 const now = new Date(2026, 11, 29, 15, 30);
 const at = (month, day, ...time) => new Date(2026, month - 1, day, ...time);
 const read = (path) => readFileSync(resolve(__dirname, '../src', path), 'utf8');
+
+beforeEach(() => setActivePinia(createPinia()));
 
 describe('a period', () => {
   it('is one of those offered, today for any other', () => {
@@ -63,9 +69,9 @@ describe('a period', () => {
 
   it('is counted by day, a single one by hour, those with nothing too', () => {
     const items = [
-      { at: at(12, 28, 9).toISOString(), failed: 2 },
-      { at: at(12, 29, 9, 10).toISOString(), failed: 1, done: 3 },
-      { at: at(12, 27, 23).toISOString(), done: 9 },
+      { at: moment(at(12, 28, 9)), failed: 2 },
+      { at: moment(at(12, 29, 9, 10)), failed: 1, done: 3 },
+      { at: moment(at(12, 27, 23)), done: 9 },
     ];
     const days = countsIn(items, ['failed', 'done'], periodAt('week', 90, now));
     expect(days.map(({ failed, done, total }) => [failed, done, total])).toEqual([
@@ -75,6 +81,16 @@ describe('a period', () => {
     const hours = countsIn(items, ['failed', 'done'], periodAt('today', 90, now));
     expect(hours).toHaveLength(24);
     expect(hours.filter((h) => h.total).map((h) => [h.at.getHours(), h.total])).toEqual([[9, 4]]);
+  });
+
+  it('counts by the clock the times are shown on, or the one given', () => {
+    // 23:30 UTC of the 28th is the 29th in Madrid
+    const items = [{ at: '2026-12-28T23:30:00.000Z', done: 1 }];
+    const counts = (...clock) => countsIn(items, ['done'], periodAt('week', 90, now), ...clock).map((d) => d.done);
+    expect(counts()).toEqual([1, 0]);
+    useAppStore().timezone = 'Europe/Madrid';
+    expect(counts()).toEqual([0, 1]);
+    expect(counts((when) => Time.toWallClock(when, 'America/New_York'))).toEqual([1, 0]);
   });
 
   it('is named in the language of the page', () => {
@@ -117,14 +133,17 @@ describe('a period', () => {
 
   it('a day by its name is the instants of its midnights', () => {
     expect(dayInstants('2026-12-31')).toEqual({
-      from: at(12, 31).toISOString(),
-      to: new Date(2027, 0, 1).toISOString(),
+      from: '2026-12-31T00:00:00.000Z',
+      to: '2027-01-01T00:00:00.000Z',
     });
+    useAppStore().timezone = 'Europe/Madrid';
+    expect(dayInstants('2026-12-31')).toEqual({ from: '2026-12-30T23:00:00.000Z', to: '2026-12-31T23:00:00.000Z' });
+    // the day the clocks go forward has 23 hours
+    expect(dayInstants('2026-03-29')).toEqual({ from: '2026-03-28T23:00:00.000Z', to: '2026-03-29T22:00:00.000Z' });
   });
 });
 
 describe('the days kept', () => {
-  beforeEach(() => setActivePinia(createPinia()));
   it('are the retention, a year at most and for what is kept for ever', () => {
     useAppStore().keptDays = { jobs: 30, audit: 0, log: 4000, usage: 90 };
     expect(['jobs', 'audit', 'log', 'usage'].map(keptDaysOf)).toEqual([30, 365, 365, 90]);

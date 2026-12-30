@@ -37,8 +37,9 @@ const summary = (more = {}) => ({
   ...more,
 });
 const serve = (page, json) => page.route('**/api/v2/system/summary*', (route) => route.fulfill({ json }));
-// the last minutes of today : still ahead, whenever the test runs
-const tonight = (second) => new Date(new Date().setHours(23, 59, second, 0)).toISOString();
+// the last minutes of today (on the clock the times are shown in : UTC, unless picked) : still ahead,
+// whenever the test runs
+const tonight = (second) => new Date(new Date().setUTCHours(23, 59, second, 0)).toISOString();
 const run = (id, next_run) => ({ id, name: `Schedule ${id}`, form: 'Cleanup', next_run });
 const serveRuns = (page, records) =>
   page.route('**/api/v2/schedule/upcoming*', (route) => route.fulfill({ json: { count: records.length, records } }));
@@ -311,7 +312,9 @@ test('last week : its jobs that ended, the cards of the present disabled', async
   // from its Monday to this week's
   const now = new Date();
   const monday = (weeks) =>
-    new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) - 7 * weeks).toISOString();
+    new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7) - 7 * weeks),
+    ).toISOString();
   await expect.poll(() => asked.at(-1)).toEqual([monday(1), monday(0)]);
   await expect(page.locator('.af-today-tile')).toHaveText([
     /scheduled for today\s*–/,

@@ -8,9 +8,12 @@
 /*                                                                */
 /*  A period is { key, from, until (Date, midnights : its first   */
 /*  day's, and the one after its last day, today at most),        */
-/*  days (how many), current (today is one of them) }.            */
+/*  days (how many), current (today is one of them) }. Its Dates  */
+/*  are wall clocks of the zone the times are shown in, held in   */
+/*  their local fields (Time.toWallClock).                        */
 /*                                                                */
 /******************************************************************/
+import Time from '@/lib/Time';
 import { useAppStore } from '@/stores/app';
 
 // as the dropdown offers them ; the first one is what a page opens on
@@ -138,11 +141,13 @@ export function hoursIn(day) {
  *   items (Array): { at (a time), and a count for each key }, an hour's or a single event's.
  *   keys (Array): what is counted.
  *   period (object): the period (periodAt).
+ *   wallOf (Function): (at) => an item's time on the clock of the period ; none, on the one the times are
+ *     shown in.
  *
  * Returns:
  *   Array: { at (Date, its start), a count for each key, total }, the oldest first.
  */
-export function countsIn(items, keys, period) {
+export function countsIn(items, keys, period, wallOf = (at) => Time.toWallClock(at, Time.zone())) {
   const byHour = period.days === 1;
   const slotOf = (at) => `${at.toDateString()}${byHour ? ` ${at.getHours()}` : ''}`;
   const out = (byHour ? hoursIn(period.from) : daysIn(period)).map((at) => ({
@@ -153,7 +158,7 @@ export function countsIn(items, keys, period) {
   // (by the calendar and not by 24 hours : a day the clocks change has 23 or 25)
   const slots = new Map(out.map((slot) => [slotOf(slot.at), slot]));
   for (const item of items) {
-    const slot = slots.get(slotOf(new Date(item.at)));
+    const slot = slots.get(slotOf(wallOf(item.at)));
     if (!slot) continue;
     for (const key of keys) {
       slot[key] += item[key] || 0;
@@ -184,11 +189,12 @@ export function dayName(at) {
  *   name (string): YYYY-MM-DD.
  *
  * Returns:
- *   object: { from, to } (ISO), its midnight and the next one's in the browser's time.
+ *   object: { from, to } (ISO), its midnight and the next one's on the clock the times are shown in.
  */
 export function dayInstants(name) {
   const [year, month, day] = name.split('-').map(Number);
-  return { from: new Date(year, month - 1, day).toISOString(), to: new Date(year, month - 1, day + 1).toISOString() };
+  const midnightOf = (n) => Time.fromWallClock(new Date(year, month - 1, n), Time.zone());
+  return { from: midnightOf(day), to: midnightOf(day + 1) };
 }
 
 // ─── in words ─────────────────────────────────────────────────────────────────

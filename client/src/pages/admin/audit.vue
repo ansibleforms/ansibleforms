@@ -196,12 +196,6 @@ const {
 function badgeClass(outcome) {
   return outcomeBadge[outcome] || PILL.grey;
 }
-// BsPagination is client side by design : it slices whatever dataList it is handed.
-// The audit table is the one place in this app where loading every row is not an
-// option, so it is fed the row INDEXES instead of the rows. It then renders the page
-// buttons and the per-page selector exactly as every other table does, and the slice
-// it emits tells us precisely which absolute rows to fetch from the server.
-const pageIndexes = computed(() => Array.from({ length: total.value }, (_, i) => i));
 // the rows shown, for the footer : 1-25 of 140
 const pageRange = computed(() => {
   if (!total.value || !records.value.length) return t('dataTable.rangeOf', { from: 0, to: 0, total: total.value });
@@ -212,19 +206,17 @@ const pageRange = computed(() => {
   });
 });
 
-async function onPageChange(slice, meta) {
-  const nextOffset = slice.length ? slice[0] : 0;
-  // The page size comes from the PAGER, not from the slice length.
-  //
-  // A slice shorter than the current size is ambiguous - it is either the last page or a
-  // smaller size the user just chose - and the old `slice.length > pageSize` test resolved
-  // that ambiguity one way only. So picking a LARGER size worked and picking a SMALLER one
-  // did nothing: 10 is not > 25, the limit stayed 25, and the request was even suppressed
-  // as a duplicate. The table then rendered 25 rows while the selector read 10, and every
-  // page repeated 15 rows of the one before. BsPagination now reports its own state.
-  const nextLimit = meta?.pageSize || (slice.length > pageSize.value ? slice.length : pageSize.value);
-  // the pager re-emits whenever its slice recomputes - including immediately after
-  // our own load() changed `total`. Without this guard that is an endless loop.
+/**
+ * The pager moved, or its size changed : the server's entries of that page.
+ *
+ * Args:
+ *   list (Array): none, the server pages the entries.
+ *   state (object): { page, pageSize }, as the pager is now.
+ */
+async function onPageChange(list, state) {
+  const nextOffset = (state.page - 1) * state.pageSize;
+  const nextLimit = state.pageSize;
+  // the pager may say the same page again (its start, a list that got shorter) : read once
   if (`${nextOffset}:${nextLimit}` === lastRequest.value) return;
   offset.value = nextOffset;
   pageSize.value = nextLimit;
@@ -240,13 +232,13 @@ async function onPageChange(slice, meta) {
  */
 function daysAsked() {
   const picked = insight.dayRange.value;
-  if (picked) return { from: picked.from.toISOString(), to: picked.to.toISOString() };
+  if (picked) return { from: insight.asAsked(picked.from), to: insight.asAsked(picked.to) };
   if (isFiltered(days.value) && !hiddenColumns.value.has('time')) {
     const { from, to } = days.value;
     return { from: from && dayInstants(from).from, to: to && dayInstants(to).to };
   }
   const { from, until, current } = period.value;
-  return { from: from.toISOString(), to: current ? '' : until.toISOString() };
+  return { from: insight.asAsked(from), to: current ? '' : insight.asAsked(until) };
 }
 
 /**
@@ -506,7 +498,7 @@ const refresh = () => Promise.all([insight.load(), load(), loadFacets()]);
         <span class="af-table-count">{{ pageRange }}</span>
         <BsPagination
           :key="filterVersion"
-          :dataList="pageIndexes"
+          :total="total"
           :perPage="firstSize"
           :buttonsShown="7"
           name="audit"

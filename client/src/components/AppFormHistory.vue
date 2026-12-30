@@ -25,6 +25,7 @@ import AppStatusPill from '@/components/AppStatusPill.vue';
 import Helpers from '@/lib/Helpers';
 import { successShare, usualTime } from '@/lib/formHistory';
 import { isOwnJob } from '@/lib/jobNotifications';
+import Time from '@/lib/Time';
 import { jobsPath } from '@/lib/jobsPath';
 import { durationSeconds, formatDuration } from '@/lib/jobTime';
 import { timeAgo } from '@/lib/timeAgo';
@@ -107,7 +108,7 @@ onBeforeUnmount(() => (asked += 1));
           <div class="af-form-history-runs">
             <router-link v-for="run in history.last" :key="run.id" :to="`/jobs/${run.id}`" class="af-form-history-run">
               <span><AppStatusPill :status="run.status" /></span>
-              <span :title="new Date(run.start).toLocaleString(locale)">{{ timeAgo(run.start, locale) }}</span>
+              <span :title="Time.format(run.start)">{{ timeAgo(run.start, locale) }}</span>
               <span class="text-body-secondary">{{ formatDuration(durationSeconds(run), { short: true }) }}</span>
               <!-- who, for another user's -->
               <span class="text-body-secondary">{{ isOwnJob(run, store.profile) ? '' : run.user }}</span>
