@@ -142,6 +142,30 @@ describe("what a job gets", () => {
     }
     assert.deepEqual(makeInjections(undefined, dir), { vars: {}, env: {} });
   });
+  test("a file may name another, whichever comes first, and itself ; one that is none is refused", () => {
+    const inputs = { fields: [{ id: "ca" }] };
+    const file = { "template.conf": "ca={{ tower.filename.ca }}\nme={{ tower.filename.conf }}\n", "template.ca": "{{ ca }}" };
+    const type = normalizeType({ name: "Conf", inputs, injectors: { file, env: { CONF: "{{ tower.filename.conf }}" } } });
+    const { inject } = injectionsOf(type, valuesOf(type, { ca: "CERT" }), "0");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "af_types_"));
+    try {
+      const { env } = makeInjections(JSON.parse(JSON.stringify(inject)), dir);
+      const [, ca, me] = /^ca=(.+)\nme=(.+)\n$/.exec(fs.readFileSync(env.CONF, "utf8"));
+      assert.equal(fs.readFileSync(ca, "utf8"), "CERT");
+      assert.equal(me, env.CONF);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    assert.throws(() => normalizeType({ name: "Conf", inputs, injectors: { file: { "template.a": "{{ tower.filename.b }}" } } }), /none of its fields nor files/);
+  });
+  test("a private key gets the line ends ssh needs, any other text stays as typed", () => {
+    const type = normalizeType(KUBE);
+    const key = "-----BEGIN OPENSSH PRIVATE KEY-----\r\nabc\r\n-----END OPENSSH PRIVATE KEY-----";
+    assert.deepEqual(valuesOf(type, { ca: "a\r\nb", key }), {
+      ca: "a\r\nb",
+      key: "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----\n",
+    });
+  });
 });
 
 describe("in the repositories", () => {

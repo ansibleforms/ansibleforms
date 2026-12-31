@@ -21,6 +21,7 @@
 /******************************************************************/
 import Errors from "./errors.js";
 import { isServerOwnVariable } from "./envSettings.js";
+import { normalizeKey } from "../rte/sshKey.js";
 
 // the order an entry's keys are written in
 export const KEY_ORDER = ["name", "description", "inputs", "injectors"];
@@ -137,7 +138,7 @@ function normalizeField(raw, index) {
  *   text (string): the text.
  *   where (string): where it is, for the message.
  *   known (object): { ids (Set: the fields), files (Set: the files' names, '' for template) ; none :
- *     a file's own text, which names no file }.
+ *     its fields only }.
  *
  * Raises:
  *   BadRequestError: a block, a filter, or a name that is neither.
@@ -223,7 +224,7 @@ function normalizeInjectors(raw, ids) {
     return Object.entries(v);
   };
   const out = {};
-  // step 1 : the files, named by the others
+  // step 1 : the files, named by the others and by each other (a configuration naming its certificate)
   const files = {};
   const names = new Set();
   for (const [key, text] of part("file")) {
@@ -231,10 +232,10 @@ function normalizeInjectors(raw, ids) {
     if (!m) bad(`injectors.file: '${key}' is neither template nor template.<name>`);
     names.add(m[1] || "");
     files[key] = String(text ?? "");
-    checkText(files[key], `injectors.file.${key}`, { ids });
   }
   if (names.has("") && names.size > 1) bad("injectors.file: either one template, or a template.<name> for each file");
   const known = { ids, files: names };
+  for (const [key, text] of Object.entries(files)) checkText(text, `injectors.file.${key}`, known);
   // step 2 : the extra vars
   const vars = {};
   for (const [key, value] of part("extra_vars")) {
@@ -330,8 +331,24 @@ export function fieldValue(field, value) {
 }
 
 /**
+ * Whether a value is a private key in its text form (PEM, OpenSSH), whole.
+ *
+ * Args:
+ *   v (any): the value.
+ *
+ * Returns:
+ *   boolean: true when it is.
+ */
+function isPrivateKey(v) {
+  if (typeof v !== "string") return false;
+  const text = v.trim();
+  return text.startsWith("-----BEGIN ") && text.endsWith(" PRIVATE KEY-----");
+}
+
+/**
  * The values of a credential as a job gets them : every field of its type, the one not given its
- * default, else empty (false for a boolean).
+ * default, else empty (false for a boolean). A private key is given as ssh reads it from a file, with
+ * the line ends it needs (rte/sshKey.js normalizeKey).
  *
  * Args:
  *   type (object): the type (normalizeType).
@@ -342,7 +359,10 @@ export function fieldValue(field, value) {
  */
 export function valuesOf(type, stored) {
   return Object.fromEntries(
-    type.inputs.fields.map((f) => [f.id, stored?.[f.id] ?? f.default ?? (f.type === "boolean" ? false : "")]),
+    type.inputs.fields.map((f) => {
+      const value = stored?.[f.id] ?? f.default ?? (f.type === "boolean" ? false : "");
+      return [f.id, isPrivateKey(value) ? normalizeKey(value) : value];
+    }),
   );
 }
 

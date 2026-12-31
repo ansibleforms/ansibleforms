@@ -19,7 +19,8 @@ export const INJECTORS_CAPABILITY = "credentialInjectors";
  * Writes a job's credential files and fills their paths in what names them.
  *
  * Args:
- *   inject (object|null): what the controller sent : { vars, env, files: [{ name, content }] }.
+ *   inject (object|null): what the controller sent : { vars, env, files: [{ name, content }] }, a
+ *     value or a content that names a file given as its parts.
  *   jobFolder (string): the job's own folder (ansible-core.js makeJobFolder).
  *
  * Returns:
@@ -30,24 +31,23 @@ export const INJECTORS_CAPABILITY = "credentialInjectors";
  */
 export function makeInjections(inject, jobFolder) {
   if (!inject) return { vars: {}, env: {} };
-  // step 1 : the files, readable by this user only ; named here, never by what was sent
-  const paths = new Map();
-  if (inject.files?.length) {
-    const dir = path.join(jobFolder, "credentials");
-    fs.mkdirSync(dir, { mode: 0o700 });
-    inject.files.forEach(({ name, content }, i) => {
-      const file = path.join(dir, `file_${i}`);
-      fs.writeFileSync(file, String(content ?? ""), { mode: 0o600, flag: "wx" });
-      paths.set(name, file);
-    });
-  }
-  // step 2 : their paths, where a value names one ({ $parts: [text | { file }] })
+  // step 1 : the files' paths, all of them first as a file may name another ; named here, never by
+  // what was sent
+  const files = inject.files || [];
+  const dir = path.join(jobFolder, "credentials");
+  const paths = new Map(files.map(({ name }, i) => [name, path.join(dir, `file_${i}`)]));
+  // step 2 : a path, where a value names one ({ $parts: [text | { file }] })
   const fill = (value) => {
     if (Array.isArray(value)) return value.map(fill);
     if (!value || typeof value !== "object") return value;
     if (Array.isArray(value.$parts)) return value.$parts.map((p) => (typeof p === "string" ? p : paths.get(p.file) || "")).join("");
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v)]));
   };
+  // step 3 : the files, readable by this user only
+  if (files.length) fs.mkdirSync(dir, { mode: 0o700 });
+  for (const { name, content } of files) {
+    fs.writeFileSync(paths.get(name), String(fill(content ?? "")), { mode: 0o600, flag: "wx" });
+  }
   const env = Object.fromEntries(Object.entries(inject.env || {}).map(([k, v]) => [k, String(fill(v))]));
   return { vars: fill(inject.vars || {}), env };
 }
