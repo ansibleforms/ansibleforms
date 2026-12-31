@@ -1007,7 +1007,7 @@ defineExpose({
           <h6 class="fw-bold mb-1">{{ t('designer.credentialTypes.previewGets') }}</h6>
           <div class="form-text mt-0 mb-2">{{ t('designer.credentialTypes.injectorsHelp') }}</div>
           <div v-if="placeholders.length" class="mb-3">
-            <code v-for="p in placeholders" :key="p" class="me-3">{{ p }}</code>
+            <code v-for="p in placeholders" :key="p" class="d-inline-block me-3">{{ p }}</code>
           </div>
           <div v-for="part in PAIRS" :key="part.key" class="mb-4">
             <div class="form-label fw-bold">
