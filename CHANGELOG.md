@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.15.0](https://github.com/ansibleforms/ansibleforms/compare/7.14.0...7.15.0) (2026-12-31)
+
+
+### Added
+
+* rotate the backups made before an upgrade like the nightly ones ([#1927](https://github.com/ansibleforms/ansibleforms/issues/1927)) ([5aaaac4](https://github.com/ansibleforms/ansibleforms/commit/5aaaac4a5735a84273b4353cb7e161426d296b54))
+
+
+### Fixed
+
+* show the right versions in the help ([#1924](https://github.com/ansibleforms/ansibleforms/issues/1924)) ([15caf68](https://github.com/ansibleforms/ansibleforms/commit/15caf6870e9c02d69f6c6de72ed859e16fb57916))
+
+
+### Security
+
+* count failed logins per account, whatever the accents ([#1932](https://github.com/ansibleforms/ansibleforms/issues/1932)) ([60a924e](https://github.com/ansibleforms/ansibleforms/commit/60a924e99fa1e2f9fdfc1ed8a9930fc99617706b))
+* form queries take the user from the server ([#1930](https://github.com/ansibleforms/ansibleforms/issues/1930)) ([e199d57](https://github.com/ansibleforms/ansibleforms/commit/e199d57c0b6ba5360c64c687d443fae3c3fac3a8))
+* forms cannot read the server's own secrets ([#1928](https://github.com/ansibleforms/ansibleforms/issues/1928)) ([288eb9a](https://github.com/ansibleforms/ansibleforms/commit/288eb9ad7dfbcc8358a419c78530e2c908722321))
+* links in a repository no longer lead the designer out of it ([#1929](https://github.com/ansibleforms/ansibleforms/issues/1929)) ([d23b23d](https://github.com/ansibleforms/ansibleforms/commit/d23b23d519596061ee5b9770dfcc02132337ba8e))
+* refuse choices a form does not offer at launch ([#1931](https://github.com/ansibleforms/ansibleforms/issues/1931)) ([aee01c3](https://github.com/ansibleforms/ansibleforms/commit/aee01c3f6b57cbb075a87e1a6cd0172111718788))
+
 ## [7.14.0](https://github.com/ansibleforms/ansibleforms/compare/7.13.0...7.14.0) (2026-12-30)
 
 
