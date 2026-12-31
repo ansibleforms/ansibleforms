@@ -3359,6 +3359,7 @@ export default {
       filesHelp: 'Sur les runners AnsibleForms, le temps du playbook. {example} est son chemin.',
       addVar: 'Ajouter une variable',
       addFile: 'Ajouter un fichier',
+      fileContent: 'Contenu',
       variable: 'Variable',
       value: 'Valeur',
     },

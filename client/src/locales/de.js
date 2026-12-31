@@ -3301,6 +3301,7 @@ export default {
       filesHelp: 'Nur auf AnsibleForms-Runnern, solange das Playbook läuft. {example} ist der Pfad.',
       addVar: 'Variable hinzufügen',
       addFile: 'Datei hinzufügen',
+      fileContent: 'Inhalt',
       variable: 'Variable',
       value: 'Wert',
     },

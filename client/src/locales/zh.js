@@ -3151,6 +3151,7 @@ export default {
       filesHelp: '仅限 AnsibleForms 运行器，运行期间存在。{example} 是其路径。',
       addVar: '添加变量',
       addFile: '添加文件',
+      fileContent: '内容',
       variable: '变量',
       value: '值',
     },

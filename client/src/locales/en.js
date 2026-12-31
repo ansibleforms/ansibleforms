@@ -3224,6 +3224,7 @@ export default {
       filesHelp: 'Only on AnsibleForms runners, while the playbook runs. {example} is its path.',
       addVar: 'Add variable',
       addFile: 'Add file',
+      fileContent: 'Content',
       variable: 'Variable',
       value: 'Value',
     },

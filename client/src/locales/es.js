@@ -3286,6 +3286,7 @@ export default {
       filesHelp: 'Solo en runners de AnsibleForms, mientras corre. {example} es su ruta.',
       addVar: 'Añadir variable',
       addFile: 'Añadir archivo',
+      fileContent: 'Contenido',
       variable: 'Variable',
       value: 'Valor',
     },

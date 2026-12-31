@@ -3277,6 +3277,7 @@ export default {
       filesHelp: 'Alleen op AnsibleForms-runners, zolang het draait. {example} is het pad.',
       addVar: 'Variabele toevoegen',
       addFile: 'Bestand toevoegen',
+      fileContent: 'Inhoud',
       variable: 'Variabele',
       value: 'Waarde',
     },

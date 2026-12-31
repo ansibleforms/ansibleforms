@@ -3218,6 +3218,7 @@ export default {
       filesHelp: 'AnsibleForms ランナーで実行中のみ。{example} がそのパスです。',
       addVar: '変数を追加',
       addFile: 'ファイルを追加',
+      fileContent: '内容',
       variable: '変数',
       value: '値',
     },

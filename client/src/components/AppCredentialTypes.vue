@@ -1036,21 +1036,32 @@ defineExpose({
             <div class="form-label fw-bold">
               <FaIcon icon="file-lines" class="me-2 text-gray-500" />{{ t('designer.credentialTypes.files') }}
             </div>
-            <div v-for="(file, i) in draft.files" :key="i" class="d-flex gap-2 mb-2 align-items-start">
-              <input
-                v-model="file.name"
-                class="form-control font-monospace af-type-key"
-                placeholder="key"
-                :aria-label="t('designer.rte.name')"
-              />
-              <textarea
-                v-model="file.content"
-                class="form-control font-monospace"
-                rows="3"
-                :placeholder="placeholders[0]"
-                :aria-label="t('designer.credentialTypes.value')"
-              ></textarea>
-              <BsButton icon="trash" :title="t('common.remove')" @click="draft.files.splice(i, 1)" />
+            <div v-for="(file, i) in draft.files" :key="i" class="card mb-2">
+              <div class="card-body p-3">
+                <!-- its name and the delete button, then its content at the card's full width -->
+                <label class="form-label fw-bold small mb-1" :for="'ctype-file-' + i">{{
+                  t('designer.rte.name')
+                }}</label>
+                <div class="d-flex justify-content-between gap-2 mb-2">
+                  <input
+                    :id="'ctype-file-' + i"
+                    v-model="file.name"
+                    class="form-control font-monospace af-type-key"
+                    placeholder="key"
+                  />
+                  <BsButton icon="trash" :title="t('common.remove')" @click="draft.files.splice(i, 1)" />
+                </div>
+                <label class="form-label fw-bold small mb-1" :for="'ctype-content-' + i">{{
+                  t('designer.credentialTypes.fileContent')
+                }}</label>
+                <textarea
+                  :id="'ctype-content-' + i"
+                  v-model="file.content"
+                  class="form-control font-monospace"
+                  rows="5"
+                  :placeholder="placeholders[0]"
+                ></textarea>
+              </div>
             </div>
             <BsButton icon="plus" @click="draft.files.push({ name: '', content: '' })">{{
               t('designer.credentialTypes.addFile')

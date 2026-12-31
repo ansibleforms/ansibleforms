@@ -3360,6 +3360,7 @@ export default {
       filesHelp: "Només en runners d'AnsibleForms, mentre corre. {example} és el seu camí.",
       addVar: 'Afegeix una variable',
       addFile: 'Afegeix un fitxer',
+      fileContent: 'Contingut',
       variable: 'Variable',
       value: 'Valor',
     },
