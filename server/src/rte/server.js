@@ -27,6 +27,7 @@ import { runAnsibleJob, runnerIdentity, useJobIO } from "./ansible-core.js";
 import dbJobIO from "./jobio-db.js";
 import { abandonJobs } from "./abandon.js";
 import { RTE_CONTRACT } from "./contract.js";
+import { INJECTORS_CAPABILITY } from "./injectors.js";
 import { listenHost } from "./socket/protocol.js";
 import { openJobSecrets } from "../lib/sealedSecrets.js";
 import { safeEqual, bearerToken } from "../lib/safeEqual.js";
@@ -264,6 +265,8 @@ export async function startRte({ firstDelayMs, maxDelayMs } = {}) {
     id: runnerIdentity(),
     version,
     contract: RTE_CONTRACT,
+    // what it does beyond the contract
+    capabilities: [INJECTORS_CAPABILITY],
     ansible: await ansibleVersion(),
     running: [...activeJobs],
     maxJobs: maxJobs(),

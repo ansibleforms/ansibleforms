@@ -13,9 +13,29 @@ import { workflowCredentials } from '../../models/workflowRun.js';
 import { isAdminRequest } from '../../lib/adminGrants.js';
 import { mayMakeBuilderCredential } from '../../lib/builderRights.js';
 import { SECRET_MASK, masked, isMasked } from '../../lib/secretMask.js';
+import { inputMap, showInputs } from '../../lib/credentialInputs.js';
+import { secretFields } from '../../lib/credentialTypes.js';
 import RepoObjects from '../../lib/repoObjects/index.js';
 import Audit from '../../models/audit.model.js';
 import { writeSecret } from '../../secrets/providers/index.js';
+
+/**
+ * The fields the credential types keep secret, to show custom credentials by ; none read when there
+ * is no such credential, or when the types cannot be read (what is stored as secret stays masked).
+ *
+ * Args:
+ *   records (object[]): the credentials shown.
+ *
+ * Returns:
+ *   Promise<Map<string, string[]>>: the ids of the secret fields, by the type's name.
+ */
+async function secretFieldsOf(records) {
+  if (!records.some((r) => r?.credential_type === 'custom')) return new Map();
+  return secretFields().catch((err) => {
+    logger.warning(`The credential types cannot be read: ${err?.message || err}`);
+    return new Map();
+  });
+}
 
 // the credential types an SSO provider signs in with : a change to one of them is a change to the
 // sign-in, which reads its client, tenant or issuer and redirect URL when it starts
@@ -289,6 +309,20 @@ async function assertUnused(req, name) {
 function dropSecretOnRetarget(req, before) {
   if (isAdminRequest(req) || !before || !req.body) return;
   const body = req.body;
+  // a custom one's plain values may be where its secrets go (a host, a url) : one changed leaves the
+  // secret values not typed again behind
+  if (before.credential_type === 'custom') {
+    if (body.inputs === undefined) return;
+    const now = inputMap(body.inputs);
+    const was = inputMap(before.inputs);
+    const secrets = inputMap(before.secret_inputs);
+    // a value sent masked is a secret one as it was, no change
+    const moved = [...new Set([...Object.keys(now), ...Object.keys(was)])].some((k) => k in now && !isMasked(now[k]) && !(k in secrets) && String(now[k] ?? '') !== String(was[k] ?? ''));
+    if (!moved) return;
+    const typed = inputMap(body.secret_inputs);
+    body.secret_inputs = Object.fromEntries(Object.keys({ ...secrets, ...typed }).map((k) => [k, typed[k] && !isMasked(typed[k]) ? typed[k] : null]));
+    return;
+  }
   if (!CredentialModel.targetChanged(before, body)) return;
   // a password typed again is the user's own choice to send there ; the mask or nothing is not
   const typed = typeof body.password === 'string' && body.password !== '' && !isMasked(body.password);
@@ -342,7 +376,7 @@ const credentialController = {
         // its client key (a CyberArk one's, an SSH one's private key) and the key's passphrase too
         if (credential && credential.client_key) credential.client_key = SECRET_MASK;
         if (credential && credential.key_passphrase) credential.key_passphrase = SECRET_MASK;
-        res.json(RestResult.single(credential));
+        res.json(RestResult.single(showInputs(credential, await secretFieldsOf([credential]))));
       } else {
         // how many records use each (used_by_count), as its Used by tab lists them ; a count that
         // cannot be read leaves the list as it is
@@ -364,8 +398,11 @@ const credentialController = {
         } catch (err) {
           logger.debug(`The workflows are left out of the credentials' Used by count: ${err?.message || err}`);
         }
-        const credentials = (await CredentialModel.findAll()).map((c) => ({
-          ...c,
+        const all = await CredentialModel.findAll();
+        const secret = await secretFieldsOf(all);
+        const credentials = all.map((c) => ({
+          // a custom one's values, its secret ones masked
+          ...showInputs(c, secret),
           // Mask passwords before returning to API
           password: masked(c.password),
           client_key: masked(c.client_key),
@@ -412,7 +449,7 @@ const credentialController = {
       credential.password = SECRET_MASK;
       if (credential.client_key) credential.client_key = SECRET_MASK;
       if (credential.key_passphrase) credential.key_passphrase = SECRET_MASK;
-      res.json(RestResult.single(credential));
+      res.json(RestResult.single(showInputs(credential, await secretFieldsOf([credential]))));
     } catch (err) {
       Errors.ReturnError(res, publicError(req, err));
     }

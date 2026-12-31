@@ -5,7 +5,16 @@
 // E2E_SKIP_DESIGNER=1 to leave it out against a shared one.
 import { test, expect, signIn } from './fixtures.mjs';
 
-const SECTIONS = ['categories', 'constants', 'forms', 'inventories', 'playbooks', 'varsfiles', 'workflows'];
+const SECTIONS = [
+  'categories',
+  'constants',
+  'credentialtypes',
+  'forms',
+  'inventories',
+  'playbooks',
+  'varsfiles',
+  'workflows',
+];
 const TABS = ['yaml', 'visual', 'preview'];
 
 test.skip(!!process.env.E2E_SKIP_DESIGNER, 'E2E_SKIP_DESIGNER is set');

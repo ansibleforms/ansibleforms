@@ -7,6 +7,8 @@ export const DESIGNER_TABS = {
   categories: ['yaml', 'visual', 'preview'],
   // the constants as a table (Visual), each with its reference and the forms using it (Preview)
   constants: ['yaml', 'visual', 'preview'],
+  // a credential type's fields and what a job gets from them (Visual), tried out (Preview)
+  credentialtypes: ['yaml', 'visual', 'preview'],
   forms: ['yaml', 'visual', 'preview'],
   // an inventory's groups and hosts edited (Visual), shown as a tree (Preview) ; its vars files'
   // variables edited, shown with how a playbook reads them

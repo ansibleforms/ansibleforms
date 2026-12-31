@@ -22,9 +22,17 @@ vi.mock("../src/models/crud.model.js", () => {
     static getCache() {
       return null;
     }
+    static async assertNotManaged() {}
   }
   return { default: CrudModel };
 });
+
+// the credential types it gives, one of them in use
+vi.mock("../src/lib/credentialTypes.js", () => ({
+  assertRepositoryUnused: async (name) => {
+    throw new Error(`types of ${name} in use`);
+  },
+}));
 
 const queries = [];
 vi.mock("../src/models/db.model.js", () => ({
@@ -128,5 +136,23 @@ describe("the background clone of a new repository", () => {
     await Repository.create({ name: "forms", branch: "main", uri: "https://git/x.git", use_for_forms: 1 });
     await tracked[1].done;
     assert.ok(queries.some((q) => /status = 'failed'/.test(q.sql) && q.vars[1] === "forms"));
+  });
+});
+
+describe("a repository whose credential types are in use", () => {
+  const held = { id: 3, name: "types", use_for_credential_types: 1, enabled: 1 };
+  const found = (row) => vi.spyOn(Repository, "findByName").mockResolvedValue(row);
+
+  test("is neither deleted, turned off nor its usage", async () => {
+    found(held);
+    await assert.rejects(Repository.delete("types"), /types of types in use/);
+    for (const data of [{ enabled: 0 }, { enabled: "false" }, { use_for_credential_types: false }]) {
+      await assert.rejects(Repository.update(data, "types"), /types of types in use/, JSON.stringify(data));
+    }
+    assert.equal(queries.length, 0, "nothing was written");
+  });
+  test("one that gives none, or is off already, is not asked", async () => {
+    await Repository.assertTypesUnused({ ...held, use_for_credential_types: 0 });
+    await Repository.assertTypesUnused({ ...held, enabled: 0 });
   });
 });

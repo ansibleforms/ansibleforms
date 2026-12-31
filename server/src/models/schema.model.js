@@ -682,7 +682,7 @@ const SCHEMA_MANIFEST = {
                      columns: ['job_events.result', 'jobs.workflow_hash', 'jobs.image', 'stored_jobs.visibility', 'runners.rte_mode', 'runners.enabled', 'schedule.enabled', 'runners.pending', 'runners.pending_since', 'runners.pending_info', 'runners.rte_cert_sha256', 'runners.rte_max_jobs', 'runners.rte_cache_mb', 'runners.rte_files', 'runners.rte_drain_seconds', 'runners.rte_image', 'runners.rte_default_image', 'schedule.owner', 'credentials.secret_store', 'credentials.secret_ref', 'settings.vault_env_imported_at', 'settings.syslog_env_imported_at', 'jobs.runner', 'jobs.runner_kind', 'jobs.runner_job_url',
                                'runners.username', 'runners.password', 'runners.use_credentials', 'runners.node_id', 'jobs.job_log', 'jobs.status_message', 'jobs.status_detail',
                                'jobs.tracker', 'repositories.claim_node', 'repositories.claim_since',
-                               'repositories.use_for_workflows', 'repositories.use_for_inventories', 'repositories.use_for_rte',
+                               'repositories.use_for_workflows', 'repositories.use_for_inventories', 'repositories.use_for_rte', 'repositories.use_for_credential_types',
                                'schedule.claim_node', 'schedule.claim_since', 'runners.flavour', 'runners.project',
                                'credentials.credential_type', 'repositories.credential', 'groups.description',
                                'secret_stores.credential', 'credentials.client_cert', 'credentials.client_key',
@@ -696,7 +696,7 @@ const SCHEMA_MANIFEST = {
                                'tokens.replaced_at', 'repositories.pull_output', 'repositories.push_output',
                                'repositories.pulled_at', 'repositories.pushed_at', 'repositories.push_status', 'repositories.pull_status',
                                'ldap.id', 'ldap.name', 'ldap.position', 'ldap.domains', 'ldap.credential',
-                               'oauth2_providers.credential', 'credentials.tenant_id', 'credentials.issuer', 'credentials.redirect_uri', 'credentials.token_header',
+                               'oauth2_providers.credential', 'credentials.tenant_id', 'credentials.issuer', 'credentials.redirect_uri', 'credentials.token_header', 'credentials.custom_type', 'credentials.inputs', 'credentials.secret_inputs',
                                'credentials.ignore_certs', 'credentials.ca_bundle', 'credentials.rte_cert_sha256', 'oauth2_providers.auto_login',
                                'runners.credential', 'ldap.description', 'settings.disclaimer_version', 'announcements.enabled',
                                'credentials.url', 'settings.encryption_check', 'credentials.key_passphrase',
@@ -1167,6 +1167,8 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("repositories", "use_for_workflows", "tinyint(4)", true, "0"), messages, success, failed);
   // a repository for the EE images a builder builds (runner_execution_environments:, lib/eeImages.js), any number of them
   await checkPromise(addColumn("repositories", "use_for_rte", "tinyint(4)", true, "0"), messages, success, failed);
+  // a repository for the credential types the custom credentials are made from (lib/credentialTypes.js)
+  await checkPromise(addColumn("repositories", "use_for_credential_types", "tinyint(4)", true, "0"), messages, success, failed);
   // a repository for the inventories the playbook forms name (inventory: <name>)
   await checkPromise(addColumn("repositories", "use_for_inventories", "tinyint(4)", true, "0"), messages, success, failed);
   await checkPromise(dropColumn("repositories", "use_for_vars_files"), messages, success, failed);
@@ -1210,6 +1212,10 @@ async function patchVersion7(messages, success, failed) {
   await checkPromise(addColumn("credentials", "redirect_uri", "varchar(1000)", true, "NULL"), messages, success, failed);
   // a tracing credential's header, the one its token is sent in (Connections > Tracing)
   await checkPromise(addColumn("credentials", "token_header", "varchar(100)", true, "NULL"), messages, success, failed);
+  // a custom credential's type and its values : the plain ones, and the secret ones encrypted
+  await checkPromise(addColumn("credentials", "custom_type", "varchar(100)", true, "NULL"), messages, success, failed);
+  await checkPromise(addColumn("credentials", "inputs", "mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", true, "NULL"), messages, success, failed);
+  await checkPromise(addColumn("credentials", "secret_inputs", "mediumtext", true, "NULL"), messages, success, failed);
   // an ldap credential holds its directory's servers and TLS with the bind account, as an smtp one
   // its mail server : whether certificates are checked, the CA bundle
   await checkPromise(addColumn("credentials", "ignore_certs", "tinyint(4)", true, "NULL"), messages, success, failed);

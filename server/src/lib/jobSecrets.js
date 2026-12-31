@@ -9,6 +9,8 @@
 /******************************************************************/
 import logger from "./logger.js";
 import Credential from "../models/credential.model.v2.js";
+import { INJECTORS_CAPABILITY } from "../rte/injectors.js";
+import { injectionOf } from "./credentialInjections.js";
 
 /**
  * Resolves a job's secrets from its extravars and credential map.
@@ -16,6 +18,8 @@ import Credential from "../models/credential.model.v2.js";
  * Args:
  *   extravars (object): the job's extravars.
  *   creds (object): the job's credential map (jobs.credentials).
+ *   opts (object): { lenient: true } to only mask the output of a job that runs already : nothing
+ *     its custom credentials lack or clash on stops it.
  *
  * Returns:
  *   Promise<object>: {
@@ -23,11 +27,17 @@ import Credential from "../models/credential.model.v2.js";
  *     ansible: { user, password, privateKey?, passphrase? } | { error } | null (an SSH
  *       credential's private key and its passphrase when it has them),
  *     vault: { password } | { error } | null,
+ *     mask: the secret values of its custom credentials, whose names say nothing, when it has any,
+ *     inject: { vars, env, files }, when a custom credential's type gives the job environment
+ *       variables or files (lib/credentialTypeDefs.js) : the runner's to make (rte/injectors.js),
  *   } ; an error is the reason a credential could not be read, for the job's output.
+ *
+ * Raises:
+ *   Error: a custom credential cannot be used, or two of them clash.
  */
-export async function resolveJobSecrets(extravars = {}, creds = {}) {
+export async function resolveJobSecrets(extravars = {}, creds = {}, opts = {}) {
   // credentials passed through extravars have precedence over the others
-  const credentials = await Credential.resolveCredentialMap(extravars.__credentials__ || creds || {});
+  const credentials = await Credential.resolveCredentialMap(extravars.__credentials__ || creds || {}, undefined, opts);
   let ansible = null;
   if (extravars.__ansibleCredentials__) {
     try {
@@ -52,7 +62,41 @@ export async function resolveJobSecrets(extravars = {}, creds = {}) {
       vault = { error: err.message || String(err) };
     }
   }
-  return { credentials, ansible, vault };
+  const { secrets: mask, inject } = injectionOf(credentials);
+  return { credentials, ansible, vault, ...(mask.length ? { mask } : {}), ...(inject ? { inject } : {}) };
+}
+
+/**
+ * Refuses a job whose custom credentials give it environment variables or files on a runner too old
+ * to make them : its playbook would run without them, and fail for no reason it could say.
+ *
+ * Args:
+ *   secrets (object): what resolveJobSecrets returned.
+ *   capabilities (string[]): what the runner says it can do.
+ *   runner (string): its name, for the message.
+ *
+ * Raises:
+ *   Error: the runner cannot give them.
+ */
+export function assertInjects(secrets, capabilities, runner) {
+  if (!secrets?.inject || (Array.isArray(capabilities) && capabilities.includes(INJECTORS_CAPABILITY))) return;
+  throw new Error(`a credential of the job gives it environment variables or files, which runner '${runner}' cannot do yet: update the runner, or have its credential type give extra vars only`);
+}
+
+/**
+ * What to say in the output of a job run by another tool (AWX, Semaphore, Rundeck, Jenkins), which
+ * gets the credentials' extra vars only.
+ *
+ * Args:
+ *   credentials (object): the resolved credential map.
+ *
+ * Returns:
+ *   string: the line ; '' when nothing is left out.
+ */
+export function notInjectedLine(credentials) {
+  return injectionOf(credentials).inject
+    ? "[WARNING]: a credential of this job gives environment variables or files, which only an AnsibleForms runner does: they are left out"
+    : "";
 }
 
 /**
@@ -71,4 +115,4 @@ export function withPasswords(secrets, passwords) {
   return { ...secrets, credentials: { ...passwords, ...secrets.credentials } };
 }
 
-export default { resolveJobSecrets, withPasswords };
+export default { resolveJobSecrets, withPasswords, assertInjects, notInjectedLine };

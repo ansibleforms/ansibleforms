@@ -395,6 +395,9 @@ class Repository extends CrudModel {
     // the folder it reads as its root : checked, as it is stored ; changed, the repository is read
     // again from the new one once saved (rereadAfterPathChange)
     const pathChanged = await Repository.preparePath(data, repo, name);
+    // the credential types it gives are used : neither turned off nor their usage
+    const off = (key) => data[key] !== undefined && !isEnabled({ enabled: data[key] });
+    if (!opts.fromSeed && !opts.fromRepo && (off("enabled") || off("use_for_credential_types"))) await Repository.assertTypesUnused(repo);
     // one repository at most per object type : turned on here while another one has it, refused ;
     // a usage of a later version too
     await (await repoObjects()).assertUsageAllowed(data, name, repo);
@@ -658,6 +661,22 @@ class Repository extends CrudModel {
     }
   }
 
+  /**
+   * Refuses to take away a repository giving credential types that credentials are made from.
+   *
+   * Args:
+   *   repo (object): the repository, as it is stored.
+   *
+   * Raises:
+   *   Errors.ConflictError: one of its types is used.
+   */
+  static async assertTypesUnused(repo) {
+    if (!Number(repo.use_for_credential_types) || !isEnabled(repo)) return;
+    // imported here : it reads this model
+    const { assertRepositoryUnused } = await import("../lib/credentialTypes.js");
+    await assertRepositoryUnused(repo.name);
+  }
+
   // Override delete to cleanup disk
   static async delete(name, opts = {}) {
     logger.info(`Deleting repository ${name}`);
@@ -668,6 +687,8 @@ class Repository extends CrudModel {
     // managed guard has to be asked for explicitly - otherwise a seeded repository
     // would be refused an edit but still be deletable, which is worse than either.
     if (!opts.fromSeed) await CrudModel.assertNotManaged(this.modelName, repo.id);
+
+    if (!opts.fromSeed && !opts.fromRepo) await Repository.assertTypesUnused(repo);
 
     // the repository of object types (the schedules, the credentials ...) : pulled once more, its
     // files read in by the pull itself - before the claim below, which the pull takes too

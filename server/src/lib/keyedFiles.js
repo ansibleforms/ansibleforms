@@ -3,9 +3,10 @@
 /*                                                                */
 /*  The files of a usage key, read and written whole : the        */
 /*  categories' (controller_categories:), the constants'          */
-/*  (controller_constants:) and the execution environments'         */
-/*  (runner_execution_environments:). The Designer's YAML tab of these sections is   */
-/*  the file as it is on disk, its top key, every entry, its      */
+/*  (controller_constants:), the execution environments'          */
+/*  (runner_execution_environments:) and the credential types'    */
+/*  (controller_credential_types:). The Designer's YAML tab of    */
+/*  these sections is the file as it is on disk, its top key, every entry, its      */
 /*  comments and its blank lines ; a save writes the text as it   */
 /*  is sent, once it is checked :                                 */
 /*                                                                */
@@ -14,8 +15,9 @@
 /*    - its entries pass the checks the section's other saves     */
 /*      run (the base schema's for the categories and the         */
 /*      constants, each name given once over their files ; each   */
-/*      execution environment normalized, its name unique over      */
-/*      every repository used for them).                          */
+/*      execution environment and each credential type            */
+/*      normalized, its name unique over every repository used    */
+/*      for them ; a credential type still used not taken away).  */
 /*                                                                */
 /*  The write runs under the repository's write claim ; a file    */
 /*  of a local folder (CATEGORIES_PATH, CONSTANTS_PATH) keeps a   */
@@ -34,6 +36,8 @@ import Repo from "../models/repo.model.js";
 import AJVErrorParser from "../models/ajvErrorParser.model.js";
 import { keySources, filesOf, homeFile, rootOf, isTemplate, entriesOf, CONFIG_KEYS } from "./configKeys.js";
 import { listImages, normalizeImage, rteRepositories } from "./eeImages.js";
+import { listTypes, typeRepositories, assertTypesUnused } from "./credentialTypes.js";
+import { normalizeType } from "./credentialTypeDefs.js";
 import { fileKeyOf, fileKeysOf, fileKeyIn } from "./repoObjects/types.js";
 import { fileInRepository, savedYamlText } from "./repoObjects/yamlFile.js";
 import { scanRepository, forgetScans } from "./repoObjects/repoFiles.js";
@@ -46,7 +50,7 @@ import { keepSnapshot } from "./fileVersions.js";
 
 // the usages whose files are read and written whole : the two keys of the base configuration a
 // repository (or their local folder) may hold, and the execution environments
-export const KEYED_USAGES = ["categories", "constants", "rte"];
+export const KEYED_USAGES = ["categories", "constants", "rte", "credential_types"];
 
 // the largest file read or written whole : the same bound as the Designer's other files
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -102,11 +106,20 @@ async function locateConfigKey(usage, repository, file, writing) {
   return { usage, fileKey: fileKeyOf(usage), repository: source.repository || null, local: !!source.local, rel, abs, label, source };
 }
 
+// the usages read from the files of any number of repositories : which ones, and how the messages
+// name what they hold
+const FILE_USAGES = {
+  rte: { repositories: rteRepositories, noun: "execution environments" },
+  credential_types: { repositories: typeRepositories, noun: "credential types" },
+};
+
 /**
- * A file of the execution environments, located : a YAML file of a repository used for them, one
- * giving runner_execution_environments: (or seeming to, when it cannot be read) or, for a write, one not there yet.
+ * A file of the execution environments or the credential types, located : a YAML file of a
+ * repository used for them, one giving their key (or seeming to, when it cannot be read) or, for a
+ * write, one not there yet.
  *
  * Args:
+ *   usage (string): 'rte' or 'credential_types'.
  *   repository (string): the repository.
  *   file (string): the file, relative to it.
  *   writing (boolean): true : a file not there yet may be named.
@@ -116,11 +129,12 @@ async function locateConfigKey(usage, repository, file, writing) {
  *
  * Raises:
  *   Errors.BadRequestError: no repository used for them of that name, or no YAML file of it.
- *   Errors.NotFoundError: the file is not one giving runner_execution_environments:.
+ *   Errors.NotFoundError: the file is not one giving their key.
  */
-async function locateRte(repository, file, writing) {
+async function locateInRepository(usage, repository, file, writing) {
+  const { repositories, noun } = FILE_USAGES[usage];
   const name = String(repository ?? "");
-  if (!(await rteRepositories()).includes(name)) throw new Errors.BadRequestError(`'${name}' is no repository used for execution environments`);
+  if (!(await repositories()).includes(name)) throw new Errors.BadRequestError(`'${name}' is no repository used for ${noun}`);
   const dir = Repo.folderOf(name);
   let abs;
   try {
@@ -131,13 +145,13 @@ async function locateRte(repository, file, writing) {
   const rel = path.relative(dir, abs).split(path.sep).join("/");
   // the files giving the key, and those that seem to while they cannot be read (to be fixed here)
   const scan = scanRepository(dir);
-  const giving = new Set([...scan.holding("rte").map((f) => f.file), ...scan.hinted("rte").map((u) => u.file)]);
-  if (!giving.has(rel) && (!writing || fs.existsSync(abs))) throw new Errors.NotFoundError(`${name}/${rel} does not give the execution environments`);
-  return { usage: "rte", fileKey: fileKeyOf("rte"), repository: name, local: false, rel, abs, label: `${name}/${rel}` };
+  const giving = new Set([...scan.holding(usage).map((f) => f.file), ...scan.hinted(usage).map((u) => u.file)]);
+  if (!giving.has(rel) && (!writing || fs.existsSync(abs))) throw new Errors.NotFoundError(`${name}/${rel} does not give the ${noun}`);
+  return { usage, fileKey: fileKeyOf(usage), repository: name, local: false, rel, abs, label: `${name}/${rel}` };
 }
 
 /**
- * A keyed file, located (locateConfigKey, locateRte).
+ * A keyed file, located (locateConfigKey, locateInRepository).
  *
  * Args:
  *   where (object): { usage, repository, file }.
@@ -153,7 +167,7 @@ async function locate(where, writing) {
   const usage = String(where?.usage ?? "");
   if (!KEYED_USAGES.includes(usage)) throw new Errors.BadRequestError(`'${usage}' is none of ${KEYED_USAGES.join(", ")}`);
   if (!where?.file || typeof where.file !== "string") throw new Errors.BadRequestError("A file is required");
-  return usage === "rte" ? locateRte(where.repository, where.file, writing) : locateConfigKey(usage, where.repository, where.file, writing);
+  return FILE_USAGES[usage] ? locateInRepository(usage, where.repository, where.file, writing) : locateConfigKey(usage, where.repository, where.file, writing);
 }
 
 /**
@@ -348,6 +362,41 @@ async function assertRteEntries(at, value) {
   }
 }
 
+/**
+ * The credential types of a file checked : each a valid definition, each name given once in the file
+ * and over every repository used for them, and none taken away that a credential is made from.
+ *
+ * Args:
+ *   at (object): the file's place (locateInRepository).
+ *   value (any): the controller_credential_types: value of the text saved ; undefined for a file
+ *     removed.
+ *
+ * Raises:
+ *   Errors.BadRequestError: a value that is no list, a definition that is not valid (its place said).
+ *   Errors.ConflictError: a name given twice, or given by another file, or a type still used that
+ *     the text no longer gives.
+ */
+async function assertTypeEntries(at, value) {
+  const list = value ?? [];
+  if (!Array.isArray(list)) throw new Errors.BadRequestError(`'${at.fileKey}' must be a list`);
+  const names = new Set();
+  list.forEach((entry, i) => {
+    let type;
+    try {
+      type = normalizeType(entry);
+    } catch (e) {
+      throw new Errors.BadRequestError(`Credential type ${entry?.name ? `'${entry.name}'` : `#${i + 1}`}: ${e.message}`);
+    }
+    if (names.has(type.name)) throw new Errors.ConflictError(`A credential type named '${type.name}' is given twice in the file`);
+    names.add(type.name);
+  });
+  const all = await listTypes();
+  const own = (f) => f.repository === at.repository && f.file === at.rel;
+  const elsewhere = all.find((f) => !own(f) && names.has(f.name));
+  if (elsewhere) throw new Errors.ConflictError(`A credential type named '${elsewhere.name}' exists already (${elsewhere.repository}/${elsewhere.file})`);
+  await assertTypesUnused(all.filter((f) => own(f) && f.name && !names.has(f.name)).map((f) => f.name));
+}
+
 // ===========================================================================
 // WRITE
 // ===========================================================================
@@ -401,6 +450,7 @@ export async function writeKeyedFile(where, text, baseHash) {
     if (!remove) written = savedYamlText(text, current);
     // step 3 : the entries, with those of the other files
     if (at.usage === "rte") await assertRteEntries(at, value);
+    else if (at.usage === "credential_types") await assertTypeEntries(at, value);
     else assertConfigEntries(at, value);
     // step 4 : written (or removed), a local file's text before kept as a snapshot
     if (remove) {

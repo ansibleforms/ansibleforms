@@ -66,6 +66,11 @@ const crudConfigs = {
       { name: 'redirect_uri' },
       // the header a tracing one's token is sent in, Authorization when empty
       { name: 'token_header' },
+      // a custom one's credential type (lib/credentialTypes.js) and its values by the type's
+      // fields, JSON maps : the plain ones, and the secret ones encrypted as a whole
+      { name: 'custom_type' },
+      { name: 'inputs' },
+      { name: 'secret_inputs', isEncrypted: true },
       // the address of the one server a runner's or a secret store's credential logs in to : that
       // record's address and TLS are the credential's
       { name: 'url' },
@@ -417,6 +422,7 @@ const crudConfigs = {
       { name: 'use_for_playbooks', isBoolean: true },
       { name: 'use_for_workflows', isBoolean: true },
       { name: 'use_for_rte', isBoolean: true },
+      { name: 'use_for_credential_types', isBoolean: true },
       { name: 'use_for_inventories', isBoolean: true },
       // the schedules in its schedules folder, one YAML file each (models/scheduleRepo.model.js)
       { name: 'use_for_schedules', isBoolean: true },

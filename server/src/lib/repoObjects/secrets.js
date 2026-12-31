@@ -36,9 +36,22 @@ export const given = (v) => v !== undefined && v !== null && v !== "";
  */
 export function onlyEnvRefs(value) {
   if (!given(value)) return true;
+  // a map of secrets (a custom credential's secret_inputs) : each of its values
+  if (typeof value === "object" && !Array.isArray(value)) return Object.values(value).every((v) => typeof v !== "object" || v === null ? onlyEnvRefs(v) : false);
   if (typeof value !== "string") return false;
   return value.replace(ENV_REF, "").trim() === "";
 }
+
+/**
+ * The texts of a secret field : its own, or those of its map.
+ *
+ * Args:
+ *   value (any): the field's value.
+ *
+ * Returns:
+ *   string[]: the texts.
+ */
+const textsOf = (value) => (value && typeof value === "object" ? Object.values(value) : [value]).filter((v) => typeof v === "string");
 
 /**
  * Checks a file's object against the secret rule, then resolves the ${ENV} references of its
@@ -63,7 +76,7 @@ export function resolveSecrets(obj, secretFields = [], env = process.env) {
     };
   }
   // the server's own variables : never read into an object
-  const own = [...new Set(secretFields.flatMap((f) => (typeof obj[f] === "string" ? [...obj[f].matchAll(ENV_REF)].map((m) => m[0].slice(2, -1)) : [])).filter(isServerOwnVariable))];
+  const own = [...new Set(secretFields.flatMap((f) => textsOf(obj[f]).flatMap((v) => [...v.matchAll(ENV_REF)].map((m) => m[0].slice(2, -1)))).filter(isServerOwnVariable))];
   if (own.length) {
     return {
       errors: [`it references ${own.sort().join(", ")}, the server's own: a repository's object never reads them`],

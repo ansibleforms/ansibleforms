@@ -45,6 +45,530 @@
     { "url": "/api/v2" }
   ],
   "paths": {
+    "/credential-types": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "List the credential types",
+        "description": "Every controller_credential_types: entry of the repositories used for credential types: its definition, repository, file, any error, and how many credentials are made from it. Requires designer access, or access to the credentials.",
+        "responses": {
+          "200": {
+            "description": "RestResult with data [{ name, repository, file, type, error, credentials }]"
+          },
+          "403": {
+            "description": "No access"
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "Add a credential type",
+        "description": "Writes a new credential type to a file of its own in the credential_types folder of the repository given (the only one when there is one). Requires designer access, allowFormDesign and the designer lock.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "inputs"
+                    ],
+                    "description": "A credential type, in AWX's shape: the fields its credentials are asked and what a job gets from them",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "example": "ServiceNow"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "inputs": {
+                        "type": "object",
+                        "description": "fields: [{ id, label, type (string or boolean), secret, multiline, choices, default, help_text }], and required: the ids a credential cannot do without",
+                        "example": {
+                          "fields": [
+                            {
+                              "id": "host",
+                              "label": "Instance"
+                            },
+                            {
+                              "id": "token",
+                              "label": "API token",
+                              "secret": true
+                            }
+                          ],
+                          "required": [
+                            "host",
+                            "token"
+                          ]
+                        }
+                      },
+                      "injectors": {
+                        "type": "object",
+                        "description": "extra_vars, env and file (template, or template.<name> for several). A text names a field as {{ id }} and a file's path as {{ tower.filename }} or {{ tower.filename.<name> }}; filters and blocks are not supported",
+                        "example": {
+                          "env": {
+                            "SN_HOST": "{{ host }}",
+                            "SN_TOKEN": "{{ token }}"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "repository": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "RestResult with data { name, repository, file }"
+          },
+          "400": {
+            "description": "Not valid"
+          },
+          "409": {
+            "description": "Its name is taken"
+          },
+          "423": {
+            "description": "The designer lock is someone else's"
+          }
+        }
+      }
+    },
+    "/credential-types/repositories": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "The repositories used for credential types",
+        "description": "Where a new credential type may go. Requires designer access.",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/credential-types/push": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "Commit and push the credential types",
+        "description": "Commits and pushes every repository used for credential types. Requires designer access, allowFormDesign and the designer lock.",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "No repository is used for them"
+          },
+          "423": {
+            "description": "The designer lock is someone else's"
+          }
+        }
+      }
+    },
+    "/credential-types/file": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "One file of the credential types, whole",
+        "description": "The file as it is on disk (controller_credential_types:, every type, its comments) and its hash, sent back by its save. Requires designer access.",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "required": true,
+            "description": "A repository used for credential types",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to the repository",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not a file of theirs"
+          },
+          "404": {
+            "description": "No such file"
+          }
+        }
+      },
+      "put": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "Save one file of the credential types, whole",
+        "description": "Writes the text as sent once checked: valid YAML, a map of controller_credential_types: only, each type a valid definition whose name no other type has, none missing that a credential is made from. Requires designer access, allowFormDesign and the designer lock.",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "required": true,
+            "description": "A repository used for credential types",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": true,
+            "description": "The file, relative to the repository",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text",
+                  "hash"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "The file's whole text, as saved ('' removes the file)"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "description": "The hash the read of the file gave ('' for a new file): a file changed since is refused (409)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not valid: broken YAML (its line and column), another top key, a definition the checks refuse"
+          },
+          "409": {
+            "description": "The file changed meanwhile, a name is taken, or a type still used would go"
+          },
+          "423": {
+            "description": "The designer lock is someone else's"
+          }
+        }
+      }
+    },
+    "/credential-types/{name}": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "One credential type",
+        "description": "Its definition and where it is. Requires designer access.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The credential type's name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "No credential type of that name"
+          }
+        }
+      },
+      "put": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "Save a credential type",
+        "description": "Saves over its entry where it is, keeping the file's comments. One that credentials are made from cannot be renamed. Requires designer access, allowFormDesign and the designer lock.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The credential type's name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "inputs"
+                    ],
+                    "description": "A credential type, in AWX's shape: the fields its credentials are asked and what a job gets from them",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "example": "ServiceNow"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "inputs": {
+                        "type": "object",
+                        "description": "fields: [{ id, label, type (string or boolean), secret, multiline, choices, default, help_text }], and required: the ids a credential cannot do without",
+                        "example": {
+                          "fields": [
+                            {
+                              "id": "host",
+                              "label": "Instance"
+                            },
+                            {
+                              "id": "token",
+                              "label": "API token",
+                              "secret": true
+                            }
+                          ],
+                          "required": [
+                            "host",
+                            "token"
+                          ]
+                        }
+                      },
+                      "injectors": {
+                        "type": "object",
+                        "description": "extra_vars, env and file (template, or template.<name> for several). A text names a field as {{ id }} and a file's path as {{ tower.filename }} or {{ tower.filename.<name> }}; filters and blocks are not supported",
+                        "example": {
+                          "env": {
+                            "SN_HOST": "{{ host }}",
+                            "SN_TOKEN": "{{ token }}"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Not valid"
+          },
+          "404": {
+            "description": "No credential type of that name"
+          },
+          "409": {
+            "description": "Its name is taken, or it is renamed while credentials use it"
+          },
+          "423": {
+            "description": "The designer lock is someone else's"
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "Remove a credential type",
+        "description": "Removes its entry, and its file when nothing is left in it. One that credentials are made from is not removed. Requires designer access, allowFormDesign and the designer lock.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The credential type's name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "No credential type of that name"
+          },
+          "409": {
+            "description": "Credentials are made from it"
+          },
+          "423": {
+            "description": "The designer lock is someone else's"
+          }
+        }
+      }
+    },
+    "/credential-types/{name}/versions": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "The earlier versions of a credential type",
+        "description": "The git history of the file that holds it. Requires designer access.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The credential type's name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RestResult with data { name, repository, file, source (git), versions: [{ id, date, author, subject, current }] }"
+          },
+          "404": {
+            "description": "No credential type of that name"
+          }
+        }
+      }
+    },
+    "/credential-types/{name}/version": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "designer"
+        ],
+        "summary": "Read an earlier version of a credential type",
+        "description": "Its definition as a commit of its file had it, as YAML (entry true); a file without an entry of its name in that commit is given whole (entry false). Nothing is written. Requires designer access.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The credential type's name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "A full commit id (hex) of its file's history.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RestResult with data { name, id, file, entry, content }"
+          },
+          "400": {
+            "description": "The id is no commit id"
+          },
+          "404": {
+            "description": "No credential type of that name, or no such version of its file"
+          }
+        }
+      }
+    },
     "/ee-images/versions": {
       "get": {
         "security": [
@@ -16403,13 +16927,16 @@
           "ca_bundle": { "type": "string", "description": "An ldap credential : the CA bundle its servers' certificates are checked against (its client certificate is client_cert)" },
           "is_database": { "type": "boolean", "description": "Is this a database credential?", "example": true },
           "used_by_count": { "type": "integer", "readOnly": true, "description": "In the list : how many secret stores, notification channels, repositories, LDAP directories, SSO providers, runners, databases, registries, trace collectors and chat settings use it" },
-          "credential_type": { "type": "string", "enum": ["userpass", "ssh", "git", "api", "database", "cyberark", "smtp", "ldap", "entraid", "oidc", "rte", "awx", "aap", "ascender", "semaphore", "rundeck", "jenkins", "vault", "registry", "signing_key", "tracing"], "description": "What the credential is for ; is_database follows it", "example": "git" },
+          "credential_type": { "type": "string", "enum": ["userpass", "ssh", "git", "api", "database", "cyberark", "smtp", "ldap", "entraid", "oidc", "rte", "awx", "aap", "ascender", "semaphore", "rundeck", "jenkins", "vault", "registry", "signing_key", "tracing", "custom"], "description": "What the credential is for ; is_database follows it", "example": "git" },
           "client_key": { "type": "string", "description": "A cyberark credential's client key, or an ssh credential's private key (PEM or OpenSSH). Stored encrypted, always returned masked ; the mask or an empty value sent back keeps it, null removes it" },
           "key_passphrase": { "type": "string", "description": "The passphrase of an ssh credential's private key. Stored encrypted, always returned masked ; the mask or an empty value sent back keeps it, null removes it" },
           "tenant_id": { "type": "string", "description": "An entraid credential's tenant (its user is the client ID, its password the client secret)" },
           "issuer": { "type": "string", "description": "An oidc credential's issuer, the provider's address (its user is the client ID, its password the client secret)", "example": "https://accounts.google.com" },
           "redirect_uri": { "type": "string", "description": "An entraid or oidc credential's redirect URL, as registered with its client. Empty : the app's URL setting and the type's callback path (/api/v2/auth/entraid/callback, /api/v2/auth/oidc/callback)", "example": "https://forms.example.com/api/v2/auth/entraid/callback" },
           "token_header": { "type": "string", "nullable": true, "description": "The header a tracing credential's token is sent in. Empty: Authorization, as Bearer, or as Basic when it has a user", "example": "x-honeycomb-team" },
+          "custom_type": { "type": "string", "nullable": true, "description": "The credential type a custom credential is made from (GET /credential-types) ; it stays the one it was made from", "example": "ServiceNow" },
+          "inputs": { "type": "object", "nullable": true, "description": "A custom credential's plain values, by the ids of its type's fields", "example": { "host": "https://acme.service-now.com" } },
+          "secret_inputs": { "type": "object", "nullable": true, "description": "A custom credential's secret values, by the ids of its type's fields. Stored encrypted, always returned masked ; one left out, or sent back masked or empty, stays as it is, null removes it" },
           "description": { "type": "string", "description": "Description of the credential.", "example": "Main DB credential" },
           "enabled": { "type": "boolean", "description": "Turned off, it is not used: its uses are refused, saying it is disabled (on by default)", "default": true },
           "db_type": { "type": "string", "description": "Type of database (mysql, postgres, etc).", "example": "mysql" },

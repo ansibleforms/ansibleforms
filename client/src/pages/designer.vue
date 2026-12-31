@@ -52,7 +52,8 @@ const lockLoading = ref(false);
 const tabs = designerViews(t);
 // the EE images (AppEeImages) ; their builds are jobs (the Jobs page), their builders Connections > Builders :
 // each section its own component, its toolbar its actions
-const RTE_SECTIONS = ['RteImages'];
+// the credential types (AppCredentialTypes) : a section of the same shape
+const RTE_SECTIONS = ['RteImages', 'CredentialTypes'];
 const rteSection = ref(null);
 // building an EE image (allowRteBuild) : an admin's
 // unless a role gives them ; the images themselves follow allowRteDesign
@@ -998,15 +999,15 @@ function validateYaml(text) {
 }
 
 /**
- * The Validate of an execution environment : its file checked as a whole (valid YAML, runner_execution_environments:
+ * The Validate of an execution environment, or of a credential type : its file checked as a whole (valid YAML, runner_execution_environments:
  * only) ; a new one, not in a file yet, its YAML read. The definitions are checked on Save.
  *
  * Args:
- *   r (object): the section (AppEeImages).
+ *   r (object): the section (AppEeImages, AppCredentialTypes).
  */
 function validateRte(r) {
   if (!r.isFile) return validateYaml(r.getText());
-  const problem = fileTextMessage(r.getText(), RTE_KEYS);
+  const problem = fileTextMessage(r.getText(), r.fileKeys || RTE_KEYS);
   if (problem) toast.error(problem);
   else toast.success(t('designer.yamlValid'));
 }
@@ -1676,7 +1677,18 @@ provide('designer', {
                 </div>
                 <!-- the EE images, their builds and the builders -->
                 <div v-else-if="loaded && RTE_SECTIONS.includes(currentTab)" class="designer-files">
+                  <!-- the credential types : changed with the forms' role option -->
+                  <AppCredentialTypes
+                    v-if="currentTab === 'CredentialTypes'"
+                    ref="rteSection"
+                    :view="editorView"
+                    :readOnly="!(lock && lock.match) || !canDesignForms"
+                    :theme="editorTheme"
+                    :editorStyle="editorStyle('100%')"
+                    @init="onEditorInit"
+                  />
                   <AppEeImages
+                    v-else
                     ref="rteSection"
                     :view="editorView"
                     :readOnly="!(lock && lock.match) || !canDesignRte"

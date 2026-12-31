@@ -26,6 +26,7 @@ import { createFormServices } from "../lib/formServices.js";
 import { validateLaunch, describeLaunchErrors, compareExtravars, stepModel } from "../lib/launchValidation.js";
 import { filterRawFormData, readModelPath, maskPasswords } from "../lib/formEngine/output.js";
 import { collectSecrets, registerJobSecrets, maskOutput } from "../lib/outputMask.js";
+import { injectionOf } from "../lib/credentialInjections.js";
 import { startJobTrace, markJob, withTrace } from "../lib/tracing.js";
 import { sealPasswords, openPasswords, maskSealed, maskSealedText } from "../lib/jobPasswords.js";
 import { sha256 } from "../lib/formEngine/node/hash.js";
@@ -2425,7 +2426,8 @@ function maskedValues(original, masked) {
  *   Promise<void>: settles once registered ; a form that cannot be read registers the rest.
  */
 Job.registerOutputSecrets = async function (jobId, { form = "", extravars = {}, credentials = {}, extra = [] } = {}) {
-  const secrets = [...collectSecrets(credentials), ...extra];
+  // (the custom credentials' secret values, whose names say nothing, among them)
+  const secrets = [...collectSecrets(credentials), ...injectionOf(credentials).secrets, ...extra];
   if (form) {
     try {
       const { fields, subforms } = await formFieldsFor(form);

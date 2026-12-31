@@ -8,6 +8,7 @@ import Job from "../../models/job.model.js";
 import Awx, { check } from "./api.js";
 import { awxCheckRefusal } from "../../lib/checkMode.js";
 import { forgetJobSecrets } from "../../lib/outputMask.js";
+import { notInjectedLine } from "../../lib/jobSecrets.js";
 import { safeParse } from "../../lib/safejson.js";
 import { openPasswords } from "../../lib/jobPasswords.js";
 
@@ -27,6 +28,9 @@ export default {
     // fields' values are masked in it (they are passed to AWX as extra vars)
     const rows = await mysql.do("SELECT form FROM AnsibleForms.`jobs` WHERE id=?", [jobId]);
     await Job.registerOutputSecrets(jobId, { form: rows?.[0]?.form, extravars, credentials });
+    // a custom credential's environment variables and files stay here : said in the output
+    const left = notInjectedLine(credentials);
+    if (left) await Job.printJobOutput(left, "stderr", jobId, (await Job.lastOrder(jobId)) + 1);
     try {
       return await Awx.launch(runner, extravars, credentials, jobId, await Job.lastOrder(jobId));
     } finally {
@@ -43,7 +47,7 @@ export default {
     // only to mask them in the output : one that no longer opens does not stop the follow-up
     const { extravars, secrets } = openPasswords(safeParse(row.extravars, {}, `job.extravars id=${jobId}`) || {}, { lenient: true });
     const credentialMap = safeParse(row.credentials, {}, `job.credentials id=${jobId}`) || {};
-    const credentials = await Credential.resolveCredentialMap(extravars.__credentials__ || credentialMap).catch(() => ({}));
+    const credentials = await Credential.resolveCredentialMap(extravars.__credentials__ || credentialMap, undefined, { lenient: true }).catch(() => ({}));
     await Job.registerOutputSecrets(jobId, { form: row.form, extravars, credentials, extra: secrets });
     try {
       return await Awx.resume(runner, { id: jobId, awx_id: row.awx_id, awx_workflow: row.awx_workflow });

@@ -54,6 +54,13 @@ export const USAGE_TYPES = [
     labelKey: 'sidebar.constants',
     oneOnly: true,
   },
+  // the kinds of custom credentials (controller_credential_types:), in any number of repositories
+  {
+    key: 'credential_types',
+    flag: 'use_for_credential_types',
+    category: 'designer',
+    labelKey: 'designer.credentialTypes.sectionLabel',
+  },
   { key: 'forms', flag: 'use_for_forms', category: 'designer' },
   { key: 'inventories', flag: 'use_for_inventories', category: 'designer' },
   // several : a form runs the first one's playbooks, or names its own (playbookRepository)

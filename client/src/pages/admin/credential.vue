@@ -173,6 +173,10 @@ function editable(record) {
     db_name: record.db_name ?? '',
     // on for one from before the flag
     enabled: isEnabled(record),
+    // a custom one : its type, its plain values, and the secret ones typed here (never sent back)
+    custom_type: record.custom_type ?? '',
+    inputs: { ...(record.inputs || {}) },
+    secret_inputs: {},
   };
 }
 
@@ -233,8 +237,27 @@ const keyStored = computed(() => !!credential.value?.client_key);
 const sshKey = computed(() => isSsh.value && edit.value?.ssh_auth === 'key');
 const sshAuthOptions = computed(() => sshAuthOptionList(t));
 const isDatabase = computed(() => type.value === 'database');
-// a secret store's login never comes from a secret store (it would read a store to find it)
-const noStore = computed(() => ['cyberark', 'vault'].includes(type.value));
+// a custom one : the fields of its credential type (the Designer's), as AppCredentialInputs reads them
+const isCustom = computed(() => type.value === 'custom');
+const customFields = ref([]);
+// the secrets it has : left empty, each stays
+const customStored = computed(() => Object.keys(credential.value?.secret_inputs || {}));
+// its secrets typed here, those left empty out
+const customTyped = computed(() =>
+  Object.fromEntries(Object.entries(edit.value?.secret_inputs || {}).filter(([, v]) => v !== '')),
+);
+// changed : a value that is not the stored one, or a secret typed
+const customChanged = computed(() => {
+  if (!isCustom.value) return false;
+  const was = credential.value?.inputs || {};
+  const now = edit.value?.inputs || {};
+  return (
+    Object.keys(customTyped.value).length > 0 || Object.keys(now).some((k) => String(now[k]) !== String(was[k] ?? ''))
+  );
+});
+// a secret store's login never comes from a secret store (it would read a store to find it) ; a
+// custom one keeps its own values
+const noStore = computed(() => ['cyberark', 'vault', 'custom'].includes(type.value));
 // the type of the store the reference is in (vault, cyberark_ccp) ; '' while none is chosen
 const chosenStoreType = computed(
   () => secretStores.value.find((s) => s.name && s.name === edit.value?.secret_store)?.type || '',
@@ -290,6 +313,7 @@ const awxAuthOptions = computed(() => awxAuthOptionList(t));
 const hasUser = computed(
   () =>
     !TOKEN_CREDENTIAL_TYPES.includes(type.value) &&
+    !isCustom.value &&
     !(isAwx.value && edit.value?.awx_auth !== 'password') &&
     !(type.value === 'smtp' && edit.value?.smtp_auth === 'none') &&
     !(type.value === 'git' && edit.value?.git_auth !== 'password'),
@@ -341,7 +365,12 @@ const signInChanged = computed(() => {
 // an Entra ID one signing in with a certificate : its client secret still, optional, for the SSO
 // sign-in (which always signs in with the secret ; mail uses the certificate)
 const passwordShown = computed(
-  () => !fromStore.value && (!hasClientKey.value || entraCert.value) && !sshKey.value && !smtpRelay.value,
+  () =>
+    !fromStore.value &&
+    !isCustom.value &&
+    (!hasClientKey.value || entraCert.value) &&
+    !sshKey.value &&
+    !smtpRelay.value,
 );
 // the sign-in changed : the new password needed (marked required, Save asks for it) ; an Entra ID
 // one changed to Certificate : its certificate and key
@@ -351,6 +380,7 @@ const dirty = computed(
   () =>
     !!credential.value &&
     (EDITED.some((k) => String(edit.value[k] ?? '') !== String(editable(credential.value)[k] ?? '')) ||
+      customChanged.value ||
       !!newPassword.value),
 );
 // leaving with the credential changed and unsaved asks first
@@ -497,7 +527,10 @@ const tabs = computed(() =>
   [
     { key: 'details', label: t('settings.common.tabDetails'), icon: 'sliders' },
     { key: 'type', label: t('settings.credentials.stepType'), icon: 'shapes' },
-    { key: 'login', label: t('settings.credentials.stepLogin'), icon: 'user' },
+    // a custom one's are its type's fields, not always a login
+    isCustom.value
+      ? { key: 'login', label: t('designer.credentialTypes.fields'), icon: 'list' }
+      : { key: 'login', label: t('settings.credentials.stepLogin'), icon: 'user' },
     !noStore.value && { key: 'store', label: t('settings.credentials.stepStore'), icon: 'vault' },
     { key: 'used-by', label: t('settings.linked.usedBy'), icon: 'link', count: usedBy.value.length },
   ].filter(Boolean),
@@ -628,6 +661,8 @@ async function save() {
     // an Entra ID one with a certificate : its optional client secret, for the SSO sign-in
     if (newPassword.value && (!hasClientKey.value || entraCert.value)) data.password = newPassword.value;
   }
+  // a custom one's values : a secret only when typed (the stored ones stay)
+  if (isCustom.value) Object.assign(data, { inputs: e.inputs, secret_inputs: customTyped.value });
   // an ldap one's client certificate, checked by its servers
   if (isLdap.value) data.client_cert = e.client_cert;
   if (hasClientKey.value) {
@@ -756,12 +791,16 @@ const tabFields = computed(() => {
       ['description', t('settings.fields.description')],
       ['enabled', t('settings.common.enabled'), t('settings.credentials.enabledHelp')],
     ],
-    type: sortedTypes.value.map((kind) => [
-      `type-${kind}`,
-      t(`settings.credentials.type_${kind}`),
-      t(`settings.credentials.type_${kind}Hint`),
-    ]),
+    type: [
+      ...sortedTypes.value.map((kind) => [
+        `type-${kind}`,
+        t(`settings.credentials.type_${kind}`),
+        t(`settings.credentials.type_${kind}Hint`),
+      ]),
+      isCustom.value && ['custom_type', t('settings.credentials.customType'), e.custom_type],
+    ].filter(Boolean),
     login: [
+      ...(isCustom.value ? customFields.value.map((f) => [`custom-${f.id}`, f.label || f.id, f.help_text || '']) : []),
       conn && isDatabase.value && ['db_type', t('settings.credentials.databaseType')],
       conn && isLdap.value && ['servers', t('settings.ldap.servers'), t('settings.ldap.serversHelp')],
       conn &&
@@ -1024,6 +1063,17 @@ onMounted(async () => {
                 name="credential-type"
                 :shown="(kind) => fieldShown(`type-${kind}`)"
               />
+              <!-- a custom one : the credential type it was made from, which it keeps -->
+              <BsInput
+                v-if="isCustom"
+                class="af-credential-field mt-3"
+                :modelValue="edit.custom_type"
+                v-show="fieldShown('custom_type')"
+                icon="id-card"
+                :readonly="true"
+                :isFloating="false"
+                :label="t('settings.credentials.customType')"
+              />
             </template>
             <!-- Login : its user (read from a store : nothing here) ; a CyberArk's AppID,
                client certificate and key -->
@@ -1037,6 +1087,17 @@ onMounted(async () => {
                   <FaIcon :icon="searchHead('login').tab.icon" class="me-1" />{{ searchHead('login').tab.label }}
                 </h6>
               </template>
+              <!-- a custom one : the fields of its credential type -->
+              <AppCredentialInputs
+                v-if="isCustom"
+                :typeName="edit.custom_type"
+                v-model:inputs="edit.inputs"
+                v-model:secrets="edit.secret_inputs"
+                :stored="customStored"
+                :disabled="readOnly"
+                :shown="(f) => fieldShown(`custom-${f.id}`)"
+                @fields="(list) => (customFields = list)"
+              />
               <!-- where it connects (SSH, a database, a mail server) : a database's type, the host
                    and port, a database's name, a mail server's TLS ; a user and password or an api
                    one's optional host and port ; then the user and password -->

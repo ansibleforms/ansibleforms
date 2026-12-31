@@ -32,6 +32,7 @@ import { foldConfigFlag, APPEARANCE_SECTIONS, foldOauth2Values, foldSectionAlias
 import CrudModel from "../models/crud.model.js";
 import OAuth2 from "../models/oauth2.model.js";
 import Credential from "../models/credential.model.v2.js";
+import { comparedInputs } from "./credentialInputs.js";
 import SecretStore from "../models/secretStore.model.js";
 import Runner from "../models/runner.model.js";
 import Database from "../models/database.model.js";
@@ -82,6 +83,8 @@ const listSections = [
     defaults: { description: "" },
     create: (d) => Credential.create(d, seedOpts),
     update: (d, row) => Credential.update(d, row.id, seedOpts),
+    // a custom one's values, compared as they are stored
+    compared: (d, row) => comparedInputs(d, row),
     remove: (row) => Credential.delete(row.id, seedOpts),
   },
   {

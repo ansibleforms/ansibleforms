@@ -239,6 +239,8 @@ const fnCredentials = async function(name,fallbackname="",credJqe=null){
         // the exact name first, with every column of the row ; then the name as a
         // regex, then the fallback - as the docs have always promised
         result = await credentialModel.findByName(name)
+        // one of a credential type of the Designer : the values of its type's fields
+        if (result?.credential_type === "custom") result = await credentialModel.resolveCredential(credentialModel.exactPattern(name))
         // one turned off is resolved for no use : the expression says it is disabled
         assertEnabled("credential", result)
         if (!result) {

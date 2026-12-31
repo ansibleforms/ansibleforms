@@ -45,6 +45,7 @@ import {
   CONTRACT_REDIAL_MS,
   socketUrl, fingerprint, certFingerprint, listenHost, parseCertBundle,
 } from "./protocol.js";
+import { INJECTORS_CAPABILITY } from "../injectors.js";
 import { controllerUrl, controllerTlsVerify } from "../../lib/controllerEnv.js";
 
 // ─── settings ─────────────────────────────────────────────────────────────────
@@ -610,6 +611,8 @@ function attach(sess) {
     name: rteName(),
     version,
     contract: SOCKET_CONTRACT,
+    // what it does beyond the contract
+    capabilities: [INJECTORS_CAPABILITY],
     mode,
     ansible,
     files: filesMode(),

@@ -55,6 +55,9 @@
 /*  field.type 'radio' with field.options [{ value, label, hint,  */
 /*      icon }] : one choice, radio buttons at the dialog's left  */
 /*      edge, each its icon (optional), label and a few words     */
+/*  field.optionsFrom: (lists) => Array - a radio's options when  */
+/*      they depend on the lists loaded ; one may set other       */
+/*      fields with it (option.set) and then has an id            */
 /*  field.optionShown: (option, item) => Boolean - a radio's      */
 /*      option offered only when true (settings.adjust sets back  */
 /*      a choice no longer offered)                               */
@@ -176,6 +179,7 @@ import { listKindAt, rememberListRows } from '@/lib/listSkeleton';
 import { tableSkeleton, pagerSkeleton } from '@/lib/pageSkeleton';
 import { tableButtons } from '@/lib/titleButtons';
 import { inColumnOrder, fieldColumns } from '@/lib/dataTable';
+import { isChosen } from '@/lib/credentialTypeOptions';
 import { askConfirm } from '@/lib/confirmPrompt';
 import BsSwitch from './BsSwitch.vue';
 
@@ -861,6 +865,31 @@ function choicesOf(field) {
  */
 function optionShown(field, opt) {
   return typeof field.optionShown === 'function' ? !!field.optionShown(opt, item.value || {}) : true;
+}
+
+/**
+ * A radio's options : its own list, or those its field.optionsFrom makes of the lists loaded.
+ *
+ * Args:
+ *   field (object): the radio field.
+ *
+ * Returns:
+ *   Array: [{ value, label, hint, icon, id, set }].
+ */
+function radioOptions(field) {
+  return typeof field.optionsFrom === 'function' ? field.optionsFrom(parentLists.value || {}) : field.options;
+}
+
+/**
+ * Chooses a radio's option : its value, and the other fields it sets.
+ *
+ * Args:
+ *   field (object): the radio field.
+ *   opt (object): the option.
+ */
+function chooseOption(field, opt) {
+  Object.assign(item.value, opt.set || {});
+  $v.value.item[field.key].$model = opt.value;
 }
 
 function showField(field) {
@@ -2191,21 +2220,22 @@ defineExpose({
           <!-- among other fields (titled) : its label above it, as theirs -->
           <div v-else-if="field.titled && field.label" class="form-label fw-bold">{{ field.label }}</div>
           <div
-            v-for="opt in field.options"
+            v-for="opt in radioOptions(field)"
             v-show="optionShown(field, opt)"
-            :key="String(opt.value)"
+            :key="String(opt.id ?? opt.value)"
             class="form-check af-short-check"
           >
             <input
-              :id="'af-radio-' + field.key + '-' + opt.value"
-              v-model="$v.item[field.key].$model"
+              :id="'af-radio-' + field.key + '-' + (opt.id ?? opt.value)"
+              :checked="isChosen(opt, $v.item[field.key].$model, item)"
               class="form-check-input"
               type="radio"
               :name="'af-radio-' + field.key"
-              :value="opt.value"
+              :value="opt.id ?? opt.value"
               :disabled="field.readonly"
+              @change="chooseOption(field, opt)"
             />
-            <label class="form-check-label" :for="'af-radio-' + field.key + '-' + opt.value">
+            <label class="form-check-label" :for="'af-radio-' + field.key + '-' + (opt.id ?? opt.value)">
               <FaIcon v-if="opt.icon" :icon="opt.icon" class="af-radio-icon me-2" fixedwidth />
               <span class="af-short-label">{{ opt.label }}</span>
               <span v-if="opt.hint" class="text-body-secondary small">{{ opt.hint }}</span>

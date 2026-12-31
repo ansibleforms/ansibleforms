@@ -14,6 +14,7 @@ import Credential from "../models/credential.model.v2.js";
 // a cycle (job.model imports the orchestrator) ; only used when a job runs
 import Job from "../models/job.model.js";
 import { forgetJobSecrets } from "../lib/outputMask.js";
+import { notInjectedLine } from "../lib/jobSecrets.js";
 import { clientFor, contactTolerance, delay, jobEnded, lostContact } from "./common.js";
 import { rememberRunnerJobUrl } from "../lib/runnerJobLinks.js";
 
@@ -240,6 +241,9 @@ export default {
     // fields' values are masked in it (they may be passed to Rundeck as options)
     const rows = await mysql.do("SELECT form FROM AnsibleForms.`jobs` WHERE id=?", [jobId]);
     await Job.registerOutputSecrets(jobId, { form: rows?.[0]?.form, extravars, credentials });
+    // a custom credential's environment variables and files stay here : said in the output
+    const left = notInjectedLine(credentials);
+    if (left) await Job.printJobOutput(left, "stderr", jobId, (await Job.lastOrder(jobId)) + 1);
     try {
       return await launchJob(runner, extravars, credentials, jobId, await Job.lastOrder(jobId));
     } finally {

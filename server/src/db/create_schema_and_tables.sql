@@ -88,6 +88,11 @@ CREATE TABLE `credentials` (
   -- app's address and the type's callback path)
   `redirect_uri` varchar(1000) DEFAULT NULL,
   `token_header` varchar(100) DEFAULT NULL,
+  -- a custom credential's type (credential_type custom, lib/credentialTypes.js) and its values by
+  -- the type's fields, JSON maps : the plain ones, and the secret ones encrypted
+  `custom_type` varchar(100) DEFAULT NULL,
+  `inputs` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `secret_inputs` mediumtext DEFAULT NULL,
   -- the address of the one server a runner's or a secret store's credential logs in to
   `url` varchar(1000) DEFAULT NULL,
   -- an ldap credential's TLS : certificates not checked, the CA bundle (its servers are host, its
@@ -643,6 +648,8 @@ CREATE TABLE `repositories` (
   `use_for_workflows` tinyint(4) DEFAULT 0,
   -- the EE images a builder builds (runner_execution_environments:), any number of repositories
   `use_for_rte` tinyint(4) DEFAULT 0,
+  -- the credential types of the custom credentials (lib/credentialTypes.js)
+  `use_for_credential_types` tinyint(4) DEFAULT 0,
   -- the inventories the playbook forms name (inventory: <name>)
   `use_for_inventories` tinyint(4) DEFAULT 0,
   -- the schedules in its schedules folder, one per file (models/scheduleRepo.model.js)

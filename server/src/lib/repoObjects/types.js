@@ -39,7 +39,8 @@ export const CATEGORIES = ["designer", "jobs", "system", "appearance", "access",
 //              others are lists of objects, found by their name
 //   config     a key of the base configuration (lib/configKeys.js), read from the file giving it
 //   file       read from the files giving its key by its own reader, not the engine (the RTE
-//              images : lib/eeImages.js), any number of repositories
+//              images : lib/eeImages.js, the credential types : lib/credentialTypes.js), any
+//              number of repositories
 //   prefix     the start of its file key, when not controller_ (KEY_PREFIX)
 //   fileKey    its whole file key, when not its prefix and key (runner_execution_environments)
 //   legacyFileKeys  the file keys it had before, still read (runner_rte)
@@ -52,6 +53,9 @@ export const CATEGORIES = ["designer", "jobs", "system", "appearance", "access",
 export const USAGE_TYPES = [
   { key: "categories", config: true, flag: "use_for_categories", category: "designer", oneOnly: true, label: "categories" },
   { key: "constants", config: true, map: true, flag: "use_for_constants", category: "designer", oneOnly: true, label: "constants" },
+  // what the custom credentials are made from (lib/credentialTypes.js) : controller_credential_types:,
+  // a list of definitions, in any number of repositories
+  { key: "credential_types", file: true, flag: "use_for_credential_types", category: "designer", label: "credential types" },
   { key: "forms", flag: "use_for_forms", category: "designer", label: "forms" },
   { key: "inventories", flag: "use_for_inventories", category: "designer", label: "inventories" },
   { key: "playbooks", flag: "use_for_playbooks", category: "designer", label: "playbooks" },
