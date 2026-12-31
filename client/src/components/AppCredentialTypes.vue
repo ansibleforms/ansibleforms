@@ -519,6 +519,18 @@ const placeholders = computed(() => [
   ...draft.value.files.map((f) => `{{ tower.filename${f.name.trim() ? `.${f.name.trim()}` : ''} }}`),
 ]);
 
+/**
+ * Whether a field of the type has a default typed as a text : not a boolean (On by default), nor a
+ * secret, which would be plain in git.
+ *
+ * Args:
+ *   f (object): the field, as the Visual tab holds it.
+ *
+ * Returns:
+ *   boolean: true when it has one.
+ */
+const hasDefault = (f) => f.kind !== 'boolean' && !(f.secret && f.kind !== 'choice');
+
 // ─── the Preview tab : its fields tried, and what a job gets with them ───
 const tryInputs = ref({});
 const trySecrets = ref({});
@@ -872,8 +884,9 @@ defineExpose({
       <!-- Visual : its fields, then what a job gets from them -->
       <form v-else class="af-files-visual" @submit.prevent="save">
         <fieldset :disabled="readOnly">
-          <div class="row g-3 mb-4">
-            <div class="col-md-6">
+          <!-- its name, then its description under it -->
+          <div class="af-type-details mb-4">
+            <div class="mb-3">
               <label class="form-label fw-bold" for="ctype-name"
                 >{{ t('designer.rte.name') }}<span class="text-danger ms-1">*</span></label
               >
@@ -896,7 +909,7 @@ defineExpose({
                 }}
               </div>
             </div>
-            <div class="col-md-6">
+            <div>
               <label class="form-label fw-bold" for="ctype-desc">{{ t('designer.rte.description') }}</label>
               <div class="input-group">
                 <span class="input-group-text text-gray-500"><FaIcon :fixedwidth="true" icon="info-circle" /></span>
@@ -912,8 +925,8 @@ defineExpose({
           <div v-for="(f, i) in draft.fields" :key="i" class="card mb-2">
             <div class="card-body p-3">
               <div class="row g-2">
-                <div class="col-md-4">
-                  <label class="form-label small mb-1" :for="'ctype-id-' + i">{{
+                <div class="col-md-6">
+                  <label class="form-label fw-bold small mb-1" :for="'ctype-id-' + i">{{
                     t('designer.credentialTypes.id')
                   }}</label>
                   <input
@@ -923,45 +936,43 @@ defineExpose({
                     placeholder="api_token"
                   />
                 </div>
-                <div class="col-md-4">
-                  <label class="form-label small mb-1" :for="'ctype-label-' + i">{{
+                <div class="col-md-6">
+                  <label class="form-label fw-bold small mb-1" :for="'ctype-label-' + i">{{
                     t('designer.credentialTypes.label')
                   }}</label>
                   <input :id="'ctype-label-' + i" v-model="f.label" class="form-control" :placeholder="f.id" />
                 </div>
-                <div class="col-md-4">
-                  <label class="form-label small mb-1" :for="'ctype-kind-' + i">{{
+                <div class="col-md-6">
+                  <label class="form-label fw-bold small mb-1" :for="'ctype-kind-' + i">{{
                     t('designer.credentialTypes.kind')
                   }}</label>
-                  <div class="d-flex gap-2">
-                    <select :id="'ctype-kind-' + i" v-model="f.kind" class="form-select">
-                      <option v-for="k in FIELD_KINDS" :key="k" :value="k">
-                        {{ t(`designer.credentialTypes.kind_${k}`) }}
-                      </option>
-                    </select>
-                    <BsButton icon="trash" :title="t('common.remove')" @click="draft.fields.splice(i, 1)" />
-                  </div>
-                </div>
-                <div v-if="f.kind === 'choice'" class="col-md-4">
-                  <label class="form-label small mb-1" :for="'ctype-choices-' + i">{{
-                    t('designer.credentialTypes.choices')
-                  }}</label>
-                  <textarea :id="'ctype-choices-' + i" v-model="f.choices" class="form-control" rows="3"></textarea>
+                  <select :id="'ctype-kind-' + i" v-model="f.kind" class="form-select">
+                    <option v-for="k in FIELD_KINDS" :key="k" :value="k">
+                      {{ t(`designer.credentialTypes.kind_${k}`) }}
+                    </option>
+                  </select>
                 </div>
                 <!-- a secret has none : it would be plain in git -->
-                <div v-if="f.kind !== 'boolean' && !(f.secret && f.kind !== 'choice')" class="col-md-4">
-                  <label class="form-label small mb-1" :for="'ctype-default-' + i">{{
+                <div v-if="hasDefault(f)" class="col-md-6">
+                  <label class="form-label fw-bold small mb-1" :for="'ctype-default-' + i">{{
                     t('designer.credentialTypes.defaultValue')
                   }}</label>
                   <input :id="'ctype-default-' + i" v-model="f.default" class="form-control" />
                 </div>
-                <div class="col-md-4">
-                  <label class="form-label small mb-1" :for="'ctype-help-' + i">{{
+                <div v-if="f.kind === 'choice'" class="col-md-6">
+                  <label class="form-label fw-bold small mb-1" :for="'ctype-choices-' + i">{{
+                    t('designer.credentialTypes.choices')
+                  }}</label>
+                  <textarea :id="'ctype-choices-' + i" v-model="f.choices" class="form-control" rows="3"></textarea>
+                </div>
+                <!-- a line of its own where nothing is left beside it (Type and Default fill theirs) -->
+                <div :class="hasDefault(f) && f.kind !== 'choice' ? 'col-12' : 'col-md-6'">
+                  <label class="form-label fw-bold small mb-1" :for="'ctype-help-' + i">{{
                     t('designer.credentialTypes.about')
                   }}</label>
                   <input :id="'ctype-help-' + i" v-model="f.help_text" class="form-control" />
                 </div>
-                <div class="col-12 d-flex flex-wrap gap-4">
+                <div class="col-12 d-flex flex-wrap align-items-center gap-4">
                   <div v-if="['text', 'multiline'].includes(f.kind)" class="form-check mb-0">
                     <input :id="'ctype-secret-' + i" v-model="f.secret" class="form-check-input" type="checkbox" />
                     <label class="form-check-label" :for="'ctype-secret-' + i">{{
@@ -980,6 +991,12 @@ defineExpose({
                       t('designer.credentialTypes.required')
                     }}</label>
                   </div>
+                  <BsButton
+                    class="ms-auto"
+                    icon="trash"
+                    :title="t('common.remove')"
+                    @click="draft.fields.splice(i, 1)"
+                  />
                 </div>
               </div>
             </div>
@@ -1168,6 +1185,10 @@ defineExpose({
 <style lang="scss" scoped>
 /* the editor and, on its right, the explorer, as every section's (styles/_designer.scss) */
 @use '@/styles/designer';
+/* its name and its description : as wide as a record page's fields */
+.af-type-details {
+  max-width: 40rem;
+}
 /* a variable's or a file's name : a short field beside its value */
 .af-type-key {
   max-width: 14rem;
