@@ -44,7 +44,7 @@ const providerId = computed(() => String(route.params.id || ''));
 const provider = ref(null); // as saved
 const edit = ref(null); // as edited
 // what this page edits : the secret has its own dialog (Change secret)
-// its client is its credential's (Connections > Credentials) : a client id of its own, from before
+// its client is its credential's (Access > Credentials) : a client id of its own, from before
 // credentials, is kept on the record and shown, not edited
 // a JWT Authentication provider (#1619) : its issuer, audience and claims instead of a credential
 const isJwt = computed(() => provider.value?.provider === 'jwt');
@@ -54,7 +54,7 @@ const edited = () => [...EDITED_COMMON, ...(isJwt.value ? JWT_FIELDS.map(([key])
 // makes the others stop, oauth2.model)
 // (a JWT Authentication provider has no login page to skip : Enabled only)
 const switchKeys = () => (isJwt.value ? ['enable'] : ['enable', 'auto_login']);
-// the sso credentials of Connections > Credentials, none first : its own client id and secret
+// the sso credentials of Access > Credentials, none first : its own client id and secret
 const credentials = ref([{ name: '' }]);
 async function loadCredentials() {
   const res = await axios.get('/api/v2/credential/').catch(() => null);

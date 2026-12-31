@@ -89,9 +89,10 @@ describe('the usage types', () => {
     ]);
     // Schedules in a section of its own, Jobs, below the Designer
     expect(typesOf('jobs').map((u) => u.key)).toEqual(['schedules']);
-    // Roles where Config was : Disclaimer, Roles, LDAP, SSO
+    // in the Access menu's order : Credentials after Disclaimer
     expect(typesOf('access').map((u) => u.key)).toEqual([
       'disclaimer',
+      'credentials',
       'users',
       'groups',
       'roles',
@@ -101,7 +102,6 @@ describe('the usage types', () => {
     ]);
     expect(typesOf('connections').map((u) => u.key)).toEqual([
       'repositories',
-      'credentials',
       'secret_stores',
       'registries',
       'databases',
@@ -276,7 +276,7 @@ describe('a group box ticks every type of it that can be ticked', () => {
 });
 
 describe('one question when a save turns several object types on or off', () => {
-  it('ticking all of Connections : a section per type, what is common said once, one Cancel / one Save', async () => {
+  it('ticking Credentials and all of Connections : a section per type, what is common said once, one Cancel / one Save', async () => {
     previews = {
       credentials: {
         written: ['git', 'api'],
@@ -287,7 +287,7 @@ describe('one question when a save turns several object types on or off', () => 
       runners: { written: ['rte1'], clashes: ['rte2'], kept: [{ name: 'joined', code: 'registered' }] },
     };
     const was = { name: 'ops' };
-    const now = { name: 'ops' };
+    const now = { name: 'ops', use_for_credentials: 1 };
     setCategory('connections', now, [], true);
     const all = [
       'credentials',

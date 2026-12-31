@@ -1,7 +1,7 @@
 // Where notifications go (Settings > Connections > Notifications) : a channel of one type -
 //   mail      an SMTP server : approval requests and job notifications by mail. Several can be
 //             kept, one is active : the one the app sends its mail with. Its server, port, TLS and
-//             login are an smtp credential of Connections > Credentials (the user and password
+//             login are an smtp credential of Access > Credentials (the user and password
 //             left empty for a relay) ; without a credential, its own server, port and TLS, and no
 //             login (a relay too). Its own are also used while its credential has no server. Or
 //             Microsoft 365 with OAuth2 : an entraid credential (an app registration, its secret

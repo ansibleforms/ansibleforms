@@ -8,7 +8,7 @@ CREATE TABLE `oauth2_providers` (
   `tenant_id` TEXT DEFAULT NULL,
   `client_id` TEXT DEFAULT NULL,
   `client_secret` TEXT DEFAULT NULL,
-  -- a credential of Connections > Credentials : its user the client id, its password the secret
+  -- a credential of Access > Credentials : its user the client id, its password the secret
   `credential` VARCHAR(250) DEFAULT NULL,
   `enable` TINYINT(4) DEFAULT NULL,
   -- the login page goes straight to it (one provider at most)

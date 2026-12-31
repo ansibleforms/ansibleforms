@@ -65,6 +65,9 @@ export function settingsMenu(t) {
       items: [
         // what everyone accepts once before using the app, and who did
         { title: t('sidebar.disclaimer'), icon: 'file-signature', link: '/settings/disclaimer' },
+        // what the app logs in with elsewhere : the connections name them. Open to who sets the
+        // connections (showConnectionsSettings), not to who has the access settings alone
+        { title: t('sidebar.credentials'), icon: 'lock', link: '/settings/credentials' },
         { title: t('sidebar.users'), icon: 'user', link: '/settings/users' },
         { title: t('sidebar.groups'), icon: 'users', link: '/settings/groups' },
         // 'user-shield' not 'users' : groups already own the people icon, and
@@ -77,22 +80,21 @@ export function settingsMenu(t) {
       ],
     },
     {
-      // Outbound : the systems AnsibleForms reaches and the credentials for them.
+      // Outbound : the systems AnsibleForms reaches (the credentials for them are Access's).
       // Notifications belong here rather than under a section of its own - an smtp host,
       // a Slack or Teams webhook, a Telegram bot or any webhook is a system it reaches, the
       // same shape as runners and repositories, with the same 'test it' action.
       title: t('sidebar.sections.connections'),
       items: [
         // where forms and playbooks come from, the container registries the execution environments
-        // are pushed to, what they log in with (and the stores that hold it), the databases forms
-        // query (database credentials, a list of their own), where jobs run ; then the rest
+        // are pushed to, the stores holding what they log in with, the databases forms query
+        // (each naming its database credential), where jobs run ; then the rest
         {
           title: t('sidebar.repositories'),
           icon: 'fab,git',
           link: '/settings/repositories',
         },
         { title: t('sidebar.registries'), icon: 'warehouse', link: '/settings/registries' },
-        { title: t('sidebar.credentials'), icon: 'lock', link: '/settings/credentials' },
         { title: t('sidebar.secretStores'), icon: 'vault', link: '/settings/secret-stores' },
         { title: t('sidebar.databases'), icon: 'database', link: '/settings/databases' },
         { title: t('sidebar.runners'), icon: 'rocket', link: '/settings/runners' },

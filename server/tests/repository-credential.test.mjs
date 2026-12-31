@@ -1,4 +1,4 @@
-// A repository can use a credential of Connections > Credentials instead of its own user and
+// A repository can use a credential of Access > Credentials instead of its own user and
 // password. Repository.withCredential puts that credential's user and password on the record
 // git uses - and only there : the record the API returns keeps the repository's own fields.
 // These pin what it resolves, how it looks the credential up, and that a missing one fails.

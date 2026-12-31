@@ -332,7 +332,6 @@ describe("the app's repositories to repositories.yaml", () => {
     assert.deepEqual(types.APPLY_ORDER.slice(0, 2), ["credentials", "repositories"]);
     assert.deepEqual(types.USAGE_TYPES.filter((t) => t.category === "connections").map((t) => t.key), [
       "repositories",
-      "credentials",
       "secret_stores",
       "registries",
       "databases",
@@ -344,7 +343,9 @@ describe("the app's repositories to repositories.yaml", () => {
     assert.equal(types.USAGE_FLAGS.length, 35);
     // SSH, the chat assistant and MCP are System's as in the menu, still read by who may set the connections and no other's
     assert.deepEqual(types.USAGE_TYPES.filter((t) => t.category === "system").map((t) => t.key), ["general", "ssh", "chat_assistant", "mcp"]);
-    for (const key of ["ssh", "chat_assistant", "mcp"]) {
+    // and so are the credentials, in the Access menu
+    assert.equal(types.typeOf("credentials").category, "access");
+    for (const key of ["ssh", "chat_assistant", "mcp", "credentials"]) {
       assert.equal(types.mayReadType(key, { roles: [], options: { showConnectionsSettings: true } }), true, key);
       assert.equal(types.mayReadType(key, { roles: [], options: { showAccessSettings: true } }), false, key);
     }

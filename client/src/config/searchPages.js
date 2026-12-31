@@ -123,6 +123,12 @@ export function searchPages(t, options) {
       icon: 'file-signature',
       link: '/settings/disclaimer',
     },
+    {
+      title: t('sidebar.credentials'),
+      section: settings,
+      icon: 'lock',
+      link: '/settings/credentials',
+    },
     { title: t('sidebar.users'), section: settings, icon: 'user', link: '/settings/users' },
     {
       title: t('sidebar.groups'),
@@ -165,12 +171,6 @@ export function searchPages(t, options) {
       section: settings,
       icon: 'warehouse',
       link: '/settings/registries',
-    },
-    {
-      title: t('sidebar.credentials'),
-      section: settings,
-      icon: 'lock',
-      link: '/settings/credentials',
     },
     {
       title: t('sidebar.secretStores'),

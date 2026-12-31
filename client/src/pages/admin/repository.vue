@@ -63,7 +63,7 @@ const repo = ref(null); // as saved
 const edit = ref(null); // as edited
 const others = ref([]); // the other repositories : who already has a one-only usage
 const credentials = ref([]); // the credentials it can use
-// what this page edits : its login is its credential's (Connections > Credentials) ; a user of its
+// what this page edits : its login is its credential's (Access > Credentials) ; a user of its
 // own, from before credentials, is shown, not edited
 const EDITED = [
   'name',

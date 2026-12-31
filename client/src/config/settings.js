@@ -1437,7 +1437,7 @@ export default function getSettings(t) {
             ({ failed: 0, running: 1 })[r.push_status] ?? (r.unpushed ? 2 : r.push_status === 'success' ? 3 : 4),
         },
         {
-          // a credential of Connections > Credentials, or a New one : the user and password git
+          // a credential of Access > Credentials, or a New one : the user and password git
           // uses
           key: 'credential',
           step: 'credentials',
@@ -1661,7 +1661,7 @@ export default function getSettings(t) {
           noTable: true,
         },
         {
-          // an sso credential of Connections > Credentials instead : its user the client id, its
+          // an sso credential of Access > Credentials instead : its user the client id, its
           // password the client secret (which can then come from a secret store)
           key: 'credential',
           step: 'credentials',
@@ -3088,7 +3088,7 @@ export default function getSettings(t) {
           dependency: 'enable',
         },
         {
-          // where it connects and as whom : an ldap credential of Connections > Credentials (its
+          // where it connects and as whom : an ldap credential of Access > Credentials (its
           // servers, port, TLS and certificates, and the bind DN and password)
           key: 'credential',
           tab: 'credentials',
@@ -3249,7 +3249,7 @@ export default function getSettings(t) {
           dependency: 'provider',
         },
         {
-          // the key : the password of an api credential of Connections > Credentials (a key
+          // the key : the password of an api credential of Access > Credentials (a key
           // saved before credentials keeps working while none is chosen)
           key: 'credential',
           tab: 'credentials',
@@ -3613,7 +3613,7 @@ export default function getSettings(t) {
           noTable: true,
         },
         {
-          // as whom and where : a credential of Connections > Credentials of its kind (an RTE's
+          // as whom and where : a credential of Access > Credentials of its kind (an RTE's
           // RTE_TOKEN, a Semaphore's or a Rundeck's API token, an AWX's token or user and password,
           // a Jenkins user and its API token), with its server
           key: 'credential',
@@ -3805,7 +3805,7 @@ export default function getSettings(t) {
           showWhen: (i) => channelType(i) === 'mail',
         },
         {
-          // where it sends and as whom : an smtp credential of Connections > Credentials (the mail
+          // where it sends and as whom : an smtp credential of Access > Credentials (the mail
           // server, its port and TLS, the login, or No login for a relay) or an entraid one, or a
           // New one. A new mail channel always names one ; one without (from before, or the
           // upgrade's relay) keeps its own server, on its page
@@ -3897,7 +3897,7 @@ export default function getSettings(t) {
         },
         {
           // telegram : its bot token ; a Slack app : its bot token (xoxb-) ; webhook : a bearer
-          // token - each the password of an api credential of Connections > Credentials, or a New one
+          // token - each the password of an api credential of Access > Credentials, or a New one
           key: 'token_credential',
           step: 'credentials',
           icon: 'key',
@@ -4665,7 +4665,7 @@ export default function getSettings(t) {
           required: false,
         },
         {
-          // a column only : its credential's server (Connections > Credentials)
+          // a column only : its credential's server (Access > Credentials)
           key: 'url',
           icon: 'globe',
           label: t('settings.fields.uri'),
@@ -4674,7 +4674,7 @@ export default function getSettings(t) {
           hidden: true,
         },
         {
-          // how it logs in : a credential of Connections > Credentials, or a New one - a Vault's
+          // how it logs in : a credential of Access > Credentials, or a New one - a Vault's
           // password is its token, a CyberArk's is a cyberark credential (its AppID, client
           // certificate and key)
           key: 'credential',
@@ -5774,7 +5774,7 @@ function builderSettings(t) {
         step: 'builder',
       },
       {
-        // the RTE token it signs in with : a credential of Connections > Credentials, made here if none
+        // the RTE token it signs in with : a credential of Access > Credentials, made here if none
         key: 'credential',
         step: 'credentials',
         icon: 'key',
@@ -5870,7 +5870,7 @@ function databaseSettings(t) {
         icon: 'info-circle',
       },
       {
-        // what it connects with : a credential of Connections > Credentials of type database (its
+        // what it connects with : a credential of Access > Credentials of type database (its
         // database type, server, database and login), or a New one of that type
         key: 'credential',
         tab: 'credential',
@@ -6072,7 +6072,7 @@ function registrySettings(t) {
         required: false,
       },
       {
-        // what it signs in with : a credential of Connections > Credentials of type registry (a
+        // what it signs in with : a credential of Access > Credentials of type registry (a
         // user and its password or token), a New one of that type, or none for a public registry
         key: 'credential',
         tab: 'credential',

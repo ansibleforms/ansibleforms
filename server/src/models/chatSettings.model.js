@@ -45,7 +45,7 @@ const ChatSettings = function (s) {
   this.provider = CHAT_PROVIDERS.includes(s.provider) ? s.provider : '';
   // undefined = keep, "" = clear, anything else = encrypt
   if (s.api_key !== undefined) this.api_key = s.api_key === '' ? '' : crypto.encrypt(String(s.api_key));
-  // an api credential of Connections > Credentials whose password is the key ; undefined =
+  // an api credential of Access > Credentials whose password is the key ; undefined =
   // keep (the config seed sets the key itself), "" = none
   if (s.credential !== undefined) this.credential = s.credential ? String(s.credential) : null;
   this.base_url = s.base_url || '';

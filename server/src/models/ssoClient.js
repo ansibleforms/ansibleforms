@@ -4,7 +4,7 @@
 /*  (models/entraId.model.js) and Open ID (models/oidc.model.js)  */
 /*  read it the same way. Its own client secret (from before      */
 /*  credentials held it) decrypted, then the credential it names  */
-/*  in Connections > Credentials over it : its user the client    */
+/*  in Access > Credentials over it : its user the client    */
 /*  id, its password the client secret, its redirect URL, and its */
 /*  tenant (Entra ID) or its issuer (Open ID).                    */
 /*                                                                */
@@ -35,7 +35,7 @@ export async function resolveSsoClient(record, label) {
     logger.error(`Couldn't decrypt ${label} client_secret, did the secretkey change?`);
     record.client_secret = "";
   }
-  // a credential of Connections > Credentials : its user the client id, its password the secret
+  // a credential of Access > Credentials : its user the client id, its password the secret
   if (record.credential) {
     const cred = await Credential.resolveByName(record.credential).catch((e) => {
       logger.error(`Couldn't read the credential '${record.credential}' of the ${label} provider: ${e.message || e}`);

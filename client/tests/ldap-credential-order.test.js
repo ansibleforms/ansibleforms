@@ -1,4 +1,4 @@
-// A new ldap credential (Connections > Credentials, New, its Login step) : with Use TLS on, its
+// A new ldap credential (Access > Credentials, New, its Login step) : with Use TLS on, its
 // TLS fields (Ignore certs, Certificate, CA bundle) right after the switch, before its bind user
 // and its password ; the bind password says whose it is.
 import { describe, it, expect } from 'vitest';

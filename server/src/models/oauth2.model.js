@@ -90,7 +90,7 @@ class OAuth2 extends CrudModel {
     static credentialTypeOf(provider) {
         return provider === 'azuread' ? 'entraid' : 'oidc';
     }
-    // the credential a provider names : one of Connections > Credentials, of its provider's type
+    // the credential a provider names : one of Access > Credentials, of its provider's type
     static async assertCredential(name, provider) {
         if (!name) return;
         const cred = await CrudModel.findByName('credential', name);

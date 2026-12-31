@@ -180,6 +180,7 @@ export const USAGE_TYPES = [
     objects: true,
     oneOnly: true,
   },
+  { key: 'credentials', flag: 'use_for_credentials', category: 'access', objects: true, oneOnly: true },
   // the users (local and of a directory) and the local groups holding their members, named as
   // their menu items name them, in the menu's order
   {
@@ -222,14 +223,6 @@ export const USAGE_TYPES = [
     flag: 'use_for_repositories',
     category: 'connections',
     labelKey: 'sidebar.repositories',
-    objects: true,
-    oneOnly: true,
-  },
-  {
-    key: 'credentials',
-    flag: 'use_for_credentials',
-    category: 'connections',
-
     objects: true,
     oneOnly: true,
   },
