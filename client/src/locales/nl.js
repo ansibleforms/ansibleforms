@@ -3255,7 +3255,7 @@ export default {
       label: 'Label',
       kind: 'Type',
       kind_text: 'Tekst',
-      kind_multiline: 'Meer regels',
+      kind_multiline: 'Tekstblok',
       kind_choice: 'Lijst',
       kind_boolean: 'Ja of nee',
       choices: 'Keuzes, één per regel',

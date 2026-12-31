@@ -3338,7 +3338,7 @@ export default {
       label: 'Etiqueta',
       kind: 'Tipus',
       kind_text: 'Text',
-      kind_multiline: 'Diverses línies',
+      kind_multiline: 'Text llarg',
       kind_choice: 'Llista',
       kind_boolean: 'Sí o no',
       choices: 'Opcions, una per línia',

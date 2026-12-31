@@ -3337,7 +3337,7 @@ export default {
       label: 'Libellé',
       kind: 'Type',
       kind_text: 'Texte',
-      kind_multiline: 'Plusieurs lignes',
+      kind_multiline: 'Texte long',
       kind_choice: 'Liste',
       kind_boolean: 'Oui ou non',
       choices: 'Choix, un par ligne',

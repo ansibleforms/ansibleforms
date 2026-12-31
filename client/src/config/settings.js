@@ -22,6 +22,7 @@ import { PILL, pill, esc } from '@/lib/tableCells';
 import { defineAsyncComponent, h } from 'vue';
 import { formPath } from '@/lib/formsPath';
 import { ssoCallbackUrl, SSO_EXAMPLE_BASE } from '@/lib/ssoCallback';
+import { credentialTypeOptions } from '@/lib/credentialTypeOptions';
 import { endOf, endPayload } from '@/lib/scheduleEnd';
 import { taskName, taskDescription, taskTimingCell } from '@/lib/systemTasks';
 
@@ -886,6 +887,12 @@ export function moveActions(type, upTitle, downTitle) {
 }
 
 export default function getSettings(t) {
+  // the types of a credential, in the order of their names in the language shown
+  const credentialTypes = CREDENTIAL_TYPES.map((value) => ({
+    value,
+    label: t(`settings.credentials.type_${value}`),
+    hint: t(`settings.credentials.type_${value}Hint`),
+  })).sort((a, b) => a.label.localeCompare(b.label));
   const all = {
     users: {
       type: 'user',
@@ -2378,11 +2385,10 @@ export default function getSettings(t) {
           label: t('settings.credentials.type'),
           type: 'radio',
           // in the order of their names, in the language shown
-          options: CREDENTIAL_TYPES.map((value) => ({
-            value,
-            label: t(`settings.credentials.type_${value}`),
-            hint: t(`settings.credentials.type_${value}Hint`),
-          })).sort((a, b) => a.label.localeCompare(b.label)),
+          options: credentialTypes,
+          // and the Designer's credential types among them, each by its name
+          optionsFrom: (lists) =>
+            credentialTypeOptions(credentialTypes, lists?.credentialtypes, t('settings.credentials.type_customHint')),
           // a type the record does not have (none yet, an unknown one) : from its is_database flag
           initial: (r) =>
             CREDENTIAL_TYPES.includes(r?.credential_type)
@@ -2404,7 +2410,7 @@ export default function getSettings(t) {
         {
           // a custom one : which of the Designer's credential types it is made from
           key: 'custom_type',
-          // first on the next step, its fields under it : the list of the types is a long one
+          // chosen with the type, by its name ; shown when there is none yet, to say where to make one
           step: 'login',
           label: t('settings.credentials.customType'),
           help: t('settings.credentials.customTypeHelp'),
@@ -2417,7 +2423,8 @@ export default function getSettings(t) {
           // one whose definition is not valid is not offered (the Designer says why)
           choicesWhen: (c) => !c.error,
           emptyText: () => t('settings.credentials.noCustomTypes'),
-          showWhen: (r) => r.credential_type === 'custom',
+          showWhen: (r, lists) =>
+            r.credential_type === 'custom' && !(lists?.credentialtypes || []).some((c) => c.name && !c.error),
           requiredWhen: (r) => r.credential_type === 'custom',
           hidden: true,
           noTable: true,

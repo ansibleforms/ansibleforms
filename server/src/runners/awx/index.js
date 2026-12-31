@@ -47,7 +47,7 @@ export default {
     // only to mask them in the output : one that no longer opens does not stop the follow-up
     const { extravars, secrets } = openPasswords(safeParse(row.extravars, {}, `job.extravars id=${jobId}`) || {}, { lenient: true });
     const credentialMap = safeParse(row.credentials, {}, `job.credentials id=${jobId}`) || {};
-    const credentials = await Credential.resolveCredentialMap(extravars.__credentials__ || credentialMap).catch(() => ({}));
+    const credentials = await Credential.resolveCredentialMap(extravars.__credentials__ || credentialMap, undefined, { lenient: true }).catch(() => ({}));
     await Job.registerOutputSecrets(jobId, { form: row.form, extravars, credentials, extra: secrets });
     try {
       return await Awx.resume(runner, { id: jobId, awx_id: row.awx_id, awx_workflow: row.awx_workflow });

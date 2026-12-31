@@ -14,6 +14,7 @@ import {
   inputTypeOf,
   inputValueOf,
 } from '@/lib/credentialTypeEdit';
+import { credentialTypeOptions, isChosen } from '@/lib/credentialTypeOptions';
 import getSettings from '@/config/settings';
 
 const TYPE = {
@@ -142,5 +143,42 @@ describe('a custom credential', () => {
     expect(item.inputs.old).toBe('b');
     field.props(item).onFields(TYPE.inputs.fields);
     expect([item.inputs, item.secret_inputs]).toEqual([{ host: 'a' }, {}]);
+  });
+});
+
+describe('the types the New credential dialog offers', () => {
+  const own = [
+    { value: 'custom', label: 'Custom', hint: 'c' },
+    { value: 'ssh', label: 'SSH', hint: 's' },
+  ];
+  const types = [
+    { name: 'ServiceNow', type: { description: 'Tickets\nand more' } },
+    { name: 'AWS', type: {} },
+    { name: 'Broken', type: {}, error: 'bad' },
+  ];
+
+  test('each credential type by its name among the others, one not valid left out', () => {
+    const options = credentialTypeOptions(own, types, 'From the Designer');
+    expect(options.map((o) => [o.label, o.value, o.hint])).toEqual([
+      ['AWS', 'custom', 'From the Designer'],
+      ['ServiceNow', 'custom', 'Tickets'],
+      ['SSH', 'ssh', 's'],
+    ]);
+    expect(new Set(options.map((o) => o.id ?? o.value)).size).toBe(3);
+    const long = credentialTypeOptions(own, [{ name: 'X', type: { description: 'a'.repeat(200) } }], '');
+    expect(long.find((o) => o.label === 'X').hint).toHaveLength(60);
+  });
+
+  test('Custom itself while there is none, or none is valid', () => {
+    expect(credentialTypeOptions(own, [], '')).toBe(own);
+    expect(credentialTypeOptions(own, undefined, '')).toBe(own);
+    expect(credentialTypeOptions(own, [types[2]], '')).toBe(own);
+  });
+
+  test('only the one chosen is ticked', () => {
+    const [aws, snow, ssh] = credentialTypeOptions(own, types, '');
+    const item = { custom_type: 'ServiceNow' };
+    expect([aws, snow, ssh].map((o) => isChosen(o, 'custom', item))).toEqual([false, true, false]);
+    expect([aws, snow, ssh].map((o) => isChosen(o, 'ssh', item))).toEqual([false, false, true]);
   });
 });

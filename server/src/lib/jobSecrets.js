@@ -18,6 +18,8 @@ import { injectionOf } from "./credentialInjections.js";
  * Args:
  *   extravars (object): the job's extravars.
  *   creds (object): the job's credential map (jobs.credentials).
+ *   opts (object): { lenient: true } to only mask the output of a job that runs already : nothing
+ *     its custom credentials lack or clash on stops it.
  *
  * Returns:
  *   Promise<object>: {
@@ -29,10 +31,13 @@ import { injectionOf } from "./credentialInjections.js";
  *     inject: { vars, env, files }, when a custom credential's type gives the job environment
  *       variables or files (lib/credentialTypeDefs.js) : the runner's to make (rte/injectors.js),
  *   } ; an error is the reason a credential could not be read, for the job's output.
+ *
+ * Raises:
+ *   Error: a custom credential cannot be used, or two of them clash.
  */
-export async function resolveJobSecrets(extravars = {}, creds = {}) {
+export async function resolveJobSecrets(extravars = {}, creds = {}, opts = {}) {
   // credentials passed through extravars have precedence over the others
-  const credentials = await Credential.resolveCredentialMap(extravars.__credentials__ || creds || {});
+  const credentials = await Credential.resolveCredentialMap(extravars.__credentials__ || creds || {}, undefined, opts);
   let ansible = null;
   if (extravars.__ansibleCredentials__) {
     try {

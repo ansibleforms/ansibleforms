@@ -97,18 +97,24 @@ export function comparedInputs(data, row) {
 }
 
 /**
- * A custom credential's values as the API shows them : its plain ones, and its secret ones masked.
+ * A custom credential's values as the API shows them : its plain ones, and its secret ones masked,
+ * those of a field its type made secret after they were stored among them.
  *
  * Args:
  *   record (object): the credential, decrypted.
+ *   fields (Map<string, string[]>): the fields each type keeps secret (lib/credentialTypes.js
+ *     secretFields).
  *
  * Returns:
  *   object: a copy, its inputs and secret_inputs maps ; the record itself for another type.
  */
-export function showInputs(record) {
+export function showInputs(record, fields = new Map()) {
   if (!record || record.credential_type !== 'custom') return record;
-  const secrets = Object.keys(inputMap(record.secret_inputs));
-  return { ...record, inputs: inputMap(record.inputs), secret_inputs: Object.fromEntries(secrets.map((k) => [k, SECRET_MASK])) };
+  const inputs = inputMap(record.inputs);
+  const now = (fields.get(record.custom_type) || []).filter((id) => id in inputs);
+  now.forEach((id) => delete inputs[id]);
+  const secrets = [...new Set([...Object.keys(inputMap(record.secret_inputs)), ...now])];
+  return { ...record, inputs, secret_inputs: Object.fromEntries(secrets.map((k) => [k, SECRET_MASK])) };
 }
 
 export default { inputMap, inputText, withInputMaps, comparedInputs, showInputs };

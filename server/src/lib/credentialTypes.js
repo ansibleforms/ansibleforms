@@ -151,6 +151,35 @@ export async function assertTypesUnused(names) {
   if (used) throw new Errors.ConflictError(`The credential type '${used}' is used by ${usage.get(used)} credential(s): it cannot be renamed nor removed`);
 }
 
+/**
+ * Refuses to take away a repository whose types credentials are made from (deleted, turned off, or
+ * no longer used for them) : their jobs would stop.
+ *
+ * Args:
+ *   repository (string): the repository.
+ *
+ * Raises:
+ *   ConflictError: one of its types is used.
+ */
+export async function assertRepositoryUnused(repository) {
+  const names = (await listTypes()).filter((f) => f.repository === repository).map((f) => f.name);
+  if (!names.length) return;
+  const usage = await typeUsage();
+  const used = names.find((n) => usage.get(n));
+  if (used) throw new Errors.ConflictError(`Repository '${repository}' gives the credential type '${used}', used by ${usage.get(used)} credential(s): remove them first`);
+}
+
+/**
+ * The fields each type keeps secret, to show its credentials by (lib/credentialInputs.js showInputs).
+ *
+ * Returns:
+ *   Promise<Map<string, string[]>>: the ids of its secret fields, by the type's name.
+ */
+export async function secretFields() {
+  const valid = (await listTypes()).filter((f) => !f.error);
+  return new Map(valid.map((f) => [f.name, f.type.inputs.fields.filter((x) => x.secret).map((x) => x.id)]));
+}
+
 // ===========================================================================
 // ITS EARLIER VERSIONS (the designer's Restore : lib/fileVersions.js)
 // ===========================================================================
@@ -254,6 +283,7 @@ export async function saveType(input, opts = {}) {
     if (!repos.length) throw new Errors.BadRequestError("No repository is used for credential types: turn the usage on for one first");
     repository = opts.repository || (repos.length === 1 ? repos[0] : "");
     if (!repos.includes(repository)) throw new Errors.BadRequestError(`Say which repository the credential type goes to: ${repos.join(", ")}`);
+    if (!fs.existsSync(Repo.folderOf(repository))) throw new Errors.ConflictError(`Repository '${repository}' is not cloned yet: pull it first`);
   }
   const file = await withWriteClaim(repository, async () => {
     const rel = original?.file || newFileOf(repository, type.name);
@@ -321,4 +351,4 @@ export async function pushTypes(username) {
   return { repository: names.join(", "), output: outputs.join("\n") };
 }
 
-export default { listTypes, getType, definitionOf, typeUsage, assertTypesUnused, typeVersions, typeVersion, saveType, removeType, pushTypes, typeRepositories };
+export default { listTypes, getType, definitionOf, typeUsage, assertTypesUnused, assertRepositoryUnused, secretFields, typeVersions, typeVersion, saveType, removeType, pushTypes, typeRepositories };

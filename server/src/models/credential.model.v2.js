@@ -20,6 +20,12 @@ const HEADER = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
 // headers that are the request's own
 const OWN_HEADERS = ['host', 'content-type', 'content-length', 'content-encoding', 'transfer-encoding', 'connection'];
 
+/**
+ * A custom credential that is there but cannot be used : the job it is for stops with it, where
+ * another credential that does not resolve is left out (resolveCredentialMap).
+ */
+class CustomCredentialError extends Errors.BadRequestError {}
+
 class CredentialModel extends CrudModel {
   static modelName = 'credential';
 
@@ -957,7 +963,8 @@ class CredentialModel extends CrudModel {
   // nameOrRegex is the exact name or a MySQL REGEXP matching the whole name ; fallbackName is
   // tried when it matches nothing.
   // Returns a fresh object on every call - callers reshape it (mysql.js does).
-  static async resolveCredential(nameOrRegex, fallbackName = "") {
+  // opts : { lenient: true } for a custom one read only to mask an output (resolveCustom).
+  static async resolveCredential(nameOrRegex, fallbackName = "", opts = {}) {
     // no name in the log : callers pass names taken from extravars, which CodeQL rightly
     // cannot tell apart from the secrets next to them
     logger.debug("Resolving a credential");
@@ -972,7 +979,13 @@ class CredentialModel extends CrudModel {
     assertEnabled("credential", row);
     const result = { ...row };
     // one of a type of the Designer : the values of its type's fields
-    if (row.credential_type === 'custom') return this.resolveCustom(row);
+    if (row.credential_type === 'custom') {
+      try {
+        return await this.resolveCustom(row, opts);
+      } catch (err) {
+        throw new CustomCredentialError(`The credential '${row.name}' cannot be used: ${err.message || err}`);
+      }
+    }
     // the flag is the app's own : it never reaches a playbook nor a connection
     delete result.enabled;
     const isDatabase = !!result.is_database;
@@ -1010,23 +1023,36 @@ class CredentialModel extends CrudModel {
    *
    * Args:
    *   row (object): its row, its secret values still encrypted.
+   *   opts (object): { lenient: true } to only mask the output of a job that runs : of one whose type
+   *     is gone since, its secret values and nothing else.
    *
    * Returns:
    *   Promise<object>: { name, <field>: value }.
    *
    * Raises:
-   *   NotFoundError, BadRequestError: its type is gone, or not valid.
+   *   NotFoundError, BadRequestError: its type is gone, or not valid, or a field it needs has no value
+   *     (the type asks for more since, or a file left a secret to be typed in the app).
    *   Error: its secret values do not open (another encryption secret).
    */
-  static async resolveCustom(row) {
+  static async resolveCustom(row, { lenient = false } = {}) {
     const { definitionOf } = await import('../lib/credentialTypes.js');
-    const type = await definitionOf(row.custom_type);
     const secret = inputMap(row.secret_inputs ? crypto.decrypt(row.secret_inputs) : null);
+    let type;
+    try {
+      type = await definitionOf(row.custom_type);
+    } catch (err) {
+      if (!lenient) throw err;
+      return keepCustom({ name: row.name }, { name: row.name, type: {}, values: {}, secrets: Object.values(secret).map(String).filter(Boolean) });
+    }
     const values = valuesOf(type, { ...inputMap(row.inputs), ...secret });
+    const missing = (type.inputs.required || []).find((id) => values[id] === '');
+    if (missing && !lenient) {
+      throw new Errors.BadRequestError(`its '${type.inputs.fields.find((f) => f.id === missing).label}' has no value, which its credential type '${row.custom_type}' requires`);
+    }
     const result = { name: row.name, ...values };
     // the values its output must not show : those stored as secrets, and those the type says are
     const secrets = type.inputs.fields.filter((f) => f.secret || f.id in secret).map((f) => String(values[f.id] ?? '')).filter(Boolean);
-    return keepCustom(result, { type, values, secrets });
+    return keepCustom(result, { name: row.name, type, values, secrets });
   }
 
   /**
@@ -1130,10 +1156,14 @@ class CredentialModel extends CrudModel {
   // A form's credential map, { extravarKey: "name[,fallback]" | "__self__" } ->
   // { extravarKey: credential }. A credential that cannot be resolved is logged and left
   // out : the playbook runs without that extra var, as it did before 6.3.
+  // One of a credential type of the Designer that is there but cannot be used (its type gone with a
+  // git pull, a value missing) stops the job instead : what it gives is often read by the modules
+  // themselves, and nothing in the playbook would say it is missing.
   // Those of a credential type of the Designer also give the extra vars their type injects, a key of
   // the map winning over one of the same name ; their environment variables and files are the
   // runner's to give (lib/credentialInjections.js injectionOf).
-  static async resolveCredentialMap(spec, selfConfig = dbConfig) {
+  // opts : { lenient: true } stops for nothing, to only mask the output of a job that runs.
+  static async resolveCredentialMap(spec, selfConfig = dbConfig, opts = {}) {
     const credentials = {};
     for (const [key, value] of Object.entries(spec || {})) {
       if (value == "__self__") {
@@ -1154,12 +1184,13 @@ class CredentialModel extends CrudModel {
       }
       try {
         const [name, fallback = ""] = String(value).split(",").map((v) => v.trim());
-        credentials[key] = await this.resolveCredential(name, fallback);
+        credentials[key] = await this.resolveCredential(name, fallback, opts);
       } catch (err) {
+        if (err instanceof CustomCredentialError && !opts.lenient) throw err;
         logger.error(`Cannot resolve credential '${key}': ${err.message || err}`);
       }
     }
-    return injectInto(credentials);
+    return injectInto(credentials, opts);
   }
 }
 

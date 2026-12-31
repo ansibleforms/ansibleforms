@@ -1645,7 +1645,7 @@ async function ensureMask(jobId) {
     await registerBuildMask(jobId, await buildSecrets(extravars.__build__).catch(() => ({})));
     return;
   }
-  const secrets = await resolveJobSecrets(extravars, safeParse(rows[0].credentials, {}, `job.credentials id=${jobId}`)).catch(() => ({}));
+  const secrets = await resolveJobSecrets(extravars, safeParse(rows[0].credentials, {}, `job.credentials id=${jobId}`), { lenient: true }).catch(() => ({}));
   // lenient : an error here would close the runner's socket, which sends the item again, for ever
   await registerMask(jobId, rows[0].form, openPasswords(extravars, { lenient: true }), secrets);
 }

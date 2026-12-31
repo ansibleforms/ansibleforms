@@ -3314,7 +3314,7 @@ export default {
       label: 'Etykieta',
       kind: 'Typ',
       kind_text: 'Tekst',
-      kind_multiline: 'Wiele wierszy',
+      kind_multiline: 'Długi tekst',
       kind_choice: 'Lista',
       kind_boolean: 'Tak lub nie',
       choices: 'Opcje, po jednej w wierszu',

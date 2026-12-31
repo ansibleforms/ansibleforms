@@ -252,6 +252,50 @@ describe("a custom credential", () => {
     // a key of the form's own map wins over an injected variable
     assert.equal((await Credential.resolveCredentialMap({ snow_url: "snow" })).snow_url.host, "acme");
   });
+  test("one that cannot be used stops the job, with why ; the output of one that runs is masked still", async () => {
+    credentials = [
+      custom({ enabled: 1, inputs: '{"host":"acme"}', secret_inputs: crypto.encrypt('{"token":"s3cret-token"}') }),
+      custom({ name: "bare", enabled: 1, inputs: '{"host":"acme"}', secret_inputs: null }),
+    ];
+    // a value its type requires : added to the type since, or left out by a file
+    await assert.rejects(resolveJobSecrets({}, { a: "bare" }), /credential 'bare' cannot be used: its 'API token' has no value, which its credential type 'ServiceNow' requires/);
+    // its type gone (a git pull) ; another credential that does not resolve is left out as ever
+    write("types.yaml", YAML.stringify({ controller_credential_types: [KUBE] }));
+    await assert.rejects(resolveJobSecrets({}, { snow: "snow" }), /credential 'snow' cannot be used: There is no credential type named 'ServiceNow'/);
+    const lenient = await resolveJobSecrets({}, { snow: "snow" }, { lenient: true });
+    assert.deepEqual([lenient.credentials.snow, lenient.mask, lenient.inject], [{ name: "snow" }, ["s3cret-token"], undefined]);
+  });
+  test("two that set the same name to another value are refused, the same one twice is not", async () => {
+    const secret = (token) => crypto.encrypt(JSON.stringify({ token }));
+    credentials = [
+      custom({ enabled: 1, inputs: '{"host":"acme"}', secret_inputs: secret("one-token") }),
+      custom({ name: "snow2", enabled: 1, inputs: '{"host":"acme"}', secret_inputs: secret("two-token") }),
+      custom({ name: "snow3", enabled: 1, inputs: '{"host":"other"}', secret_inputs: secret("one-token") }),
+    ];
+    await assert.rejects(resolveJobSecrets({}, { a: "snow", b: "snow2" }), /'snow' and 'snow2' both set the environment variable 'SN_TOKEN'/);
+    await assert.rejects(resolveJobSecrets({}, { a: "snow", b: "snow3" }), /both set the extra var 'snow_url'/);
+    assert.equal((await resolveJobSecrets({}, { a: "snow", b: "snow" })).inject.env.SN_TOKEN, "one-token");
+    // the form's own key wins : nothing clashes on it. Only to mask, nothing is refused
+    assert.equal((await resolveJobSecrets({}, { a: "snow", b: "snow3", snow_url: "snow" })).credentials.snow_url.host, "acme");
+    assert.deepEqual((await resolveJobSecrets({}, { a: "snow", b: "snow2" }, { lenient: true })).mask, ["one-token", "two-token"]);
+  });
+  test("a field made secret since : its stored value is masked", async () => {
+    const row = { credential_type: "custom", custom_type: "ServiceNow", inputs: '{"host":"acme","token":"plain-token"}', secret_inputs: null };
+    assert.deepEqual(showInputs(row, await types.secretFields()), { ...row, inputs: { host: "acme" }, secret_inputs: { token: "**********" } });
+  });
+  test("a new one waits for its repository's clone", async () => {
+    fx.reset({ repositories: [{ id: 1, name: "types", use_for_credential_types: 1 }] });
+    fs.rmSync(path.join(fx.ROOT, "types"), { recursive: true, force: true });
+    forgetScans();
+    await assert.rejects(types.saveType(SNOW), /Repository 'types' is not cloned yet/);
+  });
+  test("the repository of a type in use stays", async () => {
+    credentials = [custom({})];
+    await assert.rejects(types.assertRepositoryUnused("types"), /Repository 'types' gives the credential type 'ServiceNow', used by 1 credential/);
+    await types.assertRepositoryUnused("forms");
+    credentials = [];
+    await types.assertRepositoryUnused("types");
+  });
   test("a job without one is sealed as before", async () => {
     assert.deepEqual(await resolveJobSecrets({}, {}), { credentials: {}, ansible: null, vault: null });
     assert.deepEqual(injectionOf({}), { secrets: [], inject: null });

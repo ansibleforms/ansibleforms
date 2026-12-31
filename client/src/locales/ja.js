@@ -3198,7 +3198,7 @@ export default {
       kind_text: 'テキスト',
       kind_multiline: '複数行',
       kind_choice: 'リスト',
-      kind_boolean: 'はい / いいえ',
+      kind_boolean: 'はい/いいえ',
       choices: '選択肢（1 行に 1 つ）',
       defaultValue: '既定値',
       about: 'ヘルプ',

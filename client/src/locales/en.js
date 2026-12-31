@@ -3202,7 +3202,7 @@ export default {
       label: 'Label',
       kind: 'Type',
       kind_text: 'Text',
-      kind_multiline: 'Several lines',
+      kind_multiline: 'Long text',
       kind_choice: 'List',
       kind_boolean: 'Yes or no',
       choices: 'Choices, one per line',
